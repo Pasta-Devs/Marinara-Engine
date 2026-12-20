@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Service: Game Checkpoints
 //
 // Auto-save and manual checkpoint creation,
 // listing, and loading for game mode.
-// ──────────────────────────────────────────────
 
 import {
   compileGameWorld,
@@ -14,17 +12,40 @@ import {
   worldEditsSchema,
   worldEditsVersioned,
   worldTownEditIssues,
+  gameRouteCheckpointCreateSchema,
+  gameRouteCheckpointLoadSchema,
+  type MultiplayerStoredRoom,
+  recordOrEmpty,
+  normalizeWorldCustomFields,
+  parseTrackerFieldLocks,
+  parseTrackerHiddenFields,
+  type GameActiveState,
 } from "@marinara-engine/shared";
 import { and, eq, ne, desc, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { gameCheckpoints, gameStateSnapshots, spatialContextSnapshots } from "../../db/schema/index.js";
-import { createGameEngineStateStorage } from "../storage/game-engine-state.storage.js";
-import { createChatsStorage } from "../storage/chats.storage.js";
-import { readMetadata } from "./game-inventory.service.js";
+import { createGameEngineStateStorage, EXPERIENCE_GAME_TYPE_PREFIX } from "../storage/game-engine-state.storage.js";
+import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { sameGameDataValue } from "./game-data-edit.service.js";
 import { gamePartySheetRevision } from "./game-party-sheet.service.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
+import { z } from "zod";
+import {
+  createGameStateStorage,
+  parseStoredRulesetLive,
+  parseStoredRulesetClocks,
+} from "../storage/game-state.storage.js";
+import { createSpatialContextStorage } from "../storage/spatial-context.storage.js";
+import { resolveEffectiveSpatialState } from "../spatial-context/state-resolution.js";
+import { parseJsonField } from "../../routes/generate/generate-route-utils.js";
+import { withWorldLock, saveGameWorldSnapshot } from "./game-world.service.js";
+import { experienceStateStampBase, type createExperienceState } from "./experience-state.service.js";
+import { parseMeta } from "./game-chat-records.js";
+import { assertRoomGameSettled, hostsLiveRoom } from "../multiplayer/generation-policy.js";
+import { resolveOwnerSpatialProjection, formatOwnerSpatialBreadcrumb } from "../spatial-context/projection.js";
+import type { MultiplayerService } from "../multiplayer/service.js";
 
 export type CheckpointTrigger =
   | "manual"
@@ -371,7 +392,7 @@ export function createCheckpointService(db: DB) {
       );
 
       const chat = await createChatsStorage(db).getById(input.chatId);
-      const capturedMetadata = chat ? readMetadata(chat.metadata) : null;
+      const capturedMetadata = chat ? parseJsonRecord(chat.metadata) : null;
       const capturedGameMetadata = capturedMetadata ? captureCheckpointGameMetadata(capturedMetadata) : null;
       const capturedWorldEdits = capturedMetadata ? captureCheckpointWorldEdits(capturedMetadata) : null;
 
@@ -461,4 +482,350 @@ export function createCheckpointService(db: DB) {
       await db.delete(gameCheckpoints).where(condition);
     },
   };
+}
+
+/** A manual checkpoint, and loading one back into the chat with the game state it captured. */
+export function createGameCheckpoints(
+  db: DB,
+  options: { roomSessions?: Pick<MultiplayerService, "gameChanged"> },
+  withExperienceStateWriteLock: ReturnType<typeof createExperienceState>["withExperienceStateWriteLock"],
+) {
+  const createCheckpoint = async (input: z.infer<typeof gameRouteCheckpointCreateSchema>) => {
+    const checkpoints = createCheckpointService(db);
+    const stateStore = createGameStateStorage(db);
+    const spatialStore = createSpatialContextStorage();
+    const chats = createChatsStorage(db);
+    const chat = await chats.getById(input.chatId);
+    if (!chat) throw new Error("Chat not found");
+
+    const snapshot = await stateStore.getLatest(input.chatId);
+    if (!snapshot) throw new Error("No game state snapshot to checkpoint");
+    const spatialState = await resolveEffectiveSpatialState(input.chatId, {}, chat.metadata);
+    const spatialSnapshot =
+      spatialState.snapshot ??
+      (spatialState.definition?.enabled && spatialState.currentLocationId
+        ? await spatialStore.replaceBootstrap({
+            chatId: input.chatId,
+            currentLocationId: spatialState.currentLocationId,
+            definitionRevision: spatialState.definitionRevision,
+            source: "bootstrap",
+            transitionCommandId: null,
+            transitionPayloadHash: null,
+          })
+        : null);
+
+    const id = await checkpoints.create({
+      chatId: input.chatId,
+      snapshotId: snapshot.id,
+      spatialSnapshotId: spatialSnapshot?.id ?? null,
+      messageId: snapshot.messageId,
+      label: input.label,
+      triggerType: input.triggerType as CheckpointTrigger,
+      location: snapshot.location,
+      gameState: null, // filled by caller if needed
+      weather: snapshot.weather,
+      timeOfDay: snapshot.time,
+      turnNumber: null,
+    });
+
+    return { id };
+  };
+
+  const loadCheckpoint = async (input: z.infer<typeof gameRouteCheckpointLoadSchema>) => {
+    const checkpointSvc = createCheckpointService(db);
+    const cp = await checkpointSvc.getById(input.checkpointId, input.chatId);
+    if (!cp) throw new Error("Checkpoint not found");
+    if (cp.chatId !== input.chatId) throw new Error("Checkpoint does not belong to this chat");
+
+    // Stop can leave a reply awaiting recovery after the request passes the route hook.
+    // Hold the queue from the fresh check through every restore write, including the anchor.
+    // Both the experience and world writers take their own lock before the metadata queue.
+    const capturedWorldEdits = parseJsonField<unknown>(cp.gameWorldEditsData, null);
+    const restore = () =>
+      withChatMetadataPatchQueue(input.chatId, () => restoreCheckpoint(input, cp, capturedWorldEdits));
+    return withExperienceStateWriteLock(input.chatId, () =>
+      capturedWorldEdits == null ? restore() : withWorldLock(`edits:${input.chatId}`, restore),
+    );
+  };
+
+  async function restoreCheckpoint(
+    input: z.infer<typeof gameRouteCheckpointLoadSchema>,
+    cp: StoredCheckpointRow,
+    capturedWorldEdits: unknown,
+  ) {
+    const stateStore = createGameStateStorage(db);
+    const spatialStore = createSpatialContextStorage();
+    const chats = createChatsStorage(db);
+    const chat = await chats.getById(input.chatId);
+    if (!chat) throw new Error("Chat not found");
+    const metadata = parseMeta(chat.metadata);
+    assertRoomGameSettled(metadata);
+    const room = hostsLiveRoom(metadata) ? (metadata.multiplayer as MultiplayerStoredRoom) : undefined;
+    if (room && Object.keys(recordOrEmpty(room.round?.submissions)).length)
+      throw Object.assign(new Error("Finish the multiplayer round before loading a checkpoint."), { statusCode: 409 });
+
+    // New checkpoints carry immutable copies because the live tracker rows can
+    // still be edited after capture. Older checkpoints fall back to their row IDs.
+    const snapshot =
+      parseJsonField<NonNullable<Awaited<ReturnType<typeof stateStore.getById>>> | null>(cp.snapshotData, null) ??
+      (await stateStore.getById(cp.snapshotId, input.chatId));
+    if (!snapshot) throw new Error("Checkpoint snapshot was deleted and can no longer be restored");
+    if (snapshot.chatId !== input.chatId) throw new Error("Checkpoint snapshot does not belong to this chat");
+    const spatialSnapshot =
+      parseJsonField<NonNullable<Awaited<ReturnType<typeof spatialStore.getById>>> | null>(
+        cp.spatialSnapshotData,
+        null,
+      ) ?? (cp.spatialSnapshotId ? await spatialStore.getById(cp.spatialSnapshotId, input.chatId) : null);
+    if (cp.spatialSnapshotId && !spatialSnapshot) {
+      throw new Error("Checkpoint spatial snapshot was deleted and can no longer be restored");
+    }
+    if (spatialSnapshot && spatialSnapshot.chatId !== input.chatId) {
+      throw new Error("Checkpoint spatial snapshot does not belong to this chat");
+    }
+
+    // Create a system message to mark the restore point
+    const restoreMsg = await chats.createMessage({
+      chatId: input.chatId,
+      role: "system",
+      characterId: null,
+      content: `[Checkpoint restored: ${cp.label}]`,
+      extra: {
+        gameStateAnchor: "checkpoint_restore",
+        checkpointId: cp.id,
+      },
+    });
+    if (!restoreMsg) throw new Error("Failed to create restore message");
+
+    // Clone the snapshot state onto the new message, preserving tracker field
+    // locks and manual overrides so they keep protecting fields after a restore.
+    // Tolerant parse: malformed JSON must not throw after the restore message is
+    // already created, and an object value (not a string) must not be dropped.
+    if (spatialSnapshot) {
+      await spatialStore.replaceAtAnchor({
+        chatId: input.chatId,
+        messageId: restoreMsg.id,
+        swipeIndex: 0,
+        currentLocationId: spatialSnapshot.currentLocationId,
+        definitionRevision: spatialSnapshot.definitionRevision,
+        source: "definition_repair",
+        transitionCommandId: null,
+        transitionPayloadHash: null,
+      });
+    }
+    const ownerSpatialProjection = await resolveOwnerSpatialProjection(
+      input.chatId,
+      {
+        exactAnchor: { messageId: restoreMsg.id, swipeIndex: 0 },
+      },
+      chat.metadata,
+    );
+    const manualOverrides = parseJsonField<Record<string, string> | null>(snapshot.manualOverrides, null);
+    if (manualOverrides && ownerSpatialProjection?.ownerMode === "game") {
+      delete manualOverrides.location;
+    }
+    await stateStore.create(
+      {
+        chatId: input.chatId,
+        messageId: restoreMsg.id,
+        swipeIndex: 0,
+        date: snapshot.date,
+        time: snapshot.time,
+        location:
+          ownerSpatialProjection?.ownerMode === "game"
+            ? formatOwnerSpatialBreadcrumb(ownerSpatialProjection)
+            : snapshot.location,
+        weather: snapshot.weather,
+        temperature: snapshot.temperature,
+        worldCustomFields: normalizeWorldCustomFields(parseJsonField(snapshot.worldCustomFields, [])),
+        presentCharacters: parseJsonField(snapshot.presentCharacters, []),
+        recentEvents: parseJsonField(snapshot.recentEvents, []),
+        playerStats: parseJsonField(snapshot.playerStats, null),
+        personaStats: parseJsonField(snapshot.personaStats, null),
+        fieldLocks: parseTrackerFieldLocks(snapshot.fieldLocks),
+        hiddenTrackerFields: parseTrackerHiddenFields(snapshot.hiddenTrackerFields),
+        // Restoring a checkpoint restores the sheets as they stood then, spent slots included.
+        rulesetLive: parseStoredRulesetLive(snapshot.rulesetLive),
+        rulesetClocks: parseStoredRulesetClocks(snapshot.rulesetClocks),
+        committed: true,
+      },
+      manualOverrides,
+    );
+
+    // #5077/#5102: engine-state snapshots (turn-games and game-surface Experiences) are anchored
+    // per (message, swipe) INDEPENDENTLY of the game/spatial snapshots the checkpoint captures, so
+    // checkpoints never carried them and a load left an active game on its post-checkpoint state.
+    // Restore clones the blobs the checkpoint captured BY VALUE at create time (engineStateData —
+    // one per gameType) onto the restore anchor, so getTurnGameView / the experience-state GET —
+    // via the shared resolver's checkpoint_restore rule — rewind too. The pre-#5102 createdAt
+    // re-lookup remains only for checkpoints created before engineStateData existed; it is invalid
+    // for any writer that delete-recreates one anchor (experience saves, silent turn games),
+    // whose row timestamps move PAST the checkpoint.
+    const engineStore = createGameEngineStateStorage(db);
+    const capturedEngineStates: CapturedEngineState[] = (() => {
+      if (!cp.engineStateData) return [];
+      try {
+        const parsed = JSON.parse(cp.engineStateData);
+        return Array.isArray(parsed)
+          ? parsed.filter(
+              (entry): entry is CapturedEngineState =>
+                !!entry && typeof entry.gameType === "string" && typeof entry.state === "string",
+            )
+          : [];
+      } catch (err) {
+        // Corrupt capture: fall through to the legacy re-lookup below rather than
+        // silently leaving the game on its post-checkpoint state.
+        logger.error(
+          err,
+          "Unparseable checkpoint engineStateData for chat %s; using the legacy restore lookup",
+          input.chatId,
+        );
+        return [];
+      }
+    })();
+    // #5406: a restored row gets a FRESH ordinal, never the captured one. Reusing the captured
+    // value would hand the same number out twice, and semantically the restore IS the newest
+    // write to the experience store — which is exactly what stops a boot comparison from
+    // deciding a stale chat-metadata copy (whose mirror kept advancing while the player was on
+    // a later turn) is newer than the world the user just restored.
+    //
+    // The whole block runs inside the experience-state write lock, the same one the PUT holds.
+    // Outside it, an autosave PUT landing at the restore anchor can allocate a HIGHER ordinal
+    // than the restore and still lose the delete-then-insert race, leaving the surviving row
+    // carrying the lower number — at which point the next boot comparison prefers the stale
+    // chat-metadata copy and resurrects the pre-restore world, the exact clobber #5406 exists
+    // to prevent. The restore already holds the metadata queue when allocating each ordinal.
+    {
+      // Only experience rows are ordered: a turn-game keeps a single store, so it has nothing to
+      // compare against and its rows stay null (see game_engine_state.writeOrdinal).
+      const restoreOrdinal = async (gameType: string) =>
+        gameType.startsWith(EXPERIENCE_GAME_TYPE_PREFIX)
+          ? await chats.allocateWriteOrdinal(input.chatId, { metadataQueueHeld: true })
+          : null;
+      if (capturedEngineStates.length > 0) {
+        for (const captured of capturedEngineStates) {
+          // Restore clones take the same monotonic stamp as the save/import family (#5405) —
+          // an unstamped now() here could tie a concurrent save in the same millisecond,
+          // and ties resolve differently in-process vs after a shard reload, so the NEXT
+          // checkpoint's capture could flip between the restored blob and the newer save
+          // across a restart.
+          await engineStore.create({
+            chatId: input.chatId,
+            messageId: restoreMsg.id,
+            swipeIndex: 0,
+            gameType: captured.gameType,
+            schemaVersion: typeof captured.schemaVersion === "number" ? captured.schemaVersion : 1,
+            state: captured.state,
+            committed: true,
+            writeOrdinal: await restoreOrdinal(captured.gameType),
+            createdAt: new Date(
+              experienceStateStampBase(await engineStore.getLatest(input.chatId, captured.gameType)),
+            ).toISOString(),
+          });
+        }
+      } else {
+        // No usable capture (pre-#5102 checkpoint, empty chat at capture time, or a
+        // corrupt blob): the createdAt re-lookup is strictly better than nothing.
+        const cpEngineRow = await engineStore.getLatestAtOrBefore(input.chatId, cp.createdAt);
+        if (cpEngineRow) {
+          await engineStore.create({
+            chatId: input.chatId,
+            messageId: restoreMsg.id,
+            swipeIndex: 0,
+            gameType: cpEngineRow.gameType,
+            schemaVersion: cpEngineRow.schemaVersion,
+            state: cpEngineRow.state,
+            committed: true,
+            writeOrdinal: await restoreOrdinal(cpEngineRow.gameType),
+            // Stamped like every other writer in the family (#5418) — this branch was the
+            // last unstamped one. An unstamped now() can land INSIDE the future window a
+            // stamped burst legitimately runs ahead by (a full import stamps up to ~99 ms
+            // past the clock), sorting the restored row BEHIND rows it supersedes for
+            // getLatest, the anchor-cap prune, and the next checkpoint's capture lookup —
+            // and, on experience rows, disagreeing with the fresh writeOrdinal above.
+            // Unlike the captured branch this can stamp a TURN-GAME row: consistent (the
+            // restore is genuinely the namespace's newest write), and in a namespace no
+            // stamped writer ever touched the base collapses to plain now().
+            createdAt: new Date(
+              experienceStateStampBase(await engineStore.getLatest(input.chatId, cpEngineRow.gameType)),
+            ).toISOString(),
+          });
+        }
+      }
+    }
+
+    // Restore chat metadata fields from checkpoint: the game's own keys it captured (#7742), and the
+    // active state. A checkpoint from before gameMetadataData leaves those keys as they are, as before.
+    const capturedGameMetadata = parseJsonField<Record<string, unknown> | null>(cp.gameMetadataData, null);
+    const restoresGameMetadata =
+      !!capturedGameMetadata && typeof capturedGameMetadata === "object" && !Array.isArray(capturedGameMetadata);
+    // #7783: the world's hand-edits layer comes back in the same queued write, so the story this
+    // load restores and the edits it restores are put back together (a pair captured together
+    // fits). It goes through the checks and the snapshot re-save of PUT /world/edits, never a
+    // direct write to gameWorld; a capture from before the field leaves the layer as it is.
+    let worldEditsWrite: { previous: unknown } | null = null;
+    let worldEditsRefusal: string | null = null;
+    const restorePatch = (current: Record<string, unknown>): Record<string, unknown> => {
+      const patch: Record<string, unknown> = {
+        ...(restoresGameMetadata ? buildCheckpointGameMetadataRestore(capturedGameMetadata, current) : {}),
+        ...(cp.gameState ? { gameActiveState: cp.gameState as GameActiveState } : {}),
+        ...(room && { multiplayer: { ...room, revision: room.revision + 1 } }),
+      };
+      // Checkpoints do not rewind session status. Keep a concluded party's history with it, even after Stop.
+      if (current.gameSessionStatus === "concluded" && recordOrEmpty(current.multiplayer).role === "host")
+        delete patch.gamePreviousSessionSummaries;
+      if (capturedWorldEdits == null) return patch;
+      // Checked against the metadata this load produces, the restored story included.
+      const restored = buildCheckpointWorldEditsRestore(capturedWorldEdits, { ...current, ...patch });
+      if (restored.refusal) {
+        worldEditsRefusal = restored.refusal;
+        return patch;
+      }
+      if (!restored.patch) return patch;
+      worldEditsWrite = { previous: current.gameWorld };
+      return { ...patch, ...restored.patch };
+    };
+    // The chat's characterIds column holds the party's library members, and session start trusts it
+    // over gamePartyCharacterIds. So the load puts back the list it had at the save, in the same
+    // queued write, or a member recruited after the save would come back at the next session.
+    const capturedCharacterIds = parseJsonField<unknown>(cp.chatCharacterIdsData, null);
+    const opts = { metadataQueueHeld: true };
+    const applyRestore = async (storage: ReturnType<typeof createChatsStorage>) =>
+      restoresGameMetadata && Array.isArray(capturedCharacterIds)
+        ? await storage.patchMetadataWithCharacterIds(
+            input.chatId,
+            (current) => ({
+              metadata: restorePatch(current),
+              characterIds: readCheckpointCharacterIds(capturedCharacterIds),
+            }),
+            opts,
+          )
+        : cp.gameState || restoresGameMetadata || capturedWorldEdits != null || room
+          ? await storage.patchMetadata(input.chatId, (current) => ({ ...restorePatch(current) }), opts)
+          : null;
+    // One save of a chat's edits at a time, the same lock PUT /world/edits holds — and the metadata
+    // restore and the snapshot it implies are one transaction: a load that fails halfway must not
+    // leave the restored story beside the snapshot of the world it replaced. The metadata queue is
+    // taken before the transaction, the order chats.storage documents, and the patch runs with it
+    // held so the write never waits on a queue the transaction is already serialising.
+    if (capturedWorldEdits == null) await applyRestore(chats);
+    else
+      await db.transaction(async (tx) => {
+        const saved = await applyRestore(createChatsStorage(tx));
+        // Assigned only inside the queued updater, so read through a typed local.
+        const worldEditsWritten = worldEditsWrite as { previous: unknown } | null;
+        if (worldEditsWritten && saved) {
+          await saveGameWorldSnapshot(tx, input.chatId, parseMeta(saved.metadata));
+        }
+      });
+    const worldEditsSkip = worldEditsRefusal as string | null;
+    if (worldEditsSkip) {
+      // The load still restores everything else; only the layer is left as it is.
+      logger.warn("[game/checkpoint] %s: World Edits not restored: %s", input.chatId, worldEditsSkip);
+    }
+
+    if (room) options.roomSessions?.gameChanged(input.chatId);
+    return { ok: true, messageId: restoreMsg.id };
+  }
+
+  return { createCheckpoint, loadCheckpoint };
 }

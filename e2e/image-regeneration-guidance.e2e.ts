@@ -7,7 +7,8 @@ import { buildChatImageGenerationRecord, type SceneIllustrationCharacterPrompt }
 import type { ChatImage } from "../packages/client/src/hooks/use-gallery.js";
 import { openChatSettingsTool, closeChatSettings } from "./chat-settings-tools.js";
 import { chooseConnection } from "./connection-picker.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { openEditorSection } from "./editor-sections.js";
+import { seedUIState, prepareApp } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
@@ -162,15 +163,27 @@ for (const owner of ["character", "persona"] as const) {
       expect(unchanged.avatarPath).toBe(before.avatarPath);
       await page.keyboard.press("Escape");
       await screenshot(page, testInfo, `${owner}-version-stack`);
-      const applied = page.waitForResponse(
-        (response) =>
-          response.request().method() === "POST" && response.url().endsWith(`${path}/gallery/${result.id}/avatar`),
-      );
-      await viewer.getByRole("button", { name: "Use as avatar", exact: true }).click();
-      expect((await applied).ok()).toBeTruthy();
+      const notices = page.locator('[data-sonner-toast][data-type="success"]');
+      const confirmation = owner === "character" ? "Character avatar updated." : "Persona avatar updated.";
+      // Observe the short-lived confirmation before making the separate request for the saved avatar.
+      const [applied] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            response.request().method() === "POST" && response.url().endsWith(`${path}/gallery/${result.id}/avatar`),
+        ),
+        testInfo.project.use.hasTouch ? expect(notices.filter({ hasText: confirmation })).toBeVisible() : undefined,
+        viewer.getByRole("button", { name: "Use as avatar", exact: true }).click(),
+      ]);
+      expect(applied.ok()).toBeTruthy();
       await expect.poll(async () => (await (await request.get(path)).json()).avatarPath).not.toBe(before.avatarPath);
+      if (testInfo.project.use.hasTouch) {
+        // A pointer over the stacked save and avatar notices pauses their timers and blocks Close image.
+        await page.mouse.move(0, 0);
+        await expect(notices).toHaveCount(0, { timeout: 12_000 });
+      }
       await viewer.getByRole("button", { name: "Close image", exact: true }).click();
-      await openEditor("metadata");
+      // Reopening an open Character editor keeps its section, so switch to Basics in the editor.
+      await openEditorSection(page, "Basics");
       await page.locator(".mari-editor-shell").getByRole("button", { name: "Go to Gallery", exact: true }).click();
       await expect(
         page.locator(".mari-editor-shell").getByRole("img", { name: result.prompt, exact: true }),
@@ -178,8 +191,8 @@ for (const owner of ["character", "persona"] as const) {
       await expect(page.locator(".mari-editor-shell").getByLabel("2 versions", { exact: true })).toBeVisible();
       await page.locator(".mari-editor-shell").getByLabel("2 versions", { exact: true }).scrollIntoViewIfNeeded();
       await screenshot(page, testInfo, `${owner}-stack-tile`);
-      await openEditor("metadata");
-      // Avatar editing lives in Metadata; the initial preview cannot reapply an unchanged image.
+      await openEditorSection(page, "Basics");
+      // Avatar editing lives in Basics; the initial preview cannot reapply an unchanged image.
       const editAvatar = page.locator(".mari-editor-shell").getByRole("button", { name: "Edit avatar", exact: true });
       await expect(editAvatar).toHaveCount(1);
       await editAvatar.click();
@@ -259,21 +272,7 @@ async function upload(request: APIRequestContext, chatId: string, prompt: string
 }
 
 async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    editLastMessageOnArrowUp: true,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
+  await prepareApp(page, { chatId, ui: { editLastMessageOnArrowUp: true } });
   await page.goto("/");
 }
 
@@ -674,14 +673,20 @@ test("chat image version stacks keep two navigation axes and persist the selecte
     const savedExtra = messageRows.find((row: { id: string }) => row.id === savedMessage.id).extra;
     const attachments = (typeof savedExtra === "string" ? JSON.parse(savedExtra) : savedExtra).attachments;
     expect(attachments[0].galleryId).toBe(second.id);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
     const chooser = page.getByRole("dialog", { name: "Delete image?", exact: true });
+    // On a phone the chooser is a sheet that starts sliding up a frame after it opens; a row clicked before the
+    // sheet is in place can be missed.
+    const openDeleteChooser = async () => {
+      await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+      await expect(chooser.getByRole("button", { name: "Cancel", exact: true })).toBeInViewport({ ratio: 1 });
+    };
+    await openDeleteChooser();
     await page.keyboard.press("ArrowUp");
     await expect(page.locator("body")).toHaveAttribute("data-image-viewer-message-edits", "0");
     await screenshot(page, info, "stack-delete-chooser");
     await chooser.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(await rows()).toHaveLength(4);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+    await openDeleteChooser();
     const fourth = await generate("Fourth stack version");
     await chooser.getByRole("button", { name: /Delete other version/ }).click();
     await expect(
@@ -689,11 +694,11 @@ test("chat image version stacks keep two navigation axes and persist the selecte
     ).toBeVisible();
     await expect(chooser).toHaveCount(0);
     expect(await rows()).toHaveLength(5);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+    await openDeleteChooser();
     await chooser.getByRole("button", { name: /Delete this version/ }).click();
     await expect(dialog.getByText("Version 3 of 3", { exact: true })).toBeVisible();
     await expect.poll(async () => (await rows()).find((row) => row.variantSelected === 1)?.id).toBe(fourth.id);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+    await openDeleteChooser();
     await chooser.getByRole("button", { name: /Delete other version/ }).click();
     await expect(dialog.getByRole("button", { name: "Previous image version", exact: true })).toHaveCount(0);
     await expect.poll(async () => (await rows()).length).toBe(2);
@@ -712,6 +717,9 @@ test("chat image version stacks keep two navigation axes and persist the selecte
     await expect(editPrompt).toHaveValue("Fifth stack version");
     await screenshot(page, info, "stack-regeneration-controls");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    // The deletes and the regeneration above leave their toasts up for a few seconds. On a phone they can sit over the
+    // viewer's Close, and Sonner holds a toast while the pointer is on it, so a click there retries until the timeout.
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
     await dialog.getByRole("button", { name: "Close image", exact: true }).click();
     await expect(drawer.getByRole("button", { name: "Open gallery image", exact: true })).toHaveCount(2);
   } finally {
@@ -1205,7 +1213,18 @@ test("novelai edit mode supports img2img, painted mask infill, seed reuse, and s
     await expect(maskCanvas).toHaveClass(/\bcursor-crosshair\b/);
     await expect.poll(() => maskCanvas.evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBe(640);
     await maskCanvas.scrollIntoViewIfNeeded();
-    // Hover waits for layout and any success toast to settle before measuring the paint target.
+    // On a phone the success toast slides over the top of the canvas. Close it first: Sonner pauses a toast's
+    // timer while the pointer is over it, so a hover that lands on it as it slides in keeps it there for good.
+    // On a slow run the toast may already have timed out (6 s), so close it only while it is there.
+    const resultToast = page.locator("[data-sonner-toast]").filter({ hasText: "Image regenerated." });
+    const closeToast = resultToast.getByRole("button", { name: "Close toast", exact: true });
+    const toastShown = await closeToast
+      .waitFor({ timeout: 2_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (toastShown) await closeToast.click({ timeout: 2_000 }).catch(() => undefined);
+    await expect(resultToast).toHaveCount(0);
+    // Hover waits for layout to settle before measuring the paint target.
     await maskCanvas.hover({ position: { x: 20, y: 20 } });
     const box = await maskCanvas.boundingBox();
     expect(box).toBeTruthy();

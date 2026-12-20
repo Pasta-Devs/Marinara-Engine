@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Selection-preferences panel governing how custom emojis AND stickers are
 // chosen for the model (the per-chat customEmojiSelection prefs). Shared by the
 // emoji "Custom" tab and the sticker selector, so the same setting is reachable
 // and clearly labeled from either.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -85,7 +83,7 @@ export function CustomEmojiSelectionSettings() {
             className={cn(
               "flex-1 rounded px-2 py-1 text-xs capitalize transition-colors",
               draftPrefs.mode === mode
-                ? "bg-[var(--primary)] text-white"
+                ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                 : "bg-foreground/5 text-foreground/60 ring-1 ring-foreground/10 hover:bg-foreground/10",
             )}
           >
@@ -174,7 +172,7 @@ export function CustomEmojiSelectionSettings() {
               className={cn(
                 "flex-1 rounded px-2 py-1 text-xs transition-colors",
                 draftPrefs.visionMode === visionMode
-                  ? "bg-[var(--primary)] text-white"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "bg-foreground/5 text-foreground/60 ring-1 ring-foreground/10 hover:bg-foreground/10",
               )}
             >

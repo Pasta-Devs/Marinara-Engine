@@ -1,8 +1,10 @@
 import { expect, test, request as createRequest, type CDPSession, type Page, type Locator } from "@playwright/test";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { isSpriteImageFile } from "../packages/client/src/lib/sprite-folder-import.js";
+import { openEditorSection } from "./editor-sections.js";
 import { chooseOption } from "./select-field.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 async function dispatchTouch(
   session: CDPSession,
@@ -42,14 +44,10 @@ test("sprite metadata stays optional and folder moves work without dragging", as
   );
   const rejectedDirectory = info.outputPath("rejected-import");
   const emptyDirectory = info.outputPath("empty-import");
-  const brokenCatalogDirectory = info.outputPath("broken-catalog-import");
   mkdirSync(rejectedDirectory, { recursive: true });
   mkdirSync(emptyDirectory, { recursive: true });
-  mkdirSync(brokenCatalogDirectory, { recursive: true });
   writeFileSync(`${rejectedDirectory}/rejected.png`, png);
   writeFileSync(`${emptyDirectory}/notes.txt`, "No images");
-  writeFileSync(`${brokenCatalogDirectory}/grin.png`, png);
-  writeFileSync(`${brokenCatalogDirectory}/catalog.json`, "{broken");
   for (const persona of [false, true]) {
     const ownersPath = persona ? "/api/characters/personas" : "/api/characters";
     const created = await request.post(ownersPath, {
@@ -93,14 +91,7 @@ test("sprite metadata stays optional and folder moves work without dragging", as
       });
       const openSprites = async () => {
         await page.goto("/");
-        const sections = page.getByRole("button", { name: "Editor sections", exact: true });
-        await expect(sections.or(page.getByRole("button", { name: "Images", exact: true })).first()).toBeVisible({
-          timeout: 45000,
-        });
-        if (await sections.isVisible()) {
-          await sections.click();
-          await page.getByRole("menuitemradio", { name: "Images", exact: true }).click();
-        } else await page.getByRole("button", { name: "Images", exact: true }).click();
+        await openEditorSection(page, "Images", { timeout: 45000 });
         // Sprites sit inside the Images tab since #9191; jump to them so the lazy section loads.
         await page
           .locator('[data-editor-section="images"]')
@@ -121,10 +112,8 @@ test("sprite metadata stays optional and folder moves work without dragging", as
       }
       metadata = "ok";
       await openSprites();
-      const moving = persona
-        ? library.getByRole("button", { name: "Move sprite", exact: true })
-        : library.getByRole("button", { name: "Preview sad", exact: true });
-      await moving.press("Enter");
+      // Both libraries render the shared CardSpritesTab, so the folder move lives in the sprite's preview.
+      await library.getByRole("button", { name: "Preview sad", exact: true }).press("Enter");
       const dialog = page.getByRole("dialog").last();
       const folder = dialog.getByRole("combobox", { name: "Folder", exact: true });
       await expect(folder).toBeEnabled();
@@ -151,48 +140,19 @@ test("sprite metadata stays optional and folder moves work without dragging", as
       await library.getByRole("searchbox").fill("missing");
       await expect(library.getByText("No sprites match this search.", { exact: true })).toBeVisible();
       await library.getByRole("searchbox").fill("sad");
-      if (persona) {
-        await library.getByRole("button", { name: "Delete", exact: true }).press("Enter");
-        await page
-          .getByRole("dialog")
-          .last()
-          .getByRole("button", { name: /^Delete All Expressions$/iu })
-          .click();
-        await expect.poll(async () => (await (await request.get(path)).json()).length).toBe(0);
-      }
       await page.route(`**${path}`, (route) =>
         route.request().method() === "POST"
           ? route.fulfill({ status: 409, json: { error: "The label already exists" } })
           : route.continue(),
       );
-      if (persona) await library.locator("input[webkitdirectory]").setInputFiles(rejectedDirectory);
-      else await importCharacterImages(page, library, rejectedDirectory);
+      await importCharacterImages(page, library, rejectedDirectory);
       await expect(
         page.locator('[data-sonner-toast][data-type="error"]').filter({ hasText: "The label already exists" }),
       ).toBeVisible();
-      if (persona) await library.locator("input[webkitdirectory]").setInputFiles(emptyDirectory);
-      else await importCharacterImages(page, library, emptyDirectory);
+      await importCharacterImages(page, library, emptyDirectory);
       await expect(
-        page.locator(`[data-sonner-toast][data-type="${persona ? "warning" : "error"}"]`).filter({
-          hasText: persona ? "No supported sprite images were found." : "Drop image files to upload",
-        }),
+        page.locator('[data-sonner-toast][data-type="error"]').filter({ hasText: "Drop image files to upload" }),
       ).toBeVisible();
-      if (persona) {
-        await page.unroute(`**${path}`);
-        await library.locator("input[webkitdirectory]").setInputFiles(brokenCatalogDirectory);
-        await expect(
-          page
-            .locator('[data-sonner-toast][data-type="warning"]')
-            .filter({ hasText: "Folder information could not be read." }),
-        ).toBeVisible();
-        await expect
-          .poll(async () =>
-            (await (await request.get(path)).json()).some(
-              (sprite: { expression: string }) => sprite.expression === "grin",
-            ),
-          )
-          .toBe(true);
-      }
     } finally {
       await page.unroute(`**${path}/catalog`).catch(() => undefined);
       await page.unroute(`**${path}`).catch(() => undefined);
@@ -287,15 +247,8 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
     }, version);
     await page.goto("/");
-    const sections = page.getByRole("button", { name: "Editor sections", exact: true });
     async function openSprites() {
-      await expect(page.getByRole("button", { name: "Images", exact: true }).or(sections).first()).toBeVisible({
-        timeout: 45000,
-      });
-      if (await sections.isVisible()) {
-        await sections.click();
-        await page.getByRole("menuitemradio", { name: "Images", exact: true }).click();
-      } else await page.getByRole("button", { name: "Images", exact: true }).click();
+      await openEditorSection(page, "Images", { timeout: 45000 });
       // Sprites sit inside the Images tab since #9191; jump to them so the lazy section loads.
       await page
         .locator('[data-editor-section="images"]')
@@ -311,7 +264,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await expect(frontSection).toBeVisible();
     // Let section navigation settle before opening a menu that closes on page scroll.
     await library.getByRole("button", { name: "Export", exact: true }).scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await settled(library.getByRole("button", { name: "Export", exact: true }));
     await library.getByRole("button", { name: "Export", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Full-body only", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -344,13 +297,14 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await expect(emptyText).toBeVisible();
 
     await emptyText.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await settled(emptyText);
     const emptyBounds = (await emptyText.boundingBox())!;
     const emptyX = emptyBounds.x + emptyBounds.width / 2;
     const emptyY = emptyBounds.y + emptyBounds.height / 2;
     if (touchChromium) {
       const touch = await page.context().newCDPSession(page);
       await dispatchTouch(touch, "touchStart", { x: emptyX, y: emptyY });
+      // A fixed wait past the hold: nothing may be picked up in this time.
       await page.waitForTimeout(500);
       await expect(testSection).not.toHaveAttribute("data-drag-source");
       await dispatchTouch(touch, "touchCancel");
@@ -368,10 +322,11 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await testHeader.click();
     await expect(testHeader).toHaveAttribute("aria-expanded", "false");
     await frontSection.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await settled(frontSection);
     await page.mouse.move(1, 400);
-    await page.waitForTimeout(200);
     const reorderHeader = testSection.locator(":scope > div").first();
+    // The hover colour fades out.
+    await settled(reorderHeader);
     const restingFolderColor = await reorderHeader.evaluate((element) => getComputedStyle(element).backgroundColor);
     const from = (await frontSection.boundingBox())!;
     const to = (await testSection.boundingBox())!;
@@ -590,6 +545,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         const root = await loose.boundingBox();
         if (root && root.y < 660) break;
         await dispatchTouch(session, "touchMove", { x, y: 810 });
+        // Held at the edge for a fixed time while the list scrolls.
         await page.waitForTimeout(150);
       }
       const root = await loose.boundingBox();
@@ -617,7 +573,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       );
       const looseTile = loose.locator('[data-sprite-expression="full_idle"]');
       await looseTile.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await settled(looseTile);
       const looseBefore = await loose.boundingBox();
       const looseBox = (await looseTile.boundingBox())!;
       const destination = library.locator(`[data-sprite-folder="${alternate}"]`);
@@ -761,7 +717,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       await expectAlignedGrids();
       const looseTile = looseArea.locator('[data-sprite-expression="full_idle"]');
       await looseTile.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await settled(looseTile);
       const looseBefore = (await looseArea.boundingBox())!;
       const looseBounds = (await looseTile.boundingBox())!;
       await page.mouse.move(looseBounds.x + looseBounds.width / 2, looseBounds.y + looseBounds.height / 2);
@@ -926,7 +882,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         tiles.map((tile) => tile.getAttribute("data-sprite-expression")),
       );
       await selectedCards.first().scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await settled(selectedCards.first());
       const bounds = (await selectedCards.first().boundingBox())!;
       const session = await page.context().newCDPSession(page);
       const x = bounds.x + bounds.width / 2;
@@ -942,6 +898,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         const target = await destination.boundingBox();
         if (target && target.y < 740) break;
         await dispatchTouch(session, "touchMove", { x, y: 810 });
+        // Held at the edge for a fixed time while the list scrolls.
         await page.waitForTimeout(150);
       }
       const target = (await destination.boundingBox())!;

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Routes: API Connection Folders
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   createConnectionFolderSchema,
+  moveConnectionAccountToFolderSchema,
   moveConnectionToFolderSchema,
   reorderConnectionsInFolderSchema,
 } from "@marinara-engine/shared";
@@ -16,7 +14,7 @@ export async function connectionFoldersRoutes(app: FastifyInstance) {
 
   registerFolderCrudRoutes(app, createConnectionFolderSchema, storage);
 
-  // ── Move a connection into (or out of) a folder ──
+  // Move a connection into (or out of) a folder
   app.post("/move-connection", async (req, reply) => {
     const { connectionId, folderId } = moveConnectionToFolderSchema.parse(req.body);
     if (folderId) {
@@ -27,7 +25,16 @@ export async function connectionFoldersRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ── Reorder connections within a folder (or root) ──
+  // Move a Connection (account) card with its Models into (or out of) a folder, empty cards included (#10799)
+  app.post("/move-account", async (req, reply) => {
+    const { accountId, folderId, orderedConnectionIds } = moveConnectionAccountToFolderSchema.parse(req.body);
+    const moved = await storage.moveAccount(accountId, folderId, orderedConnectionIds);
+    if (moved === "folder") return notFound(reply, "Folder not found");
+    if (!moved) return notFound(reply, "Connection not found");
+    return reply.send({ ok: true });
+  });
+
+  // Reorder connections within a folder (or root)
   app.post("/reorder-connections", async (req, reply) => {
     const { orderedConnectionIds, folderId } = reorderConnectionsInFolderSchema.parse(req.body);
     await storage.reorderConnections(orderedConnectionIds, folderId);

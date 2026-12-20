@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
 // Routes: Spotify OAuth (PKCE)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import crypto from "node:crypto";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { buildSpotifyRedirectUri } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
+import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
 import { encryptApiKey } from "../utils/crypto.js";
 import {
   decryptStoredToken,
@@ -26,6 +25,10 @@ const pendingAuth = new Map<
 >();
 
 const AUTH_TTL_MS = 10 * 60_000;
+
+const CALLBACK_STYLE = `<style>${STANDALONE_PAGE_THEME}
+  body { font-family: system-ui; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+</style>`;
 
 function htmlEscape(str: string): string {
   return str
@@ -312,11 +315,11 @@ export async function spotifyAuthRoutes(app: FastifyInstance) {
         .status(400)
         .type("text/html")
         .send(
-          `<html><body style="font-family:system-ui;background:#1a1a2e;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+          `<html>${CALLBACK_STYLE}<body>
           <div style="text-align:center">
-            <h2 style="color:#f44">Spotify Authorization Failed</h2>
+            <h2 style="color:var(--error)">Spotify Authorization Failed</h2>
             <p>${htmlEscape(error ?? "Missing authorization code")}</p>
-            <p style="color:#888">You can close this window.</p>
+            <p style="color:var(--muted)">You can close this window.</p>
           </div>
         </body></html>`,
         );
@@ -328,21 +331,21 @@ export async function spotifyAuthRoutes(app: FastifyInstance) {
         .status(result.status)
         .type("text/html")
         .send(
-          `<html><body style="font-family:system-ui;background:#1a1a2e;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+          `<html>${CALLBACK_STYLE}<body>
           <div style="text-align:center">
-            <h2 style="color:#f44">Spotify Authorization Failed</h2>
-            <p style="color:#888">${htmlEscape(result.reason)}</p>
-            <p style="color:#888">You can close this window and try again.</p>
+            <h2 style="color:var(--error)">Spotify Authorization Failed</h2>
+            <p style="color:var(--muted)">${htmlEscape(result.reason)}</p>
+            <p style="color:var(--muted)">You can close this window and try again.</p>
           </div>
         </body></html>`,
         );
     }
 
     return reply.type("text/html").send(
-      `<html><body style="font-family:system-ui;background:#1a1a2e;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+      `<html>${CALLBACK_STYLE}<body>
         <div style="text-align:center">
-          <h2 style="color:#1DB954">✓ Spotify Connected!</h2>
-          <p style="color:#888">You can close this window and return to the app.</p>
+          <h2 style="color:var(--success)">✓ Spotify Connected!</h2>
+          <p style="color:var(--muted)">You can close this window and return to the app.</p>
           <script>window.close()</script>
         </div>
       </body></html>`,

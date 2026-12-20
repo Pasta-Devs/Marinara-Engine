@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // Character library: bulk tag editor
 // Add, remove, and rename tags across the selected characters. The review
 // step previews the exact change with the same shared function the server
 // applies, then one request updates each card through its normal versioned
 // save path.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { ArrowRight, Plus, X } from "lucide-react";
 import {
   isEmptyCharacterTagEdit,
@@ -18,9 +17,10 @@ import {
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
-import { cn } from "../../lib/utils";
 import { useAllCharacterCatalog, useBulkEditCharacterTags } from "../../hooks/use-characters";
 import { Spinner } from "../ui/Spinner";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 interface Props {
   open: boolean;
@@ -85,7 +85,7 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
       reset();
       onApplied(result.failedIds);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("characters.bulkTags.failure"));
+      toastError(error, t("characters.bulkTags.failure"));
     }
   };
 
@@ -140,19 +140,19 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
           <p role="alert" className="text-[var(--destructive)]">
             {t("characters.bulkTags.loadFailed")}
           </p>
-          <button type="button" onClick={() => void catalog.refetch()} className="mari-chrome-control px-3 py-2">
+          <Button onClick={() => void catalog.refetch()} className="px-3 py-2">
             {t("characters.duplicates.retry")}
-          </button>
+          </Button>
         </div>
       ) : !reviewing ? (
         <div className="space-y-4">
           <label className="block space-y-1.5">
             <span className="text-xs font-medium">{t("characters.bulkTags.add")}</span>
-            <input
+            <Input
               value={addText}
               onChange={(event) => setAddText(event.target.value)}
               placeholder={t("characters.bulkTags.addPlaceholder")}
-              className="mari-chrome-field h-9 w-full px-3 text-xs"
+              className="h-9 w-full px-3 text-xs"
             />
           </label>
 
@@ -163,9 +163,8 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
                 {existingTags.map(([tag, count]) => {
                   const selected = removeTags.has(tag);
                   return (
-                    <button
+                    <Button
                       key={tag}
-                      type="button"
                       aria-pressed={selected}
                       onClick={() =>
                         setRemoveTags((current) => {
@@ -175,15 +174,13 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
                           return next;
                         })
                       }
-                      className={cn(
-                        "mari-chrome-control mari-chrome-control--compact",
-                        selected && "mari-chrome-control--danger",
-                      )}
+                      variant={selected ? "danger" : undefined}
+                      size="compact"
                     >
                       {selected && <X size="0.5rem" />}
                       {tag}
                       <span className="opacity-60">{count}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -208,7 +205,7 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
                   ]}
                 />
                 <ArrowRight size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />
-                <input
+                <Input
                   value={rename.to}
                   onChange={(event) =>
                     setRenames((current) =>
@@ -217,27 +214,27 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
                   }
                   placeholder={t("characters.bulkTags.renameTo")}
                   aria-label={t("characters.bulkTags.renameTo")}
-                  className="mari-chrome-field h-9 min-w-0 flex-1 px-2 text-xs"
+                  className="h-9 min-w-0 flex-1 px-2 text-xs"
                 />
-                <button
-                  type="button"
+                <Button
                   onClick={() => setRenames((current) => current.filter((_, i) => i !== index))}
-                  className="mari-chrome-control mari-chrome-control--compact shrink-0 p-1 max-sm:!min-h-11 max-sm:!min-w-11"
+                  size="compact"
+                  className="shrink-0 p-1 max-sm:!min-h-11 max-sm:!min-w-11"
                   aria-label={t("characters.bulkTags.removeRename")}
                 >
                   <X size="0.625rem" />
-                </button>
+                </Button>
               </div>
             ))}
-            <button
-              type="button"
+            <Button
               onClick={() => setRenames((current) => [...current, { from: "", to: "" }])}
               disabled={existingTags.length === 0}
-              className="mari-chrome-control mari-chrome-control--compact text-[var(--foreground)] max-sm:!min-h-11 max-sm:!text-[13px]"
+              size="compact"
+              className="text-[var(--foreground)] max-sm:!min-h-11 max-sm:!text-[13px]"
             >
               <Plus size="0.625rem" />
               {t("characters.bulkTags.addRename")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

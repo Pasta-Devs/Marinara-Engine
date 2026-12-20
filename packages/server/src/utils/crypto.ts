@@ -1,14 +1,10 @@
-// ──────────────────────────────────────────────
-// Utility: API Key Encryption
-// ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
-import { execFile } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { userInfo } from "node:os";
-import { join } from "node:path";
+import { join } from "../platform/host-path.js";
 import { DATA_DIR } from "./data-dir.js";
 import { getEncryptionKeyOverride } from "../config/runtime-config.js";
+import { readKeyFile, restrictKeyFile, saveNewKeyFile } from "../platform/encryption-key-file.js";
+import { makeFolderSync } from "../platform/files.js";
 
 const ALGORITHM = "aes-256-gcm";
 const REQUIRED_KEY_BYTES = 32; // AES-256 requires a 32-byte key.
@@ -56,63 +52,29 @@ function getEncryptionKey(): Buffer {
 
   // 2. Check for persisted key in data dir
   const keyPath = join(DATA_DIR, ".encryption-key");
-  if (existsSync(keyPath)) {
-    const stored = readFileSync(keyPath, "utf-8").trim();
-    if (stored) {
-      const decoded = decodeEncryptionKey(stored);
-      if (!decoded) {
-        throw new Error(
-          `Encryption key file at ${keyPath} is corrupt (expected 64 hexadecimal characters). ` +
-            `Restore it from a backup, or delete it to generate a new key — existing saved API keys will then need to be re-entered.`,
-        );
-      }
-      cachedKey = decoded;
-      restrictKeyFile(keyPath);
-      return cachedKey;
+  const stored = readKeyFile(keyPath);
+  if (stored) {
+    const decoded = decodeEncryptionKey(stored);
+    if (!decoded) {
+      throw new Error(
+        `Encryption key file at ${keyPath} is corrupt (expected 64 hexadecimal characters). ` +
+          `Restore it from a backup, or delete it to generate a new key — existing saved API keys will then need to be re-entered.`,
+      );
     }
+    cachedKey = decoded;
+    restrictKeyFile(keyPath);
+    return cachedKey;
   }
 
   // 3. Auto-generate and persist a new key
   const newKey = randomBytes(32);
-  mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(keyPath, newKey.toString("hex") + "\n", { mode: 0o600 });
+  makeFolderSync(DATA_DIR);
+  // Another start saved a key after the check above: use that one.
+  if (!saveNewKeyFile(keyPath, newKey.toString("hex") + "\n")) return getEncryptionKey();
   restrictKeyFile(keyPath);
   logger.info("[CRYPTO] No ENCRYPTION_KEY found — generated and saved to %s", keyPath);
   cachedKey = newKey;
   return cachedKey;
-}
-
-/**
- * Owner-only access to the key file. On Linux/macOS a key made by an older version, copied, or restored can be
- * readable by other accounts, so the mode is tightened on every start. Windows ignores the mode, so the file's
- * inherited permissions are replaced with full control for this account and SYSTEM only (best effort, once).
- */
-function restrictKeyFile(keyPath: string) {
-  if (process.platform !== "win32") {
-    try {
-      if ((statSync(keyPath).mode & 0o077) !== 0) chmodSync(keyPath, 0o600);
-    } catch (error) {
-      logger.warn(error, "[CRYPTO] Could not make the encryption key file owner-only");
-    }
-    return;
-  }
-  let account = "";
-  try {
-    account = userInfo().username;
-  } catch {
-    return;
-  }
-  if (!account) return;
-  const domain = process.env.USERDOMAIN?.trim();
-  const principal = domain ? `${domain}\\${account}` : account;
-  execFile(
-    "icacls",
-    [keyPath, "/inheritance:r", "/grant:r", `${principal}:F`, "/grant:r", "*S-1-5-18:F"],
-    { windowsHide: true, timeout: 15_000 },
-    (error) => {
-      if (error) logger.warn(error, "[CRYPTO] Could not make the encryption key file owner-only");
-    },
-  );
 }
 
 /** A server-only key for `purpose`, derived from the persisted encryption key so it survives restarts. */
@@ -132,7 +94,6 @@ export function encryptApiKey(plaintext: string): string {
   return `${iv.toString("hex")}:${encrypted}:${authTag}`;
 }
 
-/** Decrypt an encrypted API key string. */
 export function decryptApiKey(encrypted: string): string {
   if (!encrypted) return "";
   const key = getEncryptionKey();

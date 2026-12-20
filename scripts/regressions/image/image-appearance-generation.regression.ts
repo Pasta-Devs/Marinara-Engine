@@ -1,28 +1,26 @@
 // Exercise the real normal-generation and retry routes. Only provider transports are synthetic.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { mock } from "node:test";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-image-appearance-turn-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("image-appearance-turn");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 
 const agentPrompts: string[] = [];
@@ -36,10 +34,8 @@ const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
   const prompt = body.messages.map((message: { content: unknown }) => JSON.stringify(message.content)).join("\n");
   const isAgent = prompt.includes("IMAGE_APPEARANCE_AGENT_FIXTURE");
   (isAgent ? agentPrompts : narratorPrompts).push(prompt);
@@ -52,10 +48,11 @@ const provider = createServer(async (request, response) => {
       })
     : "The travelers admire the lake.";
   if (body.stream) {
-    response.writeHead(200, { "content-type": "text/event-stream" });
-    response.end(
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-    );
+    writeEventStream(response, [
+      { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      "[DONE]",
+    ]);
   } else {
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({ choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }] }));
@@ -71,10 +68,7 @@ app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const textOrigin = `http://127.0.0.1:${address.port}`;
+  const textOrigin = provider.origin;
   const realFetch = globalThis.fetch;
   mock.method(dns, "lookup", async (hostname: string) => {
     assert.equal(hostname, "image.novelai.net", "only the synthetic image host needs DNS");
@@ -150,11 +144,15 @@ try {
       const player =
         identitySource === "character"
           ? await createCharacter("Player")
-          : await characters.createPersona("Player", "A traveler.", undefined, {
-              appearance: "LORE_Player, wool cloak",
-              imageAppearanceEnabled: enabled ? "true" : "false",
-              imageAppearance: appearanceOverride("Player"),
-            });
+          : await characters.createPersona(
+              personaWriteFromEncoded({
+                name: "Player",
+                description: "A traveler.",
+                appearance: "LORE_Player, wool cloak",
+                imageAppearanceEnabled: enabled ? "true" : "false",
+                imageAppearance: appearanceOverride("Player"),
+              }),
+            );
       assert.ok(player);
       await agents.update(agent.id, { settings: { ...settings, includeCharacterAppearance: attached } });
       const chat = await chats.create({
@@ -243,11 +241,9 @@ try {
   }
 } finally {
   mock.restoreAll();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 console.info(
   "Image appearance overrides preserve partial native captions, custom-agent attachments, and narrator lore in generation and retry.",

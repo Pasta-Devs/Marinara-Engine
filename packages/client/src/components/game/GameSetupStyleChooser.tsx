@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Game: Classic Game Mode or the Overworld RPG, chosen once for a new game
-// ──────────────────────────────────────────────
 import { useRef, type KeyboardEvent } from "react";
 import { Globe2, ScrollText } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";

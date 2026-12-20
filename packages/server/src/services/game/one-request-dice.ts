@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: one-request dice — the chance pass and its wrapper
 //
 // A Game turn that rolls dice costs two provider requests today: the GM writes a
@@ -32,7 +31,6 @@
 // through the same arithmetic a skill check uses. Each arm's grammar and bounded-span
 // walk live in a shared module beside the tag it reads; what lives here is the
 // chat-shaped half — the sheet, the roll, the ledger, the dice history and the log.
-// ──────────────────────────────────────────────
 
 import {
   dropGameBranchBlocks,
@@ -87,13 +85,12 @@ import {
   resolveRulesetGroupCheck,
   serializeRulesetGroupCheck,
   rulesetRefusesUntrained,
-  takeIssuedD20s,
   type SkillCheckModifierContext,
   type SkillCheckRulesetContext,
   type SkillCheckRequest,
 } from "./skill-check-resolution.service.js";
 
-export { PLACEHOLDER_BODY_MAX, ROLL_UNAVAILABLE_TEXT } from "@marinara-engine/shared";
+export { ROLL_UNAVAILABLE_TEXT } from "@marinara-engine/shared";
 
 /** How much of a refused span is worth carrying into a log line. */
 const LOGGED_SPAN_MAX = 200;
@@ -147,6 +144,7 @@ export interface GameTurnChanceSession {
    * the caller gave none, and every `rolls="N"` is read as it always was.
    */
   readonly issuedD20s: number[] | null;
+  readonly roomD20s?: ReadonlyMap<string, number[]>;
   /**
    * The check records a branch arm wrote this turn, as written. The tag pass that follows leaves
    * these alone: they are the Engine's own rolls, and a second roll could contradict the half of the
@@ -167,9 +165,10 @@ export interface GameTurnChanceSessionOptions {
   loadModifierContext?: () => Promise<SkillCheckModifierContext>;
   /** The d20 faces the player threw for this turn. Absent keeps every `rolls="N"` as before. */
   playerD20s?: readonly number[];
+  roomD20s?: ReadonlyMap<string, number[]>;
 }
 
-/** Absent means on (2026-10-25): a rolled turn is finished in one request unless the chat turned the
+/** Absent means on: a rolled turn is finished in one request unless the chat turned the
  *  switch off. Only a real `false` turns it off. */
 export function isOneRequestDiceEnabled(chatMeta: Record<string, unknown> | null | undefined): boolean {
   return chatMeta?.gameOneRequestDice !== false;
@@ -209,6 +208,7 @@ export function createGameTurnChanceSession(options: GameTurnChanceSessionOption
     diceRolls: [],
     placeholders: [],
     failed: false,
+    roomD20s: options.roomD20s,
     issuedD20s: options.playerD20s ? [...options.playerD20s] : null,
     engineRecords: new Map(),
     engineDice: [],
@@ -379,6 +379,7 @@ export async function resolveGameTurnBranches(
   const context = plans.some((plan) => plan.check) ? await session.loadModifierContext() : null;
 
   const edits: GameBranchEdit[] = [];
+  const firstEngineDie = session.engineDice.length;
   for (const plan of plans) {
     let result: SkillCheckResult | null = null;
     // Which half happened: one roller's success, or the whole party's in a group check.
@@ -387,14 +388,6 @@ export async function resolveGameTurnBranches(
     if (plan.check && context) {
       const definition = context.ruleset?.definition;
       let asked = plan.check.request;
-      // laptop 2026-10-26: a `rolls="N"` is the player's die only when the player threw N this turn.
-      if (
-        asked.preRolledD20 !== undefined &&
-        session.issuedD20s &&
-        !takeIssuedD20s(session.issuedD20s, [asked.preRolledD20])
-      ) {
-        asked = { ...asked, preRolledD20: undefined };
-      }
       // The same roller the tag pass picks for a check that names nobody.
       const inferredWho =
         context.ruleset && !asked.who ? inferRulesetCheckWho(context.ruleset, content, plan.check) : undefined;
@@ -413,7 +406,6 @@ export async function resolveGameTurnBranches(
         outcome = group.success;
         for (const one of group.results) {
           if (session.issuedD20s && one.resolution === "sum") {
-            session.issuedD20s.push(...one.rolls);
             session.engineDice.push(...one.rolls);
           }
         }
@@ -468,11 +460,10 @@ export async function resolveGameTurnBranches(
         // The roller handed over stands in for a d20 only. A ruleset's other dice (2d12, 3d6, a pool)
         // are thrown by the resolver itself at their own size, so a record never holds a face its die
         // cannot show.
-        result = resolveSkillCheckWithContext(context, request, () => session.roll(20));
+        result = resolveSkillCheckWithContext(context, request, () => session.roll(20), undefined, session);
         outcome = result.success;
         // The record this writes is the Engine's own, so the tag pass after this one must vouch for it.
         if (session.issuedD20s && result.resolution === "sum") {
-          session.issuedD20s.push(...result.rolls);
           session.engineDice.push(...result.rolls);
         }
         const record = serializeResolvedSkillCheckTag(result);
@@ -505,6 +496,8 @@ export async function resolveGameTurnBranches(
     );
   }
 
+  // The tag pass recognizes these records. A later branch cannot borrow their dice.
+  session.issuedD20s?.push(...session.engineDice.slice(firstEngineDie));
   edits.sort((left, right) => left.start - right.start);
   let next = "";
   let cursor = 0;

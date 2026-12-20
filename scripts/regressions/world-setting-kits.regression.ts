@@ -1,5 +1,5 @@
 /**
- * Setting kits (worldgen W0): the words and scales a kind of setting is written in.
+ * Setting kits: the words and scales a kind of setting is written in.
  *
  *   - Every starter kit reads as a kit, in the order the picker shows them, with ids of its own.
  *   - The first set is the approved eight, more than one of them not European, and a modern-day kit
@@ -17,7 +17,6 @@
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -31,6 +30,7 @@ import {
   worldKitPromptText,
   type WorldKitInput,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const kits = WORLD_STARTER_KITS.map((kit) => {
   const parsed = parseWorldKit(kit);
@@ -169,10 +169,8 @@ const replies: string[] = [];
 const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
 // While set, the stand-in holds its answer until it is let go: a request still on its way.
 let held: Promise<void> | null = null;
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider(async (_req, res, raw) => {
+  const body = JSON.parse(raw);
   requests.push(body);
   if (held) await held;
   res.writeHead(200, { "content-type": "application/json" });
@@ -184,9 +182,6 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
 
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
@@ -208,7 +203,7 @@ try {
     createConnectionSchema.parse({
       name: "Stand-in",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${server.origin}/v1`,
       model: "stand-in",
       apiKey: "sk-stand-in",
     }),
@@ -353,7 +348,7 @@ try {
     // The connection the setup ran on becomes the game's own, for the start screen and the turns after.
     assert.equal((await createChatsStorage(db).getById(withKit.json().sessionChat.id))!.connectionId, connection!.id);
     assert.ok(!(await setupAsks(withoutKit.json().sessionChat.id)).includes("<world>"));
-    // One world created at a time (laptop playtest 2026-10-24): a game's setup open in two tabs,
+    // One world created at a time: a game's setup open in two tabs,
     // Create world pressed in both, and the second is refused while the first runs.
     {
       const chatId = withoutKit.json().sessionChat.id as string;
@@ -424,7 +419,7 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   rmSync(dataDir, { recursive: true, force: true });
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;

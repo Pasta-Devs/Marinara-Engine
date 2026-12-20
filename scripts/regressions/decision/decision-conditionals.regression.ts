@@ -7,15 +7,11 @@
  * the turn, and with no Decision model or a failing one the `{{else}}` branch is sent.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-decision-conditionals-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("decision-conditionals");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = process.env.DC_LOG ?? "silent";
@@ -297,15 +293,17 @@ try {
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { decisionRoutes } = await import("../../../packages/server/src/routes/decision.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { importRoutes } = await import("../../../packages/server/src/routes/import.routes.js");
 const multipart = requireServer("@fastify/multipart");
@@ -321,10 +319,8 @@ const decisionBodies: Array<{
 let replyCount = 0;
 const prompts: string[] = [];
 
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw || "{}");
   if (request.url?.endsWith("/systemone")) {
     decisionBodies.push(body);
     if (decisionFails) {
@@ -353,11 +349,11 @@ const provider = createServer(async (request, response) => {
     );
     return;
   }
-  response.writeHead(200, { "content-type": "text/event-stream" });
-  response.end(
-    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n` +
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-  );
+  writeEventStream(response, [
+    { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    "[DONE]",
+  ]);
 });
 
 const db = await getDB();
@@ -372,10 +368,7 @@ await app.register(multipart);
 await app.register(importRoutes, { prefix: "/api/import" });
 
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const connections = createConnectionsStorage(db);
   const chatConnection = await connections.create({
     name: "Chat fixture",
@@ -661,7 +654,7 @@ try {
   // A deliberate test can wait for reasoning even when live pre-reply decisions
   // are deferred. Inspecting stays passive and never changes that preference.
   const { utilitySidecarService } =
-    await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+    await import("../../../packages/server/src/platform/local-models/utility-sidecar.service.js");
   const originalUtilityStatus = utilitySidecarService.getStatus;
   const originalUtilityConfig = utilitySidecarService.getConfig;
   const utilityStatus = utilitySidecarService.getStatus();
@@ -1023,7 +1016,6 @@ try {
   console.log("decision-conditionals regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -1,7 +1,7 @@
 // The fight screen's own controls in the top bar while a fight on a board is up: which round it is,
 // and the two toggles that hide the log under the board and the combat pane beside it. The board
 // takes whatever room either leaves. Chat Settings opens from here too, since the fight puts its
-// bubble away (laptop playtest 2026-10-24: a connection that failed mid-fight could not be changed).
+// bubble away (a connection that failed mid-fight could not be changed).
 import { PanelRight, ScrollText, Settings2, Swords } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";

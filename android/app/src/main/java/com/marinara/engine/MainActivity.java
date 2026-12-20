@@ -151,12 +151,12 @@ public class MainActivity extends Activity {
 
         // Root layout
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0A0A0F);
+        root.setBackgroundColor(getColor(R.color.background));
 
         // WebView (hidden initially)
         webView = new WebView(this);
         webView.setVisibility(View.INVISIBLE);
-        webView.setBackgroundColor(0xFF0A0A0F);
+        webView.setBackgroundColor(getColor(R.color.background));
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
@@ -177,7 +177,7 @@ public class MainActivity extends Activity {
 
     private View buildSplashView() {
         FrameLayout splash = new FrameLayout(this);
-        splash.setBackgroundColor(0xFF0A0A0F);
+        splash.setBackgroundColor(getColor(R.color.background));
 
         // Vertical center container
         LinearLayout container = new LinearLayout(this);
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
         // Status text
         statusText = new TextView(this);
         statusText.setText("Marinara Engine Android shell\nTap Install / Start Marinara to begin.");
-        statusText.setTextColor(0xFFCCCCCC);
+        statusText.setTextColor(getColor(R.color.foreground));
         statusText.setTextSize(16f);
         statusText.setGravity(android.view.Gravity.CENTER);
         statusText.setPadding(32, 0, 32, 24);
@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
 
         CheckBox browserChoice = new CheckBox(this);
         browserChoice.setText("Open in browser");
-        browserChoice.setTextColor(0xFFCCCCCC);
+        browserChoice.setTextColor(getColor(R.color.foreground));
         browserChoice.setChecked(shouldOpenInBrowser());
         browserChoice.setOnCheckedChangeListener((button, checked) ->
                 getSharedPreferences(DISPLAY_PREFS, MODE_PRIVATE).edit()
@@ -246,8 +246,8 @@ public class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextColor(0xFFFFFFFF);
-        button.setBackgroundColor(0xFF3A2A46);
+        button.setTextColor(getColor(R.color.foreground));
+        button.setBackgroundColor(getColor(R.color.actionSurface));
         button.setPadding(28, 12, 28, 12);
         return button;
     }
@@ -362,10 +362,18 @@ public class MainActivity extends Activity {
         });
     }
 
+    private String storageBlockedMessage;
+
     private void tryConnect() {
         if (isCheckingServer) return;
         cancelPendingConnectionRetry();
-        showBootstrap("Connecting to Marinara Engine…\nIf this is your first launch, tap Install / Start Marinara.", true);
+        // While the server explains a storage problem, retries keep that reason on screen instead
+        // of flashing the spinner and the Install / Start hint every two seconds.
+        if (storageBlockedMessage != null) {
+            showBootstrap(storageBlockedMessage, false);
+        } else {
+            showBootstrap("Connecting to Marinara Engine…\nIf this is your first launch, tap Install / Start Marinara.", true);
+        }
 
         isCheckingServer = true;
         final boolean openInBrowser = shouldOpenInBrowser();
@@ -376,6 +384,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 isCheckingServer = false;
                 if (isDestroyed() || connectionRetryPaused) return;
+                storageBlockedMessage = attempt.storageBlockedMessage;
                 if (openInBrowser != shouldOpenInBrowser()) {
                     tryConnect();
                     return;
@@ -401,6 +410,11 @@ public class MainActivity extends Activity {
                 } else if (attempt.manualServerDetected) {
                     setStartRequested(false);
                     showManualServerOption();
+                } else if (attempt.storageBlockedMessage != null) {
+                    setStartRequested(false);
+                    setTermuxSetupInProgress(false);
+                    showBootstrap(attempt.storageBlockedMessage, false);
+                    scheduleConnectionRetry();
                 } else if (isStartRequested()) {
                     setStartRequested(false);
                     beginTermuxSetup();
@@ -514,6 +528,10 @@ public class MainActivity extends Activity {
             }
             int status = connection.getResponseCode();
             if (status == HttpURLConnection.HTTP_NOT_FOUND) return AndroidSessionAttempt.manualServer();
+            if (status == HttpURLConnection.HTTP_UNAVAILABLE) {
+                String blocked = readStorageBlockedMessage(connection);
+                return blocked != null ? AndroidSessionAttempt.storageBlocked(blocked) : AndroidSessionAttempt.unavailable();
+            }
             if (status != HttpURLConnection.HTTP_OK) return AndroidSessionAttempt.unavailable();
 
             JSONObject response = new JSONObject(readSmallResponse(connection));
@@ -715,6 +733,43 @@ public class MainActivity extends Activity {
         return result.toString();
     }
 
+    /**
+     * The storage-blocked server (data newer than this build, or no room to migrate) answers
+     * every API request with 503 and {"error": "storage-...", "message": ...}. Anything else is
+     * an ordinary "not ready yet".
+     */
+    private String readStorageBlockedMessage(HttpURLConnection connection) {
+        try (InputStream input = connection.getErrorStream();
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (input == null) return null;
+            byte[] buffer = new byte[4096];
+            int total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > 16 * 1024) return null;
+                output.write(buffer, 0, read);
+            }
+            JSONObject body = new JSONObject(output.toString(StandardCharsets.UTF_8.name()));
+            String error = body.optString("error", "");
+            String message = body.optString("message", "");
+            if (!error.startsWith("storage-") || message.isEmpty()) return null;
+            // The blocked server keeps the port until it is stopped, and Install / Start doesn't
+            // replace a running server, so the user has to end the old session first.
+            String advice;
+            if ("storage-format-too-new".equals(error)) {
+                advice = "Your data is newer than this version of Marinara Engine. Install the newest APK, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data was not changed.";
+            } else if ("storage-migration-id-collision".equals(error)) {
+                advice = "A persona and a character share an id, so your personas can't move into the character library yet. Your data was not changed. Exit the Marinara session in Termux, install the APK you updated from, and follow the steps below there.";
+            } else {
+                advice = "Marinara Engine needs more free space to update your data. Free up space, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data is safe.";
+            }
+            return advice + "\n\n" + message;
+        } catch (Exception error) {
+            return null;
+        }
+    }
+
     private String readSmallResponse(HttpURLConnection connection) throws Exception {
         try (InputStream input = connection.getInputStream();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -755,10 +810,24 @@ public class MainActivity extends Activity {
     private static class AndroidSessionAttempt {
         private final AndroidSessionBootstrap session;
         private final boolean manualServerDetected;
+        private final String storageBlockedMessage;
 
         private AndroidSessionAttempt(AndroidSessionBootstrap session, boolean manualServerDetected) {
+            this(session, manualServerDetected, null);
+        }
+
+        private AndroidSessionAttempt(
+                AndroidSessionBootstrap session,
+                boolean manualServerDetected,
+                String storageBlockedMessage
+        ) {
             this.session = session;
             this.manualServerDetected = manualServerDetected;
+            this.storageBlockedMessage = storageBlockedMessage;
+        }
+
+        static AndroidSessionAttempt storageBlocked(String message) {
+            return new AndroidSessionAttempt(null, false, message);
         }
 
         static AndroidSessionAttempt authenticated(AndroidSessionBootstrap session) {

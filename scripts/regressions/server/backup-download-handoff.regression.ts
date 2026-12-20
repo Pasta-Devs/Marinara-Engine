@@ -1,8 +1,11 @@
 // Downloading a backup: the server prepares the archive as a job, the Settings panel polls its status and hands the
 // browser a one-time link, and the file downloads once. Closing the server while a job is still preparing waits for
-// it, then removes its temporary files. The Settings panel side and the HEAD rule read source.
+// it, then removes its temporary files. A backup made right after a write holds that row in its storage files. The
+// Settings panel side and the HEAD rule read source.
 import assert from "node:assert/strict";
+import AdmZip from "adm-zip";
 import { readdirSync, readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +15,8 @@ import {
   buildPreparedBackupDownloadUrl,
   isPreparedBackupDownloadTokenValid,
 } from "../../../packages/server/src/routes/backup.routes.js";
+import { writeFullBackupArchive } from "../../../packages/server/src/platform/backup/profile-archive.js";
+import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const jobId = "job/id";
@@ -42,13 +47,37 @@ assert.doesNotMatch(handlerSource, /\.blob\(\)|createObjectURL|showSaveFilePicke
 
 // Each job prepares its archive in its own temporary folder.
 const jobFolders = () => readdirSync(tmpdir()).filter((name) => name.startsWith("marinara-backup-download-"));
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB, closeDB, flushDB } = await import("../../../packages/server/src/db/connection.js");
 const app = Fastify();
 let preparingFolder: string | undefined;
 try {
   app.decorate("db", await getDB());
   await app.register(backupRoutes, { prefix: "/api/backup" });
   await app.ready();
+
+  // The store writes rows to disk on a timer, so a backup started right after a write must flush it first. The
+  // profile tables in the archive read rows from memory; the raw storage files show whether the row reached disk.
+  const probeDir = await mkdtemp(join(tmpdir(), "marinara-backup-flush-"));
+  try {
+    const db = await getDB();
+    const settings = createAppSettingsStorage(db);
+    await settings.set("backup-flush-probe-earlier", "already on disk");
+    await flushDB();
+    const marker = `backup-flush-probe-${Date.now()}`;
+    await settings.set(marker, "written just before the backup");
+    const probeArchive = join(probeDir, "probe.zip");
+    await writeFullBackupArchive(db, probeArchive, "probe", probeDir);
+    const storageEntries = new AdmZip(probeArchive)
+      .getEntries()
+      .filter((entry) => entry.entryName.startsWith("probe/storage/"));
+    assert.ok(storageEntries.length > 0, "a full backup copies the storage folder");
+    assert.ok(
+      storageEntries.some((entry) => entry.getData().toString("utf8").includes(marker)),
+      "a row written just before a full backup is in the backup's storage files",
+    );
+  } finally {
+    await rm(probeDir, { recursive: true, force: true });
+  }
 
   const started = await app.inject({ method: "POST", url: "/api/backup/download/start" });
   assert.equal(started.statusCode, 202, started.body);

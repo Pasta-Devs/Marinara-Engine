@@ -1,23 +1,18 @@
-// ──────────────────────────────────────────────
-// Routes: Custom font file serving
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
+import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
-import { existsSync, mkdirSync, createReadStream } from "fs";
-import { readdir, readFile, rename, unlink, writeFile } from "fs/promises";
-import { join, extname, basename } from "path";
-import { DATA_DIR } from "../utils/data-dir.js";
+import { extname, basename } from "../platform/host-path.js";
+import { listFolderEntries, makeFolderSync } from "../platform/files.js";
+import { openMediaStore } from "../platform/media-store.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
-import { openFolderInFileManager } from "../lib/open-folder-in-file-manager.js";
+import { openFolderInFileManager } from "../platform/open-folder-in-file-manager.js";
 import { notFound } from "../utils/not-found.js";
-import { writeFileAtomic } from "../utils/atomic-write.js";
 
-const FONTS_DIR = join(DATA_DIR, "fonts");
-const FONT_METADATA_FILE = join(FONTS_DIR, "font-metadata.json");
+const fontFiles = openMediaStore("fonts");
+const FONT_METADATA_FILE = "font-metadata.json";
 
 const FONT_EXTS = new Set([".ttf", ".otf", ".woff", ".woff2"]);
 
-/** Max font file size: 10 MB */
 const MAX_FONT_BYTES = 10 * 1024 * 1024;
 
 /** Tracks in-progress downloads to prevent duplicate concurrent requests */
@@ -66,8 +61,22 @@ interface DownloadedFontFile {
 }
 
 function ensureDir() {
-  if (!existsSync(FONTS_DIR)) {
-    mkdirSync(FONTS_DIR, { recursive: true });
+  if (!fontFiles.existsSync("")) {
+    makeFolderSync(fontFiles.root);
+  }
+}
+
+/** The names of the plain files in the fonts folder: no folders, no links. */
+async function fontFolderFileNames(): Promise<string[]> {
+  return (await listFolderEntries(fontFiles.root)).filter((entry) => entry.isFile).map((entry) => entry.name);
+}
+
+/** Deletes a file this module wrote or renamed; a failure is ignored. */
+function removeQuietly(name: string) {
+  try {
+    fontFiles.removeSync(name);
+  } catch {
+    // Left behind, as before.
   }
 }
 
@@ -111,7 +120,8 @@ function normalizeMetadataEntry(value: unknown): FontMetadataEntry | null {
 
 async function readFontMetadata(): Promise<Record<string, FontMetadataEntry>> {
   try {
-    const raw = await readFile(FONT_METADATA_FILE, "utf-8");
+    const raw = await fontFiles.readText(FONT_METADATA_FILE);
+    if (raw === null) return {};
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
 
@@ -128,7 +138,7 @@ async function readFontMetadata(): Promise<Record<string, FontMetadataEntry>> {
 
 async function writeFontMetadata(metadata: Record<string, FontMetadataEntry>) {
   ensureDir();
-  await writeFileAtomic(FONT_METADATA_FILE, `${JSON.stringify(metadata, null, 2)}\n`);
+  await fontFiles.write(FONT_METADATA_FILE, `${JSON.stringify(metadata, null, 2)}\n`);
 }
 
 function inferFontWeight(filename: string): string {
@@ -261,20 +271,18 @@ async function replaceManagedGoogleFontFiles(
     for (const target of downloaded) {
       const tempFilename = `${target.filename}.${operationId}.tmp`;
       tempFiles.push({ target, tempFilename });
-      await writeFile(join(FONTS_DIR, tempFilename), target.buffer);
+      await fontFiles.write(tempFilename, target.buffer);
     }
 
-    const entries = await readdir(FONTS_DIR, { withFileTypes: true });
-    for (const entry of entries) {
-      if (!entry.isFile()) continue;
-      if (!isManagedGoogleFamilyFile(entry.name, safeName, metadata)) continue;
-      const backupFilename = `${entry.name}.${operationId}.bak`;
-      await rename(join(FONTS_DIR, entry.name), join(FONTS_DIR, backupFilename));
-      backups.push({ filename: entry.name, backupFilename });
+    for (const name of await fontFolderFileNames()) {
+      if (!isManagedGoogleFamilyFile(name, safeName, metadata)) continue;
+      const backupFilename = `${name}.${operationId}.bak`;
+      await fontFiles.move(name, backupFilename);
+      backups.push({ filename: name, backupFilename });
     }
 
     for (const { target, tempFilename } of tempFiles) {
-      await rename(join(FONTS_DIR, tempFilename), join(FONTS_DIR, target.filename));
+      await fontFiles.move(tempFilename, target.filename);
       installedTargets.push(target.filename);
     }
 
@@ -293,24 +301,22 @@ async function replaceManagedGoogleFontFiles(
     }
     await writeFontMetadata(nextMetadata);
 
-    await Promise.all(backups.map(({ backupFilename }) => unlink(join(FONTS_DIR, backupFilename)).catch(() => {})));
+    for (const { backupFilename } of backups) removeQuietly(backupFilename);
   } catch (err) {
-    await Promise.all(installedTargets.map((filename) => unlink(join(FONTS_DIR, filename)).catch(() => {})));
+    for (const filename of installedTargets) removeQuietly(filename);
     await Promise.all(
-      backups.map(({ filename, backupFilename }) =>
-        rename(join(FONTS_DIR, backupFilename), join(FONTS_DIR, filename)).catch(() => {}),
-      ),
+      backups.map(({ filename, backupFilename }) => fontFiles.move(backupFilename, filename).catch(() => {})),
     );
-    await Promise.all(tempFiles.map(({ tempFilename }) => unlink(join(FONTS_DIR, tempFilename)).catch(() => {})));
+    for (const { tempFilename } of tempFiles) removeQuietly(tempFilename);
     throw err;
   }
 }
 
 export async function fontsRoutes(app: FastifyInstance) {
   /** List available custom fonts from data/fonts/ */
-  app.get("/", async () => {
+  app.get("/", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     ensureDir();
-    const entries = await readdir(FONTS_DIR, { withFileTypes: true });
+    const names = await fontFolderFileNames();
     const metadata = await readFontMetadata();
     const managedShardLegacyFiles = new Set(
       Object.entries(metadata)
@@ -319,18 +325,17 @@ export async function fontsRoutes(app: FastifyInstance) {
     );
     const fonts: CustomFontFace[] = [];
 
-    for (const e of entries) {
-      if (!e.isFile()) continue;
-      const ext = extname(e.name).toLowerCase();
+    for (const name of names) {
+      const ext = extname(name).toLowerCase();
       if (!FONT_EXTS.has(ext)) continue;
-      const meta = metadata[e.name];
-      if (!meta && managedShardLegacyFiles.has(e.name)) continue;
+      const meta = metadata[name];
+      if (!meta && managedShardLegacyFiles.has(name)) continue;
       fonts.push({
-        filename: e.name,
-        family: meta?.family ?? fontDisplayName(e.name),
-        url: `/api/fonts/file/${encodeURIComponent(e.name)}`,
-        weight: meta?.weight ?? inferFontWeight(e.name),
-        style: meta?.style ?? inferFontStyle(e.name),
+        filename: name,
+        family: meta?.family ?? fontDisplayName(name),
+        url: `/api/fonts/file/${encodeURIComponent(name)}`,
+        weight: meta?.weight ?? inferFontWeight(name),
+        style: meta?.style ?? inferFontStyle(name),
         ...(meta?.unicodeRange ? { unicodeRange: meta.unicodeRange } : {}),
       });
     }
@@ -353,16 +358,16 @@ export async function fontsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Not a font file" });
     }
 
-    const filePath = join(FONTS_DIR, filename);
-    if (!existsSync(filePath)) {
+    // A name with a NUL names no file.
+    const bytes = filename.includes("\0") ? null : await fontFiles.read(filename);
+    if (!bytes) {
       return notFound(reply, "Not found");
     }
 
-    const stream = createReadStream(filePath);
     return reply
       .header("Content-Type", MIME_MAP[ext] ?? "application/octet-stream")
       .header("Cache-Control", "public, max-age=31536000, immutable")
-      .send(stream);
+      .send(bytes);
   });
 
   /** Open the data/fonts folder in the native file explorer */
@@ -370,12 +375,12 @@ export async function fontsRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { loopbackOnly: true, feature: "Fonts folder opening" })) return;
     ensureDir();
     try {
-      await openFolderInFileManager(FONTS_DIR);
+      await openFolderInFileManager(fontFiles.root);
     } catch (err) {
       logger.warn(err, "Could not open fonts folder");
       return reply.status(500).send({ error: "Could not open fonts folder" });
     }
-    return reply.send({ ok: true, path: FONTS_DIR });
+    return reply.send({ ok: true, path: fontFiles.root });
   });
 
   /** Download a font from Google Fonts and save to data/fonts/ */
@@ -420,7 +425,7 @@ export async function fontsRoutes(app: FastifyInstance) {
       });
       const unmanagedConflict = faceTargets.find(
         ({ filename }) =>
-          existsSync(join(FONTS_DIR, filename)) && metadata[filename] && metadata[filename].source !== "google",
+          fontFiles.existsSync(filename) && metadata[filename] && metadata[filename].source !== "google",
       );
       if (unmanagedConflict) {
         return reply.status(409).send({ error: `"${sanitized}" is already installed` });

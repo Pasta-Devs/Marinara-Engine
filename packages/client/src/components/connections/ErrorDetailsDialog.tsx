@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // ErrorDetailsDialog — the whole reason a Connections try failed. A row only has room for a short pill
 // ("Error 404"); a tap or click on it opens this window with the full message, selectable, and a Copy button.
-// ──────────────────────────────────────────────
 import { useRef, useState, type RefObject } from "react";
 import { Check, Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { copyToClipboard } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
+import { Button } from "../ui/Button";
 
 export function ErrorDetailsDialog({
   open,
@@ -64,18 +63,13 @@ export function ErrorDetailsDialog({
       restoreFocusRef={restoreFocusRef}
       footer={
         <>
-          <button
-            type="button"
-            data-error-copy
-            onClick={() => void copy()}
-            className="mari-chrome-control mari-chrome-control--primary justify-center px-3"
-          >
+          <Button data-error-copy onClick={() => void copy()} variant="primary" className="justify-center px-3">
             {copied ? <Check size="0.75rem" aria-hidden /> : <Copy size="0.75rem" aria-hidden />}
             {copied ? t("connections.error.copied") : t("connections.error.copy")}
-          </button>
-          <button type="button" onClick={onClose} className="mari-chrome-control justify-center px-3">
+          </Button>
+          <Button onClick={onClose} className="justify-center px-3">
             {t("common.close")}
-          </button>
+          </Button>
         </>
       }
     >

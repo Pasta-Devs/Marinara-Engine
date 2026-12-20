@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Synthetic JSONL entry builder for Claude Code session replay
-// ──────────────────────────────────────────────
 //
 // The Claude Agent SDK's `resume` option replays a JSONL transcript as the
 // conversation history the model sees. Marinara builds these entries in-process
@@ -16,12 +14,9 @@
 // for resume. The same minimal shape is used by `claude-openai-proxy` and
 // validated to round-trip cleanly.
 
-import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
 import type { ChatMessage } from "../../base-provider.js";
 import { logger } from "../../../../lib/logger.js";
+import { buildAssistantPrefillContinuationPrompt } from "./assistant-prefill.js";
 
 // Content block shapes the Anthropic API accepts. Re-declared locally rather
 // than imported from the SDK so this module stays SDK-free (callers can
@@ -119,7 +114,7 @@ export type SyntheticEntry = SyntheticUserEntry | SyntheticAssistantEntry;
 const DATA_URL_RE = /^data:(image\/[^;]+);base64,([A-Za-z0-9+/]+=*)$/;
 
 function shortHex(): string {
-  return randomUUID().replace(/-/g, "").slice(0, 24);
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 24);
 }
 
 function parseToolArguments(args: string, toolName: string): Record<string, unknown> {
@@ -206,10 +201,10 @@ export function buildUserEntry(args: {
   return {
     parentUuid: args.parentUuid,
     isSidechain: false,
-    promptId: args.promptId ?? randomUUID(),
+    promptId: args.promptId ?? crypto.randomUUID(),
     type: "user",
     message: { role: "user", content },
-    uuid: args.uuid ?? randomUUID(),
+    uuid: args.uuid ?? crypto.randomUUID(),
     timestamp: args.timestamp ?? new Date().toISOString(),
     permissionMode: args.meta.permissionMode,
     userType: "external",
@@ -274,7 +269,7 @@ export function buildAssistantEntry(args: {
     },
     requestId: args.requestId ?? `req_${shortHex()}`,
     type: "assistant",
-    uuid: args.uuid ?? randomUUID(),
+    uuid: args.uuid ?? crypto.randomUUID(),
     timestamp: args.timestamp ?? new Date().toISOString(),
     userType: "external",
     entrypoint: "cli",
@@ -315,39 +310,10 @@ export function assembleEntries(
   return entries;
 }
 
-// ──────────────────────────────────────────────
 // History split for SDK resume + current-turn shaping
-// ──────────────────────────────────────────────
 
 /** Synthetic user prompt when no history exists (connection-test pings, dry runs). */
 const SYNTHETIC_START = "[Start]";
-/**
- * Build the closest in-SDK approximation of Anthropic Messages API native
- * assistant prefill. The Claude Agent SDK `prompt` is user-only, and Marinara
- * already streams/saves the prefill before provider output, so the synthetic
- * turn tells Claude to continue after the prefilled text rather than repeat it.
- *
- * TODO(passthrough): If/when loopback-passthrough is added, rewrite the
- * outbound API body to keep the trailing assistant in its proper position and
- * elide this synthetic continuation — that unlocks native prefill semantics
- * (model extends the prefill turn directly).
- */
-export function buildAssistantPrefillContinuationPrompt(prefill: string): string {
-  const normalized = prefill.trimEnd();
-  if (!normalized.trim()) {
-    return "Continue the assistant's reply.";
-  }
-  const safePrefill = normalized.replaceAll("</assistant_prefill>", "&lt;/assistant_prefill&gt;");
-  return [
-    "Continue the assistant's reply as if it already began with the prefill below.",
-    "The prefill is already part of the assistant message, so do not repeat it.",
-    "Start with the very next text that should follow it, preserving the same voice, format, and momentum.",
-    "",
-    "<assistant_prefill>",
-    safePrefill,
-    "</assistant_prefill>",
-  ].join("\n");
-}
 
 export interface SplitResult {
   /** Messages that go into the JSONL session file as prior history. */
@@ -421,7 +387,8 @@ export function splitHistoryForResume(messages: readonly ChatMessage[]): SplitRe
   };
 }
 
-const XML_HISTORY_CLOSE = "\n</chat_history>";
+/** Closing tags a history entry can end on: Chat History, or Recent History when a preset splits the history. */
+const XML_HISTORY_CLOSES = ["\n</chat_history>", "\n</recent_history>"];
 
 /**
  * Claude Code puts its own cache marker on the last history entry, and the
@@ -434,14 +401,13 @@ const XML_HISTORY_CLOSE = "\n</chat_history>";
  */
 function moveHistoryCloseToCurrent(history: ChatMessage[], current: ChatMessage): ChatMessage {
   const last = history.at(-1);
-  if (!last?.content?.endsWith(XML_HISTORY_CLOSE)) return current;
-  history[history.length - 1] = { ...last, content: last.content.slice(0, -XML_HISTORY_CLOSE.length) };
-  return { ...current, content: `${XML_HISTORY_CLOSE.trimStart()}\n${current.content ?? ""}` };
+  const close = XML_HISTORY_CLOSES.find((tag) => last?.content?.endsWith(tag));
+  if (!last || !close) return current;
+  history[history.length - 1] = { ...last, content: last.content.slice(0, -close.length) };
+  return { ...current, content: `${close.trimStart()}\n${current.content ?? ""}` };
 }
 
-// ──────────────────────────────────────────────
 // Current-turn → SDK prompt message shape
-// ──────────────────────────────────────────────
 
 /**
  * Shape of `SDKUserMessage` from `@anthropic-ai/claude-agent-sdk` that the
@@ -507,39 +473,3 @@ export function currentToSdkUserMessage(message: ChatMessage): SdkUserMessageFor
     parent_tool_use_id: null,
   };
 }
-
-// ──────────────────────────────────────────────
-// SDK version stamp
-// ──────────────────────────────────────────────
-
-/**
- * Read the @anthropic-ai/claude-agent-sdk version once at module load and
- * cache. Stamped on synthetic JSONL entries as `version`.
- *
- * INTENT: telemetry / forensic stamp only. The "unknown" fallback is
- * intentionally NOT a safety gate — the SDK accepts arbitrary version
- * strings on resume (validated against live sessions), and refusing to
- * resume just because we couldn't read our own package.json would punish
- * users for our packaging glitches. If a future change needs a real safety
- * check ("written by SDK vX, refuse if installed is incompatible"), it
- * should be a separate explicit comparison — not a degradation of this
- * fallback.
- *
- * Assumption: the SDK's `main` entry lives at the package root next to its
- * `package.json` (true for v0.2.x). If a future version moves the entry
- * into a subdir, this falls back cleanly to "unknown".
- */
-function detectSdkVersion(): string {
-  try {
-    const req = createRequire(import.meta.url);
-    const mainPath = req.resolve("@anthropic-ai/claude-agent-sdk");
-    const pkgPath = join(dirname(mainPath), "package.json");
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { version?: unknown };
-    if (typeof pkg.version === "string" && pkg.version.length > 0) return pkg.version;
-  } catch {
-    // fall through to "unknown"
-  }
-  return "unknown";
-}
-
-export const SDK_VERSION: string = detectSdkVersion();

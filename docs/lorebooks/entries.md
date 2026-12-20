@@ -101,9 +101,9 @@ An **Outlet** entry appears only where you place a macro.
 
 1. Set **Position** to **Outlet**. An **Outlet name** field appears.
 2. Type an exact, case-sensitive name such as `character_rules`.
-3. Put `{{outlet::character_rules}}` in a prompt section of your [preset](../prompts/presets.md).
+3. Put `{{outlet::character_rules}}` in a prompt section of your [preset](../prompts/presets.md), or in the prompt of a [Conversation chat](../prompts/presets.md#conversation-and-game-chats).
 
-Entries that share a name are joined in **Order**, separated by new lines. Outlet macros work in prompt sections in Conversation, Roleplay and Game chats. Only entries that activated for this reply appear. They still follow keys, probability, filters, timing, **Entry Limit** and **Token Budget**. With no active entries the macro adds nothing. An Outlet entry cannot call another Outlet macro. See [macros](../prompts/macros.md) for the macro.
+Entries that share a name are joined in **Order**, separated by new lines. Outlet macros work in preset prompt sections and in the Conversation prompt. Game chats leave them empty. In a Conversation chat, an Outlet entry whose name the prompt never uses goes into the lore block with the other entries, so it still reaches the model. Only entries that activated for this reply appear. They still follow keys, probability, filters, timing, **Entry Limit** and **Token Budget**. With no active entries the macro adds nothing. An Outlet entry cannot call another Outlet macro. See [macros](../prompts/macros.md) for the macro.
 
 ## Probability and timing
 
@@ -118,7 +118,7 @@ The **Timing** fields control behavior over several messages. All four start uns
 | **Delay** | It cannot fire until this many messages into the chat. | A twist at 20 stays hidden at first. |
 | **Ephemeral** | It turns itself off after this many activations. 0 means no limit. | An intro note at 1 fires once. |
 
-**Sticky**, **Cooldown** and **Delay** count messages. **Ephemeral** counts activations.
+**Sticky**, **Cooldown** and **Delay** count messages. **Ephemeral** counts activations. Regenerating a reply (a new swipe) counts toward none of them. Regenerating the latest reply starts its new swipe from the timing before that reply, as long as that reply recorded its timing, and the chat keeps the timing of the swipe you are looking at. Any other reroll keeps the chat's current timing: an earlier reply, or a reply that recorded none (one saved before this was recorded, or a reply after the first in a turn that saved several, such as a group chat's later responders). Deleting a reply takes its timing back.
 
 ## Decision activation
 

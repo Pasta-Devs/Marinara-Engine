@@ -18,7 +18,8 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
-const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createChatsStorage, withChatMetadataPatchQueue } =
+  await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -140,6 +141,18 @@ try {
     "retry-agent prompt macro writes are persisted back to chat metadata",
   );
 
+  // Stop after setup queued a write but before the chat's metadata lock becomes available.
+  const { persistRetryMacroVariables } =
+    await import("../../../packages/server/src/services/generation/agent-retry/retry-agent-context.js");
+  const controller = new AbortController();
+  let queued!: Promise<void>;
+  await withChatMetadataPatchQueue(finished.chatId, async () => {
+    queued = persistRetryMacroVariables(chats, finished.chatId, { mood: "tense" }, { mood: "calm" }, controller.signal);
+    controller.abort();
+  });
+  await assert.rejects(queued, { name: "AbortError" });
+  assert.equal((await variables(finished.chatId)).mood, "tense", "the cancelled queued write leaves the chat alone");
+
   // Stopped while the agent works: nothing is sent or saved afterwards.
   const stopped = await retry("retry-notes", true);
   assert.doesNotMatch(stopped.body, /"type":"agent_result"/u, stopped.body);
@@ -164,52 +177,55 @@ try {
 
 // A Stop that lands after the agents answered meets a check before each later step: sending results, saving runs,
 // applying effects, writing lorebooks and saying "done". Each one only matters if the Stop lands between two particular
-// awaits, and the next one backs it up, so a test removing any single check still passes. These read route source.
+// awaits, and the next one backs it up, so a test removing any single check still passes. These read the source.
 const read = (path: string) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
-const retryAgentsRouteSource = read("routes/generate/retry-agents-route.ts");
+const retryAgentsSource = [
+  "run-agent-retry",
+  "retry-agent-resolution",
+  "retry-agent-context",
+  "retry-agent-execution",
+  "retry-agent-effects",
+]
+  .map((name) => read(`services/generation/agent-retry/${name}.ts`))
+  .join("\n");
 const lorebookKeeperUtilsSource = read("routes/generate/lorebook-keeper-utils.ts");
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /for \(const result of results\) \{\s*if \(abortController\.signal\.aborted\) return;[\s\S]{0,500}sendSseEvent\(reply, \{\s*type: "agent_result"/u,
   "Forced retries must stop emitting results as soon as their shared abort signal fires",
 );
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /if \(abortController\.signal\.aborted\) return;\s*await persistRetryResults\(/u,
   "Forced retries must check cancellation immediately before persistRetryResults",
 );
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /if \(abortController\.signal\.aborted\) return;[\s\S]{0,140}await applyRetryResultEffects\(\{/u,
   "Forced retries must check cancellation before applyRetryResultEffects",
 );
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /if \(abortController\.signal\.aborted\) return;\s*sendSseEvent\(reply, \{ type: "done"/u,
   "A cancelled retry must not emit its completion event",
 );
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /assertRetrySetupActive\(\);\s*sendSseEvent\(reply, \{ type: "agent_start"/u,
   "A cancelled retry must not emit agent_start after asynchronous setup",
 );
 assert.match(
-  retryAgentsRouteSource,
-  /signal\.throwIfAborted\(\);\s*return \{[\s\S]{0,220}macroVariables/u,
-  "Retry macro persistence must re-check cancellation when its queued write begins",
-);
-assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /const assertRetryActive = \(\) => signal\.throwIfAborted\(\);[\s\S]{0,300}const sortedResults/u,
   "Retry side effects must use the native abort guard across awaited writes and events",
 );
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /const rawResult = await executeAgent\([\s\S]{0,350}if \(baseContext\.signal\?\.aborted\) return results;/u,
   "Lorebook retries must stop after provider completion",
 );
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /preferredTargetLorebookId = await persistLorebookKeeperUpdates\([\s\S]{0,700}signal: baseContext\.signal/u,
   "Lorebook retry persistence must receive the shared cancellation signal",
 );
@@ -221,12 +237,12 @@ assert.match(
 
 // What a retried lorebook agent's results carry with them. No running test checks these yet.
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /const customWritableLorebookIds =\s*!isBuiltInLorebookAgent && resultAgent[\s\S]{0,220}resolveCustomWritableLorebookIds\(resultAgent\.settings\)[\s\S]{0,900}writableLorebooks/u,
   "Custom-agent retry approvals must carry that agent's writable lorebook routing metadata",
 );
 assert.match(
-  retryAgentsRouteSource,
+  retryAgentsSource,
   /for \(const entry of lorebookKeeperRunEntries\)[\s\S]{0,900}messageId: entry\.messageId,[\s\S]{0,80}swipeIndex: entry\.swipeIndex/u,
   "Lorebook Keeper backfill results retain each target message and swipe anchor",
 );

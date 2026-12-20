@@ -1665,8 +1665,13 @@ const generateSource = readFileSync(
 );
 assert.match(
   generateSource,
-  /setRegenerateMessageId\(params\.regenerateMessageId \?\? null\);\s+const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);\s+if \(swipeSpeaker\) setStreamingCharacterId\(swipeSpeaker\);/u,
+  /clearFailedAgentTypes\(params\.chatId\);\s+const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);\s+if \(swipeSpeaker\) setStreamingCharacterId\(swipeSpeaker\);/u,
   "a swipe names its member as the streaming character",
+);
+assert.match(
+  generateSource,
+  /setRegenerateMessageId\(params\.regenerateMessageId \?\? null, params\.chatId\);[\s\S]*?const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);/u,
+  "the swipe target is set before the swipe's member is named",
 );
 assert.match(
   generateSource,
@@ -1680,7 +1685,7 @@ assert.equal(
   "both agent-result paths keep the result's message",
 );
 
-// Both avatar agents' pages show the mood reader's download (Mari, 2026-10-13); whichever lane fills the setup
+// Both avatar agents' pages show the mood reader's download; whichever lane fills the setup
 // page must keep this mount.
 const setupSource = readFileSync(
   new URL("../../../packages/client/src/features/avatars/setup/AvatarAgentSetup.tsx", import.meta.url),

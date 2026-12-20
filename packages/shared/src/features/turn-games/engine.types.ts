@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Turn-Game Framework — Engine Contract
-// ──────────────────────────────────────────────
 // A registry-driven abstraction for deterministic, turn-based games played
 // inside a conversation-mode chat. Each game
 // implements `TurnGameEngine` as a set of PURE functions over its own state.

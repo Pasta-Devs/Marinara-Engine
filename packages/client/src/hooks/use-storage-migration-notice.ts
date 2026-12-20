@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: One-time post-migration storage notice (#4756)
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   STORAGE_MIGRATION_NOTICE_SETTINGS_KEY,
@@ -53,7 +51,10 @@ export function useAcknowledgeStorageMigrationNotice() {
       qc.setQueryData(storageMigrationNoticeKeys.notice, null);
     },
     onError: (error) => {
-      console.warn("Failed to acknowledge the storage migration notice; it will reappear next launch.", error);
+      console.warn(
+        "[storage] Failed to acknowledge the storage migration notice; it will reappear next launch.",
+        error,
+      );
     },
   });
 }

@@ -5,13 +5,7 @@ import { tmpdir } from "node:os";
 import { PROFESSOR_MARI_ID } from "../../../packages/shared/src/constants/defaults.js";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
 import { eq, ne } from "../../../packages/server/src/db/file-query.js";
-import {
-  characterCardVersions,
-  characterGroups,
-  characters,
-  personaCardVersions,
-  personas,
-} from "../../../packages/server/src/db/schema/index.js";
+import { characterCardVersions, characterGroups, characters } from "../../../packages/server/src/db/schema/index.js";
 import {
   collectCharacterAvatarPaths,
   collectPersonaAvatarPaths,
@@ -25,6 +19,7 @@ import {
   completePersonaRow,
   storedPersonaFromRow,
 } from "../../../packages/server/src/services/personas/persona-card-storage.js";
+import { insertPersonaRows } from "../fixtures/persona-card-rows.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 
 const storageRoot = mkdtempSync(join(tmpdir(), "marinara-avatar-delete-storage-"));
@@ -92,7 +87,8 @@ try {
     createdAt: now,
     updatedAt: now,
   });
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     storedPersonaFromRow(
       completePersonaRow({
         id: "shared-persona",
@@ -103,10 +99,10 @@ try {
       }),
     ),
   );
-  await db.insert(personaCardVersions).values({
+  await db.insert(characterCardVersions).values({
     id: "shared-persona-version",
-    personaId: "shared-persona",
-    data: JSON.stringify({ name: "Shared Persona" }),
+    characterId: "shared-persona",
+    data: characterData("Shared Persona"),
     comment: "",
     avatarPath: localAvatar("persona-history.png"),
     version: "1.0",
@@ -124,7 +120,7 @@ try {
     new Set(sharedPersonaPaths),
     new Set([localAvatar("shared.png", "?v=new"), localAvatar("persona-history.png")]),
   );
-  await db.delete(personas).where(eq(personas.id, "shared-persona"));
+  await db.delete(characters).where(eq(characters.id, "shared-persona"));
   assert.equal(await unlinkAvatarFilesIfUnreferenced({ db, avatarPaths: sharedPersonaPaths, avatarRoot }), 2);
   assert.equal(existsSync(sharedFile), false, "the final database reference must release a shared avatar file");
   assert.equal(existsSync(personaHistoryFile), false, "Persona card-version avatars must be released with the Persona");

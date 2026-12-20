@@ -1,4 +1,4 @@
-import { roomHostIdentity } from "../multiplayer/generation-policy.js";
+import { assertSoloGameSettled, roomHostIdentity } from "../multiplayer/generation-policy.js";
 // Saving a change to Game Mode's inventory.
 //
 // The stacks live in the chat's metadata, the journal beside them, and the detailed inventory on a
@@ -13,10 +13,12 @@ import {
   gameFightItems,
   revealGameInventoryFake,
   rulesetCardItems,
+  rulesetSheetItems,
   rulesetFakesTheSheetShows,
   rulesetItemSources,
   readRulesetLive,
   gameFightUseEffect,
+  gameInventoryBagKey,
   gameInventoryChargeStack,
   gameInventoryFightSpendStack,
   gameInventoryItemsOwnNamed,
@@ -57,11 +59,18 @@ import { createGameStateStorage, parseStoredRulesetLive } from "../storage/game-
 import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-route-utils.js";
 import { addEventEntry, addInventoryEntry, createJournal, type Journal } from "./journal.service.js";
 import { rollDieSecurely } from "./dice-rng.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** What a change works out from the stacks it is given. The same stacks and nothing else leave
  *  everything as it was. */
 export interface GameInventoryChange<T> {
   stacks: GameInventoryStack[];
+  /** An authorized room guest's bag. Only that player's sheet and equipment may be re-evaluated. */
+  guestHolder?: string;
+  /** After accepting a gift, only the recipient can take harm from touching it. The host bag has no name. */
+  gift?: { holder: string; recipient: string; sender?: string };
+  /** Stacks acquired by individual operations even when the same turn also removed some. */
+  acquired?: ReadonlySet<string>;
   journal: readonly GameInventoryJournalEntry[];
   /** Journal events beside the inventory entries (starting gear taken), saved in the same write. */
   events?: ReadonlyArray<{ title: string; content: string }>;
@@ -92,18 +101,6 @@ export interface GameInventoryCommitted<T> {
   /** The game state's stats after the change, when a row with a detailed inventory was written. */
   playerStats?: PlayerStats;
   value: T;
-}
-
-/** A chat's metadata as an object, or an empty one when it is missing or will not parse. */
-export function readMetadata(raw: unknown): Record<string, unknown> {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
-  if (typeof raw !== "string" || !raw) return {};
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
 }
 
 function parsePlayerStats(raw: unknown): PlayerStats | null {
@@ -148,13 +145,13 @@ export async function loadGameInventoryItemBook(
   if ("chatId" in source) {
     chat = await createChatsStorage(db).getById(source.chatId);
     if (!chat) return undefined;
-    metadata = readMetadata(chat.metadata);
+    metadata = parseJsonRecord(chat.metadata);
   } else {
     metadata = source.metadata;
     playerName = source.playerName;
   }
   if (metadata.gameRuleset == null) {
-    // A game with no ruleset buys, pays and earns in its setting kit's money (worldgen W6b), the rest of
+    // A game with no ruleset buys, pays and earns in its setting kit's money, the rest of
     // its items staying the plain ones it always had.
     const kitItems = worldKitItems(marinaraGameWorldKit(metadata));
     return kitItems
@@ -285,11 +282,38 @@ export async function gameRulesetTurnsNativeItemsOff(db: DB, metadata: Record<st
   return resolved.status === "ok" && resolved.definition.items?.native === false;
 }
 
-/**
- * Work a change out on the stacks as saved and write everything it touches. `change` runs with the
- * chat's metadata queue held, so nothing else can move the stacks between the read and the write;
- * it may throw to refuse the whole change. Null when the chat does not exist.
- */
+/** Preview and commit use the same starting bag and the same recharge rolls. */
+export function elapsedGameInventory(
+  current: GameInventoryStack[],
+  definition: Parameters<typeof passRulesetItemTime>[0]["definition"],
+  itemOf: RulesetItemBook["itemOf"],
+  minutes: number,
+  roll: (sides: number) => number,
+): GameInventoryChange<null> {
+  const passed = passRulesetItemTime({
+    definition,
+    itemOf,
+    stacks: current,
+    minutes,
+    roll,
+  });
+  const events = [
+    ...(passed.recharged.length > 0
+      ? [{ title: "Items recharged", content: rulesetItemRechargeLine(passed.recharged) }]
+      : []),
+    // What was made to last only so long (1.760): Creation's.
+    ...(passed.vanished.length > 0
+      ? [{ title: "Items vanished", content: rulesetItemVanishedLine(passed.vanished) }]
+      : []),
+  ];
+  return {
+    stacks: passed.changed ? passed.stacks : current,
+    journal: passed.vanished.map((one) => ({ item: one.name, action: "removed" as const, quantity: one.count })),
+    ...(events.length > 0 ? { events } : {}),
+    value: null,
+  };
+}
+
 /**
  * Game time passing on the chat's clock (Capability API 1.556): the items whose charges or uses come
  * back after a wait count it, and get them back once they have waited it all. Logged, never thrown:
@@ -300,7 +324,7 @@ export async function passGameInventoryTime(db: DB, chatId: string, minutes: num
   try {
     const chat = await createChatsStorage(db).getById(chatId);
     if (!chat) return;
-    const metadata = readMetadata(chat.metadata);
+    const metadata = parseJsonRecord(chat.metadata);
     if (metadata.gameRuleset == null) return;
     // Only items that wait for something to come back, or that vanish (1.760), count it.
     if (
@@ -313,35 +337,19 @@ export async function passGameInventoryTime(db: DB, chatId: string, minutes: num
     if (resolved.status !== "ok") return;
     const book = await loadGameInventoryItemBook(db, { metadata, resolved }, "player");
     if (!book) return;
-    await commitGameInventoryChange(db, chatId, (current) => {
-      const passed = passRulesetItemTime({
-        definition: resolved.definition,
-        itemOf: book.itemOf,
-        stacks: current,
-        minutes,
-        roll: rollDieSecurely,
-      });
-      const events = [
-        ...(passed.recharged.length > 0
-          ? [{ title: "Items recharged", content: rulesetItemRechargeLine(passed.recharged) }]
-          : []),
-        // What was made to last only so long (1.760): Creation's.
-        ...(passed.vanished.length > 0
-          ? [{ title: "Items vanished", content: rulesetItemVanishedLine(passed.vanished) }]
-          : []),
-      ];
-      return {
-        stacks: passed.changed ? passed.stacks : current,
-        journal: passed.vanished.map((one) => ({ item: one.name, action: "removed" as const, quantity: one.count })),
-        ...(events.length > 0 ? { events } : {}),
-        value: null,
-      };
-    });
+    await commitGameInventoryChange(db, chatId, (current) =>
+      elapsedGameInventory(current, resolved.definition, book.itemOf, minutes, rollDieSecurely),
+    );
   } catch (error) {
     logger.warn(error, "[game/inventory] Could not pass game time over the items in chat %s", chatId);
   }
 }
 
+/**
+ * Work a change out on the stacks as saved and write everything it touches. `change` runs with the
+ * chat's metadata queue held, so nothing else can move the stacks between the read and the write;
+ * it may throw to refuse the whole change. Null when the chat does not exist.
+ */
 export async function commitGameInventoryChange<T>(
   db: DB,
   chatId: string,
@@ -360,21 +368,41 @@ export async function commitGameInventoryChange<T>(
 export async function applyGameInventoryChangeHeld<T>(
   db: DB,
   chatId: string,
-  change: (stacks: GameInventoryStack[], metadata: Record<string, unknown>) => GameInventoryChange<T>,
+  change: (
+    stacks: GameInventoryStack[],
+    metadata: Record<string, unknown>,
+  ) => GameInventoryChange<T> | Promise<GameInventoryChange<T>>,
   target: GameInventoryRowTarget = { kind: "visible" },
 ): Promise<GameInventoryCommitted<T> | null> {
   const chats = createChatsStorage(db);
   const chat = await chats.getById(chatId);
   if (!chat) return null;
-  const metadata = readMetadata(chat.metadata);
+  const metadata = parseJsonRecord(chat.metadata);
+  assertSoloGameSettled(metadata);
   const before = normalizeGameInventoryStacks(metadata.gameInventory);
-  const changed = change(before, metadata);
+  const changed = await change(before, metadata);
+  const guestKey = changed.guestHolder === undefined ? undefined : gameInventoryBagKey(changed.guestHolder);
+  if (guestKey === "") throw new Error("A guest inventory change requires a named bag");
+  if (guestKey && changed.stacks !== before) {
+    // Both drawing an item for use and changing equipment release unmet bindings across
+    // the whole party in solo play. Leave every other player's bindings as they were.
+    const otherBindings = new Map(
+      before.filter((s) => s.bound && gameInventoryBagKey(s.holder) !== guestKey).map((s) => [s.id, s]),
+    );
+    if (otherBindings.size) changed.stacks = changed.stacks.map((s) => otherBindings.get(s.id) ?? s);
+  }
   // A worn or carried fake that the sheet shows for what it is, is found out with the change that
   // made it so (1.79, the user's ruling). Never at the cost of the change itself.
   let found: Awaited<ReturnType<typeof revealFakesTheSheetShows>> = null;
   if (changed.stacks !== before) {
     try {
-      found = await revealFakesTheSheetShows(db, chatId, metadata, changed.stacks);
+      const bags = new Map<string, string>();
+      if (guestKey) bags.set(guestKey, guestKey);
+      if (changed.gift) {
+        if (changed.gift.sender) bags.set(normalizeCharacterLookupName(changed.gift.sender), guestKey ?? "");
+        bags.set(normalizeCharacterLookupName(changed.gift.recipient), gameInventoryBagKey(changed.gift.holder));
+      }
+      found = await revealFakesTheSheetShows(db, chatId, metadata, changed.stacks, bags);
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not tell whether a fake shows on a sheet in chat %s", chatId);
     }
@@ -383,14 +411,35 @@ export async function applyGameInventoryChangeHeld<T>(
   if (outcome.stacks === before && outcome.journal.length === 0 && !outcome.events?.length && !outcome.metadata) {
     return { stacks: before, value: outcome.value };
   }
-  // What an item deals whoever it comes into the hands of (1.701), said in the same write and taken
-  // off their sheet once it is saved. Never at the cost of the change itself.
+  // Only record touch damage (1.701) after saving it. A gift must also fail if we cannot determine
+  // its effect on the recipient.
   let touched: Awaited<ReturnType<typeof harmWhoTouched>> = null;
   if (outcome.stacks !== before) {
     try {
-      touched = await harmWhoTouched(db, chatId, metadata, before, outcome.stacks);
+      touched = await harmWhoTouched(
+        db,
+        chatId,
+        metadata,
+        before,
+        outcome.stacks,
+        changed.gift ? gameInventoryBagKey(changed.gift.holder) : guestKey,
+        changed.gift?.recipient,
+        changed.acquired,
+      );
     } catch (error) {
+      if (changed.gift) throw error;
       logger.warn(error, "[game/inventory] Could not work out what an item dealt whoever took it in chat %s", chatId);
+    }
+  }
+  if (touched) {
+    try {
+      await touched.write();
+    } catch (error) {
+      // Only a new acquisition triggers touch damage. Leave a failed rescue available to retry
+      // with its payment, while an ordinary pickup can still succeed without a damage entry.
+      if (changed.gift || touched.rescued) throw error;
+      logger.warn(error, "[game/inventory] Could not take what an item dealt off a sheet in chat %s", chatId);
+      touched = null;
     }
   }
   if (touched) outcome = { ...outcome, events: [...(outcome.events ?? []), ...touched.events] };
@@ -412,18 +461,11 @@ export async function applyGameInventoryChangeHeld<T>(
     },
     { metadataQueueHeld: true },
   );
-  if (touched) {
-    try {
-      await touched.write();
-    } catch (error) {
-      logger.warn(error, "[game/inventory] Could not take what an item dealt off a sheet in chat %s", chatId);
-    }
-  }
   // What only a worn item kept on (1.664) comes off with the change that took the item off. Never at
   // the cost of the change itself.
   if (outcome.stacks !== before) {
     try {
-      await endWhatWornItemsKept(db, chatId, metadata, outcome.stacks);
+      await endWhatWornItemsKept(db, chatId, metadata, outcome.stacks, guestKey);
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not end what a worn item kept on in chat %s", chatId);
     }
@@ -445,6 +487,7 @@ async function endWhatWornItemsKept(
   chatId: string,
   metadata: Record<string, unknown>,
   stacks: readonly GameInventoryStack[],
+  guestKey?: string,
 ): Promise<void> {
   if (metadata.gameRuleset == null) return;
   const states = createGameStateStorage(db);
@@ -462,6 +505,7 @@ async function endWhatWornItemsKept(
   if (!book) return;
   const worn = new Set(
     stacks.flatMap((stack) => {
+      if (guestKey && gameInventoryBagKey(stack.holder) !== guestKey) return [];
       // Read off the catalog item, so one drawn as it is used (1.808) counts only while it is on.
       const item = stack.item ? book.itemOf(stack.item)?.entry.item : undefined;
       return item && gameInventoryWearMet(stack, gameInventoryWearNeeds(item)) ? [stack.id] : [];
@@ -470,6 +514,7 @@ async function endWhatWornItemsKept(
   let changed = false;
   const next = Object.fromEntries(
     Object.entries(stored).map(([name, live]) => {
+      if (guestKey && name !== guestKey) return [name, live];
       const before = Object.keys((live as { wornFrom?: object } | null)?.wornFrom ?? {}).length;
       const after = rulesetLiveWornOff(live, worn);
       if (Object.keys(after.live.wornFrom ?? {}).length === before) return [name, live];
@@ -491,12 +536,35 @@ async function harmWhoTouched(
   metadata: Record<string, unknown>,
   before: readonly GameInventoryStack[],
   after: readonly GameInventoryStack[],
-): Promise<{ events: Array<{ title: string; content: string }>; write: () => Promise<void> } | null> {
+  guestKey?: string,
+  recipient?: string,
+  acquired?: ReadonlySet<string>,
+): Promise<{ events: Array<{ title: string; content: string }>; rescued: boolean; write: () => Promise<void> } | null> {
   if (metadata.gameRuleset == null) return null;
   const was = new Map(before.map((stack) => [stack.id, stack]));
+  // Splitting, merging and drawing from a stack can all create or grow a stack without
+  // bringing anything into this bag. Count new units of the actual item, even for fakes.
+  const keyOf = (stack: GameInventoryStack) =>
+    JSON.stringify([gameInventoryBagKey(stack.holder), stack.truly ?? stack.item]);
+  const gained = new Map<string, number>();
+  const adjust = (stack: GameInventoryStack, amount: number) => {
+    if (!stack.truly && !stack.item) return;
+    const key = keyOf(stack);
+    gained.set(key, (gained.get(key) ?? 0) + amount);
+  };
+  for (const stack of before) adjust(stack, -stack.quantity);
+  for (const stack of after) adjust(stack, stack.quantity);
   const taken = after.filter((stack) => {
+    if (guestKey !== undefined && gameInventoryBagKey(stack.holder) !== guestKey) return false;
+    if (acquired) return acquired.has(stack.id);
     const had = was.get(stack.id);
-    return !had || (had.holder ?? "") !== (stack.holder ?? "") || stack.quantity > had.quantity;
+    const transferred = had && gameInventoryBagKey(had.holder) !== gameInventoryBagKey(stack.holder);
+    const increase = stack.quantity - (transferred ? 0 : (had?.quantity ?? 0));
+    if (increase <= 0) return false;
+    const key = keyOf(stack);
+    const left = gained.get(key) ?? 0;
+    gained.set(key, left - increase);
+    return transferred || left > 0;
   });
   if (!taken.length) return null;
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
@@ -511,29 +579,41 @@ async function harmWhoTouched(
   });
   if (!harming.length) return null;
   const context = await loadGameRulesetSheetContext(db, chatId, resolved);
+  if (!context && recipient) throw new Error("Missing shared Game sheets for an item transfer.");
   if (!context) return null;
   const states = createGameStateStorage(db);
   const visibleAnchor = resolveVisibleGameStateAnchor(await createChatsStorage(db).listMessages(chatId));
   const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
-  if (!row) return null;
-  let stored = parseStoredRulesetLive(row.rulesetLive) ?? {};
+  if (!row && !recipient) return null;
+  let stored = parseStoredRulesetLive(row?.rulesetLive) ?? {};
   const events: Array<{ title: string; content: string }> = [];
+  let rescued = false;
   const named = (name: string) =>
     context.cards.find((each) => normalizeCharacterLookupName(each.name) === normalizeCharacterLookupName(name));
+  const itemsOf = rulesetCardItems(
+    book,
+    after,
+    context.cards.map((card) => card.name),
+    context.playerName,
+  );
   for (const { stack, item, name } of harming) {
     // The player's own bag is the player's sheet, as an item's use reads it.
-    const card = stack.holder
-      ? named(stack.holder)
-      : ((context.playerName ? named(context.playerName) : undefined) ?? context.cards[0]);
+    const card = recipient
+      ? named(recipient)
+      : stack.holder
+        ? named(stack.holder)
+        : ((context.playerName ? named(context.playerName) : undefined) ?? context.cards[0]);
+    if (!card && recipient) throw new Error("Missing recipient sheet for an item transfer.");
     if (!card) continue;
     const key = normalizeCharacterLookupName(card.name);
     const harm = rulesetItemTouchHarm({
       definition: resolved.definition,
       item,
-      user: { build: card.build, live: stored[key] },
+      user: { build: card.build, live: stored[key], items: itemsOf(card.name) },
       roll: rollDieSecurely,
     });
     if (!harm) continue;
+    if (harm.rescued) rescued = true;
     stored = { ...stored, [key]: harm.live };
     events.push({
       title: `${name} harms ${card.name}`,
@@ -541,10 +621,13 @@ async function harmWhoTouched(
     });
   }
   if (!events.length) return null;
+  if (!row) throw new Error("Missing shared Game state for item damage.");
   return {
     events,
+    rescued,
     write: async () => {
-      await states.updateByMessage(row.messageId, row.swipeIndex, chatId, { rulesetLive: stored });
+      const saved = await states.updateByMessage(row.messageId, row.swipeIndex, chatId, { rulesetLive: stored });
+      if (!saved) throw new Error("Could not save item damage.");
     },
   };
 }
@@ -590,6 +673,7 @@ async function revealFakesTheSheetShows(
   chatId: string,
   metadata: Record<string, unknown>,
   stacks: GameInventoryStack[],
+  bags: ReadonlyMap<string, string>,
 ): Promise<{ stacks: GameInventoryStack[]; events: Array<{ title: string; content: string }> } | null> {
   if (!stacks.some((stack) => stack.truly) || metadata.gameRuleset == null) return null;
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
@@ -619,10 +703,14 @@ async function revealFakesTheSheetShows(
   let next = stacks;
   const events: Array<{ title: string; content: string }> = [];
   for (const card of context.cards) {
-    if (!sheeted.has(normalizeCharacterLookupName(card.name))) continue;
-    const held = itemsOf(card.name);
+    const key = normalizeCharacterLookupName(card.name);
+    const bag = bags.get(key);
+    if ((bags.size && bag === undefined) || !sheeted.has(key)) continue;
+    // The solo player's first card can stand in for the host and see both bags.
+    // Read a guest's actual stacks directly, regardless of that card's position.
+    const held = bag !== undefined ? rulesetSheetItems(book, stacks, bag) : itemsOf(card.name);
     if (!held.some((each) => each.truly)) continue;
-    const live = readRulesetLive(definition, card.build, liveByName[normalizeCharacterLookupName(card.name)] as never);
+    const live = readRulesetLive(definition, card.build, liveByName[key] as never);
     for (const index of rulesetFakesTheSheetShows(
       definition,
       card.build,

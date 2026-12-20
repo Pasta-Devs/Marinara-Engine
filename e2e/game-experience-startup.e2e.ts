@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -10,7 +11,7 @@ test("Experience startup waits for its persisted world before the first GM turn"
 }, testInfo) => {
   const chatIds: string[] = [];
   const createChat = async (name: string, experienceId: string | null) => {
-    const chat = await (await request.post("/api/chats", { data: { name, mode: "game", characterIds: [] } })).json();
+    const chat = await createApiChat(request, { name, mode: "game" });
     chatIds.push(chat.id);
     expect(
       (

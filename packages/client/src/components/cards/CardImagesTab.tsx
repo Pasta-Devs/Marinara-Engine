@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { EditorSectionJumps } from "../ui/EditorSectionJumps";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
-import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 
 /**
  * Sub-section ids inside the Images tab. They double as old tab ids: `sprites` and `gallery` were tabs before
@@ -22,7 +21,6 @@ export const CARD_IMAGES_SUBSECTIONS = {
  * because their save models differ (the sheet saves at once on characters, through the draft on personas).
  */
 export function CardImagesTab({
-  variant,
   entityKey,
   sheet,
   instructions,
@@ -31,7 +29,6 @@ export function CardImagesTab({
   onJump,
   onOpenAppearance,
 }: {
-  variant: "character" | "persona";
   /** The edited card's id: lazy sections remount per card, like the editor's other media sections. */
   entityKey: string;
   sheet: ReactNode;
@@ -47,22 +44,17 @@ export function CardImagesTab({
   const { t } = useTranslation();
   const jumps = [
     { id: CARD_IMAGES_SUBSECTIONS.sheet, label: t("ui.cards.imagesTab.jumpSheet") },
+    { id: CARD_IMAGES_SUBSECTIONS.sprites, label: t("ui.cards.imagesTab.jumpSprites") },
+    { id: CARD_IMAGES_SUBSECTIONS.gallery, label: t("ui.cards.imagesTab.jumpGallery") },
     ...(instructions
       ? [{ id: CARD_IMAGES_SUBSECTIONS.instructions, label: t("ui.cards.imagesTab.jumpInstructions") }]
       : []),
-    { id: CARD_IMAGES_SUBSECTIONS.sprites, label: t("ui.cards.imagesTab.jumpSprites") },
-    { id: CARD_IMAGES_SUBSECTIONS.gallery, label: t("ui.cards.imagesTab.jumpGallery") },
   ];
 
   return (
     <div>
-      <SectionHeader
-        variant={variant}
-        title={t("editor.tabs.images")}
-        subtitle={t(variant === "persona" ? "ui.cards.imagesTab.subtitlePersona" : "ui.cards.imagesTab.subtitle")}
-      />
       <EditorSectionJumps items={jumps} onJump={onJump} className="mb-3" />
-      <p className="mb-6 text-xs text-[var(--muted-foreground)]">
+      <p className="mb-4 text-xs text-[var(--muted-foreground)]">
         {t("ui.cards.imagesTab.imageTagsNote")}{" "}
         <button
           type="button"
@@ -72,19 +64,29 @@ export function CardImagesTab({
           {t("ui.cards.imagesTab.openAppearance")}
         </button>
       </p>
-      <div className="mari-editor-images-sections space-y-10">
-        <LazyEditorSection key={`sheet:${entityKey}`} id={CARD_IMAGES_SUBSECTIONS.sheet} nested>
-          {sheet}
-        </LazyEditorSection>
-        {instructions && (
-          <section data-editor-subsection={CARD_IMAGES_SUBSECTIONS.instructions}>{instructions}</section>
-        )}
-        <LazyEditorSection key={`sprites:${entityKey}`} id={CARD_IMAGES_SUBSECTIONS.sprites} nested>
-          {sprites}
-        </LazyEditorSection>
-        <LazyEditorSection key={`gallery:${entityKey}`} id={CARD_IMAGES_SUBSECTIONS.gallery} nested>
-          {gallery}
-        </LazyEditorSection>
+      <div className="mari-editor-grid">
+        <div className="mari-editor-stack">
+          <div className="mari-editor-card @container">
+            <LazyEditorSection key={`sheet:${entityKey}`} id={CARD_IMAGES_SUBSECTIONS.sheet} nested>
+              {sheet}
+            </LazyEditorSection>
+          </div>
+          <div className="mari-editor-card">
+            <LazyEditorSection key={`sprites:${entityKey}`} id={CARD_IMAGES_SUBSECTIONS.sprites} nested>
+              {sprites}
+            </LazyEditorSection>
+          </div>
+        </div>
+        <div className="mari-editor-stack">
+          <div className="mari-editor-card">
+            <LazyEditorSection key={`gallery:${entityKey}`} id={CARD_IMAGES_SUBSECTIONS.gallery} nested>
+              {gallery}
+            </LazyEditorSection>
+          </div>
+          {instructions && (
+            <section data-editor-subsection={CARD_IMAGES_SUBSECTIONS.instructions}>{instructions}</section>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -94,7 +96,7 @@ export function CardImagesTab({
 export function SelfieInstructionsField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="mari-editor-panel space-y-3 p-3">
+    <div className="mari-editor-card">
       <label htmlFor="card-selfie-instructions" className="inline-flex items-center gap-1 text-xs font-semibold">
         {t("ui.cards.imagesTab.selfieInstructions")}
       </label>

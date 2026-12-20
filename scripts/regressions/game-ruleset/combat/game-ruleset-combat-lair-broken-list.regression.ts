@@ -9,10 +9,6 @@
  *   - Refused shapes, and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -22,30 +18,21 @@ import {
   rulesetOpenLairWindow,
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetCombatChoice,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, of, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-lair-list-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("lair-list");
 process.env.LOG_LEVEL = "silent";
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 336);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   // The north shelf leans hard onto one; the south one lightly onto everybody near it.
   const lean = (id: string, name: string, shelf: string, flat: number) => ({
     id,
@@ -104,11 +91,6 @@ try {
     doc.catalogs.find((catalog: { holds?: string }) => catalog.holds === "creatures").entries.push(entry, cat);
     return doc;
   };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const definition = parsed(withIvo());
   const creaturesId = definition.catalogs!.find((catalog) => catalog.holds === "creatures")!.id;
   const bestiary: RulesetCatalogEntriesById = {
@@ -155,8 +137,6 @@ try {
     return state;
   };
   const who = (state: RulesetEncounterState, id: string) => rulesetCombatant(state, id)!;
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
   const step = (state: RulesetEncounterState, choice: RulesetCombatChoice) => {
     const taken = applyRulesetCombatChoice(definition, state, choice, roll);
     assert.deepEqual(of(taken.events, "refused"), [], JSON.stringify(taken.events));
@@ -288,19 +268,6 @@ try {
     );
     const gate =
       "A ruleset with a broken concentration that picks one of a list of lair actions requires schemaVersion 2 and capabilityApi 1.336 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(335) as never, withIvo()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(336) as never, withIvo()), gate);
     const single = withIvo((actions) => void (actions[3] = { ...litany, brokenNextLair: "shelves_lean_south" }));
@@ -317,5 +284,5 @@ try {
     "Broken lair list: the Litany broken leaves either shelf, and the Engine leans the one catching the most.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

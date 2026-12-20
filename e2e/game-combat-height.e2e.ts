@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { TacticalCombatState, TacticalTerrain } from "../packages/shared/src/index.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// Height on the tactical board (combat C6b): raised ground is drawn and said, its height in the tile's
+// Height on the tactical board: raised ground is drawn and said, its height in the tile's
 // own description and the inspector; a foe two cells off the archer's range is a target only from above.
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;

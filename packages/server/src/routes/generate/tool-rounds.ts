@@ -1,4 +1,10 @@
-import type { AgentResult, DiceRollResult, RoleplayCommandActivity } from "@marinara-engine/shared";
+import {
+  createInlineThinkingStreamFilter,
+  type AgentResult,
+  type DiceRollResult,
+  type RoleplayCommandActivity,
+  type ThinkingTagPair,
+} from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { parseRollDiceToolResult } from "../../services/game/dice.service.js";
 import { stripTrailingToolAnnouncement } from "../../services/game/gm-planning.js";
@@ -39,6 +45,8 @@ export interface ToolRoundsContext {
   stream: GenerationStreamOutput;
   output: GenerationOutput;
   chatMode: string;
+  /** The preset's own inline thinking tags, besides the built-in ones like `<think>`. */
+  customThinkingTags: ThinkingTagPair[];
   impersonate: boolean;
   roleplayRollEnabled: boolean;
   /** A separate planner's calls: executed once, then the narrator writes from `narratorMessages`. */
@@ -68,6 +76,32 @@ export interface ToolRoundsContext {
   pendingGameStateToolCalls: LLMToolCall[];
   getCharacter: (id: string) => Promise<{ data: unknown } | null | undefined>;
   sendAgentResult: (result: AgentResult) => void;
+}
+
+/**
+ * An error's message plus its cause's: undici reports a dropped connection as "terminated" with "other side closed" in `cause`.
+ * Given the request's `timeoutMs`, a provider that sent nothing back in time (undici's headers timeout, "fetch failed:
+ * Headers Timeout Error") is told apart and named with the setting that raises it.
+ */
+export function errorMessageWithCause(err: unknown, timeoutMs?: number): string {
+  if (!(err instanceof Error)) return "";
+  const headersTimedOut = [err, err.cause].some(
+    (error) => (error as { code?: unknown } | null | undefined)?.code === "UND_ERR_HEADERS_TIMEOUT",
+  );
+  if (timeoutMs && headersTimedOut) {
+    return `The provider didn't start replying within ${timeoutMs / 1000} seconds. If your model needs longer, raise the Text generation timeout in Settings > Advanced > Request timeouts.`;
+  }
+  return err.cause instanceof Error ? `${err.message}: ${err.cause.message}` : err.message;
+}
+
+/**
+ * Whether `added` gives `before` more reply text a reader would see. Leading inline thinking (`<think>…`) does not
+ * count, closed or not, so a reply cut off while the model was still thinking has nothing to keep. Not flushed: a
+ * leading scrap that may still become a thinking tag (`<think` from a prefill, a bare `<`) is not visible yet.
+ */
+export function addsVisibleText(before: string, added: string, customThinkingTags: ThinkingTagPair[]): boolean {
+  const visible = (text: string) => createInlineThinkingStreamFilter(customThinkingTags).push(text).visible.trim();
+  return visible(before + added).length > visible(before).length;
 }
 
 export type ToolRoundsOutcome =
@@ -112,6 +146,18 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
     text += chunk;
     await stream.write(chunk);
   };
+  // A provider request that fails after it streamed visible text keeps that text (#10312), outside game mode, and
+  // finishes like a reply without calls. `before` is text this request continues (a prefill), which it did not send.
+  // Null means the error still stands: half a Game Master turn in the story is worse than a retry.
+  const keepCutOffRound = (err: unknown, before: string): ChatCompletionResult | null => {
+    const added = text.slice(roundTextStart);
+    if (ctx.chatMode === "game" || !addsVisibleText(before, added, ctx.customThinkingTags)) return null;
+    logger.warn(err, "[generate] Reply stream dropped partway; keeping the partial reply");
+    sendSseEvent(ctx.output, { type: "reply_interrupted", data: errorMessageWithCause(err) });
+    // Google replays saved parts in place of the text, and earlier rounds' parts lack this round's text.
+    geminiResponseParts = null;
+    return { content: added, toolCalls: [], finishReason: "error" };
+  };
   const roleplayFiltered = ctx.chatMode === "roleplay" && !ctx.impersonate;
 
   let loopMessages: ChatMessage[] = [...ctx.initialMessages];
@@ -148,6 +194,8 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
     }
 
     let result: ChatCompletionResult;
+    // Only the provider request's own failure may keep a partial reply; preparing or recording the prompt may not.
+    let requestFailed = false;
     try {
       if (gameToolPlan) {
         // Execute its calls through the same allowlist and handlers. Its prose,
@@ -172,7 +220,10 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
             onToken: ctx.streaming ? onToken : undefined,
             signal: roundSignal,
           }),
-        );
+        ).catch((err: unknown) => {
+          requestFailed = true;
+          throw err;
+        });
         await ctx.recordLongTermMemoryPrompt(loopMessages);
       }
     } catch (err: any) {
@@ -181,7 +232,14 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
         result = { content: text.slice(roundTextStart), toolCalls: [], finishReason: "stop" };
       } else if (generationSignal.aborted || (err && err.name === "AbortError")) {
         return aborted();
-      } else throw err;
+      } else {
+        // Each round's words are judged on their own; only the first round continues a prefill.
+        const kept = requestFailed ? keepCutOffRound(err, round === 0 ? text.slice(0, roundTextStart) : "") : null;
+        if (!kept) throw err;
+        result = kept;
+        // The prompt was sent and partly answered, so Long-Term Memory's recall was used as on a finished request.
+        await ctx.recordLongTermMemoryPrompt(loopMessages);
+      }
     }
 
     // If abort was triggered during chat completion, exit before using the result.
@@ -398,7 +456,12 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
           onToken: ctx.streaming ? onToken : undefined,
           signal: generationSignal,
         }),
-      );
+      ).catch((err: unknown) => {
+        if (generationSignal.aborted || (err instanceof Error && err.name === "AbortError")) throw err;
+        const kept = keepCutOffRound(err, "");
+        if (!kept) throw err;
+        return kept;
+      });
       const contentBeforeRoll = roleplayRollEnabled ? cutPendingRoll(finalResult.content ?? "") : null;
       if (contentBeforeRoll !== null) {
         finalResult.content = contentBeforeRoll;

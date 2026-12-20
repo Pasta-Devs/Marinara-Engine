@@ -20,11 +20,6 @@
  * Slots register a small handle; nothing here imports a slot's service, so a slot's
  * file can depend on this one without a cycle.
  */
-import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { freemem, totalmem } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
 import {
   LOCAL_MODEL_IDLE_UNLOAD_CHOICES,
   LOCAL_MODEL_DEFAULT_SETTINGS,
@@ -35,18 +30,19 @@ import {
   type LocalModelsStatus,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { getDataDir } from "../../utils/data-dir.js";
-import { awaitGpuProbe, getGpuProbe, resolveSharedDevice } from "./sidecar-footprint.js";
+import {
+  isAppleSilicon,
+  readLocalModelSettingsText,
+  readMemoryFor,
+  readMemoryNow,
+  writeLocalModelSettingsText,
+} from "../../platform/local-models/local-model-memory.js";
 
-const execFileAsync = promisify(execFile);
-const SETTINGS_DIR = join(getDataDir(), "models");
-const SETTINGS_PATH = join(SETTINGS_DIR, "local-models.json");
+export { isAppleSilicon, parseVmStat, readMemoryFor } from "../../platform/local-models/local-model-memory.js";
 
 /** Left free beside a model: the OS, the browser and Marinara itself need room too. */
 const RAM_HEADROOM_BYTES = 1_500_000_000;
 const GPU_HEADROOM_BYTES = 500_000_000;
-/** Metal may use about this share of unified memory for a model by default. */
-const APPLE_GPU_SHARE = 0.75;
 
 /** Where a model's weights live, which decides which memory it is weighed against. */
 export type LocalModelPlacement = "gpu" | "cpu" | "unknown";
@@ -67,7 +63,7 @@ type SlotState = {
   handle: LocalModelSlotHandle;
   active: number;
   lastUsedAt: number | null;
-  idleTimer: NodeJS.Timeout | null;
+  idleTimer: ReturnType<typeof setTimeout> | null;
   unloadedForIdleAt: number | null;
   unloadedForMemoryAt: number | null;
   memoryWarning: string | null;
@@ -79,8 +75,9 @@ function formatGb(bytes: number): string {
 
 function readSettings(): LocalModelSettings {
   try {
-    if (!existsSync(SETTINGS_PATH)) return { ...LOCAL_MODEL_DEFAULT_SETTINGS };
-    const raw = JSON.parse(readFileSync(SETTINGS_PATH, "utf8")) as Partial<LocalModelSettings>;
+    const text = readLocalModelSettingsText();
+    if (text === null) return { ...LOCAL_MODEL_DEFAULT_SETTINGS };
+    const raw = JSON.parse(text) as Partial<LocalModelSettings>;
     return normalizeSettings(raw);
   } catch (error) {
     logger.warn(error, "[local-models] Unreadable settings; using defaults");
@@ -98,104 +95,6 @@ export function normalizeSettings(raw: Partial<LocalModelSettings>): LocalModelS
   };
 }
 
-// ── memory readings ───────────────────────────────────────────────────────────
-
-/** Linux: MemAvailable counts reclaimable cache, which `os.freemem()` may not on older libuv. */
-function linuxAvailableBytes(): number | null {
-  try {
-    const match = /MemAvailable:\s+(\d+)\s+kB/u.exec(readFileSync("/proc/meminfo", "utf8"));
-    return match ? Number(match[1]) * 1024 : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * macOS: `os.freemem()` is only the truly free pages, a small figure on a healthy Mac.
- * Inactive, purgeable and speculative pages are handed out on demand, so they count.
- */
-export function parseVmStat(output: string): number | null {
-  const pageSize = Number(/page size of (\d+) bytes/u.exec(output)?.[1] ?? 0);
-  if (!pageSize) return null;
-  const pages = (name: string) => Number(new RegExp(`${name}:\\s+(\\d+)`, "u").exec(output)?.[1] ?? 0);
-  return (
-    (pages("Pages free") + pages("Pages inactive") + pages("Pages purgeable") + pages("Pages speculative")) * pageSize
-  );
-}
-
-async function macAvailableBytes(): Promise<number | null> {
-  try {
-    const { stdout } = await execFileAsync("vm_stat", [], { timeout: 3000 });
-    return parseVmStat(stdout);
-  } catch {
-    return null;
-  }
-}
-
-async function systemAvailableBytes(): Promise<number> {
-  if (process.platform === "linux" || process.platform === "android") return linuxAvailableBytes() ?? freemem();
-  if (process.platform === "darwin") return (await macAvailableBytes()) ?? freemem();
-  return freemem();
-}
-
-export function isAppleSilicon(): boolean {
-  return process.platform === "darwin" && process.arch === "arm64";
-}
-
-/**
- * The memory a model with this placement is weighed against, or null when Marinara
- * cannot read it (an AMD or Intel card through Vulkan has no portable reading).
- */
-export async function readMemoryFor(placement: LocalModelPlacement): Promise<LocalModelMemoryReading | null> {
-  if (placement === "cpu" || (placement === "gpu" && isAppleSilicon())) {
-    const total = totalmem();
-    const available = await systemAvailableBytes();
-    if (placement === "gpu") {
-      // Metal caps what one process may wire for the GPU below the whole of memory.
-      const cap = Math.floor(total * APPLE_GPU_SHARE);
-      return { kind: "unified", totalBytes: cap, availableBytes: Math.min(available, cap) };
-    }
-    return { kind: "system", totalBytes: total, availableBytes: available };
-  }
-  if (placement === "gpu") {
-    const probe = await awaitGpuProbe({ fresh: true });
-    const device = resolveSharedDevice(probe.devices, null);
-    if (!device) return null;
-    return {
-      kind: "gpu",
-      name: device.name,
-      totalBytes: device.totalBytes,
-      availableBytes: Math.max(0, device.totalBytes - device.usedBytes),
-    };
-  }
-  return null;
-}
-
-/** The same reading without waiting on any probe, for the status page. */
-function readMemoryNow(placement: LocalModelPlacement): LocalModelMemoryReading | null {
-  if (placement === "cpu" || (placement === "gpu" && isAppleSilicon())) {
-    const total = totalmem();
-    const available =
-      process.platform === "linux" || process.platform === "android" ? (linuxAvailableBytes() ?? freemem()) : freemem();
-    if (placement === "gpu") {
-      const cap = Math.floor(total * APPLE_GPU_SHARE);
-      return { kind: "unified", totalBytes: cap, availableBytes: Math.min(available, cap) };
-    }
-    return { kind: "system", totalBytes: total, availableBytes: available };
-  }
-  if (placement === "gpu") {
-    const device = resolveSharedDevice(getGpuProbe().devices, null);
-    if (!device) return null;
-    return {
-      kind: "gpu",
-      name: device.name,
-      totalBytes: device.totalBytes,
-      availableBytes: Math.max(0, device.totalBytes - device.usedBytes),
-    };
-  }
-  return null;
-}
-
 /** Two placements compete for the same memory. */
 function sharesMemory(left: LocalModelPlacement, right: LocalModelPlacement): boolean {
   if (left === "unknown" || right === "unknown") return false;
@@ -204,11 +103,11 @@ function sharesMemory(left: LocalModelPlacement, right: LocalModelPlacement): bo
   return left === right;
 }
 
-// ── the manager ───────────────────────────────────────────────────────────────
+// the manager
 
 class LocalModelManager {
   private slots = new Map<LocalModelSlotId, SlotState>();
-  private settings: LocalModelSettings = readSettings();
+  private loadedSettings: LocalModelSettings | null = null;
   /** Replaced by regressions so the memory check can be driven without a real machine's numbers. */
   private readMemory: (placement: LocalModelPlacement) => Promise<LocalModelMemoryReading | null> = readMemoryFor;
   /** Replaced by regressions so the idle timer can run in milliseconds. */
@@ -220,6 +119,15 @@ class LocalModelManager {
   }): void {
     if (hooks.readMemory) this.readMemory = hooks.readMemory;
     if (hooks.minuteMs) this.minuteMs = hooks.minuteMs;
+  }
+
+  /** Read on first use, so importing this module does no disk work. */
+  private get settings(): LocalModelSettings {
+    return (this.loadedSettings ??= readSettings());
+  }
+
+  private set settings(next: LocalModelSettings) {
+    this.loadedSettings = next;
   }
 
   register(handle: LocalModelSlotHandle): void {
@@ -249,8 +157,7 @@ class LocalModelManager {
 
   updateSettings(patch: Partial<LocalModelSettings>): LocalModelSettings {
     this.settings = normalizeSettings({ ...this.settings, ...patch });
-    mkdirSync(SETTINGS_DIR, { recursive: true });
-    writeFileSync(SETTINGS_PATH, `${JSON.stringify(this.settings, null, 2)}\n`, "utf8");
+    writeLocalModelSettingsText(`${JSON.stringify(this.settings, null, 2)}\n`);
     // A new limit counts from now for every model that is up.
     for (const slot of this.slots.values()) {
       if (slot.handle.isLoaded() && slot.active === 0) this.armIdleTimer(slot);
@@ -402,11 +309,6 @@ class LocalModelManager {
 
   getMemoryWarning(id: LocalModelSlotId): string | null {
     return this.state(id)?.memoryWarning ?? null;
-  }
-
-  clearMemoryWarning(id: LocalModelSlotId): void {
-    const slot = this.state(id);
-    if (slot) slot.memoryWarning = null;
   }
 
   slotStatus(id: LocalModelSlotId): LocalModelSlotStatus | null {

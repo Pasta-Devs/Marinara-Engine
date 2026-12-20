@@ -24,14 +24,16 @@ import type {
   RulesetSheetBuild,
 } from "../../schemas/ruleset.schema.js";
 import { applyRulesetFightItemChanges } from "../ruleset-combat/ammo.js";
+import { rulesetDyingValue } from "../ruleset-combat/dying-value.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
+import { settleRulesetSheetDying } from "./sheet-dying.js";
 import {
   parseRulesetCombatDice,
   rulesetChargesStart,
   rulesetMoreUsesOf,
   rulesetOwnUsesMax,
 } from "../ruleset-combat/dice.js";
-import { rulesetPoolMaxSuccesses } from "../../schemas/ruleset.schema.js";
+import { rulesetAppliedValueRef, rulesetPoolMaxSuccesses } from "../../schemas/ruleset.schema.js";
 import {
   rollRulesetCheckModifiers,
   rulesetCheckEffects,
@@ -41,29 +43,46 @@ import {
   rulesetTierAddsProficiency,
 } from "./check-effects.js";
 import type { RulesetItemBookEntry } from "./item-book.js";
-import { rulesetItemFacts, rulesetItemGateDifficulty, rulesetItemUseDoes, rulesetSheetItems } from "./item-book.js";
+import {
+  rulesetItemFacts,
+  rulesetItemGateDifficulty,
+  rulesetItemUseDoes,
+  rulesetSheetItems,
+  rulesetStackCharges,
+} from "./item-book.js";
 import {
   applyRulesetSheetOp,
   evaluateRulesetSheetLive,
   raiseRulesetLiveAbilities,
   readRulesetLive,
   readRulesetWoundPenalty,
+  rulesetConditionSaid,
+  rulesetLiveConditionLasts,
   rulesetLiveWithDayClock,
+  rulesetLiveWithoutClocks,
   rulesetLiveWithWornFrom,
+  rulesetLiveWornLinks,
+  rulesetLiveWornOff,
   rulesetItemNeedsMet,
+  rulesetPointsHeld,
   rulesetRecoverPicks,
   type RulesetLiveState,
   type RulesetSheetOp,
 } from "./live-state.js";
 import {
   resolveRulesetValueRef,
+  rulesetAppliesOn,
+  rulesetBasicSaveShare,
   rulesetCheckAdjust,
   rulesetCheckModifier,
+  rulesetOutcomeBand,
+  type RulesetOutcomeBand,
+  type RulesetSheetItem,
   rulesetSymbolPoolRatings,
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
   rollDicePoolCheck,
-  rollDiceSumCheck,
+  rollDiceSumCheckKept,
 } from "./sheet-math.js";
 
 /** Why an item could not be used. */
@@ -164,6 +183,8 @@ type RulesetItemUseInput = {
   itemOf: (ref: string) => RulesetItemBookEntry | undefined;
   stacks: readonly GameInventoryStack[];
   stackId: string;
+  /** A use that draws one of a stack into its own stack takes an ID from the turn. */
+  newId?: () => string;
   user: { name: string; build: RulesetSheetBuild; live: unknown };
   roll: (sides: number) => number;
   /** One of its further uses (1.267), by its place in `moreUses` from 1; its first use without it. */
@@ -177,7 +198,7 @@ type RulesetItemUseInput = {
  * `build` their sheet; `roll` throws one die of the given sides. Nothing is changed on a refusal. An
  * item drawn as it is used (1.808) is put on first, as a free swap that puts away the fewest other
  * such items holding its slots, and the use is made with it on; where nothing may be put away to make
- * room it is refused as `slots-full` (laptop v3 2026-10-26: a carried Longbow was never offered).
+ * room it is refused as `slots-full` (a carried Longbow was never offered).
  */
 export function useRulesetItemOutsideFight(input: RulesetItemUseInput): RulesetItemUseOutcome {
   const stack = input.stacks.find((each) => each.id === input.stackId);
@@ -187,6 +208,7 @@ export function useRulesetItemOutsideFight(input: RulesetItemUseInput): RulesetI
     [...input.stacks],
     stack.id,
     rulesetItemDrawRules(input.definition, input.itemOf),
+    input.newId,
   );
   if (!drawn) return { ok: false, reason: "no-stack" };
   if ("refused" in drawn)
@@ -221,7 +243,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     if (!rulesetItemNeedsMet(definition, user.build, bare, item.userNeeds, item.userNeedsAny))
       return { ok: false, reason: "needs-unmet" };
   }
-  // Nor by the dead, unless it brings them back (laptop pass 6 2026-10-26: a Potion of Healing stood
+  // Nor by the dead, unless it brings them back (a Potion of Healing stood
   // up a hero with every death save failed).
   if (
     !use.revives &&
@@ -244,12 +266,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   if (forbidding) return { ok: false, reason: "forbidden" };
   const facts = rulesetItemFacts(definition, chosen ? { ...item, use } : item).use;
   const max = facts?.charges?.max;
-  if (use.charges !== undefined) {
-    if (max === undefined) return { ok: false, reason: "none-left" };
-    // A stack found with rolled charges (1.573) holds that many until something changes them.
-    const now = Math.min(max, stack.charges ?? rulesetChargesStart(facts!.charges!, max, stack.id));
-    if (now < use.charges) return { ok: false, reason: "none-left" };
-  }
+  const charges = use.charges !== undefined ? rulesetStackCharges(item, stack) - use.charges : undefined;
+  if (charges !== undefined && (max === undefined || charges < 0)) return { ok: false, reason: "none-left" };
   // Its own uses (1.519), kept on the stack by its place, or another's it spends (1.747).
   const ownPlace = chosen?.usesOf ? rulesetMoreUsesOf(item, chosen) + 1 : input.more;
   if (chosen?.usesOf && !ownPlace) return { ok: false, reason: "no-use" };
@@ -302,11 +320,79 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   };
   // What they carry counts on the sheet the use writes to (an Amulet of Health's maximum).
   const carried = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
+  // The stacks they carry but do not wear, one this item's draw put away among them.
+  const putAway = new Set(carried.flatMap((one) => (!one.worn && one.stack ? [one.stack.id] : [])));
   const write = (op: RulesetSheetOp): string | undefined => {
     const result = applyRulesetSheetOp(definition, user.build, live, op, undefined, carried);
     if (!result.ok) return undefined;
     live = result.live;
     return result.now;
+  };
+  /** Puts a condition on its user and names it, or says nothing where it cannot go on. `timed` is for
+   *  what may have a clock of its own outside a fight. One that holds a number (1.860) always may, and
+   *  keeps the higher of the two with its clock, or of two at one number the longer. */
+  const putOn = (
+    applies: Pick<NonNullable<typeof use.applies>[number], "condition" | "value" | "lastsDays" | "whileItemWorn">,
+    timed: boolean,
+  ): string | undefined => {
+    const { condition, value } = applies;
+    const most = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+    // A number kept on by a stack they carry but no longer wear (one this item's draw put away) is not held
+    // any longer, as the sheet reads it, so it is neither a higher number nor a clock to keep. A
+    // link to a stack they do not carry at all is left as it is: the inventory clears those.
+    const links = rulesetLiveWornLinks(live);
+    const keptBy = Object.hasOwn(links, condition) ? links[condition] : undefined;
+    if (most && keptBy !== undefined && putAway.has(keptBy))
+      live = rulesetLiveWithoutClocks(
+        rulesetLiveWornOff(live, new Set(Object.values(links).filter((id) => id !== keptBy))).live,
+        condition,
+      );
+    const read = () => readRulesetLive(definition, user.build, live).conditions.find((one) => one.id === condition);
+    const said = () => rulesetConditionSaid(read() ?? { label: condition });
+    const held = most && read()?.points;
+    const points = most && rulesetPointsHeld(most, value === undefined ? 1 : sheetValue(rulesetAppliedValueRef(value)));
+    if (held !== undefined && points !== undefined && held > points) return said();
+    const before = live;
+    const op = {
+      op: "condition",
+      condition,
+      active: true,
+      ...(points !== undefined ? { value: points } : {}),
+    } as const;
+    if (!write(op)) return undefined;
+    if (!timed && !most) return said();
+    const clocked = live;
+    if (most) live = rulesetLiveWithoutClocks(live, condition);
+    // Kept on while the item is worn (1.664), by its stack.
+    const needs = gameInventoryWearNeeds(item);
+    const linked = applies.whileItemWorn && (needs.equipped || needs.bound);
+    if (linked) live = rulesetLiveWithWornFrom(live, condition, stack.id);
+    // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass: read with the
+    // condition kept on by this item, not one its draw put away.
+    const ref = applies.lastsDays;
+    // Rolled as it goes on (1.756), resting days counting more.
+    const days =
+      ref === undefined
+        ? undefined
+        : ref === "midnight"
+          ? 1
+          : typeof ref === "object" && "dice" in ref
+            ? (rolled(ref)?.total ?? 0)
+            : sheetValue(ref);
+    // What it rolled no days for leaves the clock it has, as for a condition that holds no number.
+    if (most && days !== undefined && days < 1)
+      live = linked ? rulesetLiveWithWornFrom(clocked, condition, stack.id) : clocked;
+    if (days !== undefined && days >= 1) {
+      const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
+      live = rulesetLiveWithDayClock(live, condition, days, resting);
+    }
+    if (
+      held === points &&
+      held !== undefined &&
+      rulesetLiveConditionLasts(before, condition) >= rulesetLiveConditionLasts(live, condition)
+    )
+      live = before;
+    return said();
   };
   const rolled = (amount: { dice?: string; flat?: number } | undefined) => {
     if (!amount) return null;
@@ -399,41 +485,25 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         parts.push({ kind: "raise", amount: raise.by, label: ability?.label ?? id, now: String(scores[id]) });
       }
     }
-    for (const applies of use.applies ?? []) {
+    // Nothing is rolled here, so where results put different things on (1.860), a plain failure's go on.
+    for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, false)) {
       // Read off the user as it applies (1.167), what came before it included.
       if (applies.when && !sheetWithin(applies.when)) continue;
-      if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
-      // Kept on while the item is worn (1.664), by its stack.
-      const needs = gameInventoryWearNeeds(item);
-      if (applies.whileItemWorn && (needs.equipped || needs.bound))
-        live = rulesetLiveWithWornFrom(live, applies.condition, stack.id);
-      // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass.
-      if (applies.lastsDays !== undefined) {
-        const ref = applies.lastsDays;
-        // Rolled as it goes on (1.756), resting days counting more.
-        const days =
-          ref === "midnight"
-            ? 1
-            : typeof ref === "object" && "dice" in ref
-              ? (rolled(ref)?.total ?? 0)
-              : sheetValue(ref);
-        const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
-        if (days >= 1) live = rulesetLiveWithDayClock(live, applies.condition, days, resting);
-      }
-      const label =
-        definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
-        applies.condition;
-      parts.push({ kind: "condition", label });
+      const label = putOn(applies, true);
+      if (label !== undefined) parts.push({ kind: "condition", label });
     }
   }
 
-  // Harm on its user (2026-10-23 playtest): its save against its difficulty, then its damage (all of it,
+  // Harm on its user: its save against its difficulty, then its damage (all of it,
   // half or none on a made save, as its onSuccess says) and, failed, what it applies. A Potion of
   // Poison's 3d6 and DC 13.
   if (harmsUser) {
     const health = definition.combat?.health ?? definition.battle?.health;
     let saved = false;
     let saveSaid: string | undefined;
+    // Whether the save landed in a critical band of its result, for a basic save (1.855).
+    let savedCritical = false;
+    let band: RulesetOutcomeBand | undefined;
     if (use.save && use.saveDifficulty !== undefined) {
       const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
       const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -444,7 +514,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       const modifier =
         Math.trunc(rulesetCheckModifier(evaluated, target)) +
         rulesetCheckAdjust(definition, user.build, evaluated, target);
-      const thrown = rollGateOutsideFight(
+      const thrown = throwGateOutsideFight(
         definition,
         { build: user.build, live },
         held,
@@ -458,21 +528,42 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         },
         roll,
       );
-      saved = thrown.success;
+      // A basic save (1.855), and one whose results put different things on (1.860), reads only its band, as
+      // a fight's save does: by the margin and the kept die's natural, never the check's own natural success
+      // (a natural 20 short of the DC fails).
+      const { resolution } = definition;
+      band =
+        (use.save.onSuccess === "basic" || use.applies?.some((applies) => applies.on)) &&
+        definition.combat?.attackRoll?.outcomes === "resolution" &&
+        resolution.kind === "dice-sum" &&
+        resolution.outcomes &&
+        thrown.face !== undefined
+          ? rulesetOutcomeBand(resolution.outcomes, {
+              face: thrown.face,
+              sides: resolution.dice.sides,
+              total: thrown.total,
+              against: thrown.difficulty,
+            })
+          : undefined;
+      saved = band ? band.success : thrown.success;
+      savedCritical = band ? band.critical : thrown.critical;
       const named = save?.label ?? use.save.save;
       saveSaid = `${/\bsave$/iu.test(named) ? named : `${named} save`} ${thrown.total} against ${thrown.difficulty}, ${saved ? "made" : "failed"}`;
     }
     const dealt = rolled(use.amount);
-    // As a fight reads a save (2026-10-23): "negates" takes nothing, "half" half, and "none" leaves the
+    // As a fight reads a save: "negates" takes nothing, "half" half, and "none" leaves the
     // damage as it is and only keeps off what it applies (a Potion of Poison's 3d6 always lands).
+    // A basic save (1.855) takes what its band leaves, as in a fight.
     const amount = dealt
-      ? saved
-        ? use.save?.onSuccess === "half"
-          ? Math.floor(dealt.total / 2)
-          : use.save?.onSuccess === "negates"
-            ? 0
-            : dealt.total
-        : dealt.total
+      ? use.save?.onSuccess === "basic"
+        ? Math.floor(dealt.total * rulesetBasicSaveShare(saved, savedCritical))
+        : saved
+          ? use.save?.onSuccess === "half"
+            ? Math.floor(dealt.total / 2)
+            : use.save?.onSuccess === "negates"
+              ? 0
+              : dealt.total
+          : dealt.total
       : 0;
     if (dealt && health && amount > 0) {
       const now =
@@ -492,21 +583,18 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         });
       }
     } else if (saveSaid) parts.push({ kind: "harm", amount: 0, rolls: dealt?.rolls ?? [], save: saveSaid });
-    if (!saved)
-      for (const applies of use.applies ?? []) {
-        if (applies.when && !sheetWithin(applies.when)) continue;
-        if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
-        const label =
-          definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
-          applies.condition;
-        parts.push({ kind: "condition", label });
-      }
+    for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, saved, band)) {
+      if (applies.when && !sheetWithin(applies.when)) continue;
+      const label = putOn(applies, false);
+      if (label !== undefined) parts.push({ kind: "condition", label });
+    }
   }
 
   // Used again before its user rested (1.744): past the first such use, its save, failed costing them.
   const again = use.againBeforeRest;
   const usedBefore = again ? Math.min(100, stack.usesLeft?.a ?? 0) : 0;
   let againSaid: RulesetItemUseSaid["again"];
+  let raisesDying = 0;
   if (again && usedBefore >= 1) {
     const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
     const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -529,24 +617,41 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       for (const moved of again.tracks ?? []) {
         const now = write({ op: "track", track: moved.track, by: moved.by });
         if (now === undefined) continue;
+        if (moved.track === rulesetDyingValue(definition)?.track) raisesDying += moved.by;
         const label = definition.sheet.live.tracks.find((one) => one.id === moved.track)?.label ?? moved.track;
         harms.push(`${label} ${now}`);
       }
       for (const condition of again.conditions ?? []) {
-        if (!write({ op: "condition", condition, active: true })) continue;
-        harms.push(definition.sheet.live.conditions.find((one) => one.id === condition)?.label ?? condition);
+        const label = putOn({ condition }, false);
+        if (label !== undefined) harms.push(label);
       }
     }
     againSaid = { save: save?.label ?? again.save.save, ...rolled, harms };
   }
+  // Where dying is a value, what it did to them may have dropped them, woken them or killed them.
+  const settled = settleRulesetSheetDying(
+    definition,
+    user.build,
+    user.live,
+    (live ?? {}) as RulesetLiveState,
+    carried,
+    {
+      blows: parts.some((part) => part.kind === "harm" && !!part.amount) ? 1 : 0,
+      raisesDying,
+      raises: !!use.revives,
+      sparesWounded: use.sparesWounded,
+    },
+  );
+  live = settled.live;
+  const told = parts.filter((part) => part.now !== undefined).at(-1);
+  if (told) told.now = [told.now, ...settled.said].join("; ");
+  // Nothing it did to them reads a number: what came of it is said by itself.
+  else if (settled.said.length > 0) parts.push({ kind: "condition", label: settled.said.join("; ") });
   const usesLeftNow = {
     ...(ownNow !== undefined ? { [String(ownPlace)]: ownNow - 1 } : {}),
     ...(again ? { a: Math.min(100, usedBefore + 1) } : {}),
   };
 
-  // Spent the way a fight spends it, on the stack by its id.
-  const charges =
-    use.charges !== undefined && max !== undefined ? Math.min(max, stack.charges ?? max) - use.charges : undefined;
   // The last charge spent: an item that may break rolls for it, as it would in a fight.
   const breaks = charges === 0 ? item.charges?.breaksOn : undefined;
   const face = breaks ? roll(breaks.die) : undefined;
@@ -610,7 +715,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     ok: true,
     stacks: spent.stacks,
     journal,
-    // A user with no live state yet, whom nothing changed, is still a state (a made save, 2026-10-23).
+    // A user with no live state yet, whom nothing changed, is still a state (a made save).
     live: (live ?? {}) as RulesetLiveState,
     said: {
       user: user.name,
@@ -629,8 +734,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
           : after !== undefined && max !== undefined
             ? { charges: after, max }
             : {
-                // Every stack of it in the bag, as the tag's count reads, not this stack alone (5e
-                // ship-readiness re-test 2026-10-24: "7 left" beside now="9").
+                // Every stack of it in the bag, as the tag's count reads, not this stack alone ("7 left" beside now="9").
                 count: spent.stacks.reduce(
                   (total, one) =>
                     total +
@@ -657,9 +761,10 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
 export function rulesetItemTouchHarm(input: {
   definition: RulesetDefinition;
   item: RulesetCatalogItem;
-  user: { build: RulesetSheetBuild; live: unknown };
+  /** `items` is what they carry and wear, which a dying kept as a value is settled with. */
+  user: { build: RulesetSheetBuild; live: unknown; items?: ReadonlyArray<RulesetSheetItem> };
   roll: (sides: number) => number;
-}): { amount: number; type?: string; rolls: number[]; live: RulesetLiveState; now?: string } | null {
+}): { amount: number; type?: string; rolls: number[]; live: RulesetLiveState; now?: string; rescued?: true } | null {
   const { definition, item, user, roll } = input;
   if (!item.touchHarms?.length) return null;
   const evaluated = evaluateRulesetSheetLive(definition, user.build, user.live);
@@ -681,12 +786,14 @@ export function rulesetItemTouchHarm(input: {
   } else op = { op: "damage", pool: health.pool, amount };
   const result = applyRulesetSheetOp(definition, user.build, user.live, op);
   if (!result.ok) return null;
+  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, user.items, { blows: 1 });
   return {
     amount,
     ...(line.type !== undefined ? { type: line.type } : {}),
     rolls,
-    live: result.live,
-    ...(result.now !== undefined ? { now: result.now } : {}),
+    live: settled.live,
+    ...(settled.rescued ? { rescued: true } : {}),
+    now: [result.now, ...settled.said].join("; "),
   };
 }
 
@@ -719,6 +826,17 @@ export const rollRulesetCheckOutsideFight = rollGateOutsideFight;
  *  user's wound penalty and what their conditions and items do to that check, and the lean they give
  *  it. A pool's difficulty is the successes it needs, never fewer than one nor more than it can count. */
 function rollGateOutsideFight(
+  ...args: Parameters<typeof throwGateOutsideFight>
+): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> {
+  const { critical: _critical, face: _face, ...thrown } = throwGateOutsideFight(...args);
+  return thrown;
+}
+
+/** `rollGateOutsideFight`, and whether the roll landed in a critical band of its result: a critical
+ *  success when it succeeded, a critical failure when it failed, read from the ruleset's own outcome
+ *  bands where a summed check has them (1.855), for a basic save. False for any other kind of check.
+ *  `face` is the single die a summed check kept, for a basic save to read its band by (1.855). */
+function throwGateOutsideFight(
   definition: RulesetDefinition,
   user: { build: RulesetSheetBuild; live: unknown },
   held: ReturnType<typeof rulesetSheetItems>,
@@ -726,7 +844,7 @@ function rollGateOutsideFight(
   roll: (sides: number) => number,
   /** A lean the check is made with besides what the sheet gives it (1.802): a tell's `advantageIf`. */
   lean?: "advantage" | "disadvantage",
-): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> {
+): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> & { critical: boolean; face?: number } {
   const resolution = definition.resolution;
   // The sheet as it stands, for what a change reads off it (1.429).
   const evaluated = evaluateRulesetSheetLive(definition, user.build, user.live, held);
@@ -749,12 +867,12 @@ function rollGateOutsideFight(
   if (resolution.kind === "dice-pool") {
     const required = Math.min(rulesetPoolMaxSuccesses(resolution), Math.max(1, ask.difficulty));
     const rolled = rollDicePoolCheck(definition, { modifier, required, isSave: false }, roll);
-    return { total: rolled.total, difficulty: required, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty: required, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   if (resolution.kind === "dice-highest") {
     const dc = Math.min(resolution.keep * resolution.die.sides, Math.max(1, ask.difficulty));
     const rolled = rollDiceHighestCheck(definition, { modifier, dc, isSave: false }, roll);
-    return { total: rolled.total, difficulty: dc, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty: dc, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   if (resolution.kind === "symbol-pool") {
     const ratings = rulesetSymbolPoolRatings(
@@ -773,10 +891,11 @@ function rollGateOutsideFight(
       },
       roll,
     );
-    return { total: rolled.total, difficulty, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   const mode = rulesetCheckRollMode(lean ? { [lean]: true } : {}, effects);
-  const rolled = rollDiceSumCheck(
+  // The single die it kept (1.855), for a basic save to read its band by.
+  const { roll: rolled, natural: face } = rollDiceSumCheckKept(
     definition,
     {
       modifier,
@@ -787,7 +906,14 @@ function rollGateOutsideFight(
     },
     roll,
   );
-  return { total: rolled.total, difficulty: ask.difficulty, success: rolled.success, rolls: rolled.rolls };
+  return {
+    total: rolled.total,
+    difficulty: ask.difficulty,
+    success: rolled.success,
+    rolls: rolled.rolls,
+    critical: rolled.success ? rolled.criticalSuccess : rolled.criticalFailure,
+    ...(face !== undefined ? { face } : {}),
+  };
 }
 
 /** What happened, in one line for the Game Master: "Juno uses Poultice: heals 4 (Grit 6/11). 1 left." */

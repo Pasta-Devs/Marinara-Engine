@@ -26,7 +26,6 @@ import {
   RefObject,
   Dispatch,
   SetStateAction,
-  ChangeEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -66,7 +65,6 @@ import {
   ProfessorMariAttachment,
   ProfessorMariConnectionOption,
   ProfessorMariRecovery,
-  PROFESSOR_MARI_ATTACHMENT_ACCEPT,
   MARI_PERMISSIONS_MODE_ICONS,
   MARI_PERMISSIONS_MODE_FACT_KEYS,
 } from "./mari-chat-helpers";
@@ -76,13 +74,13 @@ import { CompactMarkdown, ProfessorMariAttachmentPreviews } from "./MariReplyCon
 import { useDismiss } from "../../../hooks/use-dismiss";
 import { useInDialogFocusScope } from "../../../hooks/use-in-dialog-focus-scope";
 
-/** R11 (composer v5): her composer dock: the question strip, context chips, the field, attach, connection and mode menus, and Send/Stop. */
+/** Composer v5: her composer dock: the question strip, context chips, the field, attach, connection and mode menus, and Send/Stop. */
 type MariComposerProps = {
   workspaceStatus: MariWorkspaceStatus | null;
   refreshWorkspaceStatus: () => Promise<MariWorkspaceStatus>;
   attachComposerDock: (dock: HTMLFormElement | null) => (() => void) | undefined;
   attachedContext: MariWorkspaceContextItem[] | undefined;
-  attachmentInputRef: RefObject<HTMLInputElement | null>;
+  openAttachmentPicker: () => void;
   attachments: ProfessorMariAttachment[];
   canSubmitMessage: boolean;
   chipRowChips: MariSuggestionChip[];
@@ -96,8 +94,8 @@ type MariComposerProps = {
   draftSuffix: string;
   /** Where the guessed fragment starts in the draft: a guess shows only when it continues the live `@` token. */
   draftSuffixStart?: number;
-  effectiveConnection: ProfessorMariConnectionOption;
-  effectiveConnectionId: string;
+  effectiveConnection: ProfessorMariConnectionOption | null;
+  effectiveConnectionId: string | null;
   enterToSend: boolean;
   floatingTextareaRef: RefObject<HTMLTextAreaElement | null>;
   handleAttachmentUpload: (files: FileList | readonly File[] | null) => Promise<void>;
@@ -155,7 +153,7 @@ type MariComposerProps = {
   pickerOpen?: boolean;
   onPickerAction?: (action: ComposerPickerAction) => void;
   onActiveTokenChange?: (token: ReturnType<typeof activeToken>) => void;
-  /** The commands the `/` picker and the paperclip menu offer, how to run one, and the counts shown beside some. */
+  /** The commands the `/` picker and the plus menu offer, how to run one, and the counts shown beside some. */
   availableCommands?: readonly MariCommandId[];
   onCommand?: (id: MariCommandId) => void;
   commandCounts?: Partial<Record<MariCommandId, number>>;
@@ -179,7 +177,7 @@ export function MariComposer({
   refreshWorkspaceStatus,
   attachComposerDock,
   attachedContext,
-  attachmentInputRef,
+  openAttachmentPicker,
   attachments,
   canSubmitMessage,
   chipRowChips,
@@ -290,7 +288,7 @@ export function MariComposer({
     textarea.setSelectionRange(caretRequest.pos, caretRequest.pos);
     setCaret(caretRequest.pos);
   }, [caretRequest, floatingTextareaRef]);
-  // The paperclip's "Link with @" types the trigger at the caret, which opens the picker.
+  // The plus menu's "Link with @" types the trigger at the caret, which opens the picker.
   const [atRequest, setAtRequest] = useState<{ pos: number; n: number } | null>(null);
   const linkWithAt = () => {
     const at = Math.min(caret, draft.length);
@@ -333,7 +331,7 @@ export function MariComposer({
     handleConnectionChange(connectionId);
     setFeatureModels.mutate({ mariConnectionId: connectionId });
   };
-  // R11 (composer v5): one-line facts; the full description stays in the row's tooltip and in Settings.
+  // Composer v5: one-line facts; the full description stays in the row's tooltip and in Settings.
   const renderPermissionsModeRow = ({
     key,
     Icon,
@@ -427,6 +425,7 @@ export function MariComposer({
   };
   const connectionBody = (
     <ConnectionSwitcherBody
+      rememberAs="mari"
       current={effectiveConnectionId ? { connectionId: effectiveConnectionId } : null}
       onApply={applyMariPick}
       onDone={() => {
@@ -501,24 +500,13 @@ export function MariComposer({
           <div className="mari-workspace-answer-strip">
             <MariSuggestionChips
               chips={chipRowChips}
-              // N4 covers the next-step cards; the starter and plan/approval chips still draft.
+              // This covers the next-step cards; the starter and plan/approval chips still draft.
               onSelect={(chip) => handleSuggestionSelect(chip, true)}
               disabled={isBusy}
             />
           </div>
         </div>
       ) : null}
-      <input
-        ref={attachmentInputRef}
-        type="file"
-        accept={PROFESSOR_MARI_ATTACHMENT_ACCEPT}
-        multiple
-        className="hidden"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => {
-          void handleAttachmentUpload(event.target.files);
-          event.target.value = "";
-        }}
-      />
       <MariPendingQueue
         messages={pendingMessages}
         running={workspaceTimelineActive}
@@ -526,7 +514,7 @@ export function MariComposer({
         onSend={onSendHeldMessage}
         onSendNow={onSendPendingNow}
       />
-      {/* R11 (composer v5): Mari's own shell, not the regular chat input's: neutral at rest, a primary
+      {/* Composer v5: Mari's own shell, not the regular chat input's: neutral at rest, a primary
                               ring only on focus, quiet controls and one neutral filled Send. */}
       <div ref={composerBoxRef} className="mari-workspace-composer outline-none" tabIndex={-1}>
         {pickerOpen && referenceUi?.picker ? <MariReferencePicker {...referenceUi.picker} /> : null}
@@ -661,7 +649,7 @@ export function MariComposer({
         <div className="mari-composer-toolbar">
           <div className="mari-workspace-composer__attach mari-composer-menu">
             <MariAttachButton
-              onAttachFiles={() => attachmentInputRef.current?.click()}
+              onAttachFiles={openAttachmentPicker}
               onAddChatHistory={() => void handleOpenHistoryPicker()}
               onViewContext={() => void handleOpenContextViewer()}
               onLinkWithAt={linkWithAt}
@@ -715,7 +703,7 @@ export function MariComposer({
                     connectionButtonRef.current?.focus();
                   }}
                   title={t("connections.picker.modelFor", { job: t("connections.picker.jobMari") })}
-                  opaque
+                  menu
                   panelClassName="max-sm:h-[calc(100dvh-1.5rem)]"
                   contentClassName="flex flex-col overflow-hidden !p-0"
                 >
@@ -730,7 +718,7 @@ export function MariComposer({
               ) : (
                 <div
                   ref={connectionMenuRef}
-                  className="mari-composer-menu__popover mari-connection-picker"
+                  className="mari-menu mari-composer-menu__popover mari-connection-picker"
                   onKeyDown={connectionMenuKeyDown}
                 >
                   {connectionBody}
@@ -761,7 +749,7 @@ export function MariComposer({
             {permissionsMenuOpen ? (
               <div
                 ref={permissionsMenuRef}
-                className="mari-composer-menu__popover"
+                className="mari-menu mari-composer-menu__popover"
                 onKeyDown={onPermissionsMenuKeyDown}
               >
                 {permissionsModeOptions}
@@ -795,7 +783,11 @@ export function MariComposer({
               <ArrowUp size="1rem" strokeWidth={2.25} aria-hidden="true" />
             </button>
             {sendMenuVisible ? (
-              <div ref={sendMenuPopoverRef} onKeyDown={handleSendMenuKeyDown} className="mari-composer-menu__popover">
+              <div
+                ref={sendMenuPopoverRef}
+                onKeyDown={handleSendMenuKeyDown}
+                className="mari-menu mari-composer-menu__popover"
+              >
                 <MariRow
                   slot={<ArrowUp aria-hidden="true" />}
                   title={t("mari.queue.sendNow")}

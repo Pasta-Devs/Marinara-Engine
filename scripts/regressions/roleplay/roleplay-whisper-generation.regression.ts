@@ -1,38 +1,34 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-whisper-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("whisper");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const {
   characterDataSchema,
   formatTextQuotes,
+  getRoleplayCommandActivity,
   getRoleplayCommandContentOffset,
   getRoleplayWhispers,
   reanchorRoleplayCommandActivity,
 } = await import("../../../packages/shared/dist/index.js");
 const prompts: string[] = [];
 let outputs: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
   prompts.push(JSON.stringify(body.messages));
   const content = outputs.shift();
   assert.notEqual(content, undefined, "unexpected provider request");
@@ -55,13 +51,10 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Whisper fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -73,7 +66,7 @@ try {
   );
   const [alice, bob, narrator] = participants;
   assert(alice && bob && narrator);
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
   const presets = createPromptsStorage(db);
   const preset = await presets.create({
@@ -168,22 +161,17 @@ try {
     const live = prompts.at(-1)!;
     const dry = await preview(id);
     for (const content of [live, dry]) {
-      assert.equal(
-        content.includes("BOB_ONLY_SECRET"),
-        id === bob.id || id === narrator.id,
-        "recipient and narrator alone get the character secret",
-      );
+      assert(content.includes("BOB_ONLY_SECRET"), "the recipient, narrator and sender all get the character secret");
       assert.equal(
         content.includes("PERSONA_ONLY_SECRET"),
-        id === narrator.id,
-        "the sender does not gain recipient knowledge",
+        id === narrator.id || id === alice.id,
+        "the sender and narrator get the persona secret; the other character does not",
       );
-      if (id !== alice.id)
-        assert(
-          content.indexOf("Before.") < content.indexOf("BOB_ONLY_SECRET") &&
-            content.indexOf("BOB_ONLY_SECRET") < content.indexOf("After."),
-          "the private prompt preserves the whisper's position between public statements",
-        );
+      assert(
+        content.indexOf("Before.") < content.indexOf("BOB_ONLY_SECRET") &&
+          content.indexOf("BOB_ONLY_SECRET") < content.indexOf("After."),
+        "the private prompt preserves the whisper's position between public statements",
+      );
     }
   }
   await chats.patchMetadata(chat.id, { inactiveCharacterIds: [narrator.id] });
@@ -246,9 +234,13 @@ try {
   for (const id of [alice.id, bob.id, narrator.id]) {
     await generate("A reply after the edit.", id);
     for (const content of [prompts.at(-1)!, await preview(id)]) {
-      assert.equal(content.includes("BOB_EDITED_SECRET"), id === bob.id || id === narrator.id);
+      assert(content.includes("BOB_EDITED_SECRET"), "the recipient, narrator and sender get the edited text");
       assert(!content.includes("BOB_ONLY_SECRET"), "later prompts use edited text rather than the original command");
-      assert.equal(content.includes("PERSONA_ONLY_SECRET"), id === narrator.id, "the other whisper keeps its audience");
+      assert.equal(
+        content.includes("PERSONA_ONLY_SECRET"),
+        id === narrator.id || id === alice.id,
+        "the other whisper keeps its audience",
+      );
     }
   }
   const personaPreview = await preview(alice.id, { impersonate: true });
@@ -284,7 +276,10 @@ try {
 
   await generate('[whisper: character="Bob" text="WHISPER_WITHOUT_PROSE"]');
   assert((await preview(bob.id)).includes("WHISPER_WITHOUT_PROSE"), "secret-only messages survive history shaping");
-  assert(!(await preview(alice.id)).includes("WHISPER_WITHOUT_PROSE"));
+  assert(
+    (await preview(alice.id)).includes("WHISPER_WITHOUT_PROSE"),
+    "a secret-only message stays in its sender's history",
+  );
   await generate('Continued. [whisper: character="Bob" text="CONTINUED_SECRET"]', alice.id, {
     continueMessageId: saved.id,
   });
@@ -430,6 +425,39 @@ try {
       '"Drink first."',
     ).endsWith("[W]"),
   );
+  // #10011: a sound cue keeps its place in the reply as a whisper does, so text to speech can play it there.
+  await chats.patchMetadata(chat.id, { roleplayCommandToggles: { whisper: true, sound: true } });
+  const knockStream = await generate('She knocks. [sound: description="three knocks"] "Come in."');
+  const knocked = (await chats.listMessages(chat.id)).at(-1)!;
+  const knock = getRoleplayCommandActivity(JSON.parse(knocked.extra)).find(({ command }) => command.type === "sound");
+  assert(knock && typeof knock.contentOffset === "number", "the sound cue saves its place");
+  assert.equal(getRoleplayCommandContentOffset(knocked.content, knock), "She knocks.".length);
+  const knockEvents = knockStream.body
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line.slice(6))];
+      } catch {
+        return [];
+      }
+    });
+  // With no sound connection the sound fails, and the failure names it, so a reading waiting for it goes on.
+  const failedSound = knockEvents.find((event) => event.type === "roleplay_command_error")?.data;
+  assert.deepEqual(
+    { messageId: failedSound?.messageId, name: failedSound?.name },
+    { messageId: knocked.id, name: "three knocks" },
+    "a failed sound names its reply and cue",
+  );
+  // Auto-play reads the reply the ready event carries, so that reply carries the place too.
+  const ready = knockEvents.find((event) => event.type === "assistant_message_ready");
+  assert.equal(ready?.data.id, knocked.id, "the reply is ready to read");
+  const readyExtra = typeof ready.data.extra === "string" ? JSON.parse(ready.data.extra) : ready.data.extra;
+  assert.equal(
+    getRoleplayCommandActivity(readyExtra).find(({ command }) => command.type === "sound")?.contentOffset,
+    knock.contentOffset,
+    "the ready reply carries the sound cue's place",
+  );
   await chats.patchMetadata(chat.id, { groupChatMode: "merged", roleplayWhisperAudience: "all" });
   assert(!(await preview(bob.id)).includes("BOB_REEDITED_SECRET"), "merged voices must not receive private knowledge");
   await generate('Merged. [whisper: character="Bob" text="MERGED_SECRET"]');
@@ -440,8 +468,6 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Claude Agent SDK SessionStore adapter for the resume path
-// ──────────────────────────────────────────────
 //
 // The Agent SDK's `resume` option, paired with a `sessionStore`, lets a caller
 // inject prior conversation turns without touching the filesystem: the SDK
@@ -16,10 +14,11 @@
 // never had a verified Windows form), the boot-time orphan sweep, and the
 // read-only-mount fallback — and works identically on every platform.
 
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve } from "../../../../platform/host-path.js";
 import type { SessionKey, SessionStore, SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
 import { getDataDir } from "../../../../config/runtime-config.js";
+import { DATA_FOLDERS } from "../../../../platform/data-layout.js";
+import { makeFolderSync } from "../../../../platform/files.js";
 
 /**
  * One-shot in-process `SessionStore` holding the synthetic history for a
@@ -54,7 +53,7 @@ export class ResumeSessionStore implements SessionStore {
   }
 }
 
-// Caches the resolved scratch-dir path. `mkdirSync` still runs on every
+// Caches the resolved scratch-dir path. `makeFolderSync` still runs on every
 // `resumeScratchCwd()` call (a cheap near-no-op once the dir exists) so a
 // directory pruned after process start is recreated rather than handed back
 // as a dead `cwd`.
@@ -76,8 +75,8 @@ let cachedScratchCwd: string | null = null;
  * path for the request.
  */
 export function resumeScratchCwd(): string {
-  const dir = cachedScratchCwd ?? resolve(getDataDir(), "claude-subscription-scratch");
-  mkdirSync(dir, { recursive: true });
+  const dir = cachedScratchCwd ?? resolve(getDataDir(), DATA_FOLDERS.claudeSubscriptionScratch);
+  makeFolderSync(dir);
   cachedScratchCwd = dir;
   return dir;
 }

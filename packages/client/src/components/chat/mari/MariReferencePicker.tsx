@@ -78,7 +78,7 @@ export function MariReferencePicker({
       id={id}
       role="listbox"
       aria-label={t("mari.composerReferences.listLabel")}
-      className="mari-composer-menu__popover mari-reference-picker"
+      className="mari-menu mari-composer-menu__popover mari-reference-picker"
       data-component="MariReferencePicker"
       // Taps on the list must not steal focus from the textarea.
       onMouseDown={(event) => event.preventDefault()}

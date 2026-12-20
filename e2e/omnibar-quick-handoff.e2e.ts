@@ -1,15 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
-import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { seedUIState } from "./ui-state-fixture.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
+import { prepareApp } from "./ui-state-fixture.js";
 
 /**
- * Slice 84: "Continue with Prof. Mari" on a quick answer starts a new Mari chat named after the question,
+ * "Continue with Prof. Mari" on a quick answer starts a new Mari chat named after the question,
  * and the open Mari chat is left as it was.
  */
 
@@ -100,22 +95,14 @@ async function startFixtureProvider(
 
 async function prepareClient(page: Page, connectionId: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
-  // Quick answers are off by default, and an earlier test's synced settings would win over this seed.
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   // The aside Model is a server setting now.
   await page.route("**/api/app-settings/feature-model-connections", (route) =>
     route.fulfill({
-      json: { mariConnectionId: null, omnibarAsideConnectionId: connectionId, impersonateConnectionId: null },
+      json: { mariConnectionId: connectionId, omnibarAsideConnectionId: connectionId, impersonateConnectionId: null },
     }),
   );
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    omnibarAsideEnabled: true,
-    omnibarAsideDelayMs: 1_000,
-  });
+  // Quick answers are off by default.
+  await prepareApp(page, { ui: { omnibarAsideEnabled: true, omnibarAsideDelayMs: 1_000 } });
 }
 
 test.beforeEach(async ({ request }) => {
@@ -325,6 +312,11 @@ test("Continue with Mari on a quick answer opens a new Mari chat named after the
       name: string;
     }>;
     expect(chats.map((chat) => chat.name)).toContain(QUESTION);
+    // Keep the connection alive until the workspace has answered the handoff.
+    await expect(page.locator('[data-component="GlobalOmnibar.Mari"]')).toContainText(
+      "I can help with your reply length.",
+      { timeout: 20_000 },
+    );
   } finally {
     // A later spec on the same server (omnibar-no-model-try) needs no connection.
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);

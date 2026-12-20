@@ -95,10 +95,9 @@ try {
   const assertOk = (result: { ok: boolean; error?: string }) => assert.equal(result.ok, true, JSON.stringify(result));
   const findId = async (action: string, name: string) => {
     const result = await mari.executeAction({ action });
-    // agent.list is still a bare array; the paged lists (#9323) wrap their rows in items.
-    const output = result.output as
-      Array<{ id: string; name: string }> | { items: Array<{ id: string; name: string }> };
-    const id = (Array.isArray(output) ? output : output.items).find((row) => row.name === name)?.id;
+    // The paged lists (#9323, agent.list since #10220) wrap their rows in items.
+    const { items } = result.output as { items: Array<{ id: string; name: string }> };
+    const id = items.find((row) => row.name === name)?.id;
     assert.ok(id, `${action}: ${name}`);
     return id;
   };

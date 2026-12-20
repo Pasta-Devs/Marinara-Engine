@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
 // Push notifications through ntfy (#9752)
-// ──────────────────────────────────────────────
 // Publishes a short notice to the user's ntfy topic when a character reply is saved, so a phone
 // with the ntfy app hears about it while Marinara is closed. ntfy's JSON publishing goes to the
 // server root, which keeps the topic out of the request URL and lets titles hold any script.
 // Publish API: https://docs.ntfy.sh/publish/#publish-as-json
-import { randomBytes } from "node:crypto";
 import {
+  bytesToBase64Url,
   normalizePushHttpUrl,
   parsePushNotificationSettings,
   PUSH_NOTIFICATION_SETTINGS_KEY,
@@ -106,7 +104,7 @@ export function shouldPublishReplyPush(settings: PushNotificationSettings, reply
 }
 
 export function generatePushTopic(): string {
-  return `marinara-${randomBytes(18).toString("base64url")}`;
+  return `marinara-${bytesToBase64Url(crypto.getRandomValues(new Uint8Array(18)))}`;
 }
 
 export async function readPushNotificationSettings(db: DB): Promise<PushNotificationSettings> {

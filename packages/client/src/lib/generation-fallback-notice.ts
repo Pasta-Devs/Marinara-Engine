@@ -1,7 +1,8 @@
 import { toast } from "sonner";
 import type { GenerationFallbackUnavailableReason } from "@marinara-engine/shared";
-import { translate } from "../localization/i18n";
+import { i18n, translate } from "../localization/i18n";
 import { useUIStore } from "../stores/ui.store";
+import { trimmedStringOrNull } from "@marinara-engine/shared";
 
 export const GENERATION_FALLBACK_HEADER = "X-Marinara-Fallback-Used";
 
@@ -15,7 +16,10 @@ type GenerationFallbackNotice = {
   unavailableName?: unknown;
   unavailableAccountId?: unknown;
   failed?: unknown;
+  agents?: unknown;
 };
+
+type FallbackAgent = { id?: unknown; type?: unknown; name?: unknown; custom?: unknown };
 
 type FailedConnection = {
   connectionId?: unknown;
@@ -26,10 +30,6 @@ type FailedConnection = {
 };
 
 const UNAVAILABLE_REASONS = new Set<GenerationFallbackUnavailableReason>(["off", "needs_key", "review", "deleted"]);
-
-function readNoticeText(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 /** "Fix" opens where the reason is fixed: the Connection (on/off, key, review), else the Model, else the panel. */
 function openFix(
@@ -49,15 +49,15 @@ function readNotice<T>(raw: unknown): T | null {
 
 /** "Name (model)", the name alone, or the model alone when the connection has no name. */
 function connectionLabel(connection: string | null, model: unknown): string | null {
-  const modelText = readNoticeText(model);
+  const modelText = trimmedStringOrNull(model);
   if (!connection) return modelText;
   return modelText ? `${connection} (${modelText})` : connection;
 }
 
 function fallbackLabel(notice: GenerationFallbackNotice): string {
   const connection =
-    readNoticeText(notice.connectionName) ??
-    readNoticeText(notice.connectionId) ??
+    trimmedStringOrNull(notice.connectionName) ??
+    trimmedStringOrNull(notice.connectionId) ??
     translate("generation.fallback.unnamed");
   return connectionLabel(connection, notice.model) ?? connection;
 }
@@ -77,27 +77,30 @@ function categoryLabel(category: unknown): string {
   }
 }
 
+const REASON_KEYS: Record<string, string> = {
+  rate_limit: "generation.fallback.reason.rateLimit",
+  auth: "generation.fallback.reason.auth",
+  not_found: "generation.fallback.reason.notFound",
+  timeout: "generation.fallback.reason.timeout",
+  network: "generation.fallback.reason.network",
+  server: "generation.fallback.reason.server",
+  empty: "generation.fallback.reason.empty",
+};
+
+/** The short reason, with the HTTP status when the failure had one (#10017). */
 function reasonLabel(reason: unknown, status: unknown): string {
-  switch (reason) {
-    case "rate_limit":
-      return translate("generation.fallback.reason.rateLimit");
-    case "auth":
-      return translate("generation.fallback.reason.auth");
-    case "not_found":
-      return translate("generation.fallback.reason.notFound");
-    case "timeout":
-      return translate("generation.fallback.reason.timeout");
-    case "network":
-      return translate("generation.fallback.reason.network");
-    case "server":
-      return translate("generation.fallback.reason.server");
-    case "empty":
-      return translate("generation.fallback.reason.empty");
-    default:
-      return typeof status === "number"
-        ? translate("generation.fallback.reason.errorStatus", { status })
-        : translate("generation.fallback.reason.error");
+  const key =
+    typeof reason === "string" && Object.prototype.hasOwnProperty.call(REASON_KEYS, reason)
+      ? REASON_KEYS[reason]
+      : undefined;
+  if (!key) {
+    return typeof status === "number"
+      ? translate("generation.fallback.reason.errorStatus", { status })
+      : translate("generation.fallback.reason.error");
   }
+  return typeof status === "number"
+    ? translate("generation.fallback.reason.withStatus", { reason: translate(key), status })
+    : translate(key);
 }
 
 /** The connection that failed and why, or null when the notice does not say which one failed. */
@@ -105,7 +108,8 @@ function failedParts(notice: GenerationFallbackNotice | null): { failed: string;
   const failed = readNotice<FailedConnection>(notice?.failed);
   if (!failed) return null;
   const failedLabel =
-    connectionLabel(readNoticeText(failed.connectionName), failed.model) ?? readNoticeText(failed.connectionId);
+    connectionLabel(trimmedStringOrNull(failed.connectionName), failed.model) ??
+    trimmedStringOrNull(failed.connectionId);
   return failedLabel ? { failed: failedLabel, reason: reasonLabel(failed.reason, failed.status) } : null;
 }
 
@@ -120,6 +124,24 @@ export function describeGenerationFallback(raw: unknown): string | null {
   return translate("generation.fallback.failedOver", { ...parts, fallback: fallbackLabel(notice) });
 }
 
+/** The agents a notice names, each with the id its settings open by: the type for built-ins, the id for custom. */
+function fallbackAgents(notice: GenerationFallbackNotice): Array<{ name: string; settingsId: string }> {
+  if (!Array.isArray(notice.agents)) return [];
+  return notice.agents.flatMap((entry) => {
+    const agent = readNotice<FallbackAgent>(entry);
+    const name = trimmedStringOrNull(agent?.name);
+    const settingsId = trimmedStringOrNull(agent?.custom === true ? agent?.id : agent?.type);
+    return name && settingsId ? [{ name, settingsId }] : [];
+  });
+}
+
+/** One agent opens its settings; several open the Agents panel, where each row shows its model. */
+function openAgentSettings(agents: Array<{ settingsId: string }>): void {
+  const ui = useUIStore.getState();
+  if (agents.length === 1) ui.openAgentDetail(agents[0]!.settingsId);
+  else ui.openRightPanel("agents");
+}
+
 export function showGenerationFallbackToast(raw: unknown): void {
   const notice = readNotice<GenerationFallbackNotice>(raw) ?? {};
   // The toast comes before the fallback has answered, so it says only what failed; the title names the switch.
@@ -127,13 +149,23 @@ export function showGenerationFallbackToast(raw: unknown): void {
     ? (notice.reason as GenerationFallbackUnavailableReason)
     : null;
   const parts = failedParts(notice);
-  const description = unavailable
+  const reasonDescription = unavailable
     ? translate(`generation.fallback.reason.${unavailable}`, {
-        model: readNoticeText(notice.unavailableName) ?? translate("generation.fallback.thisModel"),
+        model: trimmedStringOrNull(notice.unavailableName) ?? translate("generation.fallback.thisModel"),
       })
     : parts
       ? translate("generation.fallback.failed", parts)
       : translate("generation.fallback.reason.failed");
+  // An agent's request names its agents, every one of them for a batched request (#10017).
+  const agents = fallbackAgents(notice);
+  const description = agents.length
+    ? `${reasonDescription} ${translate("generation.fallback.agents", {
+        count: agents.length,
+        agents: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
+          agents.map((agent) => agent.name),
+        ),
+      })}`
+    : reasonDescription;
   toast.info(
     translate("generation.fallback.switched", {
       category: categoryLabel(notice.category),
@@ -147,10 +179,20 @@ export function showGenerationFallbackToast(raw: unknown): void {
         onClick: () =>
           openFix(
             unavailable,
-            readNoticeText(notice.unavailableAccountId),
-            readNoticeText(notice.unavailableConnectionId),
+            trimmedStringOrNull(notice.unavailableAccountId),
+            trimmedStringOrNull(notice.unavailableConnectionId),
           ),
       },
+      ...(agents.length
+        ? {
+            cancel: {
+              label: translate(
+                agents.length === 1 ? "generation.fallback.agentSettings" : "generation.fallback.agentsPanel",
+              ),
+              onClick: () => openAgentSettings(agents),
+            },
+          }
+        : {}),
     },
   );
 }

@@ -1,22 +1,22 @@
 import { restoreSpriteCatalog } from "../sprites/sprite-catalog.js";
+import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
+import { discardRestoredWardrobeImages, restoreWardrobeImages } from "../lorebook/wardrobe-images.js";
 import {
   decodeLorebookImages,
   saveDecodedLorebookImages,
   discardImportedLorebookImages,
 } from "../lorebook/lorebook-images.js";
-// ──────────────────────────────────────────────
-// Import: Marinara Engine native format (.marinara.json)
-// ──────────────────────────────────────────────
 import {
   parseChatImageGenerationRecord,
   normalizeGalleryDescription,
   type ChatImageGenerationRecord,
   type GalleryTagKind,
+  withoutScheduleRunState,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { readGalleryTagPayload } from "../image/gallery-tag-payload.js";
 import { inArray } from "../../db/file-query.js";
-import { characters, chats, personas } from "../../db/schema/index.js";
+import { characters, chats } from "../../db/schema/index.js";
 import {
   canReparentFolder,
   unassignCardFieldAlternatives,
@@ -54,13 +54,17 @@ import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "./import-timestamps.js";
 import { resolveLorebookEntryRole } from "./lorebook-role.js";
-import { access, mkdir, writeFile } from "fs/promises";
-import { join } from "path";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { createFolder, pathExists } from "../../platform/import-files.js";
+import { writeFileBytes } from "../../platform/files.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { removeUnattachedAvatarFile } from "../image/avatar-file-lifecycle.js";
 import { encodePersonaCreate } from "../personas/persona-projector.js";
+import { parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
 
 function resolveNativeSelectiveLogic(value: unknown): "and" | "and_all" | "or" | "not" | "not_all" {
   return value === "and_all" || value === "or" || value === "not" || value === "not_all" ? value : "and";
@@ -143,17 +147,11 @@ async function saveAvatarFromDataUrl(dataUrl: unknown, prefix: string, id: strin
     logger.warn("Skipped invalid %s avatar data for %s", prefix, id);
     return null;
   }
-  const avatarsDir = join(DATA_DIR, "avatars");
-  await mkdir(avatarsDir, { recursive: true });
+  const avatars = openMediaStore("avatars");
   const filename = `${prefix}-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${decoded.ext}`;
-  const filepath = resolveInside(avatarsDir, filename);
-  try {
-    await writeFile(filepath, decoded.buffer);
-  } catch (error) {
-    await removeUnattachedAvatarFile({ filePath: filepath });
-    throw error;
-  }
-  return { avatarPath: `/api/avatars/file/${filename}`, filePath: filepath };
+  // Atomic: a write that fails leaves nothing at the name to clean up.
+  await avatars.write(filename, decoded.buffer);
+  return { avatarPath: `/api/avatars/file/${filename}`, filePath: avatars.pathOf(filename) };
 }
 
 function readLinkIds(ids: unknown, legacyId: unknown): string[] {
@@ -163,10 +161,23 @@ function readLinkIds(ids: unknown, legacyId: unknown): string[] {
 }
 
 /** The given IDs that name a row of `table` on this install, in their original order. */
-async function keepLocalIds(db: DB, table: typeof characters | typeof personas | typeof chats, ids: string[]) {
+async function keepLocalIds(db: DB, table: typeof characters | typeof chats, ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await db.select({ id: table.id }).from(table).where(inArray(table.id, ids));
   const local = new Set(rows.map((row) => row.id));
+  return ids.filter((id) => local.has(id));
+}
+
+/** The given IDs that name a card of this install filed in `library`, in their original order. */
+async function keepLocalCardIds(db: DB, library: "character" | "persona", ids: string[]) {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ id: characters.id, library: characters.library })
+    .from(characters)
+    .where(inArray(characters.id, ids));
+  const local = new Set(
+    rows.filter((row) => (row.library === "persona" ? "persona" : "character") === library).map((row) => row.id),
+  );
   return ids.filter((id) => local.has(id));
 }
 
@@ -228,8 +239,8 @@ export async function restoreSprites(sprites: unknown, id: string, catalog?: unk
     });
   }
   if (prepared.length === 0) return;
-  const dir = join(DATA_DIR, "sprites", id);
-  await mkdir(dir, { recursive: true });
+  const dir = dataPath(DATA_DIR, "sprites", id);
+  await createFolder(dir);
   // Track names we've already written this batch so two exported sprites
   // whose stems sanitize to the same string (e.g. "happy!" and "happy?" both
   // collapsing to "happy_") don't silently overwrite each other.
@@ -253,7 +264,8 @@ export async function restoreSprites(sprites: unknown, id: string, catalog?: unk
     usedNames.add(safeName);
     try {
       const filepath = resolveInside(dir, safeName);
-      await writeFile(filepath, decoded.buffer);
+      // An update re-imports into the card's own sprite folder, so this may replace a sprite it already shows.
+      await writeFileAtomic(filepath, decoded.buffer);
       restored.set(rawName.replace(/\.[^.]+$/, ""), safeName.replace(/\.[^.]+$/, ""));
     } catch (err) {
       logger.warn(err, "Failed to restore sprite %d for %s", index, id);
@@ -303,8 +315,8 @@ async function restoreOwnerGallery(
 ): Promise<string | null> {
   if (!Array.isArray(gallery) || gallery.length === 0) return null;
   let characterSheetImageId: string | null = null;
-  const dir = join(DATA_DIR, "gallery", ownerFolder, ownerId);
-  await mkdir(dir, { recursive: true });
+  const dir = dataPath(DATA_DIR, "gallery", ownerFolder, ownerId);
+  await createFolder(dir);
   for (const item of gallery) {
     if (!item || typeof item !== "object") continue;
     const entry = item as Record<string, unknown>;
@@ -340,10 +352,8 @@ async function restoreOwnerGallery(
     if (originalStem) {
       for (let attempt = 0; attempt <= 50; attempt++) {
         const candidate = attempt === 0 ? `${originalStem}.${ext}` : `${originalStem}-${attempt + 1}.${ext}`;
-        try {
-          await access(join(dir, candidate));
-          // exists — try the next suffix
-        } catch {
+        // An existing name tries the next suffix.
+        if (!pathExists(dataPath(DATA_DIR, "gallery", ownerFolder, ownerId, candidate))) {
           safeFilename = candidate;
           break;
         }
@@ -351,7 +361,7 @@ async function restoreOwnerGallery(
     }
     try {
       const filepath = resolveInside(dir, safeFilename);
-      await writeFile(filepath, decoded.buffer);
+      await writeFileBytes(filepath, decoded.buffer);
       const restored = await createImage({
         filePath: `${ownerFolder}/${ownerId}/${safeFilename}`,
         prompt: typeof entry.prompt === "string" ? entry.prompt : "",
@@ -486,7 +496,7 @@ function unwrapFolderManifestEnvelope(value: unknown): ExportEnvelope | null {
   return null;
 }
 
-// ── Character ────────────────────────────────
+// Character
 
 /** Validate and default a native character payload before it reaches storage. */
 export function normalizeNativeCharacterData(data: unknown): CharacterData | null {
@@ -551,6 +561,10 @@ async function importCharacter(data: unknown, db: DB) {
   const useCharacterSheetAsReference = extensions.useCharacterSheetAsReference === true;
   delete extensions.characterSheetImageId;
   extensions.useCharacterSheetAsReference = false;
+  // Shared plans and link stamps name another install's character ids.
+  if (isJsonRecord(extensions.conversationSchedule)) {
+    extensions.conversationSchedule = withoutScheduleRunState(extensions.conversationSchedule);
+  }
   charData.extensions = extensions;
   const existingImportMetadata =
     extensions.importMetadata && typeof extensions.importMetadata === "object"
@@ -594,12 +608,22 @@ async function importCharacter(data: unknown, db: DB) {
     charData.extensions = extensions;
   }
 
+  // Wardrobe pictures arrive embedded; write them to the store before the card is parsed (#10096).
+  const restoredWardrobeImages = await restoreWardrobeImages(charData);
   const normalizedCharacterData = normalizeNativeCharacterData(charData);
   if (!normalizedCharacterData) {
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
     return { success: false, type: "marinara_character" as const, error: "Invalid character data" };
   }
 
-  const result = await storage.create(normalizedCharacterData, undefined, readTimestampOverrides(d), comment);
+  let result: Awaited<ReturnType<typeof storage.create>>;
+  try {
+    result = await storage.create(normalizedCharacterData, undefined, readTimestampOverrides(d), comment);
+  } catch (error) {
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
+    throw error;
+  }
+  if (!result?.id) await discardRestoredWardrobeImages(restoredWardrobeImages);
   if (result?.id) {
     const avatar = await saveAvatarFromDataUrl(d.avatar, "character", result.id);
     if (avatar) {
@@ -633,7 +657,7 @@ async function importCharacter(data: unknown, db: DB) {
   };
 }
 
-// ── Persona ──────────────────────────────────
+// Persona
 
 function firstString(...values: unknown[]): string | undefined {
   for (const value of values) {
@@ -695,6 +719,18 @@ function parseNativePersonaInput(input: Record<string, unknown>) {
   return personaCreateInputSchema.parse(candidate);
 }
 
+/** A persona file's `wardrobe`: an object, or the JSON string older exports wrote. Anything else is no wardrobe. */
+function decodeExportedWardrobe(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+  return isJsonRecord(value) ? (value as Record<string, unknown>) : undefined;
+}
+
 async function importPersona(data: unknown, db: DB) {
   const storage = createCharactersStorage(db);
   const galleryStorage = createPersonaGalleryStorage(db);
@@ -721,6 +757,7 @@ async function importPersona(data: unknown, db: DB) {
     // so a persona round-trip lost the switch and the text.
     ...(typeof d.imageAppearanceEnabled === "boolean" ? { imageAppearanceEnabled: d.imageAppearanceEnabled } : {}),
     ...(typeof d.imageAppearance === "string" ? { imageAppearance: d.imageAppearance } : {}),
+    ...(typeof d.imageNegativeTags === "string" ? { imageNegativeTags: d.imageNegativeTags } : {}),
   };
   for (const field of [
     "comment",
@@ -748,17 +785,34 @@ async function importPersona(data: unknown, db: DB) {
   const creatorNotes = firstString(d.creatorNotes, d.creator_notes);
   if (creatorNotes !== undefined) personaInput.creatorNotes = creatorNotes;
 
-  const parsed = parseNativePersonaInput(personaInput);
-  const { name, description, extra } = encodePersonaCreate(parsed);
+  // The wardrobe and its embedded pictures (#10239), like a character's (#10096): pictures go to the store before the
+  // persona is parsed, because the schema keeps only local paths. Older exports carry the wardrobe as a JSON string.
+  const wardrobeHolder = { extensions: { wardrobe: decodeExportedWardrobe(d.wardrobe) } };
+  const restoredWardrobeImages = await restoreWardrobeImages(wardrobeHolder);
+  if (wardrobeHolder.extensions.wardrobe !== undefined) personaInput.wardrobe = wardrobeHolder.extensions.wardrobe;
+
+  let parsed: ReturnType<typeof parseNativePersonaInput>;
+  let result: Awaited<ReturnType<typeof storage.createPersona>>;
   const useCharacterSheetAsReference =
     d.useCharacterSheetAsReference === true || d.useCharacterSheetAsReference === "true";
-  const result = await storage.createPersona(
-    name,
-    description,
-    undefined,
-    { ...extra, characterSheetImageId: null, useCharacterSheetAsReference: "false" },
-    timestampOverrides,
-  );
+  try {
+    parsed = parseNativePersonaInput(personaInput);
+    const { name, description, extra } = encodePersonaCreate(parsed);
+    result = await storage.createPersona(
+      personaWriteFromEncoded({
+        ...extra,
+        name,
+        description,
+        characterSheetImageId: null,
+        useCharacterSheetAsReference: "false",
+      }),
+      { timestampOverrides },
+    );
+  } catch (error) {
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
+    throw error;
+  }
+  if (!result?.id) await discardRestoredWardrobeImages(restoredWardrobeImages);
   if (result?.id) {
     let avatar: SavedAvatar | null = null;
     try {
@@ -781,7 +835,10 @@ async function importPersona(data: unknown, db: DB) {
       if (characterSheetImageId) {
         await storage.updatePersona(
           result.id,
-          { characterSheetImageId, useCharacterSheetAsReference: String(useCharacterSheetAsReference) },
+          personaWriteFromEncoded({
+            characterSheetImageId,
+            useCharacterSheetAsReference: String(useCharacterSheetAsReference),
+          }),
           { skipVersionSnapshot: true },
         );
       }
@@ -792,7 +849,7 @@ async function importPersona(data: unknown, db: DB) {
   return { success: true, type: "marinara_persona" as const, id: result?.id, name: parsed.name };
 }
 
-// ── Lorebook ─────────────────────────────────
+// Lorebook
 
 async function importLorebook(data: unknown, db: DB) {
   return importLorebookPayload(data, db);
@@ -817,8 +874,9 @@ async function importLorebookPayload(data: unknown, db: DB) {
   const scope = readLorebookScope(lb.scope);
   const legacyChatId = typeof lb.chatId === "string" ? lb.chatId : null;
   const [characterIds, personaIds, localChatIds] = await Promise.all([
-    keepLocalIds(db, characters, readLinkIds(lb.characterIds, lb.characterId)),
-    keepLocalIds(db, personas, readLinkIds(lb.personaIds, lb.personaId)),
+    // Personas are cards in `characters` since storage format 12 (#10015): each link keeps its own library.
+    keepLocalCardIds(db, "character", readLinkIds(lb.characterIds, lb.characterId)),
+    keepLocalCardIds(db, "persona", readLinkIds(lb.personaIds, lb.personaId)),
     keepLocalIds(db, chats, legacyChatId ? [...scope.chatIds, legacyChatId] : scope.chatIds),
   ]);
   const scopeChatIds = scope.chatIds.filter((chatId) => localChatIds.includes(chatId));
@@ -914,7 +972,7 @@ async function importLorebookPayload(data: unknown, db: DB) {
           name: String(e.name ?? ""),
           content: String(e.content ?? ""),
           images: savedImages.get(e) ?? [],
-          // CodeRabbit-flagged: description, ephemeral, locked, and recursion flags
+          // Description, ephemeral, locked, and recursion flags
           // were absent from the previous map, so an exported lorebook would lose
           // these fields on re-import. Knowledge-router matching uses description,
           // ephemeral controls auto-disable countdown, locked protects entries
@@ -982,7 +1040,7 @@ async function importLorebookPayload(data: unknown, db: DB) {
   }
 }
 
-// ── Preset ───────────────────────────────────
+// Preset
 
 async function importPreset(data: unknown, db: DB) {
   const storage = createPromptsStorage(db);
@@ -1007,7 +1065,8 @@ async function importPreset(data: unknown, db: DB) {
       gameStorySettings: parseGamePresetStorySettings(p.gameStorySettings ?? p.game_story_settings),
       variableGroups: safeParseJson(p.variableGroups, []),
       variableValues: safeParseJson(p.variableValues, {}),
-      parameters: {},
+      // Checked against the parameter schema; storage drops token limits.
+      parameters: parseStoredGenerationParameters(p.parameters) ?? {},
       wrapFormat: (p.wrapFormat as any) ?? "xml",
       scopedRegexMode: resolveScopedRegexMode(p.scopedRegexMode),
       author: String(p.author ?? ""),

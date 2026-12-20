@@ -1,28 +1,28 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-expression-group-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("expression-group");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { playerTurnAwaitsExpression } =
   await import("../../../packages/server/src/routes/generate/expression-agent-utils.js");
-const { resolveLatestSpriteExpressionTurn } = await import("../../../packages/client/src/lib/sprite-expression-state.js");
+const { resolveLatestSpriteExpressionTurn } =
+  await import("../../../packages/client/src/lib/sprite-expression-state.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 replaceBuiltInAgentDefinitions([
   {
@@ -38,10 +38,8 @@ replaceBuiltInAgentDefinitions([
 ]);
 const spritePrompts: string[] = [];
 let expressionOutput: { characterId: string; expression: string }[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
   const prompt = JSON.stringify(body.messages);
   const expression = prompt.includes("EXPRESSION_GROUP_FIXTURE");
   if (expression) spritePrompts.push(prompt);
@@ -66,13 +64,10 @@ app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Expression fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -84,7 +79,7 @@ try {
   const [alice, bob, disabled] = roster;
   assert(alice && bob && disabled);
   for (const character of roster) {
-    const spriteDir = join(dir, "sprites", character.id);
+    const spriteDir = join(store.dir, "sprites", character.id);
     mkdirSync(spriteDir, { recursive: true });
     for (const expression of ["happy", "sad", "neutral"])
       writeFileSync(join(spriteDir, `${expression}.png`), "fixture");
@@ -170,7 +165,7 @@ try {
     const happyFolder = randomUUID();
     const sadFolder = randomUUID();
     writeFileSync(
-      join(dir, "sprites", character.id, "catalog.json"),
+      join(store.dir, "sprites", character.id, "catalog.json"),
       JSON.stringify({
         version: 1,
         folders: [
@@ -250,9 +245,9 @@ try {
   await chats.update(chat.id, { characterIds: [alice.id] });
   await chats.patchMetadata(chat.id, { groupChatMode: "merged" });
   await run([alice.id]);
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
-  const personaSprites = join(dir, "sprites", persona.id);
+  const personaSprites = join(store.dir, "sprites", persona.id);
   mkdirSync(personaSprites, { recursive: true });
   writeFileSync(join(personaSprites, "happy.png"), "fixture");
   await chats.update(chat.id, { personaId: persona.id, characterIds: [alice.id, bob.id] });
@@ -377,7 +372,7 @@ try {
   // A label is resolved before SSE, then the concrete handle is checked again
   // before persistence. The second pass must not reinterpret that handle as a label.
   const familyOwner = await characters.create(characterDataSchema.parse({ name: "Family selection" }));
-  const familyDirectory = join(dir, "sprites", familyOwner.id);
+  const familyDirectory = join(store.dir, "sprites", familyOwner.id);
   mkdirSync(familyDirectory, { recursive: true });
   for (const handle of ["happy", "full_happy", "full_cheer"])
     writeFileSync(join(familyDirectory, `${handle}.png`), "fixture");
@@ -443,8 +438,6 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

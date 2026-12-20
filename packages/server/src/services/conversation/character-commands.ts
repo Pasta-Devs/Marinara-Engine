@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Character Commands
-// ──────────────────────────────────────────────
 // Parses hidden commands from character messages in Conversation mode.
 // Commands are embedded by the LLM in the response and stripped before
 // the message is shown to the user.
@@ -23,6 +21,7 @@
 // - [react: emoji="😂"] or [react: emoji=":custom_name:"] (react to the user's latest message; Conversation mode)
 //   with optional `to "Character Name"` suffix to react to that character's most recent part instead
 // - [haptic: action="vibrate", intensity=0.5, duration=3] (haptic device feedback)
+// - [gallery: id="…"] (send a picture already in the character's own Gallery; opt-in)
 // - <influence>text</influence> (OOC influence for connected roleplay, one-shot)
 // - <note>text</note> (durable note for connected roleplay, persists until cleared)
 // - [dm: character="CharName", message="text"] (Roleplay-only: open a direct-message conversation)
@@ -41,12 +40,16 @@
 // - [fetch: type="character|persona|lorebook|chat|preset", name="..."]
 
 import {
+  decodeEncodedSpeakerTags,
   normalizeHapticAction,
   normalizeHapticPattern,
   normalizeTextForMatch,
+  parseNamePrefixFormat,
+  parseSpeakerTags,
   stripLeadingMessageTimestamps,
   type HapticDeviceAction,
   type HapticFeedbackPattern,
+  type SpeakerSegment,
 } from "@marinara-engine/shared";
 
 import { stripConversationPromptTimestamps } from "./transcript-sanitize.js";
@@ -72,6 +75,8 @@ export interface SelfieCommand {
   type: "selfie";
   /** Optional context hint from the character about the selfie */
   context?: string;
+  /** Other characters it names to be in the selfie (`with="A, B"`); used only where Character Exchanges is on. */
+  withNames?: string[];
 }
 
 export interface VideoCommand {
@@ -160,16 +165,19 @@ export interface DirectMessageCommand {
   character: string;
   /** Text the character sends in the generated conversation DM */
   message: string;
+  /** `private`: a 1:1 chat with the character even when the Roleplay has a linked Conversation (#10937). */
+  to?: "private";
   /** Original command text, used to strip or visible-fallback individual commands. */
   raw?: string;
   /** Resolved by the generation route once the target is verified as a real character card. */
   resolvedCharacterId?: string;
   resolvedCharacterName?: string;
+  /** Which saved Roleplay activity this DM is, set once the reply is saved, so its delivery is written back there. */
+  roleplayActivityTarget?: { messageId: string; swipeIndex: number; activityIndex: number };
 }
 
 export interface HapticCommand {
   type: "haptic";
-  /** Device action */
   action: HapticDeviceAction;
   /** Intensity / speed (0.0-1.0) */
   intensity?: number;
@@ -177,6 +185,14 @@ export interface HapticCommand {
   duration?: number;
   /** Named output pattern. */
   pattern?: HapticFeedbackPattern;
+}
+
+export interface GalleryPictureCommand {
+  /** Send a picture already in a character's Gallery, by the id the prompt listed it under (#10889). */
+  type: "gallery";
+  id: string;
+  /** Whose Galleries the id may come from. Unset: only the character the command is credited to. */
+  ownerIds?: string[];
 }
 
 export interface SpotifyCommand {
@@ -206,7 +222,7 @@ export interface ReactCommand {
   targetCharacter?: string;
 }
 
-// ── Assistant commands (Professor Mari) ──
+// Assistant commands (Professor Mari)
 
 export interface CreatePersonaCommand {
   type: "create_persona";
@@ -438,6 +454,7 @@ export type CharacterCommand =
   | SpotifyCommand
   | YouTubeCommand
   | ReactCommand
+  | GalleryPictureCommand
   | AssistantCommand;
 
 // Param block matcher: any char that isn't `"` or `]`, OR a complete
@@ -448,10 +465,102 @@ export type CharacterCommand =
 // otherwise an escape-heavy value can trigger catastrophic backtracking.
 const QUOTED_PARAM_BLOCK = '(?:[^"\\]]|"(?:\\\\.|[^"\\\\])*")*';
 
+const INFLUENCE_OPEN_TAG = "<influence>";
+const INFLUENCE_CLOSE_TAG = "</influence>";
+const INFLUENCE_OPEN_BRACKET = "[influence:";
+
+/**
+ * The history line for something a reply passed on (formatSentInfluenceLine). Its text may hold two levels of brackets.
+ * The name is limited and deeper brackets end the text, so a reply full of openers stays cheap (#11182).
+ */
+const COPIED_PASSED_ON = String.raw`\[Passed to (?:"[^\n]{1,200}?"|the roleplay): (?:[^[\]]|\[(?:[^[\]]|\[[^[\]]*\])*\])*\]`;
+// A line of its own goes whole. Within a line the line break stays: the next line may be another speaker's.
+const COPIED_PASSED_ON_RE = new RegExp(`^[ \\t]*${COPIED_PASSED_ON}[ \\t]*(?:\\n|$)|${COPIED_PASSED_ON}`, "gim");
+
+/**
+ * A reply without the "[Passed to …]" lines a model copied from its history (#11182). The line only reports an earlier
+ * `[influence]`, so a copy passes nothing on.
+ */
+export function stripCopiedPassedOnLines(text: string): string {
+  const stripped = text.replace(COPIED_PASSED_ON_RE, "");
+  return stripped === text ? text : stripped.trim();
+}
+
+/**
+ * Where `needle` (lowercase ASCII) next starts in `text` at or after `from`, ignoring ASCII case, or -1. The offsets are
+ * the text's own: lowercasing the whole text first would shift them past a character such as "İ".
+ */
+function indexOfAsciiCaseless(text: string, needle: string, from: number): number {
+  outer: for (let index = Math.max(0, from); index + needle.length <= text.length; index++) {
+    for (let offset = 0; offset < needle.length; offset++) {
+      let code = text.charCodeAt(index + offset);
+      if (code >= 65 && code <= 90) code += 32;
+      if (code !== needle.charCodeAt(offset)) continue outer;
+    }
+    return index;
+  }
+  return -1;
+}
+
+/**
+ * A reply's text without its influence commands, read as the parser reads them: `<influence>…</influence>` and
+ * `[influence: …]`, where a quoted value may hold a `]`. No backtracking regex, since it runs on model output (#10961):
+ * each search goes on from where the last one ended. A command that never closes stays as written, and the search goes
+ * on past it for the complete ones after it.
+ * ponytail: a bracket command ends at the next command's opener even inside its quotes, which keeps the scan linear; a
+ * quoted value that holds a whole "<influence>" or "[influence:" is left in place (the parser would take it).
+ */
+export function stripInfluenceCommands(text: string): string {
+  let out = "";
+  let at = 0;
+  let tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, 0);
+  let bracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, 0);
+  // The next closing tag at or after the current one; -2 until looked up, -1 once there is none left.
+  let close = -2;
+  while (tag >= 0 || bracket >= 0) {
+    const isTag = tag >= 0 && (bracket < 0 || tag < bracket);
+    const start = isTag ? tag : bracket;
+    let end = -1;
+    let nextBracket = -1;
+    if (isTag) {
+      if (close === -2 || (close >= 0 && close < start)) close = indexOfAsciiCaseless(text, INFLUENCE_CLOSE_TAG, start);
+      if (close >= 0) end = close + INFLUENCE_CLOSE_TAG.length;
+      // No closing tag anywhere after it: no later tag closes either.
+      else tag = -1;
+    } else {
+      nextBracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, start + 1);
+      const limit = Math.min(tag >= 0 ? tag : text.length, nextBracket >= 0 ? nextBracket : text.length);
+      let quoted = false;
+      for (let index = start + INFLUENCE_OPEN_BRACKET.length; index < limit; index++) {
+        const char = text[index];
+        if (quoted && char === "\\") index++;
+        else if (char === '"') quoted = !quoted;
+        else if (!quoted && char === "]") {
+          end = index + 1;
+          break;
+        }
+      }
+      if (end < 0) bracket = nextBracket;
+    }
+    if (end < 0) continue;
+    out += text.slice(at, start);
+    at = end;
+    if (tag >= 0 && tag < end) tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, end);
+    if (bracket >= 0 && bracket < end) {
+      bracket = nextBracket >= end ? nextBracket : indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, end);
+    }
+  }
+  return out + text.slice(at);
+}
+
 /** Regex patterns for each command type */
 const SCHEDULE_UPDATE_RE = new RegExp(`\\[schedule_update:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
 const CROSS_POST_RE = /\[cross_post:\s*target="([^"]+)"\]/gi;
-const SELFIE_RE = /\[selfie(?::\s*(?:context="([^"]*)"|"([^"]*)"|([^\]\r\n"]+)))?\]/gi;
+// [selfie], [selfie: context="…"], [selfie: "…"], [selfie: …] and [selfie: with="A, B" context="…"] (either order).
+const SELFIE_RE =
+  /\[selfie(?::\s*(?:with="([^"]*)"(?:\s*,?\s*context="([^"]*)")?|context="([^"]*)"(?:\s*,?\s*with="([^"]*)")?|"([^"]*)"|([^\]\r\n"]+)))?\]/gi;
+/** The most people `with=` adds to the one sending the selfie. */
+const SELFIE_WITH_MAX = 6;
 // Free text may quote dialogue or on-screen text, wrap lines and hold brackets of its own ("[Shot 1]"), so it runs
 // to the "]" that closes the tag. Free text has no length cap: a long description is shortened by the Prompt Model
 // when the clip is made.
@@ -499,6 +608,15 @@ function stripVideoTags(content: string): string {
     from = tag.end;
   }
   return out + content.slice(from);
+}
+const GALLERY_RE = new RegExp(`\\[gallery:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
+/**
+ * A reply's text without its [gallery] tags, also those that name no picture, tidied as parseCharacterCommands does;
+ * a text without one comes back unchanged.
+ */
+export function stripGalleryTags(content: string): string {
+  const stripped = content.replace(GALLERY_RE, "");
+  return stripped === content ? content : stripped.replace(/\n{3,}/g, "\n\n").trim();
 }
 const MEMORY_RE = /\[memory:\s*target="([^"]+)"\s*,\s*summary="([^"]+)"\]/gi;
 const SCENE_RE = new RegExp(`\\[scene:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
@@ -609,6 +727,15 @@ const QUOTE_PAIRS: Record<string, string> = {
 };
 
 export function parseQuotedParam(params: string, key: string, allowEmpty = false): string | undefined {
+  const range = quotedParamRange(params, key);
+  if (!range) return undefined;
+  const value = decodeQuotedParamValue(range.rawValue);
+  if (!allowEmpty && value.length === 0) return undefined;
+  return value;
+}
+
+/** Where a quoted `key="…"` sits: from the key to its closing quote, which is followed by the end, a comma or a key. */
+function quotedParamRange(params: string, key: string): { start: number; end: number; rawValue: string } | undefined {
   const match = params.match(new RegExp(`${key}\\s*=\\s*(["\u201c\u201d\u2018\u2019])`));
   if (!match || match.index === undefined) return undefined;
 
@@ -640,10 +767,7 @@ export function parseQuotedParam(params: string, key: string, allowEmpty = false
   }
 
   if (index >= params.length) return undefined;
-
-  const value = decodeQuotedParamValue(rawValue);
-  if (!allowEmpty && value.length === 0) return undefined;
-  return value;
+  return { start: match.index, end: index + 1, rawValue };
 }
 
 function parseCommandTextParam(params: string, keys: string[]): string {
@@ -1225,13 +1349,27 @@ export function parseCharacterCommands(content: string): {
 
   // Parse selfie commands
   for (const match of content.matchAll(SELFIE_RE)) {
-    const context = (match[1] ?? match[2] ?? match[3])?.trim();
-    commands.push({ type: "selfie", context: context || undefined });
+    const context = (match[2] ?? match[3] ?? match[5] ?? match[6])?.trim();
+    const withNames = (match[1] ?? match[4] ?? "")
+      .split(",")
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .slice(0, SELFIE_WITH_MAX);
+    commands.push({
+      type: "selfie",
+      context: context || undefined,
+      ...(withNames.length > 0 ? { withNames } : {}),
+    });
   }
 
   // Parse video message commands
   for (const tag of readVideoTags(content)) {
     if (tag.context !== null) commands.push({ type: "video", context: tag.context });
+  }
+
+  for (const match of content.matchAll(GALLERY_RE)) {
+    const id = parseQuotedParam(match[1]!, "id")?.trim();
+    if (id) commands.push({ type: "gallery", id });
   }
 
   // Parse memory commands
@@ -1494,6 +1632,7 @@ export function parseCharacterCommands(content: string): {
     .replace(SCHEDULE_UPDATE_RE, "")
     .replace(CROSS_POST_RE, "")
     .replace(SELFIE_RE, "")
+    .replace(GALLERY_RE, "")
     .replace(MEMORY_RE, "")
     .replace(SCENE_RE, "")
     .replace(CALL_RE, "")
@@ -1534,8 +1673,55 @@ export function parseCharacterCommands(content: string): {
 }
 
 /**
+ * One part of a merged reply with the speaker its commands are credited to: a named part's own speaker; for text
+ * outside a named part, the speaker before it, or above the first named part, the first one with visible text;
+ * null when that leaves nobody, as in a reply that names nobody (#10131).
+ */
+export type MergedSpeakerSegment = SpeakerSegment & { owner: string | null };
+
+/**
+ * A merged reply split by speaker in both formats at once: complete speaker tags, and `Name:` lines in every stretch
+ * outside them. Spans index `source`: the text with its encoded tags decoded when it has tags, else `content` itself.
+ * The merged-responder filter and command attribution both read this, so a part the filter keeps is credited to the
+ * speaker the filter saw, and a command outside a named part has one owner for both.
+ * `knownNames` holds normalizeTextForMatch()-normalized names.
+ */
+export function parseMergedSpeakerSegments(
+  content: string,
+  knownNames: Set<string>,
+): { source: string; segments: MergedSpeakerSegment[] } {
+  const tagged = parseSpeakerTags(content, knownNames);
+  // Tagged spans index the decoded text, `Name:` spans the text itself.
+  const source = tagged ? decodeEncodedSpeakerTags(content) : content;
+  // `Name:` lines count outside the tags too, so every untagged stretch goes through the line parser.
+  // A tag with an unknown name is narration as well, but its span holds the tag and never equals its text.
+  const segments = (tagged ?? [{ speaker: null, text: source.trim(), start: 0, end: source.length }]).flatMap(
+    (segment) => {
+      const span = source.slice(segment.start, segment.end);
+      const untagged = !segment.speaker && span.trim() === segment.text;
+      const lines = untagged ? parseNamePrefixFormat(span, knownNames) : null;
+      return (
+        lines?.map((line) => ({ ...line, start: line.start + segment.start, end: line.end + segment.start })) ?? [
+          segment,
+        ]
+      );
+    },
+  );
+  // Text above the first named part with visible text is that part's speaker's; further down, text outside a named
+  // part stays with the speaker before it.
+  let owner = segments.find((segment) => segment.speaker && segment.text.trim())?.speaker ?? null;
+  return {
+    source,
+    segments: segments.map((segment) => {
+      owner = segment.speaker ?? owner;
+      return { ...segment, owner };
+    }),
+  };
+}
+
+/**
  * Parse character commands from a merged group response, attributing each command
- * to the character whose `Name:` line-prefixed segment it appears in.
+ * to the character whose speaker tag or `Name:` line-prefixed segment it appears in.
  *
  * Conversation-mode group chats use "merged" generation: a single response carries
  * multiple characters' turns, each introduced by a `CharacterName: ` line prefix
@@ -1567,63 +1753,25 @@ export function parseCharacterCommandsBySpeaker(
     if (key && !nameToId.has(key)) nameToId.set(key, character.id);
   }
 
-  // Segment the response by leading "Name:" line prefixes, mirroring the client's
-  // parseNamePrefixFormat so server-side attribution matches the rendered split.
-  // Segment the timestamp-stripped shape — the client strips leaked [HH:MM]
+  // Segment the response as the merged-responder filter does (parseMergedSpeakerSegments), so a part it keeps is
+  // credited here to the same speaker. Segment the timestamp-stripped shape — the client strips leaked [HH:MM]
   // tokens before rendering, so a line like "[12:01] Alice: hey" is Alice's
   // section on screen and must be Alice's for attribution too. (Attribution
   // only: commands and cleanContent still come from the raw whole-response
   // parse above, and the strip never touches [command:] tokens.)
-  const attributionContent = stripLeadingMessageTimestamps(content);
-  const segments: Array<{ characterId: string | null; text: string; leading?: boolean }> = [];
-  let currentId: string | null = fallbackCharacterId;
-  let inLeadingRegion = true;
-  let currentLines: string[] = [];
-  const flush = () => {
-    if (currentLines.length > 0) {
-      segments.push({
-        characterId: currentId,
-        text: currentLines.join("\n"),
-        ...(inLeadingRegion ? { leading: true } : {}),
-      });
-    }
-    currentLines = [];
-  };
-  for (const line of attributionContent.split("\n")) {
-    const colonIdx = line.indexOf(":");
-    if (colonIdx > 0) {
-      const rawText = line.slice(colonIdx + 1);
-      const sameLineText = rawText.endsWith("\r") ? rawText.slice(0, -1) : rawText;
-      const mappedId = nameToId.get(normalizeTextForMatch(line.slice(0, colonIdx)));
-      if (mappedId && (sameLineText.length === 0 || /^[\t ]/u.test(sameLineText))) {
-        flush();
-        inLeadingRegion = false;
-        currentId = mappedId;
-        currentLines = [sameLineText.replace(/^[\t ]+/u, "")];
-        continue;
-      }
-    }
-    currentLines.push(line);
-  }
-  flush();
-
-  // Credit the leading region (above the first name prefix) to the speaker whose
-  // section it opens, not the generation-primary character.
-  const firstNamed = segments.find((segment) => !segment.leading && segment.text.trim().length > 0);
-  if (firstNamed) {
-    for (const segment of segments) {
-      if (segment.leading) segment.characterId = firstNamed.characterId;
-    }
-  }
+  const { segments } = parseMergedSpeakerSegments(stripLeadingMessageTimestamps(content), new Set(nameToId.keys()));
 
   // Build a per-command attribution queue keyed by command shape, consumed in
   // segment order so duplicate commands attribute left-to-right.
   const attributionQueue = new Map<string, (string | null)[]>();
   for (const segment of segments) {
+    // Each part's commands go to its owner (see MergedSpeakerSegment), not the generation-primary character; only a
+    // reply that names nobody falls back to that character.
+    const ownerId = nameToId.get(normalizeTextForMatch(segment.owner ?? "")) ?? fallbackCharacterId;
     for (const command of parseCharacterCommands(segment.text).commands) {
       const key = JSON.stringify(command);
       const queue = attributionQueue.get(key) ?? [];
-      queue.push(segment.characterId);
+      queue.push(ownerId);
       attributionQueue.set(key, queue);
     }
   }
@@ -1637,29 +1785,137 @@ export function parseCharacterCommandsBySpeaker(
   return { commands: base.commands, commandCharacterIds, cleanContent: base.cleanContent };
 }
 
+const DIRECT_MESSAGE_TAG_START = /<dm(?=\s|:)/gi;
+
+/** Where the next tag-form DM command (`<dm:` or `<dm `) starts at or after `from`, or -1. */
+export function directMessageTagStart(text: string, from = 0): number {
+  DIRECT_MESSAGE_TAG_START.lastIndex = from;
+  return DIRECT_MESSAGE_TAG_START.exec(text)?.index ?? -1;
+}
+
+/**
+ * Reads the tag form of a DM command that starts at `start`: `<dm: … />`, `<dm … />`, `<dm …>` or
+ * `<dm character="…">text</dm>`. Models under XML-heavy presets write it instead of `[dm: …]` (#10820).
+ * Returns "incomplete" while the tag is still open, so a stream filter can keep holding it; `final` ends a
+ * body-less `<dm …>` at its `>` instead of waiting for a `</dm>`. Null: not a tag after all.
+ * `isCommand` is false for a tag with neither `character=` nor `message=`, which is prose and stays visible.
+ */
+export function readDirectMessageTag(
+  text: string,
+  start: number,
+  final: boolean,
+): { end: number; params: string; body?: string; isCommand: boolean } | "incomplete" | null {
+  let quote = "";
+  let close = -1;
+  for (let i = start + 3; i < text.length; i++) {
+    const char = text[i]!;
+    if (quote) {
+      if (char === "\\") i++;
+      else if (char === quote) quote = "";
+    } else if (char === '"' || char === "\u201c") {
+      quote = char === "\u201c" ? "\u201d" : char;
+    } else if (char === "<") {
+      return null;
+    } else if (char === ">") {
+      close = i;
+      break;
+    }
+  }
+  if (close < 0) return "incomplete";
+  let params = text
+    .slice(start + 3, close)
+    .replace(/^\s*:?/, "")
+    .trim();
+  const selfClosing = params.endsWith("/");
+  if (selfClosing) params = params.slice(0, -1).trim();
+  const isCommand = /\b(?:character|message)\s*=/i.test(params);
+  if (selfClosing || !isCommand) return { end: close + 1, params, isCommand };
+  // A paired tag ends at its `</dm>`, whether the message is its body or a `message=` (then the body is dropped).
+  const rest = text.slice(close + 1);
+  const closing = /<\/dm\s*>/i.exec(rest);
+  const nextTag = directMessageTagStart(rest);
+  if (closing && (nextTag < 0 || nextTag > closing.index)) {
+    return {
+      end: close + 1 + closing.index + closing[0].length,
+      params,
+      body: rest.slice(0, closing.index),
+      isCommand,
+    };
+  }
+  // No `</dm>` (yet): a finished reply ends the tag at its `>`; a stream holds it, since a body may follow, so the
+  // tag's tail never flashes. Prose after an unclosed tag then shows when the reply ends.
+  return final || nextTag >= 0 ? { end: close + 1, params, isCommand } : "incomplete";
+}
+
 /** Parse Roleplay-only direct-message commands without enabling the wider Conversation command set. */
+/** Where each `[dm …]` / `<dm …>` command sits in `content`, in order; one quoted inside another is part of it. */
+export function directMessageSpans(
+  content: string,
+): Array<{ start: number; end: number; params: string; body?: string }> {
+  const found: Array<{ start: number; end: number; params: string; body?: string }> = [];
+  for (const match of content.matchAll(DIRECT_MESSAGE_RE)) {
+    found.push({ start: match.index, end: match.index + match[0].length, params: match[1]! });
+  }
+  for (let start = directMessageTagStart(content); start >= 0;) {
+    const tag = readDirectMessageTag(content, start, true);
+    if (tag && tag !== "incomplete" && tag.isCommand) {
+      found.push({ start, end: tag.end, params: tag.params, body: tag.body });
+      start = directMessageTagStart(content, tag.end);
+    } else start = directMessageTagStart(content, start + 1);
+  }
+  found.sort((a, b) => a.start - b.start);
+  const spans: typeof found = [];
+  for (const match of found) {
+    // A bracket command quoted inside a tag's value (or the reverse) is part of that command.
+    if (match.start >= (spans.at(-1)?.end ?? 0)) spans.push(match);
+  }
+  return spans;
+}
+
+/**
+ * The dm command's `to` value. Reads the params pair by pair, so `to="private"` written inside the message text is
+ * part of that text, not the target.
+ */
+function parseDirectMessageTarget(rawParams: string): "private" | undefined {
+  // The message as parseQuotedParam reads it, quotes inside it included, is text: leave it out of the scan.
+  const message = quotedParamRange(rawParams, "message");
+  const params = message ? rawParams.slice(0, message.start) + " " + rawParams.slice(message.end) : rawParams;
+  // The quote marks parseQuotedParam reads ("…", “…”, ”…”, ‘…’, ’…’), plus '…' and bare values.
+  const pairs =
+    /([a-z_]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|[“”]([^”]*)”|[‘’]([^’]*)’|'((?:\\.|[^'\\])*)'|([^\s"'“”‘’>/\]]+))/giu;
+  for (const match of params.matchAll(pairs)) {
+    if (match[1]!.toLowerCase() !== "to") continue;
+    const value = (match[2] ?? match[3] ?? match[4] ?? match[5] ?? match[6] ?? "").trim().toLowerCase();
+    return value === "private" ? "private" : undefined;
+  }
+  return undefined;
+}
+
 export function parseDirectMessageCommands(content: string): {
   cleanContent: string;
   commands: DirectMessageCommand[];
+  /** Recognized `[dm …]` / `<dm …>` with no character or message: removed like a command, never sent. */
+  ignored: Array<{ start: number; end: number }>;
 } {
   const commands: DirectMessageCommand[] = [];
-
-  for (const match of content.matchAll(DIRECT_MESSAGE_RE)) {
-    const params = match[1]!;
-    const character = parseQuotedParam(params, "character");
-    const message = parseQuotedParam(params, "message");
+  const ignored: Array<{ start: number; end: number }> = [];
+  let cleanContent = "";
+  let cursor = 0;
+  for (const match of directMessageSpans(content)) {
+    const raw = content.slice(match.start, match.end);
+    const character = parseQuotedParam(match.params, "character");
+    const message = parseQuotedParam(match.params, "message") ?? match.body;
     const cleanMessage = message ? stripConversationPromptTimestamps(message.trim()) : "";
     if (character && cleanMessage) {
-      commands.push({ type: "dm", character, message: cleanMessage, raw: match[0] });
-    }
+      const to = parseDirectMessageTarget(match.params);
+      commands.push({ type: "dm", character, message: cleanMessage, raw, ...(to ? { to } : {}) });
+    } else ignored.push({ start: match.start, end: match.end });
+    cleanContent += content.slice(cursor, match.start);
+    cursor = match.end;
   }
+  cleanContent = (cleanContent + content.slice(cursor)).replace(/\n{3,}/g, "\n\n").trim();
 
-  const cleanContent = content
-    .replace(DIRECT_MESSAGE_RE, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-
-  return { cleanContent, commands };
+  return { cleanContent, commands, ignored };
 }
 
 /**

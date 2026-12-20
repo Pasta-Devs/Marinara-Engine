@@ -1,5 +1,5 @@
 /**
- * Slice 7b of Game Mode rulesets: the `dice-pool` resolution kind.
+ * Game Mode rulesets: the `dice-pool` resolution kind.
  *
  * What is pinned here:
  *   - The schema refuses a pool whose rules could never fire, and the cross-checks the two kinds
@@ -15,9 +15,7 @@
  *   - The sighted one-request pool never feeds a d20 face into a pool of another die.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -37,24 +35,22 @@ import {
   type SkillCheckResult,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-dice-pool-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-dice-pool");
 
 try {
   const [
     { buildSkillCheckRulesetContext, resolveSkillCheckTagsInContent, resolveSkillCheckWithContext },
     { buildGmFormatReminder },
     { resolveGameDiceRequests },
-    { getCapabilityPackageInstallIssue },
     { buildGameSkillModifierView, resolveSheetModifier },
   ] = await Promise.all([
     import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
     import("../../../packages/server/src/services/game/gm-prompts.js"),
     import("../../../packages/server/src/services/game/dice.service.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
     import("../../../packages/server/src/services/game/one-request-dice.js"),
   ]);
 
@@ -590,7 +586,8 @@ try {
 
   // ── The sighted one-request pool holds d20s, so it never serves a pool check ──
   {
-    const { createGameDicePoolSession } = await import("../../../packages/server/src/services/game/dice-pool.service.js");
+    const { createGameDicePoolSession } =
+      await import("../../../packages/server/src/services/game/dice-pool.service.js");
     const { createGameDicePool, DEFAULT_GAME_DICE_POOL_WINDOW, DEFAULT_GAME_DICE_POOL_AGE_TURNS } =
       await import("../../../packages/shared/src/index.js");
     const sighted = createGameDicePool(() => 1);
@@ -857,7 +854,5 @@ try {
 
   console.info("game ruleset dice-pool regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

@@ -18,6 +18,12 @@ assert.equal(
   }),
   "/api/prompts/images/file/custom.png",
 );
+assert.equal(
+  resolvePresetArtwork({ name: "My renamed preset", author: "", systemKey: "marinara-universal-preset" }),
+  MARINARA_UNIVERSAL_PRESET_ARTWORK,
+  "the built-in preset keeps its picture after a rename",
+);
+assert.equal(resolvePresetArtwork({ name: "My renamed preset", author: "", systemKey: "" }), null);
 const choiceVariables = [
   {
     variableName: "optional_instruction",
@@ -50,4 +56,32 @@ assert.equal(
     tags: [],
   }),
   false,
+);
+assert.equal(
+  arePresetChoiceSelectionsComplete(
+    [
+      {
+        variableName: "expanded_toggle",
+        options: [{ value: "On" }, { value: "Extra" }],
+        multiSelect: false,
+      },
+    ],
+    { expanded_toggle: "" },
+  ),
+  true,
+  "preserved OFF stays valid after a single-option switch gains another option",
+);
+assert.equal(
+  arePresetChoiceSelectionsComplete(
+    [
+      {
+        variableName: "expanded_toggle",
+        options: [{ value: "On" }, { value: "Extra" }],
+        multiSelect: false,
+      },
+    ],
+    {},
+  ),
+  false,
+  "missing single-select values remain incomplete",
 );

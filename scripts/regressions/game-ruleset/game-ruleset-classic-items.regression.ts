@@ -11,10 +11,7 @@
  *     worked-out effect on one of the ruleset's.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -32,16 +29,17 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-classic-items-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-classic-items");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createGameEngineStateStorage } =
   await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
@@ -50,20 +48,21 @@ const { createGameRulesetsStorage } =
 const { resolveCombatRound } = await import("../../../packages/server/src/services/game/combat.service.js");
 const { loadGameFightItems, loadGameInventoryItemBook } =
   await import("../../../packages/server/src/services/game/game-inventory.service.js");
-const { combatBlueprintCutOff, encounterRoutes } = await import("../../../packages/server/src/routes/encounter.routes.js");
+const { combatBlueprintCutOff } =
+  await import("../../../packages/server/src/services/game/combat-encounter-blueprint.js");
+const { encounterRoutes } = await import("../../../packages/server/src/routes/encounter.routes.js");
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
-const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE } =
-  await import("../../../packages/server/src/routes/combat-director.routes.js");
+const { combatDirectorRoutes } = await import("../../../packages/server/src/routes/combat-director.routes.js");
+const { COMBAT_DIRECTOR_NAMESPACE } =
+  await import("../../../packages/server/src/services/game/combat-director-session.js");
 
 let replyText = "{}";
 let replyFinish = "stop";
 let asked = 0;
 const bodies: Array<Record<string, unknown>> = [];
 let prompt = "";
-const provider = createServer(async (req, res) => {
-  let raw = "";
-  for await (const chunk of req) raw += chunk;
+const provider = await startFakeProvider((_req, res, raw) => {
   prompt = JSON.stringify(JSON.parse(raw).messages);
   asked++;
   bodies.push(JSON.parse(raw));
@@ -77,7 +76,6 @@ const provider = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
 
 const db = await getDB();
 const app = Fastify();
@@ -544,12 +542,10 @@ try {
 
   // ── Through the routes ──
   const chats = createChatsStorage(db);
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
   const connection = await createConnectionsStorage(db).create({
     name: "Local encounter fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture-model",
     treatAsLocalEndpoint: true,
   });
@@ -657,7 +653,7 @@ try {
     );
   }
 
-  // A setup cut off before it finished says so (playtest B1): the provider ran out of room, or the JSON
+  // A setup cut off before it finished says so: the provider ran out of room, or the JSON
   // stops part way, and either way the screen is told it was cut off rather than that it failed.
   {
     assert.equal(combatBlueprintCutOff("length", '{"party": []}'), true, "the provider says it ran out");
@@ -685,7 +681,7 @@ try {
     const thinker = await createConnectionsStorage(db).create({
       name: "Local thinking fixture",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${provider.origin}/v1`,
       model: "fixture-model",
       treatAsLocalEndpoint: true,
     });
@@ -1074,7 +1070,9 @@ try {
     // Only the player's own unit falls back on the player's card: Wren, the player, has no card of that
     // name and reads Ada's (Nerve 3, no check); Cleo, a companion with no card, rolls on a blank sheet
     // (Nerve 2) and fails.
-    const wren = await createCharactersStorage(db).createPersona("Wren", "The player");
+    const wren = await createCharactersStorage(db).createPersona({
+      persona: { name: "Wren", description: "The player" },
+    });
     await chats.update(party.chatId, { personaId: wren.id });
     const mixed = await app.inject({
       method: "POST",
@@ -1487,8 +1485,7 @@ try {
   console.info("game ruleset classic items regressions passed.");
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

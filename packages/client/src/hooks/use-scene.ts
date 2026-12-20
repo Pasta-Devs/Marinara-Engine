@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
-// Hook: Scene API calls
-// ──────────────────────────────────────────────
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { returnToSceneOrigin } from "../lib/scene-generation";
 import { useChatStore } from "../stores/chat.store";
+import { useUIStore } from "../stores/ui.store";
 import { chatKeys } from "./use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 import type {
   SceneCreateRequest,
   SceneAbandonResponse,
@@ -67,8 +66,8 @@ export function useScene() {
           promptPresetId: opts.promptPresetId ?? null,
         } satisfies SceneCreateRequest);
 
-        // Invalidate chats so the new scene appears in the sidebar
-        qc.invalidateQueries({ queryKey: chatKeys.all });
+        // The new scene appears in the sidebar, and the origin now points at it
+        invalidateChatRecords(qc, [activeChatId]);
 
         // Navigate to the scene chat
         setActiveChatId(res.chatId);
@@ -93,12 +92,13 @@ export function useScene() {
         const res = await api.post<SceneConcludeResponse>("/scene/conclude", {
           sceneChatId,
           connectionId: connectionId ?? null,
+          debugMode: useUIStore.getState().debugMode,
         } satisfies SceneConcludeRequest);
 
-        // Invalidate both chats
-        qc.invalidateQueries({ queryKey: chatKeys.all });
+        // Invalidate both chats; the origin gets the summary as a message
+        invalidateChatRecords(qc, [sceneChatId, res.originChatId]);
         qc.invalidateQueries({ queryKey: chatKeys.messages(sceneChatId) });
-        if (res.originChatId) qc.invalidateQueries({ queryKey: chatKeys.messages(res.originChatId) });
+        if (res.originChatId) invalidateChatMessages(qc, res.originChatId);
 
         // Navigate back to the origin conversation or package thread
         returnToSceneOrigin(res);
@@ -131,7 +131,7 @@ export function useScene() {
 
         // Remove deleted scene chat from cache & invalidate list
         qc.removeQueries({ queryKey: chatKeys.detail(sceneChatId) });
-        qc.invalidateQueries({ queryKey: chatKeys.all });
+        invalidateChatRecords(qc, [res.originChatId]);
 
         returnToSceneOrigin(res);
 
@@ -168,12 +168,9 @@ export function useScene() {
           includeParticipationGuide: true,
         } satisfies SceneForkRequest);
 
-        qc.invalidateQueries({ queryKey: chatKeys.all });
+        invalidateChatRecords(qc, [res.originChatId, res.chatId]);
         qc.invalidateQueries({ queryKey: chatKeys.messages(sceneChatId) });
-        if (res.originChatId) qc.invalidateQueries({ queryKey: chatKeys.detail(res.originChatId) });
-        qc.invalidateQueries({ queryKey: chatKeys.detail(res.chatId) });
-        qc.invalidateQueries({ queryKey: chatKeys.messages(res.chatId) });
-        qc.invalidateQueries({ queryKey: chatKeys.messageCount(res.chatId) });
+        invalidateChatMessages(qc, res.chatId);
 
         if (mode === "convert") {
           qc.removeQueries({ queryKey: chatKeys.detail(sceneChatId) });

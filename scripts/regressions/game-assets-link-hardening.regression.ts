@@ -8,14 +8,17 @@
 // server). Image previews are cached only in the real thumbnail folder (a refused one serves originals and logs once),
 // and a link at a preview's name is never served.
 // The shared avatar cleanup used by the app's own deletes keeps a file whose avatar folder's real path is outside the
-// data dir. A category folder is never deleted through a trailing slash, dot or other case. Normal work still runs with
-// DATA_DIR behind a link and with game-assets behind a link, and a dangling link (game-assets on an unplugged disk
-// included) or a manifest that cannot be written never blocks boot. Every case runs and the failures are reported
-// together.
+// data dir. A media store (platform/media-store.ts) reads through a link at a picture's name as the gallery did, removes
+// a link at a name without following it, refuses a folder that is a link, and writes a stream (an upload) over a link at
+// a name without reading where it leads. A category folder is never deleted through a trailing slash, dot or other
+// case. Normal work still runs with DATA_DIR behind a link and with game-assets behind a link, and a dangling link
+// (game-assets on an unplugged disk included) or a manifest that cannot be written never blocks boot. Every case runs
+// and the failures are reported together.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -33,6 +36,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { Readable } from "node:stream";
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "marinara-game-assets-links-")));
 const dataDir = join(root, "data");
@@ -53,7 +57,8 @@ const { gameAssetsRoutes } = await import("../../packages/server/src/routes/game
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { deleteAbandonedAvatarFiles, mutateAvatarReferencesAndCleanup, removeUnattachedAvatarFile } =
   await import("../../packages/server/src/services/image/avatar-file-lifecycle.js");
-const { seedDefaultGameAssets } = await import("../../packages/server/src/db/seed-game-assets.js");
+const { seedDefaultGameAssets } = await import("../../packages/server/src/platform/seed-game-assets.js");
+const { MediaFolderEscapeError, openMediaStore } = await import("../../packages/server/src/platform/media-store.js");
 const { BUNDLED_GAME_ASSETS_DIR } = await import("../../packages/server/src/services/game/native-game-assets.js");
 const { logger } = await import("../../packages/server/src/lib/logger.js");
 const { resetRateLimitedLogs } = await import("../../packages/server/src/lib/log-rate-limit.js");
@@ -763,6 +768,83 @@ try {
     assert.equal(filesDeleted, 1);
     await removeUnattachedAvatarFile({ avatarPath: "/api/avatars/file/persona-own.png" });
     assert.deepEqual(readdirSync(avatars), [], "both avatar files are removed");
+  });
+  await check("a media store reads through a link at a name, but removes the link itself", async () => {
+    const chat = join(dataDir, "gallery", "chat-links");
+    const target = bait(join(outside, "gallery-pictures"), { "picture.png": PNG });
+    mkdirSync(chat, { recursive: true });
+    symlinkSync(join(target, "picture.png"), join(chat, "linked.png"));
+    symlinkSync(target, join(dataDir, "gallery", "linked-chat"), "dir");
+    const gallery = openMediaStore("gallery");
+    await untouched(
+      target,
+      async () => {
+        // The gallery's readers followed a link at a picture's name before the store; they still do.
+        assert.ok(gallery.existsSync("chat-links/linked.png"));
+        assert.deepEqual(await gallery.read("chat-links/linked.png"), new Uint8Array(PNG));
+        // The preview cache and the sprite folders refuse a link at a name, so the store can tell one apart.
+        assert.equal(gallery.lstatSync("chat-links/linked.png")?.kind, "link");
+        assert.equal(gallery.statSync("chat-links/linked.png")?.kind, "file");
+        assert.equal(gallery.lstatSync("chat-links/missing.png"), null);
+        const picture = statSync(join(target, "picture.png"));
+        const created = picture.birthtimeMs > 0 ? picture.birthtime : picture.mtime;
+        assert.equal(
+          gallery.createdSync("chat-links/linked.png").getTime(),
+          created.getTime(),
+          "read through the link",
+        );
+        assert.throws(() => gallery.pathOf("../outside.png"), /escapes/u, "a path out of the folder is refused");
+        await assert.rejects(gallery.removeName("linked-chat/picture.png"), MediaFolderEscapeError);
+        assert.equal(await gallery.removeName("chat-links/linked.png"), true);
+      },
+      "media store",
+    );
+    assert.ok(!lstatSync(join(chat, "linked.png"), { throwIfNoEntry: false }), "the link at the name is removed");
+  });
+  await check("a media store writes a stream and replaces a link at the name without reading its target", async () => {
+    const sounds = join(dataDir, "notification-sounds");
+    const locked = join(outside, "locked-sounds");
+    mkdirSync(sounds, { recursive: true });
+    mkdirSync(locked);
+    symlinkSync(join(locked, "notification.wav"), join(sounds, "notification.wav"));
+    // The link's target cannot be looked at (stat answers EACCES unless the tests run as root).
+    chmodSync(locked, 0o000);
+    try {
+      await openMediaStore("notificationSounds").write("notification.wav", Readable.from([Buffer.from("RIFF"), PNG]));
+    } finally {
+      chmodSync(locked, 0o755);
+    }
+    assert.ok(lstatSync(join(sounds, "notification.wav")).isFile(), "the link itself is replaced by the file");
+    assert.deepEqual(readFileSync(join(sounds, "notification.wav")), Buffer.concat([Buffer.from("RIFF"), PNG]));
+    assert.deepEqual(readdirSync(locked), [], "nothing is written where the link led");
+  });
+  await check("a media store opens a file only while its real place is inside its real folder", async () => {
+    const owner = join(dataDir, "avatar-models", "character", "card-1", "vrm");
+    const target = bait(join(outside, "avatar-model"), { "model.vrm": "glTF-outside" });
+    bait(owner, { "model.vrm": "glTF-inside" });
+    symlinkSync(join(target, "model.vrm"), join(owner, "linked.vrm"));
+    symlinkSync(join(owner, "model.vrm"), join(owner, "inside-link.vrm"));
+    const models = openMediaStore("avatarModels");
+    const read = async (path: string) => {
+      const handle = await models.openInRealFolder(path);
+      if (!handle) return null;
+      try {
+        return (await handle.readFile()).toString("utf8");
+      } finally {
+        await handle.close();
+      }
+    };
+    await untouched(
+      target,
+      async () => {
+        assert.equal(await read("character/card-1/vrm/model.vrm"), "glTF-inside");
+        assert.equal(await read("character/card-1/vrm/inside-link.vrm"), "glTF-inside", "a link that stays inside");
+        assert.equal(await read("character/card-1/vrm/linked.vrm"), null, "a link that leads out is not opened");
+        assert.equal(await read("character/card-1/vrm/missing.vrm"), null);
+        assert.equal(await read("../avatars/x.png"), null, "a path out of the folder is refused");
+      },
+      "media store open",
+    );
   });
 
   // game-assets itself behind a link, as when it is moved to another disk: still followed, links inside still held.

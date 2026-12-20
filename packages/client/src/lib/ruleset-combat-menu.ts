@@ -21,13 +21,9 @@ import {
   RULESET_STAND_OPTION,
   RULESET_CLIMB_OUT_OPTION,
 } from "@marinara-engine/shared";
+import type { RulesetAimLay, RulesetCellChoice } from "./ruleset-aim";
 import type { TFunction } from "i18next";
-import {
-  rulesetCarryCells,
-  rulesetDistanceText,
-  type RulesetBoardDistance,
-  type RulesetCellChoice,
-} from "./ruleset-combat-board";
+import { rulesetCarryCells, rulesetDistanceText, type RulesetBoardDistance } from "./ruleset-combat-board";
 
 /** The order a menu reads in: what a symbol throw's leftovers buy (1.382), then where you go, what
  *  you swing, what you cast, what a stat block can do, the contests it may start, the moves the kind
@@ -115,15 +111,6 @@ export interface RulesetMenuStep {
   rises?: number;
   /** Where a walk on a touch screen would end, tapped once and waiting for a second tap to go. */
   to?: { x: number; y: number };
-}
-
-/** A shape half laid on the board: the cell it was first set down on, further copies of it, and for
- *  a wall whether it is a ring and which side faces out. */
-export interface RulesetAimLay {
-  at?: { x: number; y: number };
-  also?: Array<{ x: number; y: number }>;
-  ring?: boolean;
-  side?: "near" | "far";
 }
 
 export interface RulesetMenuGroup {
@@ -321,6 +308,32 @@ export function rulesetMenuReadyName(label: string, optionId: string, t: TFuncti
   return optionId === RULESET_MOVE_OPTION ? t("game.combat.ruleset.board.walk", { defaultValue: label }) : label;
 }
 
+/** What taking an option spends from its budget where that is more than one (1.856): "Spends 2 × Action".
+ *  Nothing for an option with no price, which the plain "Spends Action" already covers. */
+export function rulesetOptionSpendsText(
+  option: Pick<DirectedRulesetOption, "budget" | "price">,
+  budgetLabel: (id: string) => string,
+  t: TFunction,
+): string | undefined {
+  return option.budget && option.price !== undefined && option.price > 1
+    ? (t("game.combat.ruleset.option.spendsMany", {
+        count: option.price,
+        budget: budgetLabel(option.budget),
+      }) as string)
+    : undefined;
+}
+
+/** What a budget pip beside an option is told: the price and the name that says it (1.856). Both are
+ *  absent for an option with no price, so its pip reads as it always did. */
+export function rulesetOptionPipProps(
+  option: Pick<DirectedRulesetOption, "budget" | "price">,
+  budgetLabel: (id: string) => string,
+  t: TFunction,
+): { price?: number; title?: string } {
+  const title = rulesetOptionSpendsText(option, budgetLabel, t);
+  return title ? { price: option.price, title } : {};
+}
+
 /** What one option spends, in the ruleset's own words: its budget, the pools it draws on, and how
  *  many times it is left. Every name comes off the option the server built. */
 export function rulesetOptionCostText(
@@ -331,7 +344,12 @@ export function rulesetOptionCostText(
   distance?: RulesetBoardDistance,
 ): string {
   const parts: string[] = [];
-  if (option.budget) parts.push(t("game.combat.ruleset.option.spends", { budget: budgetLabel(option.budget) }));
+  if (option.budget) {
+    parts.push(
+      rulesetOptionSpendsText(option, budgetLabel, t) ??
+        t("game.combat.ruleset.option.spends", { budget: budgetLabel(option.budget) }),
+    );
+  }
   // A strike out of what a spend already bought costs no budget, and says how many are in hand.
   else if (typeof option.strikes === "number") {
     parts.push(t("game.combat.ruleset.option.freeStrike", { count: option.strikes }));
@@ -347,6 +365,8 @@ export function rulesetOptionCostText(
       }),
     );
   }
+  // Walking priced in actions: a move with no square (flying up a level) says what it buys.
+  if (option.actions) parts.push(t("game.combat.ruleset.board.costsActions", { count: option.actions }));
   for (const cost of option.cost ?? []) {
     // Paid out of a pool of its own name (Action Surge on Action Surge's card) says nothing the
     // button does not.
@@ -455,7 +475,14 @@ export function rulesetOptionForecastText(option: DirectedRulesetOption, t: TFun
         ? t("game.combat.ruleset.option.forecastSavedHalf", { damage, amount: Math.floor(amount / 2) })
         : save?.onSuccess === "negates"
           ? t("game.combat.ruleset.option.forecastSavedNone", { damage })
-          : damage,
+          : save?.onSuccess === "basic"
+            ? t("game.combat.ruleset.option.forecastSavedBasic", {
+                damage,
+                half: Math.floor(amount / 2),
+                amount,
+                double: amount * 2,
+              })
+            : damage,
     );
   }
   return parts.join(", ");

@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 73: the composer's "Context" chip is what the server gets. From a chat, ⌘J brings that chat
+ * The composer's "Context" chip is what the server gets. From a chat, ⌘J brings that chat
  * along: kept, the send carries it and a "why does he forget" question runs the reply checkup first;
  * removed with its X (keyboard only), the next send carries no chat and no checkup runs.
  */
@@ -88,6 +88,8 @@ test("the Context chip's X sends the next message without the chat", async ({ pa
     await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
     await seedUIState(page, {
       hasCompletedOnboarding: true,
+      // The first conversation's Help dialog would take the keyboard from Mari.
+      chatHelpSeenModes: ["conversation"],
       rightPanelOpen: false,
       sidebarOpen: false,
       reduceAmbientEffects: true,
@@ -108,6 +110,7 @@ test("the Context chip's X sends the next message without the chat", async ({ pa
     const chip = mariPane.locator('.mari-workspace-composer__context [data-facet="chat"]');
     const sendAndWait = async (text: string) => {
       const before = bodies.length;
+      await expect(mariPane.getByRole("button", { name: /^Provider: Context chip fixture / })).toBeVisible();
       await mariPane.locator("textarea:visible").fill(text);
       await page.keyboard.press("Control+Enter");
       await expect.poll(() => bodies.length, { timeout: 20_000 }).toBeGreaterThan(before);

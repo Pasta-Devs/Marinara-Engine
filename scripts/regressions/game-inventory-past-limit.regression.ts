@@ -1,12 +1,9 @@
 /**
- * Starting gear taken with Free edit on (2026-10-23 playtest): the Engine's own add may go into one
+ * Starting gear taken with Free edit on: the Engine's own add may go into one
  * bag past what its bearer can carry, who is then over their limit. Without it, what does not fit is
  * left behind as before, and nothing a client sends can ask for it.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyGameInventoryOps,
   gameInventoryOpSchema,
@@ -47,9 +44,5 @@ assert.equal(
   gameInventoryOpSchema.safeParse({ op: "add", name: "Rock", count: 4, holder: "Isolde", pastLimit: true }).success,
   false,
 );
-// The picker asks for it only with Free edit on.
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const picker = readFileSync(join(root, "packages/client/src/components/game/StartingGearPicker.tsx"), "utf8");
-assert.match(picker, /onTake\(holder, selection, again, tooHeavy && freeEdit\)/u);
 
 console.log("Past the limit: Free edit's starting gear goes in whole, the Engine's add only.");

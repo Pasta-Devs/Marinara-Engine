@@ -16,11 +16,11 @@ import { facetIcon } from "../MariContextFacetChips";
 import { MARI_SIDE_ROW_CLASS, MariSidePanelHeader } from "../MariPanelControls";
 import { ProfessorMariConnectionOption, SEES_KICKER_CLASS } from "./mari-chat-helpers";
 
-/** M7: the "What Mari sees" side panel: what goes with the next message, what is always on, and how she works. */
+/** The "What Mari sees" side panel: what goes with the next message, what is always on, and how she works. */
 type MariSeesPanelProps = {
   attachedContext: MariWorkspaceContextItem[] | undefined;
   contextBudget: ProfessorMariContextBudget | null;
-  effectiveConnection: ProfessorMariConnectionOption;
+  effectiveConnection: ProfessorMariConnectionOption | null;
   handleOpenHistoryPicker: () => Promise<void>;
   handoffContext: ProfessorMariAskContext | null;
   oneShotContext: ProfessorMariAskContext | null;
@@ -65,7 +65,7 @@ export function MariSeesPanel({
   }: {
     key: string;
     Icon?: LucideIcon;
-    /** Q6: a row that names a thing shows that kind's icon. */
+    /** A row that names a thing shows that kind's icon. */
     type?: ResultType;
     title: string;
     meta?: string;

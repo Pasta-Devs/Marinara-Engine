@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, LetterText } from "lucide-react";
 import { toast } from "sonner";
 import { ChatSettingsSection } from "../ChatSettingsSection";
@@ -7,23 +8,18 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 interface ChatNameSectionProps {
   chatId: string;
   chatName: string;
-  editingName: boolean;
-  nameValue: string;
-  onBeginEdit: () => void;
-  onNameValueChange: (value: string) => void;
-  onSaveName: () => void;
+  onRename: (name: string) => void;
 }
 
-export function ChatNameSection({
-  chatId,
-  chatName,
-  editingName,
-  nameValue,
-  onBeginEdit,
-  onNameValueChange,
-  onSaveName,
-}: ChatNameSectionProps) {
+/** The drawer keys this section by chat, so a name being typed belongs to the chat it was typed in (#9967). */
+export function ChatNameSection({ chatId, chatName, onRename }: ChatNameSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const [editingName, setEditingName] = useState(false);
+  const [nameValue, setNameValue] = useState(chatName);
+  const saveName = () => {
+    if (nameValue.trim() && nameValue !== chatName) onRename(nameValue.trim());
+    setEditingName(false);
+  };
   return (
     <ChatSettingsSection
       id="chat-name"
@@ -36,15 +32,15 @@ export function ChatNameSection({
           <div className="flex gap-2">
             <input
               value={nameValue}
-              onChange={(e) => onNameValueChange(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && onSaveName()}
+              onChange={(e) => setNameValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && saveName()}
               autoFocus
               className="mari-chrome-field min-w-0 flex-1 !rounded-md px-3 py-2 text-xs"
             />
             <button
               type="button"
               aria-label={localizeUi("ui.chatSettings.chatnamesection.saveChatName")}
-              onClick={onSaveName}
+              onClick={saveName}
               className="mari-agent-settings-action mari-agent-settings-action--primary shrink-0 !rounded-md px-3 py-2 text-xs"
             >
               <Check size="0.75rem" />
@@ -53,7 +49,10 @@ export function ChatNameSection({
         ) : (
           <button
             type="button"
-            onClick={onBeginEdit}
+            onClick={() => {
+              setNameValue(chatName);
+              setEditingName(true);
+            }}
             className="mari-chrome-field w-full !rounded-md px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--marinara-chat-chrome-button-bg-hover)]"
           >
             {chatName}

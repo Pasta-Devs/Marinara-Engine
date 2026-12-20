@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: HUD Widget Renderers
 //
 // Pre-built React components for each widget type.
 // The model picks a type + config during setup;
 // the renderer handles all visual presentation.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -24,7 +22,7 @@ import { GameWidgetSetupEditor } from "./GameWidgetSetupEditor";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
 
-// ── Public API ──
+// Public API
 
 interface GameWidgetPanelProps {
   widgets: HudWidget[];
@@ -402,7 +400,7 @@ export function MobileWidgetPanel({ widgets, position, chatId }: MobileWidgetPan
   );
 }
 
-// ── Widget Card Wrapper ──
+// Widget Card Wrapper
 
 function WidgetCard({
   widget,
@@ -476,7 +474,7 @@ function WidgetCard({
   );
 }
 
-// ── Widget Body Router ──
+// Widget Body Router
 
 function WidgetBody({ widget }: { widget: HudWidget }) {
   const { t: localizeUi } = useUiTranslation();
@@ -998,7 +996,7 @@ export function GameWidgetSessionPrepModal({
   );
 }
 
-// ── Widget Implementations ──
+// Widget Implementations
 
 function ProgressBarWidget({ widget }: { widget: HudWidget }) {
   const { max = 100, dangerBelow } = widget.config;
@@ -1075,7 +1073,6 @@ function RelationshipMeterWidget({ widget }: { widget: HudWidget }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   const accent = widget.accent ?? "var(--marinara-chat-chrome-accent)";
 
-  // Find current milestone
   const currentMilestone = [...milestones].sort((a, b) => b.at - a.at).find((m) => value >= m.at);
 
   return (

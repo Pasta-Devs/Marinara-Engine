@@ -2,21 +2,18 @@
  * A game moved onto a newer stored version of its imported ruleset (POST
  * /api/game-rulesets/game-version, the Journal's "Update this game"). An imported ruleset keeps
  * every version it was imported at and a game reads the one it was created on, so an old save kept
- * its old rules after an update (laptop playtest 2026-10-24: a game on 0.398 of a ruleset at 0.423).
+ * its old rules after an update (a game on 0.398 of a ruleset at 0.423).
  *
  *   - The pin moves to the version asked for, its options kept, and the game resolves to it.
  *   - Only forward, only to a stored version, only for a game with a pin.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-game-ruleset-version-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("game-ruleset-version");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -98,5 +95,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }

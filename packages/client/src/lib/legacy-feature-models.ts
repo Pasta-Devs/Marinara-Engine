@@ -1,5 +1,6 @@
 import type { FeatureModelConnections } from "@marinara-engine/shared";
 import { readLegacyMariConnectionId } from "./omnibar-aside-text";
+import { readStoredJson, removeStoredValue, writeStoredJson } from "./stored-settings";
 
 // The feature Model picks used to live in ui.store (per browser). The store migration stages them here
 // until useMigrateFeatureModels has copied them to the server.
@@ -14,34 +15,24 @@ export function stageLegacyFeatureModels(persisted: Record<string, unknown>, ver
     omnibarAsideConnectionId: str(persisted.omnibarAsideConnectionId),
     impersonateConnectionId: str(persisted.impersonateConnectionId),
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   };
   delete persisted.mariConnectionId;
   delete persisted.omnibarAsideConnectionId;
   delete persisted.impersonateConnectionId;
-  try {
-    if (Object.values(staged).some(Boolean)) localStorage.setItem(STAGED_KEY, JSON.stringify(staged));
-  } catch {
-    /* storage unavailable: the picks fall back to the server defaults */
-  }
+  // Where storage is unavailable, the picks fall back to the server defaults.
+  if (Object.values(staged).some(Boolean)) writeStoredJson(STAGED_KEY, staged);
 }
 
 export function readStagedFeatureModels(): FeatureModelConnections | null {
-  try {
-    const raw = localStorage.getItem(STAGED_KEY);
-    return raw ? (JSON.parse(raw) as FeatureModelConnections) : null;
-  } catch {
-    return null;
-  }
+  return (readStoredJson(STAGED_KEY) as FeatureModelConnections | undefined) ?? null;
 }
 
 export function clearStagedFeatureModels() {
-  try {
-    localStorage.removeItem(STAGED_KEY);
-  } catch {
-    /* ignore */
-  }
+  removeStoredValue(STAGED_KEY);
 }

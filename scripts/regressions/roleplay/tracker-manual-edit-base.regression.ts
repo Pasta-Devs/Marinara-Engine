@@ -3,23 +3,22 @@
 // reply began, not from the swipe it replaces, which lends only its locks. Drives the real chat and
 // generate routes with a fake provider that records what the main model and the tracker agents were shown.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
+import fs, { readFileSync } from "node:fs";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-tracker-edit-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("tracker-edit");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { avatarsRoutes } = await import("../../../packages/server/src/routes/avatars.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
@@ -32,10 +31,13 @@ const {
   characterCustomFieldTrackerLockKey,
   characterTrackerLockKey,
   personaStatTrackerLockKey,
+  personaPoolTrackerLockKey,
+  personaOutfitTrackerLockKey,
+  personaCustomFieldTrackerLockKey,
   questTrackerLockKey,
   worldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
-const { parseGameStateRow, regeneratedSwipeTrackerBase } =
+const { parseGameStateRow, regeneratedSwipeTrackerBase, buildLockedPersonaTrackerPatch } =
   await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
 
 const trackerTypes = ["world-state", "character-tracker", "custom-tracker"];
@@ -44,10 +46,10 @@ let trackerPrompts: string[] = [];
 let trackerOutputs: Record<string, unknown> = {};
 /** Runs once while the next main reply is being written, before it is answered. */
 let duringMainReply: (() => Promise<void>) | null = null;
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+/** Runs once while the next tracker run is being answered. */
+let duringTrackerRun: (() => Promise<void>) | null = null;
+const provider = await startFakeProvider(async (_req, res, raw) => {
+  const body = JSON.parse(raw);
   const prompt = body.messages.map((message: { content: unknown }) => JSON.stringify(message.content)).join("\n");
   const trackerType = trackerTypes.find((type) => prompt.includes(`TRACKER_FIXTURE_${type}`));
   (trackerType ? trackerPrompts : mainPrompts).push(prompt);
@@ -56,14 +58,20 @@ const provider = createServer(async (req, res) => {
     duringMainReply = null;
     await run();
   }
+  if (trackerType && duringTrackerRun) {
+    const run = duringTrackerRun;
+    duringTrackerRun = null;
+    await run();
+  }
   const content = trackerType
     ? JSON.stringify(prompt.includes("<agent_task ") ? trackerOutputs : trackerOutputs[trackerType])
     : "The story continues.";
   if (body.stream) {
-    res.writeHead(200, { "content-type": "text/event-stream" });
-    res.end(
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-    );
+    writeEventStream(res, [
+      { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      "[DONE]",
+    ]);
   } else {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
@@ -80,6 +88,7 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
+await app.register(avatarsRoutes, { prefix: "/api/avatars" });
 
 /** Tracker output that changes nothing, so every value falls back to the base the trackers were shown. */
 const NO_CHANGES = {
@@ -116,13 +125,10 @@ const assertShows = (prompt: string, expected: string[], stale: string[], label:
 };
 
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
   });
@@ -277,6 +283,224 @@ try {
     return { chat, chatApi, a1, a2, target };
   };
 
+  // Neither the current row nor recent history has a portrait when a long-absent NPC returns.
+  {
+    const { chat, chatApi, target, a1 } = await setUpEditedReply();
+    const upload = async (name = "Alice") => {
+      const response = await app.inject({
+        method: "POST",
+        url: `/api/avatars/npc/${chat.id}`,
+        payload: { name, avatar: "data:image/png;base64,iVBORw0KGgo=", scenePortrait: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return response.json().avatarPath as string;
+    };
+    const alice = (await chatApi.panel()).presentCharacters[0];
+    /** The edit the tracker sends for a picked picture. */
+    const pick = (row: { messageId: string; swipeIndex: number }, avatarPath: string) =>
+      chatApi.edit(row, {
+        presentCharacters: [{ ...alice, avatarPath }],
+        npcPortraitPicks: [[alice.name, avatarPath]],
+      });
+    const picked = await upload();
+    await pick(target, picked);
+    const newer = await upload();
+    await pick({ messageId: a1.id, swipeIndex: 0 }, newer);
+    await chatApi.edit(target, { presentCharacters: [{ ...alice, avatarPath: picked, mood: "calm" }] });
+    const late = await upload();
+    assert.notEqual(late, newer, "a late upload writes another file");
+    assert.equal((await chatApi.panel()).presentCharacters[0].avatarPath, picked, "an explicit snapshot wins");
+    await chatApi.edit(target, {
+      presentCharacters: [{ ...alice, characterId: "manual-alice", avatarPath: late }],
+    });
+    for (const id of [a1.id, target.messageId]) {
+      await states.updateByMessage(id, 0, chat.id, { presentCharacters: [alice] });
+    }
+    assert.equal(
+      (await chatApi.panel()).presentCharacters[0].avatarPath,
+      newer,
+      "a missing portrait uses the last pick",
+    );
+    trackerOutputs = NO_CHANGES;
+    await chatApi.rerunTrackers(target.messageId);
+    const stored = await states.getByChatAndMessage(chat.id, target.messageId, 0);
+    assert.equal(JSON.parse(stored!.presentCharacters!)[0].avatarPath, newer, "a retry restores the pick");
+    await states.updateByMessage(target.messageId, 0, chat.id, { presentCharacters: [] });
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Alice returns." });
+    trackerOutputs = { ...NO_CHANGES, "character-tracker": { presentCharacters: [{ name: "Alice", mood: "happy" }] } };
+    await chatApi.generate();
+    const next = await states.getByChatAndMessage(chat.id, (await chatApi.lastAssistant()).id, 0);
+    assert.equal(JSON.parse(next!.presentCharacters!)[0].avatarPath, newer, "a new reply restores the pick");
+
+    const savedPortrait = async (messageId: string) =>
+      JSON.parse((await states.getByChatAndMessage(chat.id, messageId, 0))!.presentCharacters!)[0].avatarPath;
+    const lastPick = async () => {
+      const metadata = (await chats.getById(chat.id))!.metadata;
+      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits.alice as {
+        file: string;
+        pickedAt: number;
+      };
+    };
+    const fileOf = (path: string) => path.split("/").at(-1);
+
+    // A mood edit also sends the picture its screen filled in for a row without one. That is not a new pick.
+    await states.updateByMessage(a1.id, 0, chat.id, { presentCharacters: [alice] });
+    const nextTarget = { messageId: next!.messageId, swipeIndex: 0 };
+    const newest = await upload();
+    await pick(nextTarget, newest);
+    await chatApi.edit(
+      { messageId: a1.id, swipeIndex: 0 },
+      { presentCharacters: [{ ...alice, avatarPath: newer, mood: "tired" }] },
+    );
+    assert.equal((await lastPick()).file, fileOf(newest), "a mood edit with a filled-in picture keeps the last pick");
+
+    // The tracker sends an edit again when the server saved the row but failed before the pick.
+    await chats.patchMetadata(chat.id, {
+      trackerNpcPortraits: { alice: { file: fileOf(newer)!, pickedAt: Date.now() - 60_000 } },
+    });
+    await pick(nextTarget, newest);
+    assert.equal((await lastPick()).file, fileOf(newest), "an edit sent again records its pick though the row has it");
+    const recorded = await lastPick();
+    await pick(nextTarget, newest);
+    assert.deepEqual(await lastPick(), recorded, "the last pick sent again keeps its time");
+    await pick({ messageId: a1.id, swipeIndex: 0 }, newer);
+    assert.deepEqual(await lastPick(), recorded, "an older edit sent again does not replace a newer pick");
+    const heldUp = await upload();
+    const meanwhile = await upload();
+    await pick(nextTarget, meanwhile);
+    await pick({ messageId: a1.id, swipeIndex: 0 }, heldUp);
+    assert.equal(
+      (await lastPick()).file,
+      fileOf(meanwhile),
+      "an edit held up on its first try is still the older pick",
+    );
+    const [older, latest] = [await upload(), await upload()];
+    await chatApi.edit(nextTarget, {
+      npcPortraitPicks: [
+        ["Alice", latest],
+        ["alice", older],
+      ],
+    });
+    assert.equal((await lastPick()).file, fileOf(latest), "the newer of two picks in one edit wins in any order");
+    const bobs = await upload("Bob");
+    await chatApi.edit(nextTarget, { npcPortraitPicks: [[alice.name, bobs]] });
+    assert.equal((await lastPick()).file, fileOf(latest), "a picture that is not this NPC's is ignored");
+
+    // Picks are ordered by when their files were written, so no two uploads may share that time, also on a disk whose
+    // clock moves in steps.
+    const realStat = fs.statSync;
+    for (const [uploads, stepMs] of [
+      [40, 10],
+      [4, 100],
+    ] as const) {
+      fs.statSync = ((...args: Parameters<typeof realStat>) => {
+        const stats = realStat(...args);
+        if (stats) stats.mtimeMs = Math.floor(Number(stats.mtimeMs) / stepMs) * stepMs;
+        return stats;
+      }) as typeof realStat;
+      syncBuiltinESMExports();
+      try {
+        const burst = await Promise.all(Array.from({ length: uploads }, () => upload()));
+        const writtenAt = burst.map(
+          (path) => fs.statSync(join(store.dir, "avatars", "npc", chat.id, fileOf(path)!)).mtimeMs,
+        );
+        assert.equal(new Set(writtenAt).size, burst.length, `every upload has its own time, in steps of ${stepMs} ms`);
+      } finally {
+        fs.statSync = realStat;
+        syncBuiltinESMExports();
+      }
+    }
+    const proto = await upload("__proto__");
+    await chatApi.edit(nextTarget, { npcPortraitPicks: [["__proto__", proto]] });
+    const saved = (await chats.getById(chat.id))!.metadata;
+    const { trackerNpcPortraits } = typeof saved === "string" ? JSON.parse(saved) : saved;
+    assert.equal(
+      Object.getOwnPropertyDescriptor(trackerNpcPortraits, "__proto__")?.value.file,
+      fileOf(proto),
+      "any name can have a pick",
+    );
+
+    // A picture picked on another message while a retry runs reaches a row that has none.
+    for (const id of [a1.id, target.messageId, nextTarget.messageId]) {
+      await states.updateByMessage(id, 0, chat.id, { presentCharacters: [alice] });
+    }
+    let duringRetry = "";
+    trackerOutputs = NO_CHANGES;
+    duringTrackerRun = async () => {
+      duringRetry = await upload();
+      await pick({ messageId: a1.id, swipeIndex: 0 }, duringRetry);
+      await states.updateByMessage(a1.id, 0, chat.id, { presentCharacters: [alice] });
+    };
+    await chatApi.rerunTrackers(nextTarget.messageId);
+    assert.ok(duringRetry, "the pick was made while the trackers ran");
+    assert.equal(await savedPortrait(nextTarget.messageId), duringRetry, "a retry uses a pick made while it ran");
+
+    // A picture picked while a reply is written goes to the reply before it; the new reply keeps it too.
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Alice waves." });
+    let duringReply = "";
+    duringMainReply = async () => {
+      duringReply = await upload();
+      await pick(nextTarget, duringReply);
+    };
+    await chatApi.generate();
+    const after = await chatApi.lastAssistant();
+    assert.notEqual(after.id, nextTarget.messageId);
+    assert.ok(duringReply, "the pick was made while the reply was written");
+    assert.equal(await savedPortrait(after.id), duringReply, "a new reply keeps a pick made while it was written");
+
+    // So do other trackers' rows when the Character Tracker is off, for NPCs and for cards' scene pictures.
+    await chats.patchMetadata(chat.id, { activeAgentIds: ["world-state"] });
+    const card = { characterId: "card-vera", name: "Vera", mood: "calm" };
+    const shownPortraits = async () => {
+      const [npc, vera] = (await chatApi.panel()).presentCharacters;
+      return [npc.avatarPath, vera.scenePortraitPath ?? null];
+    };
+    let lastReply = after.id;
+    await chatApi.edit({ messageId: lastReply, swipeIndex: 0 }, { presentCharacters: [alice, card] });
+    for (const scenePortraitPath of [await upload("Vera"), null]) {
+      await chats.createMessage({ chatId: chat.id, role: "user", content: "They wait." });
+      const avatarPath = await upload();
+      duringMainReply = async () => {
+        // World State, run again on the reply before, replaces its row.
+        const row = parseGameStateRow((await states.getByChatAndMessage(chat.id, lastReply, 0))!);
+        await states.create({ ...row, chatId: chat.id, messageId: lastReply, swipeIndex: 0 });
+        await chatApi.edit(
+          { messageId: lastReply, swipeIndex: 0 },
+          {
+            presentCharacters: [
+              { ...alice, avatarPath },
+              { ...card, scenePortraitPath },
+            ],
+          },
+        );
+      };
+      await chatApi.generate();
+      const { id } = await chatApi.lastAssistant();
+      assert.notEqual(id, lastReply);
+      lastReply = id;
+      assert.equal((await chatApi.panel()).messageId, id, "the new reply has its own row");
+      assert.deepEqual(await shownPortraits(), [avatarPath, scenePortraitPath], "which keeps the pictures picked");
+    }
+  }
+
+  // A regeneration can start from an edit made on a swipe other than the last, which may have no row of its own.
+  {
+    const { chat, chatApi, a2, target } = await setUpEditedReply();
+    await chats.patchMetadata(chat.id, { activeAgentIds: ["world-state"] });
+    const [alice] = (await chatApi.panel()).presentCharacters;
+    const scenePortraitPath = `/api/avatars/npc/${chat.id}/scene-alice-12345678.png`;
+    await chatApi.edit(target, { presentCharacters: [{ ...alice, scenePortraitPath }] });
+    await chats.addSwipe(a2.id, "We walk on, slowly.");
+    trackerOutputs = NO_CHANGES;
+    await chatApi.regenerate(a2.id);
+    const regenerated = await states.getByChatAndMessage(chat.id, a2.id, 2);
+    assert.equal(
+      JSON.parse(regenerated!.presentCharacters!)[0].scenePortraitPath,
+      scenePortraitPath,
+      "a regeneration keeps a picture picked on another swipe",
+    );
+  }
+
   const EDITED = ["Right place", "mood-right", "clue-right"];
   const STALE = ["Old town", "Wrong place", "mood-wrong", "clue-wrong"];
 
@@ -390,6 +614,24 @@ try {
       ["temp-hot", ...EDITED],
       "a regeneration after Clear Trackers",
     );
+
+    // #10479: manual bar and pool edits store only rows the tracker can read back, or null.
+    const patchRows = (payload: Record<string, unknown>) =>
+      app.inject({
+        method: "PATCH",
+        url: `/api/chats/${chat.id}/game-state`,
+        payload: { ...target, ...payload, manual: true },
+      });
+    const hp = { name: "HP", value: 3, max: 10, color: "#ef4444" };
+    for (const key of ["personaStats", "personaPools"]) {
+      for (const bad of [[{ name: "HP", value: 3, max: 10 }], [{ ...hp, value: "3" }], [{ ...hp, max: null }], "HP"]) {
+        assert.equal((await patchRows({ [key]: bad })).statusCode, 400, `${key} rejects ${JSON.stringify(bad)}`);
+      }
+      const saved = await patchRows({ [key]: [hp] });
+      assert.equal(saved.statusCode, 200, saved.body);
+      assert.deepEqual(parseGameStateRow(saved.json())[key], [hp], `${key} keeps the saved maximum`);
+      assert.equal((await patchRows({ [key]: null })).statusCode, 200);
+    }
   }
 
   // ── A new message from the edited swipe starts from the edit ──
@@ -627,6 +869,226 @@ try {
       ["Alice", "Corvin"],
       "a ruleset swipe drops the first swipe's NPC",
     );
+
+    // The sheet save writes a new reply's row before any tracker runs, so that row needs the pictures too.
+    await chats.patchMetadata(chat.id, { activeAgentIds: [] });
+    const shown = await chatApi.panel();
+    const [alice] = shown.presentCharacters;
+    const scenePortraitPath = `/api/avatars/npc/${chat.id}/scene-alice-12345678.png`;
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Alice waves." });
+    duringMainReply = () =>
+      chatApi.edit(
+        { messageId: shown.messageId, swipeIndex: shown.swipeIndex },
+        { presentCharacters: [{ ...alice, scenePortraitPath }] },
+      );
+    await chatApi.generate();
+    const a3 = await chatApi.lastAssistant();
+    assert.notEqual(a3.id, a2.id);
+    assert.equal(
+      ((await presentOn(chat.id, a3.id, 0))[0] as Record<string, unknown>).scenePortraitPath,
+      scenePortraitPath,
+      "a ruleset reply keeps a picture picked while it was written",
+    );
+  }
+
+  // #10479: pools share the bars' first-reply regeneration and lock remapping.
+  {
+    const mp = { name: "MP", value: 300, max: 350, color: "#3b82f6" };
+    const hp = { name: "HP", value: 80, max: 100, color: "#ef4444" };
+    const spent = { ...mp, value: 125 };
+    for (const locked of [false, true]) {
+      const baseline = regeneratedSwipeTrackerBase(
+        null,
+        { personaPools: [spent, hp], fieldLocks: locked ? { [personaPoolTrackerLockKey(mp, "value", 0)]: true } : {} },
+        null,
+        [mp, hp],
+      )!;
+      assert.deepEqual(baseline.personaPools, [locked ? spent : mp, hp]);
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: undefined,
+        configuredBars: [],
+        pools: { updates: [{ name: "mp", value: 500 }] },
+        configuredPools: [mp, hp],
+        hasPools: true,
+        status: "",
+        snapshot: baseline,
+        lockState: parseGameStateRow(baseline),
+      });
+      assert.deepEqual(JSON.parse(patch.updates.personaPools ?? JSON.stringify(baseline.personaPools)), [
+        locked ? spent : { ...mp, value: 350 },
+        hp,
+      ]);
+    }
+    assert.deepEqual(
+      regeneratedSwipeTrackerBase({ personaPools: "[]" }, { personaPools: "[]" }, null, [mp, hp])!.personaPools,
+      [],
+    );
+    assert.equal(regeneratedSwipeTrackerBase(null, { personaPools: [mp] })!.personaPools, null);
+    const prior = { ...mp, value: 400, max: 500 };
+    const renamed = { ...mp, name: "mp", max: 200 };
+    const originalLocks = { [personaPoolTrackerLockKey(prior, "value", 0)]: true };
+    const hidden = { [personaPoolTrackerLockKey(prior, "max", 0)]: true };
+    const seeded = regeneratedSwipeTrackerBase(
+      null,
+      { personaPools: [prior], fieldLocks: originalLocks, hiddenTrackerFields: hidden },
+      null,
+      [renamed],
+    )!;
+    assert.deepEqual(seeded.personaPools, [{ ...renamed, value: 400, max: 500 }]);
+    assert.deepEqual(seeded.fieldLocks, { [personaPoolTrackerLockKey(renamed, "value", 0)]: true });
+    assert.deepEqual(seeded.hiddenTrackerFields, { [personaPoolTrackerLockKey(renamed, "max", 0)]: true });
+  }
+
+  // ── #10479: first-reply regeneration starts persona custom fields from the configured names, never [].
+  {
+    const feared = { name: "Reputation", value: "Feared" };
+    const replaced = { playerStats: { personaCustomFields: [feared] } };
+    const customFieldsOf = (row: Record<string, unknown> | null) =>
+      parseGameStateRow(row ?? {}).playerStats?.personaCustomFields;
+    assert.deepEqual(customFieldsOf(regeneratedSwipeTrackerBase(null, replaced, null, null, ["Reputation"])), [
+      { name: "Reputation", value: "" },
+    ]);
+    const lockedRow = regeneratedSwipeTrackerBase(
+      null,
+      { ...replaced, fieldLocks: { [personaCustomFieldTrackerLockKey(feared, "value", 0)]: true } },
+      null,
+      null,
+      ["Reputation"],
+    );
+    assert.deepEqual(customFieldsOf(lockedRow), [feared], "a locked value still comes over");
+    assert.deepEqual(
+      customFieldsOf(
+        regeneratedSwipeTrackerBase({ playerStats: { personaCustomFields: [] } }, replaced, null, null, ["Reputation"]),
+      ),
+      [],
+      "a chat that removed every field keeps that",
+    );
+  }
+
+  // ── #10445: first-reply regeneration initializes bars without resurrecting HUD deletions.
+  {
+    const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };
+    const mana = { name: "Mana", value: 50, max: 200, color: "#123456" };
+    const discardedEnergy = { ...energy, value: 30 };
+    for (const locked of [false, true]) {
+      const replaced = {
+        personaStats: JSON.stringify([discardedEnergy, mana]),
+        fieldLocks: locked ? { [personaStatTrackerLockKey(energy, "value", 0)]: true } : {},
+      };
+      const baseline = regeneratedSwipeTrackerBase(null, replaced, [energy, mana])!;
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: { updates: [{ name: "Energy", value: 80 }] },
+        configuredBars: [energy, mana],
+        status: "",
+        snapshot: baseline,
+        lockState: parseGameStateRow(baseline),
+      });
+      assert.deepEqual(JSON.parse(patch.updates.personaStats ?? JSON.stringify(baseline.personaStats)), [
+        { ...energy, value: locked ? 30 : 80 },
+        mana,
+      ]);
+      const deleted = regeneratedSwipeTrackerBase({ personaStats: "[]" }, { personaStats: "[]" }, [energy, mana])!;
+      const deletedPatch = buildLockedPersonaTrackerPatch({
+        stats: [{ name: "Energy", value: 80 }],
+        configuredBars: [energy, mana],
+        status: "",
+        snapshot: deleted,
+        lockState: parseGameStateRow(deleted),
+      });
+      assert.equal(deletedPatch.changed, false);
+      assert.deepEqual(deleted.personaStats, []);
+    }
+    assert.equal(regeneratedSwipeTrackerBase(null, { personaStats: JSON.stringify([energy]) })!.personaStats, null);
+    const prior = { ...energy, value: 150, max: 200 };
+    const valueLocked = regeneratedSwipeTrackerBase(
+      null,
+      {
+        personaStats: [prior],
+        fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true },
+      },
+      [energy],
+    )!;
+    assert.deepEqual(valueLocked.personaStats, [prior], "a smaller card max does not invalidate a locked total");
+    const maxLocked = regeneratedSwipeTrackerBase(
+      null,
+      {
+        personaStats: [prior],
+        fieldLocks: { [personaStatTrackerLockKey(prior, "max", 0)]: true },
+      },
+      [{ ...energy, value: 250, max: 300 }],
+    )!;
+    assert.deepEqual(maxLocked.personaStats, [{ ...prior, value: 200 }], "an unlocked total respects the locked max");
+    const renamed = { ...energy, name: "energy" };
+    const renamedLocked = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [prior], fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true } },
+      [renamed],
+    )!;
+    assert.deepEqual(renamedLocked.personaStats, [{ ...renamed, value: 150, max: 200 }]);
+    assert.equal(
+      (renamedLocked.fieldLocks as Record<string, boolean>)[personaStatTrackerLockKey(renamed, "value", 0)],
+      true,
+    );
+    assert.equal(
+      buildLockedPersonaTrackerPatch({
+        stats: { updates: [{ name: "energy", value: 10 }] },
+        configuredBars: [renamed],
+        status: "",
+        snapshot: renamedLocked,
+        lockState: parseGameStateRow(renamedLocked),
+      }).changed,
+      false,
+      "the renamed lock also protects the next tracker write",
+    );
+    const spaced = { ...prior, name: "A  B" };
+    const compact = { ...energy, name: "A B", value: 60 };
+    const reordered = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [spaced, compact], fieldLocks: { [personaStatTrackerLockKey(spaced, "value", 0)]: true } },
+      [compact, { ...spaced, value: 100, max: 100 }],
+    )!;
+    assert.deepEqual(
+      reordered.personaStats,
+      [compact, spaced],
+      "internal whitespace does not transfer a lock to another bar",
+    );
+    const second = { ...prior, value: 250, max: 300 };
+    const duplicates = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [prior, second], fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true } },
+      [energy, energy],
+    )!;
+    assert.deepEqual(duplicates.personaStats, [prior, second], "duplicate rows retain their own source maxima");
+    const lowerCase = { ...energy, name: "energy" };
+    const originalLocks = { [personaStatTrackerLockKey(energy, "value", 0)]: true };
+    const originalHidden = { [personaStatTrackerLockKey(energy, "max", 0)]: true };
+    const caseDistinct = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [energy, lowerCase], fieldLocks: originalLocks, hiddenTrackerFields: originalHidden },
+      [energy, lowerCase],
+    )!;
+    assert.deepEqual(caseDistinct.personaStats, [energy, lowerCase]);
+    assert.deepEqual(caseDistinct.fieldLocks, originalLocks, "a second case-distinct bar cannot steal the first lock");
+    assert.deepEqual(caseDistinct.hiddenTrackerFields, originalHidden, "hidden fields stay on their source bar");
+    const swappedCase = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [energy, lowerCase], fieldLocks: originalLocks, hiddenTrackerFields: originalHidden },
+      [lowerCase, energy],
+    )!;
+    assert.deepEqual(swappedCase.fieldLocks, { [personaStatTrackerLockKey(lowerCase, "value", 0)]: true });
+    assert.deepEqual(swappedCase.hiddenTrackerFields, { [personaStatTrackerLockKey(lowerCase, "max", 0)]: true });
+    const upper = { ...energy, value: 20 };
+    const lowerOverMax = { ...lowerCase, value: 150 };
+    const appendedLocks = { [personaStatTrackerLockKey(lowerOverMax, "value", 1)]: true };
+    const appendedHidden = { [personaStatTrackerLockKey(upper, "max", 0)]: true };
+    const appended = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [upper, lowerOverMax], fieldLocks: appendedLocks, hiddenTrackerFields: appendedHidden },
+      [mana],
+    )!;
+    assert.deepEqual(appended.personaStats, [mana, { ...lowerOverMax, max: 150 }]);
+    assert.deepEqual(appended.fieldLocks, appendedLocks, "an appended locked row keeps its actual source key");
+    assert.deepEqual(appended.hiddenTrackerFields, appendedHidden, "a discarded bar's hidden field is not transferred");
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──
@@ -701,11 +1163,59 @@ try {
     assert.deepEqual(names(firstReply.presentCharacters), ["Brakka"]);
   }
 
+  // Persona outfit and custom fields borrow only the replaced swipe's locked values (#10479).
+  {
+    const reputation = { name: "Reputation", value: "trusted" };
+    const goal = { name: "Goal", value: "discarded" };
+    for (const start of [
+      null,
+      {},
+      {
+        playerStats: {
+          status: "Ready",
+          personaOutfit: "Armor",
+          personaCustomFields: [{ ...reputation, value: "unknown" }],
+        },
+      },
+    ]) {
+      const locks = {
+        [personaOutfitTrackerLockKey()]: true,
+        [personaCustomFieldTrackerLockKey(reputation, "value", 0)]: true,
+      };
+      const base = regeneratedSwipeTrackerBase(start, {
+        playerStats: {
+          status: "discarded",
+          personaOutfit: "Ballgown",
+          personaCustomFields: [reputation, goal],
+        },
+        fieldLocks: locks,
+      })!;
+      const state = parseGameStateRow(base);
+      assert.equal(state.playerStats?.personaOutfit, "Ballgown");
+      assert.deepEqual(state.playerStats?.personaCustomFields, [reputation]);
+      assert.deepEqual(state.fieldLocks, locks);
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: undefined,
+        configuredBars: [],
+        status: "",
+        hasStatus: false,
+        outfit: "Armor",
+        hasOutfit: true,
+        customFields: { updates: [{ name: "reputation", value: "hated" }] },
+        hasCustomFields: true,
+        configuredCustomFields: ["Reputation", "Goal"],
+        snapshot: base,
+        lockState: state,
+      });
+      assert.equal(patch.changed, false, "regenerated values stay locked on the next write");
+      assert.deepEqual(patch.patch, {});
+      assert.deepEqual(patch.updates, {});
+    }
+  }
+
   console.log("tracker manual edit base regression passed");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }

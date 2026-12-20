@@ -570,12 +570,30 @@ try {
     },
   });
   assert.equal(plainSeedOverrideRes.seed, 222);
-  assert.equal(plainSeedOverrideRes.width, 512);
-  assert.equal(plainSeedOverrideRes.height, 768);
+  // The mock returns the same 768x512 image even when the wire request asks for 512x768.
+  assert.equal(plainSeedOverrideRes.width, 768);
+  assert.equal(plainSeedOverrideRes.height, 512);
   const plainOverrideParams = capturedPayloads.at(-1)!.parameters as Record<string, unknown>;
   assert.equal(plainOverrideParams.seed, 222);
   assert.equal(plainOverrideParams.width, 512);
   assert.equal(plainOverrideParams.height, 768);
+
+  const oversizedNative = await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {
+    prompt: "A wide valley",
+    model: "nai-diffusion-5-full",
+    width: 3840,
+    height: 2160,
+    keepRequestedSize: true,
+  });
+  const boundedCanvas = clampNovelAiCanvasSize(3840, 2160);
+  assert.deepEqual(oversizedNative.requestSize, boundedCanvas);
+  const oversizedParams = capturedPayloads.at(-1)!.parameters as Record<string, unknown>;
+  assert.deepEqual([oversizedParams.width, oversizedParams.height], [boundedCanvas.width, boundedCanvas.height]);
+  assert.ok(boundedCanvas.width * boundedCanvas.height <= 1024 * 1024);
+  assert.ok(
+    Math.abs(boundedCanvas.height - (boundedCanvas.width * 9) / 16) <= 64,
+    "the clamped canvas stays near 16:9",
+  );
 
   // Without seedOverride, connection customParameters.parameters.seed still applies cleanly.
   const customSeedOnlyRes = await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {
@@ -639,6 +657,11 @@ try {
     "fetch",
     async (_input: string | URL | Request, init?: RequestInit) => {
       const form = init?.body;
+      if (typeof form === "string") {
+        // No reference left (a budget of 0): a plain JSON request.
+        sent.push({ request: JSON.parse(form), references: [] });
+        return new Response(new Uint8Array(sampleSource), { status: 200, headers: { "content-type": "image/png" } });
+      }
       assert.ok(form instanceof FormData, "Precise Reference requests are multipart");
       const references = [];
       for (let index = 0; form.has(`director_ref_${index}`); index++) {
@@ -721,10 +744,55 @@ try {
         { width: 1024, height: 1536 },
       ],
     );
+
+    // Reference budget (#10227): the style reference counts and goes first; the caller's list is cut from the end.
+    const third = await picture(400, 400, 1);
+    const sentCount = () => sent.at(-1)!.request.parameters.director_reference_descriptions?.length ?? 0;
+    const sentCaptions = () =>
+      sent.at(-1)!.request.parameters.director_reference_descriptions.map((entry: any) => entry.caption.base_caption);
+    await paint("nai-diffusion-5-full", { referenceImages: [portrait, cutout, third] }, { referenceBudget: 2 });
+    assert.equal(sentCount(), 2, "no style reference: the first two pictures");
+    assert.deepEqual(
+      sent.at(-1)!.references.map(({ width, height }) => ({ width, height })),
+      [
+        { width: 832, height: 1216 },
+        { width: 1024, height: 1024 },
+      ],
+      "the budget keeps the caller's first pictures",
+    );
+    await paint(
+      "nai-diffusion-5-full",
+      { referenceImages: [portrait, third] },
+      { styleReferenceImage: cutout, referenceBudget: 2 },
+    );
+    assert.deepEqual(sentCaptions(), ["style", "character&style"], "the style reference takes one of the two");
+    await paint("nai-diffusion-5-full", {}, { styleReferenceImage: cutout, referenceBudget: 1 });
+    assert.deepEqual(sentCaptions(), ["style"], "a budget of 1 with a style reference keeps only the style");
+    await paint("nai-diffusion-5-full", {}, { styleReferenceImage: cutout, referenceBudget: 0 });
+    assert.equal(sentCount(), 0, "a budget of 0 sends no reference at all");
+    await paint("nai-diffusion-5-full", { referenceImages: [portrait, cutout, third] }, { referenceBudget: null });
+    assert.equal(sentCount(), 3, "no budget: every picture, as before");
   } finally {
     referenceFetch.mock.restore();
     referenceDns.mock.restore();
   }
+}
+
+// The budget reads as an integer 0-16; anything else is no limit.
+{
+  const { normalizeImageGenerationProfile: normalizeBudget } =
+    await import("../../../packages/shared/src/constants/image-generation-defaults.js");
+  const budgetOf = (referenceBudget: unknown) =>
+    normalizeBudget({ version: 1, service: "novelai", seed: -1, novelai: { referenceBudget } }, "novelai").profile
+      .novelai!.referenceBudget;
+  assert.equal(budgetOf(undefined), null);
+  assert.equal(budgetOf(null), null);
+  assert.equal(budgetOf(""), null);
+  assert.equal(budgetOf("3"), null);
+  assert.equal(budgetOf(3.7), 3);
+  assert.equal(budgetOf(0), 0);
+  assert.equal(budgetOf(-2), 0);
+  assert.equal(budgetOf(40), 16);
 }
 
 // Automatic NovelAI settings: unset Steps and Prompt guidance send NovelAI's own default for the model (its client,

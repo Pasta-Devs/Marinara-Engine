@@ -33,20 +33,26 @@ const transferRecordSchema = z.object({
   }),
 });
 
-/** Keep explicit knowledge permissions, never turn an unavailable anchor into "from the beginning". */
+/**
+ * Keep explicit knowledge permissions, never turn an unavailable anchor into "from the beginning". `sourceCharacterIds`
+ * maps the source chat's character ids to this chat's (an import on another install), before the roster decides.
+ */
 export function remapAdvancedMemoryMetadata(
   metadata: Record<string, unknown>,
   messageIds: ReadonlyMap<string, string>,
   characterIds: readonly string[],
   preserveKnowledgeConfirmation = false,
+  sourceCharacterIds: ReadonlyMap<string, string> = new Map(),
 ): Record<string, unknown> {
   const result = { ...metadata };
+  const character = (id: string) => sourceCharacterIds.get(id) ?? id;
   delete result.advancedMemoryState;
   delete result.advancedMemoryTransfer;
   if (metadata.advancedMemory) {
     const settings = normalizeAdvancedMemorySettings(metadata.advancedMemory);
     const knowledgeStarts: Record<string, string | null> = {};
-    for (const [characterId, anchor] of Object.entries(settings.knowledgeStarts)) {
+    for (const [sourceId, anchor] of Object.entries(settings.knowledgeStarts)) {
+      const characterId = character(sourceId);
       if (!characterIds.includes(characterId)) continue;
       if (anchor === null) knowledgeStarts[characterId] = null;
       else if (messageIds.has(anchor)) knowledgeStarts[characterId] = messageIds.get(anchor)!;
@@ -58,11 +64,11 @@ export function remapAdvancedMemoryMetadata(
         preserveKnowledgeConfirmation &&
         settings.knowledgeConfirmed &&
         Object.entries(settings.knowledgeStarts).every(
-          ([id, anchor]) => !characterIds.includes(id) || anchor === null || messageIds.has(anchor),
+          ([id, anchor]) => !characterIds.includes(character(id)) || anchor === null || messageIds.has(anchor),
         ),
       narratorCharacterId:
-        settings.narratorCharacterId && characterIds.includes(settings.narratorCharacterId)
-          ? settings.narratorCharacterId
+        settings.narratorCharacterId && characterIds.includes(character(settings.narratorCharacterId))
+          ? character(settings.narratorCharacterId)
           : null,
     };
   }
@@ -78,7 +84,7 @@ export function remapAdvancedMemoryMetadata(
         return [];
       return [
         {
-          characterId: value.characterId,
+          characterId: character(value.characterId),
           action: value.action,
           afterMessageId: typeof value.afterMessageId === "string" ? messageIds.get(value.afterMessageId)! : null,
         },
@@ -88,7 +94,11 @@ export function remapAdvancedMemoryMetadata(
   return result;
 }
 
-/** Copy only source-supported artifacts; a branch inside a scene retains an empty, open scaffold. */
+/**
+ * Copy only source-supported artifacts; a branch inside a scene retains an empty, open scaffold. `sourceMessages`
+ * keep the source's own ids, which each record's digest was made from; `sourceCharacterIds` maps the source chat's
+ * character ids to this chat's.
+ */
 export async function copyAdvancedMemoryRecords(input: {
   db: DB;
   chatId: string;
@@ -96,9 +106,11 @@ export async function copyAdvancedMemoryRecords(input: {
   sourceMessages: readonly AdvancedMemoryMessage[];
   messageIds: ReadonlyMap<string, string>;
   characterIds: readonly string[];
+  sourceCharacterIds?: ReadonlyMap<string, string>;
   metadata: Record<string, unknown>;
   reopenSceneAtMessageId?: string;
 }): Promise<Map<string, string>> {
+  const sourceCharacterIds = input.sourceCharacterIds ?? new Map<string, string>();
   if (!Array.isArray(input.records)) return new Map();
   const sources = new Map(input.sourceMessages.map((message) => [message.id, message]));
   const summaryIds = new Set(normalizeChatSummaryEntries(input.metadata.summaryEntries).map((entry) => entry.id));
@@ -122,7 +134,8 @@ export async function copyAdvancedMemoryRecords(input: {
     const { record, sourceDigest, valid } = parsed.data;
     if (seenRecordIds.has(record.id)) return [];
     seenRecordIds.add(record.id);
-    if (record.audienceCharacterIds.some((id) => !input.characterIds.includes(id))) return [];
+    const audienceCharacterIds = record.audienceCharacterIds.map((id) => sourceCharacterIds.get(id) ?? id);
+    if (audienceCharacterIds.some((id) => !input.characterIds.includes(id))) return [];
     const covered = record.messageIds.map((id) => sources.get(id));
     const verified =
       valid &&
@@ -149,6 +162,7 @@ export async function copyAdvancedMemoryRecords(input: {
         oldId: record.id,
         record: {
           ...record,
+          audienceCharacterIds,
           id: scaffold ? sceneId : newId(),
           sceneId,
           chatId: input.chatId,
@@ -200,6 +214,7 @@ export async function copyAdvancedMemoryRecords(input: {
       embeddingSpaceId: null,
     });
   }
-  if (retained.length) await createAdvancedMemoryService(input.db).refreshTransferredRecords(input.chatId);
+  if (retained.length)
+    await createAdvancedMemoryService(input.db).refreshTransferredRecords(input.chatId, undefined, sourceCharacterIds);
   return recordIds;
 }

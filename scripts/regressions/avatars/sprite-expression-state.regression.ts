@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import {
   SPRITE_DISPLAY_OPACITY_MIN,
   SPRITE_DISPLAY_OPACITY_PERCENT_MIN,
+  SPRITE_DISPLAY_SCALE_MAX,
+  SPRITE_DISPLAY_SCALE_MIN,
+  normalizeSpriteDisplayValue,
 } from "../../../packages/client/src/components/chat/sprite-display-modes.js";
 import { resolveSpriteTransition } from "../../../packages/client/src/lib/sprite-transition.js";
 import {
@@ -91,3 +94,12 @@ assert.deepEqual(
 assert.equal(resolveLatestSpriteExpressionTurn(undefined), undefined);
 assert.equal(SPRITE_DISPLAY_OPACITY_MIN, 0, "sprite opacity must support a fully transparent endpoint");
 assert.equal(SPRITE_DISPLAY_OPACITY_PERCENT_MIN, 0, "sprite opacity controls must expose zero percent");
+// Chat Settings, the add-agent window and the chat read a saved sprite size the same way.
+const spriteScale = (value: unknown) =>
+  normalizeSpriteDisplayValue(value, 0.9, SPRITE_DISPLAY_SCALE_MIN, SPRITE_DISPLAY_SCALE_MAX);
+assert.equal(spriteScale(1.25), 1.25);
+assert.equal(spriteScale("1.5"), 1.5, "a size saved as text is read as its number");
+assert.equal(spriteScale(9), SPRITE_DISPLAY_SCALE_MAX);
+assert.equal(spriteScale(0), SPRITE_DISPLAY_SCALE_MIN);
+assert.equal(spriteScale("large"), 0.9, "a size that is not a number falls back");
+assert.equal(spriteScale(undefined), 0.9);

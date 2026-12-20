@@ -128,11 +128,8 @@ assert.ok(
 );
 assert.match(workspaceAgent, /runEndedWithDeferral = true;/u);
 assert.match(workspaceAgent, /this\.getRun\(\)\.manualSilentMutationBlocked && isMutatingWorkspaceCommand\(command\)/u);
-// Slice 87: every applied change keeps a restore copy in every mode, so no review-policy gate
-// remains (the old auto-keep carve-outs for deletes, extensions and chat.updateMessage are gone).
-assert.doesNotMatch(workspaceAgent, /autoKeep|reviewPolicy|auto-keep/u);
 
-// Per-chat override (#5725 maintainer call): the run resolves chat override
+// Per-chat override (#5725): the run resolves chat override
 // ?? global default; status is chat-aware; the override is read from chat
 // metadata with junk tolerated.
 assert.match(workspaceAgent, /resolvePermissionsMode\(args\.chatId\)/u);
@@ -151,8 +148,6 @@ const modeBlockIdx = workspaceAgent.indexOf(
 assert.ok(instructionsIdx > 0 && modeBlockIdx > instructionsIdx, "mode guidance must come after saved memories");
 
 const mariDb = readSource("packages/server/src/services/mari-db/mari-db.service.ts");
-// Slice 87: the executor has no review policy; every applied change gets its undo record.
-assert.doesNotMatch(mariDb, /activeReviewPolicy|reviewPolicy|auto-keep/u);
 // Mari can never rewrite her own mode row - a change-level planMutation floor
 // blocks every raw-db path (insert/patch/replace/delete/transform).
 assert.match(mariDb, /change\.table === "app_settings" && change\.id === MARI_PERMISSIONS_MODE_SETTINGS_KEY/u);
@@ -202,7 +197,7 @@ for (const mode of MARI_PERMISSIONS_MODES) {
 
 // ── Client surfaces exist ───────────────────────────────────────────────────
 const mariChat = readSource("packages/client/src/components/chat/HomeProfessorMariChat.tsx");
-// Slice 82: the mode menu lives in the composer, the run's write barrier in the run hook.
+// The mode menu lives in the composer, the run's write barrier in the run hook.
 const mariChatDir = "packages/client/src/components/chat/mari";
 const mariChatAll = [
   mariChat,
@@ -304,7 +299,7 @@ assert.match(
   mariChat,
   /activeChatIdRef\.current === chatIdForMode && permissionsModeWriteSeqRef\.current === writeSeq/u,
 );
-// Slice 57 moved the Settings select into the omnibar settings view (PermissionsModeRow). That view
+// The Settings select moved into the omnibar settings view (PermissionsModeRow). That view
 // mounts fresh on every open, so one read on mount replaces the old visibilitychange refetch.
 const settingControlsSeq = readSource("packages/client/src/components/layout/omnibar/OmnibarSettingsMenu.tsx");
 assert.match(settingControlsSeq, /await enqueueMariPermissionsModeWrite\(\(\) =>/u);

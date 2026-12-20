@@ -7,9 +7,10 @@
 // forward, because what the newer version writes an older one may not read.
 import { rulesetRefSchema } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { assertSoloGameSettled } from "../multiplayer/generation-policy.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
-import { readMetadata } from "./game-inventory.service.js";
 import { loadRulesetRegistry } from "./ruleset-registry.service.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export type GameRulesetVersionOutcome = { ok: true; version: number } | { ok: false; status: 404 | 409; error: string };
 
@@ -21,7 +22,7 @@ export async function moveGameRulesetVersion(
   const chat = await chats.getById(input.chatId);
   if (!chat) return { ok: false, status: 404, error: "Chat not found" };
   if (chat.mode !== "game") return { ok: false, status: 409, error: "This chat is not a game" };
-  const pin = rulesetRefSchema.safeParse(readMetadata(chat.metadata).gameRuleset);
+  const pin = rulesetRefSchema.safeParse(parseJsonRecord(chat.metadata).gameRuleset);
   if (!pin.success) return { ok: false, status: 409, error: "This game plays by no ruleset" };
   const registered = (await loadRulesetRegistry(db)).get(pin.data.id);
   if (!registered || registered.packageId !== pin.data.packageId) {
@@ -38,6 +39,7 @@ export async function moveGameRulesetVersion(
 
   let outcome: GameRulesetVersionOutcome | null = null;
   await chats.patchMetadata(input.chatId, (current) => {
+    assertSoloGameSettled(current);
     // Read again inside the queue: another move, or anything else that changed the pin, wins.
     const now = rulesetRefSchema.safeParse(current.gameRuleset);
     if (!now.success || now.data.id !== pin.data.id || now.data.packageId !== pin.data.packageId) {

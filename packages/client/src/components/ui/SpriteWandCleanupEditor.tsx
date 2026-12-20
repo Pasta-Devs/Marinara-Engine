@@ -44,6 +44,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
 import { Checkbox } from "./Checkbox";
 import { ColorField } from "./ColorPicker";
+import { formatNumber } from "../../lib/format";
 
 interface SpriteWandCleanupEditorProps {
   imageUrl: string;
@@ -562,7 +563,7 @@ export function SpriteWandCleanupEditor({
       putCurrentImage();
       setHasChanges(true);
       const modeLabel = `${wandStrong ? "strong " : ""}wand (${wandSoftness}% softness, ${wandFeather}% feather)`;
-      setStatus(`${result.removed.toLocaleString()} px removed with ${modeLabel} from ${formatRgba(result.target)}`);
+      setStatus(`${formatNumber(result.removed)} px removed with ${modeLabel} from ${formatRgba(result.target)}`);
       setError(null);
     },
     [pushHistory, putCurrentImage, wandTolerance, wandFeather, wandSoftness, wandStrong],
@@ -586,7 +587,7 @@ export function SpriteWandCleanupEditor({
       pushHistory(gesture.before);
       setHasChanges(true);
       const actionLabel = brushActionLabels[gesture.options.mode];
-      setStatus(`${gesture.changedPixels.toLocaleString()} px ${actionLabel}`);
+      setStatus(`${formatNumber(gesture.changedPixels)} px ${actionLabel}`);
       setError(null);
     },
     [pushHistory],

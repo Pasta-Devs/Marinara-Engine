@@ -10,6 +10,8 @@ Sections on this page:
 - [Combat: a fight your own rules resolve](#combat-a-fight-your-own-rules-resolve)
   - [Every key](#every-key)
   - [Saves against conditions, damage or magic](#saves-against-conditions-damage-or-magic)
+  - [Dying as one counter](#dying-as-one-counter)
+  - [Four degrees of success](#four-degrees-of-success)
   - [A fight thrown in pools: dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [A fight thrown in symbol dice: symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
   - [Minimum damage dice](#minimum-damage-dice)
@@ -22,6 +24,8 @@ Sections on this page:
   - [What a fight does with your block on the server](#what-a-fight-does-with-your-block-on-the-server)
   - [On screen](#on-screen)
   - [Contests: grabbing, shoving, breaking free](#contests-grabbing-shoving-breaking-free)
+  - [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more)
+  - [Conditions with a value](#conditions-with-a-value)
   - [Windows: holding the fight open](#windows-holding-the-fight-open)
   - [Not yet](#not-yet)
 
@@ -215,17 +219,22 @@ same keys for a d20 system:
   resolution's own pools. The dice, whether the system rolls twice and keeps one (`advantage`), what
   the extreme faces of a single die do (`naturals.max`: `critical`, `hit` or `none`; `naturals.min`:
   `miss` or `none`), and what a critical hit does to the damage (`critical`: `double-dice` rolls the
-  damage dice again, `max-dice` adds their highest faces once, `none` is a plain hit). Lucky faces
+  damage dice again, `max-dice` adds their highest faces once, `double-total` deals twice what the blow
+  rolled, `none` is a plain hit; see [Four degrees of success](#four-degrees-of-success)). Lucky faces
   need a single die, exactly as they do for checks. Saving throws inside a fight roll these same
   dice. `criticalFrom` widens the critical face: a value read off the attacker's sheet that is the
   lowest natural face counting as a critical, such as `{ "field": "critical_from" }` for a 5e Champion
   whose sheet says 19. It is held to the die's highest face, a value under 2 means no range at all (the highest face only, as for a character whose field is left at 0), and it needs a single die
-  with `naturals.max` set to `critical`. Capability API 1.81.
+  with `naturals.max` set to `critical`. Capability API 1.81. `outcomes: "resolution"` makes attacks
+  and saves read your outcome bands (see [Four degrees of success](#four-degrees-of-success)).
+  `multipleAttack` (Capability API 1.856) takes a penalty off each attack after the first of a turn: `steps` lists the penalties, from -100 to 0, up to six of them, and the last one repeats. `[-5, -10]` is no penalty on the first attack, -5 on the second and -10 on the third and every one after it. `lighter` has the steps for attacks marked `lighter`, and its optional `column` names a yes-or-no column that marks the rows of your `attacks` lists. A dice-pool or symbol-pool fight refuses it, because it adds a number to a summed roll. See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
 - `economy`: required. `budgets` is what a turn may hold: an id, a label, `per` (`turn` refills at
   the start of the holder's own turn, `round` when a new round begins) and a `count`. The FIRST
   budget you declare is the main one, and is what a standard action spends. `movement` is an
   optional value reference: how far one turn may walk, in your own distance unit. It is read by a
   fight on a board (see Positions).
+  `movementCosts` (Capability API 1.864) makes walking cost a budget, see **Walking that costs an
+  action** under [Positions](#positions-a-fight-on-a-board).
 - `attacks`: optional. Sheet lists whose rows are weapons. `name` is the text column the row is
   named by, `damage.dice` the dice column, and each of `toHit.ability`, `toHit.proficiency`,
   `toHit.bonus`, `damage.ability`, `damage.bonus` and `damage.type` names a column of the same list.
@@ -274,11 +283,14 @@ same keys for a d20 system:
   save, its own or one that ends a condition it applies, is refused when the list it lands in has
   no `saveDifficulty`: a save against nothing would always succeed.
   With Capability API 1.108, `byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` selects references by a row's class. A cleric 3 / wizard 2 can derive the cleric's attack from proficiency plus Wisdom and DC from 8 plus that attack, and the wizard's from Intelligence instead. The column must exist in the source's list, and `values` holds 1 to 20 entries. Each entry may replace either reference; an omitted reference, an absent column value or an unlisted value keeps the source's own reference. Combat, the sheet's row summary and the Game Master's summary read the same per-row numbers. Both `stamp` and `byColumn` require schemaVersion 2 and capabilityApi 1.108 or newer.
+  `actions` (Capability API 1.856) is `{ "column": "beats" }`: how much of its budget one use of a row spends, read from a number column of the same list. A whole number from 1 to 10 counts. A blank, a 0 or anything else reads as 1. An entry's own `mechanics.actions` comes first. See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
+  `invented: false` (Capability API 1.874): an opponent the Game Master invents gets none of this list, boss or not: a 2e package's spells. A bestiary creature's sheet still does, and so does the party's. Only `false` is accepted; leave the key out to let invented opponents hold the list.
 - `standard`: optional, from the closed list `dash`, `disengage`, `dodge`, `help`, `hide`, `ready`.
   `dodge` (attacks against the dodger are rolled twice and the worse kept) and `help` (the helped
   ally's next attack is rolled twice and the better kept) are always resolved. `dash` (the same
   movement allowance again) and `disengage` (nobody strikes at you for walking away this turn) are
-  resolved on a board and recorded off one. `hide` and `ready` are accepted and do nothing yet.
+  resolved on a board and recorded off one. `hide` only marks its user hidden unless `combat.hiding` makes it a real roll (Capability API 1.287). `ready` only marks its user as having readied, and holds nothing, unless `combat.readying` makes it real (Capability API 1.288); [Ready](ruleset-mechanics.md) describes both.
+- `standardCosts`: optional (Capability API 1.856). What a standard action spends of the first budget when that is more than one: `{ "ready": 2 }` makes Ready cost two. Each price is a whole number from 1 to 10, and each action named has to be in your `standard` list. A standard action an entry grants on another budget still costs one of that budget.
 - `standardEffects`: optional, for the part of a standard action its flag does not carry. Only
   `dodge` has one today: `{ "dodge": { "saves": ["dex_save"] } }` says which of your saves a dodger
   rolls twice, keeping the better, for as long as the dodge lasts. Name only saves your sheet
@@ -371,6 +383,9 @@ same keys for a d20 system:
     (Capability API 1.129): Dominate Person's applies is
     `{"condition":"dominated","duration":"until-save","saveEnds":{"save":"wis_save","at":"damaged"}}`,
     which rolls once per blow at the applying action's stored DC without needing `saveWhenDamaged`.
+  - `value` (Capability API 1.860): the number a condition holds, such as frightened 2. It is
+    `{ "max": 4, "decreases": { "at": "turn-end", "by": 1 } }`, and `decreases` is optional. See
+    [Conditions with a value](#conditions-with-a-value).
   - The action economy (Capability API 1.76), as Haste and Slow change it:
     - `budgets`: `[{ "budget": "haste", "flat": 1 }]` gives its holder that many more (or fewer) of a
       turn budget each turn, never below none. Only a budget that refills `per` turn can be changed
@@ -476,6 +491,8 @@ same keys for a d20 system:
     never below 1 (Capability API 1.115). A health track of boxes has no maximum to halve. Health
     above the halved maximum is lost as the fight begins, and healing never goes past it.
 
+  A flat modifier may also carry `kind`, and a condition that holds a `value` may write `perValue` in place of `flat` (and in a `budgets` entry). Both are Capability API 1.860: see [Conditions with a value](#conditions-with-a-value).
+
   A modifier to `checks` may name its own `skills`, and one to `saves` its own `saves`, which narrow
   it in place of the condition's. Either may roll twice with `mode: "advantage"` or
   `"disadvantage"`, counted with the effects of the same name and cancelling as they do, with or
@@ -556,11 +573,12 @@ same keys for a d20 system:
   damage forces, the `floor` under that difficulty, and `fromDamage`, the share of the damage taken
   that sets it when it is higher. Starting a second ability that concentrates ends the first, and
   losing the save ends it and takes the conditions it was holding with it.
-- `dying`: optional, `kind: "saves"`. The two tracks that count the rolls (how many it takes is each
+- `dying`: optional, of `kind: "saves"` or `kind: "value"`. With `"saves"`, the two tracks that count the rolls (how many it takes is each
   track's own maximum), the `dice`, `succeedAt`, what the extreme faces do (`naturals.max`:
   `revive-1` or `success`; `naturals.min`: `one-failure` or `two-failures`), what damage while down
   costs (`damageWhileDown`, `criticalWhileDown`) and the `condition` a downed character is in.
   Without this block a character at zero is down, and healing brings them back.
+  With `kind: "value"` the rule is one counter that rises and falls instead; see Dying as one counter, below. Capability API 1.875.
 - `damageTypes`: optional. The types your system has, matched without case.
 - `damageKinds`: required when `health` names a wound track, and refused when it names a pool,
   because only a mark carries a kind and a pool of points has nowhere to keep one (see [Wound tracks](ruleset-sheets.md#wound-tracks-health-that-is-a-track-not-a-number)). It says which of the track's `kinds` a blow marks and how many boxes it ticks. `default` is what
@@ -648,6 +666,175 @@ Outside combat, Game Master save requests carry no structured source or conditio
 `against` never matches those requests. The sheet, item details, battle details and
 Game Master sheet summary show these restrictions. Requires schemaVersion 2 and
 capabilityApi 1.134 or newer.
+
+### Dying as one counter
+
+Some systems keep dying as one number that rises and falls, not two counts of rolls. `combat.dying` with `kind: "value"` (Capability API 1.875) runs that rule in a fight, and the sheet keeps what it leaves. The block names three live tracks of your sheet and the numbers the rule uses:
+
+```json
+"dying": {
+  "kind": "value",
+  "track": "dying",
+  "wounded": "wounded",
+  "doomed": "doomed",
+  "diesAt": { "derived": "dies_at" },
+  "down": { "normal": 1, "critical": 2 },
+  "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
+  "damageWhileDown": { "normal": 1, "critical": 2 },
+  "condition": "unconscious",
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
+}
+```
+
+| Key               | What it does                                                                                                                                                                                                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `track`           | The counter a downed character carries. Required.                                                                                                                                                                                                                                       |
+| `wounded`         | Optional. A second counter: each time dying ends, it goes up by 1, except by a `rescue` or a heal that says `sparesWounded`. A character who drops again starts dying that much higher.                                                                                                 |
+| `doomed`          | Optional. A third counter that lowers the number that kills. It clears when the character dies.                                                                                                                                                                                         |
+| `diesAt`          | Where the counter kills: a whole number from 1 to 20, or a value your sheet works out, so a feat can raise it.                                                                                                                                                                          |
+| `down`            | How far a blow that drops the character puts the counter, and how far a critical hit does. From 1 to 10 each.                                                                                                                                                                           |
+| `recovery`        | The flat check made as each of the character's turns starts: one die (`count` is always 1) with `sides` from 2 to 1000, against `dc` plus the current counter. `dc` is a whole number from 1 to 100, or from Capability API 1.876 a value your sheet works out, so a feat can lower it. |
+| `damageWhileDown` | How far a blow raises the counter while the character is down, and how far a critical hit does.                                                                                                                                                                                         |
+| `condition`       | Optional. The condition the downed character is in.                                                                                                                                                                                                                                     |
+| `movesInitiative` | Optional, only `true`. A character who drops takes their turn just before the turn they dropped in.                                                                                                                                                                                     |
+| `rescue`          | Optional (Capability API 1.876). `pool` names a live pool, such as hero points, that is spent whole to keep the character alive when the counter would kill them. It cannot be the pool health is kept in.                                                                              |
+
+`track`, `wounded` and `doomed` must be three different plain live tracks. A wound track is refused, and so is a track that can be hidden or the track health is kept on. Each counts from 0, so a `min` or `default` other than 0 is refused, and so is a `startFrom`. A fixed `diesAt`, written as a number or as a `const`, must be a whole number from 1 to 20 and must not pass the maximum of `track`. A `diesAt` your sheet works out is cut to that maximum, so give the dying track a maximum at least as high as the highest limit `diesAt` can give. Otherwise the counter cannot read the limit, and a character at the limit would look the same as one just short of it.
+
+A `recovery.dc` your sheet works out is read off the dying character's own sheet at each check. A fraction is cut to a whole number, and the result is held between 1 and 100. If the sheet gives no number at all, `dc` is 1.
+
+What a fight does with it, for a party member with a sheet:
+
+| Moment                                                        | Result                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dropped to 0                                                  | The counter goes to `down.normal`, or `down.critical` after a critical hit or the character's own critical failure on a save against damage that got through, plus wounded. The `condition` is put on them, unless the drop kills them.                                 |
+| Dropped, with `movesInitiative`                               | Their turn moves to just before the turn they dropped in, so the first check is a round away. Nobody loses or repeats a turn. Where initiative is a `resource` or is thrown `each` round, the next round follows those numbers instead, so the check may come sooner.   |
+| Start of their turn                                           | The recovery check. Meeting the difficulty is a success and falling short is a failure. Ten or more beyond it either way is a critical one. The die's highest face moves the result up a step and its lowest face down a step. The counter changes by -2, -1, +1 or +2. |
+| Hurt while down                                               | The counter goes up by `damageWhileDown.normal`, or `.critical` after a critical hit or such a critical failure. Wounded is not added again.                                                                                                                            |
+| The counter reaches 0 by a check, or somebody stabilizes them | Wounded goes up by 1. They are still at 0 health and keep the `condition`, and they make no more checks.                                                                                                                                                                |
+| Hurt while stable at 0                                        | Dying starts again as if they had dropped, wounded included.                                                                                                                                                                                                            |
+| Healed above 0                                                | The `condition` comes off, and they act on their next turn. Somebody still dying goes to 0 and wounded goes up by 1, unless the heal says `sparesWounded`. Somebody already stable got their wounded when the counter reached 0, and healing leaves it as it is.        |
+| The counter reaches `diesAt` less doomed                      | The character is dead. Doomed clears first, and then dying is written as `diesAt`, so the sheet still reads dead.                                                                                                                                                       |
+| The counter would reach that limit, with `rescue`             | If the pool holds at least 1, all of it is spent and they live: the counter goes to 0, wounded stays as it is, and they lie stable at 0 health with the `condition` on. With the pool empty, they die.                                                                  |
+| Doomed brings the limit to 0                                  | Dead at once.                                                                                                                                                                                                                                                           |
+
+A few details:
+
+- **The condition stays on.** While somebody is at 0 under this rule, nothing takes the `condition` off them: not damage, not a clock running out, not the end of the fight. It comes off when they are healed above 0. Another condition that ends on damage still does.
+- **Dying starts first.** Whatever the drop then sets off counts as harm while down: a flier's fall, or harm from an effect their concentration was holding off.
+- **What a rescue covers.** It answers any rise of the counter to the limit: a drop, a blow while down, a failed recovery check or a botched first aid. It happens on its own, and the log says what was spent. Doomed lowering the limit to where the character stands spends nothing and kills. So does an effect that kills outright, and nothing is spent on a blow that is certain to kill anyway. After a rescue, another blow starts the dying again as for anybody stable.
+- **The check is flat.** Effects that change saves do not touch it.
+- **Walking in at 0.** A character who starts the fight at 0 health is read off the sheet: a dying counter above 0 is kept, and a counter of 0 is stable only where the sheet carries the stable mark. Otherwise they start dying at `down.normal` plus wounded, as if just dropped. A dying counter left on a character with health above 0 is cleared as the fight starts, with no wounded added. A party member who is a bestiary creature with a sheet follows the same rule.
+- **Opponents and allies without a sheet.** An opponent at 0 is out, as in any fight, and so is an ally that fights from a stat block with no sheet.
+- **Nobody left standing.** The fight is lost as soon as nobody in the party is standing, even with a member still dying. It goes on only while a dying member has a `regenerates` that works at 0, which may bring them back up as their turn starts.
+- **Instant death.** How hard a blow is never kills by itself under this rule. A blow kills only by bringing the counter to its limit. `instantDeath` belongs to `kind: "saves"` and is not read here.
+- **Held Ground.** While it holds, those it fells lie stable. When it lets go in a fight and the release puts them down, they start dying at once, and nothing is rolled for what they owe (a release that does not put them down kills them). Out of a fight, a debt of the ground is paid in death saves, which this rule does not roll, so the Game Master is told so and settles it, as for a ruleset with no dying rule.
+
+Outside a fight the same rule runs for the Game Master's sheet commands, the **Rest** button, items used and items that hurt on touch. Hurting somebody at 0 raises dying, and so does each harm a condition deals as days pass: three days that each hurt them raise it three times, whether they pass together or one at a time, and the harm that brings them to 0 starts the dying. Healing them ends it and raises wounded if they were still dying, and a dead character is not healed or rested back by a plain command. Within one Game Master reply a fall counts once, however it is written: dying rises by the larger of the number the Game Master wrote by hand and the rule's own, never the sum. A player's own edits on the sheet do not trigger the rule, though a sheet at its limit still reads dead. Health kept on a track and not in a pool is not settled outside a fight, as with the saves kind.
+
+`rescue` and `sparesWounded` work there too. Harms settle in the order they are written, so a later one finds the pool empty. While a character is dying, the Game Master's sheet summary gives the counter with its limit and the number their next recovery check must meet: "Dying 2 of 4 (recovery DC 12)". A character who is past saving for another reason, such as a level that `defeats`, gets no such number.
+
+What stays with the Game Master:
+
+- Spending a pool to leave dying before it would kill. `rescue` acts only at the limit.
+- Instant death from one huge blow. The rule does not read `instantDeath`.
+- Wounded ending after treatment or a rest. That happens outside a fight.
+- Nonlethal attacks, and regeneration that holds dying below death.
+- Recovery checks for opponents.
+- Recovery checks in the story, which the Game Master may run by writing dying up or down by hand.
+
+A ruleset that uses the key declares Capability API 1.875, and an older Engine refuses it. A `recovery.dc` read off the sheet, `rescue`, `sparesWounded`, and a contest's `recoveryDc` and `raisesDying` need 1.876.
+
+#### First aid and healing that spares wounded
+
+First aid is a contest against the dying character's own recovery number (Capability API 1.876). `recoveryDc` is added to what they would have to meet on a recovery check right now:
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+For somebody at dying 2 with a `dc` of 10, this is a check against 17. A success leaves them stable, and wounded goes up by 1 as usual. A critical failure raises their dying by 1, which can kill them or set off a `rescue`.
+
+- **`recoveryDc`** is a number from 0 to 100. It needs `"targetDying": true` and a dying rule with `kind: "value"`, and it takes the place of `defender`, `difficulty` and `defenderDc`. The fight offers the contest only against somebody dying who is not yet stable.
+- **`onCriticalLoss.raisesDying`** is a whole number from 1 to 10. It needs the same two things, and a fight with four results (`attackRoll.outcomes` set to `"resolution"`), as everything in `onCriticalLoss` does. It may stand alone or beside `appliesToActor`.
+- **A tool it needs.** A worn item can keep a condition on its wearer (`worn.keepsOn`), and the contest's `actorHolds` can ask for that condition, so first aid is offered only to somebody with the tools at hand.
+
+A heal that ends dying without raising wounded says `"sparesWounded": true`, on a catalog entry or an item's use. It is refused on anything but a `heal`, and in a ruleset whose dying rule has no `wounded`.
+
+### Four degrees of success
+
+Some systems read an attack or a save as one of four results: a critical success, a success, a failure or a critical failure. Set `attackRoll.outcomes` to `"resolution"` and the fight reads the bands you declared in `resolution.outcomes` instead of a plain hit or miss. Declaring the bands is not enough on its own: without the switch, a fight rolls and compares as it always did. It needs Capability API 1.855.
+
+The switch has five requirements, and the ruleset is refused without them:
+
+- `resolution.kind` is `"dice-sum"`, because only a summed roll has a margin over a defense or a difficulty.
+- `resolution.outcomes` is declared and read `by: "margin"`, which is how far the roll is past the defense or the difficulty.
+- `attackRoll.dice` is a single die.
+- `attackRoll.naturals` is `none` for both `max` and `min`. Let the bands move on a natural instead, with `resolution.outcomes.naturals: "shift"`.
+- There is no `criticalFrom`.
+
+Each band is read by its flags, not its name:
+
+| Band                 | An attack is   | A basic save takes |
+| -------------------- | -------------- | ------------------ |
+| Critical and success | a critical hit | no damage          |
+| Success              | a hit          | half, rounded down |
+| Failure              | a miss         | all of it          |
+| Critical and failure | a miss         | double             |
+
+A fight with a saving throw uses the same die as the attack (`attackRoll.dice`), so the same bands read the saves too. A save's result follows its band, so every rule that asks whether a save succeeded sees the band's answer. A Legendary Resistance turns a failure into a plain success, so a basic save takes half. Evasion takes nothing on any success and half on any failure. A save's `failedBy` still reads the numeric margin, not the band, so a natural 20 that lifts a failure into a success band does not change how far the roll fell short. Damage modifiers from conditions land after the basic share, as they do after `half`.
+
+`onSuccess: "basic"` is the new value for a save. It goes beside `none`, `half` and `negates` on an action's or an entry's `save`, and beside `none` and `half` on a `plus` clause's own save. It is refused unless `attackRoll.outcomes` is `"resolution"`.
+
+`critical: "double-total"` deals twice what the blow rolled, dice and flat together, for the first amount and every `plus` clause. It doubles the scaled total, where `double-dice` rolls only the dice again and leaves the flat part alone. The attacker's own damage modifiers double with it, plus and minus alike, but the target's damage reductions do not. A clause that exists only on a critical is not doubled again. It works with or without the switch.
+
+An attack event names the band the result settled in, and the combat log prints that band instead of "hit", "miss" or "critical". When an effect changes the result after the roll, such as Adamantine turning a critical hit into a hit, the event names the ruleset's band for the new result, or no band if none matches it. The event's `outcome` is still `hit`, `miss` or `critical`.
+
+A save event names the band its roll landed in. When a Legendary Resistance turns a failed save into a success, the save event keeps its rolled band, and a Legendary Resistance line follows it in the log.
+
+Contests read the same bands. A contest with `defenderDc`, `onCriticalWin` or `onCriticalLoss` reads its margin over that number with these bands: a critical success can do more than a success, and a critical failure can put a condition on the one acting. See [Rolled against the target's own DC](#rolled-against-the-targets-own-dc).
+
+This is the 2e Remaster rules' degrees of success, with a natural 20 or a natural 1 moving the result one band:
+
+```json
+"resolution": {
+  "kind": "dice-sum",
+  "dice": { "count": 1, "sides": 20 },
+  "outcomes": {
+    "by": "margin",
+    "naturals": "shift",
+    "tiers": [
+      { "id": "critical_success", "label": "Critical success", "atLeast": 10, "success": true, "critical": true },
+      { "id": "success", "label": "Success", "atLeast": 0, "success": true },
+      { "id": "failure", "label": "Failure", "atLeast": -9 },
+      { "id": "critical_failure", "label": "Critical failure", "critical": true }
+    ]
+  }
+},
+"combat": {
+  "kind": "attack-vs-defense",
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "naturals": { "max": "none", "min": "none" },
+    "critical": "double-total",
+    "outcomes": "resolution"
+  }
+}
+```
+
+A save written `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` then takes nothing on a critical success, half on a success, all of it on a failure and double on a critical failure. What a band puts on the target, such as a condition at one value on a failure and a higher one on a critical failure, is written with `on` (see [Conditions with a value](#conditions-with-a-value)).
 
 ### A fight thrown in pools: `dice-pool`
 
@@ -1008,6 +1195,13 @@ of them is offered rather than dropped:
   `standard:<id>@<budget>`, and the entry itself stays off the menu when that permission is all it
   is, because a permission is not something anybody takes.
 
+Two more keys say what an attack or a use costs (Capability API 1.856). They go on any entry that is taken from the menu, and on the `use` of an item:
+
+- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget: the entry's own (its `budget`, or its list's), or one budget a condition's `grants` offers for it. Extra actions a condition adds to the entry's own budget count toward the price. A granted budget is separate and is never added to the entry's own, so two left on one and one on the other do not pay for a use that costs three. A use is offered only while a budget holds the whole price. It cannot be written beside `free`, on an entry that only gives a `standard` or `hiding` permission, because nobody takes one, or beside a `rescue` that names no `budget`, because nothing would pay it. The entry's own number comes before the list's `actions` column.
+- `lighter: true`: an attack made with this entry takes the `lighter` steps of `combat.attackRoll.multipleAttack` in place of the usual ones. It is refused unless those steps are written. An item's `attack` takes the same key.
+
+See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
+
 An entry of the new `kind: "rider"` is PASSIVE: nobody takes it, it is never on the menu, and it
 adds one more damage clause to the first qualifying hit of a period, automatically. It carries
 `rider` and nothing else that would be taken:
@@ -1140,7 +1334,7 @@ as a `sheet`, takes `health`, `defense`, `initiativeModifier`, `speed`, `abiliti
   own conditions, or a track your `combat.levels` read (Capability API 1.115).
 - `tier`: which rung of `combat.threat` it belongs to.
 - `loot` (Capability API 1.63): the id of the loot table a won fight rolls for it (see [Loot](ruleset-items.md#loot)).
-- `inventory` (Capability API 1.795): what it may have on it as a fight begins, up to 16 lines. Each line names one of your items (`item`, as `<catalog>/<entry>`) or one of your loot tables (`table`), with `chance` (in a hundred, default 100) and `count` (a number or dice, default 1; a table is rolled that many times). It uses what it can in the fight: a creature with a `sheet` uses its items as a party member does, and a plain stat block uses an item whose `use` is used up in the using and reads nothing of its user (a potion, an oil). What it has left drops when it is beaten, beside its `loot`; one that runs off takes it along. The Game Master may give an opponent its own instead (`carrying` in the encounter), which takes the place of these lines.
+- `inventory` (Capability API 1.795): what it may have on it as a fight begins, up to 16 lines. Each line names one of your items (`item`, as `<catalog>/<entry>`) or one of your loot tables (`table`), with `chance` (in a hundred, default 100) and `count` (a number or dice, default 1; a table is rolled that many times). An `item` that is not one of your items, such as a spell, is refused. It uses what it can in the fight: a creature with a `sheet` uses its items as a party member does, and a plain stat block uses an item whose `use` is used up in the using and reads nothing of its user (a potion, an oil). What it has left drops when it is beaten, beside its `loot`; one that runs off takes it along. The Game Master may give an opponent its own instead (`carrying` in the encounter), which takes the place of these lines.
 - `traits`: short name and text pairs the Game Master is shown. They are never resolved, so
   anything with numbers in it belongs in an action.
 - `signaturePoints`: points given back at the start of its own turn, spent on `signature` actions.
@@ -1171,6 +1365,7 @@ as a `sheet`, takes `health`, `defense`, `initiativeModifier`, `speed`, `abiliti
   - `sequence`: other actions of the same block, in order, each with its own target. **This is how
     a creature that strikes twice in one action is written.** One budget pays for the whole
     sequence. A sequence carries nothing of its own and may never name another sequence.
+  - `actions` and `lighter` (Capability API 1.856): `actions` is how much of its budget one use spends, a whole number from 1 to 10 (one when left out), and `lighter: true` makes its attacks take the `lighter` steps of `combat.attackRoll.multipleAttack`. A sequence is paid for once, by its own `actions`, and the actions it names are not priced again. A `free`, `signature` or `lair` action spends no budget, so it takes no `actions`. See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
   - `signature`: `{ "cost": n }`, bought with the creature's own points instead of a budget, and
     only while somebody else is acting: the fight offers it in the window between one turn and the
     next (see Windows).
@@ -1358,8 +1553,10 @@ competent it is, the likelier it is to carry a reaction, a counter or anything e
 turn. The draw comes from the fight's own seed, so the same fight always fills the same way. A row
 the Game Master named from such a list counts as chosen.
 
-A boss is the Game Master's to write in full, as the exception it may be: nothing is taken off it
-and nothing is filled in.
+A list whose combat ability source says `invented: false` is left out of what the Game Master is shown for an invented sheet, and any rows they write to it are dropped, boss or not, with a sentence that names them.
+
+A boss is the Game Master's to write in full, as the exception it may be: nothing but a closed list
+is taken off it, and nothing is filled in.
 
 Then either is held to its tier:
 
@@ -1373,6 +1570,32 @@ Then either is held to its tier:
   way first, then the dice, the flat part, a strike, and only then the size of the die.
 
 Your own bestiary is never clamped. It is data you wrote, so the Engine takes it as written.
+
+#### Creatures met in the wild
+
+Capability API 1.863 adds three keys for wild encounters on a game's world map, where the party meets
+the land's creatures at random on the roads and in the wild. The Engine checks these keys when it
+imports your ruleset. The wild encounters that read them are not in this version yet, so for now the
+keys only make your bestiary ready for them. A ruleset that uses any of them declares 1.863.
+
+The world map gives every stretch of land a danger level from 1 to 30: low where a game starts, higher
+towards its harsh, far reaches. `combat.threat.wildLevels` says which of your party levels that span
+covers, as `[lowest, highest]`. A 5e ruleset would write `[1, 20]`. Without it, the Engine will use the
+lowest and highest `byLevel` of your encounter budget, or 1 to 20 if you have no budget.
+
+Each creature may say where it lives:
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+The lands are `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`,
+`underground` and `urban`. A creature with `habitats` will be met only on that land. A creature
+without them will be met wherever nothing that names the land lives.
+
+Write `"wild": false` on a creature that should never be met at random, such as a set-piece villain or
+a shape a spell turns someone into. A creature with `legendaryResistance`, `lairInitiative` or
+`signaturePoints` counts as a boss and is never met at random either.
 
 ### Positions: a fight on a board
 
@@ -1444,10 +1667,46 @@ path, target and aim is sent by the server.
 **Movement.** A turn's allowance is `economy.movement` for a party member, or the creature's own
 `speed`, divided by `perCell` and rounded DOWN, and never less than one cell while it can move at
 all. It refills at the start of its holder's own turn and may be spent before, between and after
-actions: walk, strike, walk again. A cell costs one to step onto, or more for rough ground. Eight
-directions, all at the same cost, because that is how the tabletop grids this is for are played. A
-friend may be walked past and nobody may be stopped on; an opponent is a wall; nothing solid may be
-entered and no corner may be cut between two solid cells.
+actions: walk, strike, walk again. Under `economy.movementCosts` a turn starts with none, and
+walking is bought instead (see **Walking that costs an action** below). A cell costs one to step
+onto, or more for rough ground. Eight directions, all at the same cost, because that is how the
+tabletop grids this is for are played. A friend may be walked past and nobody may be stopped on; an
+opponent is a wall; nothing solid may be entered and no corner may be cut between two solid cells.
+
+**Walking that costs an action** (Capability API 1.864). Left alone, every turn starts with its whole walk and `dash` adds another. A system where moving spends one of the turn's actions writes `movementCosts` in `combat.economy`:
+
+```json
+"economy": {
+  "budgets": [{ "id": "action", "label": "Action", "per": "turn", "count": 3 }],
+  "movement": { "field": "speed" },
+  "movementCosts": { "budget": "action" }
+}
+```
+
+`budget` is the budget a walk is paid from. It must be one of `budgets` and must be `per: "turn"`, so that what a walk bought cannot carry into the next turn. The key also needs `economy.movement` and `combat.distance.perCell`, since there is no Speed to buy and no board without them.
+
+- A turn, and a fight, starts with no movement to walk.
+- Picking a walk farther than what is left buys a full Speed for 1 of that budget, as many times as the walk needs, in one pick. There is no separate button. The price is paid when the walk starts, and a walk that a reaction pauses is not charged again when it carries on.
+- When the holder picks anything else that spends that budget (a strike, a spell, standing up), what is left of the walk is lost. Free options, reactions and anything paid from another budget do not end it. What the option itself grants, such as a `dash`, is kept.
+- Standing up, mounting and dismounting cost 1 of that budget and no movement.
+- Jumping, a careful walk, climbing out and flying up or down are moves too. Each is offered when what is left covers its cost, or when buying Speed would, and buys what it needs the same way.
+- A bought Speed adds every way of moving at once, fly and swim included. A walk that mixes them is priced on the fastest Speed.
+
+Take a Speed of 25 on a five-foot grid, in a turn of three actions on open ground:
+
+| The turn | Actions spent |
+| --- | --- |
+| Walk 20 ft | 1 |
+| Walk 40 ft | 2 |
+| Walk 75 ft | 3 |
+| Walk 80 ft | Not offered |
+| Walk 10 ft, strike, walk 10 ft | 3. The 15 ft left after the first walk is lost at the strike, so the second walk buys a Speed again. |
+| Strike three times | No walk is offered |
+| Walk 25 ft, then an option that costs 2 | 3 |
+
+`dash` works as before: it grants a full Speed for what it costs. A ruleset with walking costs usually leaves `dash` out of `standard`. A condition that grants `dash` on its own budget is how an extra action that may only be spent moving is written.
+
+On the board, every cell the remaining budget can reach is lit with its distance. A cell that costs actions adds "1 action" or "2 actions" and is drawn in a dimmer tint. The fight log adds "(spends 2 actions)" to a walk that bought movement.
 
 **Other ways of moving** (Capability API 1.113). A creature's `speeds` gives what it moves besides
 walking, `{ "fly": 60, "swim": 30, "climb": 30, "burrow": 20 }` in your unit, and `"hover": true`
@@ -1623,7 +1882,10 @@ own decision. See Windows below.
 **What an opponent does with a board.** An opponent nobody plays weighs every cell it can reach
 against every option it could take from there, subtracts for each strike the walk would be met by,
 and prefers not to move when it can already do its best from where it stands. With nothing in reach
-it closes the distance, and sprints first when your `standard` list has `dash`.
+it closes the distance, and sprints first when your `standard` list has `dash`. Under `movementCosts` it
+weighs a walk that costs an action against a strike, closes in from no movement at all, does not
+spend a last action on a Disengage that cannot walk away, does not teleport where an affordable walk
+would do, and does not sprint with a `dash` paid from the walking budget.
 
 **Refusals you may see.** `out-of-reach` (further off than this reaches), `no-line-of-sight`
 (something solid in the way), `unreachable` (a cell the walk cannot pay for or cannot end on) and
@@ -1659,7 +1921,7 @@ Engine has always used:
 The fight plays on the battle screen in your words. The menu is your attacks, your abilities, your
 contests and the standard actions you listed, each saying what it spends out of your budgets and
 your pools. Turn order, the round, every condition you named with its rounds left, temporary points,
-concentration, and the two counts of your dying rule are all shown. The log prints the real
+concentration, and the two counts of your dying rule are all shown. A dying rule of `kind: "value"` shows as one counter drawn as pips, with wounded and doomed beside it when above 0. The log says each check: "Mira's recovery check: 15 against 12, success. Dying 2 to 1." The Game Master's recap of the fight gives dying, wounded and doomed by number. The log prints the real
 arithmetic in your terms: "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard
 6, a hit." Every accepted action is written to the sheet as it happens, so a reload mid-fight is
 exact and the Game Master is told afterwards not to change those numbers again.
@@ -1726,14 +1988,16 @@ shape, so a ruleset says each of them as data:
     short of anything solid, anybody standing, the board's edge and a corner too tight to squeeze
     through. It is forced: it spends none of their movement and nobody strikes at it. A fight with
     no board moves nobody.
-    Losing does nothing, which is what a failed grab is.
+    Losing does nothing, which is what a failed grab is. A critical failure can do something in a
+    fight with four results: see Rolled against the target's own DC, below.
 - **`from: { "holding": "held" }`** makes a contest aim only at whoever put that condition on the
   actor, and puts it on the menu only while it holds: that is how breaking free is said.
 - **`reach`**, in your distance unit, is how far it reaches; the next cell when you leave it out.
   `reach` and `push` need `combat.distance`.
 - **`strike: true`** lets it take the place of one strike when an action buys several, the way an
   attack does: taken first, it spends the budget and leaves the rest of the strikes in hand; taken
-  with strikes in hand, it costs one of them. The 5e reference grapples and shoves this way.
+  with strikes in hand, it costs one of them. The 5e reference grapples and shoves this way. A `strike` contest also counts as an attack for `combat.attackRoll.multipleAttack`, and its attacker's roll takes the penalty. The defender's roll never does.
+- **`actions`** (Capability API 1.856) is how much of its budget one use of the contest spends: a whole number from 1 to 10, one when left out.
 - **On the menu** a contest has its own group, and says its chance to win. An opponent the Engine
   plays weighs one like anything else, but modestly: a grab or a shove sets something up, and
   breaking free is worth most, only while held. A Game Master playing an opponent picks one off the
@@ -1741,6 +2005,287 @@ shape, so a ruleset says each of them as data:
 - An opponent a Game Master invents has its checks held to its tier, as its chance to hit is.
 
 Contests are Capability API 1.43 for a packaged ruleset.
+
+#### Rolled against the target's own DC
+
+In some systems the target of a trip or a threat rolls nothing. The one acting makes a check against a number built from the target's own save or check, and the check has four possible results. Write `defenderDc` in place of `defender` or `difficulty`. In a fight that reads four results, say what a critical success does with `onCriticalWin` and what a critical failure does with `onCriticalLoss`. Every key in this part needs Capability API 1.862, `value` and `damage` included.
+
+This example is a trip and a threat in the 2e style. The sheet has the saves `reflex` and `will`, `combat.checks` has `athletics` and `intimidation`, `frightened` is a condition with a `value`, the fight reads four results as in [Four degrees of success](#four-degrees-of-success), and `combat.distance` is set, since Demoralize's `reach` needs it:
+
+```json
+"contests": [
+  {
+    "id": "trip",
+    "label": "Trip",
+    "budget": "action",
+    "strike": true,
+    "attacker": { "checks": ["athletics"] },
+    "defenderDc": { "save": "reflex" },
+    "onWin": { "applies": [{ "condition": "prone" }] },
+    "onCriticalWin": {
+      "applies": [{ "condition": "prone" }],
+      "damage": { "dice": "1d6", "type": "bludgeoning" }
+    },
+    "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+  },
+  {
+    "id": "demoralize",
+    "label": "Demoralize",
+    "budget": "action",
+    "reach": 30,
+    "attacker": { "checks": ["intimidation"] },
+    "defenderDc": { "save": "will" },
+    "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
+    "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+  }
+]
+```
+
+The DC is 10 plus the target's bonus on that save. A fighter with Athletics +7 trips a target with Reflex +5, so the DC is 15:
+
+| Die | Total | Result           | What happens                                     |
+| --- | ----- | ---------------- | ------------------------------------------------ |
+| 18  | 25    | Critical success | The target falls prone and takes 1d6 bludgeoning |
+| 8   | 15    | Success          | The target falls prone                           |
+| 7   | 14    | Failure          | Nothing                                          |
+| 1   | 8     | Critical failure | The fighter falls prone                          |
+
+The total of 8 misses by 7, which is a failure, and the natural 1 moves it down one band. Trip is a `strike` contest, so a second attack in the same turn takes the -5 of `multipleAttack`: a die of 8 on the second attack totals 10, a failure. The log prints the roll and the band: "Juno tries Trip on Ash-hound: 18 + 7 = 25 with Athletics against Reflex DC 15, Critical success: succeeds."
+
+- **`defenderDc`** is `{ "save": <save id> }` or `{ "check": <id in combat.checks> }`, with an optional `base` from 0 to 100 (10 when left out). The DC is `base` plus the target's number for that save or check at the moment of the contest. A target with no number for it counts 0.
+- **What the DC counts.** The target's condition modifiers to that save or check count, flat numbers and values read off its sheet with `add`, and modifiers of one kind count as in [Numbers of one kind](#numbers-of-one-kind). Nothing that belongs to a roll counts, because the target makes none: dice added to a roll, advantage or disadvantage, a bonus held back for after a roll, cover, and failing a save without rolling.
+- **One of four.** A contest names one of `defender`, `difficulty`, `defenderDc` and `recoveryDc` (see [First aid and healing that spares wounded](#first-aid-and-healing-that-spares-wounded)). `defenderDc` and `recoveryDc` are refused in a `dice-pool` or `symbol-pool` fight, which has no total to meet them with, and on a contest with `pulls` or `from`, which is rolled against its hold's escape DC.
+- **In a fight with two results**, the actor wins on a total that meets the DC, as with `difficulty`. `ties` does not apply.
+- **In a fight with four results** (`attackRoll.outcomes` set to `"resolution"`), a contest with `defenderDc`, `onCriticalWin` or `onCriticalLoss` reads the bands of `resolution.outcomes` by its margin over the DC, a natural 20 or 1 included. Both success bands win, and both failure bands lose. A `difficulty` contest with none of these keys is won or lost as before, with no band.
+- **`onCriticalWin`** takes the same keys as `onWin` and does them in place of `onWin` on a critical success. Without it, a critical success does what `onWin` says.
+- **`onCriticalLoss`** is `{ "appliesToActor": [...] }`: one to eight conditions, each `{ "condition", "rounds", "value" }` with only `condition` required, put on the one acting on a critical failure, with them as the source. A plain failure does nothing. Against somebody dying it may also say `raisesDying`.
+- **Where the critical keys work.** `onCriticalWin` and `onCriticalLoss` need a fight with four results and a contest rolled against `defenderDc`, `difficulty` or `recoveryDc`. They are refused in a fight with two results, on a contest with `defender`, where the target rolls, and on a contest with `pulls` or `from`.
+- **After the roll.** The band is read once every change after the roll is in, such as a held-back bonus added or a die taken off. A rescue that sets a failed result to a success gives a plain success, never a critical one. A held-back bonus and a die counted as a 20 move the total like any other change, so either can reach a critical success.
+- **`value`** on an `applies` entry of `onWin`, `onCriticalWin` or `appliesToActor` puts the condition on at that number, as an action's `applies` does (see [Conditions with a value](#conditions-with-a-value)). The condition must declare a `value`, and the number must not be above its `max`. A `both.applies` entry may be written `{ "condition": "frightened", "value": 2 }` as well, with no `rounds`. A bare id still works there.
+- **`damage`** on `onWin` or `onCriticalWin` is `{ "dice", "flat", "type" }`, with dice, a flat amount or both. When the block lists `combat.damageTypes`, `type` must be one of them. The target takes it as one plain amount, after the result's conditions and push. What the target resists, is weak to or is immune to counts. It is not a hit: it opens no `hit` moment, sets off no rider and is never doubled on a critical.
+- **On the menu** the contest shows one chance to win: a success and a critical success together. An opponent the Engine plays weighs all four results: the damage, what each success puts on, and what a critical failure would put on the opponent itself.
+- **The log** names the save or check the contest was rolled against and its DC. In a fight with four results it also names the band, with the label your ruleset gives it.
+
+### Later attacks and actions that cost more
+
+Some systems give a turn three actions, make some things cost two of them, and take a penalty off every attack after the first. Two groups of keys say that, and both need Capability API 1.856. A ruleset that writes none of them plays as it did, apart from three costs, one forecast and one menu entry that were wrong before and are now right for every ruleset:
+
+- A teleport paired with a free strike costs what the teleport costs when the strike goes first. It used to be free.
+- A free spell cast through one that duplicates others costs what that one costs. It used to be free.
+- A variant of a spell with no list row of its own, cast by a creature, let by a condition, or stored in an item or a creature, spends the budget of its spell's list. It used to spend the ruleset's first budget.
+- The expected damage of a `sequence` leaves out a follow-up whose first attack can't reach that target, and an attack made only in the air (`whileFlying`) by a creature on the ground. It used to count both, and an opponent choosing an action reads this number.
+- A `sequence` made only of `whileFlying` attacks is not offered to a creature on the ground. It used to spend the action and do nothing.
+
+#### A penalty on later attacks
+
+Write `multipleAttack` inside `attackRoll`. The first attack of a turn takes no penalty, the second takes the first step, the third takes the second step, and the last step repeats for every attack after that.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  }
+}
+```
+
+- **What counts as an attack.** Anything that rolls to hit: a weapon, a spell attack, a creature's action, each attack inside a `sequence`, and a contest marked `strike`. A contest's penalty is on the attacker's roll only, never the defender's.
+- **One attack, however many targets.** A single use aimed at several targets, or over an area, is one attack. Every roll in it takes the same penalty.
+- **Only on the attacker's own turn.** An attack made as a reaction during its own turn counts like any other. An attack made off its turn takes no penalty and is not counted, unless it was readied (see the next point). Lair actions and legendary actions take no penalty and are not counted either.
+- **A readied attack** takes the place it had when its user readied it, and that place's penalty, even when it goes off on somebody else's turn. Readied after one attack, it is the second attack. An attack made after readying does not change that.
+- **An attack held over to a later turn** counts once, when it lands, and not on the turn it was begun.
+- **Lighter attacks.** The attack being made decides which steps it takes. Mark a weapon with a yes-or-no column and name that column in `lighter.column`, or write `lighter: true` on a catalog entry's `mechanics`, a creature's action or an item's `attack`. Writing `lighter` anywhere without `lighter.steps` is refused.
+- **Summed dice only.** A `dice-pool` or `symbol-pool` fight refuses `multipleAttack`.
+- **What a player sees.** The odds on the menu, the odds in a window and the odds an opponent weighs all include the penalty. The log names it by its place in the turn: "12 + 9 - 5 (second attack) = 16", then "third attack", then "attack 4" and so on.
+
+#### An action that costs more than one
+
+Give an action a price with `actions`, a whole number from 1 to 10. Where a price comes from, first match wins:
+
+1. The entry's own `actions`: a catalog entry's `mechanics`, an item's `use`, a creature's action, or a contest.
+2. The ability list's `actions` column: `{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }` in `combat.abilities` reads each row's price from its `beats` column. A column counts only as a whole number from 1 to 10. A blank, a 0 or anything else reads as 1.
+3. One.
+
+How a price is paid:
+
+- **All from one budget.** An action is offered only while one budget holds the whole price. Extra actions a condition adds to the action's own budget count, because they are in that budget. A budget a condition grants is separate: it is never added to the actor's own, so it pays for the action only when it holds the whole price on its own.
+- **Several strikes from one spend.** Where an attack list buys several strikes with one spend (`strikes`), the price is for the spend, and the strikes left in hand stay free.
+- **Standard actions.** `standardCosts` prices them by name: `"standardCosts": { "ready": 2 }`. One that an entry grants on another budget still costs one of that budget, whatever the `actions` column of that entry's row says.
+- **Ready.** Only an action that costs one can be readied, and readying costs `standardCosts.ready`. The reaction that sets the readied action off costs one.
+- **Held and drawn-out casts.** A cast held over to the next turn, or one that takes several turns, pays its own price each time it pays.
+- **Still one.** Upkeep (`sustains`), moving a zone, shaking something off and picking something up cost one.
+- **What a player sees.** An option that costs more than one says so, "Spends 2 × Beat", and its budget mark shows the number. The Game Master's menu says the same. An opponent compares the worth of a two-action option per action, so it does not give up two good attacks for a spell worth slightly more than one. A refusal says the budget was short of the price, not only that it was empty.
+
+#### A three-action turn
+
+This example turns the Ember Roads `act` budget into three beats a turn (its id stays `act`, because the contests and Second Breath spend and give it by that id). It has a spell that costs two of them, a light knife and a Ready that costs two. It shows only the keys these two rules touch; the rest of the block is as in the Ember Roads one above. It is written for a sheet whose `gear` list has the columns named in `attacks` and a yes-or-no `nimble` column, and whose `knacks` list has a number column `beats`.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  },
+  "economy": {
+    "budgets": [
+      { "id": "act", "label": "Beat", "per": "turn", "count": 3 },
+      { "id": "answer", "label": "Answer", "per": "round", "count": 1 }
+    ]
+  },
+  "standard": ["dodge", "ready"],
+  "standardCosts": { "ready": 2 },
+  "readying": { "budget": "answer" },
+  "attacks": [
+    {
+      "list": "gear",
+      "budget": "act",
+      "name": "name",
+      "toHit": { "ability": { "column": "swing" } },
+      "damage": { "dice": { "column": "damage" }, "ability": { "column": "swing" }, "type": { "column": "harm" } }
+    }
+  ],
+  "abilities": [{ "list": "knacks", "budget": "act", "actions": { "column": "beats" } }]
+}
+```
+
+An entry in the `knacks` list that rolls to hit and writes its own price, which comes before the `beats` column:
+
+```json
+{
+  "id": "ember-lance",
+  "label": "Ember Lance",
+  "rows": [{ "list": "knacks", "values": { "name": "Ember Lance" } }],
+  "mechanics": {
+    "kind": "attack",
+    "attackRoll": true,
+    "amount": { "dice": "3d6" },
+    "damageType": "fire",
+    "actions": 2
+  }
+}
+```
+
+Two turns on these rules:
+
+| Beats left | Attack                                 | Penalty on the roll |
+| ---------- | -------------------------------------- | ------------------- |
+| 3          | Ember Lance, 2 beats, the first attack | none                |
+| 1          | A sword strike, the second attack      | -5                  |
+
+| Beats left | Attack                            | Penalty on the roll |
+| ---------- | --------------------------------- | ------------------- |
+| 3          | A knife strike, the first attack  | none                |
+| 2          | A knife strike, the second attack | -4                  |
+| 1          | A sword strike, the third attack  | -10                 |
+
+The sword is not marked `nimble`, so it takes the ordinary step for the third attack, whatever the knife took before it. With a beat taken away by a condition, the turn holds two: Ember Lance is still offered, and nothing after it. Ready costs two beats, so it is offered with two or three left, and it can hold a one-beat attack but not Ember Lance. A sword strike readied after one attack on the character's turn goes off at -5, on somebody else's turn. Readied first, with the strike made after it, it goes off at no penalty. A lair action, or a legendary cast, is made on a borrowed turn: it is lent enough beats to pay its price, whatever the creature's own turn left, and it takes no penalty, even after three attacks of its own.
+
+### Conditions with a value
+
+Some conditions hold a number: frightened 2 puts a -2 on rolls, and slowed 1 takes one action from a turn. Give the condition a `value` and the fight keeps the number, counts it down and shows it. A ruleset that writes none of the keys below plays as it did. They need Capability API 1.860, and a package that ships any of them declares it.
+
+This example is for a made-up system. Dread holds a number up to 4 and drops by 1 as its holder's turn ends. Mire takes an action for each point. Both are conditions the sheet lists, and `action` is the first budget in `combat.economy`.
+
+```json
+{
+  "conditions": [
+    {
+      "condition": "dread",
+      "value": { "max": 4, "decreases": { "at": "turn-end", "by": 1 } },
+      "modifiers": [
+        { "to": "attacks", "perValue": -1, "kind": "status" },
+        { "to": "saves", "perValue": -1, "kind": "status" },
+        { "to": "checks", "perValue": -1, "kind": "status" },
+        { "to": "defense", "perValue": -1, "kind": "status" }
+      ]
+    },
+    {
+      "condition": "mire",
+      "value": { "max": 3 },
+      "budgets": [{ "budget": "action", "perValue": -1 }]
+    }
+  ]
+}
+```
+
+#### The number
+
+- **`value`** holds a whole number from 1 to `max`, and `max` is 1 to 100. `decreases` lowers it by `by` (1 to `max`) as its holder's turn starts or ends, and at 0 the condition is over. Any `rounds` or save the condition was put on with run as they always did. A condition with a `value` takes no `stacks` and no `oneAtATime`, because it is already one number.
+- **`perValue`** is a flat change multiplied by the number, so `-1` under dread 2 is -2. It goes on a modifier in place of `flat`, from -100 to 100, and on a `budgets` entry in place of `flat`, from -10 to 10. It is refused on a modifier that also has `flat`, `dice`, `times`, `mode` or `atLeast`, and on a condition without a `value`. A level or an item has no number of its own, so they write `flat`.
+- **A budget is cut as a turn starts.** Mire 1 takes its action when the holder's next turn starts, never in the middle of a turn, so an action a condition or an ally handed over mid-turn is not eaten by it.
+- **Putting it on.** `applies` takes `"value": 2`, a plain whole number from 1 to 100 and not above the condition's `max`. The same key already took a number read off the caster's sheet, and both forms work. With no number given, the condition goes on at 1.
+- **Putting it on again.** The higher number counts, and numbers never add. Dread 1 on dread 3 leaves dread 3. At the same number the one that lasts longer stays. Two equal numbers that end in different ways, such as one by a save and one by its rounds, both stay until both are over.
+- **Two durations.** A lower number that lasts longer waits underneath. Mire 2 for 1 round over mire 1 for 6 rounds is mire 2, and when the 1 round is up it is mire 1 for the other 5. A waiting number runs its rounds and counts down as the one above it does, and it takes over as soon as that one ends.
+- **What ends.** An effect's own end, such as its rounds, its save, its source going down or the concentration that holds it, takes off only its own number, and what waits underneath takes over. A cure takes all of it, whatever waits.
+
+#### Numbers of one kind
+
+On any one roll, two penalties of one kind do not add. Give each modifier a `kind`, a name your ruleset picks, and each kind counts its best bonus and its worst penalty. A bonus and a penalty of the same kind both count. Kinds are told apart by name only, so `"status"` and `"item"` add, and so does a modifier with no `kind`.
+
+```json
+{
+  "conditions": [
+    { "condition": "cowed", "modifiers": [{ "to": "attacks", "flat": -2, "kind": "status" }] },
+    { "condition": "bolstered", "modifiers": [{ "to": "attacks", "flat": 1, "kind": "status" }] },
+    { "condition": "cursed", "modifiers": [{ "to": "attacks", "flat": -1 }] }
+  ]
+}
+```
+
+A fighter who is cowed, bolstered and cursed takes -2 and +1 for status, which is -1, and the -1 from the curse, which has no kind: -2 in all. Cowed and dread together take the worse of the two.
+
+- Narrowing comes first. A penalty that applies to ranged attacks only competes only on a ranged attack.
+- On damage, kinds compete within one damage type. A modifier that names no `damageType` adds to the blow's own type, so on a fire blow it competes with one that names fire.
+- `kind` goes on a flat or `perValue` modifier of a condition, a level or an item, and on the modifiers of an entry's own `contextual`. It is refused beside `dice`, `times`, `diceTimes`, `criticalDice`, `mode`, `add`, `atLeast` and `rescue`, and it needs a `flat` or a `perValue`.
+- The penalty of `multipleAttack` has no kind, so it always adds.
+- A roll names only the penalty that counted: "14 + 9 - 2 (Dread 2) = 21".
+
+#### Results that put a condition on
+
+An `applies` entry may carry `on`, the ids of the result bands (`resolution.outcomes.tiers`) of the action's save that put it on, a successful save included. Without `on`, an entry goes on when the save fails, as before. It needs `attackRoll.outcomes` set to `"resolution"` (see [Four degrees of success](#four-degrees-of-success)), and it goes only on an action that rolls a save.
+
+A made-up spell, Wail, that puts a different number of dread on at each result. A critical failure also sends the target running for a round:
+
+```json
+{
+  "id": "wail",
+  "name": "Wail",
+  "budget": "action",
+  "save": { "save": "wis_save", "difficulty": 14, "onSuccess": "none" },
+  "applies": [
+    { "condition": "dread", "value": 1, "on": ["success"], "duration": "instant" },
+    { "condition": "dread", "value": 2, "on": ["failure"], "duration": "instant" },
+    { "condition": "dread", "value": 3, "on": ["critical_failure"], "duration": "instant" },
+    { "condition": "fleeing", "on": ["critical_failure"], "duration": { "rounds": 1 } }
+  ]
+}
+```
+
+A critical success puts nothing on. The same condition may be listed more than once when every entry says its `on`, and no band may be named twice for the same condition.
+
+#### Outside a fight
+
+- **On the sheet.** The number is saved with the condition, and a fight starts from the number the sheet holds. A condition that counts down each turn, as dread does, ends with the fight, as anything with a round clock does. One with neither `decreases` nor a round clock keeps its number afterwards.
+- **The Game Master** sets the number with `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Unlike a spell, that sets the number exactly, so it can lower it too. On a condition without a `value`, the command's `value` is ignored and it works as it did.
+- **The sheet screen** gives a condition with a value a number to raise or lower.
+- **Checks outside a fight** read the same penalties and the same rule for kinds.
+
+#### Limits
+
+- `kind` sees only modifiers. A bonus already counted inside a sheet's own number, such as armor inside defense, has no kind.
+- While the fight runs, a lower number waiting underneath makes no saves until it takes over. When the fight ends, saves that count successes or failures are rolled for waiting numbers too.
+- A dispel takes off every number its spells put on, a waiting one included, and leaves the numbers anything else put on.
+- Outside a fight the sheet keeps one number and one clock for each condition. A higher number put on for some days replaces a lower one, and the condition ends when those days are up, even where the lower one had no clock. Of two clocks at one number, the sheet keeps the one that lasts more whole days when every day is spent resting, and on a tie the one that lasts longer when no day is.
+- Two spells of one caster at one level are not told apart by a dispel of one of them, so both numbers can go.
+- `raisesMax` is refused on a condition with a value. Raise the health maximum with a condition of its own.
+- With `appliesOneOf`, one condition is listed once, with every result in its `on`. The same condition cannot name one result twice, whatever their `paidSteps`. With `sustains`, one condition cannot last differently at different results.
+- A Game Master command during a fight is replaced by the fight's own sheet at its next step, as for every sheet value.
 
 ### Windows: holding the fight open
 

@@ -22,7 +22,8 @@ const example = (name: string) =>
 
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
-const { characters, personas } = await import("../../../packages/server/src/db/schema/characters.js");
+const { characters } = await import("../../../packages/server/src/db/schema/characters.js");
+const { selectPersonaRow, updatePersonaRow } = await import("../fixtures/persona-card-rows.js");
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { MariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
@@ -52,12 +53,15 @@ try {
   const otherStats = { enabled: true, bars: [{ name: "Grit", value: 3, max: 5, color: "#ff0000" }] };
   // The table stores card JSON: read the decoded flat view, merge the change, write the folded row back.
   const readRook = async () => {
-    const [row] = await db.select().from(personas).where(eq(personas.id, "rook"));
+    const row = await selectPersonaRow(db, "rook");
     return personaRowFromStored(row!);
   };
   const setRookStats = async (stats: unknown) => {
-    const { id: _id, ...stored } = storedPersonaFromRow({ ...(await readRook()), personaStats: JSON.stringify(stats) });
-    await db.update(personas).set(stored).where(eq(personas.id, "rook"));
+    await updatePersonaRow(
+      db,
+      "rook",
+      storedPersonaFromRow({ ...(await readRook()), personaStats: JSON.stringify(stats) }),
+    );
   };
   await setRookStats(otherStats);
   const personaStats = async () => {

@@ -5,6 +5,7 @@ import {
   removeCopiedPromptGuidance,
   type ChatOptions,
   type ImagePromptMode,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
@@ -21,7 +22,7 @@ import { withConnectionFallbackProvider, type FallbackConnection } from "../llm/
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import {
   buildUtilitySidecarEntry,
   type UtilitySidecarAgentEntry,
@@ -73,8 +74,6 @@ export type TrackerPortraitRewriteRuntime = {
   > &
     Partial<ChatOptions>;
 };
-
-const isEnabled = (value: unknown): boolean => value === true || value === "true";
 
 function normalizeCandidateId(value: string | null | undefined): string | null {
   const trimmed = typeof value === "string" ? value.trim() : "";
@@ -196,14 +195,14 @@ export async function resolveTrackerPortraitRewriteConnection(args: {
         connection.maxContext,
         connection.openrouterProvider,
         connection.maxTokensOverride,
-        isEnabled(connection.claudeFastMode),
-        isEnabled(connection.treatAsLocalEndpoint),
+        isTrueFlag(connection.claudeFastMode),
+        isTrueFlag(connection.treatAsLocalEndpoint),
         connection.defaultParameters,
       ),
       candidateId,
     );
-    const enableCaching = isEnabled(connection.enableCaching);
-    const anthropicExtendedCacheTtl = isEnabled(connection.anthropicExtendedCacheTtl);
+    const enableCaching = isTrueFlag(connection.enableCaching);
+    const anthropicExtendedCacheTtl = isTrueFlag(connection.anthropicExtendedCacheTtl);
 
     return {
       provider,
@@ -360,9 +359,9 @@ export async function rewriteTrackerPortraitPrompt(args: RewriteTrackerPortraitP
         : await (async () => {
             const connections = createConnectionsStorage(args.db);
             const illustrator = await createAgentsStorage(args.db).getByType("illustrator");
-            const localSidecarAvailable = sidecarModelService.getConfiguredModelRef() !== null;
+            const localSidecarAvailable = localModels.chat.getConfiguredModelRef() !== null;
             const defaultAgentConnectionId = resolveAgentsDefaultConnectionId({
-              useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
+              useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
               localSidecarAvailable,
               rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
             });

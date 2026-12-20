@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Connection Account Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { apiProviderSchema, connectionIconSchema, connectionModelIdSchema } from "./connection.schema.js";
 import { partialInput } from "../utils/zod-input.js";
 import type { ConnectionBilling } from "../constants/model-lists.js";
 import type { ConnectionBalanceSource } from "../constants/connection-balance.js";
+import { isChatProvider } from "../constants/providers.js";
 
 // One account may hold BOTH chat and image/media Models sharing one key (concept decision 20),
 // so `provider` is the credential vendor/service and nothing here assumes a single Model type.
@@ -79,6 +77,10 @@ export interface ConnectionAccountListItem {
   /** Picture: `icon` (brand/letters) or an uploaded `imagePath`; both null = the service logo. */
   icon: string | null;
   imagePath: string | null;
+  /** The Connections folder the account card sits in; null = the folder of its first Model (cards from before #10799). */
+  folderId: string | null;
+  /** When the card's folder was chosen (#10799); null on cards that never had one chosen. */
+  folderSetAt: string | null;
   /** "plan" for plan services (Arli, subscriptions), "free" for Horde/Pollinations, else null. */
   billing: ConnectionBilling;
   /** Where this Connection's own balance comes from, or null. */
@@ -93,8 +95,35 @@ export interface ConnectionAccountListItem {
 }
 
 /**
+ * A chat row with no model id is its account's catalog anchor, not a model of its own, unless the account's server
+ * answers with the model it has loaded (`loadedModel`): then it is that Connection's Default model. Lists skip anchors.
+ */
+export function isAccountCatalogAnchor(
+  row: { provider?: string | null; model?: string | null },
+  loadedModel: boolean,
+): boolean {
+  return isChatProvider(row.provider ?? "") && !row.model?.trim() && !loadedModel;
+}
+
+/**
+ * The folder an account card sits in (#10799): its own folder, else the folder of its first Model by sort order (cards
+ * whose folder was never chosen). A card moved to "no folder" has `folderSetAt`, so a Model filed apart can't pull it. New and moved-in Models take this folder, so the card never follows a stray Model.
+ * `rows` are the Models the card lists: without catalog anchors (`isAccountCatalogAnchor`), as the panel shows them.
+ */
+export function connectionAccountFolder(
+  account: { folderId?: string | null; folderSetAt?: string | null },
+  rows: readonly { id: string; folderId?: string | null; sortOrder?: number | null }[],
+): string | null {
+  if (account.folderId || account.folderSetAt) return account.folderId ?? null;
+  const rank = (value: number | null | undefined) => (Number.isFinite(value) ? value! : Number.MAX_SAFE_INTEGER);
+  return (
+    [...rows].sort((a, b) => rank(a.sortOrder) - rank(b.sortOrder) || a.id.localeCompare(b.id))[0]?.folderId ?? null
+  );
+}
+
+/**
  * A chat's model choice. Without `model`: the saved Model `connectionId` as it is. With `model`: a catalog model
- * run on that Model's Connection for this chat only (maintainer decision 25). No row is created; the chat keeps
+ * run on that Model's Connection for this chat only. No row is created; the chat keeps
  * the catalog limits, and every other setting is the neutral default.
  */
 export const chatModelChoiceSchema = z.object({

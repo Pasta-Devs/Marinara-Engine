@@ -1,19 +1,25 @@
-// ──────────────────────────────────────────────
 // Choice Selection Modal
 // Shows when a preset with variables is assigned
 // to a chat — user picks option(s) per variable.
 // Supports single-select and multi-select modes.
-// ──────────────────────────────────────────────
-import type { ChoiceDisplayMode, ChoiceOptionSort, ChoiceOption } from "@marinara-engine/shared";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { usePresetFull, useUpdatePreset } from "../../hooks/use-presets";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { ListChecks, Shuffle, Save } from "lucide-react";
-import { arePresetChoiceSelectionsComplete } from "../../lib/preset-choice-selection";
+import {
+  arePresetChoiceSelectionsComplete,
+  fallbackChoiceSelection,
+  parsePresetChoiceBlocks,
+  parsePresetDefaultChoices,
+  resolvePresetChoiceSelections,
+  type PresetChoiceSelections,
+  type PresetVariableOptionData,
+} from "../../lib/preset-choice-selection";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
-import { ChoiceOptionsField } from "./ChoiceOptionsField";
+import { ChoiceOptionsField, QUESTION_CARD_PACKING, QUESTION_DIALOG_WIDE } from "./ChoiceOptionsField";
+import { useCardColumns, useCardPacking } from "../ui/card-packing";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
@@ -23,51 +29,10 @@ interface ChoiceSelectionModalProps {
   presetId: string | null;
   chatId?: string;
   /** Draft setup has no chat yet; return choices without writing chat metadata. */
-  onConfirm?: (choices: Record<string, string | string[]>) => void;
+  onConfirm?: (choices: PresetChoiceSelections) => void;
   /** Existing selections to pre-populate (variableName → value or values) */
-  existingChoices?: Record<string, string | string[]>;
+  existingChoices?: PresetChoiceSelections;
   chatFloatingPanel?: boolean;
-}
-
-interface VariableData {
-  id: string;
-  variableName: string;
-  question: string;
-  options: ChoiceOption[];
-  multiSelect: boolean;
-  randomPick: boolean;
-  displayMode: ChoiceDisplayMode;
-  optionSort: ChoiceOptionSort;
-}
-
-function readChoiceDisplayMode(value: unknown): ChoiceDisplayMode {
-  return value === "buttons" || value === "listbox" ? value : "auto";
-}
-
-function readChoiceOptionSort(value: unknown): ChoiceOptionSort {
-  return value === "alphabetical" ? "alphabetical" : "manual";
-}
-
-function sanitizeChoiceSelection(
-  variable: VariableData,
-  selection: string | string[] | undefined,
-): string | string[] | undefined {
-  const validValues = new Set(variable.options.map((opt) => opt.value));
-  const candidates = Array.isArray(selection) ? selection : typeof selection === "string" ? [selection] : [];
-
-  if (variable.multiSelect) {
-    return candidates.filter((value, index) => validValues.has(value) && candidates.indexOf(value) === index);
-  }
-
-  return candidates.find((value) => validValues.has(value));
-}
-
-function fallbackChoiceSelection(variable: VariableData): string | string[] | undefined {
-  if (variable.multiSelect) return [];
-  if (variable.randomPick && variable.options.length > 0) {
-    return variable.options[Math.floor(Math.random() * variable.options.length)].value;
-  }
-  return variable.options[0]?.value;
 }
 
 export function ChoiceSelectionModal(props: ChoiceSelectionModalProps) {
@@ -86,44 +51,20 @@ function ChatChoiceSelectionModal({
   const { t: localizeUi } = useUiTranslation();
   const { data } = usePresetFull(presetId);
   const isLoading = !data && !!presetId;
-  const updateMetadata = useUpdateChatMetadata();
+  const updateMetadata = useUpdateChatMetadata({ serialize: true });
   const updatePreset = useUpdatePreset();
 
   const [saveAsDefault, setSaveAsDefault] = useState(false);
+  const fieldsRef = useRef<HTMLFieldSetElement>(null);
 
   // Parse variables from preset data
-  const variables = useMemo<VariableData[]>(() => {
-    if (!data?.choiceBlocks) return [];
-    return (data.choiceBlocks as any[]).map((cb: any) => {
-      let opts: ChoiceOption[] = [];
-      try {
-        opts = typeof cb.options === "string" ? JSON.parse(cb.options) : (cb.options ?? []);
-      } catch {
-        /* empty */
-      }
-      return {
-        id: cb.id,
-        variableName: cb.variableName ?? cb.variable_name ?? "unknown",
-        question: cb.question ?? "Choose an option",
-        options: opts,
-        multiSelect: cb.multiSelect === "true" || cb.multiSelect === true || cb.multi_select === "true",
-        randomPick: cb.randomPick === "true" || cb.randomPick === true || cb.random_pick === "true",
-        displayMode: readChoiceDisplayMode(cb.displayMode ?? cb.display_mode),
-        optionSort: readChoiceOptionSort(cb.optionSort ?? cb.option_sort),
-      };
-    });
-  }, [data?.choiceBlocks]);
+  const variables = useMemo<PresetVariableOptionData[]>(
+    () => parsePresetChoiceBlocks(data?.choiceBlocks),
+    [data?.choiceBlocks],
+  );
 
   // Parse saved default choices from preset
-  const defaultChoices = useMemo<Record<string, string | string[]>>(() => {
-    if (!data?.preset) return {};
-    try {
-      const raw = (data.preset as any).defaultChoices ?? (data.preset as any).default_choices;
-      return typeof raw === "string" ? JSON.parse(raw) : (raw ?? {});
-    } catch {
-      return {};
-    }
-  }, [data?.preset]);
+  const defaultChoices = useMemo<PresetChoiceSelections>(() => parsePresetDefaultChoices(data?.preset), [data?.preset]);
 
   const fallbackSelections = useMemo(
     () =>
@@ -133,24 +74,10 @@ function ChatChoiceSelectionModal({
 
   // Base selections derived from existing choices / defaults / first option.
   // Pure derivation — no setState, no flicker on open.
-  const baseSelections = useMemo<Record<string, string | string[]>>(() => {
-    if (!variables.length) return {};
-    const initial: Record<string, string | string[]> = {};
-    for (const v of variables) {
-      const existing = existingChoices[v.variableName];
-      const saved = defaultChoices[v.variableName];
-      if (existing !== undefined) {
-        initial[v.variableName] = sanitizeChoiceSelection(v, existing) ?? fallbackSelections[v.variableName] ?? "";
-      } else if (saved !== undefined && !(v.randomPick && !v.multiSelect)) {
-        initial[v.variableName] = sanitizeChoiceSelection(v, saved) ?? fallbackSelections[v.variableName] ?? "";
-      } else if (v.multiSelect) {
-        initial[v.variableName] = [];
-      } else {
-        initial[v.variableName] = fallbackSelections[v.variableName] ?? "";
-      }
-    }
-    return initial;
-  }, [variables, existingChoices, defaultChoices, fallbackSelections]);
+  const baseSelections = useMemo<PresetChoiceSelections>(
+    () => resolvePresetChoiceSelections(variables, existingChoices, defaultChoices, fallbackSelections),
+    [variables, existingChoices, defaultChoices, fallbackSelections],
+  );
 
   // User overrides (only written when user clicks an option).
   // Reset when modal re-opens so stale overrides don't persist.
@@ -183,6 +110,11 @@ function ChatChoiceSelectionModal({
 
   const allSelected = arePresetChoiceSelectionsComplete(variables, selections);
 
+  // Wide enough (it opens so on a computer, or was resized so), the variables sit in two columns.
+  const columns = useCardColumns(fieldsRef, open && variables.length > 1);
+  // Each opening packs afresh: its cards were unmounted while it was closed.
+  useCardPacking(fieldsRef, columns, { ...QUESTION_CARD_PACKING, resetKey: open });
+
   const handleConfirm = useCallback(() => {
     // Save selections to chat metadata
     if (onConfirm) onConfirm(selections);
@@ -198,7 +130,8 @@ function ChatChoiceSelectionModal({
       open={open}
       onClose={onClose}
       title={localizeUi("ui.presets.choiceselectionmodal.configurePresetVariables")}
-      width="max-w-lg"
+      width={variables.length > 1 ? QUESTION_DIALOG_WIDE : "max-w-lg"}
+      resizeKey={variables.length > 1 ? "preset-choices" : undefined}
       chatFloatingPanel={chatFloatingPanel}
       closeDisabled={updateMetadata.isPending}
       footer={
@@ -231,49 +164,56 @@ function ChatChoiceSelectionModal({
           </div>
         ) : null
       ) : (
-        <fieldset disabled={updateMetadata.isPending} className="min-w-0 space-y-4 p-4">
+        <fieldset
+          ref={fieldsRef}
+          disabled={updateMetadata.isPending}
+          data-question-columns={columns ? "" : undefined}
+          className="min-w-0 space-y-4 p-4"
+        >
           <p className="text-xs text-[var(--muted-foreground)]">
             {localizeUi("ui.presets.choiceselectionmodal.thisPresetHasConfigurableVariablesSelectOptionSFor")}
           </p>
 
-          {variables.map((v) => {
-            return (
-              <div key={v.id} className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                <h4 className="mb-1 text-xs font-semibold text-[var(--foreground)]">{v.question}</h4>
-                <div className="mb-2 flex items-center gap-2">
-                  <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.presets.choiceselectionmodal.variable")}{" "}
-                    <code className="text-[var(--foreground)]">{`{{${v.variableName}}}`}</code>
-                  </p>
-                  {v.options.length === 1 && !v.multiSelect && (
-                    <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
-                      {localizeUi("ui.presets.choiceselectionmodal.booleanToggle")}
-                    </span>
-                  )}
-                  {(v.multiSelect || v.randomPick) && (
-                    <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
-                      {v.randomPick ? (
-                        <>
-                          <Shuffle size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.randomPick")}
-                        </>
-                      ) : (
-                        <>
-                          <ListChecks size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.multiSelect")}
-                        </>
-                      )}
-                    </span>
-                  )}
+          <div data-question-grid="" className="flex flex-col gap-4">
+            {variables.map((v) => {
+              return (
+                <div key={v.id} className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <h4 className="mb-1 text-xs font-semibold text-[var(--foreground)]">{v.question}</h4>
+                  <div className="mb-2 flex items-center gap-2">
+                    <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+                      {localizeUi("ui.presets.choiceselectionmodal.variable")}{" "}
+                      <code className="text-[var(--foreground)]">{`{{${v.variableName}}}`}</code>
+                    </p>
+                    {v.options.length === 1 && !v.multiSelect && (
+                      <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
+                        {localizeUi("ui.presets.choiceselectionmodal.booleanToggle")}
+                      </span>
+                    )}
+                    {(v.multiSelect || v.randomPick) && (
+                      <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
+                        {v.randomPick ? (
+                          <>
+                            <Shuffle size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.randomPick")}
+                          </>
+                        ) : (
+                          <>
+                            <ListChecks size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.multiSelect")}
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  <ChoiceOptionsField
+                    variable={v}
+                    selection={selections[v.variableName]}
+                    optionKey={(opt) => opt.value}
+                    onChange={(next) => setOverrides((prev) => ({ ...prev, [v.variableName]: next }))}
+                    ariaLabel={v.question}
+                  />
                 </div>
-                <ChoiceOptionsField
-                  variable={v}
-                  selection={selections[v.variableName]}
-                  optionKey={(opt) => opt.value}
-                  onChange={(next) => setOverrides((prev) => ({ ...prev, [v.variableName]: next }))}
-                  ariaLabel={v.question}
-                />
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
 
           <div className="flex items-center justify-between gap-2 pt-2">
             <div className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">

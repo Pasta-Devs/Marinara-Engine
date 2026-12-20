@@ -13,8 +13,11 @@ type Row = Record<string, unknown>;
  * row may carry instead. Format 11 moves every authored column into one CharacterData card in
  * `data`, like `characters`, so a persona and a character share one card shape.
  */
-// Public Face arrived after format 11, so no flat row carries it.
-const LEGACY_PERSONA_COLUMNS: Record<Exclude<keyof PersonaStorageRow, "publicFace">, string> = {
+// Public Face, negative image tags and wardrobe arrived after format 11, so no flat row carries them.
+const LEGACY_PERSONA_COLUMNS: Record<
+  Exclude<keyof PersonaStorageRow, "publicFace" | "imageNegativeTags" | "wardrobe">,
+  string
+> = {
   id: "id",
   name: "name",
   comment: "comment",

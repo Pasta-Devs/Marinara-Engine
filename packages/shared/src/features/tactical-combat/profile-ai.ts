@@ -41,7 +41,7 @@ export function pursueOpponent(
         if (length === 0 || length > radius) continue;
         const next = { x: tile.x + dx, y: tile.y + dy };
         if (!canTraverseTile(state, unit, next)) continue;
-        // A walker never takes a cliff (combat C6b), mindless or not; only the cost it plans by differs.
+        // A walker never takes a cliff, mindless or not; only the cost it plans by differs.
         const climb =
           unit.movementMode === "fly" || unit.movementMode === "teleport" ? 0 : climbCost(state.grid, tile, next);
         if (climb === null) continue;

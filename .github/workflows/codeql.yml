@@ -8,6 +8,12 @@ on:
   schedule:
     - cron: "41 4 * * 2"
   workflow_dispatch:
+    inputs:
+      scan:
+        description: "pull-request: the suite every pull request and push runs. weekly: the whole suite, with the query pull requests skip."
+        type: choice
+        options: [pull-request, weekly]
+        default: pull-request
 
 # Only PR runs cancel a superseded run; push, schedule and dispatch runs finish so the overlay-base database cache is saved.
 concurrency:
@@ -23,6 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      # weekly: the schedule, or a manual run that asks for it. It runs the whole suite, which is the only scan
+      # that includes js/prototype-polluting-assignment (it set the wait on pull requests, #10605). With the
+      # #10666 fix the whole suite took 32 minutes, 28 of them in that query, and the pull request suite 15.
+      CODEQL_SCAN: ${{ (github.event_name == 'schedule' || inputs.scan == 'weekly') && 'weekly' || 'pull-request' }}
       # Build the incremental (overlay) base database on staging pushes, so PRs into staging
       # can analyse only their diff. The action otherwise builds it only on the default branch.
       CODE_SCANNING_IS_ANALYZING_DEFAULT_BRANCH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/staging' && 'true' || '' }}
@@ -32,7 +42,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, javascript-typescript]
+        # The query the weekly scan adds is a JavaScript one; the actions scan is the same on every event.
+        language: ${{ fromJSON((github.event_name == 'schedule' || inputs.scan == 'weekly') && '["javascript-typescript"]' || '["actions", "javascript-typescript"]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,28 +51,34 @@ jobs:
           persist-credentials: false
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           # ponytail: pinned because CodeQL 2.27.5, GitHub's default since 2026-11-20, runs the shipped
           # code's taint queries past 120 minutes (#9793); 2.27.4 finished in 48. Ceiling: no newer
-          # CodeQL queries until the pin moves. Upgrade: move it to a newer bundle once a full
-          # `gh workflow run codeql.yml --ref <branch>` run with that bundle finishes well inside the limit.
+          # CodeQL queries until the pin moves. Upgrade: move it to a newer bundle once
+          # `gh workflow run codeql.yml --ref <branch>` and the same with `-f scan=weekly` both finish
+          # well inside the limit with that bundle.
           tools: https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.4/codeql-bundle-linux64.tar.zst
           # The Node regression harness is about 30% of the TypeScript lines and never ships.
           # The Playwright suites in e2e/ are test code that never ships either.
-          # Keep the default query suite: query-filters or custom queries turn off overlay analysis
-          # (codeql-action v4.39.1), which doubles PR scans and stops staging saving a base.
+          # The filter leaves js/prototype-polluting-assignment out of pull request and push scans; the weekly
+          # scan has no filter and runs the whole suite.
+          # ponytail: a query filter turns overlay analysis off (codeql-action v4.39.1). The pin above has
+          # kept it off since 2026-11-25 anyway. When the pin moves, measure overlay with the whole suite
+          # against this filter and keep the faster one.
           config: |
             paths-ignore:
               - scripts/regressions
               - e2e
+            ${{ env.CODEQL_SCAN != 'weekly' && 'query-filters: [{ exclude: { id: js/prototype-polluting-assignment } }]' || '' }}
 
       - name: Analyze
-        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          category: /language:${{ matrix.language }}
+          # The weekly scan keeps its own category, so a push scan without the query does not close its alerts.
+          category: /language:${{ matrix.language }}${{ env.CODEQL_SCAN == 'weekly' && '/weekly' || '' }}
           # The override above would otherwise make staging upload its database as main's.
           upload-database: ${{ github.ref == 'refs/heads/main' }}
 

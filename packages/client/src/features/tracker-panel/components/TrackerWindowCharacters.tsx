@@ -14,6 +14,7 @@ import { getSpriteExpressionForCharacter } from "../lib/sprite-expressions";
 import { FeaturedCharacterTrackerCard } from "./character-card/FeaturedCharacterTrackerCard";
 import { AddRowButton, EmptySection, SectionIconButton } from "./controls/SectionControls";
 import { useTrackerLockContext } from "./TrackerLockContext";
+import { TrackerPicturePicker } from "./TrackerPicturePicker";
 
 const CHARACTER_SECTIONS: TrackerDataPanelSection[] = ["characters"];
 
@@ -75,15 +76,15 @@ export function TrackerWindowCharacters({
     addCharacter,
     removeCharacter,
     updateCharacter,
-    avatarFileInputRef,
     generateAvatar,
-    handleAvatarFileInputChange,
-    openAvatarUpload,
+    openPicturePicker,
+    picturePicker,
     revertScenePortrait,
   } = useTrackerMutations({
     activeChatId: chatId,
     customFields: [],
     personaStats: [],
+    personaPools: [],
     presentCharacters: characters,
     quests: [],
     patchField,
@@ -211,7 +212,7 @@ export function TrackerWindowCharacters({
                   characterIndex={index}
                   deleteMode={deleteMode}
                   addMode={addMode}
-                  onUploadAvatar={cardLookupPending ? undefined : () => openAvatarUpload(index)}
+                  onUploadAvatar={cardLookupPending ? undefined : () => openPicturePicker(index)}
                   onGeneratePortrait={
                     canGeneratePortraits && !cardLookupPending
                       ? (includeOutfit) => generateAvatar(index, includeOutfit)
@@ -224,13 +225,7 @@ export function TrackerWindowCharacters({
           })}
         </div>
       )}
-      <input
-        ref={avatarFileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleAvatarFileInputChange}
-      />
+      {picturePicker && <TrackerPicturePicker {...picturePicker} />}
     </div>
   );
 }

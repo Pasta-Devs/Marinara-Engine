@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isStockMarinaraUniversalPreset } from "../../../packages/shared/src/types/prompt.js";
@@ -14,7 +14,7 @@ const previousLiteMode = process.env.MARINARA_LITE;
 let app: {
   close(): Promise<void>;
   ready(): Promise<unknown>;
-  inject(options: Record<string, unknown>): Promise<{ statusCode: number }>;
+  inject(options: Record<string, unknown>): Promise<{ statusCode: number; json(): any }>;
 } | null = null;
 
 try {
@@ -133,6 +133,51 @@ try {
     "scoped preset expunge must restore the stock preset as default",
   );
   await assertEditableFixtureDeleted(scopedEditablePresetId);
+
+  // The built-in preset is editable; clearing presets puts its bundled version back.
+  const stockId = stockBeforeScopedExpunge.preset.id;
+  const stockImageFile = join(dataDir, "prompts", "images", "built-in-picture.png");
+  mkdirSync(join(dataDir, "prompts", "images"), { recursive: true });
+  writeFileSync(stockImageFile, "picture");
+  await presets.update(stockId, {
+    description: "Edited built-in preset",
+    imagePath: "/api/prompts/images/file/built-in-picture.png",
+  });
+  await presets.updateSection(stockBeforeScopedExpunge.sections[0]!.id, { content: "Edited built-in section" });
+  const [choiceBlock] = stockBeforeScopedExpunge.choiceBlocks;
+  assert.ok(choiceBlock);
+  const [firstOption, ...otherOptions] = JSON.parse(String(choiceBlock.options)) as Array<{
+    id: string;
+    label: string;
+    value: string;
+  }>;
+  assert.ok(firstOption);
+  await presets.updateChoiceBlock(choiceBlock.id, {
+    options: [{ ...firstOption, value: "Edited option" }, ...otherOptions],
+  });
+  const editedStockResponse = await app.inject({
+    method: "POST",
+    url: "/api/admin/expunge",
+    payload: { confirm: true, scopes: ["presets"] },
+  });
+  assert.equal(editedStockResponse.statusCode, 200);
+  const status = await app.inject({ method: "GET", url: "/api/admin/expunge/status" });
+  assert.deepEqual(
+    status.json().job.result.restoredStockPreset,
+    { id: stockId, choiceRemaps: [[choiceBlock.variableName, [["Edited option", firstOption.value]]]] },
+    "the clear tells the client which stored selections the restore moved",
+  );
+  const stockAfterEditedExpunge = await stockSnapshot();
+  assert.equal(stockAfterEditedExpunge.preset.id, stockId, "the built-in preset keeps its id");
+  assert.equal(stockAfterEditedExpunge.preset.isDefault, "true");
+  assert.equal(stockAfterEditedExpunge.preset.description, stockBeforeScopedExpunge.preset.description);
+  assert.deepEqual(
+    stockAfterEditedExpunge.sections.map((section) => section.content).sort(),
+    stockBeforeScopedExpunge.sections.map((section) => section.content).sort(),
+    "clearing presets restores the built-in preset's sections",
+  );
+  assert.equal(stockAfterEditedExpunge.preset.imagePath, null);
+  assert.equal(existsSync(stockImageFile), false, "clearing presets removes the built-in preset's uploaded picture");
 
   const clearAllEditablePresetId = await createEditableFixture("clear_all", false);
   const presetFolders = await folders.list("presets");

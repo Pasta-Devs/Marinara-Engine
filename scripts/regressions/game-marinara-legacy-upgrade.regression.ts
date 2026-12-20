@@ -1,5 +1,5 @@
 /**
- * A Legacy game's party moves to Classic classes from the Journal (owner 2026-11-06): one class each
+ * A Legacy game's party moves to Classic classes from the Journal: one class each
  * (the tree picked, else the card's guess), the sister tree from their temperament (kept on the card,
  * else read from their Description, else drawn), at the top of that class (level 10, whatever their
  * Legacy level), each level's gains rolled as a level-up would, and their Legacy stats left on the card. A game already on Classic, or on a ruleset, isn't offered it.
@@ -21,7 +21,7 @@ import {
 import {
   applyGeneratedGameCharacterCards,
   keepFreshGameOwnedCardFields,
-} from "../../packages/server/src/routes/game.routes.js";
+} from "../../packages/server/src/services/game/game-party-roster.js";
 
 const legacy = () => ({
   gameSetupConfig: { genre: "fantasy" },

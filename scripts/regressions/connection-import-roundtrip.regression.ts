@@ -16,7 +16,7 @@ assert.match(modal, /accept="\.json,\.jsonl,\.zip/);
 assert.doesNotMatch(modal, /has a model without an ID/, "A row without a model must not abort the account");
 assert.doesNotMatch(modal, /has no model ID/, "A row without a model counts as failed and the import goes on");
 assert.match(modal, /if \(!model\) \{\s*failed \+= 1;\s*continue;/);
-assert.match(transfer, /const model = asString\(value\.model\)\.trim\(\);/);
+assert.match(transfer, /const model = stringOrEmpty\(value\.model\)\.trim\(\);/);
 assert.match(transfer, /if \(isChatProvider\(provider\) && !model\) return null;/);
 for (const provider of NON_CHAT_PROVIDERS) {
   for (const model of [undefined, "", "   "]) {

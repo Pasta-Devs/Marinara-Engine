@@ -5,6 +5,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import { COARSE_POINTER_QUERY, matchesMediaQuery } from "./use-match-media";
 
 export interface FolderRenameGestureOptions {
   onSingleClick: () => void;
@@ -18,7 +19,7 @@ interface PendingFolderRenameGesture {
 }
 
 function prefersImmediateFolderTap() {
-  return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  return matchesMediaQuery(COARSE_POINTER_QUERY);
 }
 
 export function useFolderRenameGesture() {

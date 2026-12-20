@@ -49,8 +49,9 @@ export interface RulesetLogLine {
 
 /** The event keys whose last clause says a roll went the roller's way, and those that say it did
  *  not. Read off the key the line was written with, never off its words. */
-const GOOD_KEYS = /\.(attackHit|attackCritical|attackPoolHit|saveSuccess|savePoolSuccess)$/u;
-const BAD_KEYS = /\.(attackMiss|attackPoolMiss|saveFailure|savePoolFailure)$/u;
+const GOOD_KEYS =
+  /\.(attackHit|attackCritical|attackBandHit|attackPoolHit|saveSuccess|saveBandSuccess|savePoolSuccess)$/u;
+const BAD_KEYS = /\.(attackMiss|attackBandMiss|attackPoolMiss|saveFailure|saveBandFailure|savePoolFailure)$/u;
 /** The keys whose `health` and `maxHealth` are a combatant's health after a blow. */
 const HEALTH_KEYS = /\.(damage|damageUntyped)$/u;
 
@@ -160,7 +161,7 @@ export function rulesetRichLogLines(
   const trimmed = (view.events[0]?.seq ?? 1) > 1;
   let round = firstRound?.type !== "round" ? Math.max(1, view.round) : trimmed ? 0 : Math.max(1, firstRound.round - 1);
   let turnOf: string | undefined;
-  const quiet = rulesetQuietEvents(view.events);
+  const quiet = rulesetQuietEvents(view.events, names.dyingValue?.track);
   for (const entry of view.events) {
     // A new round ends the last turn too: its opening line belongs to nobody's turn.
     if (entry.event.type === "round") {

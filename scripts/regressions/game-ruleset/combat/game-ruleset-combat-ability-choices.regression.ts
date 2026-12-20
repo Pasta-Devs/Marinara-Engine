@@ -7,11 +7,8 @@
  * one ability, and a list that declares no choices, are read as before.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
 import {
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -21,10 +18,7 @@ import {
   type RulesetDefinition,
 } from "../../../../packages/shared/src/index.js";
 
-const text = readFileSync(
-  fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-  "utf8",
-);
+const text = fiveEText;
 const variant = (edit: (doc: Record<string, any>) => void = () => {}) => {
   const doc = JSON.parse(text) as Record<string, any>;
   edit(doc);
@@ -36,11 +30,6 @@ const withChoices = (choices: unknown, values = ["str", "dex", "con", "int", "wi
     list.columns.find((column: { id: string }) => column.id === "ability").values = values;
     doc.combat.attacks[0].abilityChoices = choices;
   });
-const parsed = (document: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(document);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
-};
 const refusal = (document: unknown): string => {
   const result = parseRulesetDefinition(document);
   assert.ok(!result.ok, "this document was supposed to be refused");
@@ -111,35 +100,23 @@ assert.match(refusal(withChoices({ finesse: ["str", "str"] })), /An ability is n
 
 // Installing a ruleset that declares choices needs 1.793.
 {
-  const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-ability-choices-"));
-  const previousDataDir = process.env.DATA_DIR;
-  process.env.DATA_DIR = dataDir;
-  process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-  try {
-    const { getCapabilityPackageInstallIssue } =
-      await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-    const manifest = (minor: number) =>
-      ({
-        schemaVersion: 2,
-        capabilityApi: { major: 1, minor },
-        id: "ruleset-test",
-        kind: ["ruleset"],
-        permissions: [],
-        restartRequired: false,
-        contributions: { assets: { paths: ["ruleset.json"] } },
-      }) as never;
-    const ruleset = {
-      combat: { attacks: [{ list: "attacks", abilityChoices: { finesse: ["str", "dex"] } }] },
-    } as never;
-    const issue =
-      /choose the best of several abilities \(abilityChoices\) requires schemaVersion 2 and capabilityApi 1\.793/;
-    assert.match(getCapabilityPackageInstallIssue(manifest(383), ruleset) ?? "", issue);
-    assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(793), ruleset) ?? "", issue);
-  } finally {
-    rmSync(dataDir, { recursive: true, force: true });
-    if (previousDataDir === undefined) delete process.env.DATA_DIR;
-    else process.env.DATA_DIR = previousDataDir;
-  }
+  const manifest = (minor: number) =>
+    ({
+      schemaVersion: 2,
+      capabilityApi: { major: 1, minor },
+      id: "ruleset-test",
+      kind: ["ruleset"],
+      permissions: [],
+      restartRequired: false,
+      contributions: { assets: { paths: ["ruleset.json"] } },
+    }) as never;
+  const ruleset = {
+    combat: { attacks: [{ list: "attacks", abilityChoices: { finesse: ["str", "dex"] } }] },
+  } as never;
+  const issue =
+    /choose the best of several abilities \(abilityChoices\) requires schemaVersion 2 and capabilityApi 1\.793/;
+  assert.match(getCapabilityPackageInstallIssue(manifest(383), ruleset) ?? "", issue);
+  assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(793), ruleset) ?? "", issue);
 }
 
 // A number off the sheet to hit on the rows a column picks out (1.800): Archery's +2 on a bow, and
@@ -202,32 +179,23 @@ assert.match(refusal(withChoices({ finesse: ["str", "str"] })), /An ability is n
     ),
     /Unknown column "nope"/,
   );
-  const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-sheet-bonus-"));
-  process.env.DATA_DIR = dataDir;
-  process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-  try {
-    const { getCapabilityPackageInstallIssue } =
-      await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-    const manifest = (minor: number) =>
-      ({
-        schemaVersion: 2,
-        capabilityApi: { major: 1, minor },
-        id: "ruleset-test",
-        kind: ["ruleset"],
-        permissions: [],
-        restartRequired: false,
-        contributions: { assets: { paths: ["ruleset.json"] } },
-      }) as never;
-    const ruleset = {
-      combat: { attacks: [{ list: "attacks", toHit: { sheetBonus: { value: { const: 2 } } } }] },
-    } as never;
-    const issue =
-      /add a number off the sheet to hit \(toHit\.sheetBonus\) requires schemaVersion 2 and capabilityApi 1\.800/;
-    assert.match(getCapabilityPackageInstallIssue(manifest(799), ruleset) ?? "", issue);
-    assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(800), ruleset) ?? "", issue);
-  } finally {
-    rmSync(dataDir, { recursive: true, force: true });
-  }
+  const manifest = (minor: number) =>
+    ({
+      schemaVersion: 2,
+      capabilityApi: { major: 1, minor },
+      id: "ruleset-test",
+      kind: ["ruleset"],
+      permissions: [],
+      restartRequired: false,
+      contributions: { assets: { paths: ["ruleset.json"] } },
+    }) as never;
+  const ruleset = {
+    combat: { attacks: [{ list: "attacks", toHit: { sheetBonus: { value: { const: 2 } } } }] },
+  } as never;
+  const issue =
+    /add a number off the sheet to hit \(toHit\.sheetBonus\) requires schemaVersion 2 and capabilityApi 1\.800/;
+  assert.match(getCapabilityPackageInstallIssue(manifest(799), ruleset) ?? "", issue);
+  assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(800), ruleset) ?? "", issue);
 }
 
 console.log(

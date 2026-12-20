@@ -1,15 +1,30 @@
 // What Roleplay's and Game's Agents sections both show: the note when no agents are downloaded, the Enable Agents
 // switch and the Agent Suite button, plus the music player names both Music DJ cards use. Each face passes its own
 // wording.
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Sparkles, Wrench } from "lucide-react";
 import type { MusicProvider } from "../../../components/chat/AgentAddSetupFields";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { cn } from "../../../lib/utils";
+import {
+  getPackageMusicSource,
+  listMusicSources,
+  musicSourcesVersion,
+  subscribeMusicSources,
+} from "../../../lib/music-sources";
 
 export function getMusicProviderLabel(provider: MusicProvider): string {
-  return provider === "spotify" ? "Spotify" : provider === "youtube" ? "YouTube" : "Custom";
+  if (provider === "spotify") return "Spotify";
+  if (provider === "youtube") return "YouTube";
+  if (provider === "custom") return "Custom";
+  return getPackageMusicSource(provider)?.label ?? provider.replace(/^package:/, "");
+}
+
+/** The Engine's three players, then the sources installed packages registered. */
+export function useMusicProviderChoices(): MusicProvider[] {
+  useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  return ["spotify", "youtube", "custom", ...listMusicSources().map((entry) => entry.playerSource)];
 }
 
 export function NoAgentsDownloaded({ modeLabel, onDownload }: { modeLabel: string; onDownload: () => void }) {

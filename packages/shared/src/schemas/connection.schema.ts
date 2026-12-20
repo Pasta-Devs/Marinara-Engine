@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Connection Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import {
   DECISION_SOURCES,
@@ -11,7 +8,8 @@ import {
 } from "../types/connection.js";
 import { DECISION_CONNECTION_TIMEOUT_BOUNDS_MS } from "../types/decision.js";
 import { TTS_REQUEST_TIMEOUT_MS } from "../types/tts.js";
-import { MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH } from "../constants/defaults.js";
+import { CONNECTION_MAX_CONTEXT_SOURCES, MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH } from "../constants/defaults.js";
+import { SHUFFLE_WEIGHT_MAX, SHUFFLE_WEIGHT_MIN } from "../utils/shuffle-weights.js";
 
 export const apiProviderSchema = z.enum([
   "openai",
@@ -144,9 +142,13 @@ export const createConnectionSchema = z.object({
   /** Picture choice; any change clears `imagePath` unless the same request sets it. */
   icon: connectionIconSchema.default(null),
   maxContext: z.number().int().min(1).default(128000),
+  /** Where `maxContext` came from. Unset on an update that changes `maxContext`: the user typed it. */
+  maxContextSource: z.enum(CONNECTION_MAX_CONTEXT_SOURCES).or(z.literal("")).optional(),
   isDefault: z.boolean().default(false),
   fallbackForMain: z.boolean().default(false),
   useForRandom: z.boolean().default(false),
+  /** How often Weighted Shuffle picks this model, relative to the rest of the pool. */
+  randomWeight: z.number().min(SHUFFLE_WEIGHT_MIN).max(SHUFFLE_WEIGHT_MAX).default(1),
   defaultForAgents: z.boolean().default(false),
   fallbackForAgents: z.boolean().default(false),
   /** Prompt caching. Unset, a new Model takes its service's default: on for OpenRouter, off elsewhere. */

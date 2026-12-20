@@ -1,4 +1,4 @@
-// ──────────────────────────────────────────────
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 // Location backgrounds: pin a chat background to a story place.
 //
 // A pin says "while the story is in this place, show this picture". It names
@@ -6,7 +6,6 @@
 // such as "John's room"), or follows one World Maps place by id. The most
 // specific name wins, so "John's bedroom" and "{{user}}'s bedroom" never mix
 // up, and a plain "bedroom" pin only fills in for bedrooms nobody pinned.
-// ──────────────────────────────────────────────
 
 /** Chat metadata key holding the chat's pins. */
 export const LOCATION_BACKGROUND_PINS_KEY = "locationBackgroundPins";
@@ -87,10 +86,6 @@ export interface LocationBackgroundMatch {
   matched: string;
 }
 
-function readString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /** Pins from chat metadata, cleaned: unknown shapes dropped, names trimmed and capped. */
 export function normalizeLocationBackgroundPins(
   value: unknown,
@@ -102,13 +97,15 @@ export function normalizeLocationBackgroundPins(
   for (const raw of value) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
     const record = raw as Record<string, unknown>;
-    const id = readString(record.id).slice(0, 64);
+    const id = trimmedStringOrEmpty(record.id).slice(0, 64);
     if (!id || seen.has(id)) continue;
     const names = Array.isArray(record.names)
-      ? Array.from(new Set(record.names.map((name) => readString(name).slice(0, NAME_MAX_LENGTH)).filter(Boolean)))
+      ? Array.from(
+          new Set(record.names.map((name) => trimmedStringOrEmpty(name).slice(0, NAME_MAX_LENGTH)).filter(Boolean)),
+        )
       : [];
-    const placeId = readString(record.placeId).slice(0, 128) || null;
-    const background = readString(record.background).slice(0, 512);
+    const placeId = trimmedStringOrEmpty(record.placeId).slice(0, 128) || null;
+    const background = trimmedStringOrEmpty(record.background).slice(0, 512);
     seen.add(id);
     pins.push({ id, names: names.slice(0, LOCATION_BACKGROUND_NAME_LIMIT), placeId, background });
     if (pins.length >= limit) break;
@@ -146,8 +143,8 @@ export function normalizeLocationText(text: string | null | undefined): string {
 }
 
 function expandNameMacros(name: string, context: LocationBackgroundContext): string[] {
-  const user = readString(context.userName);
-  const characters = (context.characterNames ?? []).map(readString).filter(Boolean);
+  const user = trimmedStringOrEmpty(context.userName);
+  const characters = (context.characterNames ?? []).map(trimmedStringOrEmpty).filter(Boolean);
   const withUser = /\{\{\s*user\s*\}\}/iu.test(name)
     ? user
       ? [name.replace(/\{\{\s*user\s*\}\}/giu, user)]
@@ -170,10 +167,10 @@ function expandNameMacros(name: string, context: LocationBackgroundContext): str
  * nothing changes. Works on normalized text, where "John's" is already "john".
  */
 export function resolveSpeakerPossessives(text: string, context: LocationBackgroundContext): string {
-  const speaker = normalizeLocationText(readString(context.speakerName));
+  const speaker = normalizeLocationText(trimmedStringOrEmpty(context.speakerName));
   if (!speaker || !/(^| )(my|our|your)( |$)/u.test(text)) return "";
-  const user = normalizeLocationText(readString(context.userName));
-  const characters = (context.characterNames ?? []).map((name) => normalizeLocationText(readString(name)));
+  const user = normalizeLocationText(trimmedStringOrEmpty(context.userName));
+  const characters = (context.characterNames ?? []).map((name) => normalizeLocationText(trimmedStringOrEmpty(name)));
   const speakerIsUser = !!user && speaker === user;
   const otherCharacters = characters.filter((name) => name && name !== speaker);
   const listener = speakerIsUser ? (otherCharacters.length === 1 ? otherCharacters[0]! : "") : user;
@@ -291,7 +288,7 @@ export function resolveLocationBackgroundPin(
   );
   const ownerWords = new Set(
     [context.userName, context.speakerName, ...(context.characterNames ?? []), ...possessiveOwners]
-      .flatMap((name) => normalizeLocationText(readString(name)).split(" "))
+      .flatMap((name) => normalizeLocationText(trimmedStringOrEmpty(name)).split(" "))
       .filter(Boolean),
   );
   type Candidate = { match: LocationBackgroundMatch; words: number; gaps: number; length: number; index: number };

@@ -1,18 +1,25 @@
 @import "tailwindcss" source(none);
 @source "./MultiplayerGuestView.tsx";
+@source "./MultiplayerGuestMap.tsx";
+@source "./MultiplayerGuestQte.tsx";
+@source "./MultiplayerGuestChallenges.tsx";
+@source "./MultiplayerGuestCharacter.tsx";
+@source "./MultiplayerScene.tsx";
 @source "./MultiplayerGuestFight.tsx";
+@source "./MultiplayerFightExtras.tsx";
 @source "../../components/chat/chat-input-styles.ts";
 
 /* Bundled Marinara defaults, never peer-supplied CSS or remote assets. */
 :root {
   color-scheme: dark;
-  --background: #050312;
+  --background: #121114;
+  --marinara-editor-bg: var(--background);
   --foreground: #d4d4d4;
   --card: #141414;
   --primary: #ec4b97;
-  --secondary: #1a1a2e;
+  --secondary: #201f22;
   --muted-foreground: #a1a1aa;
-  --accent: #2a1a3e;
+  --accent: #302e33;
   --destructive: var(--primary);
   --border: color-mix(in srgb, var(--primary) 20%, transparent);
   --ring: var(--primary);
@@ -44,7 +51,7 @@ body,
 
 body {
   overflow: hidden;
-  background: var(--background);
+  background: var(--marinara-editor-bg);
   color: var(--foreground);
   font-family:
     system-ui,

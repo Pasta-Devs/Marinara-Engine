@@ -20,6 +20,7 @@ import {
   RULESET_RESOLUTION_KINDS,
   parseRulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { readPublishedRulesetSchema, readPublishedRulesetSchemaText } from "../fixtures/ruleset-schema.js";
 
 const script = fileURLToPath(new URL("../../generate-ruleset-schema.mjs", import.meta.url));
 const result = spawnSync(process.execPath, [script, "--check"], { encoding: "utf8" });
@@ -43,14 +44,15 @@ assert.equal(
   }
 
   // One example per resolution kind, so neither is left without a file an author can copy.
-  const kinds = ["../../../docs/examples/rulesets/ember-roads.json", "../../../docs/examples/rulesets/gravewatch.json"].map(
-    (path) => read(path).resolution.kind,
-  );
+  const kinds = [
+    "../../../docs/examples/rulesets/ember-roads.json",
+    "../../../docs/examples/rulesets/gravewatch.json",
+  ].map((path) => read(path).resolution.kind);
   assert.deepEqual(kinds, ["dice-sum", "dice-pool"]);
 
   // And the published schema offers a member for every kind the Engine knows, so an editor can
   // read a pool ruleset as well as it reads a summed one.
-  const schema = read("../../../docs/extending/ruleset.schema.json");
+  const schema = readPublishedRulesetSchema();
   const members = (schema.properties?.resolution?.oneOf ?? []) as Array<{ properties?: { kind?: { const?: string } } }>;
   assert.deepEqual(
     members.map((member) => member.properties?.kind?.const),
@@ -84,6 +86,8 @@ assert.equal(
   const wordsTableNodes: Array<{ properties: Record<string, any> }> = [];
   const setColumnNodes: Array<{ properties: Record<string, any> }> = [];
   const namedMaps: Array<Record<string, any>> = [];
+  // And what a contest's result does: at least one thing, of every kind the Engine accepts alone.
+  const contestResultNodes: Array<Record<string, any>> = [];
   let abilityLimits: Record<string, any> | undefined;
   const walk = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(walk);
@@ -106,6 +110,8 @@ assert.equal(
     if (keys.includes("pool") && keys.includes("perCheck")) spendNodes.push(object);
     if (["field", "equals", "notEquals", "in"].every((key) => keys.includes(key))) hideWhenNodes.push(object);
     if (keys.includes("liveTrack")) liveTrackNodes.push(object);
+    if (["applies", "ends", "push", "pushRead", "both"].every((key) => keys.includes(key)))
+      contestResultNodes.push(map);
     if (["levels", "boxes", "kinds", "fill", "onFull"].every((key) => keys.includes(key))) woundTrackNodes.push(object);
     if ((object.properties?.op as { const?: string } | undefined)?.const === "enumTable") {
       enumTableNodes.push(object as { properties: Record<string, any> });
@@ -147,6 +153,17 @@ assert.equal(
       validNames({ $comment: { note: "The Engine drops annotations of any value." } }),
       JSON.stringify(validNames.errors),
     );
+  }
+  assert.ok(contestResultNodes.length >= 2, "the schema describes winning a contest and a critical success");
+  for (const node of contestResultNodes) {
+    const validResult = ajv.compile(node);
+    for (const alone of [
+      { pushRead: { const: 5 } },
+      { both: { applies: ["prone"], whileTargetHolds: "grappled" } },
+      { damage: { flat: 2 } },
+    ])
+      assert.ok(validResult(alone), `${JSON.stringify(alone)}: ${JSON.stringify(validResult.errors)}`);
+    assert.equal(validResult({ follows: true }), false, "a result that only follows does nothing");
   }
   assert.ok(abilityLimits, "the editor describes ability-limit maps");
   const validLimits = ajv.compile(abilityLimits);
@@ -248,9 +265,7 @@ console.info("game ruleset JSON Schema regression passed.");
   // A refinement the generator cannot see, patched in by hand, which means a test rather than
   // trust: an editor that accepted `cancels` on a moment that has already happened would send an
   // author to the Engine to find out, which is exactly what the published file exists to prevent.
-  const schema = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-  ) as Record<string, never>;
+  const schema = readPublishedRulesetSchema() as Record<string, never>;
   const path = ["catalogs", "items", "properties", "entries", "items", "properties", "mechanics"];
   let node: Record<string, never> = (schema.properties as Record<string, never>).catalogs;
   for (const step of path.slice(1)) node = node[step];
@@ -265,9 +280,7 @@ console.info("game ruleset JSON Schema regression passed.");
 {
   // A creature with a sheet takes its health, defense and the rest from it; one without a sheet has
   // to give them. The editor has to say both halves, or an author finds out from the Engine.
-  const schema = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-  ) as Record<string, never>;
+  const schema = readPublishedRulesetSchema() as Record<string, never>;
   const path = ["catalogs", "items", "properties", "entries", "items", "properties", "creature"];
   let node: Record<string, never> = (schema.properties as Record<string, never>).catalogs;
   for (const step of path.slice(1)) node = node[step];
@@ -292,9 +305,7 @@ console.info("game ruleset JSON Schema regression passed.");
 // saves suit only some numbers; an item's worn or carried effect does something and changes only
 // checks and saves; and `skills` narrows something. Carried in `allOf`, for the reason above.
 {
-  const schema = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-  ) as Record<string, unknown>;
+  const schema = readPublishedRulesetSchema() as Record<string, unknown>;
   const modifierNodes: Array<Record<string, any>> = [];
   const narrowingNodes: Array<Record<string, any>> = [];
   const itemEffectNodes: Array<Record<string, any>> = [];
@@ -406,4 +417,119 @@ console.info("game ruleset JSON Schema regression passed.");
     ),
     "a level reads a track or a derived value",
   );
+}
+
+// ── Each repeated subschema is published once, and reads as if every copy were still in place ──
+{
+  // Zod writes a subschema out wherever it is used, which made this file 3 MB. The generator writes
+  // each one that repeats once under `definitions` and points at it with `$ref`. An editor reads a
+  // `$ref` as the subschema it names, so the file has to accept and refuse exactly what the tree with
+  // every copy written back in does.
+  const text = readPublishedRulesetSchemaText();
+  assert.ok(text.length < 1_000_000, `the published schema is ${text.length} bytes`);
+  const uses = new Map<string, number>();
+  const published = JSON.parse(text, (key, value) => {
+    if (key === "$ref") uses.set(value, (uses.get(value) ?? 0) + 1);
+    // Draft-7 ignores whatever sits beside a `$ref`, so nothing may.
+    if (value?.$ref !== undefined) assert.deepEqual(Object.keys(value), ["$ref"]);
+    return value;
+  });
+  const names = Object.keys(published.definitions ?? {});
+  assert.ok(names.length > 0, "repeated subschemas are shared");
+  for (const name of names) {
+    assert.ok(uses.get(`#/definitions/${name}`)! > 1, `${name} is used more than once`);
+    // A validator that fills defaults in reads them off the property's own subschema, not through a `$ref`.
+    assert.equal(published.definitions[name].default, undefined, `${name} keeps no default`);
+  }
+
+  // Ajv cannot validate against the whole tree written out (the function it builds overflows Node's
+  // default stack), so the comparison runs on three parts: the sheet, combat and an entry's mechanics.
+  const serverRequire = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+  const Ajv = serverRequire("ajv");
+  const inline = readPublishedRulesetSchema();
+  const part = (root: Record<string, any>, path: string) =>
+    path.split("/").reduce((node, key) => {
+      const ref: string | undefined = node[key].$ref;
+      return ref ? root.definitions[ref.slice("#/definitions/".length)] : node[key];
+    }, root.properties);
+  const errors = (validate: { errors?: Array<Record<string, unknown>> | null }) =>
+    (validate.errors ?? []).map((error) => `${error.instancePath} ${error.keyword} ${JSON.stringify(error.params)}`);
+  const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
+  const examples = [
+    read("../../../docs/development/ruleset-5e-2014.example.json"),
+    read("../../../docs/examples/rulesets/ember-roads.json"),
+    read("../../../docs/examples/rulesets/gravewatch.json"),
+  ];
+  const entries = examples.flatMap((example) => (example.catalogs ?? []).flatMap((catalog: any) => catalog.entries));
+  const results = { accepted: 0, refused: 0 };
+  for (const [path, values] of [
+    ["sheet", examples.map((example) => example.sheet)],
+    ["combat", examples.map((example) => example.combat)],
+    ["catalogs/items/properties/entries/items/properties/mechanics", entries.map((entry: any) => entry.mechanics)],
+  ] as const) {
+    const options = { strict: false, allErrors: true, useDefaults: true };
+    const fromShared = new Ajv(options).compile({ ...part(published, path), definitions: published.definitions });
+    const fromInline = new Ajv(options).compile(part(inline, path));
+    for (const value of values.filter(Boolean)) {
+      // And broken on purpose: a key it does not know, and each of its keys left out, of the wrong type
+      // or emptied.
+      const variants = [value, { ...value, notAKey: true }];
+      for (const [key, entry] of Object.entries(value)) {
+        const without = { ...value };
+        delete without[key];
+        variants.push(without, { ...value, [key]: 42 });
+        if (entry && typeof entry === "object") variants.push({ ...value, [key]: Array.isArray(entry) ? [] : {} });
+      }
+      for (const variant of variants) {
+        const [forShared, forInline] = [structuredClone(variant), structuredClone(variant)];
+        const valid = fromShared(forShared);
+        assert.equal(valid, fromInline(forInline), `${path}: ${JSON.stringify(variant).slice(0, 200)}`);
+        assert.deepEqual(errors(fromShared), errors(fromInline));
+        // And the same defaults filled in.
+        assert.deepEqual(forShared, forInline);
+        results[valid ? "accepted" : "refused"]++;
+      }
+    }
+  }
+  assert.ok(results.accepted > 0 && results.refused > 0, JSON.stringify(results));
+
+  // And every entry the Engine imports is one the published schema accepts as written: a rider or
+  // a plain attack is not a contest's result, which alone must do something.
+  const mechanicsOf = new Ajv({ strict: false, allErrors: true }).compile({
+    ...part(published, "catalogs/items/properties/entries/items/properties/mechanics"),
+    definitions: published.definitions,
+  });
+  // A contest is rolled against one thing of four, as the guide's first aid is against the dying's own number.
+  const guide = readFileSync(
+    fileURLToPath(new URL("../../../docs/extending/ruleset-combat.md", import.meta.url)),
+    "utf8",
+  );
+  const firstAid = [...guide.matchAll(/```json\r?\n([\s\S]*?)```/g)]
+    .map((block) => block[1]!)
+    .filter((block) => block.includes('"recoveryDc"') && block.includes('"first_aid"'))
+    .map((block) => JSON.parse(block));
+  assert.equal(firstAid.length, 1, "the guide writes first aid once");
+  const contestOf = new Ajv({ strict: false, allErrors: true }).compile({
+    ...part(published, "combat/properties/contests/items"),
+    definitions: published.definitions,
+  });
+  const { recoveryDc, ...against } = firstAid[0];
+  assert.ok(contestOf(structuredClone(firstAid[0])), errors(contestOf).join("; "));
+  for (const alone of [{ difficulty: 15 }, { defenderDc: { save: "will" } }, { defender: { checks: ["might"] } }]) {
+    assert.ok(contestOf({ ...against, ...alone }), errors(contestOf).join("; "));
+    assert.equal(contestOf({ ...against, recoveryDc, ...alone }), false, "one of them");
+  }
+  assert.equal(contestOf({ ...against }), false, "nothing to roll against");
+  // And a critical failure does something.
+  assert.equal(contestOf({ ...firstAid[0], onCriticalLoss: {} }), false, "a critical failure that does nothing");
+  assert.ok(contestOf({ ...firstAid[0], onCriticalLoss: { appliesToActor: [{ condition: "prone" }] } }));
+
+  const written = entries.filter((entry: any) => entry.mechanics);
+  assert.ok(
+    written.some((entry: any) => entry.mechanics.kind === "rider"),
+    "an example writes a rider",
+  );
+  for (const entry of written) {
+    assert.ok(mechanicsOf(structuredClone(entry.mechanics)), `${entry.id}: ${errors(mechanicsOf).join("; ")}`);
+  }
 }

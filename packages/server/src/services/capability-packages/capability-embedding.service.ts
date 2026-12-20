@@ -1,7 +1,7 @@
 import type { CapabilityEmbeddingHost } from "@marinara-engine/shared";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import type { DB } from "../../db/connection.js";
-import { localEmbed } from "../local-embedder.js";
+import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import { logger } from "../../lib/logger.js";
 import type { MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import {
@@ -29,7 +29,7 @@ export function createCapabilityEmbeddingHost(): CapabilityEmbeddingHost {
 }
 
 function wrapEmbeddingSource(source: MemoryRecallEmbeddingSource): CapabilityEmbeddingHost {
-  const fallbackSpaceId = `remote:${createHash("sha256").update(source.label).digest("hex")}`;
+  const fallbackSpaceId = `remote:${sha256Hex(source.label)}`;
   return Object.freeze({
     spaceId: source.spaceId ?? fallbackSpaceId,
     label: source.label,

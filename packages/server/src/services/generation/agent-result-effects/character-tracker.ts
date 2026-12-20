@@ -1,21 +1,23 @@
 // Character Tracker results: the characters present in the scene, saved on the message's game-state snapshot.
 //
 // Until #9508 only normal generation filled avatars, drew NPC portraits and wrote NPC encounters to the journal; the
-// retry route was split out (4d191fcdfd, 2026-04-02) four days before those were added (74e8a26aad), and nothing in
+// retry route was split out (4d191fcdfd) four days before those were added (74e8a26aad), and nothing in
 // the history says a re-run should skip them. Each extra is its own step below, switched per route in
 // CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
 import {
+  addDefaultCustomFields,
   applyTrackerFieldLocksToGameStatePatch,
   isTrackerRowsUpdate,
+  omitCharacterTrackerFields,
+  resolveCharacterTrackerFieldSettings,
   normalizeTrackerFieldLocks,
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
   normalizeTextForMatch,
+  readTrackerWardrobeChanges,
   type AgentResult,
   type GameNpc,
 } from "@marinara-engine/shared";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { logger } from "../../../lib/logger.js";
 import {
   applyTrackerCharacterCardIdentity,
@@ -27,34 +29,33 @@ import {
   preserveTrackerCharacterUiFields,
   resolveTrackerGroupUpdate,
 } from "../../../routes/generate/generate-route-utils.js";
-import { DATA_DIR } from "../../../utils/data-dir.js";
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
-import {
-  findCharAvatarFuzzy,
-  loadCharacterLibraryAvatarLookup,
-  npcAvatarSlug,
-  sanitizeGameNpcAvatarUrls,
-} from "../../game/npc-avatar-utils.js";
-import { createCharactersStorage } from "../../storage/characters.storage.js";
+import { sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
+import { storedTrackerPortrait, trackerPortraitPickedSince } from "../../game/tracker-npc-portraits.js";
+import { createAgentsStorage } from "../../storage/agents.storage.js";
+import { parseChatMetadata } from "../../chats/chat-records.js";
 import { updateJournal } from "../game-journal-runtime.js";
-import type { AgentResultEffectDeps, AgentResultEffectOrigin } from "./types.js";
+import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
+import type { AgentResultEffectDeps, AgentResultEffectOrigin, CharacterTrackerTarget } from "./types.js";
 
 type TrackedCharacter = Record<string, unknown>;
 
 /**
  * What a Character Tracker result does besides saving the character list, per route. All on: a re-run of the tracker
  * should leave the scene the way a normal reply would. To stop one on re-runs, set it to false here and say why.
- * - `fillAvatars`: take avatars from the chat's cards, the character library and stored NPC portraits.
+ * - `fillAvatars`: take avatars from the chat's cards and stored NPC portraits.
  * - `drawPortraits`: with the tracker's *Auto-generate avatars* on, draw missing NPC portraits (spends image credits).
  * - `journal`: write newly met NPCs to the game journal.
+ * - `wardrobe`: with *Change outfits from the story* on, set the chat's Wardrobe outfit the tracker named (#10134).
+ *   The pick is chat-wide, so a re-run that names another outfit changes it again; a swipe never undoes it.
  */
 export const CHARACTER_TRACKER_STEPS: Record<
   AgentResultEffectOrigin,
-  { fillAvatars: boolean; drawPortraits: boolean; journal: boolean }
+  { fillAvatars: boolean; drawPortraits: boolean; journal: boolean; wardrobe: boolean }
 > = {
-  generate: { fillAvatars: true, drawPortraits: true, journal: true },
-  retry: { fillAvatars: true, drawPortraits: true, journal: true },
+  generate: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
+  retry: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
 };
 
 /** NPC portraits being drawn right now, per chat. A second re-run while one is still drawing skips that NPC. */
@@ -67,7 +68,7 @@ function portraitKey(chatId: string, character: TrackedCharacter): string {
 }
 
 /**
- * Row fields the server and the UI own: avatar, crop, portrait framing and id aliases. The model
+ * Row fields the server and the UI own: avatar, crop, portrait framing, id aliases and former ids. The model
  * never sees them (#9555), so a value it sends is a guess; dropping it before the merge keeps the
  * stored, card or server-resolved value, exactly as when the model leaves the field out.
  */
@@ -79,6 +80,7 @@ const SERVER_OWNED_CHARACTER_FIELDS = [
   "portraitFocusY",
   "portraitZoom",
   "idAliases",
+  "formerIds",
 ] as const;
 
 function withoutServerOwnedFields(row: unknown): unknown {
@@ -98,9 +100,61 @@ export function stripServerOwnedCharacterFields(presentCharacters: unknown): unk
   return presentCharacters;
 }
 
-/** Character Tracker agent: merges the present characters into this message's snapshot. */
+/** Every card in the chat, the active ones first: tracked rows link to switched-off characters too. */
+export async function loadTrackerChatCards(
+  active: CharacterTrackerTarget["cards"],
+  loadInactiveCards: CharacterTrackerTarget["loadInactiveCards"],
+  origin: AgentResultEffectOrigin,
+): Promise<CharacterTrackerTarget["cards"]> {
+  let inactive: CharacterTrackerTarget["cards"] = [];
+  try {
+    inactive = (await loadInactiveCards?.()) ?? [];
+  } catch (err) {
+    // Without them the active characters are still worth saving.
+    logger.warn(err, "[agent-effects] character-tracker could not load the inactive cards origin=%s", origin);
+  }
+  return [...active, ...inactive.map((card) => ({ ...card, inactive: true }))];
+}
+
+const loadChatCards = ({ trackers: { characters }, origin }: AgentResultEffectDeps) =>
+  loadTrackerChatCards(characters.cards, characters.loadInactiveCards, origin);
+
+/** Character Tracker agent: merges the present characters into this message's snapshot, then any outfit change. */
 export async function applyCharacterTrackerResult(result: AgentResult, deps: AgentResultEffectDeps): Promise<void> {
   if (!deps.trackers.canEditTrackers(result)) return;
+  const saved = await applyPresentCharacters(result, deps);
+  if (!CHARACTER_TRACKER_STEPS[deps.origin].wardrobe || readTrackerWardrobeChanges(result.data).length === 0) return;
+  // A reply that only changes clothes may come with no character rows: read the stored list for the locks then.
+  let tracked = saved;
+  if (!tracked) {
+    try {
+      const row = await deps.trackers.characters.loadBaseline();
+      const characters = readStoredCharacters(row?.presentCharacters).characters;
+      const state = row ? parseGameStateRow({ ...row, presentCharacters: characters }) : null;
+      // A locked NPC row that became a chat card keeps its lock under the card id, as the normal path does (#9556).
+      // Read only: the next result with character rows saves the handover.
+      const handover = handOverTrackerNpcsToCards({
+        previousCharacters: characters,
+        fieldLocks: state?.fieldLocks,
+        hiddenFields: state?.hiddenTrackerFields,
+        cards: await loadChatCards(deps),
+      });
+      tracked = { characters: handover.previousCharacters, fieldLocks: handover.fieldLocks };
+    } catch (err) {
+      deps.signal?.throwIfAborted();
+      logger.warn(err, "[agent-effects] tracker wardrobe: could not read the tracker locks origin=%s", deps.origin);
+      return;
+    }
+  }
+  const changed = await applyTrackerWardrobeChanges(result, deps, tracked);
+  if (changed.length > 0) deps.trackers.characters.emitWardrobeChanged(changed);
+}
+
+/** The saved character list and its locks, or null when the result had no rows or the save failed. */
+async function applyPresentCharacters(
+  result: AgentResult,
+  deps: AgentResultEffectDeps,
+): Promise<{ characters: TrackedCharacter[]; fieldLocks: Record<string, boolean> | null } | null> {
   const target = deps.trackers.characters;
   const steps = CHARACTER_TRACKER_STEPS[deps.origin];
   try {
@@ -109,17 +163,19 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       !isTrackerRowsUpdate(data.presentCharacters) &&
       (!Array.isArray(data.presentCharacters) || data.presentCharacters.length === 0)
     ) {
-      const resultKeys = Object.keys(data);
+      // `wardrobe` is an outfit change for applyTrackerWardrobeChanges, not character rows (#10134).
+      const resultKeys = Object.keys(data).filter((key) => key !== "wardrobe");
       // `{}` and an empty list are the prompt's no-change replies; any other shape is lost output (#7208).
       logger[resultKeys.length === 0 || Array.isArray(data.presentCharacters) ? "debug" : "warn"](
         "[agent-effects] character-tracker emitted no presentCharacters origin=%s (result keys: %s); keeping existing snapshot",
         deps.origin,
         resultKeys.join(", ") || "none",
       );
-      return;
+      return null;
     }
 
     deps.signal?.throwIfAborted();
+    const cards = await loadChatCards(deps);
     const previousSnapshot = await target.loadBaseline();
     deps.signal?.throwIfAborted();
     const stored = readStoredCharacters(previousSnapshot?.presentCharacters);
@@ -145,7 +201,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       history: target.history,
       fieldLocks: storedState?.fieldLocks,
       hiddenFields: storedState?.hiddenTrackerFields,
-      cards: target.cards,
+      cards,
     });
     const previousCharacters = handover.previousCharacters;
     const history = handover.history;
@@ -175,36 +231,64 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
         deps.swipeIndex,
       );
     }
+    // Read the live Character Tracker settings when applying the reply, independent of which agent ran (#10266).
+    const storedTracker = await createAgentsStorage(deps.trackers.db).getByType("character-tracker");
+    deps.signal?.throwIfAborted();
+    const fieldSettings = resolveCharacterTrackerFieldSettings(
+      storedTracker ? storedTracker.settings : target.settings,
+    );
+    // Keep stored values when a field was off when the run started and turned back on before the reply arrived,
+    // while still using live settings to block writes to fields that are currently off.
+    const startFieldsOff = [
+      ...(target.fieldsOffAtStart ?? []),
+      ...resolveCharacterTrackerFieldSettings(target.settings).fieldsOff,
+    ];
+    const preserveOmittedFields =
+      startFieldsOff.length === 0
+        ? fieldSettings.fieldsOff
+        : [...new Set([...fieldSettings.fieldsOff, ...startFieldsOff])];
     let characters =
       resolveTrackerGroupUpdate(
-        stripServerOwnedCharacterFields(data.presentCharacters),
+        omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),
         previousCharacters,
         lockState,
         "presentCharacters",
       ) ?? previousCharacters;
-    const cardCharacterIds = applyTrackerCharacterCardIdentity(characters, target.cards, {
+    const cardCharacterIds = applyTrackerCharacterCardIdentity(characters, cards, {
       previousCharacters: [...previousCharacters, ...history],
     });
     // The server owns NPC ids; the model's id only helps find the stored row it means (#9541).
     assignTrackerCharacterIds(characters, {
       previousCharacters,
       history,
-      cardIds: target.cards.map((card) => card.id),
+      cardIds: cards.map((card) => card.id),
     });
     // Only carry scenePortraitPath from the immediate baseline so reverting on turn N stays cleared across turns.
     const preservedFromPrevious = preserveTrackerCharacterUiFields(characters, previousCharacters, {
       preserveScenePortrait: true,
+      keepFields: preserveOmittedFields,
     });
-    preserveTrackerCharacterUiFields(characters, history, {
+    const seenBefore = preserveTrackerCharacterUiFields(characters, history, {
       skipFramingFor: preservedFromPrevious,
+      keepFields: preserveOmittedFields,
     });
+    // A character tracked for the first time starts with the default custom fields, for the tracker to fill (#10266).
+    if (fieldSettings.defaultCustomFields.length > 0) {
+      for (const character of characters) {
+        if (preservedFromPrevious.has(character) || seenBefore.has(character)) continue;
+        character.customFields = addDefaultCustomFields(character.customFields, fieldSettings.defaultCustomFields);
+      }
+    }
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
-    if (steps.fillAvatars) await fillAvatars(characters, cardCharacterIds, deps);
+    // Read now, not when the run started: a picture can be picked while the agent answers.
+    const readPicks = async () =>
+      parseChatMetadata((await deps.chats.getById(deps.chatId))?.metadata).trackerNpcPortraits;
+    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps, await readPicks());
 
     deps.signal?.throwIfAborted();
-    // Refresh after `fillAvatars` so concurrent scene-portrait changes, framing edits, and lock renames survive.
+    // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
     const current = await target.loadBaseline();
     deps.signal?.throwIfAborted();
     const currentState = current ? parseGameStateRow(current) : storedState;
@@ -217,10 +301,22 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
               history: [],
               fieldLocks: currentState?.fieldLocks,
               hiddenFields: currentState?.hiddenTrackerFields,
-              cards: target.cards,
+              cards,
             }).previousCharacters
           : liveStored.characters;
       mergeLiveTrackerPortraitChanges(characters, previousCharacters, liveCharacters);
+    }
+    // Last, since a pick on another message is not on this row and may be newer than the one that is.
+    if (steps.fillAvatars && target.npcPortraitsAtStart) {
+      const picks = await readPicks();
+      deps.signal?.throwIfAborted();
+      for (const character of characters) {
+        if (isManualTrackerCharacterId(character.characterId)) continue;
+        if (cardCharacterIds.has(String(character.characterId))) continue;
+        const name = (character.name as string) ?? "";
+        const picked = trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks);
+        if (picked) character.avatarPath = picked;
+      }
     }
     let movedKeys: { fieldLocks: Record<string, boolean>; hiddenTrackerFields: Record<string, boolean> } | undefined;
     if (handover.renamedLockPrefixes.length > 0) {
@@ -242,10 +338,15 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       deps.swipeIndex,
     );
     deps.trackers.emitGameStatePatch({ presentCharacters: characters, ...movedKeys });
+    const activeCharacters = omitCharacterTrackerFields(characters, fieldSettings.fieldsOff);
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
-    if (steps.drawPortraits) drawMissingPortraits(characters, deps);
+    if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
 
-    if (steps.journal) await journalNewNpcs(characters, previousCharacters, deps);
+    if (steps.journal) {
+      await journalNewNpcs(activeCharacters, previousCharacters, cards, deps);
+      await fillBlankGameNpcs(activeCharacters, deps);
+    }
+    return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
     logger.error(
@@ -256,6 +357,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       deps.messageId,
       deps.swipeIndex,
     );
+    return null;
   }
 }
 
@@ -280,24 +382,22 @@ function readStoredCharacters(raw: unknown): {
     : { characters: [], damage: "not_a_list" };
 }
 
-/** Avatar for each non-card character: chat card by name, then the character library, then a stored NPC portrait. */
-async function fillAvatars(
+/**
+ * Avatar for each non-card character: active chat card by name, then a stored NPC portrait (never the wider library).
+ * An inactive card's row already has its picture; a row only sharing that name belongs to an active card's cast.
+ */
+function fillAvatars(
   characters: TrackedCharacter[],
   cardCharacterIds: Set<string>,
   deps: AgentResultEffectDeps,
-): Promise<void> {
+  picks: unknown,
+): void {
   const target = deps.trackers.characters;
-  const libraryAvatarByName = await loadCharacterLibraryAvatarLookup(
-    () => createCharactersStorage(deps.trackers.db).list(),
-    (error) => logger.warn(error, "[agent-effects] Failed to load library characters for avatar enrichment"),
-  );
-  deps.signal?.throwIfAborted();
   const storedNpcAvatarByName = new Map<string, string>();
   for (const npc of sanitizeGameNpcAvatarUrls(target.gameNpcs)) {
     const name = normalizeTextForMatch(npc.name);
     if (name && npc.avatarUrl) storedNpcAvatarByName.set(name, npc.avatarUrl);
   }
-  const npcAvatarDir = join(DATA_DIR, "avatars", "npc");
 
   for (const character of characters) {
     if (isManualTrackerCharacterId(character.characterId)) continue;
@@ -310,20 +410,13 @@ async function fillAvatars(
       character.avatarPath = matched.avatarPath;
       continue;
     }
-    const libraryAvatar = findCharAvatarFuzzy(name, libraryAvatarByName);
-    if (libraryAvatar) {
-      character.avatarPath = libraryAvatar;
-      continue;
-    }
-    const storedNpcAvatar = storedNpcAvatarByName.get(normalizeTextForMatch(name));
-    if (storedNpcAvatar) {
-      character.avatarPath = storedNpcAvatar;
-      continue;
-    }
-    const safeName = npcAvatarSlug(name);
-    if (safeName && existsSync(join(npcAvatarDir, deps.chatId, `${safeName}.png`))) {
-      character.avatarPath = `/api/avatars/npc/${deps.chatId}/${safeName}.png`;
-    }
+    const stored = storedTrackerPortrait(
+      deps.chatId,
+      name,
+      picks,
+      storedNpcAvatarByName.get(normalizeTextForMatch(name)),
+    );
+    if (stored) character.avatarPath = stored;
   }
 }
 
@@ -332,12 +425,18 @@ async function fillAvatars(
  * the snapshot and sends the patch. It runs after the route has answered, so it never throws and never checks the
  * route's abort signal: a retry's signal fires when its connection closes, which would drop a portrait already paid for.
  */
-function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultEffectDeps): void {
+function drawMissingPortraits(
+  characters: TrackedCharacter[],
+  deps: AgentResultEffectDeps,
+  fieldsOff: readonly string[] = [],
+): void {
   const target = deps.trackers.characters;
   const settings = target.settings ?? {};
   const connectionId = typeof settings.imageConnectionId === "string" ? settings.imageConnectionId : null;
   if (!settings.autoGenerateAvatars || !connectionId) return;
-  const needingPortraits = characters.filter(
+  // Disabled fields stay stored on the snapshot but do not drive portrait selection or image prompts (#10266).
+  const activeCharacters = omitCharacterTrackerFields(characters, fieldsOff);
+  const needingPortraits = activeCharacters.filter(
     (character) =>
       !character.avatarPath &&
       !character.scenePortraitPath &&
@@ -357,7 +456,10 @@ function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultE
       const drawn = new Map<string, string>();
       for (const npc of needingPortraits) {
         try {
-          const avatarPath = await target.drawPortrait(npc as { name: string }, { connectionId, includeOutfit });
+          const avatarPath = await target.drawPortrait(npc as { name: string; characterId?: unknown }, {
+            connectionId,
+            includeOutfit,
+          });
           drawn.set(portraitKey(deps.chatId, npc), avatarPath);
           logger.info('[character-tracker] Generated avatar for NPC "%s" origin=%s', npc.name, deps.origin);
         } catch (err) {
@@ -392,20 +494,93 @@ function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultE
   })();
 }
 
+function trackedText(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+/** A tracker row's field: top-level, or a custom field of that name (the packaged tracker keeps gender there). */
+function trackedField(character: TrackedCharacter, key: string, max: number): string {
+  const direct = trackedText(character[key], max);
+  if (direct) return direct;
+  const custom = character.customFields;
+  if (!custom || typeof custom !== "object" || Array.isArray(custom)) return "";
+  for (const [name, value] of Object.entries(custom as Record<string, unknown>)) {
+    if (name.trim().toLowerCase() === key) return trackedText(value, max);
+  }
+  return "";
+}
+
+/**
+ * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met mid-session
+ * reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing else comes
+ * back to say what they look like, so images and the GM kept seeing a bare name. Only blank fields are written:
+ * what setup, the model, the world or the user gave an NPC stays.
+ */
+async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResultEffectDeps): Promise<void> {
+  const byName = new Map<string, TrackedCharacter>();
+  for (const character of characters) {
+    const key = normalizeTextForMatch(trackedText(character.name, 200));
+    if (key && !byName.has(key)) byName.set(key, character);
+  }
+  if (byName.size === 0) return;
+  const fill = (npc: GameNpc): GameNpc => {
+    const character = byName.get(normalizeTextForMatch(npc.name ?? ""));
+    if (!character) return npc;
+    let next = npc;
+    const appearance = trackedText(character.appearance, 500);
+    if (appearance && !npc.description?.trim()) {
+      next = { ...next, description: appearance, descriptionSource: "narration" };
+    }
+    const gender = trackedField(character, "gender", 80);
+    if (gender && !npc.gender) next = { ...next, gender };
+    const pronouns = trackedField(character, "pronouns", 80);
+    if (pronouns && !npc.pronouns) next = { ...next, pronouns };
+    return next;
+  };
+  deps.signal?.throwIfAborted();
+  // Decided on the chat's metadata as it is now, not the run's snapshot: a portrait saved during this run may have
+  // added the NPC. Read first, because a metadata patch writes the row (and its updated time) even when empty.
+  const stored = (await deps.chats.getById(deps.chatId))?.metadata;
+  let storedMeta: Record<string, unknown> = {};
+  try {
+    storedMeta =
+      typeof stored === "string" ? (JSON.parse(stored) as Record<string, unknown>) : ((stored ?? {}) as never);
+  } catch {
+    return;
+  }
+  const storedNpcs = Array.isArray(storedMeta.gameNpcs) ? (storedMeta.gameNpcs as GameNpc[]) : [];
+  if (!storedNpcs.some((npc) => fill(npc) !== npc)) return;
+  deps.signal?.throwIfAborted();
+  let filledNpcs: GameNpc[] | null = null;
+  await deps.chats.patchMetadata(deps.chatId, (current) => {
+    const npcs = Array.isArray(current.gameNpcs) ? (current.gameNpcs as GameNpc[]) : [];
+    let changed = false;
+    const next = npcs.map((npc) => {
+      const filled = fill(npc);
+      if (filled !== npc) changed = true;
+      return filled;
+    });
+    filledNpcs = changed ? next : null;
+    return changed ? { gameNpcs: next } : {};
+  });
+  if (filledNpcs) deps.trackers.characters.emitMetadataPatch?.({ gameNpcs: filledNpcs });
+}
+
 /** Newly present NPCs (not chat cards) go into the journal; `addNpcEntry` skips an entry it already has. */
 async function journalNewNpcs(
   characters: TrackedCharacter[],
   previousCharacters: TrackedCharacter[],
+  cards: CharacterTrackerTarget["cards"],
   deps: AgentResultEffectDeps,
 ): Promise<void> {
-  const cards = deps.trackers.characters.cards;
   const previousNames = new Set(previousCharacters.map((character) => normalizeTextForMatch(character.name)));
   for (const character of characters) {
     const name = (character.name as string) ?? "";
     if (!name || previousNames.has(normalizeTextForMatch(name))) continue;
     // Card characters aren't NPCs, also when the tracker shows them under one of their Other names.
     if (cards.some((card) => card.id === character.characterId)) continue;
-    if (cards.some((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name))) continue;
+    if (cards.some((card) => !card.inactive && normalizeTextForMatch(card.name) === normalizeTextForMatch(name)))
+      continue;
     const mood = (character.mood as string) || "";
     const npc: GameNpc = {
       id: normalizeTextForMatch(name).replace(/[^\p{L}\p{N}]+/gu, "-") || newId(),

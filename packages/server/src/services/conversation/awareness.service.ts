@@ -1,12 +1,9 @@
-// ──────────────────────────────────────────────
 // Service: Cross-Chat Awareness
-// ──────────────────────────────────────────────
 // Builds an <awareness> context block for conversation mode.
 // Pulls recent messages from OTHER chats that share a character,
 // so the character naturally "remembers" what's happening elsewhere.
-// ──────────────────────────────────────────────
 
-import type { WrapFormat } from "@marinara-engine/shared";
+import type { DaySummaryEntry, WrapFormat } from "@marinara-engine/shared";
 
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -20,9 +17,14 @@ import {
   formatZonedConversationTime,
   getZonedDayBounds,
   isSameZonedLogicalDay,
+  resolveConversationTimeZone,
 } from "./timezone.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
+import { logger } from "../../lib/logger.js";
+import { normalizeDaySummaries } from "./auto-summary.service.js";
+import { conversationRowEvents } from "./chat-events.js";
 
-// ── Temporal keyword patterns ──
+// Temporal keyword patterns
 // Maps regex patterns in the user's message to time windows to pull from.
 const TEMPORAL_PATTERNS: Array<{
   pattern: RegExp;
@@ -97,6 +99,7 @@ interface ChatRow {
   mode: string;
   personaId: string | null;
   personaCharacterId: string | null;
+  metadata: unknown;
 }
 
 interface MessageRow {
@@ -109,21 +112,12 @@ interface MessageRow {
   extra?: unknown;
 }
 
-function parseMessageExtra(extra: unknown): Record<string, unknown> {
-  if (!extra) return {};
-  if (typeof extra === "string") {
-    try {
-      const parsed = JSON.parse(extra) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof extra === "object" && !Array.isArray(extra) ? (extra as Record<string, unknown>) : {};
-}
-
-function isMessageHiddenFromAI(message: { extra?: unknown }): boolean {
-  return parseMessageExtra(message.extra).hiddenFromAI === true;
+/** Hidden from the AI, or with `/hide N Name` from one of the characters reading the awareness block. */
+function isHiddenFromReaders(message: { extra?: unknown }, readers: ReadonlySet<string>): boolean {
+  const extra = parseJsonRecord(message.extra);
+  if (extra.hiddenFromAI === true) return true;
+  const hiddenFrom = Array.isArray(extra.hiddenFromAICharacterIds) ? extra.hiddenFromAICharacterIds : [];
+  return hiddenFrom.some((id) => typeof id === "string" && readers.has(id));
 }
 
 /**
@@ -160,6 +154,11 @@ function groupIntoBursts(msgs: MessageRow[]): MessageRow[][] {
   }
   return bursts;
 }
+
+/** Summaries take at most this share of the awareness budget, so the newest messages keep most of it. */
+const SUMMARY_BUDGET_SHARE = 4;
+/** Below this many characters of text a day summary is too cut down to be worth its place. */
+const MIN_SUMMARY_TEXT = 60;
 
 const AWARENESS_INTRODUCTION =
   "These are your other active conversations. You naturally remember what happens in them — reference or react to them as a real person would.";
@@ -211,6 +210,7 @@ export async function buildAwarenessBlock(
       mode: chats.mode,
       personaId: chats.personaId,
       personaCharacterId: chats.personaCharacterId,
+      metadata: chats.metadata,
     })
     .from(chats)
     .where(eq(chats.mode, "conversation"));
@@ -244,17 +244,54 @@ export async function buildAwarenessBlock(
   const charStorage = createCharactersStorage(db);
   const resolveChatPersonaName = async (chat: ChatRow): Promise<string> =>
     (await resolveChatUserIdentity(charStorage, chat))?.name || userName;
+  // Other chats have characters this one doesn't: their names come from the library, never "Unknown" (#10961).
+  const libraryNames = new Map<string, Promise<string | null>>();
+  const nameOf = (id: string): Promise<string | null> => {
+    const known = characterNames.get(id);
+    if (known) return Promise.resolve(known);
+    let found = libraryNames.get(id);
+    if (!found) {
+      found = charStorage
+        .getById(id)
+        .then((row) => {
+          const name = row ? parseJsonRecord(row.data).name : null;
+          return typeof name === "string" && name.trim() ? name : null;
+        })
+        .catch(() => null);
+      libraryNames.set(id, found);
+    }
+    return found;
+  };
+  const readers = new Set(characterIds);
 
   const chatMessages = new Map<
     string,
-    { chatName: string; members: string[]; userName: string; messages: MessageRow[] }
+    {
+      chatName: string;
+      members: string[];
+      userName: string;
+      messages: MessageRow[];
+      /** Each kept message as its prompt line(s), without the time. */
+      lines: Map<MessageRow, string>;
+      /** Times of every message in the chat, in or out of the requested window, oldest first. */
+      allTimes: number[];
+      daySummaries: Record<string, DaySummaryEntry>;
+      /** Rows hidden from one of the reading characters: their days' summaries would tell it what the hide keeps out. */
+      withheldRows: MessageRow[];
+      rolloverHour: number;
+      summaryTimeZone: string | undefined;
+    }
   >();
 
   for (const chat of siblingChats) {
     const charIds: string[] = JSON.parse(chat.characterIds);
-    const memberNames = charIds.map((id) => characterNames.get(id) ?? "Unknown");
+    const characterMemberNames: string[] = [];
+    for (const id of charIds) {
+      const name = await nameOf(id);
+      if (name) characterMemberNames.push(name);
+    }
     const chatUserName = await resolveChatPersonaName(chat);
-    memberNames.push(chatUserName);
+    const memberNames = [...characterMemberNames, chatUserName];
 
     const rows = (await db
       .select({
@@ -269,14 +306,48 @@ export async function buildAwarenessBlock(
       .from(messages)
       .where(eq(messages.chatId, chat.id))
       .orderBy(messages.createdAt)) as MessageRow[];
-    const filteredRows = rows.filter((row) => !isMessageHiddenFromAI(row) && isWithinRequestedWindow(row.createdAt));
+    const windowRows = rows.filter(
+      (row) => !isHiddenFromReaders(row, readers) && isWithinRequestedWindow(row.createdAt),
+    );
+    // Each row as what happened: speakers of a Merged group reply on their own lines, story cards and "Passed to" as
+    // events. A row with nothing to say is left out.
+    const lines = new Map<MessageRow, string>();
+    for (const row of windowRows) {
+      const events = await conversationRowEvents(row, {
+        personaName: chatUserName,
+        characterName: nameOf,
+        memberNames: characterMemberNames,
+      });
+      if (events.length === 0) continue;
+      lines.set(
+        row,
+        events
+          .map((event) =>
+            event.speaker
+              ? `${sanitizePromptLeaf(event.speaker, wrapFormat)}: ${sanitizePromptLeaf(event.text, wrapFormat)}`
+              : `(${sanitizePromptLeaf(event.text, wrapFormat)})`,
+          )
+          .join("\n"),
+      );
+    }
+    const filteredRows = windowRows.filter((row) => lines.has(row));
 
     if (filteredRows.length > 0) {
+      const metadata = parseJsonRecord(chat.metadata);
       chatMessages.set(chat.id, {
         chatName: chat.name,
         members: memberNames,
         userName: chatUserName,
         messages: filteredRows,
+        lines,
+        allTimes: rows.map((row) => new Date(row.createdAt).getTime()),
+        daySummaries: normalizeDaySummaries(metadata.daySummaries),
+        withheldRows: rows.filter(
+          (row) => parseJsonRecord(row.extra).hiddenFromAI !== true && isHiddenFromReaders(row, readers),
+        ),
+        rolloverHour: Math.max(0, Math.min(11, Math.floor(Number(metadata.dayRolloverHour ?? 4) || 0))),
+        // Summaries are keyed by days in the sibling chat's own timezone, which can differ from this chat's.
+        summaryTimeZone: resolveConversationTimeZone(metadata) ?? timeZone,
       });
     }
   }
@@ -284,65 +355,207 @@ export async function buildAwarenessBlock(
   if (chatMessages.size === 0) return null;
 
   // 4. Format into the awareness block using the active preset's structure.
+  // The budget is filled newest first: the most recently active chat goes first, and inside each chat bursts are
+  // taken from the newest backwards, so what gets dropped when the window is too big is the oldest part of it.
   const maxChars = maxTokenEstimate * 4; // rough token → char estimate
   const conversationBlocks: string[] = [];
   const renderAwareness = (blocks: string[]) => formatAwarenessContextBlock(blocks, wrapFormat);
+  const lastMessageTime = (data: { messages: MessageRow[] }) =>
+    new Date(data.messages[data.messages.length - 1]!.createdAt).getTime();
+  const chatsByRecency = [...chatMessages.values()].sort((a, b) => lastMessageTime(b) - lastMessageTime(a));
+  const today = new Date();
+  // Bursts from an earlier day than today carry a date header, dated by their first line that is kept.
+  const dateHeaderFor = (msg: MessageRow) =>
+    isSameZonedLogicalDay(new Date(msg.createdAt), today, timeZone) ? [] : [`[${fmtDate(msg.createdAt, timeZone)}]`];
+  let keptMessages = 0;
+  let windowMessages = 0;
+  for (const data of chatsByRecency) windowMessages += data.messages.length;
 
-  for (const [, data] of chatMessages) {
+  for (const data of chatsByRecency) {
     const bursts = groupIntoBursts(data.messages);
     const safeChatName = sanitizePromptLeaf(data.chatName, wrapFormat);
     const safeMembers = data.members.map((member) => sanitizePromptLeaf(member, wrapFormat)).join(", ");
-    const conversationLines = [`Chat: ${safeChatName} (${safeMembers})`];
-    let reachedBudget = false;
-    const appendWithinBudget = (line: string): boolean => {
-      const candidateBlock = formatAwarenessConversationBlock([...conversationLines, line], wrapFormat);
-      if (renderAwareness([...conversationBlocks, candidateBlock]).length > maxChars) return false;
-      conversationLines.push(line);
-      return true;
-    };
+    const chatHeader = `Chat: ${safeChatName} (${safeMembers})`;
+    const fits = (lines: string[]) =>
+      renderAwareness([...conversationBlocks, formatAwarenessConversationBlock([chatHeader, ...lines], wrapFormat)])
+        .length <= maxChars;
 
-    const headerOnly = formatAwarenessConversationBlock(conversationLines, wrapFormat);
-    if (renderAwareness([...conversationBlocks, headerOnly]).length > maxChars) break;
+    if (!fits([])) break;
 
-    for (const burst of bursts) {
-      const burstStartLength = conversationLines.length;
-      let appendedBurstMessages = 0;
-      // Check if this burst from a different day than the previous needs a date header
-      const burstDate = fmtDate(burst[0]!.createdAt, timeZone);
-      const dateHeader = `[${burstDate}]\n`;
+    // Fill newest first, keeping at most `limit` messages.
+    const fill = (limit = Infinity) => {
+      // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
+      let bodyLines: string[] = [];
+      let kept = 0;
+      let reachedBudget = false;
+      for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
+        const burst = bursts[burstIndex]!;
+        const messageLines = burst.map((msg) => `[${fmtTime(msg.createdAt, timeZone)}] ${data.lines.get(msg)!}`);
 
-      // Only add date header if the burst is not from today
-      const today = new Date();
-      const burstDay = new Date(burst[0]!.createdAt);
-      const isToday = isSameZonedLogicalDay(burstDay, today, timeZone);
+        // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
+        // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
+        let keptLines: string[] = [];
+        let dateHeader: string[] = [];
+        for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
+          if (kept + keptLines.length >= limit) break;
+          const candidate = [messageLines[messageIndex]!, ...keptLines];
+          const candidateHeader = dateHeaderFor(burst[messageIndex]!);
+          if (!fits([...candidateHeader, ...candidate, ...bodyLines])) break;
+          keptLines = candidate;
+          dateHeader = candidateHeader;
+        }
 
-      if (!isToday && !appendWithinBudget(dateHeader.trimEnd())) {
-        reachedBudget = true;
-        break;
-      }
-
-      for (const msg of burst) {
-        const senderName =
-          msg.role === "user"
-            ? data.userName
-            : msg.characterId
-              ? (characterNames.get(msg.characterId) ?? "Unknown")
-              : "Unknown";
-        const line = `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
-
-        if (!appendWithinBudget(line)) {
-          if (appendedBurstMessages === 0) conversationLines.length = burstStartLength;
+        // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.
+        if (keptLines.length === 0) {
           reachedBudget = true;
           break;
         }
-        appendedBurstMessages += 1;
+        bodyLines = [...dateHeader, ...keptLines, ...bodyLines];
+        kept += keptLines.length;
+        if (keptLines.length < messageLines.length) {
+          reachedBudget = true;
+          break;
+        }
       }
-      if (reachedBudget) break;
+      return { bodyLines, kept, reachedBudget };
+    };
+
+    // When older messages are cut, the chat's stored day summaries stand in for the days they came from, above the
+    // kept messages. They cost no model call and are written into the room the messages leave, newest cut day first,
+    // up to a quarter of the budget. If not even the newest cut day's summary fits, the oldest kept message gives way,
+    // one at a time, until it does or until a quarter of the budget is free. Today never has a summary yet.
+    const summaryCap = Math.floor(maxChars / SUMMARY_BUDGET_SHARE);
+    const dayKeyOf = (msg: MessageRow, zone: string | undefined) =>
+      formatZonedConversationDate(new Date(msg.createdAt), zone, data.rolloverHour);
+    const todayKey = formatZonedConversationDate(today, data.summaryTimeZone, data.rolloverHour);
+    // Keyed once per message, and only once a summary is looked for: retries below only move the cut boundary.
+    let messageKeys: { chat: string[]; server: string[] } | undefined;
+    let withheldKeys: Set<string> | undefined;
+    // A server-day key that is also the chat's own key for a day it has messages on (in or out of the requested
+    // window) belongs to that day, never a legacy one. Days only move forward with time, so a binary search over the
+    // chat's message times finds the first message on or after that day.
+    const dayOrder = (dayKey: string) => {
+      const [day, month, year] = dayKey.split(".");
+      return Number(`${year}${month}${day}`);
+    };
+    const ownDayCache = new Map<string, boolean>();
+    const isOwnChatDay = (dayKey: string) => {
+      if (dayKey === todayKey) return true;
+      let own = ownDayCache.get(dayKey);
+      if (own === undefined) {
+        const target = dayOrder(dayKey);
+        const keyAt = (index: number) =>
+          formatZonedConversationDate(new Date(data.allTimes[index]!), data.summaryTimeZone, data.rolloverHour);
+        let low = 0;
+        let high = data.allTimes.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (dayOrder(keyAt(middle)) < target) low = middle + 1;
+          else high = middle;
+        }
+        own = low < data.allTimes.length && keyAt(low) === dayKey;
+        ownDayCache.set(dayKey, own);
+      }
+      return own;
+    };
+    // The stored summaries of the days the `cutCount` oldest messages came from, newest day first.
+    const cutDaySummaries = (cutCount: number) => {
+      if (!messageKeys) {
+        const chat = data.messages.map((msg) => dayKeyOf(msg, data.summaryTimeZone));
+        const server = data.messages.map((msg) => dayKeyOf(msg, undefined));
+        messageKeys = { chat, server };
+      }
+      const { chat: chatKeys, server: serverKeys } = messageKeys;
+      withheldKeys ??= new Set(
+        data.withheldRows.flatMap((row) => [dayKeyOf(row, data.summaryTimeZone), dayKeyOf(row, undefined)]),
+      );
+      const days = new Map<string, DaySummaryEntry>();
+      const legacyKeysUsed = new Set<string>();
+      for (let index = cutCount - 1; index >= 0; index--) {
+        const key = chatKeys[index]!;
+        if (key === todayKey || days.has(key) || withheldKeys.has(key)) continue;
+        let entry = data.daySummaries[key];
+        if (!entry) {
+          // Summaries written before the chat had a timezone are keyed by the server's own day.
+          const legacyKey = serverKeys[index]!;
+          if (
+            data.daySummaries[legacyKey] &&
+            !legacyKeysUsed.has(legacyKey) &&
+            !isOwnChatDay(legacyKey) &&
+            !withheldKeys.has(legacyKey)
+          ) {
+            entry = data.daySummaries[legacyKey];
+            legacyKeysUsed.add(legacyKey);
+          }
+        }
+        if (entry) days.set(key, entry);
+      }
+      return days;
+    };
+    const summarizeCutDays = (cutCount: number, bodyLines: string[]) => {
+      const days = cutDaySummaries(cutCount);
+      const lines: string[] = [];
+      let capLeft = summaryCap;
+      for (const [key, entry] of days) {
+        const keyDetails = entry.keyDetails.length > 0 ? ` Key details: ${entry.keyDetails.join("; ")}` : "";
+        const text = `${entry.summary.trim()}${keyDetails}`.replace(/\s+/g, " ");
+        const prefix = `[${key}] Summary of that day: `;
+        const emptyLength = renderAwareness([
+          ...conversationBlocks,
+          formatAwarenessConversationBlock([chatHeader, prefix, ...lines, ...bodyLines], wrapFormat),
+        ]).length;
+        // The prefix counts against the summaries' share too.
+        const room = Math.min(capLeft - prefix.length, maxChars - emptyLength);
+        // A summary that fits whole is kept however short; one that must be cut keeps at least MIN_SUMMARY_TEXT.
+        if (room < Math.min(MIN_SUMMARY_TEXT, text.length)) break;
+        const fitted = text.length <= room ? text : `${text.slice(0, room - 1)}…`;
+        const line = prefix + sanitizePromptLeaf(fitted, wrapFormat);
+        if (!fits([line, ...lines, ...bodyLines])) break;
+        lines.unshift(line);
+        capLeft -= line.length;
+      }
+      return lines;
+    };
+
+    let summaryLines: string[] = [];
+    let result = fill();
+    // Only shrink when some day the loop could cut has a summary; checked once over every message it could cut.
+    const canSummarize =
+      result.kept < data.messages.length &&
+      Object.keys(data.daySummaries).length > 0 &&
+      cutDaySummaries(data.messages.length).size > 0;
+    for (let limit = result.kept; canSummarize && limit > 0 && limit < data.messages.length; limit--) {
+      const body = limit === result.kept ? result : fill(limit);
+      const lines = summarizeCutDays(data.messages.length - body.kept, body.bodyLines);
+      if (lines.length > 0) {
+        summaryLines = lines;
+        result = { ...body, reachedBudget: true };
+        break;
+      }
+      const free =
+        maxChars -
+        renderAwareness([
+          ...conversationBlocks,
+          formatAwarenessConversationBlock([chatHeader, ...body.bodyLines], wrapFormat),
+        ]).length;
+      if (free >= summaryCap) break;
     }
 
-    if (conversationLines.length === 1) break;
-    conversationBlocks.push(formatAwarenessConversationBlock(conversationLines, wrapFormat));
-    if (reachedBudget) break;
+    if (result.bodyLines.length === 0) break;
+    keptMessages += result.kept;
+    conversationBlocks.push(
+      formatAwarenessConversationBlock([chatHeader, ...summaryLines, ...result.bodyLines], wrapFormat),
+    );
+    if (result.reachedBudget) break;
+  }
+
+  if (keptMessages < windowMessages) {
+    logger.debug(
+      "[awareness] Budget of ~%d tokens kept the newest %d of %d messages from other chats",
+      maxTokenEstimate,
+      keptMessages,
+      windowMessages,
+    );
   }
 
   return conversationBlocks.length > 0 ? renderAwareness(conversationBlocks) : null;

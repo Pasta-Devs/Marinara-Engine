@@ -26,7 +26,7 @@ To generate a background:
 4. A status message reads "AI background generation is running. The new background will be applied when it finishes."
 5. When it finishes, the new image is applied to the current scene at once, and "Background generated." confirms it.
 
-The background is built from your current scene. In a game, this includes the genre, setting, location, weather, and time of day. Generated backgrounds use the **Backgrounds** canvas size, which is 1280 by 720 pixels by default. You can change that size under **Settings**, then **Generations**, then **Image Generation**.
+The background is built from your current scene. In a game, this includes the genre, setting, location, weather, and time of day. Generated backgrounds use the **Backgrounds** canvas size, which is 1280 by 720 pixels by default. You can change that size under **Settings**, then **Images & Video**, then **Canvases**.
 
 If it did not work: if Marinara finds no image model to use, the step fails with this message:
 
@@ -82,7 +82,7 @@ Click the picture, prompt header or collapse button to use Up/Down for versions.
 
 The version you choose is saved and shown in the chat, including after a reload. Regenerating or editing an older version adds a new result to the same stack and keeps the later versions too. A branched chat has its own selection.
 
-With **Automatically save generated images to character galleries** enabled, regenerations and edits keep the original image's character and persona gallery destinations. Those galleries group the versions too. Each gallery saves its own selected version, so browsing there does not change the picture selected in chat. Gallery entries share the saved image files; they do not make extra copies. Opening a gallery also restores missing versions from older chat stacks when their original gallery entry still links to the source chat. Versions deleted from an already grouped gallery stay deleted.
+With **Save generated images to character galleries** enabled, regenerations and edits keep the original image's character and persona gallery destinations. Those galleries group the versions too. Each gallery saves its own selected version, so browsing there does not change the picture selected in chat. Gallery entries share the saved image files; they do not make extra copies. Opening a gallery also restores missing versions from older chat stacks when their original gallery entry still links to the source chat. Versions deleted from an already grouped gallery stay deleted.
 
 In the chat Gallery, use **Delete gallery image** on the tile, or the delete button in the viewer, to choose what to remove:
 
@@ -96,8 +96,8 @@ These choices permanently delete the saved versions. **Cancel** keeps them all.
 
 You can check and edit the prompt before Marinara sends a background request to your image service.
 
-1. Open **Settings**, then **Generations**, then **Overall Generations**.
-2. Turn on **Expose media prompts before sending**.
+1. Open **Settings**, then **Images & Video**, then **Overall Generations**.
+2. Turn on **Review image and video prompts**.
 
 With this setting on, a **Review Image Prompt** window opens before each request is sent. Its help text reads: "Edit the prompt below before Marinara sends the image request to your provider."
 

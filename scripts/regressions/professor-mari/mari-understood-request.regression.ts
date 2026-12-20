@@ -1,6 +1,6 @@
 // #5740: the "understood request" triage tool - Mari reports the phrase she
 // treated as the request/permission for mutating commands; it is persisted as
-// ONE latest-round in-memory record (maintainer call: no growing history),
+// ONE latest-round in-memory record (no growing history),
 // shown under the matching reply (truncated, expandable), and included in
 // Support Diagnostics. HARD CONSTRAINT: diagnostic only - never validated,
 // never gates anything (#5721's lesson stands).
@@ -106,7 +106,7 @@ assert.match(workspaceAgent, /label\.replace\(\/\\s\+\/gu, " "\)\.trim\(\)\.slic
 assert.match(workspaceAgent, /runUnderstoodRequest = \{ \.\.\.runUnderstoodRequest, messageId: message\.id \};/u);
 // Status carries it.
 assert.match(workspaceAgent, /latestUnderstoodRequest: this\.latestUnderstoodRequest,/u);
-// Read-back (maintainer call): the chat's record is shown to Mari herself so
+// Read-back: the chat's record is shown to Mari herself so
 // "why did you treat that as permission?" is answered from the actual record,
 // framed as a record - never an instruction.
 assert.match(workspaceAgent, /<mari_understood_request_record>/u);
@@ -143,6 +143,9 @@ for (const file of [
   "packages/server/src/services/mari-db/mari-db.service.ts",
   "packages/server/src/routes/professor-mari-workspace.routes.ts",
   "packages/server/src/services/professor-mari/workspace-change-review.service.ts",
+  "packages/server/src/services/professor-mari/workspace-change-policy.ts",
+  "packages/server/src/platform/workspace-change-files.ts",
+  "packages/server/src/platform/mari-db-files.ts",
 ]) {
   const source = readSource(file);
   assert.doesNotMatch(
@@ -159,7 +162,7 @@ for (const file of [
 }
 
 // ── Client: visible by default, truncated one row, expandable ───────────────
-// M5a (slice 36): the line is the turn's "Goal" (renderGoal); its expansion state is `expanded`.
+// The line is the turn's "Goal" (renderGoal); its expansion state is `expanded`.
 const mariChat = readSource("packages/client/src/components/chat/HomeProfessorMariChat.tsx");
 assert.match(
   mariChat,

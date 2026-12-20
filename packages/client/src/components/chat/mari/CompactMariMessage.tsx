@@ -43,7 +43,7 @@ import { useAgentConfigs } from "../../../hooks/use-agents";
 import { ResultTypeIcon } from "../../command-center/ResultTypeIcon";
 import { chatResultType, resourceResultType } from "../../../lib/command-icons";
 import { MacroTextarea } from "../../ui/MacroTextarea";
-import { MariList, MariNote, MariRow } from "../mari-primitives";
+import { MariList, MariRow } from "../mari-primitives";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { formatReferenceToken } from "../../../lib/composer-triggers";
 import { getProfessorMariAttachments, formatMariMessageTime, toMessageExtra } from "./mari-chat-helpers";
@@ -62,6 +62,7 @@ import {
   MariReasoningPanel,
 } from "./MariReplyContent";
 import { MariWorkTimeline, MariResourceSubject, MariAnswer } from "./MariWorkTimeline";
+import { MariAnswerMarkdown } from "./MariDocSources";
 
 /**
  * The quick answer her question came from, under the user's question: "From Search · Quick answer",
@@ -106,7 +107,7 @@ function QuickAnswerHandoff({
 
 const MARI_MESSAGE_ACTIONS_CLASS =
   "mt-1 flex gap-1.5 opacity-100 transition-opacity [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100";
-// UX-16: mari-message-action gives the 22px icon a 44px-high hit area on touch (mari.css).
+// mari-message-action gives the 22px icon a 44px-high hit area on touch (mari.css).
 const MARI_MESSAGE_ACTION_BUTTON_CLASS =
   "mari-message-action rounded p-1 text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)] focus-visible:text-[var(--primary)]";
 
@@ -129,7 +130,7 @@ function MariReplyActions({
   }, [copied]);
   const copyLabel = localizeUi(copied ? "markdown.copied" : "markdown.copy");
   return (
-    // Slice 71 (G7): -ml-1 cancels the buttons' padding, so the first icon sits on L0 under her words.
+    // -ml-1 cancels the buttons' padding, so the first icon sits on L0 under her words.
     <div className={cn(MARI_MESSAGE_ACTIONS_CLASS, "-ml-1")}>
       {content.trim() ? (
         <button
@@ -173,11 +174,11 @@ function MariReplyActions({
 }
 
 /**
- * I3 / R10: something she made or changed, as a row of the outcome group: its face, its name (with "New"
+ * Something she made or changed, as a row of the outcome group: its face, its name (with "New"
  * when she made it), one fact in words ("Changed description", "New lorebook · 4 entries") and › to open.
  */
 /**
- * What her answer is about, as rows of one group right under her words (R10): a face or type icon, the
+ * What her answer is about, as rows of one group right under her words: a face or type icon, the
  * name and one fact about that thing (never its type), and › to open it at once. The description is the
  * row's tooltip. `bare` returns the rows only, for a group the caller already draws (the arrival).
  */
@@ -202,7 +203,7 @@ export function MariReferencedResources({
   const hasAgents = resources.some((resource) => resource.kind === "agent");
   // The live config says whether an agent is on now; what she read may be older.
   const { data: agentConfigs } = useAgentConfigs(hasAgents);
-  // A chat row shows its mode badge (Q6) and when it last moved; the list is usually cached already.
+  // A chat row shows its mode badge and when it last moved; the list is usually cached already.
   const { data: chatList } = useChats({
     enabled: resources.some((resource) => resource.kind === "chat"),
     refetchOnMount: false,
@@ -276,7 +277,7 @@ export function MariReferencedResources({
         fact,
         description,
         failed: resource.state === "failed",
-        // A chat shows who is in it (Q6 stacked faces), with its mode as the badge.
+        // A chat shows who is in it (stacked faces), with its mode as the badge.
         faces: people,
         src: character?.avatarSrc ?? lorebook?.imageSrc ?? agent?.imagePath ?? people[0]?.src,
         avatarCropStyle: character?.avatarCropStyle ?? people[0]?.avatarCropStyle,
@@ -332,15 +333,15 @@ export type MariTurnReviews = {
   changed: ReactNode[];
   needsOk: ReactNode[];
   records: ReadonlySet<string>;
-  /** Slice 74: Keep / Undo for the turn's change receipt. */
+  /** Keep / Undo for the turn's change receipt. */
   receipt?: MariReceiptControls;
 };
 
 /**
- * M5a / R10: what a run needs from you and what it changed, as two groups after her answer. What needs
+ * What a run needs from you and what it changed, as two groups after her answer. What needs
  * you comes first. The labels show only when both kinds are there; one kind needs no heading.
  */
-/** Slice 71 (N7): what needs you comes first, each card on its own with its accent edge; what changed
+/** What needs you comes first, each card on its own with its accent edge; what changed
  * follows as one quiet group, headed only when a card stands above it. */
 function MariOutcomeGroup({
   changed,
@@ -379,7 +380,7 @@ function MariWhyDisclosure({ points }: { points: string[] }) {
 }
 
 /** What a finished run made, under her answer: reference cards, the outcome group, her reasons, then the
- * reply actions. Shared by the historic-turn render and the active turn's own timeline (M3) so the two
+ * reply actions. Shared by the historic-turn render and the active turn's own timeline so the two
  * never diverge. */
 export function MariWorkTimelineOutcome({
   content,
@@ -390,7 +391,6 @@ export function MariWorkTimelineOutcome({
   onRegenerate,
   onDelete,
   reviews,
-  nothingChanged = false,
 }: {
   content: string;
   actionResults: MariWorkspaceActionResult[];
@@ -400,16 +400,13 @@ export function MariWorkTimelineOutcome({
   onRegenerate?: () => void;
   onDelete?: () => void;
   reviews?: MariTurnReviews;
-  /** #8711: a claim check flagged her words in a run that tried no change (`mariNothingChanged`). */
-  nothingChanged?: boolean;
 }) {
-  const { t: localizeUi } = useUiTranslation();
-  // Slice 72: no reference cards here - the names in her answer are the links; cards are for what changed
+  // No reference cards here - the names in her answer are the links; cards are for what changed
   // and what needs you.
-  // R10: one row per record. A review of the same record that the receipt does not cover shows it instead.
+  // One row per record. A review of the same record that the receipt does not cover shows it instead.
   const receiptResults = withoutReviewedResults(actionResults, reviews?.records ?? new Set());
   const whyPoints = splitMariAnswerWhy(stripProfessorMariSpeakerPrefix(content)).why;
-  // Slice 74: the receipt's Why is her reason, else her first Why point (which then leaves the list).
+  // The receipt's Why is her reason, else her first Why point (which then leaves the list).
   const receiptWhy = receiptResults.some((result) => result.reason) ? undefined : whyPoints[0];
   // A section-only edit carries no preset row, so its record has no label: the preset list names it.
   const presets = usePresets().data;
@@ -423,12 +420,6 @@ export function MariWorkTimelineOutcome({
     result.summary;
   return (
     <div className="mari-run-outcome">
-      {/* #8711: her words stay as she wrote them; this says that nothing was changed or held. */}
-      {nothingChanged ? (
-        <MariNote tone="accent" role="status">
-          {localizeUi("mari.reply.nothingChanged")}
-        </MariNote>
-      ) : null}
       <MariOutcomeGroup
         changed={reviews?.changed ?? []}
         needsOk={reviews?.needsOk ?? []}
@@ -456,7 +447,7 @@ export function MariWorkTimelineOutcome({
           ) : null
         }
       />
-      {/* UX-26: one Why per turn. A change card carries it, so the fold only shows without a card. */}
+      {/* One Why per turn. A change card carries it, so the fold only shows without a card. */}
       {receiptResults.length > 0 ? null : <MariWhyDisclosure points={whyPoints} />}
       <MariReplyActions
         content={stripProfessorMariSpeakerPrefix(content)}
@@ -507,17 +498,17 @@ export const CompactMariMessage = memo(function CompactMariMessage({
   lorebookSubject?: LorebookPreviewModel | null;
   characterPreviews: ReadonlyMap<string, CharacterPreviewModel>;
   lorebookPreviews: ReadonlyMap<string, LorebookPreviewModel>;
-  /** What was sent with this message, so its chip (C2) survives the send. */
+  /** What was sent with this message, so its chip survives the send. */
   messageContext?: ProfessorMariAskContext | null;
   /** Only on the newest finished turn: the story Mari plays on its "Worked for" line. */
   restStory?: MariStoryState | null;
-  /** D1: suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
+  /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
   /** The reviews this turn holds, in its outcome group before the "Worked for" line. */
   reviews?: MariTurnReviews;
-  /** M5a: the request she reported acting on, as the turn's first line. */
+  /** The request she reported acting on, as the turn's first line. */
   goal?: ReactNode;
-  /** R14 (item 7): when you sent the message this reply answers, so "Worked for" counts from there. */
+  /** When you sent the message this reply answers, so "Worked for" counts from there. */
   runStartedAtMs?: number | null;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -527,13 +518,14 @@ export const CompactMariMessage = memo(function CompactMariMessage({
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(content);
   const messageTime = formatMariMessageTime(message.createdAt);
-  const references = toMessageExtra(message)?.references;
+  const extra = toMessageExtra(message);
+  const references = extra?.references;
   const referenceTokens = useMemo(
     () => (references ?? []).map((reference) => formatReferenceToken(reference.label)),
     [references],
   );
 
-  // UX-15: Accept is a card action, not something you said; the receipt card that follows is its record.
+  // Accept is a card action, not something you said; the receipt card that follows is its record.
   if (message.role === "user" && content.trim() === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt) return null;
   if (message.role === "user") {
     // Your side is a plain bubble on the right, like Claude and Gemini: no avatar and no name label.
@@ -604,7 +596,7 @@ export const CompactMariMessage = memo(function CompactMariMessage({
           attachments={attachments}
           onRemove={onRemoveAttachment ? (index) => onRemoveAttachment(message.id, index) : undefined}
         />
-        {/* M3: the row's own existence (not just its buttons) is reserved regardless of busy state -
+        {/* The row's own existence (not just its buttons) is reserved regardless of busy state -
           onEdit/onDelete only go from disabled to enabled, so this row never pops in and pushes the
           timeline below it down the instant a run finishes. */}
         <div className={MARI_MESSAGE_ACTIONS_CLASS}>
@@ -649,6 +641,7 @@ export const CompactMariMessage = memo(function CompactMariMessage({
             lorebook={lorebookSubject}
             active={false}
             restStory={restStory}
+            presetId={extra?.mariVoiceDecision?.preset}
             pullTarget={pullTarget}
             goal={goal}
             runFailed={Boolean(getMessageRunError(message, { includeDismissed: true }))}
@@ -671,7 +664,6 @@ export const CompactMariMessage = memo(function CompactMariMessage({
               onRegenerate={onRegenerate && canRegenerate ? () => onRegenerate(message.id) : undefined}
               onDelete={onDelete ? () => onDelete(message.id) : undefined}
               reviews={reviews}
-              nothingChanged={toMessageExtra(message)?.mariNothingChanged === true}
             />
           </MariWorkTimeline>
         </div>
@@ -684,11 +676,11 @@ export const CompactMariMessage = memo(function CompactMariMessage({
       <TranscriptRow layout="document" className="group" marker={null}>
         <MariResourceSubject character={characterSubject} lorebook={lorebookSubject} className="mb-2" />
         {goal}
-        <MariAnswer restStory={restStory} pullTarget={pullTarget}>
+        <MariAnswer restStory={restStory} presetId={extra?.mariVoiceDecision?.preset} pullTarget={pullTarget}>
           {toMessageExtra(message)?.mariCheckpointFiller === true ? (
             <p className="mari-reply-filler">{content}</p>
           ) : (
-            <CompactMarkdown
+            <MariAnswerMarkdown
               content={splitMariAnswerWhy(stripProfessorMariSpeakerPrefix(content)).answer}
               links={buildMariReplyLinks(content, [], actionResults, characterPreviews, lorebookPreviews)}
               onOpenLink={onOpenResource}
@@ -703,7 +695,6 @@ export const CompactMariMessage = memo(function CompactMariMessage({
             onRegenerate={onRegenerate && canRegenerate ? () => onRegenerate(message.id) : undefined}
             onDelete={onDelete ? () => onDelete(message.id) : undefined}
             reviews={reviews}
-            nothingChanged={toMessageExtra(message)?.mariNothingChanged === true}
           />
         </MariAnswer>
       </TranscriptRow>

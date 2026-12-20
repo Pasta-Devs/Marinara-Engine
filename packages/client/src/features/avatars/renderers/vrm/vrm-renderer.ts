@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar renderer: VRM 0.x / 1.0 (lane: 3D)
-// ──────────────────────────────────────────────
 // three + @pixiv/three-vrm (+ @pixiv/three-vrm-animation for `.vrma` idle motion), all MIT and pinned
 // exactly. One WebGLRenderer for every VRM avatar on screen; the frame's emotion and viseme drive the
 // model's bound expressions (VrmAvatarData.expressionMap).
@@ -66,7 +64,7 @@ const VRM1_LICENSE_URL = "https://vrm.dev/licenses/1.0/";
 const FIELD_OF_VIEW = 25;
 const GAZE_EASE_SECONDS = 0.2;
 
-// ── The one WebGL context every VRM avatar shares ──
+// The one WebGL context every VRM avatar shares
 
 interface SharedRenderer {
   renderer: WebGLRenderer;

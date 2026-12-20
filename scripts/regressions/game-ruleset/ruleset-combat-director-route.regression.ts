@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C3a: the real routes.
+ * Ruleset combat: the real routes.
  *
  * What is pinned here:
  *   - ONE ledger and one idempotency scheme. A restart is idempotent, a stale revision changes
@@ -8,6 +8,9 @@
  *     with a stable `code` when the rules refuse it.
  *   - The party's live sheet state is written where the sheet reads it after every accepted step,
  *     and rides back on the response so the client's store needs no refetch.
+ *   - So it is as the fight starts, where a rescue or the first turn's recovery check changed a sheet; a start that
+ *     changed none writes none, one that could not be saved leaves them alone, and reopening it writes
+ *     nothing.
  *   - A classic fight in a game with no ruleset behaves exactly as it did before this style existed.
  *   - The boss window asks the Game Master for one candidate id, and a good id, a bad id and
  *     garbage all leave the fight resolvable.
@@ -15,10 +18,6 @@
  *     resolves its own fights, and a malformed proposal costs its opponent the proposal.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   combatInterruptFields,
   parseRulesetDefinition,
@@ -31,12 +30,13 @@ import {
   type DirectedCommand,
   type RulesetCatalogEntry,
   type RulesetDefinition,
+  type RulesetLiveStates,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-combat-route-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-combat-route");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -45,17 +45,22 @@ const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { createGameEngineStateStorage } =
   await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
-const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE, proposedSheetLists } =
-  await import("../../../packages/server/src/routes/combat-director.routes.js");
-const { buildInitPrompt, encounterBlueprintSchema, encounterRulesetBrief } =
-  await import("../../../packages/server/src/routes/encounter.routes.js");
+const { gameEngineState } = await import("../../../packages/server/src/db/schema/index.js");
+const { combatDirectorRoutes } = await import("../../../packages/server/src/routes/combat-director.routes.js");
+const { COMBAT_DIRECTOR_NAMESPACE } =
+  await import("../../../packages/server/src/services/game/combat-director-session.js");
+const { proposedSheetLists } = await import("../../../packages/server/src/services/game/combat-director-catalogs.js");
+const { buildInitPrompt, encounterRulesetBrief } =
+  await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
+const { encounterBlueprintSchema } =
+  await import("../../../packages/server/src/services/game/combat-encounter-blueprint.js");
 
-const { buildRulesetCombatBossPrompt } = await import("../../../packages/server/src/services/game/combat-boss.service.js");
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+const { buildRulesetCombatBossPrompt } =
+  await import("../../../packages/server/src/services/game/combat-boss.service.js");
 // An imported ruleset keeps its own bare id in the file and is filed under a namespaced one, which
 // is what a game pins. That is the shortest way to give this lane a ruleset with no package.
 const RULESET_ID = "local/5e-fight";
-const document = JSON.parse(read("../../../docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
+const document = JSON.parse(fiveEText) as Record<string, any>;
 document.id = "5e-fight";
 
 const build = (input: Record<string, unknown>): RulesetSheetBuild => rulesetSheetBuildSchema.parse(input);
@@ -118,7 +123,7 @@ const definition: RulesetDefinition = parsed.definition;
 const fixtureText = JSON.stringify(document);
 
 // An invented sheet that sets fields wants the catalogs of rows that set them (a class), read off the
-// PARSED ruleset, whose catalogs of rows say `holds: "rows"` (cloud re-test 2026-10-25: an invented
+// PARSED ruleset, whose catalogs of rows say `holds: "rows"` (an invented
 // Cleric 5 never loaded the classes catalog, and cast only cantrips).
 {
   const rows = (definition.catalogs ?? []).filter(
@@ -132,12 +137,11 @@ const fixtureText = JSON.stringify(document);
   for (const catalog of rows) for (const list of catalog.feeds ?? []) assert.ok(lists.has(list), list);
   assert.ok(lists.has(":fields"));
   assert.ok(!proposedSheetLists(definition, [{ proposed: { tier: "cr_1", sheet: {} } }]).has(":fields"));
-  // A foe written with the Game Master's own skills, one a heal, reads them as its attacks do (cloud
-  // and laptop re-tests 2026-10-26: a Cult Healer's Cure Wounds dropped, and a returning one's too).
+  // A foe written with the Game Master's own skills, one a heal, reads them as its attacks do (a Cult Healer's Cure Wounds dropped, and a returning one's too).
   const healerSkills = proposedSheetLists(definition, [{ skills: [{ type: "attack" }, { type: "heal" }] }]);
   for (const catalog of rows) for (const list of catalog.feeds ?? []) assert.ok(healerSkills.has(list), list);
   assert.ok(!proposedSheetLists(definition, [{ skills: [{ type: "attack" }] }]).has(":fields"));
-  // And one written with numbers and no sheet, its spells beside them (laptop pass 6 2026-10-26).
+  // And one written with numbers and no sheet, its spells beside them.
   const numbered = proposedSheetLists(definition, [
     { proposed: { tier: "cr_1", health: 30 }, skills: [{ type: "attack" }, { type: "attack", spell: true }] },
   ]);
@@ -291,7 +295,7 @@ try {
       unit("hound", "Cinder Hound", "enemy"),
     ],
   };
-  // Nobody on the party's side, or nobody to fight, is refused in plain words (Kenhito prep K3).
+  // Nobody on the party's side, or nobody to fight, is refused in plain words.
   const empty = await post("/combat/start", { ...body, party: [] });
   assert.equal(empty.statusCode, 400);
   assert.equal(empty.json().error, "This fight has nobody on the party's side.");
@@ -586,7 +590,7 @@ try {
       if (response.statusCode === 200) fight = response.json().session;
       return response;
     };
-    // The player sets Brenna down before the first turn (2026-10-24): nobody acts until they begin.
+    // The player sets Brenna down before the first turn: nobody acts until they begin.
     assert.equal(fight.stage, "deploy", "the fight waits for the party to be set down");
     assert.deepEqual(fight.ruleset!.deploy?.ids, ["brenna"]);
     assert.equal((await send({ type: "continue" })).statusCode, 400, "and no turn is taken meanwhile");
@@ -695,7 +699,7 @@ try {
       }
 
       // One the resolver itself took off the board, a called creature sent away, stands nowhere and
-      // is let be (class re-test 2026-10-24); one merely beaten and taken off is still refused.
+      // is let be; one merely beaten and taken off is still refused.
       const sentAway = await tamper((combatants) => {
         delete combatants[1]!.x;
         delete combatants[1]!.y;
@@ -832,7 +836,7 @@ try {
     assert.ok(boss.outcome, `${answer}: the fight still finished, with ${boss.outcome}`);
   }
 
-  // ── A named opponent (combat AI P9): the Game Master plays it too, when the game asks for that; and
+  // ── A named opponent: the Game Master plays it too, when the game asks for that; and
   //    every opponent, named or not, where the ruleset gives it the opposition (1.774) ──
   for (const [named, rulesetId] of [
     [true, undefined],
@@ -963,6 +967,66 @@ try {
       brief!.sheet.lists.every((list) => list.names.length <= 60),
       "the names are bounded",
     );
+    // A list closed to invented opponents is not offered to one: neither the list nor its entries
+    // are named, and its catalog is not loaded to fill one's open choices. Another list still is.
+    {
+      const closedDoc = JSON.parse(JSON.stringify(document));
+      closedDoc.combat.abilities.find((source: Record<string, any>) => source.list === "spells").invented = false;
+      const closedParsed = parseRulesetDefinition(closedDoc);
+      assert.ok(closedParsed.ok, closedParsed.ok ? "" : closedParsed.issues.join("; "));
+      const closedBrief = await encounterRulesetBrief(closedParsed.definition, null);
+      const closedText = buildInitPrompt("Ada", "persona", "cards", [], "", "", false, undefined, closedBrief)
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(closedText, /lists\.spells/);
+      assert.doesNotMatch(closedText, /Mending Light|Sacred Spark/);
+      assert.match(closedText, /lists\.features: rows of/);
+      assert.match(text, /lists\.features: rows of/, "the open ruleset names it too");
+      // Nor when an attack source or an open ability source reads the same list.
+      const sharedDoc = JSON.parse(JSON.stringify(closedDoc));
+      const spellsSource = sharedDoc.combat.abilities.find((source: Record<string, any>) => source.list === "spells");
+      sharedDoc.sheet.lists
+        .find((list: Record<string, any>) => list.id === "spells")
+        .columns.push({ id: "damage", label: "Damage dice", type: "dice" });
+      sharedDoc.combat.attacks.push({
+        list: "spells",
+        budget: spellsSource.budget,
+        name: "name",
+        damage: { dice: { column: "damage" } },
+      });
+      sharedDoc.combat.abilities.push({ list: "spells", budget: spellsSource.budget });
+      const sharedParsed = parseRulesetDefinition(sharedDoc);
+      assert.ok(sharedParsed.ok, sharedParsed.ok ? "" : sharedParsed.issues.join("; "));
+      const sharedText = buildInitPrompt(
+        "Ada",
+        "persona",
+        "cards",
+        [],
+        "",
+        "",
+        false,
+        undefined,
+        await encounterRulesetBrief(sharedParsed.definition, null),
+      )
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(sharedText, /lists\.spells/);
+      assert.doesNotMatch(sharedText, /Mending Light|Sacred Spark/);
+      const blank = [{ proposed: { tier: "cr_1", sheet: {} } }];
+      assert.ok(proposedSheetLists(definition, blank).has("spells"));
+      assert.ok(!proposedSheetLists(closedParsed.definition, blank).has("spells"));
+      // A numeric action with no attack hint still has to be checked against closed spells.
+      // Load open lists too, since an open feature can share the spell's name.
+      const numeric = { actions: [{ name: "Sacred Spark", budget: "action" }] };
+      for (const proposed of [numeric, { ...numeric, sheet: {} }]) {
+        const needed = proposedSheetLists(closedParsed.definition, [{ proposed }]);
+        assert.ok(needed.has("spells"));
+        assert.ok(needed.has("features"));
+      }
+      const hinted = [{ proposed: { sheet: {} }, attacks: [{ spell: true }] }];
+      assert.ok(proposedSheetLists(closedParsed.definition, hinted).has("spells"));
+      assert.equal(proposedSheetLists(definition, [{ proposed: numeric }]).size, 0);
+    }
     // Nothing today's prompt says is taken away: the ruleset's terms are only ever added.
     assert.deepEqual(withBrief.slice(0, -1), plain.slice(0, -1), "only the instruction message changes");
     for (const line of plain.at(-1)!.content.split("\n")) {
@@ -1008,7 +1072,7 @@ try {
     assert.equal((caught.data!.party[0] as Record<string, unknown>).surprised, true);
     assert.equal((caught.data!.enemies[0] as Record<string, unknown>).surprised, undefined);
     // A number out of an ability's bounds is pulled to them, and one that is not a number left out,
-    // rather than refusing the whole setup (playtest 2026-10-23: Second Wind written with range 0).
+    // rather than refusing the whole setup (Second Wind written with range 0).
     const bounded = encounterBlueprintSchema.safeParse({
       party: [
         {
@@ -1030,8 +1094,7 @@ try {
     assert.deepEqual([attacks[1]!.range, attacks[1]!.areaRadius, attacks[1]!.slotLevel], [12, 0, undefined]);
     // Only the setup is lenient: a turn or a replayed save still refuses an ability out of bounds.
     assert.equal(combatInterruptFields.range.safeParse(0).success, false);
-    // A word it does not know is left out too, and the rest of the ability kept (laptop playtest
-    // 2026-10-25: a duelist's Parry written as reaction "counterattack" refused the whole fight).
+    // A word it does not know is left out too, and the rest of the ability kept (a duelist's Parry written as reaction "counterattack" refused the whole fight).
     const worded = encounterBlueprintSchema.safeParse({
       party: [{ name: "Brannoc", hp: 10, maxHp: 10 }],
       enemies: [
@@ -1057,7 +1120,7 @@ try {
     );
     assert.equal(duelist[2]!.reaction, "guard", "a word it knows is kept");
     // An attack's kind is read the same way: a word for one of the four is that one, and an unknown
-    // one is left out (laptop 2026-10-25: kind "damage" refused a whole fight).
+    // one is left out (kind "damage" refused a whole fight).
     const kinded = encounterBlueprintSchema.safeParse({
       party: [{ name: "Brannoc", hp: 10, maxHp: 10, attacks: [{ name: "Mend", kind: "Healing" }] }],
       enemies: [
@@ -1083,7 +1146,7 @@ try {
     assert.equal((kinded.data!.party[0] as { attacks: Array<Record<string, unknown>> }).attacks[0]!.kind, "heal");
     assert.equal(combatInterruptFields.reaction.safeParse("counterattack").success, false);
     // So is a temperament or proficiency it has no word for, and a mind written as its temperament
-    // or back is moved where it belongs (laptop 2026-10-25: temperament "cunning", mind "disciplined").
+    // or back is moved where it belongs (temperament "cunning", mind "disciplined").
     const tempered = encounterBlueprintSchema.safeParse({
       party: [{ name: "Brannoc", hp: 10, maxHp: 10 }],
       enemies: [
@@ -1136,7 +1199,7 @@ try {
     assert.equal(await encounterRulesetBrief(plainRuleset.definition, null), null);
   }
 
-  // ── Who plays a companion is kept for the chat's next fight (laptop party A 2026-10-25) ──
+  // ── Who plays a companion is kept for the chat's next fight ──
   {
     const kept = await newGame({ ruleset: true });
     const fightBody = (anchor: string) => ({
@@ -1165,8 +1228,7 @@ try {
     assert.notEqual(next.party.find((one) => one.id === "brenna")?.controller, "ai", "Brenna stays the player's");
   }
 
-  // ── The orders the player gave a companion are kept for the chat's next fight (laptop playtest
-  //    2026-10-25: orders set back to none at every fight) ──
+  // ── The orders the player gave a companion are kept for the chat's next fight (orders set back to none at every fight) ──
   {
     const kept = await newGame({ ruleset: true });
     const fightBody = (
@@ -1207,8 +1269,7 @@ try {
     assert.equal(without.party.find((one) => one.id === "corwin")?.orders, undefined);
   }
 
-  // ── A word in the setup the Engine has none of never refuses the fight (laptop playtest 2026-10-25:
-  //    a mechanic's trigger "charge") ──
+  // ── A word in the setup the Engine has none of never refuses the fight (a mechanic's trigger "charge") ──
   {
     const loose = await newGame({ ruleset: true });
     const started = await post("/combat/start", {
@@ -1222,7 +1283,7 @@ try {
     assert.equal(started.statusCode, 200, started.body);
   }
 
-  // ── One that got away comes back as it was (laptop playtest 2026-10-25: a Cult Mage that fled at
+  // ── One that got away comes back as it was (a Cult Mage that fled at
   //    CR 3 with 32 health came back at CR 4 with 65) ──
   {
     const away = await newGame({ ruleset: true });
@@ -1260,7 +1321,7 @@ try {
       }
       if (one.id === "hound") Object.assign(one, { defeated: true, down: true });
     }
-    // One still standing as a fight ends (it won: laptop playtest 2026-10-25, a War-mage that beat
+    // One still standing as a fight ends (it won: a War-mage that beat
     // the party came back rebuilt at 40 health from 65) is remembered as one that got away is.
     {
       const { rulesetFightReturningFoes } =
@@ -1277,7 +1338,7 @@ try {
       ]);
       assert.deepEqual(kept.beaten, []);
       // Two nameless ones of a name are both kept, each to come back where the Game Master marks it
-      // ("Cult Thug (Scarred)", laptop playtest 2026-10-25), never to an unmarked pair of the name.
+      // ("Cult Thug (Scarred)"), never to an unmarked pair of the name.
       const pair = structuredClone(won);
       const twin = structuredClone(pair.encounter.combatants.find((one: { id: string }) => one.id === "hound"));
       twin.id = "hound2";
@@ -1306,18 +1367,18 @@ try {
       "those that got away",
     );
     assert.equal(meta.gameReturningFoes["cult mage"].creature, "creatures/thorn-lurker");
-    // With the temperament it fought with, to come back the same (cloud re-test 2026-10-25).
+    // With the temperament it fought with, to come back the same.
     assert.equal(typeof meta.gameReturningFoes["cult mage"].temperament, "string");
     const later = await chats.createMessage({ chatId: away.chat.id, role: "assistant", content: "[state: combat]" });
     const back = await post(
       "/combat/start",
       fightBody(later.id, [
         unit("mage2", "Cult Mage", "enemy"),
-        // Of two of its name, the one marked is the one that got away (laptop playtest 2026-10-25: a
+        // Of two of its name, the one marked is the one that got away (a
         // fresh "Cult Thug" took the sheet of "Cult Thug (Wounded)").
         { ...unit("mender4", "Hedge Mender", "enemy"), creature: "creatures/hedge-mender" },
         unit("mender2", "Hedge Mender (Wounded)", "enemy"),
-        // A second of the name is a fresh one (cloud re-test 2026-10-25: two Bandits came back as the
+        // A second of the name is a fresh one (two Bandits came back as the
         // one that fled).
         { ...unit("mage3", "Cult Mage", "enemy"), creature: "creatures/thorn-lurker" },
       ]),
@@ -1345,7 +1406,7 @@ try {
     assert.deepEqual([mender.value, mender.max], [10, 22], "on its sheet too");
     const fresh = again.ruleset!.combatants.find((one) => one.id === "mender4")!.health;
     assert.equal(fresh.value, fresh.max, "the unmarked one is a fresh one");
-    // Written again in other words, it is still the one (laptop playtest 2026-10-25: "Cult Thug
+    // Written again in other words, it is still the one ("Cult Thug
     // (Highwayman)" came back as "Highwayman Thug", escaped druids as "Vengeful Cult Druid").
     const { rulesetReturningFoeReworded } =
       await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
@@ -1369,8 +1430,7 @@ try {
     assert.equal(desperate.value, desperate.max, "only one was kept, so the other is fresh");
     const rewordedRow = (await engineStates.getByChatAndMessage(away.chat.id, third.id, 0, COMBAT_DIRECTOR_NAMESPACE))!;
     assert.deepEqual(JSON.parse(rewordedRow.state).rulesetFight.returnedFrom, ["hedge mender"]);
-    // Several marked of the name are a group told apart, not the one coming back (laptop pass 5
-    // 2026-10-26: two of four "Cult Thug (…)" linked to two kept from earlier fights).
+    // Several marked of the name are a group told apart, not the one coming back (two of four "Cult Thug (…)" linked to two kept from earlier fights).
     const fourth = await chats.createMessage({ chatId: away.chat.id, role: "assistant", content: "[state: combat]" });
     const group = await post(
       "/combat/start",
@@ -1388,11 +1448,245 @@ try {
     assert.ok(!grouped.ruleset!.adjustments.some((line) => line.includes("the same one the party met before")));
   }
 
+  // ── Dying kept as a value: what beginning the fight did to a sheet is written as it starts ──
+  {
+    const valued = JSON.parse(fixtureText) as Record<string, any>;
+    valued.id = "5e-dying-value";
+    valued.sheet.live.pools.push({ id: "hero_points", label: "Hero points", max: { const: 3 }, start: "empty" });
+    for (const id of ["dying", "wounded"]) valued.sheet.live.tracks.push({ id, label: id, min: 0, max: 4 });
+    valued.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      rescue: { pool: "hero_points" },
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+    };
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/5e-dying-value",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify(valued),
+    });
+    const read = parseRulesetDefinition(valued);
+    assert.ok(read.ok, read.ok ? "" : read.issues.join("; "));
+    const dyingOf = (live: unknown) => {
+      const { tracks } = readRulesetLive(read.definition, fighterBuild, live);
+      return tracks.find((one) => one.id === "dying")!.value;
+    };
+    const random = Math.random;
+    const seeded = (seed: number, payload: unknown) => {
+      // The fight's seed, so which of them goes first is the same on every run.
+      Math.random = () => seed / 100;
+      return post("/combat/start", payload).finally(() => (Math.random = random));
+    };
+    /** A start with Brenna down beside Corwin, on a seed that gives her the first turn, or does not. */
+    const open = async (more: {
+      positioned?: true;
+      rulesetId?: string;
+      sheets?: RulesetLiveStates;
+      first?: boolean;
+    }) => {
+      for (let seed = 1; seed < 60; seed++) {
+        const game = await newGame({ ruleset: true, rulesetId: more.rulesetId ?? "local/5e-dying-value" });
+        // Played by the Engine, so on a board there is nobody for the player to set down.
+        await chats.patchMetadata(game.chat.id, { combatControllers: { brenna: "ai", corwin: "ai" } });
+        const tracks = more.rulesetId ? {} : { dying: 2 };
+        const sheets = more.sheets ?? { brenna: { pools: { hp: { value: 0 } }, tracks, conditions: ["unconscious"] } };
+        await states.updateLatest(game.chat.id, { rulesetLive: sheets });
+        const payload = {
+          chatId: game.chat.id,
+          anchor: game.anchor.id,
+          style: "ruleset",
+          ...(more.positioned ? { positioned: true } : {}),
+          party: [unit("brenna", "Brenna", "player"), unit("corwin", "Corwin", "player")],
+          enemies: [{ ...unit("lurker", "Thorn Lurker", "enemy"), creature: "creatures/thorn-lurker" }],
+        };
+        const before = await storedLive(game.chat.id);
+        const answer = await seeded(seed, payload);
+        assert.equal(answer.statusCode, 200, answer.body);
+        const { session, rulesetLive } = answer.json() as { session: DirectedCombatView; rulesetLive?: any };
+        assert.equal(session.ruleset!.deploy, undefined, "nobody is set down");
+        const told = session.ruleset!.events.map(({ event }) => event);
+        const turn = told.find((event) => event.type === "turn");
+        if (more.first !== undefined && (turn?.type === "turn" && turn.actorId === "brenna") !== more.first) continue;
+        return { game, payload, seed, before, session, rulesetLive, after: await storedLive(game.chat.id) };
+      }
+      assert.fail("no seed gave the first turn as asked");
+    };
+    // A rest can finish while the opening is being prepared. A replacement snapshot can even
+    // have identical sheet contents. Neither may be overwritten with a rescue from the old row.
+    for (const change of ["rest", "replacement"] as const) {
+      const { chat, anchor } = await newGame({ ruleset: true, rulesetId: "local/5e-dying-value" });
+      const payload = { ...body, chatId: chat.id, anchor: anchor.id };
+      const down = { brenna: { pools: { hp: { value: 0 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } } };
+      const rested = { brenna: { pools: { hp: { value: 60 }, hero_points: { value: 2 } } } };
+      const before = await states.updateLatest(chat.id, { rulesetLive: down });
+      assert.ok(before);
+      const transaction = db.transaction;
+      db.transaction = async (operation) => {
+        db.transaction = transaction;
+        if (change === "rest") await states.updateLatest(chat.id, { rulesetLive: rested });
+        else {
+          const { id: _id, createdAt: _createdAt, ...row } = before;
+          await states.create({
+            ...row,
+            worldCustomFields: [],
+            presentCharacters: [],
+            recentEvents: [],
+            fieldLocks: {},
+            hiddenTrackerFields: [],
+            committed: true,
+            rulesetLive: down,
+          } as Parameters<typeof states.create>[0]);
+        }
+        return transaction(operation);
+      };
+      const refused = await seeded(1, payload).finally(() => (db.transaction = transaction));
+      assert.deepEqual(await storedLive(chat.id), change === "rest" ? rested : down, change);
+      assert.equal(refused.statusCode, 400, change);
+      assert.match(refused.json().error, /sheets changed/i);
+      const url = `/combat/state?chatId=${chat.id}&anchor=${anchor.id}`;
+      assert.equal((await app.inject({ method: "GET", url })).statusCode, 404, "no stale fight was saved");
+      const retried = await seeded(1, payload);
+      assert.equal(retried.statusCode, 200, retried.body);
+      if (change === "rest") assert.deepEqual(await storedLive(chat.id), rested, "retry uses the healed sheet");
+    }
+
+    for (const positioned of [undefined, true] as const) {
+      // Both walk in at 0 HP with wounded 3. Only Brenna can pay for a rescue. Nobody gets a later turn.
+      const down = { pools: { hp: { value: 0 } }, tracks: { wounded: 3 } };
+      const lostOnEntry = await open({
+        ...(positioned ? { positioned } : {}),
+        sheets: { brenna: { ...down, pools: { ...down.pools, hero_points: { value: 2 } } }, corwin: down },
+      });
+      assert.equal(lostOnEntry.session.outcome, "defeat");
+      const saved = lostOnEntry.after as RulesetLiveStates;
+      const rescued = readRulesetLive(read.definition, fighterBuild, saved.brenna);
+      assert.equal(rescued.pools.find((pool) => pool.key === "hero_points")!.value, 0, "the opening spent both points");
+      assert.equal(saved.brenna!.stable, true);
+      assert.equal(dyingOf(saved.brenna), 0);
+      assert.equal(saved.brenna!.tracks?.wounded, 3);
+      assert.equal(saved.corwin!.tracks?.dying, 4, "without points the drop kills");
+      assert.deepEqual(lostOnEntry.rulesetLive, saved);
+
+      const begun = await open({ first: true, ...(positioned ? { positioned } : {}) });
+      const brenna = begun.session.ruleset!.combatants.find((one) => one.id === "brenna")!;
+      const checks = begun.session.ruleset!.events.filter(({ event }) => event.type === "dyingValue");
+      assert.equal(checks.length, 1, "her check was made");
+      const stands = (checks[0]!.event as { to: number }).to;
+      assert.notEqual(stands, 2);
+      assert.equal(dyingOf(begun.after!.brenna), stands, "the stored sheet is where the fight has her");
+      assert.equal(brenna.defeated === true, stands >= 4);
+      assert.deepEqual(begun.rulesetLive, begun.after, "and the answer carries it");
+      // Reopened, it is the same fight, and nothing is written again.
+      const edited = { ...begun.after, brenna: { ...(begun.after!.brenna as object), tracks: { dying: 1 } } };
+      await states.updateLatest(begun.game.chat.id, { rulesetLive: edited as never });
+      const again = await post("/combat/start", begun.payload);
+      assert.equal(again.json().rulesetLive, undefined);
+      assert.deepEqual(again.json().session, begun.session);
+      assert.deepEqual(await storedLive(begun.game.chat.id), edited);
+
+      // A start that could not be saved leaves the sheets as they were, and no fight.
+      const failing = await newGame({ ruleset: true, rulesetId: "local/5e-dying-value" });
+      await chats.patchMetadata(failing.chat.id, { combatControllers: { brenna: "ai", corwin: "ai" } });
+      await states.updateLatest(failing.chat.id, { rulesetLive: begun.before as never });
+      const insert = db.insert;
+      let refused = 0;
+      (db as any).insert = function (table: unknown) {
+        if (table !== gameEngineState) return insert.call(this, table as never);
+        refused++;
+        throw new Error("The fight could not be saved.");
+      };
+      const lost = await seeded(begun.seed, {
+        ...begun.payload,
+        chatId: failing.chat.id,
+        anchor: failing.anchor.id,
+      }).finally(() => ((db as any).insert = insert));
+      assert.equal(refused, 1);
+      assert.equal(lost.statusCode, 400);
+      assert.deepEqual(await storedLive(failing.chat.id), begun.before);
+      const query = `chatId=${failing.chat.id}&anchor=${failing.anchor.id}`;
+      assert.equal((await app.inject({ method: "GET", url: `/combat/state?${query}` })).statusCode, 404);
+    }
+    // Another's turn, someone already stable with points left, and dying counted in saves all write nothing.
+    const stable = {
+      pools: { hp: { value: 0 }, hero_points: { value: 2 } },
+      tracks: { wounded: 3 },
+      conditions: ["unconscious"],
+      stable: true as const,
+    };
+    const quiet = [
+      await open({ first: false }),
+      await open({ sheets: { brenna: stable } }),
+      await open({ first: true, rulesetId: RULESET_ID }),
+    ];
+    for (const { before, after, rulesetLive } of quiet) {
+      assert.equal(rulesetLive, undefined);
+      assert.deepEqual(after, before);
+    }
+
+    // The last foe drops a talisman that downs Brenna on pickup. Victory must return the
+    // sheet after the rescue, including the points she spent to survive the loot.
+    const spoils = structuredClone(valued);
+    spoils.id = "5e-touch-loot";
+    spoils.items = {
+      categories: [{ id: "gear", label: "Gear" }],
+      lootTables: [{ id: "prize", label: "Prize", entries: [{ item: "kit/talisman", weight: 1 }] }],
+    };
+    spoils.catalogs.push({
+      id: "kit",
+      label: "Kit",
+      holds: "items",
+      entries: [{ id: "talisman", label: "Talisman", item: { category: "gear", touchHarms: [{ flat: 9 }] } }],
+    });
+    spoils.catalogs
+      .find((catalog: { id: string }) => catalog.id === "creatures")
+      .entries.find((entry: { id: string }) => entry.id === "thorn-lurker").creature.loot = "prize";
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/5e-touch-loot",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify(spoils),
+    });
+    const { game: win, session } = await open({
+      rulesetId: "local/5e-touch-loot",
+      sheets: { brenna: { pools: { hp: { value: 1 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } } },
+    });
+    const engineStates = createGameEngineStateStorage(db);
+    const row = (await engineStates.getByChatAndMessage(win.chat.id, win.anchor.id, 0, COMBAT_DIRECTOR_NAMESPACE))!;
+    const fight = JSON.parse(row.state);
+    const foe = fight.rulesetFight.encounter.combatants.find((one: { id: string }) => one.id === "lurker");
+    Object.assign(foe, { defeated: true, down: true });
+    await engineStates.updateStateById(row.id, JSON.stringify(fight), undefined, win.chat.id);
+    const victory = await post("/combat/command", {
+      chatId: win.chat.id,
+      anchor: win.anchor.id,
+      id: session.id,
+      instanceId: session.instanceId,
+      revision: session.revision,
+      requestId: crypto.randomUUID(),
+      command: { type: "control", unitId: "brenna", controller: "manual" },
+    });
+    assert.equal(victory.statusCode, 200, victory.body);
+    const answer = victory.json();
+    assert.equal(answer.session.outcome, "victory", victory.body);
+    assert.equal(answer.session.summary.loot[0].name, "Talisman");
+    const saved = (await storedLive(win.chat.id)) as RulesetLiveStates;
+    assert.equal(saved.brenna!.stable, true);
+    const rescued = readRulesetLive(read.definition, fighterBuild, saved.brenna);
+    assert.equal(rescued.pools.find((pool) => pool.key === "hero_points")!.value, 0);
+    assert.deepEqual(answer.rulesetLive, saved, "the winning command returns the sheet after loot");
+  }
+
   console.log(
     "Ruleset combat director route: start, idempotency, refusal codes, the live sheet write-back, the board, an unchanged classic fight, the boss window, a named opponent the Game Master plays and the blueprint prompt passed.",
   );
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

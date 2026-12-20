@@ -298,6 +298,13 @@ html[data-marinara-effects-paused="true"] .mari-workspace-glow-band::after {
   animation: mari-edge-waver 6s ease-in-out infinite alternate;
 }
 
+/* The omnibar as a modal (her window, or search; GlobalOmnibar sets the flag) covers the bar on a phone and dims and
+   blurs it on a computer, so the line holds still under it: its waver repainted the page beneath her window 60 times
+   a second while she worked (#10139). Her companion and floating windows leave the bar in view, and there it moves. */
+html[data-marinara-omnibar-modal="true"] .mari-topbar-edge-glow[data-state="working"] {
+  animation-play-state: paused;
+}
+
 .mari-topbar-edge-glow[data-state="approval"] {
   opacity: 0.6;
 }
@@ -331,8 +338,8 @@ html[data-marinara-effects-paused="true"] .mari-workspace-glow-band::after {
   white-space: nowrap;
 }
 
-/* The mirrored top bar (desktop sidebar on the left): Home's side is on the right, so the pill keeps to the panel
-   side and the gap opens between it and the players, as it does on the other side. */
+/* The mirrored top bar (Sidebar side Left): Home's side is on the right, so the pill keeps to the panel side and the
+   gap opens between it and the players, as it does on the other side. */
 .mari-topbar[data-sidebar-side="left"] .mari-topbar-status {
   margin-inline: 0 auto;
 }
@@ -528,6 +535,19 @@ html[data-marinara-effects-paused="true"] .mari-topbar-status::before {
     max-width: calc(100% - 13rem);
     margin: 0;
     translate: 0 -50%;
+  }
+
+  /* More is on the left when the bar runs the other way, under Sidebar side Left or in right-to-left text, and the
+     pill sits beside it there. With both, More and the pill are back on the right. */
+  .mari-topbar[data-sidebar-side="left"] .mari-topbar-status,
+  :where([dir="rtl"]) .mari-topbar .mari-topbar-status {
+    right: auto;
+    left: calc(4px + 4.25rem);
+  }
+
+  :where([dir="rtl"]) .mari-topbar[data-sidebar-side="left"] .mari-topbar-status {
+    right: calc(4px + 4.25rem);
+    left: auto;
   }
 
   .mari-topbar-status > span:not(.mari-topbar-status__head) {
@@ -1250,6 +1270,16 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
+/* Keep Home's backing under the canvas even when a theme gives editor fields their own color. */
+.mari-workspace-shell,
+[data-component="HomeProfessorMariChat.Window"] {
+  --mari-group-bg: var(--sidebar);
+}
+
+:is(.mari-workspace-shell, [data-component="HomeProfessorMariChat.Window"]) .mari-edit :is(input, textarea) {
+  background-color: var(--marinara-editor-bg);
+}
+
 /* The omnibar is Mari's canonical workspace: one canvas in the Home page's own colour, the same
    card wash over the app background (each layer opaque on its own, so nesting never doubles it). */
 .mari-workspace-shell {
@@ -1258,7 +1288,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   --mari-workspace-blush: oklch(0.76 0.14 344);
   background: linear-gradient(var(--marinara-home-page-wash), var(--marinara-home-page-wash))
     var(--marinara-app-background-color, var(--background));
-  border-color: color-mix(in srgb, var(--mari-workspace-blush) 24%, var(--border));
+  border-color: var(--border);
 }
 
 .mari-workspace-header {
@@ -1266,8 +1296,8 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   z-index: 50;
   gap: 0.25rem;
   overflow: visible;
-  background: color-mix(in srgb, var(--card) 96%, var(--mari-workspace-hoodie));
-  border-color: color-mix(in srgb, var(--mari-workspace-blush) 18%, var(--border));
+  background: var(--marinara-editor-surface-bg);
+  border-color: var(--border);
 }
 
 .mari-workspace-portrait {
@@ -1472,16 +1502,6 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 
 .mari-todo[data-stale="true"] .mari-todo__list {
   opacity: 0.6;
-}
-
-/* The omnibar and Professor Mari sit above every app overlay (the game setup wizard, lightboxes,
-   dialogs, capability screens, help overlays). Their own portalled popovers use this layer + 1; a
-   `Modal` opened while the omnibar is open, and every app dialog (alert, confirm, prompt, choice,
-   so one a package opens shows above the package's own screen), uses this layer and wins by DOM
-   order. Only the sonner toaster (999999999, so Undo stays visible) and user extension
-   windows/menus (~2^31) sit higher. Pinned by scripts/regressions/command-center.regression.ts. */
-:root {
-  --mari-layer-omnibar: 100000;
 }
 
 /* Direction A (docs/development/mockups/mari-v3): text first, chrome last. Neutral hairlines, never
@@ -2493,8 +2513,8 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   position: relative;
   z-index: 50;
   padding-inline: 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--mari-workspace-blush) 18%, var(--border));
-  background: color-mix(in srgb, var(--card) 96%, var(--mari-workspace-hoodie));
+  border-bottom: 1px solid var(--border);
+  background: var(--marinara-editor-surface-bg);
 }
 
 .mari-omnibar-header-row .mari-omnibar-header-controls {
@@ -2507,11 +2527,6 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 .mari-omnibar-header-compact-menu {
   position: relative;
   display: none;
-}
-
-/* --card is translucent in some themes; this menu opens over the transcript. */
-.mari-omnibar-header-compact-menu .mari-omnibar-header-menu__popover {
-  background: linear-gradient(var(--card), var(--card)) var(--background);
 }
 
 @media (max-width: 39.99rem) {
@@ -2763,11 +2778,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   right: 0;
   width: 13rem;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  background: var(--card);
   padding: 0.25rem;
-  box-shadow: 0 1rem 2rem color-mix(in srgb, black 24%, transparent);
 }
 
 .mari-omnibar-header-menu__popover button {
@@ -2910,8 +2921,8 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
 }
 
 /* M17: the line and cards wait (at their first frame) until the pull's circle has become her sprite. */
-html[data-mari-pull-landing] .mari-arrival-content,
-html[data-mari-pull-landing] .mari-arrival-content * {
+[data-mari-pull-landing] .mari-arrival-content,
+[data-mari-pull-landing] .mari-arrival-content * {
   animation-play-state: paused;
 }
 
@@ -3376,6 +3387,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
     margin-inline: 0 0.6rem;
   }
 
+  .mari-answer .mari-doc-sources,
   .mari-answer .mari-run-outcome {
     clear: both;
   }
@@ -3655,6 +3667,95 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   margin-inline-start: 0.4rem;
   color: var(--foreground);
   font-weight: 550;
+}
+
+.mari-step-doc {
+  display: inline;
+  cursor: pointer;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+.mari-step-doc svg {
+  display: inline;
+  vertical-align: -0.08em;
+  color: var(--muted-foreground);
+}
+
+.mari-doc-sources {
+  max-width: 36rem;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 0.65rem;
+  line-height: 1.35;
+}
+
+.mari-doc-sources[data-in-step] {
+  padding-block: 0 0.45rem;
+  border: 0;
+}
+
+.mari-doc-sources__label {
+  margin-block-end: 0.2rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.mari-doc-source,
+.mari-doc-sources__more {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  margin-inline-start: -0.4rem;
+  padding: 0.38rem 0.4rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  text-align: start;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.mari-doc-source svg,
+.mari-doc-sources__more svg {
+  flex-shrink: 0;
+}
+
+.mari-doc-source__title {
+  color: var(--foreground);
+  font-weight: 550;
+}
+
+.mari-doc-source__guide {
+  display: block;
+  margin-block-start: 0.08rem;
+  font-size: 0.75rem;
+}
+
+.mari-doc-sources__more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.mari-doc-source:is(:hover, :focus-visible),
+.mari-doc-sources__more:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.mari-doc-source:is(:hover, :focus-visible) .mari-doc-source__title,
+.mari-step-doc:is(:hover, :focus-visible),
+.mari-doc-sources__more:is(:hover, :focus-visible) {
+  color: var(--primary);
+}
+
+@media (any-pointer: coarse) {
+  .mari-doc-source,
+  .mari-doc-sources__more {
+    min-height: 2.75rem;
+  }
 }
 
 /* Slice 72: a record's face - its avatar, else its initial on a tinted disc, or its type on a small tile. */
@@ -4703,9 +4804,9 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 
 .mari-workspace-question-dock {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--mari-workspace-blush) 26%, var(--border));
+  border: 1px solid var(--border);
   border-radius: 0.625rem;
-  background: color-mix(in srgb, var(--card) 94%, var(--mari-workspace-hoodie));
+  background: var(--marinara-editor-surface-bg);
   box-shadow:
     0 0.5rem 1.5rem color-mix(in srgb, var(--background) 34%, transparent),
     inset 0 1px color-mix(in srgb, var(--foreground) 6%, transparent);
@@ -4863,8 +4964,19 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   white-space: nowrap;
 }
 
-.mari-composer-chip:has(> .mari-composer-chip__thumb) {
+.mari-composer-chip:has(.mari-composer-chip__thumb) {
   padding-inline-start: 0.1875rem;
+}
+
+/* #10545: a picture chip's thumbnail and name are one button that opens the picture viewer. */
+.mari-composer-chip__open {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  color: inherit;
 }
 
 .mari-composer-chip__thumb {
@@ -5102,12 +5214,13 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 .mari-composer-icon:focus-visible,
 .mari-composer-menu__trigger:focus-visible,
 .mari-workspace-composer__send:focus-visible,
-.mari-workspace-composer .mari-workspace-context-chip__remove:focus-visible {
+.mari-workspace-composer .mari-workspace-context-chip__remove:focus-visible,
+.mari-composer-chip__open:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
-/* Menus: the v5 row anatomy in one floating group above the trigger. */
+/* Menus: the v5 row anatomy in one floating group above the trigger. The surface is .mari-menu's (globals.css). */
 .mari-composer-menu__popover {
   --mari-card-slot: 1.5rem;
   position: absolute;
@@ -5123,21 +5236,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.25rem;
-  border: 1px solid var(--mari-hairline);
-  border-radius: var(--mari-card-radius);
-  /* --card is translucent in some themes; keep the page from showing through. */
-  background: linear-gradient(
-      color-mix(in srgb, var(--foreground) 5%, var(--background)),
-      color-mix(in srgb, var(--foreground) 5%, var(--background))
-    )
-    var(--background);
   text-align: start;
-  box-shadow: 0 1rem 2rem -0.5rem rgb(0 0 0 / 0.45);
-}
-
-[data-theme="light"] .mari-composer-menu__popover {
-  background: #fff;
-  box-shadow: 0 1rem 2rem -0.75rem rgb(0 0 0 / 0.25);
 }
 
 .mari-composer-menu__head {
@@ -5364,6 +5463,19 @@ html[data-marinara-accent-animation] .mari-message-action {
     content: "";
   }
 
+  /* The picture chip's viewer button, 44px high like the X; across, only its own width. */
+  .mari-composer-chip__open::after {
+    position: absolute;
+    inset: -0.875rem 0;
+    content: "";
+  }
+
+  /* On a picture chip the name opens the viewer, so the X grows left only into the gap before it: a tap at the
+     end of the name opens the picture instead of removing it. */
+  .mari-composer-chip:has(.mari-composer-chip__open) .mari-workspace-context-chip__remove::after {
+    left: -0.3rem;
+  }
+
   /* UX-16: the 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
      0.375rem gap, so neighbours never overlap. */
   .mari-message-action {
@@ -5526,10 +5638,10 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
    the overlay around her lets presses through to the app. */
 [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-float] > .mari-float-panel {
   position: fixed;
-  left: var(--mari-float-left, 12px);
-  top: var(--mari-float-top, 12px);
-  width: var(--mari-float-width, 44rem);
-  height: var(--mari-float-height, 48rem);
+  left: 12px;
+  top: 12px;
+  width: 44rem;
+  height: 48rem;
   max-width: none;
   max-height: none;
   border-radius: 1rem;
@@ -5587,23 +5699,32 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   touch-action: none;
 }
 
+/* Held while she moves, she lifts a little (use-snap-float sets data-snap-float-moving), so the zone outline under
+   her shows at her edges even when she is as big as the zone. Floating Settings does the same (globals.css). */
+[data-mari-float][data-snap-float-moving] > .mari-float-panel {
+  scale: 0.96;
+  transform-origin: top center;
+  transition: scale 150ms ease-out;
+}
+
 /* A dropped window glides into its zone or spot (use-mari-float sets data-float-settling for one glide). */
 [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame) {
   transition:
     left 200ms ease-out,
     top 200ms ease-out,
     width 200ms ease-out,
-    height 200ms ease-out;
+    height 200ms ease-out,
+    scale 150ms ease-out;
 }
 
 /* Her resize handles: the chat windows' ones (.mari-window__resize-handle, globals.css), in a frame over her
    panel so they sit on its border like theirs; the panel clips its rounded corners. Above her, under nothing. */
 [data-mari-float] > .mari-float-frame {
   position: fixed;
-  left: var(--mari-float-left, 12px);
-  top: var(--mari-float-top, 12px);
-  width: var(--mari-float-width, 44rem);
-  height: var(--mari-float-height, 48rem);
+  left: 12px;
+  top: 12px;
+  width: 44rem;
+  height: 48rem;
   pointer-events: none;
 }
 .mari-float-frame > .mari-window__resize-handle {
@@ -5615,52 +5736,20 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   pointer-events: auto;
 }
 
-/* Where a drop at this edge would snap her: it grows out of her window into the zone, like Windows Snap.
-   Fill and outline follow the chat chrome accent. */
+/* Where a drop at this edge would snap her: the shared outline (.mari-snap-zone-preview, globals.css), under her
+   window, which comes first in the overlay. Until a drag first moves it, it sits on her window (the overlay's
+   --mari-float-* rect), so the first zone grows out of her and not out of the screen corner. */
 .mari-float-zone-preview {
-  position: fixed;
-  /* Under her window, which comes first in the overlay. */
   z-index: -1;
-  left: var(--mari-float-left, 0);
-  top: var(--mari-float-top, 0);
-  width: var(--mari-float-width, 0);
-  height: var(--mari-float-height, 0);
-  border-radius: 1rem;
-  background: color-mix(in oklab, var(--marinara-chat-chrome-accent) 14%, transparent);
-  pointer-events: none;
-  opacity: 0;
-  /* Hidden, it only fades: it rides along with her without moving visibly (use-mari-float). */
-  transition: opacity 120ms ease-out;
-}
-.mari-float-zone-preview[data-shown="true"] {
-  transition:
-    left 180ms ease-out,
-    top 180ms ease-out,
-    width 180ms ease-out,
-    height 180ms ease-out,
-    opacity 150ms ease-out;
-}
-.mari-float-zone-preview::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 2px;
-  border-radius: inherit;
-  /* The solid accent: it follows the theme and the accent pulse. The accent-gradient token is a fixed
-     rainbow when the pulse is off, which ignored the theme. */
-  background: var(--marinara-chat-chrome-accent);
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-.mari-float-zone-preview[data-shown="true"] {
-  opacity: 1;
+  left: var(--mari-snap-zone-left, 0);
+  top: var(--mari-snap-zone-top, 0);
+  width: var(--mari-snap-zone-width, 0);
+  height: var(--mari-snap-zone-height, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame),
-  .mari-float-zone-preview,
-  .mari-float-zone-preview[data-shown="true"] {
+  [data-mari-float][data-snap-float-moving] > .mari-float-panel,
+  [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame) {
     transition: none;
   }
 }

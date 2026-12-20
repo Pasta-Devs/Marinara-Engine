@@ -7,13 +7,17 @@ import {
   resolveContextCharacter,
   resolveContextLorebook,
 } from "../../../packages/client/src/components/chat/mari/mari-chat-helpers.js";
+import {
+  consumeProfessorMariOpenRequest,
+  requestProfessorMariOpen,
+} from "../../../packages/client/src/lib/professor-mari-open.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const professorMariHomeSource = readFileSync(
   new URL("../../../packages/client/src/components/chat/HomeProfessorMariChat.tsx", import.meta.url),
   "utf8",
 );
-// R11: the composer cap is its CSS max-height now (8 lines, 6 on touch), not a hard-coded 128 px.
+// The composer cap is its CSS max-height now (8 lines, 6 on touch), not a hard-coded 128 px.
 assert.match(
   professorMariHomeSource,
   /const cap = Number\.parseFloat\(getComputedStyle\(textarea\)\.maxHeight\);\s*const to = Number\.isFinite\(cap\) \? Math\.min\(textarea\.scrollHeight, cap\)/u,
@@ -109,6 +113,24 @@ await runNamedCases([
       assert.equal(resolveContextLorebook(lorebook, new Map(), "Lorebook"), book);
       assert.notEqual(resolveContextLorebook(lorebook, new Map(), "Lorebuch"), book, "a new fallback name is shown");
       assert.equal(resolveContextLorebook(lorebook, new Map(), "Lorebuch")?.name, "Lorebuch");
+    },
+  },
+  {
+    // #10545: her chat applies a door's draft over what you typed, so an empty one wiped it on every reopen.
+    name: "a door that brings no text carries no draft",
+    run: () => {
+      requestProfessorMariOpen();
+      const bare = consumeProfessorMariOpenRequest("omnibar");
+      assert.ok(bare, "the request is kept");
+      assert.equal(bare.destination, "omnibar");
+      assert.equal("draft" in bare, false, "Ctrl+J, the top-bar button and the pull bring no text");
+      requestProfessorMariOpen({ draft: "", resume: true });
+      const empty = consumeProfessorMariOpenRequest("omnibar");
+      assert.ok(empty, "the request is kept");
+      assert.equal(empty.resume, true, "the rest of the request goes along");
+      assert.equal("draft" in empty, false, "an empty draft is no text");
+      requestProfessorMariOpen("Explain this character");
+      assert.equal(consumeProfessorMariOpenRequest("omnibar")?.draft, "Explain this character", "a door's text stays");
     },
   },
 ]);

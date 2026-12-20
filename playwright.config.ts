@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+import { desktopOnlySpecs } from "./e2e/desktop-only-specs.js";
 import { forceColorValueEnablesColor } from "./e2e/playwright-color-environment.js";
+import { resolvePlaywrightPorts } from "./e2e/playwright-ports.mjs";
 
 const callerDisabledColors = process.env.NO_COLOR !== undefined && process.env.NO_COLOR !== "";
 const shouldPreventPlaywrightColorOverride =
@@ -13,17 +15,8 @@ if (shouldPreventPlaywrightColorOverride) {
   }
 }
 
-function parsePort(name: string, fallback: number) {
-  const raw = process.env[name]?.trim();
-  if (!raw || !/^\d+$/.test(raw)) return fallback;
-  const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : fallback;
-}
-
-const clientPort = parsePort("PLAYWRIGHT_CLIENT_PORT", 5178);
-const serverPort = parsePort("PLAYWRIGHT_SERVER_PORT", 7971);
-const mobileClientPort = parsePort("PLAYWRIGHT_MOBILE_CLIENT_PORT", 5179);
-const mobileServerPort = parsePort("PLAYWRIGHT_MOBILE_SERVER_PORT", 7972);
+// Exported, else the root .env, else 5178/7971/5179/7972: a checkout keeps its own in .env (#10477).
+const { clientPort, serverPort, mobileClientPort, mobileServerPort } = resolvePlaywrightPorts();
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${clientPort}`;
 // Chromium with its audio output off (a Chromium-only switch, so never on WebKit). Opening an audio
 // device for the first AudioContext, such as the generation-complete sound, can block a headless
@@ -45,6 +38,12 @@ if (!process.env.GST_PLUGIN_FEATURE_RANK?.split(",").includes(fakeAudioSinkFirst
     .join(",");
 }
 const mobileBaseURL = process.env.PLAYWRIGHT_MOBILE_BASE_URL ?? `http://127.0.0.1:${mobileClientPort}`;
+// The mobile projects skip the specs listed in e2e/desktop-only-specs.ts and every test tagged @desktop-only:
+// those check nothing a phone changes, so desktop Chromium alone runs them.
+const skippedOnPhones = {
+  testIgnore: desktopOnlySpecs.map((spec) => `**/e2e/${spec}`),
+  grepInvert: /@desktop-only/,
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -93,6 +92,8 @@ export default defineConfig({
             // inherited NO_COLOR preference instead of creating a conflict.
             ...(shouldPreventPlaywrightColorOverride ? { FORCE_COLOR: "0" } : {}),
             VITE_HOST: "127.0.0.1",
+            // Playwright's request client reuses idle connections, so the dev server must not close them (#10105).
+            VITE_KEEP_IDLE_CONNECTIONS: "true",
             VITE_OPEN_BROWSER: "false",
           },
         },
@@ -108,6 +109,7 @@ export default defineConfig({
     },
     {
       name: "mobile-chromium",
+      ...skippedOnPhones,
       use: {
         ...devices["Pixel 7"],
         baseURL: mobileBaseURL,
@@ -117,6 +119,7 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit",
+      ...skippedOnPhones,
       use: { ...devices["iPhone 15 Pro"], baseURL: mobileBaseURL },
     },
   ],

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// A game's world (worldgen W1): what a game stores (the seed, the generator version, the grounding and
+// A game's world: what a game stores (the seed, the generator version, the grounding and
 // the brief, beside the setting kit) and what the Game Master is told of it. The world is made from those
-// inputs once and kept as its snapshot (W11, snapshot.ts), which every read after that uses; a world with
-// no snapshot (one made before W11, on a development build) is compiled from them on every read.
-// ──────────────────────────────────────────────
+// inputs once and kept as its snapshot (snapshot.ts), which every read after that uses; a world with
+// no snapshot (one made before snapshots, on a development build) is compiled from them on every read.
 import { z } from "zod";
 import { gameWorldKitFromMetadata, type WorldKit } from "../../schemas/world-kit.schema.js";
 import { checkWorldBrief, worldBriefSchema, type WorldBrief } from "../../schemas/world-brief.schema.js";
@@ -40,7 +38,7 @@ export const gameWorldSchema = z
     generatorVersion: z.number().int().min(1),
     grounding: z.enum(WORLD_GROUNDINGS).default("expand"),
     brief: worldBriefSchema,
-    /** The hand edits kept with it (W9c), applied after the compile. */
+    /** The hand edits kept with it, applied after the compile. */
     edits: worldEditsSchema.optional(),
   })
   .strict();
@@ -51,7 +49,7 @@ export interface GameWorld {
   seed: number;
   grounding: (typeof WORLD_GROUNDINGS)[number];
   brief: WorldBrief;
-  /** The hand edits kept with it (W9c); `world` already has them applied. */
+  /** The hand edits kept with it; `world` already has them applied. */
   edits?: WorldEdits;
   world: CompiledWorld;
   /** The world as compiled, before the edits: the one its history and its weeks of play were made on. */
@@ -59,7 +57,7 @@ export interface GameWorld {
   /** The generator version its recipe was made by: a world is made again as that version made it. The
    *  latest when left out. */
   generatorVersion?: number;
-  /** The snapshot this world was read from (W11): its people, history and towns are the snapshot's, never
+  /** The snapshot this world was read from: its people, history and towns are the snapshot's, never
    *  made again. */
   frozen?: import("./snapshot.js").WorldSnapshot;
 }
@@ -130,7 +128,7 @@ export function gameWorldFromMetadata(metadata: Record<string, unknown> | null |
   return { ...full, world: compileGameWorld(full), compiled: compileGameWorld(inputs) };
 }
 
-/** Why an edit layer (W9c) does not fit a world, or nothing: checked against the world as compiled.
+/** Why an edit layer does not fit a world, or nothing: checked against the world as compiled.
  *  Drawn people are checked by their place's cast size, since they are drawn rather than stored. */
 export function worldEditIssues(inputs: Omit<GameWorld, "world" | "edits">, edits: WorldEdits): string[] {
   // Against the world as compiled, never as already edited (a game read back carries its stored layer).
@@ -153,8 +151,7 @@ export function worldPlaceByName(world: CompiledWorld, name: string | undefined)
  * world's own name for it and its size. A place inside a settlement has its settlement's size, and a
  * place above the settlements (a province, a system) has none, as the road and the wilds have none.
  * The size is the kit's, or, given the ladder a ruleset's market declares, the place on that ladder at
- * the same height, so a world's capital is the market's biggest place. A place the story added (worldgen
- * W4) is read as a place inside the world place it was added in.
+ * the same height, so a world's capital is the market's biggest place. A place the story added is read as a place inside the world place it was added in.
  */
 export function worldPlaceForTag(
   game: GameWorld,
@@ -182,7 +179,7 @@ export function worldPlaceForTag(
   return { name: named, size: ladder[Math.min(ladder.length - 1, Math.max(0, at))]!.id };
 }
 
-/** The place in force (worldgen W7): where the game's map has the party, when the map's location is
+/** The place in force: where the game's map has the party, when the map's location is
  *  one of the world's places (an atlas made from the world), else the last place the replies named. Its
  *  size is read as an answered place tag reads it, on the market's ladder when there is one. */
 export function worldPlaceInForce(
@@ -201,7 +198,7 @@ export function worldKitSize(kit: WorldKit, word: string): { id: string } | unde
   return kit.sizes.find((size) => size.id === key || size.label.toLowerCase() === key);
 }
 
-// ── What the Game Master is told ──
+// What the Game Master is told
 
 const labelOf = (entries: ReadonlyArray<{ id: string; label: string }>, id: string | undefined) =>
   entries.find((entry) => entry.id === id)?.label ?? id ?? "";
@@ -274,7 +271,7 @@ export function worldOverviewPromptText(game: GameWorld): string {
 }
 
 /** The changing part, for the per-turn reminder: where the party is, and where it can go from there,
- *  as the story has left the world (`present`, worldgen W4). */
+ *  as the story has left the world (`present`). */
 export function worldWhereYouAreText(
   game: GameWorld,
   at: { place?: WorldPlace; name?: string; met?: ReadonlySet<string>; present?: WorldPresent },
@@ -308,7 +305,7 @@ export function worldWhereYouAreText(
   );
   if (place.tags.length) lines.push(`- Known for: ${place.tags.map((tag) => labelOf(kit.placeTags, tag)).join(", ")}.`);
   if (place.note) lines.push(`- ${place.note}`);
-  // Who keeps it now, and its past (worldgen W3), told for the settlement it is in.
+  // Who keeps it now, and its past, told for the settlement it is in.
   const history = worldHistory(game);
   const home = place.rank !== undefined ? place : chain.find((each) => each.rank !== undefined);
   if (home) {
@@ -353,7 +350,7 @@ export function worldWhereYouAreText(
       );
     }
   }
-  // The living world (worldgen W5): the news that has reached here, and what is brewing near it.
+  // The living world: the news that has reached here, and what is brewing near it.
   if (present) {
     const news = worldNewsHere(game, present, home?.id);
     if (news.length) {
@@ -379,7 +376,7 @@ export function worldWhereYouAreText(
       );
     }
   }
-  // The people here not met yet (worldgen W2), so someone new in the scene is one of them, not a name
+  // The people here not met yet, so someone new in the scene is one of them, not a name
   // the model reaches for.
   const unmet = worldCast(game, place.id)
     .filter((person) => person.named && !at.met?.has(person.id))

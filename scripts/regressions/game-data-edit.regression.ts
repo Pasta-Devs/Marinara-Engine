@@ -17,7 +17,7 @@ import {
   GAME_DATA_EDIT_MAX_BYTES,
   sameGameDataValue,
 } from "../../packages/server/src/services/game/game-data-edit.service.js";
-import { readMetadata } from "../../packages/server/src/services/game/game-inventory.service.js";
+import { parseJsonRecord } from "../../packages/server/src/utils/large-json.js";
 
 type Edits = Parameters<typeof buildGameDataEditPatch>[1];
 
@@ -258,7 +258,7 @@ await app.register(gameRoutes, { prefix: "/api/game" });
 const game = await chats.create({ name: "Game data edit", mode: "game", characterIds: [] });
 assert.ok(game);
 await chats.patchMetadata(game.id, fresh);
-const metadataOf = async (id: string) => readMetadata((await chats.getById(id))?.metadata);
+const metadataOf = async (id: string) => parseJsonRecord((await chats.getById(id))?.metadata);
 const send = (id: string, edits: unknown) =>
   app.inject({ method: "PATCH", url: `/api/game/${id}/data`, payload: { edits } });
 

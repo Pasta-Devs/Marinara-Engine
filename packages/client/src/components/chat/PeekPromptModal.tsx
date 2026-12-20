@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Peek Prompt Modal — collapsible section viewer
-// ──────────────────────────────────────────────
 import { useState, useMemo, useEffect, useRef, useId, useDeferredValue } from "react";
 import { X, ChevronRight, ChevronDown, Copy, Search, ArrowUp, ArrowDown } from "lucide-react";
 import { toast } from "sonner";
@@ -27,15 +24,13 @@ import {
 } from "@marinara-engine/shared";
 import { DecisionDebugPanel } from "./DecisionDebugPanel";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
+import { Button } from "../ui/Button";
+import { formatNumber } from "../../lib/format";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
 const PROMPT_TAG_ACTIVE_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]";
-
-function fmtTokens(n: number): string {
-  return n.toLocaleString();
-}
 
 interface GenerationInfo {
   model?: string;
@@ -93,9 +88,7 @@ function prettifyTag(tag: string): string {
   return tag.replace(/[_-]/g, " ").replace(/(?<![\p{L}\p{M}\p{N}])\p{L}/gu, (c) => c.toUpperCase());
 }
 
-// ═══════════════════════════════════════════════
-//  Section types for the final display list
-// ═══════════════════════════════════════════════
+// Section types for the final display list
 
 /** One piece of a message: its injected block's name, and whether it continues the message before it. */
 interface PeekPiece {
@@ -110,9 +103,11 @@ interface PeekPiece {
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 function injectedPartName(part: PeekPromptPart, localizeUi: Translate): string {
-  return part.label === "authorsNote"
-    ? localizeUi("ui.chat.peekpromptmodal.injected.authorsNote")
-    : localizeUi("ui.chat.peekpromptmodal.injected.worldInfo", { depth: part.depth });
+  if (part.label === "authorsNote") return localizeUi("ui.chat.peekpromptmodal.injected.authorsNote");
+  // A card's depth prompt is named as such, not as World Info at the same depth.
+  if (part.label === "characterDepth")
+    return localizeUi("ui.chat.peekpromptmodal.injected.characterDepth", { depth: part.depth });
+  return localizeUi("ui.chat.peekpromptmodal.injected.worldInfo", { depth: part.depth });
 }
 
 /**
@@ -194,9 +189,7 @@ function conversationHistoryDisplayRole(role: string, content: string): string {
   return isConversationMembershipNotice({ role, content, inChatHistory: true }) ? "system" : role;
 }
 
-// ═══════════════════════════════════════════════
-//  Parsing: works on the WHOLE messages array
-// ═══════════════════════════════════════════════
+// Parsing: works on the WHOLE messages array
 
 /**
  * Parse XML sections from a single message's content.
@@ -292,9 +285,9 @@ function splitPromptSegments(messages: PeekPiece[]): PromptSegment[] {
 
     while (remaining.length > 0) {
       if (inXmlChatHistory) {
-        const closeIdx = remaining.search(/\n?<\/chat_history>/i);
+        const closeIdx = remaining.search(/\n?<\/(?:chat|recent)_history>/i);
         if (closeIdx >= 0) {
-          const closeMatch = remaining.slice(closeIdx).match(/^\n?<\/chat_history>/i);
+          const closeMatch = remaining.slice(closeIdx).match(/^\n?<\/(?:chat|recent)_history>/i);
           pushSegment(message.role, remaining.slice(0, closeIdx), true);
           remaining = remaining.slice(closeIdx + (closeMatch?.[0].length ?? 0));
           inXmlChatHistory = false;
@@ -305,6 +298,20 @@ function splitPromptSegments(messages: PeekPiece[]): PromptSegment[] {
       }
 
       if (inMarkdownChatHistory) {
+        // Markdown history has no closing tag. A split history (Recent History) puts preset sections between its
+        // parts, and each starts its own message with its "## Heading": that heading, or the Recent History
+        // heading, ends the older part.
+        if (firstOfPiece && /^## (?!Last Message\b)/i.test(remaining.trimStart())) {
+          inMarkdownChatHistory = false;
+          continue;
+        }
+        const recentIdx = remaining.search(/^## Recent History\n?/im);
+        if (recentIdx > 0) {
+          pushSegment(message.role, remaining.slice(0, recentIdx), true);
+          remaining = remaining.slice(recentIdx);
+          inMarkdownChatHistory = false;
+          continue;
+        }
         const lastMessageIdx = remaining.search(/^## Last Message\n?/im);
         if (lastMessageIdx >= 0) {
           pushSegment(message.role, remaining.slice(0, lastMessageIdx), true);
@@ -316,8 +323,8 @@ function splitPromptSegments(messages: PeekPiece[]): PromptSegment[] {
         break;
       }
 
-      const xmlOpenIdx = remaining.search(/<chat_history>\n?/i);
-      const markdownOpenIdx = remaining.search(/^## Chat History\n?/im);
+      const xmlOpenIdx = remaining.search(/<(?:chat|recent)_history>\n?/i);
+      const markdownOpenIdx = remaining.search(/^## (?:Chat|Recent) History\n?/im);
       const hasXmlOpen = xmlOpenIdx >= 0;
       const hasMarkdownOpen = markdownOpenIdx >= 0;
       const useXmlOpen = hasXmlOpen && (!hasMarkdownOpen || xmlOpenIdx <= markdownOpenIdx);
@@ -325,7 +332,9 @@ function splitPromptSegments(messages: PeekPiece[]): PromptSegment[] {
 
       if (openIdx >= 0) {
         pushSegment(message.role, remaining.slice(0, openIdx), false);
-        const openMatch = remaining.slice(openIdx).match(useXmlOpen ? /<chat_history>\n?/i : /^## Chat History\n?/i);
+        const openMatch = remaining
+          .slice(openIdx)
+          .match(useXmlOpen ? /<(?:chat|recent)_history>\n?/i : /^## (?:Chat|Recent) History\n?/i);
         remaining = remaining.slice(openIdx + (openMatch?.[0].length ?? 0));
         if (useXmlOpen) inXmlChatHistory = true;
         else inMarkdownChatHistory = true;
@@ -395,6 +404,22 @@ function appendPromptSectionBlocks(result: DisplaySection[], segment: PromptSegm
     return;
   }
 
+  // Only split on an embedded `## Last Message` when preceded exclusively by XML prompt sections (such as
+  // `<story_texts>` or `<context>` merged before it), so authored Markdown prompt sections stay intact (#10870).
+  const markdownLastMatch = /\n## Last Message\n?/i.exec(segment.content);
+  if (markdownLastMatch) {
+    const beforeHeading = segment.content.slice(0, markdownLastMatch.index).trim();
+    const pre = beforeHeading.startsWith("<") ? parseXmlSections(beforeHeading, segment.role) : [];
+    if (pre.length > 0 && pre.every((block) => block.label !== segment.role)) {
+      for (const block of pre) result.push(block);
+      const afterHeading = segment.content.slice(markdownLastMatch.index + markdownLastMatch[0].length).trim();
+      if (afterHeading) {
+        result.push({ kind: "section", label: "last_message", role: segment.role, content: afterHeading });
+      }
+      return;
+    }
+  }
+
   const blocks = parseXmlSections(segment.content, segment.role);
   for (const block of blocks) result.push(block);
 }
@@ -462,9 +487,7 @@ function buildDisplaySections(messages: PeekPiece[], groupAllChatRoles = false):
   return result;
 }
 
-// ═══════════════════════════════════════════════
-//  UI Components
-// ═══════════════════════════════════════════════
+// UI Components
 
 function CollapsibleBlock({
   label,
@@ -505,7 +528,7 @@ function CollapsibleBlock({
           {plainLabel ? label : prettifyTag(label)}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{fmtTokens(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
+          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
           {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
         </span>
       </button>
@@ -577,7 +600,7 @@ function ChatHistorySection({
           })}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{fmtTokens(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
+          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
           {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
         </span>
       </button>
@@ -626,7 +649,9 @@ function ChatHistoryMessage({ pieces, roleColor }: { pieces: ChatHistoryEntry[];
         {!open && (
           <span className="min-w-0 flex-1 truncate text-[0.625rem] text-[var(--muted-foreground)]">{preview}</span>
         )}
-        <span className="shrink-0 ml-auto text-[0.5625rem] text-[var(--muted-foreground)]">~{fmtTokens(tokens)}</span>
+        <span className="shrink-0 ml-auto text-[0.5625rem] text-[var(--muted-foreground)]">
+          ~{formatNumber(tokens)}
+        </span>
       </button>
       {open && (
         <div className="space-y-1.5 border-t border-[var(--border)]/30 px-2.5 py-1.5">
@@ -648,9 +673,7 @@ function ChatHistoryMessage({ pieces, roleColor }: { pieces: ChatHistoryEntry[];
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Main Modal
-// ═══════════════════════════════════════════════
+// Main Modal
 
 export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModalProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -782,7 +805,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
     const pills: Array<{ label: string; value: string }> = [];
     if (gen) {
       if (gen.temperature != null) pills.push({ label: "Temperature", value: String(gen.temperature) });
-      if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: fmtTokens(gen.maxTokens) });
+      if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: formatNumber(gen.maxTokens) });
       if (gen.showThoughts) pills.push({ label: "Thinking", value: "On" });
       if (gen.reasoningEffort)
         pills.push({ label: "Reasoning", value: generationLevelLabel(gen.reasoningEffort, localizeUi) });
@@ -795,7 +818,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
       if (params.topK != null && params.topK !== 0) pills.push({ label: "Top K", value: String(params.topK) });
       if (params.minP != null && params.minP !== 0) pills.push({ label: "Min P", value: String(params.minP) });
       if (params.maxTokens != null)
-        pills.push({ label: "Max Output Tokens", value: fmtTokens(params.maxTokens as number) });
+        pills.push({ label: "Max Output Tokens", value: formatNumber(params.maxTokens as number) });
       if (params.frequencyPenalty != null && params.frequencyPenalty !== 0)
         pills.push({ label: "Freq Penalty", value: String(params.frequencyPenalty) });
       if (params.presencePenalty != null && params.presencePenalty !== 0)
@@ -894,7 +917,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {sections.length} {localizeUi("ui.chat.peekpromptmodal.section")}
               {sections.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
               {localizeUi("ui.chat.peekpromptmodal.middot")}
-              {fmtTokens(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+              {formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -907,13 +930,14 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
             >
               <Copy size="1rem" />
             </button>
-            <button
+            <Button
               onClick={onClose}
-              className="mari-chat-style-control mari-chrome-control mari-chrome-control--small p-1.5"
+              size="small"
+              className="mari-chat-style-control p-1.5"
               aria-label={localizeUi("ui.chat.peekpromptmodal.closeAssembledPrompt")}
             >
               <X size="1rem" />
-            </button>
+            </Button>
           </div>
         </div>
         <div data-phone-toast-header className={cn(NEUTRAL_PANEL_HEADER, "shrink-0 px-4 py-2")}>
@@ -1102,11 +1126,11 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   </span>
                 )}
                 <span className="text-[var(--muted-foreground)]">
-                  ~{fmtTokens(totalTokens)} {localizeUi("ui.chat.peekpromptmodal.estTokens")}
+                  ~{formatNumber(totalTokens)} {localizeUi("ui.chat.peekpromptmodal.estTokens")}
                   {gen?.tokensPrompt != null && (
                     <>
                       {" "}
-                      · {fmtTokens(gen.tokensPrompt)}{" "}
+                      · {formatNumber(gen.tokensPrompt)}{" "}
                       {(gen.requestCount ?? 0) > 1
                         ? localizeUi("ui.chat.peekpromptmodal.turnPromptTokens", { count: gen.requestCount })
                         : localizeUi("ui.chat.peekpromptmodal.reportedPromptTokens")}
@@ -1115,13 +1139,14 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   {(gen?.tokensCachedPrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {fmtTokens(gen?.tokensCachedPrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cached")}
+                      · {formatNumber(gen?.tokensCachedPrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cached")}
                     </>
                   )}
                   {(gen?.tokensCacheWritePrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {fmtTokens(gen?.tokensCacheWritePrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cacheWrite")}
+                      · {formatNumber(gen?.tokensCacheWritePrompt ?? 0)}{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cacheWrite")}
                     </>
                   )}
                 </span>
@@ -1130,7 +1155,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {gen?.tokensLastRequestInput != null && (
                 <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", {
-                    tokens: fmtTokens(gen.tokensLastRequestInput),
+                    tokens: formatNumber(gen.tokensLastRequestInput),
                   })}
                 </p>
               )}
@@ -1147,8 +1172,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   <span>
                     {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
                       ? localizeUi("ui.chat.peekpromptmodal.plannerUsage", {
-                          input: fmtTokens(planner.usage.promptTokens),
-                          output: fmtTokens(planner.usage.completionTokens),
+                          input: formatNumber(planner.usage.promptTokens),
+                          output: formatNumber(planner.usage.completionTokens),
                         })
                       : localizeUi("ui.chat.peekpromptmodal.plannerUsageUnavailable")}
                   </span>

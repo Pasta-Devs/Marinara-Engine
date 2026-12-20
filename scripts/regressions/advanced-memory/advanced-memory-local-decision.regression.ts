@@ -7,14 +7,10 @@
  * downloaded, and fall back to ordinary recall when it cannot start, as other decisions do.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-memory-local-decision-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("memory-local-decision");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -41,9 +37,7 @@ const yes = (probability: number) => ({
   ],
 });
 // One server stands in for both the local model (one-token log-probability questions) and the summary helper.
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+const server = await startFakeProvider((request, response, raw) => {
   response.setHeader("content-type", "application/json");
   if (request.method !== "POST" || request.url !== "/v1/chat/completions") {
     requests.push({ kind: "other", body: null });
@@ -51,7 +45,7 @@ const server = createServer(async (request, response) => {
     response.end("{}");
     return;
   }
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+  const body = JSON.parse(raw);
   const [system, user] = body.messages;
   if (body.logprobs === true) {
     requests.push({ kind: "local", body });
@@ -86,10 +80,12 @@ const server = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { sidecarModelService } = await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
-const { sidecarProcessService } = await import("../../../packages/server/src/services/sidecar/sidecar-process.service.js");
+const { sidecarProcessService } =
+  await import("../../../packages/server/src/platform/local-models/sidecar-process.service.js");
 const { resolveDecisionSlot } = await import("../../../packages/server/src/services/decision/decision-slots.js");
 const { SIDECAR_CONNECTION_ID } = await import("../../../packages/shared/dist/index.js");
 const db = await createFileNativeDB();
@@ -100,10 +96,7 @@ const originalStatus = sidecarModelService.getStatus;
 const originalEnsureReady = sidecarProcessService.ensureReady;
 
 try {
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = server.origin;
   const helper = await connections.create({
     name: "Summary helper",
     provider: "custom",
@@ -217,8 +210,8 @@ try {
 } finally {
   sidecarModelService.getStatus = originalStatus;
   sidecarProcessService.ensureReady = originalEnsureReady;
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  rmSync(directory, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }
 
 console.log("Advanced Memory local Decision model regression passed");

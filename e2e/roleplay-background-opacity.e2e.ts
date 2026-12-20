@@ -60,10 +60,8 @@ async function createFixture(request: APIRequestContext) {
 async function openAppearance(page: Page) {
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page
-    .getByRole("group", { name: "Appearance by chat mode" })
-    .getByRole("button", { name: "Roleplay", exact: true })
-    .click();
+  // The Roleplay settings are a topic of their own (#10553).
+  await page.locator("#settings-topic-roleplay-messages").click();
   const slider = page.getByLabel("Roleplay Messages Background Opacity");
   await slider.scrollIntoViewIfNeeded();
   return slider;

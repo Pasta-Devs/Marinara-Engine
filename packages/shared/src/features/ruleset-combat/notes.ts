@@ -1,5 +1,4 @@
-// ──────────────────────────────────────────────
-// How a fight's opponents and party were built, said in words (2026-10-26, Alyssa: the fight's
+// How a fight's opponents and party were built, said in words (the fight's
 // English-only lines are translated). Each line the Engine writes into a fight's adjustments is one
 // of these templates, filled in. The server keeps writing the English, which the Game Master reads;
 // a screen reads a line back into its template and values and shows the template's translation
@@ -8,10 +7,9 @@
 //
 // A template here and the sentence its code writes are the same words: change one, change the other
 // (game-ruleset-fight-notes.regression.ts holds each to en.json's copy).
-// ──────────────────────────────────────────────
 
 export const RULESET_FIGHT_NOTES = {
-  // ── The party ──
+  // The party
   standsIn: "{{name}} fights as {{standIn}}, the character the player plays.",
   noSheet: "{{name}} has no ruleset sheet and stays out of the fight.",
   deadOut: "{{name}} is dead and stays out of the fight.",
@@ -21,7 +19,7 @@ export const RULESET_FIGHT_NOTES = {
   partyLeft: "{{name}} has left the party and stays out of the fight.",
   partySitsOut: "{{name}} does not fight and stays out of the fight.",
   noRoom: "No room to set the party down clear of the opponents, so the fight begins where it stands.",
-  // ── The encounter budget ──
+  // The encounter budget
   budgetDown:
     "{{name}} was brought down from {{from}} to {{to}}: the fight was worth more than this party's {{step}} budget.",
   budgetOver:
@@ -31,7 +29,7 @@ export const RULESET_FIGHT_NOTES = {
   beginsHurt: "{{name}} begins hurt, at {{value}} of {{max}} health, as the story left it.",
   standIns:
     "{{creature}} is far beyond this party (worth {{worth}}, against its {{step}} budget of {{budget}}), so lesser ones of its kind come instead: {{foes}}. {{name}} stays out of this fight, for the story to keep.",
-  // ── An opponent ──
+  // An opponent
   byName: 'No bestiary holds "{{creature}}", so {{name}} was looked up by name.',
   noBestiary: 'No bestiary of this ruleset holds "{{creature}}".',
   givenSheet: "{{name}} was given a sheet for {{entries}}.",
@@ -53,7 +51,7 @@ export const RULESET_FIGHT_NOTES = {
   writtenWeapons:
     "{{name}} was written with {{weapons}}, which the {{creature}} of the bestiary has none of, so it was built at {{tier}} instead.",
   statedType: "{{name}} was said to be {{type}}, so it fights as one, on the numbers of the {{creature}}.",
-  // ── Said of one opponent, after its name ──
+  // Said of one opponent, after its name
   noEntry: 'this ruleset has no entry called "{{entry}}", so it was not given.',
   ownSpell: '"{{action}}" is this ruleset\'s own, so it may be cast once this fight.',
   noReaction: 'this ruleset has no reaction called "{{action}}".',
@@ -61,7 +59,7 @@ export const RULESET_FIGHT_NOTES = {
   sheetSays: "its sheet says its {{keys}}, so the numbers written beside it were not used.",
   writtenArea:
     '"{{action}}" was written as a breath or an area, so it lands in an area against a save and comes back on a recharge.',
-  // ── An invented stat block held to its tier ──
+  // An invented stat block held to its tier
   spellListDropped: "Spellcasting carried a spell list the threat scale cannot bound, so it was dropped.",
   healingDropped: '"{{action}}" carried healing or targets the threat scale cannot bound, so they were dropped.',
   noScale: "This ruleset declares no threat scale, so the opponent was used as it was proposed.",
@@ -105,18 +103,21 @@ export const RULESET_FIGHT_NOTES = {
   damageScaledFar:
     "The damage was scaled down as far as it goes, and the best round still averages {{average}} against the {{high}} of {{tier}}.",
   paymentScaled: "What a bigger payment buys was scaled down to fit the tier.",
-  // ── An invented sheet held to its tier ──
+  // An invented sheet held to its tier
   valueSet: "{{field}} {{from}} was set to {{to}}.",
   tierNotOffered: '"{{choice}}" is not offered for {{field}}, so it was left at the ruleset\'s default.',
   bonusSet: "The bonus on {{field}} was set to {{to}}.",
   fieldDefault: "{{field}} could not hold {{value}}, so it was left at the ruleset's default.",
   setAsOne: "{{names}} set as {{entry}} sets it.",
   setAsMany: "{{names}} set as {{entry}} sets them.",
+  listsFull: 'The lists for "{{entry}}" were full, so it was left off the sheet.',
   rowsKept: "Only the first {{count}} rows of {{list}} were kept.",
   notOnSheetOne: "{{names}} is not on this ruleset's sheet, so dropped.",
   notOnSheetMany: "{{names}} are not on this ruleset's sheet, so dropped.",
   noCatalogOne: "{{names}} is in no catalog of this ruleset, so it does nothing in a fight.",
   noCatalogMany: "{{names}} are in no catalog of this ruleset, so they do nothing in a fight.",
+  notInventedMany: "{{names}} are not open to an invented opponent in this ruleset, so dropped.",
+  notInventedOne: "{{names}} is not open to an invented opponent in this ruleset, so dropped.",
   notOpenOne: "{{names}} is not open to a sheet with {{reason}} in this ruleset, so dropped.",
   notOpenMany: "{{names}} are not open to a sheet with {{reason}} in this ruleset, so dropped.",
   poolsMade: "Made a {{field}} {{value}}, so its spells have the pools they are paid out of.",
@@ -141,7 +142,7 @@ export const RULESET_FIGHT_NOTES = {
     "Health {{from}} was pulled into the {{low}} to {{high}} of {{tier}} through its {{field}} with its {{reset}} set back to the ruleset's default, and is now {{to}}.",
   healthToward:
     "Health {{from}} was moved toward the {{low}} to {{high}} of {{tier}} as far as its {{field}} goes, and is now {{to}}.",
-  // ── What stands before a fight (a spell cast ahead of it) ──
+  // What stands before a fight (a spell cast ahead of it)
   standsNoEntry: '{{name}} has no entry called "{{entry}}", so nothing stands for it.',
   standsNoMode: '{{name}}\'s {{action}} has no "{{mode}}", so it is not done.',
   standsNotStored: '{{name}}\'s {{action}} cannot be stored in "{{into}}", so nothing is stored.',

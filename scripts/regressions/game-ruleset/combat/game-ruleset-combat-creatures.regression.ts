@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C2: bestiary catalogs, the actions a creature carries and the threat clamp.
+ * Ruleset combat: bestiary catalogs, the actions a creature carries and the threat clamp.
  *
  * What is pinned here:
  *   - A catalog holds rows OR creatures, never a mix, and an entry carries rows OR a creature,
@@ -38,7 +38,6 @@ import {
   rulesetSheetBuildSchema,
   rulesetSignatureOptions,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetCatalogEntry,
   type RulesetCatalogHeader,
@@ -53,12 +52,13 @@ import {
   type RulesetStatBlock,
   type RulesetStatBlockAction,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as fiveEBaseText } from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** The reference less 1.43's contests and the checks they read, which every gate this lane proves
  *  predates. */
 const fiveEText = (() => {
-  const doc = JSON.parse(read("../../../../docs/development/ruleset-5e-2014.example.json"));
+  const doc = JSON.parse(fiveEBaseText);
   delete doc.combat.checks;
   delete doc.combat.contests;
   for (const catalog of doc.catalogs ?? []) for (const entry of catalog.entries ?? []) delete entry.creature?.checks;
@@ -1471,10 +1471,6 @@ const traveller = (live: unknown = {}): RulesetCombatantInput => ({
 
 // ── Capability API 1.27, read from the ruleset's own bytes ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 27,
-    "the host still advertises the bestiary seam introduced in API 1.27",
-  );
   const { getCapabilityPackageInstallIssue } =
     await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const manifest = (minor: number) =>

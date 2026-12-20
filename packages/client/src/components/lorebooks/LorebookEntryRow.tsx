@@ -1,12 +1,10 @@
 import { LorebookEntryImages } from "./LorebookEntryImages";
-import { estimateTextTokens } from "@marinara-engine/shared";
+import { estimateTextTokens, type AvatarCrop } from "@marinara-engine/shared";
 import { appendLorebookActivationKeys } from "../../lib/lorebook-keys";
-// ──────────────────────────────────────────────
 // Lorebook Entry Row
 // Compact one-line row with inline controls + expandable drawer.
 // Replaces the previous "click to navigate to entry sub-view" pattern.
 // Inspired by SillyTavern's World Info card layout.
-// ──────────────────────────────────────────────
 import {
   createContext,
   useCallback,
@@ -44,7 +42,15 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn, copyToClipboard } from "../../lib/utils";
+import { formatCharacterNameWithTitle, parseCharacterDisplayData } from "../../lib/character-display";
+import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
+import { useCharacterListRows } from "../../hooks/use-characters";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { CharacterSelect } from "../characters/CharacterSelect";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { HelpTooltip } from "../ui/HelpTooltip";
+import { Avatar } from "../ui/Avatar";
+import { PickerListField } from "../ui/PickerField";
 import {
   lorebookKeys,
   useUpdateLorebookEntry,
@@ -69,6 +75,7 @@ import type {
 import { ExpandableTextarea, FieldGroup, KeysEditor, NumberField, ToggleButton } from "./LorebookFormFields";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MariFieldReview } from "../characters/MariFieldReview";
+import { formatNumber, uiLocale } from "../../lib/format";
 
 /** The open entry drawer's unsaved form, for Professor Mari's in-field review in the lorebook editor. */
 export interface LorebookEntryDraft {
@@ -91,7 +98,6 @@ interface Props {
   onToggleExpand: () => void;
   /** Drawer-friendly layout: hides wide inline controls and stacks expanded fields. */
   compact?: boolean;
-  characters: Array<{ id: string; name: string; tags: string[] }>;
   characterTags: string[];
   /**
    * All folders in the parent lorebook. Used to populate the folder selector
@@ -195,10 +201,11 @@ const ENTRY_STATUS_MENU_ESTIMATED_HEIGHT = 126;
 const ENTRY_STATUS_MENU_MARGIN = 10;
 const ENTRY_STATUS_MENU_GAP = 6;
 
-const FILTER_MODE_LABEL: Record<LorebookFilterMode, string> = {
-  any: "Any",
-  include: "Only",
-  exclude: "Exclude",
+// Stored values stay any / include / exclude; "any" means the filter is off (the scanner ignores the list).
+const FILTER_MODE_LABEL_KEY: Record<LorebookFilterMode, string> = {
+  any: "ui.lorebooks.contextfilters.modeOff",
+  include: "ui.lorebooks.contextfilters.modeOnly",
+  exclude: "ui.lorebooks.contextfilters.modeExcept",
 };
 
 const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: string }> = [
@@ -211,28 +218,38 @@ const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: str
   { value: "persona_tags", label: "Persona tags" },
 ];
 
-const GENERATION_TRIGGER_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "conversation", label: "Conversation" },
-  { value: "roleplay", label: "Roleplay" },
-  { value: "game", label: "Game" },
-  { value: "chat", label: "Chat reply" },
-  { value: "continue", label: "Continue" },
-  { value: "autonomous", label: "Autonomous" },
-  { value: "swipe", label: "Swipe" },
-  { value: "impersonate", label: "Impersonate" },
-  { value: "prompt_preview", label: "Prompt preview" },
-  { value: "test_scan", label: "Test scan" },
-  { value: "game_setup", label: "Game setup" },
-  { value: "lorebook_assistant", label: "Lorebook Assistant" },
+// The triggers the server sends (lorebook-generation-runtime.ts, prepare-dry-run.ts, lorebooks.routes.ts test
+// scan, game.routes.ts setup). `key` names `ui.lorebooks.contextfilters.trigger<Key>` and its `…Help` line.
+// "lorebook_assistant" was listed here but is never sent; a saved one still shows so it can be removed.
+const GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string }> = [
+  { value: "conversation", key: "Conversation" },
+  { value: "roleplay", key: "Roleplay" },
+  { value: "game", key: "Game" },
+  { value: "chat", key: "Chat" },
+  { value: "continue", key: "Continue" },
+  { value: "autonomous", key: "Autonomous" },
+  { value: "swipe", key: "Swipe" },
+  { value: "impersonate", key: "Impersonate" },
+  { value: "prompt_preview", key: "PromptPreview" },
+  { value: "test_scan", key: "TestScan" },
+  { value: "game_setup", key: "GameSetup" },
 ];
 
 // Triggers sent by downloadable packages. They only show while a package that sends them is
 // installed and usable; a saved value stays on the entry when its package is removed.
 // Slurp Legacy (`slurp`) sends the "noodle" trigger, like the Noodle it was forked from.
-const PACKAGE_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; label: string; packageIds: string[] }> = [
-  { value: "noodle", label: "Noodle", packageIds: ["noodle", "slurp"] },
-  { value: "slurp", label: "Slurp", packageIds: ["slurp2"] },
+const PACKAGE_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string; packageIds: string[] }> = [
+  { value: "noodle", key: "Noodle", packageIds: ["noodle", "slurp"] },
+  { value: "slurp", key: "Slurp", packageIds: ["slurp2"] },
 ];
+
+// Triggers that were offered but are no longer sent. Only a saved one shows, greyed out, so it can be removed.
+const RETIRED_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string }> = [
+  { value: "lorebook_assistant", key: "LorebookAssistant" },
+];
+
+/** Field look of the filter pickers' triggers, matching the drawer's other fields. */
+const FILTER_PICKER_TRIGGER = "mari-editor-field min-h-9 w-full px-2.5 py-1.5 text-xs max-md:min-h-11";
 
 /** A compact lorebook-entry list row with inline-editable status / position / depth / order /
  *  probability / enable, plus an expandable drawer with the rest of the entry editor.
@@ -243,7 +260,6 @@ export function LorebookEntryRow({
   isExpanded,
   onToggleExpand,
   compact = false,
-  characters,
   characterTags,
   folders,
   draggable,
@@ -270,7 +286,7 @@ export function LorebookEntryRow({
   const deleteEntry = useDeleteLorebookEntry();
   const duplicateEntry = useDuplicateLorebookEntry();
 
-  // ── Inline-control optimistic state ──
+  // Inline-control optimistic state
   // We keep a local mirror of the entry's fields so the inputs feel snappy
   // while the mutation flushes. React Query invalidation will reconcile.
   const [localEnabled, setLocalEnabled] = useState(entry.enabled && (chatEnabled?.enabled ?? true));
@@ -584,7 +600,7 @@ export function LorebookEntryRow({
         />
       )}
 
-      {/* ── Compact row ── */}
+      {/* Compact row */}
       <div
         className="group flex min-w-0 cursor-pointer items-center gap-0.5 px-1.5 py-1.5 sm:gap-2 sm:px-2"
         onClick={handleHeaderClick}
@@ -752,7 +768,7 @@ export function LorebookEntryRow({
               ref={statusMenuRef}
               role="menu"
               aria-label={localizeUi("ui.lorebooks.lorebookentryrow.chooseEntryType")}
-              className="fixed z-[120] rounded-lg border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+              className="mari-menu fixed z-[120] p-1"
               style={{
                 left: statusMenuPosition.left,
                 top: statusMenuPosition.top,
@@ -776,8 +792,8 @@ export function LorebookEntryRow({
                     className={cn(
                       "flex w-full items-start gap-1.5 rounded-md px-1.5 py-1.5 text-left transition-colors focus:outline-none focus:ring-1 focus:ring-[var(--ring)]",
                       selected
-                        ? "bg-[var(--accent)] text-[var(--foreground)]"
-                        : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
+                        ? "bg-foreground/10 text-[var(--foreground)]"
+                        : "text-[var(--popover-foreground)] hover:bg-foreground/[0.06]",
                     )}
                   >
                     <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", STATUS_DOT_COLOR[status])} />
@@ -840,11 +856,15 @@ export function LorebookEntryRow({
             className="shrink-0 rounded px-1 text-[0.625rem] tabular-nums text-[var(--muted-foreground)]"
             title={localizeUi("lorebook.editor.stats.firedTitle", {
               count: activationStat.count,
-              date: activationStat.lastActivatedAt ? new Date(activationStat.lastActivatedAt).toLocaleString() : "",
+              date: activationStat.lastActivatedAt
+                ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
+                : "",
             })}
             aria-label={localizeUi("lorebook.editor.stats.firedTitle", {
               count: activationStat.count,
-              date: activationStat.lastActivatedAt ? new Date(activationStat.lastActivatedAt).toLocaleString() : "",
+              date: activationStat.lastActivatedAt
+                ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
+                : "",
             })}
           >
             {localizeUi("lorebook.editor.stats.firedShort", { count: activationStat.count })}
@@ -898,7 +918,7 @@ export function LorebookEntryRow({
             <CircleDashed size="0.75rem" />
           )}
           {showVectorStatus && (
-            <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--popover)] px-2 py-1 text-[0.625rem] font-medium text-[var(--popover-foreground)] shadow-lg ring-1 ring-[var(--border)]">
+            <span className="mari-menu pointer-events-none absolute left-1/2 top-full z-20 mt-1 -translate-x-1/2 whitespace-nowrap px-2 py-1 text-[0.625rem] font-medium">
               {vectorStatusLabel}
             </span>
           )}
@@ -924,7 +944,7 @@ export function LorebookEntryRow({
           </button>
 
           {showMobileControls && (
-            <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] space-y-2 rounded-xl border border-[var(--border)] bg-[var(--popover)] p-3 text-[var(--popover-foreground)] shadow-xl">
+            <div className="mari-menu absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] space-y-2 p-3">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
                 <p className="text-[0.6875rem] font-semibold">
                   {localizeUi("ui.lorebooks.lorebookentryrow.entryControls")}
@@ -932,7 +952,7 @@ export function LorebookEntryRow({
                 <button
                   type="button"
                   onClick={() => setShowMobileControls(false)}
-                  className="rounded px-1.5 py-0.5 text-[0.625rem] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                  className="rounded px-1.5 py-0.5 text-[0.625rem] text-[var(--muted-foreground)] hover:bg-foreground/[0.06] hover:text-[var(--foreground)]"
                 >
                   {localizeUi("lorebook.editor.batch.done")}
                 </button>
@@ -1008,7 +1028,7 @@ export function LorebookEntryRow({
           </span>
         )}
 
-        {/* ── Inline editable controls cluster ── */}
+        {/* Inline editable controls cluster */}
         {/* Hidden on very narrow viewports to keep the row from overflowing.
             Users on mobile can expand the drawer to access them. */}
         <div
@@ -1092,11 +1112,11 @@ export function LorebookEntryRow({
               !compact && "lg:inline-flex",
             )}
             title={localizeUi("ui.lorebooks.lorebookentryrow.value1TokensEstimated", {
-              value1: estimateTextTokens(entry.content).toLocaleString(),
+              value1: formatNumber(estimateTextTokens(entry.content)),
             })}
           >
             <Hash size="0.5625rem" />
-            {estimateTextTokens(entry.content).toLocaleString()}
+            {formatNumber(estimateTextTokens(entry.content))}
           </span>
         </div>
 
@@ -1123,13 +1143,12 @@ export function LorebookEntryRow({
         </button>
       </div>
 
-      {/* ── Expanded drawer ── */}
+      {/* Expanded drawer */}
       {isExpanded && (
         <ExpandedDrawer
           entry={entry}
           position={localPosition}
           lorebookId={lorebookId}
-          characters={characters}
           characterTags={characterTags}
           compact={compact}
           onUpdateEntry={onUpdateEntry}
@@ -1141,9 +1160,7 @@ export function LorebookEntryRow({
   );
 }
 
-// ─────────────────────────────────────────────────────
 // Sub-components
-// ─────────────────────────────────────────────────────
 
 function CompactSelect({
   value,
@@ -1191,47 +1208,18 @@ function CompactNumber({
   min?: number;
   max?: number;
 }) {
-  const [draft, setDraft] = useState(String(value));
-  // Keep draft synced when external value changes
-  useEffect(() => {
-    setDraft(String(value));
-  }, [value]);
-
-  const commit = () => {
-    const parsed = parseInt(draft, 10);
-    if (Number.isNaN(parsed)) {
-      setDraft(String(value));
-      return;
-    }
-    let clamped = parsed;
-    if (min !== undefined && clamped < min) clamped = min;
-    if (max !== undefined && clamped > max) clamped = max;
-    if (clamped !== value) {
-      setDraft(String(clamped));
-      onCommit(clamped);
-    } else if (clamped !== parsed) {
-      setDraft(String(clamped));
-    }
-  };
-
   return (
     <label className="mari-editor-field flex h-6 items-center gap-px px-1 text-[0.625rem]" title={title}>
       {prefix && <span className="text-[var(--muted-foreground)]">{prefix}:</span>}
-      <input
-        type="number"
-        aria-label={ariaLabel}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            (e.currentTarget as HTMLInputElement).blur();
-          }
-        }}
+      <DraftNumberInput
+        ariaLabel={ariaLabel}
+        value={value}
         min={min}
         max={max}
-        className="w-8 bg-transparent text-right tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        onCommit={(next) => {
+          if (next !== value) onCommit(next);
+        }}
+        className="w-8 bg-transparent text-right tabular-nums outline-none"
       />
       {suffix && <span className="text-[var(--muted-foreground)]">{suffix}</span>}
     </label>
@@ -1278,46 +1266,18 @@ function MobileNumber({
   max?: number;
   suffix?: string;
 }) {
-  const [draft, setDraft] = useState(String(value));
-
-  useEffect(() => {
-    setDraft(String(value));
-  }, [value]);
-
-  const commit = () => {
-    const parsed = parseInt(draft, 10);
-    if (Number.isNaN(parsed)) {
-      setDraft(String(value));
-      return;
-    }
-
-    let clamped = parsed;
-    if (min !== undefined && clamped < min) clamped = min;
-    if (max !== undefined && clamped > max) clamped = max;
-    setDraft(String(clamped));
-    if (clamped !== value) {
-      onCommit(clamped);
-    }
-  };
-
   return (
     <label className="grid grid-cols-[5.75rem_minmax(0,1fr)] items-center gap-2 text-[0.6875rem]">
       <span className="text-[var(--muted-foreground)]">{label}</span>
       <span className="mari-editor-field flex h-9 min-w-0 items-center px-2">
-        <input
-          type="number"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              (e.currentTarget as HTMLInputElement).blur();
-            }
-          }}
+        <DraftNumberInput
+          value={value}
           min={min}
           max={max}
-          className="w-full min-w-0 bg-transparent text-right text-xs tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          onCommit={(next) => {
+            if (next !== value) onCommit(next);
+          }}
+          className="w-full min-w-0 bg-transparent text-right text-xs tabular-nums outline-none"
         />
         {suffix && <span className="pl-1 text-xs text-[var(--muted-foreground)]">{suffix}</span>}
       </span>
@@ -1378,6 +1338,7 @@ function FilterModeSelect({
   onChange: (value: LorebookFilterMode) => void;
   label: string;
 }) {
+  const { t: localizeUi } = useUiTranslation();
   return (
     <Select
       value={value}
@@ -1386,9 +1347,47 @@ function FilterModeSelect({
       className="mari-editor-field h-7 px-2 text-[0.6875rem]"
       options={(["any", "include", "exclude"] as LorebookFilterMode[]).map((mode) => ({
         value: mode,
-        label: FILTER_MODE_LABEL[mode],
+        label: localizeUi(FILTER_MODE_LABEL_KEY[mode]),
       }))}
     />
+  );
+}
+
+/** A picked character's picture in the filter's rows, like the character picker's trigger avatars. */
+function FilterCharacterAvatar({ src, crop }: { src?: string | null; crop?: AvatarCrop | null }) {
+  return <Avatar src={src} crop={crop} size="xs" loading="lazy" className="bg-foreground/15" />;
+}
+
+/** One context filter: its name, the Off / Only / Except select, a line saying what the mode does, and
+ *  the picker. While the filter is Off the picker stays usable but dimmed (its picks are ignored then), and
+ *  comes back to full strength under the pointer or keyboard focus. */
+function ContextFilter({
+  title,
+  mode,
+  onModeChange,
+  hints,
+  children,
+}: {
+  title: string;
+  mode: LorebookFilterMode;
+  onModeChange: (mode: LorebookFilterMode) => void;
+  /** What each mode means for this filter, one line each. */
+  hints: Record<LorebookFilterMode, string>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mari-editor-panel mari-editor-panel--soft min-w-0 space-y-2 p-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[0.6875rem] font-medium">{title}</span>
+        <FilterModeSelect label={title} value={mode} onChange={onModeChange} />
+      </div>
+      <p className="text-[0.625rem] text-[var(--muted-foreground)]">{hints[mode]}</p>
+      <div
+        className={cn("transition-opacity", mode === "any" && "opacity-50 hover:opacity-100 focus-within:opacity-100")}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -1431,17 +1430,14 @@ function FilterPills({
   );
 }
 
-// ─────────────────────────────────────────────────────
 // Expanded drawer — keys, content, advanced toggles, timing, group/tag.
 // Autosaves heavier fields after edits, with immediate flushes when focus
 // leaves the drawer or fullscreen editor closes.
-// ─────────────────────────────────────────────────────
 
 function ExpandedDrawer({
   entry,
   position,
   lorebookId,
-  characters,
   characterTags,
   compact,
   onUpdateEntry,
@@ -1451,7 +1447,6 @@ function ExpandedDrawer({
   entry: LorebookEntry;
   position: number;
   lorebookId: string;
-  characters: Array<{ id: string; name: string; tags: string[] }>;
   characterTags: string[];
   compact: boolean;
   onUpdateEntry?: LorebookEntryUpdateHandler;
@@ -1461,16 +1456,98 @@ function ExpandedDrawer({
   const { t: localizeUi } = useUiTranslation();
   const { mutate: mutateEntry, mutateAsync: mutateEntryAsync } = useUpdateLorebookEntry();
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
-  const generationTriggerOptions = useMemo(
-    () => [
-      ...GENERATION_TRIGGER_OPTIONS,
-      ...PACKAGE_GENERATION_TRIGGER_OPTIONS.filter((option) =>
-        option.packageIds.some((packageId) => isCapabilityPackageAvailable(installedCapabilities, packageId)),
-      ),
-    ],
-    [installedCapabilities],
+  const availableTriggerItems = useMemo(
+    () =>
+      [
+        ...GENERATION_TRIGGER_OPTIONS,
+        ...PACKAGE_GENERATION_TRIGGER_OPTIONS.filter((option) =>
+          option.packageIds.some((packageId) => isCapabilityPackageAvailable(installedCapabilities, packageId)),
+        ),
+      ].map((option) => {
+        const help = localizeUi(`ui.lorebooks.contextfilters.trigger${option.key}Help`);
+        return {
+          id: option.value,
+          label: localizeUi(`ui.lorebooks.contextfilters.trigger${option.key}`),
+          subtitle: help,
+          searchText: help,
+        };
+      }),
+    [installedCapabilities, localizeUi],
   );
+  const characterTagItems = useMemo(() => characterTags.map((tag) => ({ id: tag, label: tag })), [characterTags]);
+  // An Only / Except list with nothing picked limits nothing (the scanner skips an empty list), so say so.
+  const filterHints = (
+    filter: "characters" | "tags" | "generation",
+    picked: readonly string[] | undefined,
+  ): Record<LorebookFilterMode, string> => {
+    const nothingPicked = (picked?.length ?? 0) === 0 ? localizeUi("ui.lorebooks.contextfilters.nothingPicked") : null;
+    return {
+      any: localizeUi(`ui.lorebooks.contextfilters.${filter}Off`),
+      include: nothingPicked ?? localizeUi(`ui.lorebooks.contextfilters.${filter}Only`),
+      exclude: nothingPicked ?? localizeUi(`ui.lorebooks.contextfilters.${filter}Except`),
+    };
+  };
   const [form, setForm] = useState<Partial<LorebookEntry>>(() => ({ ...entry }));
+  // The picked characters' rows: avatar and "Name - Title". A deleted card still lists, so it can be removed.
+  // Light rows, the same cached list the character picker reads. A saved id missing there may be a built-in
+  // character (the picker doesn't list those), so only then fetch the list with built-ins to name it.
+  const pickedCharacterKey = (form.characterFilterIds ?? []).join("\u0000");
+  const { data: libraryCharacters } = useCharacterListRows();
+  const needsBuiltInCharacters =
+    !!libraryCharacters &&
+    (form.characterFilterIds ?? []).some((id) => !libraryCharacters.some((candidate) => candidate.id === id));
+  const { data: charactersWithBuiltIn } = useCharacterListRows({
+    includeBuiltIn: true,
+    enabled: needsBuiltInCharacters,
+  });
+  const characterFilterItems = useMemo(() => {
+    // Library rows first, so known names show while the built-in list loads (or if it fails).
+    const library = (libraryCharacters ?? []) as CharacterIdentityChoice[];
+    const withBuiltIn = (charactersWithBuiltIn ?? []) as CharacterIdentityChoice[];
+    // "Deleted character" only once every list that could hold the id has loaded; until then, the raw id.
+    const allLoaded = needsBuiltInCharacters ? !!charactersWithBuiltIn : !!libraryCharacters;
+    return (form.characterFilterIds ?? []).map((id) => {
+      const character =
+        library.find((candidate) => candidate.id === id) ?? withBuiltIn.find((candidate) => candidate.id === id);
+      if (!character) {
+        return { id, label: allLoaded ? localizeUi("ui.lorebooks.contextfilters.missingCharacter") : id };
+      }
+      const display = parseCharacterDisplayData(character);
+      return {
+        id,
+        label: formatCharacterNameWithTitle(display),
+        smallIcon: <FilterCharacterAvatar src={character.avatarPath} crop={display.avatarCrop} />,
+      };
+    });
+    // The picked list's joined text is the real dependency; the array is rebuilt on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [charactersWithBuiltIn, libraryCharacters, localizeUi, needsBuiltInCharacters, pickedCharacterKey]);
+  // Saved triggers that can't be picked now (package removed, retired, unknown) keep their name and say why,
+  // greyed out, so they can still be removed.
+  const savedTriggerKey = (form.generationTriggerFilters ?? []).join("\u0000");
+  const generationTriggerItems = useMemo(() => {
+    const unavailable = (form.generationTriggerFilters ?? [])
+      .filter((value) => !availableTriggerItems.some((item) => item.id === value))
+      .map((value) => {
+        const packaged = PACKAGE_GENERATION_TRIGGER_OPTIONS.find((option) => option.value === value);
+        const retired = RETIRED_GENERATION_TRIGGER_OPTIONS.find((option) => option.value === value);
+        const known = packaged ?? retired;
+        return {
+          id: value,
+          label: known ? localizeUi(`ui.lorebooks.contextfilters.trigger${known.key}`) : value,
+          disabledReason: localizeUi(
+            packaged
+              ? "ui.lorebooks.contextfilters.triggerPackageMissing"
+              : retired
+                ? "ui.lorebooks.contextfilters.triggerRetired"
+                : "ui.lorebooks.contextfilters.triggerUnknown",
+          ),
+        };
+      });
+    return [...availableTriggerItems, ...unavailable];
+    // The saved list's joined text is the real dependency; the array is rebuilt on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableTriggerItems, localizeUi, savedTriggerKey]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -1817,63 +1894,117 @@ function ExpandedDrawer({
       <details className="mari-editor-panel mari-editor-panel--soft px-3 py-2">
         <summary className="cursor-pointer text-xs font-medium text-[var(--foreground)]">
           {localizeUi("ui.lorebooks.expandeddrawer.contextFiltersMatchingSources")}
+          {/* A click on the help must not fold the section: cancel the summary's toggle, not the tip. */}
+          <span className="ml-1 inline-flex align-middle" onClick={(event) => event.preventDefault()}>
+            <HelpTooltip text={localizeUi("ui.lorebooks.contextfilters.modesHelp")} />
+          </span>
         </summary>
         <div className="mt-3 space-y-3">
+          <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+            {localizeUi("ui.lorebooks.contextfilters.intro")}
+          </p>
           <div className={cn("grid gap-3", !compact && "lg:grid-cols-3")}>
-            <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] font-medium">{localizeUi("navigation.topbar.characters")}</span>
-                <FilterModeSelect
-                  label={localizeUi("navigation.topbar.characters")}
-                  value={form.characterFilterMode ?? "any"}
-                  onChange={(value) => update({ characterFilterMode: value })}
-                />
-              </div>
-              <FilterPills
-                values={characters.map((character) => ({ value: character.id, label: character.name }))}
-                selected={form.characterFilterIds ?? []}
-                onChange={(next) => update({ characterFilterIds: next })}
-                emptyLabel="No characters available."
+            <ContextFilter
+              title={localizeUi("navigation.topbar.characters")}
+              mode={form.characterFilterMode ?? "any"}
+              onModeChange={(value) => update({ characterFilterMode: value })}
+              hints={filterHints("characters", form.characterFilterIds)}
+            >
+              {/* The tags/generation field, opening the character picker (folders, avatars, titles); the picked
+                  rows say "Name - Title", so two cards with the same name stay apart (#10085). */}
+              <PickerListField
+                items={characterFilterItems}
+                selectedIds={form.characterFilterIds ?? []}
+                onToggle={(id) =>
+                  update({ characterFilterIds: toggleStringValue(formRef.current.characterFilterIds, id) })
+                }
+                onAdd={(ids) => update({ characterFilterIds: [...(formRef.current.characterFilterIds ?? []), ...ids] })}
+                title={localizeUi("navigation.topbar.characters")}
+                triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
+                triggerClassName={FILTER_PICKER_TRIGGER}
+                ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
+                removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
+                searchLabel={localizeUi("ui.chat.chatsettingsdrawer.searchCharacters")}
+                emptyLabel={localizeUi("ui.lorebooks.contextfilters.noCharacters")}
+                noMatchesLabel={localizeUi("ui.lorebooks.linkedresourcepicker.noMatches")}
+                renderWindow={({ anchorRef, onClose }) => (
+                  <CharacterSelect
+                    kind="character"
+                    multiple
+                    variant="controlled"
+                    open
+                    onOpenChange={(open) => {
+                      if (!open) onClose();
+                    }}
+                    anchorRef={anchorRef}
+                    title={localizeUi("navigation.topbar.characters")}
+                    value={formRef.current.characterFilterIds ?? []}
+                    onChange={(ids) => update({ characterFilterIds: ids })}
+                    onPickGroup={(ids) =>
+                      update({
+                        characterFilterIds: [
+                          ...(formRef.current.characterFilterIds ?? []),
+                          ...ids.filter((id) => !(formRef.current.characterFilterIds ?? []).includes(id)),
+                        ],
+                      })
+                    }
+                  />
+                )}
               />
-            </div>
+            </ContextFilter>
 
-            <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] font-medium">
-                  {localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
-                </span>
-                <FilterModeSelect
-                  label={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
-                  value={form.characterTagFilterMode ?? "any"}
-                  onChange={(value) => update({ characterTagFilterMode: value })}
-                />
-              </div>
-              <FilterPills
-                values={characterTags.map((tag) => ({ value: tag, label: tag }))}
-                selected={form.characterTagFilters ?? []}
-                onChange={(next) => update({ characterTagFilters: next })}
-                emptyLabel="No character tags available."
+            <ContextFilter
+              title={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
+              mode={form.characterTagFilterMode ?? "any"}
+              onModeChange={(value) => update({ characterTagFilterMode: value })}
+              hints={filterHints("tags", form.characterTagFilters)}
+            >
+              <PickerListField
+                items={characterTagItems}
+                selectedIds={form.characterTagFilters ?? []}
+                onToggle={(id) =>
+                  update({ characterTagFilters: toggleStringValue(formRef.current.characterTagFilters, id) })
+                }
+                onAdd={(ids) =>
+                  update({ characterTagFilters: [...(formRef.current.characterTagFilters ?? []), ...ids] })
+                }
+                title={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
+                triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseTags")}
+                triggerClassName={FILTER_PICKER_TRIGGER}
+                ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseTags")}
+                removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
+                keepMissing
+                searchLabel={localizeUi("ui.lorebooks.contextfilters.searchTags")}
+                emptyLabel={localizeUi("ui.lorebooks.contextfilters.noTags")}
+                noMatchesLabel={localizeUi("ui.lorebooks.linkedresourcepicker.noMatches")}
               />
-            </div>
+            </ContextFilter>
 
-            <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] font-medium">
-                  {localizeUi("ui.lorebooks.expandeddrawer.generation")}
-                </span>
-                <FilterModeSelect
-                  label={localizeUi("ui.lorebooks.expandeddrawer.generation")}
-                  value={form.generationTriggerFilterMode ?? "any"}
-                  onChange={(value) => update({ generationTriggerFilterMode: value })}
-                />
-              </div>
-              <FilterPills
-                values={generationTriggerOptions}
-                selected={form.generationTriggerFilters ?? []}
-                onChange={(next) => update({ generationTriggerFilters: next })}
-                emptyLabel="No trigger filters available."
+            <ContextFilter
+              title={localizeUi("ui.lorebooks.expandeddrawer.generation")}
+              mode={form.generationTriggerFilterMode ?? "any"}
+              onModeChange={(value) => update({ generationTriggerFilterMode: value })}
+              hints={filterHints("generation", form.generationTriggerFilters)}
+            >
+              <PickerListField
+                items={generationTriggerItems}
+                selectedIds={form.generationTriggerFilters ?? []}
+                onToggle={(id) =>
+                  update({ generationTriggerFilters: toggleStringValue(formRef.current.generationTriggerFilters, id) })
+                }
+                onAdd={(ids) =>
+                  update({ generationTriggerFilters: [...(formRef.current.generationTriggerFilters ?? []), ...ids] })
+                }
+                title={localizeUi("ui.lorebooks.expandeddrawer.generation")}
+                triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseGenerations")}
+                triggerClassName={FILTER_PICKER_TRIGGER}
+                ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseGenerations")}
+                removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
+                searchLabel={localizeUi("ui.lorebooks.contextfilters.searchGenerations")}
+                emptyLabel={localizeUi("ui.lorebooks.contextfilters.noGenerations")}
+                noMatchesLabel={localizeUi("ui.lorebooks.linkedresourcepicker.noMatches")}
               />
-            </div>
+            </ContextFilter>
           </div>
 
           <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
@@ -1948,7 +2079,7 @@ function ExpandedDrawer({
           }
         />
         <p className="mt-1 flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
-          <Hash size="0.5625rem" />~{estimateTextTokens(form.content ?? "").toLocaleString()}{" "}
+          <Hash size="0.5625rem" />~{formatNumber(estimateTextTokens(form.content ?? ""))}{" "}
           {localizeUi("ui.lorebooks.expandeddrawer.tokens")}
         </p>
       </FieldGroup>

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Storage: Turn-Game Engine State Snapshots
-// ──────────────────────────────────────────────
 // Game-agnostic persistence for the turn-game framework (UNO and beyond).
 // Mirrors game-state.storage.ts (per-message snapshots + committed flag +
 // regen-exclusion) but stores an opaque engine JSON blob instead of RPG fields.
@@ -283,11 +281,6 @@ export function createGameEngineStateStorage(db: DB) {
         ? and(eq(gameEngineState.chatId, chatId), eq(gameEngineState.id, id))
         : eq(gameEngineState.id, id);
       await db.update(gameEngineState).set({ committed: 1 }).where(condition);
-    },
-
-    /** Mark every snapshot for a chat committed (used when a turn cycle finishes). */
-    async commitForChat(chatId: string) {
-      await db.update(gameEngineState).set({ committed: 1 }).where(eq(gameEngineState.chatId, chatId));
     },
 
     /** Drop snapshots strictly newer than a reference timestamp (rewind on regenerate/branch). */

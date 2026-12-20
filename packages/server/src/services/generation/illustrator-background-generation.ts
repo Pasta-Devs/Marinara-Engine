@@ -39,7 +39,7 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { appendImagePromptInstructions } from "./image-prompt-instructions.js";
 import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 const ROLEPLAY_BACKGROUND_MODES = new Set(["roleplay"]);
 const BACKGROUND_PLAN_MAX_TOKENS = 1_200;
@@ -86,10 +86,6 @@ type IllustratorSceneBackgroundArgs = {
   debugLog?: (message: string, ...args: unknown[]) => void;
 };
 
-function readTrimmedString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function parseRecord(value: unknown): Record<string, unknown> {
   if (isRecord(value)) return value;
   if (typeof value !== "string") return {};
@@ -109,7 +105,7 @@ function parseRecord(value: unknown): Record<string, unknown> {
 }
 
 function normalizeBackgroundTag(value: unknown): string {
-  return readTrimmedString(value)
+  return trimmedStringOrEmpty(value)
     .toLowerCase()
     .replace(/[^a-z0-9 _-]/gu, "")
     .replace(/\s+/gu, " ")
@@ -138,7 +134,7 @@ export function illustratorRequestedBackground(value: unknown): boolean {
 }
 
 export function illustratorTrackerLocationChanged(previousLocation: unknown, currentLocation: unknown): boolean {
-  const normalize = (value: unknown) => readTrimmedString(value).replace(/\s+/gu, " ").toLowerCase();
+  const normalize = (value: unknown) => trimmedStringOrEmpty(value).replace(/\s+/gu, " ").toLowerCase();
   const previous = normalize(previousLocation);
   const current = normalize(currentLocation);
   return current.length > 0 && current !== previous;
@@ -146,14 +142,14 @@ export function illustratorTrackerLocationChanged(previousLocation: unknown, cur
 
 export function parseIllustratorBackgroundPlan(value: unknown): IllustratorBackgroundPlan | null {
   const record = parseRecord(value);
-  const locationName = readTrimmedString(record.locationName ?? record.location ?? record.name).slice(0, 120);
-  const prompt = readTrimmedString(record.prompt ?? record.description);
+  const locationName = trimmedStringOrEmpty(record.locationName ?? record.location ?? record.name).slice(0, 120);
+  const prompt = trimmedStringOrEmpty(record.prompt ?? record.description);
   if (!locationName || !prompt) return null;
   return {
     locationName,
     prompt,
     tags: normalizeBackgroundTags(record.tags),
-    reason: readTrimmedString(record.reason).slice(0, 300),
+    reason: trimmedStringOrEmpty(record.reason).slice(0, 300),
   };
 }
 
@@ -178,7 +174,7 @@ export function buildIllustratorBackgroundPlanUserPrompt(args: {
   recentMessages: Array<{ role: string; content: string; gameState?: GameState | null }>;
 }): string {
   const trackedLocations = args.recentMessages
-    .map((message) => readTrimmedString(message.gameState?.location))
+    .map((message) => trimmedStringOrEmpty(message.gameState?.location))
     .filter(Boolean);
   const previousTrackedLocations = trackedLocations
     .filter((location, index) => trackedLocations.lastIndexOf(location) === index)
@@ -293,9 +289,9 @@ export function resolveIllustratorImageConnectionId(
   agentImageConnectionId: unknown,
 ): string {
   return (
-    readTrimmedString(
+    trimmedStringOrEmpty(
       chatMode === "game" ? chatMetadata.gameImageConnectionId : chatMetadata.illustratorImageConnectionId,
-    ) || readTrimmedString(agentImageConnectionId)
+    ) || trimmedStringOrEmpty(agentImageConnectionId)
   );
 }
 
@@ -307,9 +303,9 @@ export function resolveIllustratorStyleProfile(
   styleProfiles: ImageStyleProfileSettings,
 ): { styleProfileId: string | null; styleInstruction: string } {
   const styleProfileId =
-    readTrimmedString(setupConfig.imageStyleProfileId) ||
-    readTrimmedString(chatMetadata.imageStyleProfileId) ||
-    readTrimmedString(connectionStyleProfileId) ||
+    trimmedStringOrEmpty(setupConfig.imageStyleProfileId) ||
+    trimmedStringOrEmpty(chatMetadata.imageStyleProfileId) ||
+    trimmedStringOrEmpty(connectionStyleProfileId) ||
     styleProfiles.defaultProfileId ||
     null;
   return {
@@ -369,6 +365,36 @@ export async function resolveIllustratorCharacterPromptInstruction(args: {
   return { instruction: buildIllustratorCharacterPromptInstruction(limit), limit };
 }
 
+/** Attach card appearance for the Illustrator's prompt writer: the chat's own switch, else the agent's default. */
+export function illustratorAttachesCardAppearance(
+  chatMetadata: Record<string, unknown>,
+  agentSettings: Record<string, unknown>,
+): boolean {
+  return typeof chatMetadata.illustratorIncludeCharacterAppearance === "boolean"
+    ? chatMetadata.illustratorIncludeCharacterAppearance
+    : agentSettings.includeCharacterAppearance === true;
+}
+
+/**
+ * The agent-context memory entries that hand both Illustrator prompt writers their NovelAI caption
+ * rules and appearance reference. With captions, the instruction plus (when Attach card appearance
+ * is on) the appearance reference. Without captions the server appends the appearance itself, so
+ * the writer gets only the negative tags, which nobody else places (#10009).
+ */
+export function illustratorCaptionMemory(args: {
+  characterPromptInstruction: string;
+  attachCardAppearance: boolean;
+  hasNegativeTags: boolean;
+}): Record<string, unknown> {
+  if (!args.characterPromptInstruction) {
+    return args.attachCardAppearance && args.hasNegativeTags ? { _illustratorNegativeTagsReference: true } : {};
+  }
+  return {
+    _illustratorCharacterPromptInstruction: args.characterPromptInstruction,
+    ...(args.attachCardAppearance ? { _illustratorCaptionAppearanceReference: true } : {}),
+  };
+}
+
 async function resolveIllustratorImageConnection(
   connections: ConnectionsStorage,
   illustratorAgent: ResolvedAgent,
@@ -425,12 +451,12 @@ async function prepareIllustratorSceneBackground(
     sceneDescription: removeCopiedPromptGuidance(plan.prompt, [styleInstruction, imagePromptInstructions], {
       promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode,
     }),
-    genre: readTrimmedString(setupConfig.genre) || undefined,
-    setting: readTrimmedString(setupConfig.setting) || undefined,
+    genre: trimmedStringOrEmpty(setupConfig.genre) || undefined,
+    setting: trimmedStringOrEmpty(setupConfig.setting) || undefined,
     currentLocation: args.gameState?.location ?? null,
     currentWeather: args.gameState?.weather ?? null,
     currentTimeOfDay: args.gameState?.time ?? null,
-    worldOverview: readTrimmedString(args.chatMetadata.gameWorldOverview) || null,
+    worldOverview: trimmedStringOrEmpty(args.chatMetadata.gameWorldOverview) || null,
     artStyle: resolveGameSetupArtStylePrompt(setupConfig) || undefined,
     reason: plan.reason || args.decisionReason,
     tags: plan.tags,

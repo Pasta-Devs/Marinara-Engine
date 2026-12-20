@@ -13,11 +13,15 @@ import {
   serializeMlxRuntimeManifestStamp,
   type RuntimeManifestAsset,
 } from "../../../packages/server/src/services/sidecar/runtime-integrity-manifest.js";
-import { downloadFileWithProgress, retry } from "../../../packages/server/src/services/sidecar/sidecar-download.js";
+import {
+  downloadFileWithProgress,
+  fetchJson,
+  retry,
+} from "../../../packages/server/src/platform/local-models/sidecar-download.js";
 import {
   dependencyAssetDigestsMatch,
   isLlamaRuntimeRecordCurrent,
-} from "../../../packages/server/src/services/sidecar/sidecar-runtime.service.js";
+} from "../../../packages/server/src/platform/local-models/sidecar-runtime.service.js";
 
 function digest(value: Buffer): string {
   return createHash("sha256").update(value).digest("hex");
@@ -141,6 +145,11 @@ assert.notEqual(
 const payload = Buffer.from("verified runtime fixture", "utf8");
 const workDir = await mkdtemp(join(tmpdir(), "marinara-runtime-integrity-"));
 const server = createServer((request, response) => {
+  if (request.url === "/missing") {
+    response.writeHead(404, { "content-type": "text/html" });
+    response.end("<!DOCTYPE html><html><head><title>Not here</title></head><body>gone</body></html>");
+    return;
+  }
   if (request.url === "/abort") {
     response.writeHead(200, { "content-length": payload.length });
     setTimeout(() => response.end(payload), 100);
@@ -203,6 +212,9 @@ try {
   );
   assert.equal(retried, "ready");
   assert.equal(attempts, 3, "transient runtime download failures must remain retryable");
+
+  // A failed JSON read names the status and the page title, not the whole HTML error page.
+  await assert.rejects(fetchJson(`${baseUrl}/missing`), { message: "HTTP 404: Not here" });
 } finally {
   await new Promise<void>((resolve, reject) =>
     server.close((error) => {

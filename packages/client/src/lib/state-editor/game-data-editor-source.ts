@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game data as a State Editor source: a Game Mode chat's own metadata
 // (party cards, NPCs, journal, story, maps, …) grouped into sections.
 // A section is editable when every key in it is on the shared allow-list; its
 // edits save through the validating PATCH /api/game/:chatId/data (#7743), never
 // the generic metadata PATCH.
-// ──────────────────────────────────────────────
 import { isGameDataEditableKey, normalizeGameInventoryStacks, type GameDataEditRequest } from "@marinara-engine/shared";
 import { stateValuesEqual } from "./state-editor-json";
 import type { StateEditorChange, StateEditorSection } from "./state-editor.types";

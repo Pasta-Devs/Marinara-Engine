@@ -96,8 +96,7 @@ try {
   const entries = async (chatId: string) => {
     const chat = await chats.getById(chatId);
     assert(chat);
-    const metadata = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
-    return (metadata.summaryEntries ?? []) as Entry[];
+    return (await chats.getSummaryEntries(chat.id)) as Entry[];
   };
   const hiddenIds = async (chatId: string) =>
     (await chats.listMessages(chatId)).filter((message) => isMessageHiddenFromAI(message)).map((message) => message.id);

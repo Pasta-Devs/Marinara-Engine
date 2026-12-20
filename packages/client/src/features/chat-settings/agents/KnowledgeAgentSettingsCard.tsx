@@ -1,8 +1,13 @@
 import type { KnowledgeAgentType } from "./knowledge-agent-settings";
 import type { Lorebook, KnowledgeAgentSourceSettings } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useRef, useMemo } from "react";
-import { useKnowledgeSources, useUploadKnowledgeSource } from "../../../hooks/use-knowledge-sources";
+import { useMemo } from "react";
+import {
+  useKnowledgePageStatus,
+  useKnowledgeSources,
+  useUploadKnowledgeSource,
+  type KnowledgePageStatus,
+} from "../../../hooks/use-knowledge-sources";
 import { useEntriesAcrossLorebooks } from "../../../hooks/use-lorebooks";
 import { AgentSettingsCard, AgentSettingsToggle } from "../../../components/chat/AgentSettingsControls";
 import { renderRoleplayAgentMenuIcon } from "./roleplay-agent-menu-icon";
@@ -11,6 +16,7 @@ import { LorebookListField } from "../../../components/ui/LibraryPickers";
 import { Check, Upload } from "lucide-react";
 import { showAlertDialog } from "../../../lib/app-dialogs";
 import { Spinner } from "../../../components/ui/Spinner";
+import { pickFiles } from "../../../lib/pick-files";
 
 export function KnowledgeAgentSettingsCard({
   attachment,
@@ -36,12 +42,26 @@ export function KnowledgeAgentSettingsCard({
   onRemove?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const knowledgeSourcesQuery = useKnowledgeSources();
   const uploadSource = useUploadKnowledgeSource();
   const sourceLorebookIds = settings.sourceLorebookIds ?? [];
   const sourceFileIds = settings.sourceFileIds ?? [];
   const isRetrieval = agentType === "knowledge-retrieval";
+  const searchByPage = isRetrieval && settings.searchFilesByPage === true;
+  const pageStatus = useKnowledgePageStatus(sourceFileIds, searchByPage);
+  const pageStatusLabel = (status: KnowledgePageStatus | undefined) =>
+    !status || status.state === "none"
+      ? localizeUi("ui.chat.knowledgeagentsettingscard.pagesNotReady")
+      : status.state === "indexing"
+        ? status.total > 0
+          ? localizeUi("ui.chat.knowledgeagentsettingscard.pagesPreparing", { done: status.done, total: status.total })
+          : localizeUi("ui.chat.knowledgeagentsettingscard.pagesPreparingStart")
+        : localizeUi(
+            status.pictures
+              ? "ui.chat.knowledgeagentsettingscard.pagesReadyPictures"
+              : "ui.chat.knowledgeagentsettingscard.pagesReady",
+            { count: status.pages },
+          );
   const {
     entries: routerSourceEntries,
     isLoading: routerEntriesLoading,
@@ -185,7 +205,14 @@ export function KnowledgeAgentSettingsCard({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{source.originalName}</span>
                       <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
-                        {(source.size / 1024).toFixed(1)} {localizeUi("ui.agents.agenteditor.kb")}
+                        {[
+                          `${(source.size / 1024).toFixed(1)} ${localizeUi("ui.agents.agenteditor.kb")}`,
+                          searchByPage && selected && pageStatus.data
+                            ? pageStatusLabel(pageStatus.data.files[source.id])
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </span>
                   </button>
@@ -197,31 +224,27 @@ export function KnowledgeAgentSettingsCard({
               {localizeUi("ui.chat.knowledgesourcefields.noUploadedKnowledgeFilesYet")}
             </p>
           )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf"
-            className="hidden"
-            onChange={async (event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              try {
-                const uploaded = await uploadSource.mutateAsync(file);
-                onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
-              } catch (error) {
-                await showAlertDialog({
-                  title: "Couldn’t Upload File",
-                  message: error instanceof Error ? error.message : "The file could not be uploaded.",
-                });
-              } finally {
-                event.target.value = "";
-              }
-            }}
-          />
           <button
             type="button"
             disabled={uploadSource.isPending}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() =>
+              pickFiles({
+                accept: ".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf",
+                onSelect: async (files) => {
+                  const file = files[0];
+                  if (!file) return;
+                  try {
+                    const uploaded = await uploadSource.mutateAsync(file);
+                    onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
+                  } catch (error) {
+                    await showAlertDialog({
+                      title: "Couldn’t Upload File",
+                      message: error instanceof Error ? error.message : "The file could not be uploaded.",
+                    });
+                  }
+                },
+              })
+            }
             className={cn(
               "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition-all",
               uploadSource.isPending
@@ -241,6 +264,19 @@ export function KnowledgeAgentSettingsCard({
               </>
             )}
           </button>
+          <AgentSettingsToggle
+            label={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPage")}
+            description={[
+              localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPageHint"),
+              searchByPage && pageStatus.data?.readsPictures
+                ? localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPagePictures")
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            enabled={searchByPage}
+            onToggle={() => onChange({ searchFilesByPage: !searchByPage })}
+          />
         </div>
       )}
 

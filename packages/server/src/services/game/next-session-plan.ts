@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import type { GameCampaignPlan, GameNpc } from "@marinara-engine/shared";
 import { normalizeCharacterLookupName } from "./name-normalization.js";
 
@@ -90,7 +89,7 @@ export function normalizeNextSessionNpcs(raw: unknown, current: GameNpc[]): Game
     const description = normalizeText(source.description).slice(0, 500);
     const roleOrAgenda = normalizeText(source.roleOrAgenda).slice(0, 300);
     next.push({
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       name,
       emoji: normalizeText(source.emoji).slice(0, 16) || "👤",
       description,

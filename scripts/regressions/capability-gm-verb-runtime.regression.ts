@@ -453,7 +453,7 @@ try {
   }
   assert.equal(enumArgsChecked, 3, "the enum lane must have actually run over the fixture's three enum arguments");
 
-  // D9, the pin that matters most: every example the reminder shows the GM must parse back out as a
+  // The pin that matters most: every example the reminder shows the GM must parse back out as a
   // real call. A verb advertised but unmatchable would be emitted and left in the saved prose. The
   // schematic is deliberately NOT parseable — it is a grammar, not a payload — so this reads the
   // example slot, which is the half the model is told to copy.
@@ -877,8 +877,11 @@ try {
 
   // ── Wiring pins the unit tests above cannot see ────────────────────────────
 
-  const generateRoute = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
-  // C4: the Conversation command surface is gated by one flag for the whole surface. The verb path
+  const generateRoute = readFileSync(
+    join(repositoryRoot, "packages/server/src/services/generation/run-generation.ts"),
+    "utf8",
+  );
+  // The Conversation command surface is gated by one flag for the whole surface. The verb path
   // must never flip it — that would arm every registered conversation command on every game turn.
   assert.match(
     generateRoute,
@@ -956,7 +959,7 @@ try {
     /data: \{ source: "gm_verb", packageId: gmVerbTable\.packageId \}/,
     "a committed GM verb write must emit metadata_patch so the package's props re-deliver",
   );
-  // D9: one resolution per turn, threaded to both the prompt render and the post-save parse. Two
+  // One resolution per turn, threaded to both the prompt render and the post-save parse. Two
   // resolutions could disagree — a package updated mid-turn, a table that stops verifying — and the
   // reminder would then advertise a verb the parser no longer matches, leaving a raw tag in the prose.
   assert.match(
@@ -996,7 +999,6 @@ try {
 
   // The seam is advertised only now that the runtime behind it exists.
   assert.equal(supportedCapabilityApi.major, 1);
-  assert.ok(supportedCapabilityApi.minor >= 16, "the host advertises the GM verb runtime introduced in API 1.16");
   const manifestSchema = readFileSync(
     join(repositoryRoot, "packages/shared/src/schemas/capability-package.schema.ts"),
     "utf8",

@@ -3,15 +3,11 @@
 // global feature setting; the feature-model PUT merges fields and nulls unknown ids; deleting a Model sweeps the
 // setting; the admin "connections" reset clears accounts and the setting.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-connection-account-resolvers-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("connection-account-resolvers");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -19,7 +15,7 @@ process.env.LOG_LEVEL = "silent";
 process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { appSettingsRoutes } = await import("../../packages/server/src/routes/app-settings.routes.js");
 const { adminRoutes } = await import("../../packages/server/src/routes/admin.routes.js");
@@ -40,10 +36,8 @@ const { GENERATION_FALLBACK_HEADER } =
   await import("../../packages/server/src/services/generation/fallback-notification.js");
 
 const servedModels: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, rawBody) => {
+  const body = JSON.parse(rawBody);
   servedModels.push(body.model);
   if (body.stream) {
     response.writeHead(200, { "content-type": "text/event-stream" });
@@ -83,10 +77,7 @@ const getFeatureModels = async () =>
   (await app.inject({ method: "GET", url: "/api/app-settings/feature-model-connections" })).json();
 
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
 
   const makeAccount = async (name: string, model: string) => {
     const created = await app.inject({
@@ -190,10 +181,12 @@ try {
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: null,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   });
   const stale = await putFeatureModels({
     mariConnectionId: "no-such-model",
@@ -205,10 +198,12 @@ try {
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: primary.connectionId,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   });
   // This bare app has no error handler, so a schema failure is a 500 here and a 400 in the server.
   assert.notEqual((await putFeatureModels({ mariConnectionId: "" })).statusCode, 200, "empty ids are rejected");
@@ -219,10 +214,12 @@ try {
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: primary.connectionId,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   };
   assert.deepEqual(merged.json(), chosen, "one field changes, the others stay");
   assert.deepEqual(await getFeatureModels(), chosen);
@@ -239,9 +236,18 @@ try {
     null,
     "the local model cannot read images",
   );
+  assert.equal(
+    (await putFeatureModels({ scheduleConnectionId: "random" })).json().scheduleConnectionId,
+    "random",
+    "The Schedules job keeps the random pool",
+  );
+  assert.equal(
+    (await putFeatureModels({ scheduleFallbackConnectionId: "random" })).json().scheduleFallbackConnectionId,
+    null,
+  );
   await putFeatureModels(chosen);
 
-  // Mari resolver: request id, then the setting, then the defaults; blocked Models are skipped.
+  // Mari uses the Model selected for this request or, if omitted, her saved Model.
   const mari = new ProfessorMariWorkspaceService({ db } as never) as unknown as {
     resolveConnection(id?: string | null, feature?: "mari" | "aside"): Promise<{ id: string; apiKey: string } | null>;
   };
@@ -253,10 +259,19 @@ try {
   await accounts.update(primary.accountId, { enabled: true });
   await connections.update(primary.connectionId, { defaultForAgents: true });
   assert.equal(
-    (await mari.resolveConnection(backup.connectionId))?.id,
+    (await mari.resolveConnection(primary.connectionId))?.id,
     primary.connectionId,
-    "a blocked request id and setting fall through to the agents default",
+    "an explicit switch works",
   );
+  assert.equal(await mari.resolveConnection(undefined), null, "a blocked saved Model cannot use the agents default");
+  await putFeatureModels({ mariConnectionId: primary.connectionId });
+  assert.equal((await mari.resolveConnection(undefined))?.id, primary.connectionId, "the new saved Model is usable");
+  assert.equal(
+    await mari.resolveConnection(backup.connectionId),
+    null,
+    "a blocked explicit choice cannot use the saved Model or the agents default",
+  );
+  await putFeatureModels({ mariConnectionId: backup.connectionId });
   await accounts.update(primary.accountId, { enabled: false });
   assert.equal((await mari.resolveConnection(undefined))?.id ?? null, null, "nothing usable and no sidecar model");
   await accounts.update(backup.accountId, { enabled: true });
@@ -264,15 +279,18 @@ try {
 
   // Deleting a Model clears it from the setting; the others stay.
   await connections.remove(backup.connectionId);
+  assert.equal(await mari.resolveConnection(undefined), null, "deleting Mari's Model cannot select the agents default");
   assert.deepEqual(await getFeatureModels(), {
     mariConnectionId: null,
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: primary.connectionId,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   });
   await connections.remove(primary.connectionId);
   assert.equal((await getFeatureModels()).impersonateConnectionId, null);
@@ -292,8 +310,6 @@ try {
   console.log("Connection account resolvers regression passed.");
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

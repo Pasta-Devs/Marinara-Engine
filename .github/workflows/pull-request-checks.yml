@@ -35,7 +35,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -94,7 +94,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -102,14 +102,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Test dependency update handoff
-        run: pnpm regression:launcher-update
+      # The launcher, security and release regressions run in Regression Checks' node-regressions shards, behind the
+      # complete-node-regressions check, so this job runs none of them. This script is not a regression file, so the
+      # shards do not run it.
+      - name: Check the Windows installer layout
+        run: node scripts/check-windows-installer-layout.mjs
 
-      - name: Run focused security regressions
-        run: pnpm regression:security
-
-      - name: Test release tag validation
-        run: pnpm regression:release
+      # The check lanes below read shared's built output.
+      - name: Build shared package
+        run: pnpm build:shared
 
       - name: Validate pull request gate topology
         run: node scripts/validate-pr-triage.mjs
@@ -123,21 +124,11 @@ jobs:
       - name: Check tracked installer artifacts
         run: pnpm guard:installer-artifacts
 
-      # The lanes validate-check skips (MARINARA_CHECK_SKIP_LANES). They need shared's built declarations, as in pnpm check.
-      - name: Build shared package
-        run: pnpm build:shared
-
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Type-check the Playwright specs
-        run: pnpm check:e2e-types
-
-      - name: Type-check the token estimation regressions
-        run: pnpm check:token-estimation-types
-
-      - name: Type-check the character activity regressions
-        run: pnpm check:character-activity-types
+      # The lanes validate-check skips, side by side as in pnpm check. This step skips the lanes validate-check runs.
+      - name: Run the format and type-check lanes
+        env:
+          MARINARA_CHECK_SKIP_LANES: client-build,server-build,client-lint
+        run: node scripts/check.mjs
 
   # The job always runs and only its steps check the base branch, so it
   # reports success on PRs that don't target staging.
@@ -165,7 +156,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -237,7 +228,7 @@ jobs:
         with:
           run_install: false
       # No cache: no staging run saves a Windows pnpm cache, so this would only write a PR-only entry (#8979).
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile

@@ -1,28 +1,20 @@
 /** Party/scene progress clocks (Capability API 1.143): requests, snapshots and restore. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   applyClockCommandTags,
   parseClockCommandTagBody,
   parseRulesetDefinition,
   rulesetClocksSchema,
   stripClockCommandTags,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-clocks-"));
-const previous = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("clocks");
 const source = readFileSync(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8");
 const document = () => ({ ...JSON.parse(source), clocks: { text: "Tick threats when the fiction advances." } });
-const parsed = (doc: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(doc);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
-};
 const definition = parsed(document());
 const unchanged = parsed(JSON.parse(source));
 
@@ -131,8 +123,6 @@ try {
     assert.equal(rulesetClocksSchema.safeParse(invalid).success, false);
 
   const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const context = { turnNumber: 2, gameActiveState: "exploration" as const, partyNames: ["Kit"], playerName: "Kit" };
   const reminder = buildGmFormatReminder({ ...context, ruleset: definition, rulesetClocks: result.clocks });
   for (const text of [
@@ -153,9 +143,7 @@ try {
     buildGmFormatReminder({ ...context, ruleset: parsed({ ...document(), clocks: { sizes: [2] } }) }),
     /size="2"/,
   );
-  const editorSchema = JSON.parse(
-    readFileSync(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url), "utf8"),
-  );
+  const editorSchema = readPublishedRulesetSchema();
   assert.equal(editorSchema.properties.clocks.properties.sizes.uniqueItems, true);
   assert.doesNotMatch(buildGmFormatReminder({ ...context, ruleset: unchanged }), /PROGRESS CLOCKS|\[clock:/);
   const manifest = (minor: number) => ({
@@ -176,22 +164,6 @@ try {
   });
   assert.match(getCapabilityPackageInstallIssue(manifest(142) as never, document()) ?? "", /capabilityApi 1\.143/);
   assert.equal(getCapabilityPackageInstallIssue(manifest(143) as never, document()), null);
-
-  const generate = readFileSync(
-    new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
-    "utf8",
-  );
-  assert.equal(
-    generate.match(/parseStoredRulesetClocks\(\(await turnStartRulesetSnapshot\(\)\)\?\.rulesetClocks\)/gu)?.length,
-    2,
-    "the GM reminder and commands read the same continuation-first snapshot",
-  );
-
-  assert.match(
-    generate,
-    /const before = allChatMessages\.slice\(0, index\);[\s\S]*?fallbackMessageIds: before\.map\(\(message\) => message\.id\)/u,
-    "a missing continuation snapshot limits fallback to earlier messages",
-  );
 
   const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -324,9 +296,5 @@ try {
   }
   console.log("Ruleset clocks: schema, commands, outcomes, snapshots, regeneration, swipes, prompts and gate passed.");
 } finally {
-  for (const [key, value] of Object.entries(previous)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -19,6 +19,11 @@ import {
   musicFolderInUse,
   type AgentAddSetupState,
 } from "../../../packages/client/src/components/chat/AgentAddSetupFields.js";
+import {
+  buildAgentAddPreview,
+  buildAgentAddSave,
+} from "../../../packages/client/src/features/chat-settings/agents/agent-add-preview.js";
+import { MIN_AGENT_MAX_TOKENS } from "../../../packages/shared/src/types/agent.js";
 
 const illustrator = getAgentRunIntervalMeta("illustrator")!;
 assert.equal(illustrator.min, 0, "Illustrator setup must offer manual-only cadence");
@@ -189,6 +194,62 @@ assert.equal(
   "other agents never write the Illustrator chat value",
 );
 assert.equal(applyAgentAddSetupToAgentSettings("illustrator", illustratorSetup, { runInterval: 5 }).runInterval, 5);
+
+// Chat Settings and the chat setup wizard open the add window and save it through the same two functions.
+const addWindow = (agentId: string, agentSettings: Record<string, unknown>, metadata: Record<string, unknown> = {}) =>
+  buildAgentAddPreview({
+    agent: { id: agentId, name: agentId, description: "", category: "misc", phase: "post_processing", builtIn: true },
+    config: {
+      id: `config-${agentId}`,
+      type: agentId,
+      name: agentId,
+      description: "",
+      phase: "post_processing",
+      enabled: "true",
+      connectionId: null,
+      imagePath: null,
+      promptTemplate: "",
+      settings: JSON.stringify(agentSettings),
+      createdAt: "",
+      updatedAt: "",
+    },
+    metadata,
+    musicPlayerSource: "spotify",
+    roleplaySpriteScale: 1,
+    allowSecretPlot: true,
+    chatCharacters: [],
+  });
+const illustratorWindow = addWindow("illustrator", { runInterval: "3", maxTokens: 64, contextSize: 12.7 });
+assert.deepEqual(
+  [illustratorWindow.runInterval, illustratorWindow.contextSize, illustratorWindow.maxTokens],
+  [3, 12, MIN_AGENT_MAX_TOKENS],
+  "the window starts from the agent's interval (saved as text here) and budget",
+);
+assert.equal(addWindow("illustrator", { runInterval: 3 }, { illustratorRunInterval: 0 }).runInterval, 0);
+const addIllustrator = (chatRunInterval: number | null) =>
+  buildAgentAddSave({
+    preview: { ...illustratorWindow, runInterval: 0 },
+    installed: true,
+    metadata: {},
+    allowSecretPlot: true,
+    chatRunInterval,
+  });
+assert.equal(addIllustrator(0).settings.runInterval, "3", "Add never writes Illustrator's interval to the agent");
+assert.equal(addIllustrator(0).settings.maxTokens, MIN_AGENT_MAX_TOKENS);
+assert.deepEqual(addIllustrator(0).settings.enabledTools, [], "an installed agent without tools gets an empty list");
+assert.equal(addIllustrator(0).metadataPatch.illustratorRunInterval, 0, "the chat keeps the interval chosen");
+assert.equal(Object.hasOwn(addIllustrator(null).metadataPatch, "illustratorRunInterval"), false);
+assert.equal(
+  buildAgentAddSave({
+    preview: { ...addWindow("lorebook-keeper", {}), runInterval: 4 },
+    installed: false,
+    metadata: {},
+    allowSecretPlot: true,
+    chatRunInterval: 4,
+  }).settings.runInterval,
+  4,
+  "other agents keep their interval in the agent",
+);
 
 // Music DJ "Apply to" (#8901): this chat, its only character, or all chats. Each folder is saved to its own place.
 const musicSettings = {
@@ -438,10 +499,19 @@ for (const data of [
   );
 }
 
-const manualRoute = readFileSync(
-  new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-  "utf8",
-);
+// Retry Agents: its route and the services the route runs.
+const manualRoute = [
+  "routes/generate/retry-agents-route.ts",
+  ...[
+    "run-agent-retry",
+    "retry-agent-resolution",
+    "retry-agent-context",
+    "retry-agent-execution",
+    "retry-agent-effects",
+  ].map((name) => `services/generation/agent-retry/${name}.ts`),
+]
+  .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
+  .join("\n");
 assert.ok(manualRoute.includes("isManualIllustratorImageRequest"));
 assert.ok(!manualRoute.includes("shouldSkipAgentByMessageInterval"), "manual generation must bypass cadence");
 console.info("Illustrator manual-only cadence regressions passed");

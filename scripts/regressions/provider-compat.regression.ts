@@ -70,6 +70,7 @@ import {
   createLLMProvider,
   normalizeCohereOpenAIBaseUrl,
 } from "../../packages/server/src/services/llm/provider-registry.js";
+import { resolveBaseUrl } from "../../packages/server/src/services/generation/connection-base-url.js";
 import {
   runWithGenerationFallbackNotifier,
   type GenerationFallbackNotice,
@@ -96,12 +97,16 @@ import { resolveImageCaptioningRuntime } from "../../packages/server/src/service
 import { resolveImageConnectionFallback } from "../../packages/server/src/services/generation/media-connection-fallback.js";
 import { resolveConnectionImageQuality } from "../../packages/server/src/services/image/image-generation-defaults.js";
 import {
+  BACKGROUND_CONNECTION_FAILURE_COOLDOWN_MS,
+  BACKGROUND_CONNECTION_FAILURE_THRESHOLD,
   BACKGROUND_CONNECTION_IDLE_MS,
+  beginForegroundConnection,
   ConnectionAttemptRejectedError,
   isConnectionAdmissionFailure,
   resetConnectionAdmissionForTests,
   splitConnectionAttemptAcrossFallback,
   tryBackgroundConnection,
+  withConnectionAdmission,
   withConnectionAdmissionProvider,
   type ConnectionAdmissionMode,
 } from "../../packages/server/src/services/generation/connection-admission.js";
@@ -534,6 +539,18 @@ try {
     assistantPrefill: "Visible prefix",
     assistantReasoningPrefill: "Reasoning prefix",
   });
+  // A bad field drops only itself: headers survive a bad temperature, and arrays never pass as enum levels.
+  assert.deepEqual(
+    parseStoredGenerationParameters({
+      temperature: 9,
+      topP: 0.8,
+      customHeaders: { "X-Feature": "enabled" },
+      reasoningEffort: ["low"],
+      verbosity: ["high"],
+      serviceTier: null,
+    }),
+    { topP: 0.8, customHeaders: { "X-Feature": "enabled" }, serviceTier: null },
+  );
   // Connection/chat overlays share this parser across modes; omitted fields must not override another source.
   assert.deepEqual(parseStoredGenerationParameters({}), {});
   assert.deepEqual(parseStoredGenerationParameters({ temperature: 0.7 }), { temperature: 0.7 });
@@ -654,6 +671,7 @@ try {
   assert.equal(customParametersRequestBody.tool_choice, "required");
   assert.equal(typeof customParametersRequestBody.tool_choice, "string");
 
+  // Some OpenAI-compatible gateways reject the optional "auto" string. Keep explicit choices above.
   customParametersRequestBody = null;
   await provider.chatComplete([{ role: "user", content: "tool choice default" }], {
     model: "custom-model",
@@ -661,7 +679,8 @@ try {
     tools: [testToolDefinition],
   });
   assert.ok(customParametersRequestBody);
-  assert.equal(customParametersRequestBody.tool_choice, "auto");
+  assert.equal("tool_choice" in customParametersRequestBody, false);
+  assert.deepEqual(customParametersRequestBody.tools, [testToolDefinition]);
 
   customParametersRequestBody = null;
   await provider.chatComplete([{ role: "user", content: "test explicit custom samplers" }], {
@@ -946,7 +965,7 @@ assert.deepEqual(
   { thinkingLevel: "medium", includeThoughts: true },
   "Argon cannot turn thinking off, so Off names the default level",
 );
-// Hydrogen and Neon add xhigh; the rest of the family stops at high.
+// Hydrogen, Neon and Helium support xhigh.
 // https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen
 // https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-neon
 for (const [model, effort, level] of [
@@ -959,6 +978,10 @@ for (const [model, effort, level] of [
   ["gemini-4-neon", "high", "high"],
   ["gemini-4-neon", "medium", "medium"],
   ["google/gemini-4-neon", "xhigh", "xhigh"],
+  ["gemini-helium", "minimal", "minimal"],
+  ["gemini-helium", "xhigh", "xhigh"],
+  ["gemini-4-neon", "minimal", "low"],
+  ["google/gemini-helium:online", "max", "xhigh"],
   ["gemini-4-argon", "xhigh", "high"],
   ["gemini-4-carbon", "max", "high"],
 ] as const) {
@@ -988,6 +1011,19 @@ for (const provider of ["google", "google_vertex"] as const) {
     `${provider} lists Neon`,
   );
 }
+for (const provider of ["google", "google_vertex"] as const) {
+  assert.deepEqual(findKnownModel(provider, "gemini-helium"), {
+    id: "gemini-helium",
+    name: "gemini-helium",
+    context: 1_048_576,
+    maxOutput: 65_536,
+  });
+  assert.equal(MODEL_LISTS[provider][0]?.id, "gemini-3.8-flash");
+}
+assert.equal(isGeminiThinkingLevelModel("gemini-helium"), true);
+assert.equal(isGeminiThinkingLevelModel("gemini-heliumlike"), false);
+assert.equal(isGeminiStrictRequestModel("google/gemini-helium:online"), true);
+assert.equal(isGeminiStrictRequestModel("gemini-heliumlike"), false);
 // Vertex lists Hydrogen and Neon with the same default level.
 assert.equal(
   resolveProviderReasoningEffort({ provider: "google_vertex", model: "gemini-4-neon", reasoningEffort: undefined }),
@@ -1837,7 +1873,7 @@ for (const finishReason of ["sensitive", "model_context_window_exceeded"]) {
 }
 // The quoted budget is the one the provider sent: the route's number capped by the
 // connection override, as BaseLLMProvider.applyMaxTokensCap does on the way out.
-// Seen live 2026-09-11: override 16, route 4096, wire max_tokens=16, message said "16 of 4096".
+// Override 16, route 4096, wire max_tokens=16, message said "16 of 4096".
 assert.equal(sentOutputBudget(4096, 16), 16);
 assert.equal(sentOutputBudget(4096, null), 4096);
 assert.equal(sentOutputBudget(4096, 0), 4096, "a zero override is no override");
@@ -2053,6 +2089,83 @@ assert.deepEqual(supportedReasoningPrimary.lastMessages, fallbackReasoningMessag
 assert.deepEqual(unsupportedFallback.lastMessages, [{ role: "user", content: "Continue." }]);
 
 resetConnectionAdmissionForTests();
+const foregroundStartedAt = Date.now();
+const releaseForeground = beginForegroundConnection("connection-1");
+assert.equal(tryBackgroundConnection("connection-1", new Date()).acquired, false);
+releaseForeground();
+assert.equal(
+  tryBackgroundConnection("connection-1", new Date(foregroundStartedAt + BACKGROUND_CONNECTION_IDLE_MS - 5_000))
+    .acquired,
+  false,
+);
+const admitted = tryBackgroundConnection(
+  "connection-1",
+  new Date(foregroundStartedAt + BACKGROUND_CONNECTION_IDLE_MS + 5_000),
+);
+assert.equal(admitted.acquired, true);
+if (admitted.acquired) admitted.release();
+
+resetConnectionAdmissionForTests();
+const duplicateRelease = tryBackgroundConnection("duplicate-release-connection", new Date());
+assert.equal(duplicateRelease.acquired, true);
+if (duplicateRelease.acquired) {
+  duplicateRelease.release("failed");
+  duplicateRelease.release("failed");
+}
+await assert.rejects(
+  withConnectionAdmission("duplicate-release-connection", { kind: "background" }, async () => {
+    throw new Error("second provider failure");
+  }),
+  /second provider failure/u,
+);
+const beforeThreshold = tryBackgroundConnection("duplicate-release-connection", new Date());
+assert.equal(beforeThreshold.acquired, true, "Releasing one attempt twice must record only one provider failure");
+if (beforeThreshold.acquired) beforeThreshold.release("completed");
+
+resetConnectionAdmissionForTests();
+const recordBackgroundFailures = async (connectionId: string) => {
+  for (let attempt = 0; attempt < BACKGROUND_CONNECTION_FAILURE_THRESHOLD; attempt += 1) {
+    await assert.rejects(
+      withConnectionAdmission(connectionId, { kind: "background" }, async () => {
+        throw new Error("provider unavailable");
+      }),
+      /provider unavailable/u,
+    );
+  }
+};
+await recordBackgroundFailures("failing-background-connection");
+assert.equal(
+  tryBackgroundConnection("failing-background-connection", new Date()).acquired,
+  false,
+  "Repeated automatic provider failures must quarantine the connection",
+);
+const foregroundResult = await withConnectionAdmission(
+  "failing-background-connection",
+  { kind: "foreground" },
+  async () => "foreground-ok",
+);
+assert.equal(foregroundResult, "foreground-ok", "Background quarantine must not reject foreground chats");
+const admittedAfterForegroundRecovery = tryBackgroundConnection(
+  "failing-background-connection",
+  new Date(Date.now() + BACKGROUND_CONNECTION_IDLE_MS + 1),
+);
+assert.equal(
+  admittedAfterForegroundRecovery.acquired,
+  true,
+  "A successful foreground chat must clear the longer background quarantine",
+);
+if (admittedAfterForegroundRecovery.acquired) admittedAfterForegroundRecovery.release("completed");
+
+resetConnectionAdmissionForTests();
+await recordBackgroundFailures("failing-background-connection");
+const recoveredAdmission = tryBackgroundConnection(
+  "failing-background-connection",
+  new Date(Date.now() + BACKGROUND_CONNECTION_FAILURE_COOLDOWN_MS + 1),
+);
+assert.equal(recoveredAdmission.acquired, true, "The automatic connection must be probed again after its cooldown");
+if (recoveredAdmission.acquired) recoveredAdmission.release("completed");
+
+resetConnectionAdmissionForTests();
 let releasePrimaryCall!: () => void;
 const primaryCallHeld = new Promise<void>((resolve) => {
   releasePrimaryCall = resolve;
@@ -2210,6 +2323,35 @@ for (const [label, fallbackProvider, expected] of [
   await collectProviderOutput(chained, { model: "chain-model" }).catch(() => undefined);
   assert.equal(bookings, 1, `${label}: the logical attempt must be booked exactly once`);
   assert.deepEqual(outcomes, [expected], `${label}: the attempt must be finalized once as ${expected}`);
+}
+
+// A booking that finishes after the chain settled (the fallback took over while the primary was still booking) is
+// closed out with the chain's outcome as it arrives, once.
+{
+  const lateOutcomes: string[] = [];
+  let finishBooking: () => void = () => undefined;
+  const split = splitConnectionAttemptAcrossFallback({
+    kind: "background",
+    beforeAttempt: () =>
+      new Promise((resolve) => {
+        finishBooking = () => resolve((outcome) => void lateOutcomes.push(outcome));
+      }),
+  });
+  if (split.primaryMode.kind !== "background") throw new Error("split keeps the background mode");
+  const booking = split.primaryMode.beforeAttempt!();
+  await split.settle("completed");
+  await split.settle("failed");
+  assert.deepEqual(lateOutcomes, [], "nothing to finalize before the booking exists");
+  finishBooking();
+  await booking;
+  assert.deepEqual(lateOutcomes, ["completed"], "the late booking is finalized once with the settled outcome");
+  // The same provider used again: its next call books afresh and records its own outcome.
+  const next = split.primaryMode.beforeAttempt!();
+  finishBooking();
+  await next;
+  assert.deepEqual(lateOutcomes, ["completed"], "a new booking does not inherit the last call's outcome");
+  await split.settle("failed");
+  assert.deepEqual(lateOutcomes, ["completed", "failed"], "the second call records its own outcome");
 }
 
 // A consumer that walks away after reading usable tokens still got what the attempt was for, so
@@ -2706,6 +2848,25 @@ assert.notEqual(
   imageAdmissionKey("https://other.example.com/v1", "openai"),
   "different OpenAI hosts must keep separate admission keys",
 );
+// #10192: an OpenAI-style image address is used as typed. Only its last part may be an images endpoint.
+for (const [typed, sent, reason] of [
+  ["https://images.example.com/api/v1", "https://images.example.com/api/v1/images/generations", "an /api/v1 path"],
+  ["https://images.example.com/api/", "https://images.example.com/api/images/generations", "an /api path"],
+  ["https://images.example.com", "https://images.example.com/v1/images/generations", "a bare origin"],
+  [
+    "https://images.example.com/api/v1/images/edits",
+    "https://images.example.com/api/v1/images/generations",
+    "a full endpoint URL",
+  ],
+  [
+    "https://images.example.com/openai/deployments/art?api-version=2025-04-01#top",
+    "https://images.example.com/openai/deployments/art/images/generations?api-version=2025-04-01",
+    "a query string, without the fragment",
+  ],
+  ["https://nano-gpt.com/api/v1", "https://nano-gpt.com/v1/images/generations", "NanoGPT's /api/v1 account path"],
+] as const) {
+  assert.equal(imageAdmissionKey(typed, "openai"), sent, `OpenAI image address with ${reason}`);
+}
 assert.equal(
   imageAdmissionKey("http://127.0.0.1:8188", "comfyui"),
   "http://127.0.0.1:8188",
@@ -3458,6 +3619,15 @@ try {
     for (const [kind, baseUrl, modelsUrl] of hosts) {
       const provider = new GoogleProvider(baseUrl, "test", undefined, undefined, undefined, kind);
 
+      requests.length = 0;
+      await collectProviderOutput(provider, { model: "gemini-helium", stream: true, reasoningEffort: "minimal" });
+      const endpoint = kind === "google" ? "streamGenerateContent?alt=sse" : "generateContent";
+      assert.equal(requests[0]?.url, modelsUrl + "/gemini-helium:" + endpoint);
+      assert.deepEqual(body(0).generationConfig, {
+        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingLevel: "minimal", includeThoughts: true },
+      });
+
       // Every effort maps to one of Argon's three levels. Argon cannot turn thinking off, so Off sends Google's default,
       // medium.
       const efforts = [
@@ -3638,11 +3808,16 @@ try {
         `${kind} Gemini 3 request bodies leave out the samplers Gemini 3 ignores`,
       );
 
-      // Gemini 3.5 Flash-Lite and 3.6 to 3.8 Flash reject a final model turn and both penalties and ignore temperature,
-      // top-p and top-k, like Argon (#7558). They keep their thinking levels, which stay Argon's rules only.
+      // These models reject a final model turn and both penalties and ignore temperature, top-p and top-k (#7558).
       // https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6
       // https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-8-flash
-      for (const model of ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash"]) {
+      for (const model of [
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gemini-helium",
+      ]) {
         requests.length = 0;
         const options = { model, ...samplers, reasoningEffort: "high" as const, enableThinking: true };
         await collectProviderOutputForMessages(provider, prefilled, { ...options, stream: false });
@@ -3752,6 +3927,7 @@ try {
       [openRouter, "google/gemini-4-argon", {}],
       [nanoGpt, "google/gemini-4-argon", {}],
       [openRouter, "google/gemini-4-argon:online", {}],
+      [openRouter, "google/gemini-helium:online", {}],
       [custom, "gemini-4-argon", allSamplers],
       [openRouter, "google/gemini-3.8-flash", {}],
       [openRouter, "google/gemini-3.6-flash:online", {}],
@@ -3876,7 +4052,7 @@ try {
     );
     // Gemini's own OpenAI-compatible endpoint, and proxies that pass it through, put the call's
     // thought signature on the call itself: it goes back on the call, or the round is refused with
-    // "Function call is missing a thought_signature" (laptop playtest 2026-10-24).
+    // "Function call is missing a thought_signature".
     const signed = {
       ...call,
       extra_content: { google: { thought_signature: "sig-1" } },
@@ -4915,8 +5091,8 @@ try {
         role: "user",
         content: [
           { type: "text", text: "Hello.\n\nDepth note." },
-          { type: "text", text: "Look." },
           { type: "image_url", image_url: { url: image } },
+          { type: "text", text: "Look." },
         ],
       },
       { role: "assistant", content: "Previous reply.\n\nPrefill" },
@@ -5071,7 +5247,7 @@ try {
 }
 
 // A streamed call keeps the thought signature Gemini's OpenAI-compatible endpoint sends on it, in
-// whichever delta it comes, for the next tool round to send back (laptop playtest 2026-10-24).
+// whichever delta it comes, for the next tool round to send back.
 {
   const signedServer = createServer((request, response) => {
     let body = "";
@@ -5129,7 +5305,7 @@ try {
 
 // A Gemini 3 tool round sent back with no signature on its first call (a gateway that drops it, a
 // call read from reply text) carries Google's placeholder instead of a 400; a signed one goes as it
-// is, and other models get nothing added (laptop playtest 2026-10-25: a custom aggregator).
+// is, and other models get nothing added (a custom aggregator).
 {
   const bodies: Array<Record<string, any>> = [];
   const replayServer = createServer((request, response) => {
@@ -5176,14 +5352,16 @@ try {
       const calls = bodies.at(-1)!.messages.find((message: any) => message.tool_calls).tool_calls;
       return calls.map((call: any) => call.extra_content);
     };
-    assert.deepEqual(await sent("gemini-3.1-pro-preview"), [
-      { google: { thought_signature: "skip_thought_signature_validator" } },
-      undefined,
-    ]);
-    assert.deepEqual(await sent("gemini-3.1-pro-preview", { google: { thought_signature: "sig-1" } }), [
-      { google: { thought_signature: "sig-1" } },
-      undefined,
-    ]);
+    for (const model of ["gemini-3.1-pro-preview", "gemini-helium"]) {
+      assert.deepEqual(await sent(model), [
+        { google: { thought_signature: "skip_thought_signature_validator" } },
+        undefined,
+      ]);
+      assert.deepEqual(await sent(model, { google: { thought_signature: "sig-1" } }), [
+        { google: { thought_signature: "sig-1" } },
+        undefined,
+      ]);
+    }
     assert.deepEqual(await sent("gpt-4o"), [undefined, undefined]);
   } finally {
     await new Promise<void>((resolve) => replayServer.close(() => resolve()));
@@ -5191,6 +5369,7 @@ try {
 }
 
 // #9097: a base URL saved with a trailing slash must not reach the server as "//chat/completions" (llama.cpp 404s it).
+// #10193: a pasted full "/chat/completions" address must not repeat it either.
 {
   const paths: string[] = [];
   const slashServer = createServer(async (request, response) => {
@@ -5203,11 +5382,91 @@ try {
   try {
     const address = slashServer.address();
     assert.ok(address && typeof address === "object");
-    const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}/v1/`, "");
-    await provider.chatComplete([{ role: "user", content: "hi" }], { model: "local", stream: false });
-    assert.deepEqual(paths, ["/v1/chat/completions"]);
+    for (const path of ["/v1/", "/v1/chat/completions", "/v1/chat/completions/"]) {
+      const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}${path}`, "");
+      await provider.chatComplete([{ role: "user", content: "hi" }], { model: "local", stream: false });
+    }
+    assert.deepEqual(paths, ["/v1/chat/completions", "/v1/chat/completions", "/v1/chat/completions"]);
+    // Only OpenAI-style chat accounts are trimmed: a media address keeps its endpoint for its own source to read.
+    assert.equal(
+      resolveBaseUrl({ provider: "image_generation", baseUrl: "https://openrouter.ai/api/v1/chat/completions" }),
+      "https://openrouter.ai/api/v1/chat/completions",
+    );
+    assert.equal(
+      resolveBaseUrl({ provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1/chat/completions" }),
+      "https://openrouter.ai/api/v1",
+    );
+    // CodeQL js/polynomial-redos: a long run of slashes inside the address is trimmed in linear time. The old
+    // /\/+$/ backtracked over it for seconds.
+    const slashRun = `http://127.0.0.1${"/".repeat(100_000)}v1`;
+    const started = performance.now();
+    assert.equal(resolveBaseUrl({ provider: "custom", baseUrl: `${slashRun}///` }), slashRun);
+    assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
   } finally {
     await new Promise<void>((resolve) => slashServer.close(() => resolve()));
+  }
+}
+
+// #10391 / #10393: OpenAI-compatible chat completions serialize image_url parts before text so trailing
+// turn context (<Context>, post-history blocks, or <last_message> wrapping) does not shift the KV-cache prefix
+// ahead of the image between the image turn, rerolls, and subsequent turns.
+{
+  const image = "data:image/png;base64,iVBORw0KGgo=";
+  const bodies: Array<{ messages: Array<{ role: string; content: unknown }> }> = [];
+  const prefixServer = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    bodies.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }));
+  });
+  await new Promise<void>((resolve) => prefixServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const address = prefixServer.address();
+    assert.ok(address && typeof address === "object");
+    const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}/v1`, "");
+    // Turn 1: user sends an image with trailing <Context> merged into the same user message.
+    await provider.chatComplete(
+      [
+        { role: "system", content: "You are Kai." },
+        {
+          role: "user",
+          content: "[20:04] Look at this.\n\n<Context>\nThe current time and date: 20:04, Mon.\n</Context>",
+          images: [image],
+        },
+      ],
+      { model: "local", stream: false },
+    );
+    // Turn 2: next user turn moves <Context> off the image message.
+    await provider.chatComplete(
+      [
+        { role: "system", content: "You are Kai." },
+        { role: "user", content: "[20:04] Look at this.", images: [image] },
+        { role: "assistant", content: "Nice." },
+        {
+          role: "user",
+          content: "[20:05] Nope.\n\n<Context>\nThe current time and date: 20:05, Mon.\n</Context>",
+        },
+      ],
+      { model: "local", stream: false },
+    );
+    assert.equal(bodies.length, 2);
+    const turn1User = bodies[0]!.messages[1]!.content as Array<{
+      type: string;
+      image_url?: { url: string };
+      text?: string;
+    }>;
+    const turn2User = bodies[1]!.messages[1]!.content as Array<{
+      type: string;
+      image_url?: { url: string };
+      text?: string;
+    }>;
+    assert.deepEqual(turn1User[0], { type: "image_url", image_url: { url: image } });
+    assert.deepEqual(turn2User[0], turn1User[0], "image_url stays first in content across turns");
+    assert.equal(turn1User[1]?.type, "text");
+    assert.equal(turn2User[1]?.type, "text");
+  } finally {
+    await new Promise<void>((resolve) => prefixServer.close(() => resolve()));
   }
 }
 

@@ -20,10 +20,17 @@ assert.equal(isProfessorMariTranscriptNearBottom(professorMariTranscript), true)
 // #9115: opening her console left the transcript mid-history. The turns below the fold measure frames
 // after the first pin, and the landing must keep pinning through that, not stop at the first settle.
 {
-  const frame = { clientHeight: 600, scrollHeight: 4000, scrollTop: 0 };
+  const frame = {
+    clientHeight: 600,
+    scrollHeight: 4000,
+    scrollTop: 0,
+    addEventListener() {},
+    removeEventListener() {},
+    contains: () => false,
+  };
   const pending: Array<() => void> = [];
   const run = landProfessorMariTranscript(
-    frame,
+    frame as unknown as HTMLElement,
     (callback) => pending.push(callback),
     () => {},
   );
@@ -48,10 +55,17 @@ assert.equal(isProfessorMariTranscriptNearBottom(professorMariTranscript), true)
   run();
   assert.equal(pending.length, 0, "the landing stops when the node or chat goes");
   // Once the geometry holds still for a few frames the loop lets go, so it cannot pin the reader forever.
-  const held = { clientHeight: 600, scrollHeight: 4000, scrollTop: 0 };
+  const held = {
+    clientHeight: 600,
+    scrollHeight: 4000,
+    scrollTop: 0,
+    addEventListener() {},
+    removeEventListener() {},
+    contains: () => false,
+  };
   const frames: Array<() => void> = [];
   landProfessorMariTranscript(
-    held,
+    held as unknown as HTMLElement,
     (callback) => frames.push(callback),
     () => {},
     undefined,
@@ -60,6 +74,44 @@ assert.equal(isProfessorMariTranscriptNearBottom(professorMariTranscript), true)
   );
   for (let frame = 0; frame < 6; frame += 1) frames.shift()?.();
   assert.equal(frames.length, 0, "a settled transcript stops the landing");
+}
+// #9991: a disclosure the reader opens in her newest reply while she is still landing grows the transcript without
+// moving it. The click shows it was the reader, so the landing stops and the panel stays where they opened it; a click
+// on her reply text is not a disclosure and the landing goes on.
+{
+  let click = (_event: { target: unknown }) => {};
+  let removed = false;
+  const summary = {};
+  const opening = {
+    clientHeight: 600,
+    scrollHeight: 4000,
+    scrollTop: 0,
+    addEventListener: (type: string, listener: typeof click) => {
+      if (type === "click") click = listener;
+    },
+    removeEventListener: () => {
+      removed = true;
+    },
+    contains: (element: unknown) => element === summary,
+  };
+  const pending: Array<() => void> = [];
+  landProfessorMariTranscript(
+    opening as unknown as HTMLElement,
+    (callback) => pending.push(callback),
+    () => {},
+  );
+  pending.shift()?.();
+  assert.equal(opening.scrollTop, 4000, "the first frame pins to the newest line");
+  click({ target: { closest: () => null } });
+  opening.scrollHeight = 4100; // a turn below the fold took its real height
+  pending.shift()?.();
+  assert.equal(opening.scrollTop, 4100, "a click on her reply text does not stop the landing");
+  click({ target: { closest: (selector: string) => (selector.includes("summary") ? summary : null) } });
+  opening.scrollHeight = 4253; // the opened panel adds its height below where the reader opened it
+  pending.shift()?.();
+  assert.equal(opening.scrollTop, 4100, "a disclosure opened mid-landing is not scrolled away");
+  assert.equal(pending.length, 0, "the reader's disclosure ends the landing");
+  assert.equal(removed, true, "the landing lets go of its click listener when it ends");
 }
 professorMariTranscript.scrollTop = 200;
 assert.equal(
@@ -76,6 +128,8 @@ assert.equal(
 // the transcript has scrolled off no longer counts.
 {
   let grow = () => {};
+  let growPanel = () => {};
+  const panel = { offsetHeight: 32, open: false };
   let click = (_event: { target: unknown }) => {};
   let frames: Array<() => void> = [];
   let following = true;
@@ -87,10 +141,18 @@ assert.equal(
   const realResizeObserver = globalThis.ResizeObserver;
   const realRequestAnimationFrame = globalThis.requestAnimationFrame;
   globalThis.ResizeObserver = class {
-    constructor(callback: () => void) {
-      grow = callback;
+    callback: (entries: { target: unknown }[]) => void;
+    constructor(callback: (entries: { target: unknown }[]) => void) {
+      this.callback = callback;
     }
-    observe() {}
+    observe(target: unknown) {
+      const resized = () => this.callback([{ target }]);
+      if (target === panel) growPanel = resized;
+      else grow = resized;
+    }
+    unobserve(target: unknown) {
+      if (target === panel) growPanel = () => {};
+    }
     disconnect() {}
   } as unknown as typeof ResizeObserver;
   globalThis.requestAnimationFrame = ((frame: () => void) => frames.push(frame)) as typeof requestAnimationFrame;
@@ -101,7 +163,13 @@ assert.equal(
       removeEventListener() {},
     };
     const scroller = { clientHeight: 600, scrollHeight: 4000, scrollTop: 3400, ...scrollEvents };
-    const summary = {}; // the summary of a disclosure in her newest reply
+    const summary = { parentElement: panel, matches: () => panel.open };
+    const openSummary = () => {
+      panel.open = false;
+      panel.offsetHeight = 32;
+      click({ target: { closest: () => summary } });
+      panel.open = true;
+    };
     const stack = {
       addEventListener: (type: string, listener: typeof click) => type === "click" && (click = listener),
       removeEventListener() {},
@@ -120,8 +188,9 @@ assert.equal(
     grow();
     assert.equal(scroller.scrollTop, 2000, "a reader who scrolled away is not pulled down by a picture");
     scroller.scrollTop = 4424; // back at the bottom
-    click({ target: { closest: () => summary } }); // they open a 400px disclosure in her newest reply
+    openSummary();
     nextFrame();
+    panel.offsetHeight += 400;
     scroller.scrollHeight = 5424;
     grow();
     assert.equal(scroller.scrollTop, 4424, "a disclosure the reader opens stays where they opened it");
@@ -223,14 +292,42 @@ assert.equal(
     opened.scrollHeight = 4512; // a picture: the follow pins the newest line
     grow();
     assert.equal(opened.scrollTop, 3912);
-    click({ target: { closest: () => summary } }); // they open a 400px disclosure in her newest reply
+    openSummary();
     nextFrame();
+    panel.offsetHeight += 400;
     opened.scrollHeight = 4912;
     grow();
     nextFrame();
     opened.scrollHeight = 5424; // another picture loads
     grow();
     assert.equal(opened.scrollTop, 3912, "a disclosure opened at the pin is not scrolled away by the next picture");
+    // #11118: the browser opens <details> first. React's onToggle can mount the reasoning body several frames later.
+    opened.scrollHeight = 1328;
+    opened.scrollTop = 728;
+    grow();
+    openSummary();
+    nextFrame();
+    nextFrame();
+    opened.scrollHeight += 200;
+    grow();
+    assert.equal(opened.scrollTop, 928, "a picture outside the waiting panel still follows");
+    nextFrame();
+    panel.offsetHeight += 153;
+    opened.scrollHeight += 153;
+    grow();
+    assert.equal(opened.scrollTop, 928, "a delayed reasoning panel stays where it opened");
+    // The turn's reserved height can absorb the whole panel. Only the picture that loads later grows the stack.
+    opened.scrollTop = opened.scrollHeight - opened.clientHeight;
+    openSummary();
+    panel.offsetHeight += 153;
+    growPanel();
+    opened.scrollHeight += 200;
+    grow();
+    assert.equal(
+      opened.scrollTop,
+      opened.scrollHeight - opened.clientHeight,
+      "a later picture still pins the newest line",
+    );
     openedFollow.stop();
   } finally {
     globalThis.ResizeObserver = realResizeObserver;

@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import {
   isNewMariSmash,
   mariFigureExtent,
+  mariFrameSeconds,
   mariHandVelocity,
   mariThrowPeak,
   stepMariPendulum,
@@ -29,7 +30,7 @@ interface MariHoldFigureProps {
 }
 
 /**
- * Slice 85: the lifted Mari. One fixed element follows the pointer on a spring, swings from its grab
+ * The lifted Mari. One fixed element follows the pointer on a spring, swings from its grab
  * point, and springs back to her slot on release. Positions go straight to the style each frame, so
  * React does not re-render while she is held.
  */
@@ -79,7 +80,11 @@ export function MariHoldFigure({
     let frame = 0;
 
     const tick = (now: number) => {
-      const dt = Math.min(1 / 30, (now - last) / 1000);
+      const dt = mariFrameSeconds(last, now);
+      if (dt === null) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       last = now;
       let targetX: number;
       let targetY: number;

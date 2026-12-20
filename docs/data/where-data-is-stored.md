@@ -20,23 +20,23 @@ Your text data is in the `storage` folder: characters, chats, messages, lorebook
 
 Your images, audio and other files are in their own folders next to `storage`. The folder names are:
 
-| Folder | What it holds |
-| --- | --- |
-| `avatars` | Character and persona avatars |
-| `sprites` | Character sprite art |
-| `avatar-models` | Files for the **2D Avatars** and **3D Avatars** agents, such as PNGTuber pictures and 3D models |
-| `backgrounds` | Chat backgrounds you uploaded |
-| `gallery` | Gallery images |
-| `fonts` | Custom fonts you added |
-| `knowledge-sources` | Files you uploaded for knowledge agents |
-| `game-assets` | Game Mode assets |
-| `game-scene-videos` | Game Mode scene videos |
-| `conversation-call-character-videos` | Character videos for Conversation calls |
-| `custom-emojis` | Custom emoji images |
-| `custom-stickers` | Custom sticker images |
-| `notification-sounds` | Your custom notification sound |
-| `long-term-memory` | Data for the long-term memory agent |
-| `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and accounts |
+| Folder                                                                      | What it holds                                                                                   |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `avatars`                                                                   | Character and persona avatars                                                                   |
+| `sprites`                                                                   | Character sprite art                                                                            |
+| `avatar-models`                                                             | Files for the **2D Avatars** and **3D Avatars** agents, such as PNGTuber pictures and 3D models |
+| `backgrounds`                                                               | Chat backgrounds you uploaded                                                                   |
+| `gallery`                                                                   | Gallery images                                                                                  |
+| `fonts`                                                                     | Custom fonts you added                                                                          |
+| `knowledge-sources`                                                         | Files you uploaded for knowledge agents                                                         |
+| `game-assets`                                                               | Game Mode assets                                                                                |
+| `game-scene-videos`                                                         | Game Mode scene videos                                                                          |
+| `conversation-call-character-videos`                                        | Character videos for Conversation calls                                                         |
+| `custom-emojis`                                                             | Custom emoji images                                                                             |
+| `custom-stickers`                                                           | Custom sticker images                                                                           |
+| `notification-sounds`                                                       | Your custom notification sound                                                                  |
+| `long-term-memory`                                                          | Data for the long-term memory agent                                                             |
+| `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and accounts                                      |
 
 The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)) and the encryption key file. **Download Backup** includes every folder in the table, `storage` and the key file. Developers can read [File-Native Storage](../development/file-storage.md).
 
@@ -50,7 +50,7 @@ Some setups give the key through the `ENCRYPTION_KEY` environment variable inste
 
 ## Copy your data from Android
 
-On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. Use **Settings → Advanced → Backup & Export → Download Backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
+On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. Use **Settings → Data → Backup & Restore → Download Backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
 
 Automatic backups are saved in the same app storage. Uninstalling or resetting the app can remove them with the live data, so keep a copy somewhere else.
 

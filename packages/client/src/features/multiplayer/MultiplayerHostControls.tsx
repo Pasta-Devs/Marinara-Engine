@@ -11,6 +11,7 @@ import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { MULTIPLAYER_BUTTON_CLASS, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { uiLocale } from "../../lib/format";
 
 export type MultiplayerGameStart = Extract<MultiplayerHostAction, { type: "startGame" }>;
 
@@ -79,7 +80,12 @@ export function MultiplayerHostControls({
                   <button
                     type="button"
                     className={MULTIPLAYER_BUTTON_CLASS}
-                    disabled={action.isPending || host.snapshot.round?.phase !== "collecting" || player.ready}
+                    disabled={
+                      action.isPending ||
+                      host.snapshot.round?.phase !== "collecting" ||
+                      player.ready ||
+                      !!host.snapshot.fight
+                    }
                     onClick={() => void run({ type: "pass", participantId: player.id })}
                   >
                     {t("multiplayer.host.pass")}
@@ -101,7 +107,9 @@ export function MultiplayerHostControls({
       <div className="space-y-2">
         <h3 className="text-xs font-semibold">{t("multiplayer.host.selectedCharacters")}</h3>
         {host.snapshot.characters.length === 0 && (
-          <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.host.noCharacters")}</p>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            {t(host.snapshot.mode === "game" ? "multiplayer.host.standaloneGm" : "multiplayer.host.noCharacters")}
+          </p>
         )}
         {host.snapshot.characters.map((character) => (
           <div key={character.id} className="flex flex-wrap items-center gap-2 text-xs">
@@ -120,45 +128,61 @@ export function MultiplayerHostControls({
         ))}
       </div>
       <div className="space-y-2">
-        <button
-          type="button"
-          className={MULTIPLAYER_BUTTON_CLASS}
-          disabled={action.isPending}
-          onClick={() => {
-            setCopyStatus(false);
-            action.mutate({ type: "invite" });
-          }}
-        >
-          {t(host.invite ? "multiplayer.host.replaceInvite" : "multiplayer.host.invite")}
-        </button>
         {host.invite && (
           <>
             <p className="text-xs">
-              {t("multiplayer.host.inviteExpires", { time: new Date(host.invite.expiresAt).toLocaleString() })}
+              {t("multiplayer.host.inviteExpires", {
+                time: new Date(host.invite.expiresAt).toLocaleString(uiLocale()),
+              })}
             </p>
             <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.host.passwordSeparate")}</p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={MULTIPLAYER_BUTTON_CLASS}
-                onClick={() => void copyToClipboard(host.invite!.code).then(setCopyStatus)}
-              >
-                {t(copyStatus ? "multiplayer.host.copied" : "multiplayer.host.copyInvite")}
-              </button>
-              <button
-                type="button"
-                className={MULTIPLAYER_BUTTON_CLASS}
-                disabled={action.isPending}
-                onClick={() => action.mutate({ type: "revoke-invite" })}
-              >
-                {t("multiplayer.host.revokeInvite")}
-              </button>
-            </div>
-            <details>
-              <summary className="cursor-pointer py-2 text-xs">{t("multiplayer.inviteCode")}</summary>
-              <p className="select-all break-all rounded-lg bg-[var(--secondary)] p-2 text-xs">{host.invite.code}</p>
-            </details>
+            {host.invite.fingerprint && (
+              <p className="text-xs">
+                {t("multiplayer.fingerprint")}
+                <span dir="ltr" className="block select-all break-all font-mono">
+                  {host.invite.fingerprint}
+                </span>
+              </p>
+            )}
           </>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {host.invite && (
+            <button
+              type="button"
+              className={MULTIPLAYER_BUTTON_CLASS}
+              onClick={() => void copyToClipboard(host.invite!.code).then(setCopyStatus)}
+            >
+              {t(copyStatus ? "multiplayer.host.copied" : "multiplayer.host.copyInvite")}
+            </button>
+          )}
+          <button
+            type="button"
+            className={MULTIPLAYER_BUTTON_CLASS}
+            disabled={action.isPending}
+            onClick={() => {
+              setCopyStatus(false);
+              action.mutate({ type: "invite" });
+            }}
+          >
+            {t(host.invite ? "multiplayer.host.replaceInvite" : "multiplayer.host.invite")}
+          </button>
+          {host.invite && (
+            <button
+              type="button"
+              className={MULTIPLAYER_BUTTON_CLASS}
+              disabled={action.isPending}
+              onClick={() => action.mutate({ type: "revoke-invite" })}
+            >
+              {t("multiplayer.host.revokeInvite")}
+            </button>
+          )}
+        </div>
+        {host.invite && (
+          <details>
+            <summary className="cursor-pointer py-2 text-xs">{t("multiplayer.inviteCode")}</summary>
+            <p className="select-all break-all rounded-lg bg-[var(--secondary)] p-2 text-xs">{host.invite.code}</p>
+          </details>
         )}
       </div>
       <div className="space-y-3">
@@ -174,6 +198,36 @@ export function MultiplayerHostControls({
             <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
               {request.persona.description}
             </p>
+            {request.persona.concept && (
+              <div className="text-xs">
+                <p className="font-semibold">{t("multiplayer.persona.concept")}</p>
+                <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words">{request.persona.concept}</p>
+              </div>
+            )}
+            {request.persona.classic && (
+              <div className="break-words text-xs">
+                {request.persona.classic.tree && (
+                  <p>
+                    {t("game.combat.marinara.card.step.tree")} ·{" "}
+                    {t(`game.combat.marinara.archetype.${request.persona.classic.tree}`)}
+                  </p>
+                )}
+                {!!request.persona.classic.strong?.length && (
+                  <p>
+                    {t("game.combat.marinara.card.step.strong")} ·{" "}
+                    {request.persona.classic.strong
+                      .map((stat) => t(`game.combat.marinara.card.statName.${stat}`))
+                      .join(", ")}
+                  </p>
+                )}
+                {request.persona.classic.weak && (
+                  <p>
+                    {t("game.combat.marinara.card.step.weak")} ·{" "}
+                    {t(`game.combat.marinara.card.statName.${request.persona.classic.weak}`)}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -183,7 +237,7 @@ export function MultiplayerHostControls({
                   action.mutate(
                     { type: "approve", requestId: request.id },
                     {
-                      // Said where the host is looking (laptop room playtest 2026-10-30: a silent 400).
+                      // Said where the host is looking (a silent 400).
                       onError: (error) =>
                         void showAlertDialog({
                           title: t("multiplayer.host.approve"),
@@ -341,9 +395,11 @@ export function MultiplayerHostControls({
       {action.isError && (
         <p role="alert" className="text-xs text-[var(--destructive)]">
           {t(
-            multiplayerActionError(action.error) === "identity-conflict"
-              ? multiplayerGuestErrorLabelKey("identity-conflict")
-              : "multiplayer.actionFailed",
+            multiplayerActionError(action.error) === "missing-reply"
+              ? multiplayerGuestErrorLabelKey("missing-reply")
+              : multiplayerActionError(action.error) === "identity-conflict"
+                ? multiplayerGuestErrorLabelKey("identity-conflict")
+                : "multiplayer.actionFailed",
           )}
         </p>
       )}
@@ -377,12 +433,12 @@ export function MultiplayerPlayersSection({
 }
 
 /** The players a collecting round still waits on who are not here, with Pass and Remove a click away, so a
- *  player whose Engine went away cannot hold the room's round forever (room playtest 2026-10-27). */
+ *  player whose Engine went away cannot hold the room's round forever. */
 export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState }) {
   const { t } = useTranslation();
   const action = useMultiplayerMutation<unknown, MultiplayerHostAction>("/multiplayer/host/actions");
   const round = host.snapshot.round;
-  if (host.snapshot.mode !== "game" || round?.phase !== "collecting") return null;
+  if (host.snapshot.mode !== "game" || round?.phase !== "collecting" || host.snapshot.fight) return null;
   const away = host.snapshot.players.filter(
     (player) =>
       !player.isHost &&
@@ -428,7 +484,7 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
   );
 }
 
-/** A Game that could not reach its Game Master, said where the host plays (laptop 2026-10-30: a 503
+/** A Game that could not reach its Game Master, said where the host plays (a 503
  *  left the host with Submit and Pass only, and a failed Start game with nothing on screen). An
  *  interrupted round is tried again with its actions as they were. */
 export function MultiplayerGenerationFailed({ host }: { host: MultiplayerHostState }) {
@@ -465,7 +521,13 @@ export function MultiplayerGenerationFailed({ host }: { host: MultiplayerHostSta
       )}
       {action.isError && (
         <p className="w-full text-[var(--destructive)]">
-          {t(atLimit ? "multiplayer.host.retryLimitReached" : "multiplayer.host.retryRefused")}
+          {t(
+            multiplayerActionError(action.error) === "missing-reply"
+              ? multiplayerGuestErrorLabelKey("missing-reply")
+              : atLimit
+                ? "multiplayer.host.retryLimitReached"
+                : "multiplayer.host.retryRefused",
+          )}
         </p>
       )}
     </div>

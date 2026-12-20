@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Shared collapsible drawer (the Chat Settings section look)
 //
 // Custom themes style the stable `mari-drawer…` classes, `data-drawer` /
@@ -6,7 +5,6 @@
 // Inside a drawer host (drawer-host.ts) a drawer with an id can pop out into its
 // own window, with its button or by dragging its header out of the host. On a phone
 // it pops out into a bubble the user places anywhere, which opens it as a sheet.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useId,
@@ -30,8 +28,8 @@ import {
   type WindowGeometry,
   type WindowLayout,
 } from "../../lib/floating-window-layout";
-import { isPhoneWindowLayout, PHONE_LAYOUT_QUERY, useFloatingWindowStore } from "../../stores/floating-window.store";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { isPhoneWindowLayout, useFloatingWindowStore } from "../../stores/floating-window.store";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   FloatingWindow,
   focusWindowOpener,
@@ -244,6 +242,15 @@ export function Drawer({
     });
   };
 
+  // A drag's first move can already be past the header, before or after the threshold. Capture the pointer there,
+  // so the drag's later moves and its release still reach the header.
+  const handleHeaderPointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId === event.pointerId && event.buttons & 1) {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    handleHeaderPointerMove(event);
+  };
+
   const handleHeaderPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
@@ -293,6 +300,7 @@ export function Drawer({
         onClick={handleHeaderClick}
         onPointerDown={handleHeaderPointerDown}
         onPointerMove={handleHeaderPointerMove}
+        onPointerLeave={handleHeaderPointerLeave}
         onPointerUp={handleHeaderPointerUp}
         onPointerCancel={handleHeaderPointerCancel}
         className={cn(
@@ -350,7 +358,7 @@ export function Drawer({
           <div
             aria-hidden="true"
             data-outside={ghost.outside ? "true" : "false"}
-            className="mari-drawer-ghost pointer-events-none fixed z-[9500] flex max-w-72 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
+            className="mari-drawer-ghost pointer-events-none fixed z-(--mari-layer-drag-ghost) flex max-w-72 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
             style={{ left: ghost.x, top: ghost.y - WINDOW_HEADER_PX / 2 }}
           >
             {icon && <span className="mari-drawer__icon">{icon}</span>}

@@ -1,12 +1,16 @@
-// ──────────────────────────────────────────────
 // Turn-Game Runner (game-agnostic)
-// ──────────────────────────────────────────────
 // Bridges the pure turn-game engines (packages/shared) to the server: resolves
 // seats from a conversation chat's participants, persists engine state, and
 // applies validated moves. Bot-seat generation (the LLM narration loop) is
 // layered on top of this in the generation pipeline; this module is the
 // deterministic core used by both the REST routes and that loop.
-import { getTurnGameEngine, type AnyTurnGameEngine, type Seat } from "@marinara-engine/shared";
+import {
+  getTurnGameEngine,
+  readPersonaFields,
+  type AnyTurnGameEngine,
+  type Seat,
+  type TurnGameResultRecord,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
@@ -17,6 +21,11 @@ import {
   type GameEngineStateRow,
   type GameEngineVisibleAnchor,
 } from "../storage/game-engine-state.storage.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 // Every turn-game read and wipe excludes the host-owned experience-state namespace (#5102):
 // without this, a newer "experience:<id>" row shadows an active turn-game (unknown gameType →
@@ -48,6 +57,8 @@ export interface TurnGameOutcome {
   finished?: boolean;
   winnerSeatId?: string | null;
   currentSeatId?: string | null;
+  /** Saved timeline result message when this move finished the game (#10864). */
+  resultMessage?: unknown;
 }
 
 interface LoadedGame {
@@ -59,9 +70,24 @@ interface LoadedGame {
 
 const HUMAN_FALLBACK_SEAT = "human";
 const CHARACTER_FALLBACK_NAME = "Character";
+const turnGameChatLocks = new Map<string, Promise<unknown>>();
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
+/** Serialize state-mutating turn-game transitions per chat so overlapping requests cannot double-record a result. */
+async function withTurnGameChatLock<T>(chatId: string, work: () => Promise<T>): Promise<T> {
+  const previous = turnGameChatLocks.get(chatId) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(work);
+  const settled = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  turnGameChatLocks.set(chatId, settled);
+  try {
+    return await next;
+  } finally {
+    if (turnGameChatLocks.get(chatId) === settled) {
+      turnGameChatLocks.delete(chatId);
+    }
+  }
 }
 
 export function humanSeatIdFromChat(chat: { personaId: string | null }): string {
@@ -78,13 +104,15 @@ async function resolveCharacterName(
       try {
         const data = JSON.parse(row.data) as Record<string, unknown>;
         const name =
-          readTrimmedString(data.name) ?? readTrimmedString(data.character_name) ?? readTrimmedString(data.displayName);
+          trimmedStringOrNull(data.name) ??
+          trimmedStringOrNull(data.character_name) ??
+          trimmedStringOrNull(data.displayName);
         if (name) return name;
       } catch {
         // fall through to comment/fallback below
       }
     }
-    const comment = readTrimmedString((row as { comment?: unknown } | null)?.comment);
+    const comment = trimmedStringOrNull((row as { comment?: unknown } | null)?.comment);
     if (comment) return comment;
   } catch {
     // best-effort — fall through to a displayable fallback
@@ -94,7 +122,7 @@ async function resolveCharacterName(
 
 async function resolveSeats(
   db: DB,
-  chat: { personaId: string | null; characterIds: string },
+  chat: { id?: string; personaId: string | null; characterIds: string },
   opts: TurnGameStartOptions,
 ): Promise<Seat[]> {
   const personaId = chat.personaId || null;
@@ -105,7 +133,7 @@ async function resolveSeats(
   let humanName = "You";
   if (personaId) {
     try {
-      const persona = await characters.getPersona(personaId);
+      const persona = await characters.getPersona(personaId, chat.id).then(personaFieldsOrNull);
       const name = (persona as { name?: unknown } | null)?.name;
       if (typeof name === "string" && name.trim()) humanName = name.trim();
     } catch {
@@ -157,21 +185,6 @@ async function resolveSeats(
   return seats;
 }
 
-// Local, dependency-free copy of the message `extra` parser (kept local for the same reason as
-// resolveTurnGameAnchor: avoid a service -> route-utils dependency). `extra` may be a JSON string or
-// an already-parsed object depending on the storage read path.
-function parseMessageExtra(extra: unknown): Record<string, unknown> {
-  if (!extra) return {};
-  try {
-    const parsed: unknown = typeof extra === "string" ? JSON.parse(extra) : extra;
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
 /**
  * The (messageId, swipeIndex) of the latest visible assistant message, so editing,
  * branching, or regenerating a message rewinds the game to that point. Mirrors
@@ -192,7 +205,7 @@ async function resolveTurnGameAnchor(db: DB, chatId: string): Promise<GameEngine
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;
     const markedRestoreAnchor =
-      m.role === "system" && parseMessageExtra(m.extra).gameStateAnchor === "checkpoint_restore";
+      m.role === "system" && parseJsonRecord(m.extra).gameStateAnchor === "checkpoint_restore";
     if ((m.role !== "assistant" && !markedRestoreAnchor) || typeof m.id !== "string" || !m.id) continue;
     const swipeIndex =
       typeof m.activeSwipeIndex === "number" && Number.isInteger(m.activeSwipeIndex) && m.activeSwipeIndex >= 0
@@ -238,8 +251,108 @@ async function viewerSeatForChat(db: DB, chatId: string): Promise<string> {
   return chat ? humanSeatIdFromChat(chat) : HUMAN_FALLBACK_SEAT;
 }
 
+/**
+ * True when at least one move has been played in `state`. Used on mid-game resign so
+ * closing an untouched board right after start cancels quietly without cluttering chat.
+ */
+export function hasTurnGameMovesPlayed(state: unknown): boolean {
+  if (!state || typeof state !== "object") return false;
+  const record = state as Record<string, unknown>;
+  if ("lastAction" in record) return record.lastAction !== null && record.lastAction !== undefined;
+  if ("lastMove" in record) return record.lastMove !== null && record.lastMove !== undefined;
+  if (Array.isArray(record.log)) {
+    return record.log.some(
+      (entry) => entry && typeof entry === "object" && (entry as { type?: unknown }).type !== "game_started",
+    );
+  }
+  return false;
+}
+
+function resolveSeatDisplayName(state: unknown, seatId: string | null | undefined): string | null {
+  if (!seatId || !state || typeof state !== "object") return null;
+  const seatNames = (state as { seatNames?: Record<string, unknown> }).seatNames;
+  return trimmedStringOrNull(seatNames?.[seatId]);
+}
+
+function safeSpectatorSummary(engine: AnyTurnGameEngine, state: unknown): string {
+  if (typeof engine.spectatorSummary !== "function") return "";
+  try {
+    const text = engine.spectatorSummary(state);
+    return typeof text === "string" ? text.trim() : "";
+  } catch (err) {
+    logger.warn(err, "Failed to build turn-game spectatorSummary for %s", engine.gameType);
+    return "";
+  }
+}
+
+/**
+ * Persist a deterministic `role: "system"` result card message in chat history (#10864).
+ * Deleting the card in the UI deletes this message row directly, removing it from history
+ * and future prompts. Returns the saved message row or null when the chat cannot accept one.
+ */
+export async function recordTurnGameResultMessage(args: {
+  db: DB;
+  chatId: string;
+  engine: AnyTurnGameEngine;
+  state: unknown;
+  status: "finished" | "resigned";
+  resignedBy?: string | null;
+}) {
+  const { db, chatId, engine, state, status } = args;
+  const chats = createChatsStorage(db);
+  const chat = await chats.getById(chatId);
+  if (!chat || chat.mode !== "conversation") return null;
+
+  const gameLabel = trimmedStringOrNull(engine.label) ?? engine.gameType;
+  const summary = safeSpectatorSummary(engine, state);
+
+  let record: TurnGameResultRecord;
+  let content: string;
+
+  if (status === "resigned") {
+    const resignedBy = trimmedStringOrNull(args.resignedBy) ?? "You";
+    const header = `${resignedBy} resigned from ${gameLabel}.`;
+    content = summary ? `${header}\n${summary}` : header;
+    record = {
+      gameType: engine.gameType,
+      gameLabel,
+      status: "resigned",
+      winnerName: null,
+      resignedBy,
+    };
+  } else {
+    const terminal = engine.isTerminal(state);
+    const winnerName = resolveSeatDisplayName(state, terminal.winnerSeatId);
+    content = summary || (winnerName ? `${gameLabel} finished — ${winnerName} won.` : `${gameLabel} finished.`);
+    record = {
+      gameType: engine.gameType,
+      gameLabel,
+      status: "finished",
+      winnerName,
+      resignedBy: null,
+    };
+  }
+
+  try {
+    return await chats.createMessage({
+      chatId,
+      role: "system",
+      characterId: null,
+      content,
+      extra: { turnGameResult: record },
+    });
+  } catch (err) {
+    logger.warn(err, "Failed to persist turn-game result message for chat %s (%s)", chatId, engine.gameType);
+    return null;
+  }
+}
+
 /** Start a new game in `chatId`. Clears any prior game for the chat. */
 export async function startTurnGame(db: DB, chatId: string, opts: TurnGameStartOptions): Promise<TurnGameOutcome> {
+  return withTurnGameChatLock(chatId, () => startTurnGameUnlocked(db, chatId, opts));
+}
+
+async function startTurnGameUnlocked(db: DB, chatId: string, opts: TurnGameStartOptions): Promise<TurnGameOutcome> {
   const engine = getTurnGameEngine(opts.gameType);
   if (!engine) return { ok: false, error: `Unknown game type: ${opts.gameType}` };
 
@@ -304,6 +417,15 @@ export async function applyTurnGameMove(
   rawMove: unknown,
   seatId?: string,
 ): Promise<TurnGameOutcome> {
+  return withTurnGameChatLock(chatId, () => applyTurnGameMoveUnlocked(db, chatId, rawMove, seatId));
+}
+
+async function applyTurnGameMoveUnlocked(
+  db: DB,
+  chatId: string,
+  rawMove: unknown,
+  seatId?: string,
+): Promise<TurnGameOutcome> {
   // Resolve the visible anchor once: it both selects the state to mutate (so play
   // continues from a rewound point after an edit/branch) and anchors the resulting
   // snapshot to the latest visible message, so a later read — or a regeneration of
@@ -314,6 +436,7 @@ export async function applyTurnGameMove(
   const { row, engine, state } = loaded;
 
   const viewer = seatId ?? (await viewerSeatForChat(db, chatId));
+  const wasFinished = engine.isTerminal(state).done;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const result = engine.applyMove(state, viewer, rawMove as any);
 
@@ -369,6 +492,17 @@ export async function applyTurnGameMove(
   }
 
   const terminal = engine.isTerminal(nextState);
+  const resultMessage =
+    !wasFinished && terminal.done
+      ? await recordTurnGameResultMessage({
+          db,
+          chatId,
+          engine,
+          state: nextState,
+          status: "finished",
+        })
+      : null;
+
   return {
     ok: true,
     view: engine.publicView(nextState, viewer),
@@ -376,6 +510,7 @@ export async function applyTurnGameMove(
     finished: terminal.done,
     winnerSeatId: terminal.winnerSeatId ?? null,
     currentSeatId: engine.currentSeat(nextState),
+    ...(resultMessage ? { resultMessage } : {}),
   };
 }
 
@@ -411,22 +546,22 @@ export async function loadTurnGameForDrain(db: DB, chatId: string): Promise<Load
 }
 
 /**
- * Load the chat's game once and return a per-seat context builder for it, so a
- * multi-character generation pays the game load (message-anchor scan + state
- * parse) once per request instead of once per responding character. Returns
- * null when no game row exists. The builder tells conversation bots about the
- * table's game so their free-chat replies are game-aware — covering both an
- * in-progress game AND one that just finished (until it's dismissed). When
- * `seatId` is one of the game's seats, the block is built from that seat's own
- * perspective (their hand / color / last move); any other viewer gets the
- * hand-free spectator text.
+ * Load the chat's active game once and return a per-seat context builder for it, so a
+ * multi-character generation pays the game load (message-anchor scan + state parse)
+ * once per request instead of once per responding character. Returns null when no active
+ * (unfinished) game row exists: finished games persist their deterministic outcome as a
+ * timeline message in chat history (#10864), so skipping terminal rows here avoids
+ * double-injecting the finished summary and lets deleting the result card immediately
+ * remove it from prompt context. When `seatId` is one of the game's seats, the block is
+ * built from that seat's own perspective (their hand / color / last move); any other
+ * viewer gets the hand-free spectator text.
  */
 export async function getTurnGameContextBuilder(
   db: DB,
   chatId: string,
 ): Promise<((seatId?: string | null) => string | null) | null> {
   const loaded = await loadGame(db, chatId);
-  if (!loaded) return null;
+  if (!loaded || loaded.engine.isTerminal(loaded.state).done) return null;
   return (seatId?: string | null): string | null => {
     try {
       // Both engines keep seatNames keyed by seatId (the bot runner relies on the
@@ -436,26 +571,21 @@ export async function getTurnGameContextBuilder(
         ? loaded.engine.participantSummary(loaded.state, seatId!)
         : loaded.engine.spectatorSummary(loaded.state);
       if (!summary) return null;
-      const finished = loaded.engine.isTerminal(loaded.state).done;
-      const guidance = finished
-        ? `The game is over. Stay fully in character; you may talk about how it went — react to the result, ` +
-          `tease the winner, lament a bad beat, call for a rematch — drawing on the moves above. ` +
-          `Don't restate these stats verbatim.`
-        : seated
-          ? loaded.engine.hiddenInformation
-            ? `You are seated in this game — it is YOUR game: you know exactly what you played and how your hand feels. ` +
-              `You may bring up your own moves, react to opponents' plays, gloat, sulk, or bluff like a real player. ` +
-              `Your hand is PRIVATE — keeping it hidden is part of playing, and everyone can see how many cards you hold ` +
-              `but not what they are. Whether you deflect, tease, bluff, lie, or carelessly let something slip when asked ` +
-              `about your hand is up to your personality — a sharp player gives nothing away. Never recite these stats ` +
-              `verbatim, and never reveal other players' hidden information.`
-            : `You are seated in this game — it is YOUR game, and the board is open for everyone to see, so you may ` +
-              `discuss the position and your own moves as freely as suits your character. Your PLANS, though, are ` +
-              `the one thing your opponent cannot see — whether you share them honestly, deflect, or bluff and ` +
-              `misdirect about your intentions when asked is up to your personality; a sharp player keeps them ` +
-              `close. Never recite these stats verbatim.`
-          : `You are at this table. Stay fully in character; you may reference the game naturally when it's relevant, ` +
-            `but never restate these stats verbatim and never reveal anyone's specific cards.`;
+      const guidance = seated
+        ? loaded.engine.hiddenInformation
+          ? `You are seated in this game — it is YOUR game: you know exactly what you played and how your hand feels. ` +
+            `You may bring up your own moves, react to opponents' plays, gloat, sulk, or bluff like a real player. ` +
+            `Your hand is PRIVATE — keeping it hidden is part of playing, and everyone can see how many cards you hold ` +
+            `but not what they are. Whether you deflect, tease, bluff, lie, or carelessly let something slip when asked ` +
+            `about your hand is up to your personality — a sharp player gives nothing away. Never recite these stats ` +
+            `verbatim, and never reveal other players' hidden information.`
+          : `You are seated in this game — it is YOUR game, and the board is open for everyone to see, so you may ` +
+            `discuss the position and your own moves as freely as suits your character. Your PLANS, though, are ` +
+            `the one thing your opponent cannot see — whether you share them honestly, deflect, or bluff and ` +
+            `misdirect about your intentions when asked is up to your personality; a sharp player keeps them ` +
+            `close. Never recite these stats verbatim.`
+        : `You are at this table. Stay fully in character; you may reference the game naturally when it's relevant, ` +
+          `but never restate these stats verbatim and never reveal anyone's specific cards.`;
       return `${summary}\n${guidance}`;
     } catch (err) {
       logger.warn(err, "Failed to build turn-game context text for chat %s", chatId);
@@ -465,16 +595,30 @@ export async function getTurnGameContextBuilder(
 }
 
 /**
- * One-shot convenience wrapper over getTurnGameContextBuilder for single-seat
- * callers (and tests). Prefer the builder when injecting for several
- * characters in one request.
+ * End and remove the game for a chat. Experience-state rows are not the runner's to destroy.
+ * If an unfinished game had at least one move played, records a resigned result card in chat
+ * history before clearing the board; finished games (already recorded on finish) and untouched
+ * boards cancelled right after start clear silently (#10864).
  */
-export async function getTurnGameContextText(db: DB, chatId: string, seatId?: string | null): Promise<string | null> {
-  const build = await getTurnGameContextBuilder(db, chatId);
-  return build ? build(seatId) : null;
-}
-
-/** End and remove the game for a chat. Experience-state rows are not the runner's to destroy. */
-export async function resignTurnGame(db: DB, chatId: string): Promise<void> {
-  await createGameEngineStateStorage(db).deleteForChat(chatId, TURN_GAME_SCOPE);
+export async function resignTurnGame(db: DB, chatId: string): Promise<{ resultMessage: unknown | null }> {
+  return withTurnGameChatLock(chatId, async () => {
+    let resultMessage: unknown | null = null;
+    // Resolve from the currently displayed swipe anchor (matching getTurnGameView and applyTurnGameMove)
+    // so resigning an active board on an older swipe still records its resignation accurately.
+    const loaded = await loadGame(db, chatId);
+    if (loaded && !loaded.engine.isTerminal(loaded.state).done && hasTurnGameMovesPlayed(loaded.state)) {
+      const viewer = await viewerSeatForChat(db, chatId);
+      const resignedBy = resolveSeatDisplayName(loaded.state, viewer);
+      resultMessage = await recordTurnGameResultMessage({
+        db,
+        chatId,
+        engine: loaded.engine,
+        state: loaded.state,
+        status: "resigned",
+        resignedBy,
+      });
+    }
+    await createGameEngineStateStorage(db).deleteForChat(chatId, TURN_GAME_SCOPE);
+    return { resultMessage };
+  });
 }

@@ -1,11 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openChatMessageSearch } from "./chat-settings-tools.js";
 import { clickTopbarChats } from "./topbar-navigation.js";
-
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+import { showMessageActions } from "./message-actions.js";
 
 type FeatureSettings = Record<string, unknown>;
 type MessageTrashHolds = { holders: number; original?: FeatureSettings };
@@ -70,20 +68,7 @@ async function holdMessageTrash(request: APIRequestContext, baseURL: string) {
 }
 
 async function openChat(page: Page, chatId: string, mobile: boolean) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ chatId, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { chatId, appVersion: version },
-  );
+  await prepareApp(page, { chatId });
   await page.goto("/");
   await clickTopbarChats(page);
   if (mobile) await page.getByRole("button", { name: "Close chats" }).click();
@@ -124,6 +109,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const messageRow = page.locator(`[data-message-id="${messageId}"]`);
       await expect(messageRow).toContainText("Synthetic message for marks and restore.");
       await messageRow.focus();
+      await showMessageActions(messageRow);
       await messageRow.getByRole("button", { name: "Bookmark, pin or note" }).click();
       const marksMenu = page.getByRole("dialog", { name: "Bookmark, pin or note" });
       await expect(marksMenu.getByRole("button", { name: "Bookmark message" })).toBeFocused();

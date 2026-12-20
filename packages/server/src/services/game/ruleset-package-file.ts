@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // A ruleset package file, read (RM): the one reader the import, the check and the ruleset editor's open
 // share. A ruleset package is one plain JSON file, `<name>.ruleset.json` (see the shared package-file
 // module): its manifest, and its ruleset.json and catalogs/<id>.json documents, each as its exact bytes in
@@ -15,8 +14,7 @@
 //   - each document the one the manifest lists, by its size and its sha256.
 // What comes out is each document as it was parsed (`JSON.stringify` of what was read), so a repeated
 // key, a byte-order mark or padding in a file never reaches the store.
-// ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   capabilityPackageManifestSchema,
   isRulesetCatalogAssetPath,
@@ -25,17 +23,19 @@ import {
   RULESET_LOCALE_MAX_BYTES,
   RULESET_LOCALE_MAX_FILES,
   parseRulesetCatalogFile,
-  rulesetHangsOnRowIssues,
-  rulesetCatalogEntryIssues,
-  type RulesetCatalogEntriesById,
   parseRulesetDefinition,
+  parseRulesetWithCatalogFiles,
   rulesetShapeIssue,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_MAX_BYTES,
   RULESET_PACKAGE_FILE_FORMAT,
   RULESET_PACKAGE_FILE_VERSION,
   type RulesetDefinition,
+  utf8ByteLength,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
+import { isRecord } from "../../utils/large-json.js";
 
 /** Its ruleset, at most 12 catalogs (a ruleset declares no more) and its translations (1.811). */
 const MAX_FILES = 13 + RULESET_LOCALE_MAX_FILES;
@@ -63,7 +63,6 @@ export type RulesetPackageRead =
   | { ok: false; issues: string[] };
 
 const refused = (...issues: string[]): RulesetPackageRead => ({ ok: false, issues });
-const sha256Of = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 
 /** The cap on a file's size, by its name; null for a name a ruleset package does not have. */
 function capOf(name: string): number | null {
@@ -101,8 +100,6 @@ function extraContent(document: unknown, file: string): string | null {
 }
 
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 /** A ruleset package file (the parsed JSON of a `.ruleset.json`), read and checked whole; nothing in it
  *  is kept unless all of it reads. Never throws: anything unexpected is a package that does not read. */
@@ -115,7 +112,7 @@ export function readRulesetPackageFile(value: unknown): RulesetPackageRead {
 }
 
 function readPackage(value: unknown): RulesetPackageRead {
-  // ── The file itself: its four keys, of the one format and version ──
+  // The file itself: its four keys, of the one format and version
   if (!isRecord(value) || value.format !== RULESET_PACKAGE_FILE_FORMAT) {
     return refused(`The file is not a ruleset package (its "format" is not "${RULESET_PACKAGE_FILE_FORMAT}")`);
   }
@@ -135,7 +132,7 @@ function readPackage(value: unknown): RulesetPackageRead {
     return refused(`The package has ${names.length} files; a ruleset package has at most ${MAX_FILES}`);
   }
 
-  // ── Every file, by its name and its size, before any is decoded ──
+  // Every file, by its name and its size, before any is decoded
   // Names are matched exactly, and a ruleset package's names are lower case: none can stand twice.
   const issues: string[] = [];
   let total = 0;
@@ -159,12 +156,12 @@ function readPackage(value: unknown): RulesetPackageRead {
   if (total > TOTAL_MAX_BYTES) issues.push(`The package holds over ${TOTAL_MAX_BYTES} bytes`);
   if (issues.length) return refused(...issues.slice(0, 20));
 
-  // ── Each file, decoded, as UTF-8 ──
+  // Each file, decoded, as UTF-8
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  const texts = new Map<string, { text: string; data: Buffer }>();
+  const texts = new Map<string, { text: string; data: Uint8Array }>();
   for (const name of names) {
-    const data = Buffer.from(encoded[name] as string, "base64");
-    if (data.toString("base64") !== encoded[name]) return refused(`"${name}" is not base64`);
+    const data = base64ToBytes(encoded[name] as string);
+    if (bytesToBase64(data) !== encoded[name]) return refused(`"${name}" is not base64`);
     try {
       texts.set(name, { text: decoder.decode(data), data });
     } catch {
@@ -172,15 +169,15 @@ function readPackage(value: unknown): RulesetPackageRead {
     }
   }
 
-  // ── The manifest: its own key, held to its size and shape before anything walks it ──
+  // The manifest: its own key, held to its size and shape before anything walks it
   const manifestShape = rulesetShapeIssue(value.manifest);
   if (manifestShape) return refused(`manifest ${manifestShape}`);
   const manifestText = JSON.stringify(value.manifest ?? null);
-  if (Buffer.byteLength(manifestText) > MANIFEST_MAX_BYTES) {
+  if (utf8ByteLength(manifestText) > MANIFEST_MAX_BYTES) {
     return refused(`The manifest is over its ${MANIFEST_MAX_BYTES}-byte limit`);
   }
 
-  // ── The documents ──
+  // The documents
   const json = (name: string): { value: unknown } | { issue: string } => {
     const file = texts.get(name);
     if (!file) return { issue: `The package has no ${name}` };
@@ -227,7 +224,7 @@ function readPackage(value: unknown): RulesetPackageRead {
   } else {
     for (const file of declared) {
       const data = texts.get(file.path)!.data;
-      if (data.length !== file.bytes || sha256Of(data) !== file.sha256)
+      if (data.length !== file.bytes || sha256Hex(data) !== file.sha256)
         issues.push(`manifest: ${file.path} is not the file it lists`);
     }
   }
@@ -243,7 +240,7 @@ function readPackage(value: unknown): RulesetPackageRead {
 
   // Its catalog files, exactly the ones the ruleset names.
   const catalogs: Record<string, string> = {};
-  const entriesById: RulesetCatalogEntriesById = {};
+  const documents = new Map<string, unknown>();
   const named = (definition.catalogs ?? []).filter((catalog) => catalog.asset);
   for (const catalog of named) {
     const file = catalog.asset!;
@@ -254,31 +251,19 @@ function readPackage(value: unknown): RulesetPackageRead {
     const read = parseRulesetCatalogFile(definition, catalog.id, document.value);
     if (!read.ok) return refused(...read.issues.slice(0, 10).map((issue) => `${file} ${issue}`));
     catalogs[catalog.id] = JSON.stringify(document.value);
-    entriesById[catalog.id] = read.entries;
+    documents.set(file, document.value);
   }
-  const complete = {
-    ...definition,
-    catalogs: definition.catalogs?.map((catalog) => ({
-      ...catalog,
-      entries: [...(entriesById[catalog.id] ?? catalog.entries ?? [])],
-    })),
-  };
-  // The pools hang-ons name off list rows, now every catalog's rows are here (1.405).
-  const rowIssues = rulesetHangsOnRowIssues(complete);
-  if (rowIssues.length) return refused(...rowIssues.slice(0, 10).map((issue) => `ruleset.json ${issue}`));
-  for (const catalog of complete.catalogs ?? []) {
-    // What names entries of other catalogs: a creature's spells, an entry's amends (1.302), the
-    // weapons it conjures (1.306).
-    if (
-      !catalog.entries?.some(
-        (entry) => entry.creature?.spellcasting || entry.mechanics?.amends || entry.mechanics?.conjures,
-      )
-    )
-      continue;
-    const issues = rulesetCatalogEntryIssues(complete, catalog, catalog.entries ?? []);
-    if (issues.length)
-      return refused(...issues.slice(0, 10).map((issue) => `${catalog.id} ${issue.path.join(".")}: ${issue.message}`));
-  }
+  // Then the whole ruleset with its catalog files read in, as the install reads it: what names an entry,
+  // a counter or a hang-on's row in another file. An issue inside a file's entries points into that file.
+  const whole = parseRulesetWithCatalogFiles(rulesetJson.value, (file) => documents.get(file));
+  if (!whole.ok)
+    return refused(
+      ...whole.issues.slice(0, 10).map((issue) => {
+        const [, index, rest] = /^catalogs\.(\d+)\.entries\.(.*)$/s.exec(issue) ?? [];
+        const file = index === undefined ? undefined : definition.catalogs?.[Number(index)]?.asset;
+        return file ? `${file} entries.${rest}` : `ruleset.json ${issue}`;
+      }),
+    );
   const unnamed = contents.filter(
     (name) =>
       name !== "ruleset.json" && !rulesetLocaleOfAssetPath(name) && !named.some((catalog) => catalog.asset === name),

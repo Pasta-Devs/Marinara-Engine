@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Selected chat text → new lorebook entry (#6899)
 // A small button follows a selection inside a chat message on desktop and
 // mobile, asks which lorebook, then opens it with the new entry expanded.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -136,7 +134,7 @@ export function SelectionLorebookButton() {
             onClick={(event) => openMenu(event.currentTarget, event.detail === 0)}
             className={cn(
               NEUTRAL_PANEL_SHELL,
-              "fixed z-[9998] inline-flex min-h-9 -translate-x-1/2 items-center gap-1.5 !rounded-full px-3 text-xs font-medium text-[var(--marinara-chat-chrome-panel-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+              "fixed z-[calc(var(--mari-layer-popup)-1)] inline-flex min-h-9 -translate-x-1/2 items-center gap-1.5 !rounded-full px-3 text-xs font-medium text-[var(--marinara-chat-chrome-panel-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
             )}
           >
             <BookPlus size="0.8125rem" aria-hidden="true" />

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Sidecar — Scene Post-Processing
 //
 // Fuzzy-matches the raw model output (which may
@@ -6,7 +5,6 @@
 // asset tags) against the available asset lists,
 // normalizes expression labels, and filters
 // widget updates to valid IDs.
-// ──────────────────────────────────────────────
 
 import type {
   DirectionCommand,
@@ -149,7 +147,7 @@ function normalizeDirection(direction: DirectionCommand): DirectionCommand | nul
   return normalized;
 }
 
-// ── Tag fuzzy-matching ──
+// Tag fuzzy-matching
 
 /** Score how well a prose description matches an asset tag by keyword overlap. */
 function tagScore(prose: string, tag: string): number {
@@ -190,7 +188,7 @@ function bestMatch(prose: string, tags: string[]): string | null {
   return best;
 }
 
-// ── Public API ──
+// Public API
 
 export interface PostProcessContext {
   availableBackgrounds: string[];
@@ -272,7 +270,6 @@ function postProcessSegment(seg: SceneSegmentEffect, ctx: PostProcessContext): S
   // are dropped outright — deterministic scoring owns every music decision.
   out.music = undefined;
 
-  // Widget Updates
   const outWithWidgets = out as SceneSegmentEffect & { widgetUpdates?: Array<{ widgetId?: string }> };
   if (outWithWidgets.widgetUpdates?.length) {
     const before = outWithWidgets.widgetUpdates.length;
@@ -335,7 +332,7 @@ export function postProcessSceneResult(raw: SceneAnalysis, ctx: PostProcessConte
   const result = { ...raw };
   const rawRecord = raw as unknown as Record<string, unknown>;
 
-  // ── Sanitize string "null" → actual null (grammar sometimes emits the string) ──
+  // Sanitize string "null" → actual null (grammar sometimes emits the string)
   if (result.background === "null") result.background = null;
   if (result.weather === "null") result.weather = null;
   result.timeOfDay = normalizeSceneTimeOfDay(rawRecord.timeOfDay);
@@ -357,7 +354,6 @@ export function postProcessSceneResult(raw: SceneAnalysis, ctx: PostProcessConte
     ? sanitizeSpotifyTrack(rawRecord.spotifyTrack, ctx.availableSpotifyTracks)
     : null;
 
-  // ── Background ──
   if (result.background && !ctx.availableBackgrounds.includes(result.background)) {
     // If the model already output a backgrounds:generated:* tag, leave it as-is
     if (result.background.startsWith("backgrounds:generated:") && ctx.canGenerateBackgrounds) {
@@ -387,7 +383,7 @@ export function postProcessSceneResult(raw: SceneAnalysis, ctx: PostProcessConte
   // Music and ambient file tags are scored deterministically by scoreMusic/scoreAmbient.
   // Scene analysis only provides compact hints: musicGenre, musicIntensity, locationKind.
 
-  // ── Weather — map non-visual values to visual equivalents ──
+  // Weather — map non-visual values to visual equivalents
   if (result.weather) {
     const weatherMap: Record<string, string> = {
       cold: "frost",
@@ -401,7 +397,7 @@ export function postProcessSceneResult(raw: SceneAnalysis, ctx: PostProcessConte
     }
   }
 
-  // ── Top-level widget updates — now handled by the GM model, not sidecar ──
+  // Top-level widget updates — now handled by the GM model, not sidecar
   // Clear any stale widgetUpdates the sidecar might still produce
   const resultWithWidgets = result as SceneAnalysis & { widgetUpdates?: unknown[] };
   if (resultWithWidgets.widgetUpdates?.length) {
@@ -411,7 +407,7 @@ export function postProcessSceneResult(raw: SceneAnalysis, ctx: PostProcessConte
     resultWithWidgets.widgetUpdates = [];
   }
 
-  // ── Cinematic directions ──
+  // Cinematic directions
   if (result.directions?.length) {
     const before = result.directions.length;
     result.directions = result.directions
@@ -423,7 +419,7 @@ export function postProcessSceneResult(raw: SceneAnalysis, ctx: PostProcessConte
     }
   }
 
-  // ── Segment Effects (per-beat) ──
+  // Segment Effects (per-beat)
   if (result.segmentEffects?.length) {
     result.segmentEffects = thinSegmentDirections(result.segmentEffects.map((seg) => postProcessSegment(seg, ctx)));
   }

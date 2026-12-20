@@ -1,8 +1,8 @@
-// ──────────────────────────────────────────────
-// Sprite background contracts and matte cleanup
-// ──────────────────────────────────────────────
 import { NOVELAI_TRANSPARENCY_TAGS } from "@marinara-engine/shared";
-import { getBackgroundRemoverStatus, tryRemoveBackgroundWithBackgroundRemover } from "./background-remover.service.js";
+import {
+  getBackgroundRemoverStatus,
+  tryRemoveBackgroundWithBackgroundRemover,
+} from "../../platform/background-remover.js";
 import { clampByte, clampUnit, getSharp, type RgbColor } from "./sharp-runtime.js";
 
 export type SpriteCleanupEngine = "auto" | "backgroundremover" | "builtin";

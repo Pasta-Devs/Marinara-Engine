@@ -3,11 +3,7 @@
  * the same band. The one-cell path is pinned against the code from before width was supported.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -22,24 +18,24 @@ import {
   rulesetOptionTargets,
   rulesetItemUseSchema,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCombatCell,
   type RulesetDefinition,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 import { blocksSight } from "../../../../packages/shared/src/features/tactical-combat/math.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  parsed as parsedOrThrow,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-line-width-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("line-width");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 123);
-  const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
-  const base = read("../../../../docs/development/ruleset-5e-2014.example.json");
+  const base = JSON.parse(fiveEText);
   const grid = (): TacticalGrid => ({
     width: 15,
     height: 15,
@@ -228,11 +224,6 @@ try {
     });
     return doc;
   };
-  const parsedOrThrow = (doc: unknown): RulesetDefinition => {
-    const parsed = parseRulesetDefinition(doc);
-    assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
-    return parsed.definition;
-  };
   const block: RulesetStatBlock = { health: 80, defense: 12, initiativeModifier: 0, speed: 30, actions: [] };
   const fight = (definition: RulesetDefinition, kind: "catalog" | "creature", board = true) => {
     const spells = definition.catalogs!.find((catalog) => catalog.id === "spells")!.entries!;
@@ -382,7 +373,7 @@ try {
     }
     Object.values(node).forEach(walk);
   };
-  walk(read("../../../../docs/extending/ruleset.schema.json"));
+  walk(readPublishedRulesetSchema());
   assert.ok(areas >= 2, "editor schema describes catalog and creature areas");
 
   const manifest = (minor: number) => ({
@@ -432,5 +423,5 @@ try {
   }
   console.info("Line width: legacy cells unchanged, wide lines agree in preview and resolution, gated at 1.128.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

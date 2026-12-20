@@ -1,13 +1,10 @@
 /**
- * Spreading out under a blast (combat AI S1): where an opponent holds an area that harms and could
+ * Spreading out under a blast: where an opponent holds an area that harms and could
  * still use it, standing within its size of a friend is danger, and a walk that closes in picks a
  * cell as near that is not bunched up. Ruleset-neutral: any area with damage, whatever it is.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -21,21 +18,14 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-spread-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("spread");
 const { rulesetClosingMove } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const result = parseRulesetDefinition(
-    JSON.parse(
-      readFileSync(
-        fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-        "utf8",
-      ),
-    ),
-  );
+  const result = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
   const definition: RulesetDefinition = result.definition;
   const build = rulesetSheetBuildSchema.parse({
@@ -102,10 +92,10 @@ try {
   const blasted = walk(fight([club, blast]));
   assert.equal(blasted.mage, plain.mage, `no nearer for spreading: ${JSON.stringify({ plain, blasted })}`);
   assert.ok(blasted.friend > 4, `out of the blast's size of the friend: ${JSON.stringify(blasted)}`);
-  // And says so on the debug log (S1c), only where keeping apart moved it.
+  // And says so on the debug log, only where keeping apart moved it.
   assert.equal(blasted.spread, true, "the walk says it kept apart");
   assert.equal(plain.spread, false, "a plain walk says nothing of it");
-  // A beast does not think to (S1b): a wolf, or anything mindless, closes in as it would anyway.
+  // A beast does not think to: a wolf, or anything mindless, closes in as it would anyway.
   for (const mind of ["instinct", "mindless"] as const) {
     const wolf = {
       health: 40,
@@ -131,7 +121,7 @@ try {
     mind: "cunning",
     actions: [club],
   } as unknown as RulesetStatBlock;
-  // A cunning one only sometimes thinks to (2026-10-24, Alyssa): in the fights its seed says it does,
+  // A cunning one only sometimes thinks to: in the fights its seed says it does,
   // it keeps apart as a tactician would; in the rest it closes in as a wolf does.
   const thinks = (seed: number) =>
     rulesetCombatantForesees(definition, who(fight([club], cunning, seed), "hero"), seed);
@@ -147,8 +137,7 @@ try {
     walk(fight([club], cunning, no)).to,
     "one that does not ignores the blast",
   );
-  // The spacing it deployed with holds on the walk, even where keeping it costs ground (S1a-walk,
-  // re-test 2026-10-24: Pip dashed beside Brom on the mage, and the first Fireball caught three).
+  // The spacing it deployed with holds on the walk, even where keeping it costs ground (Pip dashed beside Brom on the mage, and the first Fireball caught three).
   {
     const state = fight([club, blast]);
     const friend = who(state, "friend");
@@ -170,5 +159,5 @@ try {
     "Spread under a blast: a walk closes in as near, out of the blast's size of a friend; a beast or a mindless thing does not think to, a cunning one only sometimes; the spacing holds on the walk.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -1,15 +1,18 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
+import { ExternalLink, HelpCircle, Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
+import { api, ApiError, getPrivilegedActionErrorMessage, isAdminBrowserAccessSaved } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
 import { useUIStore } from "../../../stores/ui.store";
 import { useAccessStatus, visiblePasswordlessPeers } from "../../diagnostics/use-access-warning-banner";
 import { useLoginSetupCode } from "../../../hooks/use-remote-login";
+import { Popover } from "../../ui/Popover";
 import { LOGIN_USER_INPUT_ID, RemoteLoginSettings, SetupCodeLoginForm } from "./RemoteLoginSettings";
-import { SETTINGS_BUTTON_CLASS, SettingsSection } from "./SettingControls";
+import { SettingsSection, SettingsButton } from "./SettingControls";
+import { accessKeys } from "../../../lib/query-keys";
 
 const LINK_BUTTON_CLASS =
   "inline-flex min-h-11 items-center text-left font-semibold text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--ring)]";
@@ -135,32 +138,99 @@ export function AccessStatusSettings({ anchorId }: { anchorId: string }) {
   );
 }
 
+export function AdminAccessHeading() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const helpRef = useRef<HTMLButtonElement>(null);
+  const guideRef = useRef<HTMLButtonElement>(null);
+  const helpLabel = t("settings.sections.adminAccess.helpLabel");
+
+  return (
+    <div className="flex items-center gap-1 text-xs font-semibold">
+      {t("settings.sections.adminAccess.title")}
+      <button
+        ref={helpRef}
+        type="button"
+        aria-label={helpLabel}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((current) => !current)}
+        className={cn(
+          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-[var(--accent)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]",
+          open ? "bg-[var(--accent)] text-[var(--primary)]" : "text-[var(--muted-foreground)]",
+        )}
+      >
+        <HelpCircle size="0.875rem" aria-hidden="true" />
+      </button>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={helpRef}
+        initialFocusRef={guideRef}
+        side="right"
+        align="center"
+        role="dialog"
+        aria-label={helpLabel}
+        className="w-62 px-3 py-2 text-xs leading-relaxed font-normal"
+      >
+        <p>
+          <Trans
+            i18nKey="settings.sections.adminAccess.help"
+            components={{
+              guide: (
+                <button
+                  ref={guideRef}
+                  type="button"
+                  className="inline cursor-pointer rounded-sm font-semibold whitespace-nowrap text-[var(--primary)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+                  onClick={() => {
+                    setOpen(false);
+                    useUIStore.getState().openModal("docs-viewer", {
+                      initialDoc: "REMOTE_ACCESS.md",
+                      initialHeading: "admin-access-and-privileged-actions",
+                    });
+                  }}
+                />
+              ),
+              icon: <ExternalLink className="ms-1 inline-block align-[-0.075em]" size="0.75rem" aria-hidden="true" />,
+            }}
+          />
+        </p>
+      </Popover>
+    </div>
+  );
+}
+
 /**
  * Settings > Advanced > Admin Access: make or remove the admin secret in the
  * app. The server only lets this computer or a holder of the current secret do
- * it; `onSaved` keeps this browser's copy in step.
+ * it. The server remembers admin access in this browser when it makes a secret.
  */
-export function AdminSecretMaker({ onSaved }: { onSaved: (secret: string) => void }) {
+export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data } = useAccessStatus();
   const [shown, setShown] = useState<string | null>(null);
   const envWins = data?.adminSecretSource === "env";
   const done = (secret: string) => {
-    onSaved(secret);
+    onSaved();
     setShown(secret || null);
-    void qc.invalidateQueries({ queryKey: ["access-status"] });
+    void qc.invalidateQueries({ queryKey: accessKeys.status });
   };
   const make = useMutation({
-    mutationFn: () => api.post<{ secret: string }>("/access/admin-secret"),
-    onSuccess: ({ secret }) => done(secret),
+    mutationFn: () => api.post<{ secret: string; remembered: boolean }>("/access/admin-secret"),
+    onSuccess: async ({ secret, remembered }) => {
+      done(secret);
+      if (!remembered || !(await isAdminBrowserAccessSaved().catch(() => false))) {
+        toast.error(t("settings.sections.adminAccess.saveFailed"));
+      }
+    },
     onError: (error) =>
       toast.error(getPrivilegedActionErrorMessage(error, t("settings.sections.adminAccess.makeFailed"))),
   });
   const remove = useMutation({
     mutationFn: () => api.delete("/access/admin-secret"),
     // While .env wins, this browser keeps its copy: that is the .env secret.
-    onSuccess: () => (envWins ? void qc.invalidateQueries({ queryKey: ["access-status"] }) : done("")),
+    onSuccess: () => (envWins ? void qc.invalidateQueries({ queryKey: accessKeys.status }) : done("")),
     onError: (error) =>
       toast.error(getPrivilegedActionErrorMessage(error, t("settings.sections.adminAccess.removeFailed"))),
   });
@@ -168,24 +238,15 @@ export function AdminSecretMaker({ onSaved }: { onSaved: (secret: string) => voi
   // Only this computer or a holder of the current secret may change it.
   const canChange = !data.needsCurrentPassword;
   if (envWins) {
+    if (!canChange || !data.adminSecretStored) return null;
     return (
       <div className="flex flex-col gap-2 text-xs text-[var(--muted-foreground)]">
-        <p>{t("settings.sections.adminAccess.envManaged")}</p>
-        {canChange && data.adminSecretStored && (
-          <>
-            <p>{t("settings.sections.adminAccess.storedUnused")}</p>
-            <div>
-              <button
-                type="button"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate()}
-                className={SETTINGS_BUTTON_CLASS}
-              >
-                {t("settings.sections.adminAccess.remove")}
-              </button>
-            </div>
-          </>
-        )}
+        <p>{t("settings.sections.adminAccess.storedUnused")}</p>
+        <div>
+          <SettingsButton disabled={remove.isPending} onClick={() => remove.mutate()}>
+            {t("settings.sections.adminAccess.remove")}
+          </SettingsButton>
+        </div>
       </div>
     );
   }
@@ -214,23 +275,16 @@ export function AdminSecretMaker({ onSaved }: { onSaved: (secret: string) => voi
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
+        <SettingsButton
           disabled={busy}
           onClick={() => (fromApp ? void confirmThen("replace", () => make.mutate()) : make.mutate())}
-          className={SETTINGS_BUTTON_CLASS}
         >
           {t(fromApp ? "settings.sections.adminAccess.replace" : "settings.sections.adminAccess.make")}
-        </button>
+        </SettingsButton>
         {fromApp && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void confirmThen("remove", () => remove.mutate())}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          <SettingsButton disabled={busy} onClick={() => void confirmThen("remove", () => remove.mutate())}>
             {t("settings.sections.adminAccess.remove")}
-          </button>
+          </SettingsButton>
         )}
       </div>
     </div>

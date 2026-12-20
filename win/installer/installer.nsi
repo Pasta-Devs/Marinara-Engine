@@ -15,7 +15,7 @@ ${StrTrimNewLines}
 
 ; ── App metadata ──
 !define APP_NAME "Marinara Engine"
-!define APP_VERSION "2.5.3"
+!define APP_VERSION "2.5.4"
 !define APP_PUBLISHER "Pasta-Devs"
 !define APP_URL "https://github.com/Pasta-Devs/Marinara-Engine"
 !define REPO_URL "https://github.com/Pasta-Devs/Marinara-Engine.git"
@@ -30,7 +30,7 @@ ${StrTrimNewLines}
 !define NODE_DOWNLOAD_URL "https://nodejs.org/dist/v24.22.1/node-v24.22.1-x64.msi"
 !define GIT_SHA256 "2b96e7854f0520f0f6b709c21041d9801b1be44d5e1a0d9fa621b2fbc40f1983"
 !define NODE_SHA256 "3bda4baf1ee709b33cf920dd633106ddb23951e322bff9c03ec9f64ab8981b01"
-!define RELEASE_TAG "v2.5.3"
+!define RELEASE_TAG "v2.5.4"
 !ifndef RELEASE_COMMIT
 !error "RELEASE_COMMIT must pin the exact release commit"
 !endif
@@ -526,6 +526,27 @@ Please restart your computer and run this installer again."
       ${EndIf}
     ${EndIf}
 
+    ; Never check out a release whose storage format predates the data on disk: an older
+    ; installer run over a newer install would hide the user's chats (#4708). Same contract as
+    ; install.bat: exit 2 blocks; exit 1 can come from a checkout whose script predates the
+    ; check-target subcommand, so it only warns.
+    nsExec::ExecToLog 'node scripts\protect-launcher-data.mjs check-target $3'
+    Pop $0
+    ${If} $0 == 2
+      ${If} $5 == "1"
+        nsExec::ExecToLog 'git stash apply -q'
+        Pop $1
+        ${If} $1 == 0
+          nsExec::ExecToLog 'git stash drop -q'
+          Pop $1
+        ${EndIf}
+      ${EndIf}
+      MessageBox MB_OK|MB_ICONSTOP "Release ${RELEASE_TAG} is older than your data's storage format.$\r$\n$\r$\nRunning it would hide your chat history. Install a newer release instead, or see docs/TROUBLESHOOTING.md (Chats show no messages after switching to an older version).$\r$\n$\r$\nYour files were left in place."
+      Abort
+    ${ElseIf} $0 != 0
+      DetailPrint "Could not verify the release's storage format; continuing with the install."
+    ${EndIf}
+
     nsExec::ExecToLog 'git checkout $3'
     Pop $0
     ${If} $0 != 0
@@ -629,8 +650,14 @@ Please restart your computer and run this installer again."
       Abort
     ${EndIf}
     StrCpy $STAGE_DIR_CREATED "1"
-    ; Clone the pinned release tag instead of mutable origin/main.
-    nsExec::ExecToLog 'git clone --branch ${RELEASE_TAG} --depth 1 "${REPO_URL}" "$CLONE_DIR"'
+    ; Clone the pinned release tag instead of mutable origin/main. --quiet keeps git's
+    ; checkout progress out of the log: those updates are separated by \r, not \n, so they
+    ; arrive as one line of several thousand characters. nsExec::ExecToLog in Unicode
+    ; builds of NSIS 3.05-3.12 overruns its buffer once a line passes 2048 characters and
+    ; crashes the installer (NSIS bug #1323, #10516). Git errors still reach the log.
+    ; ponytail: any other ExecToLog command with a line that long still crashes; building
+    ; with NSIS 3.13 or later removes the limit.
+    nsExec::ExecToLog 'git clone --quiet --branch ${RELEASE_TAG} --depth 1 "${REPO_URL}" "$CLONE_DIR"'
     Pop $0
     ${If} $0 != 0
       ; Retry without depth limit in case shallow clone failed
@@ -638,7 +665,7 @@ Please restart your computer and run this installer again."
       ${If} $CLONE_DIR_CREATED == "1"
         RMDir /r "$CLONE_DIR"
       ${EndIf}
-      nsExec::ExecToLog 'git clone --branch ${RELEASE_TAG} "${REPO_URL}" "$CLONE_DIR"'
+      nsExec::ExecToLog 'git clone --quiet --branch ${RELEASE_TAG} "${REPO_URL}" "$CLONE_DIR"'
       Pop $0
       ${If} $0 != 0
         ${If} $CLONE_DIR_CREATED == "1"

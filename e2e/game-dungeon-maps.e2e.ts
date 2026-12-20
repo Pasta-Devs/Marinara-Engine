@@ -140,6 +140,8 @@ test("the Game Master opens a crypt, the party walks it, and leaves by the way o
         // As far along the way as is on screen now (the view follows the party).
         await expect(view).toHaveAttribute("data-walking", "false");
         await expect(view).toHaveAttribute("data-can-walk", "true", { timeout: 30_000 });
+        // The view shows its camera once it is measured: read before that, the cells are off by a screen.
+        await expect(view).toHaveAttribute("data-camera", /\d/u);
         const scale = Number(await view.getAttribute("data-scale"));
         const [camX, camY] = (await view.getAttribute("data-camera"))!.split(",").map(Number) as [number, number];
         // Only cells the canvas itself answers for: the composer, minimap and toolbar sit over its edges.
@@ -187,7 +189,10 @@ test("the Game Master opens a crypt, the party walks it, and leaves by the way o
   }
 });
 
-test("a game with no map shows no map toggle and plays as before", async ({ page, request }, testInfo) => {
+test("a game with no map shows no map toggle and plays as before @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   const created = await request.post("/api/chats", { data: { name: "No map", mode: "game", characterIds: [] } });
   const chatId = ((await created.json()) as { id: string }).id;
   try {

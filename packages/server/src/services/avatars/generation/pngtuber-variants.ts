@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: PNGTuber blink and talk variants (lane: generation)
-// ──────────────────────────────────────────────
 // One click from a sprite: edit it into "eyes closed" and "mouth open" variants with the existing
 // image generation (services/image, the same provider routing and fallback connection as sprite
 // generation), using the 2D agent's `avatar-pngtuber-eyes-closed` / `avatar-pngtuber-mouth-open`
@@ -12,7 +10,7 @@
 // pictures as PNGTuber layers through services/avatars/storage.ts, merged into the stored setup inside its
 // per-owner queue. The final prompt is logged with logDebugOverride (debugMode / DEBUG_AGENTS) before it
 // reaches the provider.
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import {
   AVATAR_EXTRA_FEELINGS,
   AVATAR_PNGTUBER_VARIANTS,
@@ -26,6 +24,7 @@ import {
   detectSpriteEmotionBindings,
   detectSpriteFeelingBindings,
   isAvatarFilePath,
+  mergeNegativePrompt,
   normalizeSpriteExpressionKey,
   type AvatarExpressionBinding,
   type AvatarExpressionMap,
@@ -37,10 +36,11 @@ import {
   type AvatarPngtuberVariantsRequest,
   type PngtuberAvatarData,
   type PngtuberLayerSet,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
 import { listSpriteCatalog } from "../../sprites/sprite-catalog.js";
-import { drawTalkingHeadSet, talkingHeadSetPrompt } from "../../../routes/sprites.routes.js";
+import { drawTalkingHeadSet, talkingHeadSetPrompt } from "../../sprites/sprite-generation.js";
 import { isAllowedImageBuffer } from "../../../utils/security.js";
 import { resolveReviewedImagePromptSubmission } from "../../image/image-prompt-review.js";
 import { getSharp } from "../../image/sharp-runtime.js";
@@ -218,9 +218,7 @@ export function pngtuberVariantFilePath(key: string, part: "base" | AvatarPngtub
     .replace(/^-+|-+$/gu, "")
     .slice(0, 48);
   const stem =
-    ascii && ascii === key.replace(/_/gu, "-")
-      ? ascii
-      : `${ascii || "expression"}-${createHash("sha256").update(key).digest("hex").slice(0, 8)}`;
+    ascii && ascii === key.replace(/_/gu, "-") ? ascii : `${ascii || "expression"}-${sha256Hex(key).slice(0, 8)}`;
   const path = `pngtuber/${stem}-${part}.png`;
   if (!isAvatarFilePath(path)) throw new AvatarGenerationError(400, `"${key}" can't be used as an expression name.`);
   return path;
@@ -305,7 +303,7 @@ export function avatarVariantPrompt(
   });
   return resolveReviewedImagePromptSubmission({
     generatedPrompt: rendered,
-    generatedNegativePrompt: "",
+    generatedNegativePrompt: mergeNegativePrompt("", context.negativeTags),
     promptOverride: override?.prompt,
     negativePromptOverride: override?.negativePrompt,
   });
@@ -409,14 +407,14 @@ async function pngtuberSetPrompt(
     ...built,
     ...resolveReviewedImagePromptSubmission({
       generatedPrompt: built.prompt,
-      generatedNegativePrompt: built.negativePrompt,
+      generatedNegativePrompt: mergeNegativePrompt(built.negativePrompt, owner.negativeTags),
       promptOverride: override?.prompt,
       negativePromptOverride: override?.negativePrompt,
     }),
   };
 }
 
-const pngDataUrl = (png: Buffer) => `data:image/png;base64,${png.toString("base64")}`;
+const pngDataUrl = (png: Buffer) => `data:image/png;base64,${bytesToBase64(png)}`;
 
 /** A new face with its eyes-closed and mouth-open pictures, drawn in one sheet. Each variant cell is lined up
  *  with the face cell and gives only its eyes or mouth, so the three match. Both variants come back, whichever

@@ -200,6 +200,8 @@ const LABEL_OVERRIDES: Record<string, string> = {
   "data.creator_notes": "Creator notes",
   "data.alternate_greetings": "Alternate greetings",
   "data.character_book": "Lorebook entries",
+  // extensions.onboarding: the feature's user-facing name (#10059).
+  onboarding: "Player Setup",
   name: "Name",
   description: "Description",
   content: "Content",
@@ -225,7 +227,7 @@ const FIELD_ORDER: Record<string, number> = {
   "Example messages": 8,
 };
 
-/** Slice 71: a saved field key ("first_mes") as its label ("First message"), cards first, then the plain key. */
+/** A saved field key ("first_mes") as its label ("First message"), cards first, then the plain key. */
 export function fieldLabel(key: string): string {
   // A key typed with spaces ("first mes") still finds its label ("First message").
   const id = key.trim().replace(/\s+/gu, "_");
@@ -332,7 +334,7 @@ export function fieldChangeStyle(field: FieldChange): "list" | "toggle" | "enum"
 }
 
 /**
- * R10: a review row's one fact, in words: what this change does to the record ("Adds 2 keys: compass,
+ * A review row's one fact, in words: what this change does to the record ("Adds 2 keys: compass,
  * heirloom", "Changed description and tags", "New lorebook entry"), never a table name and a field list.
  */
 export function reviewRowFact(

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Fastify App Factory
-// ──────────────────────────────────────────────
 import Fastify, { type FastifyBaseLogger } from "fastify";
 import { holdInjectUntilRegistered } from "./lib/fastify-inject-gate.js";
 import cors from "@fastify/cors";
@@ -13,42 +10,46 @@ import { errorHandler } from "./middleware/error-handler.js";
 import { ipAllowlistHook } from "./middleware/ip-allowlist.js";
 import { basicAuthHook, isBasicAuthSatisfied } from "./middleware/basic-auth.js";
 import { csrfProtectionHook } from "./middleware/csrf-protection.js";
-import { HEALTH_RATE_LIMIT, rateLimitHook } from "./middleware/rate-limit.js";
+import { HEALTH_RATE_LIMIT, rateLimitAfterAccessHook, rateLimitHook } from "./middleware/rate-limit.js";
 import { securityHeadersHook } from "./middleware/security-headers.js";
-import { compressJsonHook } from "./middleware/compress-json.js";
+import { compressJsonHook } from "./platform/compress-json.js";
 import { seedDefaultPreset } from "./db/seed.js";
 import { seedProfessorMari } from "./db/seed-mari.js";
 import { seedDefaultConnection } from "./db/seed-connection.js";
 import { linkConnectionAccounts } from "./services/storage/connection-accounts.storage.js";
 import { starSavedModels } from "./services/connections/model-stars.js";
-import { seedDefaultBackgrounds } from "./db/seed-backgrounds.js";
-import { seedDefaultGameAssets } from "./db/seed-game-assets.js";
+import { seedDefaultBackgrounds } from "./platform/seed-backgrounds.js";
+import { seedDefaultGameAssets } from "./platform/seed-game-assets.js";
 import { seedDefaultRegexScripts } from "./db/seed-regex.js";
 import { buildAssetManifest, ensureAssetDirs } from "./services/game/asset-manifest.service.js";
 import { recoverGalleryImages } from "./services/storage/gallery-recovery.js";
+import { sweepAbandonedGeneratedImages } from "./platform/generated-image-staging.js";
 import { createLibraryFoldersStorage } from "./services/storage/library-folders.storage.js";
+import { reconcileCardLibraryFolders } from "./platform/card-folder-moves.js";
+import { moveSummaryEntriesOutOfChatRows } from "./db/summary-entries-migration.js";
+import { saveLinkedRoleplayChoices } from "./db/linked-roleplay-in-story-migration.js";
 import { migrateCharacterExtendedDescriptionsToLorebooks } from "./services/lorebook/extended-descriptions-migration.js";
 import { migrateTtsSettingsToAudioConnection } from "./services/connections/tts-audio-connection-migration.js";
 import { migrateGenerativeAudioConnections } from "./services/connections/generative-audio-connection-migration.js";
 import { migrateTripoConnectionsToApiKey } from "./services/avatars/generation/tripo-key.js";
 import { migrateLegacyDefaultAgentPrompts } from "./services/agents/default-prompt-migration.js";
 import { APP_VERSION, resetTurnGameRegistry } from "@marinara-engine/shared";
-import { existsSync } from "fs";
-import { join, resolve, dirname } from "path";
-import { fileURLToPath } from "url";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { getBuildCommit, getBuildLabel } from "./config/build-info.js";
+import { buildStorageHealthSection } from "./lib/runtime-diagnostics.js";
 import {
   getNodeEnv,
   isRequestLoggingDisabled,
   isAutoCreateDefaultConnectionDisabled,
   getFileStorageDir,
+  getWakeLockStatus,
 } from "./config/runtime-config.js";
 import { corsDelegate } from "./config/cors-config.js";
-import { decisionProcessService } from "./services/sidecar/decision-process.service.js";
-import { sidecarProcessService } from "./services/sidecar/sidecar-process.service.js";
-import { utilitySidecarService } from "./services/utility-sidecar/utility-sidecar.service.js";
-import { builtinEmbeddingService } from "./services/sidecar/builtin-embedding.service.js";
-import { builtinTtsService } from "./services/sidecar/builtin-tts.service.js";
+import { getHostCapabilities } from "./platform/host.js";
+import { describeServerOs } from "./platform/host-machine.js";
+import { pathExists } from "./platform/files.js";
+import { localModels } from "./services/sidecar/local-models.js";
 import { startServerAutonomousScheduler } from "./services/conversation/server-autonomous-scheduler.service.js";
 import { createMultiplayerAutonomyAdapter, type MultiplayerAutonomyService } from "./services/multiplayer/autonomy.js";
 import { preparePersonalExtensionTrust } from "./services/setup/personal-extension-trust.js";
@@ -59,22 +60,21 @@ import { initializeCapabilityAgentRegistry } from "./services/capability-package
 import { capabilityPackageManager } from "./services/capability-packages/package-manager.service.js";
 import { warmOfficialAgentCatalogKnowledge } from "./services/professor-mari/official-agent-knowledge.js";
 import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
+import { acceptAnyBodyOnWebRoutes } from "./services/capability-packages/capability-route-registration.service.js";
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
-import { createClientNotFoundHandler, createClientStaticOptions } from "./config/client-static-config.js";
+import { createClientNotFoundHandler, createClientStaticOptions } from "./platform/client-static-config.js";
 import { hostValidationHook } from "./middleware/host-validation.js";
 import {
   androidLocalAuthHook,
   androidLocalLoginRoute,
   isAndroidLocalAuthSatisfied,
 } from "./middleware/android-local-auth.js";
-import { arch, platform, release } from "node:os";
-import { execFileSync } from "node:child_process";
-import { getRuntimeMemorySnapshot } from "./utils/runtime-memory.js";
+import { getRuntimeMemorySnapshot } from "./platform/runtime-memory.js";
 import { getLastFreeze } from "./lib/freeze-detector.js";
 import { buildSidecarHealthSection } from "./services/sidecar/sidecar-slot-report.js";
-import { getPreviousSessionStatus, getUncleanExitHistory } from "./lib/session-postmortem.js";
+import { getPreviousSessionStatus, getUncleanExitHistory } from "./platform/session-postmortem.js";
 import { followLogLevel, logger, prettyLogs, protectTerminalLogger } from "./lib/logger.js";
-import { isRestartPending, restartExitCode } from "./lib/server-restart.js";
+import { isRestartPending, restartExitCode } from "./platform/server-restart.js";
 import { flushLorebookActivationStats } from "./services/lorebook/activation-stats.js";
 import { logRateLimited } from "./lib/log-rate-limit.js";
 import { genRequestId, registerRequestLogging, RequestLogController } from "./lib/request-logging.js";
@@ -83,37 +83,16 @@ import { openCodeSessionHook } from "./utils/opencode-session.js";
 import { isApiRequest } from "./utils/api-request.js";
 import { startMessageTrashMaintenance, sweepExpiredMessageTrash } from "./services/storage/message-trash.storage.js";
 
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+const hasLocalModels = getHostCapabilities().localModels;
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 
-function resolveServerOs(): string {
-  const hostPlatform = platform();
-  const hostRelease = release();
-  const hostArch = arch();
-  if (hostPlatform === "darwin") {
-    try {
-      const version = execFileSync("sw_vers", ["-productVersion"], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 2_000,
-      }).trim();
-      return `macOS ${version || hostRelease} (${hostArch})`;
-    } catch {
-      return `macOS ${hostRelease} (${hostArch})`;
-    }
-  }
-  if (hostPlatform === "win32") return `Windows ${hostRelease} (${hostArch})`;
-  if (hostPlatform === "android" || process.env.PREFIX?.includes("com.termux")) {
-    return `Android / Termux ${hostRelease} (${hostArch})`;
-  }
-  if (hostPlatform === "linux") return `Linux ${hostRelease} (${hostArch})`;
-  return `${hostPlatform} ${hostRelease} (${hostArch})`;
-}
-
-const SERVER_OS = resolveServerOs();
+const SERVER_OS = describeServerOs();
 
 export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
-  const hadUserStateBeforeStartup = existsSync(join(getFileStorageDir(), "manifest.json"));
+  const hadUserStateBeforeStartup = pathExists(join(getFileStorageDir(), "manifest.json"));
+  // Local models' runtime folder and the GPU probe their page shows, started as early as importing
+  // the service used to start them. Skipped on a host without local models (the Lite build).
+  if (hasLocalModels) localModels.start();
   const logController = new RequestLogController({ disableRequestLogging: isRequestLoggingDisabled() });
   const app = Fastify({
     // Restart has its own bounded fallback; normal shutdown must not interrupt active generations.
@@ -143,7 +122,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   // treat a rebound browser request as same-origin local traffic.
   app.addHook("onRequest", hostValidationHook);
 
-  // ── Plugins ──
+  // Plugins
   // CORS uses a per-request delegator so the trusted set is re-read each
   // request (CORS_ORIGINS hot-reloads in ~2s without a restart) AND so
   // same-origin requests (Origin matches the request's Host header) are
@@ -158,7 +137,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     },
   });
 
-  // ── Storage ──
   const db = await startup.phase("storage.open", () => getDB());
   app.decorate("db", db);
   let stopMessageTrashMaintenance: (() => Promise<void>) | undefined;
@@ -171,13 +149,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       const { failed, timedOut, records } = await runShutdownStepsWithin([
         { name: "capabilityModuleRuntime", run: () => capabilityModuleRuntime.stop() },
         { name: "personalExtensions", run: () => personalServerExtensionRuntime.stop() },
-        { name: "sidecar", run: () => sidecarProcessService.stop() },
-        // Separate processes with their own stops: shutting down the main sidecar does
-        // not end them, and a Python model loader left behind keeps its GPU memory.
-        { name: "decisionSidecar", run: () => decisionProcessService.stop() },
-        { name: "utilitySidecar", run: () => utilitySidecarService.stop() },
-        { name: "builtinEmbedding", run: () => builtinEmbeddingService.stop() },
-        { name: "builtinTts", run: () => builtinTtsService.unload() },
+        ...localModels.shutdownSteps(),
         { name: "lorebookActivationStats", run: () => flushLorebookActivationStats() },
       ]);
       for (const { name, reason, elapsedMs } of failed) {
@@ -232,7 +204,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   }
   resetTurnGameRegistry();
 
-  // ── Seed defaults ──
   await startup.phase("seed.preset", () => seedDefaultPreset(db));
   await startup.phase("seed.mari", () => seedProfessorMari(db));
   if (isAutoCreateDefaultConnectionDisabled()) {
@@ -252,7 +223,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     app.log.warn(error, "Starring saved models did not complete; it will retry next startup");
   }
   await startup.phase("seed.regex", () => seedDefaultRegexScripts(db));
-  await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
   await startup.phase("migrate.extended-descriptions", () => migrateCharacterExtendedDescriptionsToLorebooks(db));
   try {
     const removedFolderIds = await startup.phase("migrate.lorebook-folder-references", () =>
@@ -270,6 +240,24 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       app.log.info("Removed %d missing preset ID(s) from library folders", removedPresetFolderIds);
   } catch (error) {
     app.log.warn(error, "Preset folder cleanup did not complete; it will retry next startup");
+  }
+  try {
+    // A card move that stopped between its folder rename and its library write (#10015).
+    await startup.phase("migrate.card-library-folders", () => reconcileCardLibraryFolders(db));
+  } catch (error) {
+    app.log.warn(error, "Card folder repair did not complete; it will retry next startup");
+  }
+  try {
+    // Chat summary entries kept in chat metadata move to their own table (#10629).
+    await startup.phase("migrate.summary-entries", () => moveSummaryEntriesOutOfChatRows(db));
+  } catch (error) {
+    app.log.warn(error, "Moving chat summary entries did not complete; it will retry next startup");
+  }
+  try {
+    // Links between a Roleplay and a Conversation from before they had their own choice (#11192).
+    await startup.phase("migrate.linked-roleplay-in-story", () => saveLinkedRoleplayChoices(db));
+  } catch (error) {
+    app.log.warn(error, "Saving the choice of older Roleplay links did not complete; it will retry next startup");
   }
   try {
     await startup.phase("migrate.tts-audio", () => migrateTtsSettingsToAudioConnection(db));
@@ -294,7 +282,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     logger.warn(error, "[seed] Default game assets were not fully installed; the seed runs again next boot");
   }
 
-  // ── Ensure default asset directories exist, then build manifest ──
+  // Ensure default asset directories exist, then build manifest
   // Guarded like the post-activation rescan below: the manifest is rebuilt on the next rescan or upload, while a failed
   // boot costs the user everything.
   try {
@@ -309,8 +297,11 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     );
   }
 
-  // ── Recover orphaned gallery images (files on disk without DB records) ──
-  await startup.phase("gallery.recover", () => recoverGalleryImages(db));
+  // Recover orphaned gallery images (files on disk without DB records)
+  await startup.phase("gallery.recover", async () => {
+    await sweepAbandonedGeneratedImages();
+    await recoverGalleryImages(db);
+  });
 
   // Legacy extension payloads and any out-of-band code changes are retained as
   // disabled drafts. Execution always requires approval of the exact hash.
@@ -338,23 +329,23 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     runWithGenerationFallbackNotifier(createReplyFallbackNotifier(reply), done);
   });
 
-  // ── IP Allowlist ──
   app.addHook("onRequest", ipAllowlistHook);
 
-  // ── Lightweight API abuse throttling ──
+  // Lightweight API abuse throttling
   app.addHook("onRequest", rateLimitHook);
 
-  // ── HTTP Basic Auth ──
+  // HTTP Basic Auth
   app.addHook("onRequest", basicAuthHook);
 
-  // ── CSRF / Origin protection for unsafe requests ──
+  // CSRF / Origin protection for unsafe requests
   app.addHook("onRequest", csrfProtectionHook);
 
   // APK-managed Termux installs use a per-install secret so unrelated Android
   // apps cannot inherit the server's ordinary loopback trust.
   app.addHook("onRequest", androidLocalAuthHook);
+  app.addHook("onRequest", rateLimitAfterAccessHook);
 
-  // ── Prevent caching of API JSON responses ──
+  // Prevent caching of API JSON responses
   // Without explicit Cache-Control, browsers apply heuristic caching which
   // can return stale data when React Query refetches after mutations.
   // This caused messages to vanish after generation because the refetch
@@ -366,23 +357,23 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     return payload;
   });
 
-  // ── Compress API JSON (never SSE or file streams) ──
+  // Compress API JSON (never SSE or file streams)
   app.addHook("onSend", compressJsonHook);
 
-  // ── Error Handler ──
   app.setErrorHandler(errorHandler);
 
   // API file routes use reply.sendFile even when the client build is absent.
   // Decorate once without exposing a static route; production assets register below.
   await app.register(fastifyStatic, { serve: false });
 
-  // ── Routes ──
   await startup.phase("routes.register", async () => {
     await registerRoutes(app);
     await androidLocalLoginRoute(app);
   });
 
-  // Trusted downloaded server capabilities register while Fastify is still mutable.
+  // Trusted downloaded server capabilities register while Fastify is still mutable. Packages' web routes take a body of
+  // any type through one parser, added first because Fastify takes none once it has started (Capability API 1.868).
+  acceptAnyBodyOnWebRoutes(app);
   await startup.phase("capabilities.start", () => capabilityModuleRuntime.start(app));
   // A package can install its own art during activate(), which runs AFTER the boot-time scan above, so
   // without this its assets stay invisible to everything reading the manifest until the NEXT restart.
@@ -398,8 +389,8 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   // functional readiness. Packages without a server entrypoint remain available
   // as soon as their verified files are installed.
   await startup.phase("capabilities.agents", () => initializeCapabilityAgentRegistry());
+  await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
 
-  // ── Server-side autonomous conversation scheduler ──
   startServerAutonomousScheduler(
     app,
     createMultiplayerAutonomyAdapter(
@@ -416,20 +407,18 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   });
   stopMessageTrashMaintenance = messageTrashMaintenance.stop;
 
-  // ── Sidecar bootstrap (background, skipped in lite mode) ──
-  if (!isLite) {
-    void sidecarProcessService
-      .syncForCurrentConfig({ suppressKnownFailure: true, allowRuntimeInstall: false })
-      .catch((error) => {
-        app.log.warn({ err: error }, "sidecar bootstrap failed");
-      });
+  // Sidecar bootstrap (background, skipped on a host without local models)
+  if (hasLocalModels) {
+    void localModels.startChatModel().catch((error) => {
+      app.log.warn({ err: error }, "sidecar bootstrap failed");
+    });
   }
 
-  // ── Serve client build in production ──
+  // Serve client build in production
   const __dirname = dirname(fileURLToPath(import.meta.url));
   const clientDist = resolve(__dirname, "..", "..", "client", "dist");
   const clientIndex = resolve(clientDist, "index.html");
-  if (existsSync(clientIndex)) {
+  if (pathExists(clientIndex)) {
     await app.register(fastifyStatic, createClientStaticOptions(clientDist));
 
     // Only navigation falls back to HTML; missing modules must remain a 404.
@@ -441,7 +430,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     );
   }
 
-  // ── Health Check ──
   app.get("/api/health", { config: { rateLimit: HEALTH_RATE_LIMIT } }, async (request, reply) => {
     // The restart sheet counts any answer after this as the new server.
     if (isRestartPending()) return reply.status(503).send({ status: "restarting" });
@@ -464,6 +452,12 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     } catch (error) {
       logRateLimited("warn", "health.sidecars", error, "Sidecar health diagnostics are unavailable");
     }
+    let storage: ReturnType<typeof buildStorageHealthSection> | null = null;
+    try {
+      storage = buildStorageHealthSection();
+    } catch (error) {
+      logRateLimited("warn", "health.storage", error, "Storage health diagnostics are unavailable");
+    }
     return {
       status: "ok",
       // Settings disables Restart Server when nothing would start this server again.
@@ -476,7 +470,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       // Termux background-reliability telemetry (#5655/#5656): the launcher
       // exports its wake-lock outcome, and the freeze detector records the
       // most recent host-suspension it observed. Null on non-Termux hosts.
-      wakeLock: process.env.MARINARA_WAKE_LOCK_STATUS || null,
+      wakeLock: getWakeLockStatus(),
       lastFreeze: getLastFreeze(),
       // #5506 diagnostics: how the PREVIOUS session ended. An external kill
       // (phantom process killer, battery manager, reboot) leaves no in-process
@@ -500,6 +494,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       // probe: this endpoint is also the freeze detector's signal and must never wait
       // on nvidia-smi, so a probe that has not finished yet reports itself as pending.
       sidecars,
+      storage,
     };
   });
 

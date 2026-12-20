@@ -95,7 +95,7 @@ test.describe("The host namespace agent packages use", () => {
         queryClient: { getQueryCache(): { getAll(): unknown[] } };
         components: { Modal: unknown };
         data: { emojiCatalog: Record<string, unknown> };
-        api: Record<string, unknown>;
+        api: Record<string, unknown> & { api: Record<string, unknown> };
       };
       const load = <T>(path: string) => import(path as string) as Promise<T>;
       const host = (globalThis as { __MARINARA_HOST__?: HostNamespace }).__MARINARA_HOST__!;
@@ -129,6 +129,11 @@ test.describe("The host namespace agent packages use", () => {
         // A non-writable property throws here in strict code; either way it must keep the Engine's namespace.
       }
       const sample = (specifier: string, name: string) => typeof host.modules[specifier]?.[name];
+      // Same names, and every value the Engine's own except the one the namespace wraps.
+      const sameExcept = (copy: Record<string, unknown>, source: Record<string, unknown>, wrapped: string) =>
+        Object.keys(copy).sort().join() === Object.keys(source).sort().join() &&
+        Object.keys(source).every((name) => name === wrapped || copy[name] === source[name]);
+      const engineApi = api.api as Record<string, unknown>;
       return {
         definedAtImport: (globalThis as { __e2eHostAtImport?: unknown }).__e2eHostAtImport === host,
         version: host.version,
@@ -158,7 +163,12 @@ test.describe("The host namespace agent packages use", () => {
             ["downloadUrlToDevice", "prepareImageSave", "savePreparedImageToDevice", "shouldUseIosImageShare"].every(
               (name) => host.services.imageDownloads[name] === imageDownloads[name],
             ),
-          api: host.api.api === api.api && host.api.ApiError === api.ApiError,
+          // `api.post` also refreshes a chat's messages after a turn-game move or resign saves a result.
+          api:
+            sameExcept(host.api, api, "api") &&
+            sameExcept(host.api.api, engineApi, "post") &&
+            typeof host.api.api.post === "function" &&
+            host.api.api.post !== engineApi.post,
           emojiCatalog: host.data.emojiCatalog.EMOJI_CATEGORIES === emojiCatalog.EMOJI_CATEGORIES,
           Modal: host.components.Modal === modal.Modal,
         },
@@ -191,6 +201,8 @@ test.describe("The host namespace agent packages use", () => {
           host.modules,
           host.components,
           host.data,
+          host.api,
+          host.api.api,
         ].every(Object.isFrozen),
       };
     });
@@ -568,5 +580,109 @@ for (const [name, m] of Object.entries(modules)) {
     await expect(dialog.getByRole("button", { name: `Close ${name} Motion dialog`, exact: true })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+  }
+});
+
+test("the host's underline Tabs scroll only their own row to the selected tab", async ({ page }) => {
+  // A package sheet that scrolls, with its tab bar below the fold, as Slurp's profile bar sits under the banner on a
+  // phone (Marinara-Agents#2740): bringing the selected tab into the row must not pull the sheet down to the bar.
+  await preparePackagePage(page);
+  await seedUIState(page, { hasCompletedOnboarding: true });
+  await installPackageClient(
+    page,
+    "e2e-host-tabs",
+    `
+const host = globalThis.__MARINARA_HOST__;
+const React = host.modules.react;
+const h = React.createElement;
+const items = Array.from({ length: 12 }, (_, index) => ({ id: "tab-" + index, label: "Section " + index }));
+let root = null;
+globalThis.__e2eMountTabs = (dir, scale) => {
+  root?.unmount();
+  document.querySelector("[data-testid=e2e-tabs-sheet]")?.remove();
+  const sheet = document.createElement("div");
+  sheet.dataset.testid = "e2e-tabs-sheet";
+  sheet.dir = dir;
+  sheet.style.cssText = "position:fixed;inset:0;z-index:9999;overflow-y:auto;background:var(--card)";
+  document.body.append(sheet);
+  function Sheet() {
+    const [value, setValue] = React.useState(items[items.length - 1].id);
+    globalThis.__e2eSelectTab = setValue;
+    return h("div", null,
+      h("div", { style: { height: "150vh" } }),
+      h("div", { style: { width: "240px", transform: "scale(" + scale + ")" } },
+        h(host.components.Tabs, { variant: "underline", label: "Profile sections", items, value, onChange: setValue })));
+  }
+  root = host.modules["react-dom/client"].createRoot(sheet);
+  root.render(h(Sheet));
+};`,
+  );
+  await page.goto("/");
+  await waitForPackageClient(page);
+
+  const sheet = page.getByTestId("e2e-tabs-sheet");
+  const read = () =>
+    sheet.evaluate((element) => {
+      const row = element.querySelector<HTMLElement>('[role="tablist"]')!;
+      const tab = row.querySelector<HTMLElement>('[aria-selected="true"]')!;
+      const rowBox = row.getBoundingClientRect();
+      const tabBox = tab.getBoundingClientRect();
+      const wrapper = row.parentElement!.getBoundingClientRect();
+      return {
+        sheetTop: element.scrollTop,
+        pageTop: document.scrollingElement?.scrollTop ?? 0,
+        rowLeft: row.scrollLeft,
+        tabInRow: tabBox.left >= rowBox.left - 1 && tabBox.right <= rowBox.right + 1,
+        // The overflow arrows sit at the wrapper's left and right edges.
+        arrows: [...row.parentElement!.children]
+          .filter((child) => child.tagName === "BUTTON")
+          .map((button) => (Math.abs(button.getBoundingClientRect().left - wrapper.left) < 1 ? "left" : "right")),
+      };
+    });
+
+  // A desktop Modal panel enters at scale(0.97), which draws the row smaller than its own pixels: the tab must still
+  // end fully inside the row.
+  for (const [dir, scale] of [
+    ["ltr", 1],
+    ["rtl", 1],
+    ["ltr", 0.97],
+    ["rtl", 0.97],
+  ] as const) {
+    await test.step(`${dir} at scale ${scale}`, async () => {
+      await page.evaluate(
+        ([one, factor]) =>
+          (globalThis as { __e2eMountTabs?: (dir: string, scale: number) => void }).__e2eMountTabs!(one, factor),
+        [dir, scale] as const,
+      );
+      await expect(sheet.getByRole("tab", { name: "Section 11" })).toHaveAttribute("aria-selected", "true");
+      // On mount the last tab, outside the row's visible part, comes into the row; the sheet and page stay at the top.
+      await expect.poll(async () => (await read()).tabInRow).toBe(true);
+      let state = await read();
+      expect(state).toMatchObject({ sheetTop: 0, pageTop: 0 });
+      expect(dir === "ltr" ? state.rowLeft > 0 : state.rowLeft < 0).toBe(true);
+      // The arrows follow the new scroll. At the row's end only the arrow on its start side shows (the right one in a
+      // right-to-left row, whose scrollLeft runs negative), and it scrolls the row 70% of its width (168px) back.
+      // scrollLeft counts whole pixels, and the smooth scroll can stop one short of 168: desktop Chromium on Linux
+      // stopped a right-to-left row at -167.
+      const [startSide, endSide] = dir === "ltr" ? ["left", "right"] : ["right", "left"];
+      await expect.poll(async () => (await read()).arrows).toEqual([startSide]);
+      // A dispatched click, as a real one would first scroll the sheet to the arrow.
+      await sheet.locator('button[aria-hidden="true"]').dispatchEvent("click");
+      await expect
+        .poll(async () => Math.abs((await read()).rowLeft))
+        .toBeLessThanOrEqual(Math.abs(state.rowLeft) - 167);
+      await expect.poll(async () => (await read()).arrows).toEqual(["left", "right"]);
+
+      // A new value from outside the row brings its tab in the same way.
+      await page.evaluate(() => (globalThis as { __e2eSelectTab?: (id: string) => void }).__e2eSelectTab!("tab-0"));
+      await expect.poll(async () => Math.abs((await read()).rowLeft) < 1).toBe(true);
+      state = await read();
+      expect(state).toMatchObject({ sheetTop: 0, pageTop: 0, tabInRow: true });
+      // At the start only the arrow on the end side shows, and it scrolls the row toward its end.
+      await expect.poll(async () => (await read()).arrows).toEqual([endSide]);
+      await sheet.locator('button[aria-hidden="true"]').dispatchEvent("click");
+      await expect.poll(async () => Math.abs((await read()).rowLeft)).toBeGreaterThanOrEqual(167);
+      await expect.poll(async () => (await read()).arrows).toEqual(["left", "right"]);
+    });
   }
 });

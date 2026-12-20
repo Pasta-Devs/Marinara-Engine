@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: the mesh-avatar layer builder in JavaScript
-// ──────────────────────────────────────────────
 // A port of mesh-avatar-studio's tools/build-layers.py (MIT, shinshin86) to plain
 // typed-array pixel work, with sharp only decoding and encoding PNGs: no Python, OpenCV or GPU. It cuts
 // each eye into its ball, lash, lower-lid and crease layers and fills the hole they leave in the base
@@ -9,9 +7,9 @@
 // mesh-avatar 0.1.1 treats any sprites.json as the full set (half-closed and smiling eyes, four mouth
 // shapes) and turns its own eyelids and mouth off, so a partial set leaves faces without eyes or a mouth.
 // The work runs on the server's main thread in short slices, so other requests and Cancel get through.
-import { createHash } from "node:crypto";
 import AdmZip from "adm-zip";
 import { getSharp } from "../../image/sharp-runtime.js";
+import { sha256Hex } from "../../../utils/sha256.js";
 import type { MeshRig, MeshRigLayout } from "./mesh-rig-layout.js";
 
 type Point = [number, number];
@@ -62,7 +60,7 @@ async function pause(signal: AbortSignal | undefined): Promise<void> {
   signal?.throwIfAborted();
 }
 
-// ── Pixel helpers ──
+// Pixel helpers
 
 async function decodeRgba(png: Buffer): Promise<Pixels> {
   const sharp = await getSharp();
@@ -457,7 +455,7 @@ export class MeshLayerError extends Error {
   }
 }
 
-// ── Eyes ──
+// Eyes
 
 function interpolate(x: number, xs: readonly number[], ys: readonly number[]): number {
   if (x <= xs[0]!) return ys[0]!;
@@ -659,7 +657,7 @@ export async function buildMeshAvatarLayers(
       1,
     ),
   );
-  const build = createHash("sha256").update(source.png).update(JSON.stringify(rig)).digest("hex").slice(0, 12);
+  const build = sha256Hex(Buffer.concat([source.png, Buffer.from(JSON.stringify(rig))])).slice(0, 12);
   const layersJson = {
     version: 1,
     size: [image.width, image.height],
@@ -671,7 +669,7 @@ export async function buildMeshAvatarLayers(
   return { files, rects, build };
 }
 
-// ── The archive ──
+// The archive
 
 /** A `.mavatar`: a ZIP with stored (uncompressed) entries, the manifest first. */
 export function packMeshAvatar(files: MeshAvatarFiles): Buffer {

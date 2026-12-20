@@ -64,7 +64,7 @@ assert.deepEqual(
     width: 1024,
     height: 1536,
   }),
-  { model: "google/gemini-2.5-flash-image", prompt: "portrait", resolution: "1K", aspect_ratio: "9:16" },
+  { model: "google/gemini-2.5-flash-image", prompt: "portrait", resolution: "1K", aspect_ratio: "2:3" },
 );
 assert.deepEqual(
   buildOpenRouterImagesRequest({
@@ -85,6 +85,15 @@ assert.deepEqual(
       { type: "image_url", image_url: { url: "data:image/png;base64,BBBB" } },
     ],
   },
+);
+assert.equal(
+  buildOpenRouterImagesRequest({
+    prompt: "landscape",
+    model: "bytedance-seed/seedream-4.5",
+    width: 2048,
+    height: 1152,
+  }).resolution,
+  "2K",
 );
 assert.deepEqual(
   buildOpenRouterImagesRequest({

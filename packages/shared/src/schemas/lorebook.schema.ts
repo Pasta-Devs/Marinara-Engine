@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Lorebook Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { LIMITS } from "../constants/defaults.js";
@@ -96,6 +93,20 @@ export const LOREBOOK_ENTRY_IMAGE_PATH_PATTERN =
 export const lorebookEntryImageSchema = z.object({
   path: z.string().regex(LOREBOOK_ENTRY_IMAGE_PATH_PATTERN),
   caption: z.string().max(500).default(""),
+  /** Wardrobe Outfit pictures (#10229): the clothes are worn by someone else, so NovelAI V5 gets only the outfit. */
+  outfitOnly: z.literal(true).optional().catch(undefined),
+  /**
+   * Wardrobe pictures (#10274): stands in for the wearer's avatar in a chat that wears this item. One per item;
+   * `normalizeWardrobeItems` keeps the first.
+   */
+  asAvatar: z.literal(true).optional().catch(undefined),
+  /** The avatar crop of an `asAvatar` picture (#10274). Lenient: a bad crop shows the whole picture. */
+  avatarCrop: avatarCropSchema.optional().catch(undefined),
+  /**
+   * Wardrobe pictures (#10274): kept out of image generation's references, e.g. a picture that is only the avatar.
+   * Absent means a reference, so pictures stored before it keep sending.
+   */
+  notReference: z.literal(true).optional().catch(undefined),
 });
 
 const lorebookGeneratedBySchema = z
@@ -142,13 +153,11 @@ function addLorebookScopeConflictIssues(value: LorebookScopeConflictInput, ctx: 
   }
 }
 
-// ──────────────────────────────────────────────
 // Folders — collapsible containers for entries.
 // Folders may nest via `parentFolderId` (`null` = a root-level folder). The
 // POST route verifies the parent exists in the same lorebook; PATCH validates
 // the full move (no self-parent, same lorebook, no descendant cycle) via
 // `canReparentFolder` before persisting.
-// ──────────────────────────────────────────────
 export const createLorebookFolderSchema = z.object({
   name: z.string().min(1).max(200),
   enabled: z.boolean().default(true),

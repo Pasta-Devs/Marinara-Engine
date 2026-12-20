@@ -1,5 +1,5 @@
 /**
- * Maps for places (map editor Phase 3, the Game Mode side, generated): a place in town that reads as a
+ * Maps for places (the Game Mode side, generated): a place in town that reads as a
  * cave, a mine, a crypt or a sewer (by its name and tags) is one the party can go down into from where
  * it stands. Its map is laid out from the game and the place's name, kept with the place's id, the same
  * one while the party is on it, and leaving it puts the party back in town where it went down. A place
@@ -7,7 +7,6 @@
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -33,6 +32,7 @@ import {
   worldCast,
   type GameWorld,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-map-places-"));
 process.env.DATA_DIR = dataDir;
@@ -107,9 +107,7 @@ try {
   const settlements = game.world.places.filter((place) => place.rank !== undefined);
   const city = settlements.reduce((best, place) => (place.rank! > best.rank! ? place : best));
   const prompts: string[] = [];
-  const standIn = createServer(async (req, res) => {
-    let body = "";
-    for await (const chunk of req) body += chunk;
+  const standIn = await startFakeProvider((_req, res, body) => {
     prompts.push(body);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
@@ -118,9 +116,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -131,7 +126,7 @@ try {
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -214,7 +209,7 @@ try {
     assert.equal((await enter(inn.id)).statusCode, 400, "no going down in an inn");
     assert.equal((await meta()).gameDungeonMap, null);
 
-    // A place with a map made for it by hand (map editor Phase 3): that map is gone down into, whatever
+    // A place with a map made for it by hand: that map is gone down into, whatever
     // its name, its props never in the way, and out where the party came in.
     // Someone of the city stands by the pool by day.
     const smith = worldCast(game, city.id)[0]!;
@@ -362,7 +357,7 @@ try {
   } finally {
     await app.close();
     await closeDB();
-    await new Promise<void>((resolve) => standIn.close(() => resolve()));
+    await standIn.close();
   }
 
   console.log("Map places: caves, mines and crypts in town are gone down into, and left back into town.");

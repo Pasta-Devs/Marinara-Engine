@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Character Onboarding Modal
 // Shown during chat setup when a chosen character's card ships interactive
 // onboarding: the player answers the card's questions and the answers become
 // chat variables (and optionally a new persona). One section is rendered per
 // card, since each answer lands in that card's own field.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, PencilLine, CheckCircle2, Circle } from "lucide-react";
 import { toast } from "sonner";
@@ -30,7 +28,8 @@ import {
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
-import { ChoiceOptionsField } from "../presets/ChoiceOptionsField";
+import { ChoiceOptionsField, QUESTION_CARD_PACKING, QUESTION_DIALOG_WIDE } from "../presets/ChoiceOptionsField";
+import { useCardColumns, useCardPacking } from "../ui/card-packing";
 import { useCreatePersona } from "../../hooks/use-characters";
 import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-preview-highlight";
 import { cn } from "../../lib/utils";
@@ -285,6 +284,16 @@ export function CharacterOnboardingModal({
     if (!open) setReviewing(false);
   }, [open]);
 
+  // Wide enough (it opens so on a computer, or was resized so), each list of questions sits in two columns.
+  // With one card the intro already names it ("X has a few questions"), so the persona heading doesn't name it again.
+  // With several, the tag says which of them the persona questions came from.
+  const personaCardInIntro = participantNames.length === 1 && participantNames[0] === persona?.characterName;
+  const questionCount = perCard.reduce((count, entry) => count + entry.questions.length, 0) + personaQuestions.length;
+  const fieldsRef = useRef<HTMLFieldSetElement>(null);
+  const columns = useCardColumns(fieldsRef, open && questionCount > 1);
+  // Each opening packs afresh: its cards were unmounted while it was closed.
+  useCardPacking(fieldsRef, columns, { ...QUESTION_CARD_PACKING, resetKey: open });
+
   // Set synchronously, so a double click can't create the persona twice before
   // the button re-renders as disabled.
   const creatingRef = useRef(false);
@@ -429,7 +438,8 @@ export function CharacterOnboardingModal({
         title={localizeUi(
           withPersona ? "ui.characters.onboarding.modalTitle" : "ui.characters.onboarding.modalTitleCardOnly",
         )}
-        width="max-w-lg"
+        width={questionCount > 1 ? QUESTION_DIALOG_WIDE : "max-w-lg"}
+        resizeKey={questionCount > 1 ? "persona-questions" : undefined}
         closeDisabled={busy}
         chatFloatingPanel={chatFloatingPanel}
         footer={
@@ -465,7 +475,12 @@ export function CharacterOnboardingModal({
           </>
         }
       >
-        <fieldset disabled={busy} className="min-w-0 space-y-4 p-4">
+        <fieldset
+          ref={fieldsRef}
+          disabled={busy}
+          data-question-columns={columns ? "" : undefined}
+          className="min-w-0 space-y-4 p-4"
+        >
           <p className="text-xs text-[var(--muted-foreground)]">
             {localizeUi(
               participantNames.length > 1
@@ -527,13 +542,15 @@ export function CharacterOnboardingModal({
                     {localizeUi("ui.characters.onboarding.modalCardHelp", { value1: card.name })}
                   </p>
                 </div>
-                {questions.map((variable) =>
-                  renderQuestion(
-                    variable,
-                    { answers: cardAnswers, texts, characterId: card.characterId, showName: false },
-                    (name, answer) => setAnswer(card.characterId, name, answer),
-                  ),
-                )}
+                <div data-question-grid="" className="flex flex-col gap-3">
+                  {questions.map((variable) =>
+                    renderQuestion(
+                      variable,
+                      { answers: cardAnswers, texts, characterId: card.characterId, showName: false },
+                      (name, answer) => setAnswer(card.characterId, name, answer),
+                    ),
+                  )}
+                </div>
               </section>
             ),
           )}
@@ -551,30 +568,34 @@ export function CharacterOnboardingModal({
                     The helper below said only "nothing here changes Raven", which
                     states the negative without explaining WHY Raven is there — the
                     feature's own author still had to ask which card this was. */}
-                  {persona?.characterName && (
+                  {persona?.characterName && !personaCardInIntro && (
                     <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
                       {localizeUi("ui.characters.onboarding.modalPersonaSource", { value1: persona.characterName })}
                     </span>
                   )}
                 </div>
                 <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.characters.onboarding.modalPersonaHelp", {
-                    value1: persona?.characterName ?? "",
-                  })}
+                  {personaCardInIntro
+                    ? localizeUi("ui.characters.onboarding.modalPersonaHelpOneCard")
+                    : localizeUi("ui.characters.onboarding.modalPersonaHelp", {
+                        value1: persona?.characterName ?? "",
+                      })}
                 </p>
               </div>
-              {personaQuestions.map((variable) =>
-                renderQuestion(
-                  variable,
-                  {
-                    answers: personaAnswers,
-                    texts: questionTexts,
-                    characterId: PERSONA_ANSWER_SCOPE,
-                    showName: true,
-                  },
-                  (name, answer) => setAnswer(PERSONA_ANSWER_SCOPE, name, answer),
-                ),
-              )}
+              <div data-question-grid="" className="flex flex-col gap-3">
+                {personaQuestions.map((variable) =>
+                  renderQuestion(
+                    variable,
+                    {
+                      answers: personaAnswers,
+                      texts: questionTexts,
+                      characterId: PERSONA_ANSWER_SCOPE,
+                      showName: true,
+                    },
+                    (name, answer) => setAnswer(PERSONA_ANSWER_SCOPE, name, answer),
+                  ),
+                )}
+              </div>
             </section>
           )}
         </fieldset>

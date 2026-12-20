@@ -1,14 +1,26 @@
-// ──────────────────────────────────────────────
-// Agent System Types
-// ──────────────────────────────────────────────
-
 import { BUILT_IN_AGENT_MANIFESTS, replaceBuiltInAgentManifestRegistry } from "../features/agents/agent-registry.js";
 import type { BuiltInAgentManifest } from "../features/agents/agent-manifest.types.js";
 import type { AgentToolConfig, ToolDefinition } from "../features/function-calls/tool-definitions.js";
 import { AVATAR_2D_AGENT_ID, AVATAR_PROMPT_TEMPLATE_SETTINGS_KEY } from "./avatars.js";
 import type { ChatMode } from "./chat.js";
 import type { WrapFormat } from "./prompt.js";
+import type { WardrobeSpriteLink } from "../utils/wardrobe-sprites.js";
+import type { WardrobeOutfitChoice } from "../utils/wardrobe.js";
+
+/** The player's Wardrobe as Persona Stats sees it (#10465). Absent when the card has no outfit or Form. */
+export interface PersonaWardrobeChoices {
+  /** The card the user plays: a persona, or a character card used as the persona. */
+  id: string;
+  kind: "persona" | "character";
+  outfits: WardrobeOutfitChoice[];
+  outfitId: string | null;
+  /** The worn outfit is the card's soft default (#10170), not this chat's pick. */
+  outfitIsDefault: boolean;
+  forms: WardrobeOutfitChoice[];
+  formId: string | null;
+}
 import type { LorebookIncludeSource, MacroDecisionAnswers } from "../utils/macro-engine.js";
+import { isJsonRecord } from "../utils/json-record.js";
 
 /** When in the generation pipeline an agent runs. */
 export type AgentPhase =
@@ -112,21 +124,17 @@ export interface AgentPromptTemplateOption {
   description?: string;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 export function parseAgentSettingsRecord(value: unknown): Record<string, unknown> {
   if (!value) return {};
   if (typeof value === "string") {
     try {
       const parsed = JSON.parse(value);
-      return isRecord(parsed) ? parsed : {};
+      return isJsonRecord(parsed) ? parsed : {};
     } catch {
       return {};
     }
   }
-  return isRecord(value) ? value : {};
+  return isJsonRecord(value) ? value : {};
 }
 
 export const AGENT_CONFIG_DELETED_SETTING_KEY = "deletedFromLibrary";
@@ -170,14 +178,14 @@ function getUniquePromptTemplateId(id: string, usedIds: Set<string>): string {
 export function normalizeAgentPromptTemplateOptions(value: unknown): AgentPromptTemplateOption[] {
   const entries = Array.isArray(value)
     ? value
-    : isRecord(value)
-      ? Object.entries(value).map(([id, entry]) => (isRecord(entry) ? { ...entry, id } : entry))
+    : isJsonRecord(value)
+      ? Object.entries(value).map(([id, entry]) => (isJsonRecord(entry) ? { ...entry, id } : entry))
       : [];
   const usedIds = new Set<string>();
   const options: AgentPromptTemplateOption[] = [];
 
   for (const [index, entry] of entries.entries()) {
-    if (!isRecord(entry)) continue;
+    if (!isJsonRecord(entry)) continue;
     const promptTemplate =
       typeof entry.promptTemplate === "string"
         ? entry.promptTemplate
@@ -232,7 +240,7 @@ export function resolveDefaultAgentPromptTemplateId(settingsValue: unknown): str
 }
 
 export function normalizeAgentPromptTemplateSelectionMap(value: unknown): Record<string, string> {
-  if (!isRecord(value)) return {};
+  if (!isJsonRecord(value)) return {};
   const selections: Record<string, string> = {};
   for (const [agentType, promptTemplateId] of Object.entries(value)) {
     if (typeof promptTemplateId !== "string") continue;
@@ -370,6 +378,10 @@ export interface AgentContext {
   chatMode: string;
   /** Prompt wrapper format selected for this generation. */
   wrapFormat?: WrapFormat;
+  /** Time since the last chat activity, as the main prompt reads it (for `{{idle_duration}}`). */
+  idleDuration?: string;
+  /** The main prompt's time zone: time macros and Conversation send times read it. */
+  timeZone?: string;
   /** Recent chat history (last N messages) */
   recentMessages: Array<{
     id?: string;
@@ -380,6 +392,8 @@ export interface AgentContext {
     speakerName?: string;
     /** Tracker state snapshot for this message (if any). */
     gameState?: import("./game-state.js").GameState | null;
+    /** When the message was sent; Conversation history shows it as the main prompt's `[DD.MM HH:MM]`. */
+    createdAt?: string;
   }>;
   /** The main response text (available for post-processing agents) */
   mainResponse: string | null;
@@ -415,6 +429,21 @@ export interface AgentContext {
     systemPrompt?: string;
     backstory?: string;
     appearance?: string;
+    /** The outfit this chat's wardrobe puts on the character ("Outfit (name): …"), for `{{outfit}}`. */
+    outfit?: string;
+    /** The outfit's segment at the end of the image tags, labelled for the prompt writer only. */
+    wardrobeOutfitTags?: { name: string; tags: string } | null;
+    /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
+    wardrobeSpriteLink?: WardrobeSpriteLink | null;
+    /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+    wardrobeSpriteFolderIds?: string[];
+    /** The card's Outfits and Forms and the worn ones' ids, for a tracker that changes them (#10134, #10153). */
+    wardrobeOutfits?: WardrobeOutfitChoice[];
+    wardrobeOutfitId?: string | null;
+    /** The worn outfit is the card's soft default (#10170), not this chat's pick. */
+    wardrobeOutfitIsDefault?: boolean;
+    wardrobeForms?: WardrobeOutfitChoice[];
+    wardrobeFormId?: string | null;
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;
@@ -432,17 +461,31 @@ export interface AgentContext {
   }>;
   /** Latest known tracker entries, including recurring characters that are currently absent. */
   characterTrackerHistory?: import("./game-state.js").PresentCharacter[];
+  /** Character Tracker fields switched off when this run started, for filtering tracker previous output (#10266). */
+  characterTrackerFieldsOff?: readonly import("../features/agents/tracker-character-fields.js").CharacterTrackerField[];
+  personaStatsFieldSettings?: import("../features/agents/tracker-persona-fields.js").PersonaStatsFieldSettings;
+  /** Persona Stats is active and supplies live pools for this chat. */
+  personaPoolsLive?: boolean;
+  liveCharacterPoolKeys?: ReadonlySet<string>;
   /** User persona info */
   persona: {
     name: string;
+    /** Other names the persona goes by (`nameAliases`), so a named illustrate cast can pick it by nickname. */
+    nameAliases?: string[];
     description: string;
     personality?: string;
     backstory?: string;
     appearance?: string;
+    /** The persona's outfit from this chat's wardrobe, for `{{personaOutfit}}`. */
+    outfit?: string;
+    /** The outfit's segment at the end of the persona's image tags, labelled for the prompt writer only. */
+    wardrobeOutfitTags?: { name: string; tags: string } | null;
     scenario?: string;
     /** Sent instead of the card when the agent's Persona source is set to Public Face. */
     publicFace?: string;
     personaStats?: { enabled: boolean; bars: Array<{ name: string; value: number; max: number; color: string }> };
+    /** The persona's Wardrobe outfits and Forms and the worn ones, for Persona Stats changing them (#10465). */
+    wardrobe?: PersonaWardrobeChoices;
     rpgStats?: {
       enabled: boolean;
       attributes: Array<{ name: string; value: number }>;
@@ -460,12 +503,16 @@ export interface AgentContext {
    * Markdown note. `{{agent::TYPE}}` in agent prompts reads it; the executor drops the agent's own type (#9658).
    */
   trackerMacroData?: Record<string, string>;
+  /** Chat variables available to agent templates. Each rendering gets its own working copy. */
+  chatMacroVariables?: Readonly<Record<string, string>>;
   /** All lorebook IDs the agent can write to */
   writableLorebookIds: string[] | null;
   /** Chat summary text (if any) — helps agents avoid duplicating summarized info */
   chatSummary: string | null;
   /** Resolved Author's Notes for custom agents that explicitly opt into them. */
   authorNotes?: string | null;
+  /** The chat's Author's Notes depth: how many history messages from the end they go (default 4). */
+  authorNotesDepth?: number | null;
   /** Lorebook entries activated for the main generation on this turn. */
   activatedLorebookEntries?: Array<{
     id: string;
@@ -626,6 +673,45 @@ export const DEFAULT_AGENT_MAX_TOKENS = 4096;
 export const MIN_AGENT_MAX_TOKENS = 128;
 export const MAX_AGENT_MAX_TOKENS = 32768;
 
+/**
+ * Where an agent's model comes from, as the agent pipeline resolves it (#10017): its own pick, this chat's pick
+ * (Illustrator), the agents default, the chat's own model, or the local utility slot.
+ */
+export type AgentModelSource = "agent" | "chat-setting" | "default" | "chat" | "utility";
+
+/** Why the pipeline would skip the agent instead of running it on another model. */
+export type AgentModelUnavailableReason =
+  "deleted" | "no_model" | "no_base_url" | "local_unavailable" | "utility_unavailable";
+
+export interface AgentModelSummaryConnection {
+  connectionId: string;
+  name: string | null;
+  model: string;
+}
+
+/** An agent's effective model settings for the Agents list (`GET /agents/model-summary`). */
+export interface AgentModelSummary {
+  /** What the Agents panel opens: the type for built-in agents, the saved id for custom agents. */
+  agentId: string;
+  agentType: string;
+  /** Null when no model settings apply: the agent has no model call, or its own workflow picks the model. */
+  route: {
+    source: AgentModelSource;
+    /** The model that answers; absent when it is the chat's model and the chat has no fixed one (Shuffle). */
+    primary?: AgentModelSummaryConnection;
+    unavailable?: AgentModelUnavailableReason;
+    /** The configured "If it fails" model, not one that ran; null when none would be tried. */
+    fallback: AgentModelSummaryConnection | null;
+    /** The agent's own output budget, in tokens. */
+    maxOutputTokens: number;
+    /** A lower limit set by the connection or known for the model, in tokens. */
+    outputCap: number | null;
+    /** Recent chat messages the agent reads; 0 when it reads none. */
+    contextMessages: number;
+  } | null;
+  notApplicable?: "no-model" | "own-workflow";
+}
+
 export const CUSTOM_AGENT_CAPABILITY_IDS = [
   "create_characters",
   "create_lorebooks",
@@ -661,6 +747,9 @@ export const CUSTOM_AGENT_CONTEXT_SOURCE_IDS = [
   // `persona`, which stay false in this state, so code that only knows those sends less.
   "charactersPublicFace",
   "personaPublicFace",
+  // Where Activated lorebook entries go (#10162): before the chat history (false) or after it. Kept apart
+  // from `activatedLorebookEntries`, which stays true either way, so code that only knows that key still sends them.
+  "activatedLorebookEntriesAfterChat",
 ] as const;
 
 export type CustomAgentContextSource = (typeof CUSTOM_AGENT_CONTEXT_SOURCE_IDS)[number];
@@ -678,6 +767,7 @@ export const DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES: CustomAgentContextSources = {
   previousOutput: false,
   charactersPublicFace: false,
   personaPublicFace: false,
+  activatedLorebookEntriesAfterChat: false,
 };
 
 /**
@@ -741,9 +831,28 @@ export function setAgentCardContextMode(
   return { ...sources, [source]: mode === "full", [PUBLIC_FACE_CONTEXT_SOURCE[source]]: mode === "publicFace" };
 }
 
+/** Where an agent's Activated lorebook entries source puts them (#10162): off, before the chat history, or after it. */
+export type AgentLorebookContextMode = "off" | "beforeChat" | "afterChat";
+
+export function getAgentLorebookContextMode(sources: CustomAgentContextSources): AgentLorebookContextMode {
+  if (!sources.activatedLorebookEntries) return "off";
+  return sources.activatedLorebookEntriesAfterChat ? "afterChat" : "beforeChat";
+}
+
+export function setAgentLorebookContextMode(
+  sources: CustomAgentContextSources,
+  mode: AgentLorebookContextMode,
+): CustomAgentContextSources {
+  return {
+    ...sources,
+    activatedLorebookEntries: mode !== "off",
+    activatedLorebookEntriesAfterChat: mode === "afterChat",
+  };
+}
+
 export function normalizeCustomAgentContextSources(settings: unknown): CustomAgentContextSources {
   const stored = parseAgentSettingsRecord(settings).contextSources;
-  if (!isRecord(stored)) return { ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES };
+  if (!isJsonRecord(stored)) return { ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES };
 
   const normalized = { ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES };
   for (const source of CUSTOM_AGENT_CONTEXT_SOURCE_IDS) {
@@ -758,7 +867,8 @@ export function getAgentContextSources(config: {
   settings: unknown;
 }): CustomAgentContextSources {
   const settings = parseAgentSettingsRecord(config.settings);
-  if (config.isCustomAgent || isRecord(settings.contextSources)) return normalizeCustomAgentContextSources(settings);
+  if (config.isCustomAgent || isJsonRecord(settings.contextSources))
+    return normalizeCustomAgentContextSources(settings);
   return {
     chatHistory: true,
     characters: true,
@@ -771,6 +881,7 @@ export function getAgentContextSources(config: {
     previousOutput: false,
     charactersPublicFace: false,
     personaPublicFace: false,
+    activatedLorebookEntriesAfterChat: false,
   };
 }
 

@@ -1,5 +1,5 @@
 /**
- * Slot balance (thread "Balance Classic classes from panel findings", 2026-11-01): what one class adds to
+ * Slot balance (thread "Balance Classic classes from panel findings"): what one class adds to
  * a party in real Engine fights. A frame party (Guard line front, Blade line front, Mender line back)
  * plus one slot that rotates through every class, grown along its line with the class lab's carries;
  * bestiary encounters built for the party's level and played by the Engine's own AI on both sides

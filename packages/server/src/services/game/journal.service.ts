@@ -1,13 +1,13 @@
-// ──────────────────────────────────────────────
 // Game: Auto-Journal Service
 //
 // Builds a structured journal from committed game
 // state snapshots — no LLM summarization needed.
-// ──────────────────────────────────────────────
 
-import type { GameNpc } from "@marinara-engine/shared";
+import type { GameMap, GameNpc, QuestProgress } from "@marinara-engine/shared";
+import { getGameMapsFromMeta } from "./map-position.service.js";
+import { parseStoredJson } from "./jsonish.js";
 
-// ── Types ──
+// Types
 
 export interface JournalEntry {
   timestamp: string;
@@ -36,9 +36,7 @@ export interface Journal {
   quests: QuestEntry[];
   /** Locations discovered */
   locations: string[];
-  /** NPC interaction log */
   npcLog: Array<{ npcName: string; interactions: string[] }>;
-  /** Inventory changes log */
   inventoryLog: Array<{
     item: string;
     action: "acquired" | "used" | "lost" | "removed" | "sold";
@@ -62,9 +60,8 @@ function normalizeReadableType(title: string, readableType?: "note" | "book"): "
   return title.trim().toLowerCase() === "book" ? "book" : "note";
 }
 
-// ── Builder Functions ──
+// Builder Functions
 
-/** Create an empty journal. */
 export function createJournal(): Journal {
   return {
     entries: [],
@@ -75,7 +72,6 @@ export function createJournal(): Journal {
   };
 }
 
-/** Add a location discovery to the journal. */
 export function addLocationEntry(journal: Journal, location: string, description: string = ""): Journal {
   if (journal.locations.includes(location)) return journal;
 
@@ -94,7 +90,6 @@ export function addLocationEntry(journal: Journal, location: string, description
   };
 }
 
-/** Add an NPC interaction to the journal. */
 export function addNpcEntry(journal: Journal, npc: GameNpc, interaction: string): Journal {
   const normalizedInteraction = interaction.trim();
   if (!normalizedInteraction) return journal;
@@ -130,7 +125,6 @@ export function addNpcEntry(journal: Journal, npc: GameNpc, interaction: string)
   };
 }
 
-/** Add a combat event to the journal. */
 export function addCombatEntry(journal: Journal, description: string, outcome: "victory" | "defeat" | "fled"): Journal {
   return {
     ...journal,
@@ -189,7 +183,6 @@ export function upsertQuest(
   };
 }
 
-/** Add an inventory change. */
 export function addInventoryEntry(
   journal: Journal,
   item: string,
@@ -238,7 +231,6 @@ export function addInventoryEntry(
   };
 }
 
-/** Add a general event entry. */
 export function addEventEntry(journal: Journal, title: string, content: string): Journal {
   return {
     ...journal,
@@ -346,7 +338,6 @@ export function addNoteEntry(
 export function buildStructuredRecap(journal: Journal, sessionNumber: number): string {
   const sections: string[] = [`Session ${sessionNumber} Recap:`];
 
-  // Locations
   if (journal.locations.length > 0) {
     sections.push(`\nLocations visited: ${journal.locations.join(", ")}`);
   }
@@ -386,4 +377,94 @@ export function buildStructuredRecap(journal: Journal, sessionNumber: number): s
   }
 
   return sections.join("\n");
+}
+
+export function normalizeJournalMatch(value: string): string {
+  return value.toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function collectDiscoveredMapLocations(map: GameMap | null): Array<{ name: string; description: string }> {
+  if (!map) return [];
+
+  if (map.type === "node") {
+    return (map.nodes ?? [])
+      .filter((node) => node.discovered)
+      .map((node) => ({ name: node.label, description: node.description ?? "" }));
+  }
+
+  return (map.cells ?? [])
+    .filter((cell) => cell.discovered)
+    .map((cell) => ({ name: cell.label, description: cell.description ?? "" }));
+}
+
+function buildNpcTrackedInteraction(npc: GameNpc): string {
+  const location = npc.location?.trim();
+  return location && location.toLowerCase() !== "unknown" ? `Tracked at ${location}.` : "Tracked.";
+}
+
+export function extractActiveQuests(playerStatsRaw: unknown): QuestProgress[] {
+  const playerStats = parseStoredJson<Record<string, unknown>>(playerStatsRaw);
+  if (!playerStats || !Array.isArray(playerStats.activeQuests)) return [];
+
+  return playerStats.activeQuests.filter(
+    (quest): quest is QuestProgress =>
+      !!quest && typeof quest === "object" && typeof (quest as QuestProgress).name === "string",
+  );
+}
+
+export function reconcileJournal(
+  journal: Journal,
+  meta: Record<string, unknown>,
+  activeQuests: QuestProgress[],
+  currentLocation?: string | null,
+): Journal {
+  let next = journal;
+
+  const discoveredLocationKeys = new Set<string>();
+  for (const map of getGameMapsFromMeta(meta)) {
+    for (const location of collectDiscoveredMapLocations(map)) {
+      const key = normalizeJournalMatch(location.name);
+      if (key && discoveredLocationKeys.has(key)) continue;
+      if (key) discoveredLocationKeys.add(key);
+      next = addLocationEntry(next, location.name, location.description);
+    }
+  }
+
+  if (discoveredLocationKeys.size === 0) {
+    for (const location of collectDiscoveredMapLocations((meta.gameMap as GameMap) ?? null)) {
+      next = addLocationEntry(next, location.name, location.description);
+    }
+  }
+
+  const locationName = currentLocation?.trim();
+  if (locationName) {
+    next = addLocationEntry(next, locationName, `The party is at ${locationName}.`);
+  }
+
+  for (const npc of (meta.gameNpcs as GameNpc[]) ?? []) {
+    const interaction = buildNpcTrackedInteraction(npc);
+    const hasInteraction = next.npcLog.some(
+      (entry) => entry.npcName === npc.name && entry.interactions.includes(interaction),
+    );
+    if (!hasInteraction) {
+      next = addNpcEntry(next, npc, interaction);
+    }
+  }
+
+  for (const quest of activeQuests) {
+    const objectiveRows = Array.isArray(quest.objectives)
+      ? quest.objectives.filter((objective) => !!objective && typeof objective.text === "string")
+      : [];
+    const objectives = objectiveRows.map((objective) => `${objective.completed ? "[Done] " : ""}${objective.text}`);
+    const currentObjective = objectiveRows.find((objective) => !objective.completed)?.text;
+    next = upsertQuest(next, {
+      id: quest.questEntryId || quest.name,
+      name: quest.name,
+      status: quest.completed ? "completed" : "active",
+      description: currentObjective ?? (quest.completed ? `${quest.name} completed.` : `${quest.name} is in progress.`),
+      objectives,
+    });
+  }
+
+  return next;
 }

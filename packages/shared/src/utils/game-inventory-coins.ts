@@ -48,9 +48,9 @@ export function payGameInventoryCoins(
   holder: string | undefined,
   family: readonly GameInventoryCoin[],
   owed: number,
-  /** The coins change comes back in where they make it: those prices are written in (laptop pass 6,
-   *  2026-10-26: an inn's change came back in electrum, a coin no 5e price uses). */
+  /** The coins change comes back in where they make it: those prices are written in (an inn's change came back in electrum, a coin no 5e price uses). */
   changeIn?: readonly string[],
+  newId?: () => string,
 ): ({ ok: true; stacks: GameInventoryStack[] } & GameInventoryPayment) | { ok: false; reason: "cannot-afford" } {
   const bag = gameInventoryBagKey(holder);
   const mine = (stack: GameInventoryStack, coin: GameInventoryCoin) =>
@@ -107,7 +107,7 @@ export function payGameInventoryCoins(
     next = [
       ...next,
       {
-        id: newGameInventoryStackId(next),
+        id: newId ? newId() : newGameInventoryStackId(next),
         name: coin.name,
         item: coin.item,
         quantity: count,
@@ -124,7 +124,7 @@ export function payGameInventoryCoins(
 }
 
 /**
- * Pay `owed` out of several bags in turn (laptop playtest 2026-10-25: "the party's coin" took it all
+ * Pay `owed` out of several bags in turn ("the party's coin" took it all
  * from one purse, or refused): out of the first alone where it can, else each bag's coins of `family`
  * in turn, the first first, until it is paid. Refused when all of them together are worth less.
  */
@@ -134,9 +134,10 @@ export function payGameInventoryCoinsTogether(
   family: readonly GameInventoryCoin[],
   owed: number,
   changeIn?: readonly string[],
+  newId?: () => string,
 ): ({ ok: true; stacks: GameInventoryStack[] } & GameInventoryPayment) | { ok: false; reason: "cannot-afford" } {
   const [first, ...rest] = holders;
-  const alone = payGameInventoryCoins(stacks, first, family, owed, changeIn);
+  const alone = payGameInventoryCoins(stacks, first, family, owed, changeIn, newId);
   if (alone.ok || rest.length === 0) return alone;
   const total = holders.reduce((sum, holder) => sum + gameInventoryCoinWorth(stacks, holder, family), 0);
   if (total < owed) return { ok: false, reason: "cannot-afford" };
@@ -148,7 +149,7 @@ export function payGameInventoryCoinsTogether(
     if (left <= 0) break;
     const share = Math.min(left, gameInventoryCoinWorth(current, holder, family));
     if (share <= 0) continue;
-    const part = payGameInventoryCoins(current, holder, family, share, changeIn);
+    const part = payGameInventoryCoins(current, holder, family, share, changeIn, newId);
     if (!part.ok) return part;
     current = part.stacks;
     left -= share;

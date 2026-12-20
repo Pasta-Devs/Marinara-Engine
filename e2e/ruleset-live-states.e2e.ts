@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { parseRulesetDefinition } from "@marinara-engine/shared";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { chooseOption, pickerLabels } from "./select-field.js";
 
@@ -12,7 +12,7 @@ if (!parsed.ok) throw new Error(parsed.issues.join("; "));
 const ember = parsed.definition;
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`Ruleset sheet picks a live state, keeps it sparse, and a rest puts it back (${theme})`, async ({
     page,
   }, info) => {

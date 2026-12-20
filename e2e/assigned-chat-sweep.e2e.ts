@@ -116,6 +116,7 @@ test("mobile character reordering keeps Settings still and restores scrolling", 
       touchPoints: [{ x: edge.x + edge.width / 2, y: edge.y + edge.height / 2 }],
     });
     await expect(preview).toBeVisible();
+    // A fixed wait: the held drag must not scroll Settings in this time.
     await page.waitForTimeout(200);
     expect(
       await scroller.evaluate((el) => el.scrollTop),
@@ -280,7 +281,7 @@ test("Roleplay omits Reply from message actions and keeps the restored DM contro
   }
 });
 
-test("Roleplay streaming applies matching regex immediately and keeps incomplete fragments", async ({
+test("Roleplay streaming applies matching regex immediately and keeps incomplete fragments @desktop-only", async ({
   page,
   request,
 }) => {
@@ -356,7 +357,10 @@ test("4K maximum display and chat font keep the composer and scrolling usable", 
   }
 });
 
-test("Game setup offers library cards in both the GM and party pickers", async ({ page, request }, info) => {
+test("Game setup offers library cards in both the GM and party pickers @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   // A name of its own: the pickers list the whole library, which may hold another spec's leftover Dottore.
   const name = `Dottore ${Date.now()}`;
   const data = await fixture(request, "game", name);
@@ -641,7 +645,10 @@ for (const mode of ["roleplay", "conversation"] as const) {
   });
 }
 
-test("Echo Chamber rejects malformed saved and live reactions without crashing the chat", async ({ page, request }) => {
+test("Echo Chamber rejects malformed saved and live reactions without crashing the chat @desktop-only", async ({
+  page,
+  request,
+}) => {
   const data = await fixture(request, "roleplay");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -964,11 +971,17 @@ test("Roleplay recipient actions share the tray and keep their menus visible", a
     ).toBeTruthy();
     await open(page, data.chat.id);
     const row = page.locator(`[data-message-id="${data.message.id}"]`).first();
-    if (isMobile) await row.getByText(/A quiet laboratory/).tap();
-    else await row.hover();
     const actions = row.locator(".mari-message-actions");
     const hide = actions.getByRole("button", { name: "Choose who to hide this from", exact: true });
     const start = actions.getByRole("button", { name: "Mark as new start", exact: true });
+    const menu = page.getByRole("menu", { name: "Choose which characters cannot see this message" });
+    if (isMobile) {
+      // A tap on the hidden bar only reveals it; the button under the finger must not run.
+      await expect(actions).toHaveCSS("opacity", "0");
+      await hide.tap();
+      await expect(actions).toHaveCSS("opacity", "1");
+      await expect(menu).toHaveCount(0);
+    } else await row.hover();
     for (const button of [hide, start]) {
       expect(
         await button.evaluate((element) => element.parentElement?.classList.contains("mari-message-actions")),
@@ -976,7 +989,6 @@ test("Roleplay recipient actions share the tray and keep their menus visible", a
     }
     if (isMobile) await hide.tap();
     else await hide.click();
-    const menu = page.getByRole("menu", { name: "Choose which characters cannot see this message" });
     await expect(menu).toBeVisible();
     await menu.getByRole("menuitemcheckbox", { name: "Hide from Narrator", exact: true }).click();
     await expect(menu.getByRole("menuitemcheckbox", { name: "Hide from Narrator", exact: true })).toBeChecked();

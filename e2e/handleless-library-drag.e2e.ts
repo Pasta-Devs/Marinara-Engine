@@ -81,6 +81,7 @@ for (const kind of ["agent", "lorebook", "connection", "preset"] as const) {
         await sendTouch(body, "touchstart", x, y);
         expect(await sendTouch(body, "touchmove", x, y - 60)).toBe(false);
         await sendTouch(body, "touchend", x, y - 60);
+        // A fixed wait past the hold, here and below: nothing may be picked up in this time.
         await page.waitForTimeout(500);
         await expect(preview).toHaveCount(0);
         const control = source.locator("button:not([data-drag-surface])").first();
@@ -117,6 +118,40 @@ for (const kind of ["agent", "lorebook", "connection", "preset"] as const) {
   });
 }
 
+test("a tap that closes a row's menu sheet leaves the row in place", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("mobile"), "The menu is a sheet over a backdrop only on a phone");
+  const name = `Menu sheet ${Date.now()}`;
+  const response = await request.post("/api/connections", { data: { name, provider: "openrouter", model: "fixture" } });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const resource = await response.json();
+  try {
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+    await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+    await page.goto("/");
+    await clickTopbarPanel(page, "connections");
+    const row = page
+      .locator('[data-component="RightPanelMobile"] [data-drag-kind="connection-model"]')
+      .filter({ hasText: name })
+      .first();
+    await row.scrollIntoViewIfNeeded();
+    await row.locator('button[aria-haspopup="menu"]').tap();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    // The sheet's backdrop is the row's child in React. The press closes the menu before the finger lifts, so the
+    // touch's end goes to a backdrop that is gone; a row that took the press as a drag stayed stuck to the screen.
+    // The middle of the top bar has nothing to tap, so WebKit's click after the menu closes changes nothing.
+    await page.touchscreen.tap(page.viewportSize()!.width / 2, 20);
+    await expect(menu).toHaveCount(0);
+    await page.waitForTimeout(600); // Past the hold that picks a row up.
+    await expect(page.locator('body > [data-drag-kind="connection-model"][aria-hidden="true"]')).toHaveCount(0);
+    await row.locator("[data-drag-surface]").tap();
+    await expect(page.locator(".mari-editor-shell")).toBeVisible();
+  } finally {
+    await request.delete(`/api/connections/${resource.id}`);
+  }
+});
+
 test("background thumbnail picks up without selecting the background", async ({ page, request }, testInfo) => {
   const mobile = testInfo.project.name.includes("mobile");
   const response = await request.post("/api/backgrounds/upload", {
@@ -137,9 +172,9 @@ test("background thumbnail picks up without selecting the background", async ({ 
     await page.goto("/");
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-    await page.getByPlaceholder("Search settings").fill("Backgrounds");
-    await page.getByRole("button", { name: /Backgrounds Section/ }).click();
-    await page.getByRole("button", { name: "Browse library", exact: true }).click();
+    await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
+    await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
+    await page.getByRole("button", { name: "Choose from library", exact: true }).click();
     const library = page.getByRole("dialog", { name: "Background Library" });
     await library.getByPlaceholder("Search backgrounds").fill(filename.replace(/\.gif$/, ""));
     const source = library.locator(`[data-background-id="user:${filename}"]`);
@@ -153,6 +188,7 @@ test("background thumbnail picks up without selecting the background", async ({ 
     if (mobile) {
       await sendTouch(thumbnail, "touchstart", x, y);
       await sendTouch(thumbnail, "touchmove", x + 2, y, false);
+      // A fixed wait past the hold: a still finger must not pick it up in this time.
       await page.waitForTimeout(400);
       await expect(preview).toHaveCount(0);
       await sendTouch(thumbnail, "touchend", x + 2, y);
@@ -217,9 +253,9 @@ test("background reordering preserves folder membership in the All view", async 
     await page.goto("/");
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-    await page.getByPlaceholder("Search settings").fill("Backgrounds");
-    await page.getByRole("button", { name: /Backgrounds Section/ }).click();
-    await page.getByRole("button", { name: "Browse library", exact: true }).click();
+    await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
+    await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
+    await page.getByRole("button", { name: "Choose from library", exact: true }).click();
     const library = page.getByRole("dialog", { name: "Background Library" });
     await library.getByPlaceholder("Search backgrounds").fill(prefix);
     const source = library.locator(`[data-background-id="user:${filenames[1]}"]`);

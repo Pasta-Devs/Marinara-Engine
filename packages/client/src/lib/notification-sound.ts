@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Notification Sound — Synthesized ping via Web Audio API
-// ──────────────────────────────────────────────
 
 let audioCtx: AudioContext | null = null;
 let customNotificationSoundUrl: string | null = null;
@@ -26,7 +24,10 @@ function getAudioContext(): AudioContext | null {
     if (!AudioContextCtor) return null;
     audioCtx = new AudioContextCtor();
   }
-  if (audioCtx.state === "suspended") void audioCtx.resume().catch(() => {});
+  if (audioCtx.state === "suspended")
+    void audioCtx.resume().catch(() => {
+      // Autoplay rules: the next sound tries again.
+    });
   return audioCtx;
 }
 

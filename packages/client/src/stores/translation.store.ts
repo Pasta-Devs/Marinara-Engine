@@ -1,10 +1,10 @@
 import { create } from "zustand";
 
-// ── Translation config (set from chat metadata) ──
+// Translation config (set from chat metadata)
 export type { TranslationConfig } from "@marinara-engine/shared";
 import type { TranslationConfig } from "@marinara-engine/shared";
 
-// ── Zustand store for translation cache ──
+// Zustand store for translation cache
 interface TranslationStore {
   /** Config for the currently active chat */
   config: TranslationConfig;

@@ -1,13 +1,9 @@
-// ──────────────────────────────────────────────
-// Game: Map Generation Service
-// ──────────────────────────────────────────────
-import type { TacticalEnvironment, WorldBattlefields } from "@marinara-engine/shared";
+import { sliceTextToLength, type TacticalEnvironment, type WorldBattlefields } from "@marinara-engine/shared";
 
 /** Battlefields that are rooms and corridors rather than open ground. */
 const ENCLOSED: ReadonlySet<TacticalEnvironment> = new Set(["dungeon", "cave", "castle", "mansion", "spaceship"]);
 
-/** Build the prompt for generating a map of the current area. With the setting's own scenes (worldgen
- *  W6d), its open and enclosed places are the examples, never a fantasy forest and dungeon. */
+/** Build the prompt for generating a map of the current area. With the setting's own scenes, its open and enclosed places are the examples, never a fantasy forest and dungeon. */
 export function buildMapGenerationPrompt(locationType: string, context: string, fields?: WorldBattlefields): string {
   const open = fields?.scenes.filter((scene) => !ENCLOSED.has(scene.like)).map((scene) => scene.label) ?? [];
   const enclosed = fields?.scenes.filter((scene) => ENCLOSED.has(scene.like)).map((scene) => scene.label) ?? [];
@@ -48,4 +44,14 @@ export function buildMapGenerationPrompt(locationType: string, context: string, 
     ``,
     `Output ONLY the JSON map object, no other text.`,
   ].join("\n");
+}
+
+export function normalizeMapGenerationContext(context: string): string {
+  const compact = context
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+  if (compact.length <= 4000) return compact;
+  const tail = sliceTextToLength(compact, 4000, true);
+  return tail.replace(/^[^\n]*\n?/, "").trim() || tail.trim();
 }

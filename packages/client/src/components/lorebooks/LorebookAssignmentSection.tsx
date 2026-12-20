@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { BookOpen, Check, Plus, Trash2 } from "lucide-react";
 import {
   type Chat,
@@ -7,6 +8,8 @@ import {
   type Lorebook,
   type LorebookScope,
   type LorebookScopeMode,
+  chatPlayerCardId,
+  lorebookLinkedToCards,
 } from "@marinara-engine/shared";
 import { useChats } from "../../hooks/use-chats";
 import { useEmbedLorebook, useLorebooks, useUpdateLorebook } from "../../hooks/use-lorebooks";
@@ -53,12 +56,10 @@ function uniqueIds(values: string[]) {
   return Array.from(new Set(values.filter((value) => value.trim().length > 0)));
 }
 
-function isLorebookAssignedToOwner(lorebook: Lorebook, ownerType: LorebookOwnerType, ownerId: string | null) {
+// A card moved to the other library keeps its book links in the list they were made in (#10015).
+function isLorebookAssignedToOwner(lorebook: Lorebook, ownerId: string | null) {
   if (!ownerId) return false;
-  if (ownerType === "character") {
-    return lorebook.characterIds?.includes(ownerId) || lorebook.characterId === ownerId;
-  }
-  return lorebook.personaIds?.includes(ownerId) || lorebook.personaId === ownerId;
+  return lorebookLinkedToCards(lorebook, [ownerId]);
 }
 
 function getOwnerIds(lorebook: Lorebook, ownerType: LorebookOwnerType) {
@@ -78,10 +79,10 @@ function getScopeLabel(scope: LorebookScope, chats: Chat[], ownerType: LorebookO
   return `All chats with ${getOwnerLabel(ownerType, ownerName)}`;
 }
 
-function matchesOwnerChat(chat: Chat, ownerType: LorebookOwnerType, ownerId: string | null) {
+function matchesOwnerChat(chat: Chat, ownerId: string | null) {
   if (!ownerId) return false;
-  if (ownerType === "character") return chat.characterIds.includes(ownerId);
-  return chat.personaId === ownerId;
+  // A book applies to its card as cast or as the player, by either link list (#10015).
+  return chat.characterIds.includes(ownerId) || chatPlayerCardId(chat) === ownerId;
 }
 
 export function LorebookAssignmentSection({
@@ -113,11 +114,7 @@ export function LorebookAssignmentSection({
           : localizeUi("ui.lorebooks.lorebookassignmentsection.embeddedValue1IntoTheCard", { value1: lorebook.name }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToEmbedLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToEmbedLorebook"));
     } finally {
       onEmbeddingChange?.(false);
     }
@@ -127,14 +124,14 @@ export function LorebookAssignmentSection({
   const eligibleChats = useMemo(
     () =>
       (chats as Chat[])
-        .filter((chat) => matchesOwnerChat(chat, ownerType, ownerId))
+        .filter((chat) => matchesOwnerChat(chat, ownerId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-    [chats, ownerId, ownerType],
+    [chats, ownerId],
   );
 
   const assignedLorebooks = useMemo(
-    () => (lorebooks as Lorebook[]).filter((lorebook) => isLorebookAssignedToOwner(lorebook, ownerType, ownerId)),
-    [lorebooks, ownerId, ownerType],
+    () => (lorebooks as Lorebook[]).filter((lorebook) => isLorebookAssignedToOwner(lorebook, ownerId)),
+    [lorebooks, ownerId],
   );
 
   // The dialog's list is the shared picker list: the Lorebooks panel's folders, pictures and search
@@ -143,12 +140,12 @@ export function LorebookAssignmentSection({
   const pickerItems = useMemo(
     () =>
       (lorebooks as Lorebook[])
-        .filter((lorebook) => !lorebook.hiddenFromLibrary || isLorebookAssignedToOwner(lorebook, ownerType, ownerId))
+        .filter((lorebook) => !lorebook.hiddenFromLibrary || isLorebookAssignedToOwner(lorebook, ownerId))
         .map((lorebook) => ({
           id: lorebook.id,
           label: lorebook.name,
           searchText: lorebook.description ?? "",
-          subtitle: isLorebookAssignedToOwner(lorebook, ownerType, ownerId)
+          subtitle: isLorebookAssignedToOwner(lorebook, ownerId)
             ? localizeUi("ui.lorebooks.lorebookassignmentsection.alreadyAssignedToValue1", {
                 value1: ownerName || ownerType,
               })
@@ -215,22 +212,20 @@ export function LorebookAssignmentSection({
       );
       setDraft(null);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToAssignLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToAssignLorebook"));
     }
   };
 
   const unassignLorebook = async (lorebook: Lorebook) => {
     if (!ownerId) return;
-    const nextOwnerIds = getOwnerIds(lorebook, ownerType).filter((id) => id !== ownerId);
+    // Cleared from both link lists: a moved card's link may sit in the other library's list.
+    const without = (ids: string[] | undefined) => uniqueIds(ids ?? []).filter((id) => id !== ownerId);
     const isEmbedded = ownerType === "character" && lorebook.id === embeddedLorebookId;
     try {
       await updateLorebook.mutateAsync({
         id: lorebook.id,
-        ...(ownerType === "character" ? { characterIds: nextOwnerIds } : { personaIds: nextOwnerIds }),
+        characterIds: without(lorebook.characterIds),
+        personaIds: without(lorebook.personaIds),
       });
       toast.success(
         isEmbedded
@@ -240,11 +235,7 @@ export function LorebookAssignmentSection({
           : localizeUi("ui.lorebooks.lorebookassignmentsection.removedValue1", { value1: lorebook.name }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToRemoveLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToRemoveLorebook"));
     }
   };
 

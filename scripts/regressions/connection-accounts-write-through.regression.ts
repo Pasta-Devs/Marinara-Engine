@@ -367,6 +367,29 @@ try {
   assert.notEqual(switched.accountId, audioAccount, "the switched Model leaves the custom server's account");
   assert.equal(await plainKey(customAudio!.id), "", "the custom server's key does not follow it to ElevenLabs");
 
+  // Add account's SunoAPI tile (#10194): the first Model starts on SunoAPI, so the Add flow's save keeps it, and
+  // its key, under the new account.
+  const suno = await json("POST", "/accounts", {
+    provider: "audio_generation",
+    name: "SunoAPI",
+    apiKey: "fixture-suno-key",
+    baseUrl: "https://apibox.erweima.ai",
+    audioGenerationSource: "sunoapi",
+  });
+  assert.equal(suno.status, 201, suno.body);
+  const sunoRow: string = suno.data.connectionId;
+  const sunoSaved = await json("PATCH", `/connections/${sunoRow}`, {
+    provider: "audio_generation",
+    audioGenerationSource: "sunoapi",
+    model: "V6",
+    audioSoundEffects: true,
+    defaultForAgents: true,
+  });
+  assert.equal(sunoSaved.status, 200, sunoSaved.body);
+  assert.equal((await rowOf(sunoRow)).audioGenerationSource, "sunoapi");
+  assert.equal((await rowOf(sunoRow)).accountId, suno.data.account.id, "the SunoAPI Model stays on its account");
+  assert.equal(await plainKey(sunoRow), "fixture-suno-key");
+
   console.log("connection-accounts-write-through regression passed");
 } finally {
   await app.close();

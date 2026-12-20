@@ -12,6 +12,7 @@ import { ChatBookmarksList, ChatTrashList } from "../../components/chat/ChatMess
 import { SearchInput } from "../../components/ui/SearchInput";
 import { Spinner } from "../../components/ui/Spinner";
 import { Tabs } from "../../components/ui/Tabs";
+import { chatMessageSearchKeys } from "../../lib/chat-keys";
 
 type SearchPanelView = "search" | "bookmarks" | "trash";
 const PANEL_VIEWS = [
@@ -49,7 +50,7 @@ export function ChatMessageSearch({ chatId }: { chatId: string }) {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["chat-message-search", chatId],
+    queryKey: chatMessageSearchKeys.chat(chatId),
     queryFn: ({ signal }) =>
       api.get<Message[]>(`/chats/${chatId}/messages`, { signal }).then((items) => items.map(normalizeHydratedMessage)),
     enabled: engaged,

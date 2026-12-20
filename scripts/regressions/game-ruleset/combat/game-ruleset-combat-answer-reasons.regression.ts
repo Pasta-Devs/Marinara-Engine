@@ -1,18 +1,14 @@
 /**
- * Why an answer out of turn was taken (laptop playtest 2026-10-23): one that harms nobody itself is
+ * Why an answer out of turn was taken: one that harms nobody itself is
  * worth what it stops, which the score reads as harm or healing kept. A Counterspell (one that cancels,
  * whomever it is aimed at) says it stops what its caster was about to do, a Shield that it turns the
  * hit aside, and neither says it heals
  * or harms. One that harms (a Hellish Rebuke, a blow when somebody walks off) keeps its own reasons.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-answer-reasons-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("answer-reasons");
 const { rulesetWindowReasons } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -78,5 +74,5 @@ try {
     "Answer reasons: a Counterspell stops the cast, a Shield turns the hit aside, a harming answer keeps its own.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

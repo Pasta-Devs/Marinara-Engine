@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const guidanceSelector = '[data-component="ProfessorMari.ConnectionGuidance"]';
@@ -17,7 +17,7 @@ const tierRecommendations = [
 test.beforeEach(() => acquireMariThreadLock());
 test.afterEach(() => releaseMariThreadLock());
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Mari explains connection and context choices before setup and in her picker (${theme})`, async ({
     page,
     request,
@@ -31,11 +31,11 @@ for (const theme of ["dark", "light"] as const) {
       route.request().method() === "GET" ? route.fulfill({ json: availableConnections }) : route.continue(),
     );
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-    // Her connection is a server setting now.
+    let chosenId: string | null = null;
     await page.route("**/api/app-settings/feature-model-connections", (route) =>
       route.fulfill({
         json: {
-          mariConnectionId: null,
+          mariConnectionId: chosenId,
           omnibarAsideConnectionId: null,
           impersonateConnectionId: null,
           visionConnectionId: null,
@@ -106,7 +106,14 @@ for (const theme of ["dark", "light"] as const) {
       expect(created.ok()).toBeTruthy();
       const connection = await created.json();
       connectionId = connection.id;
-      availableConnections = [connection];
+      availableConnections = [{ ...connection, isDefault: "true" }];
+      // A missing selection must not spend on Main, even if it is the only available model.
+      chosenId = "deleted-connection";
+      await waitForPageFetchesToSettle(page);
+      await page.reload();
+      await openMari();
+      await expect(pane.getByRole("button", { name: "Select provider", exact: true })).toBeVisible();
+      chosenId = connectionId;
       await waitForPageFetchesToSettle(page);
       await page.reload();
       await openMari();

@@ -34,9 +34,8 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
 
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -305,8 +304,7 @@ const withoutMarket = (doc: Record<string, any>) => {
   const salted = coins([["cakes", "cake", 5]]);
   const coinFamily = emberBook.coinNamed!("bit")!.family;
   assert.equal(payGameInventoryCoins(salted, undefined, coinFamily, 1).ok, false, "salt never pays in coin");
-  // Change comes back in the coins prices are written in, where they make it (laptop pass 6,
-  // 2026-10-26: an inn's 5 silver out of a gold piece came back as an electrum piece).
+  // Change comes back in the coins prices are written in, where they make it (an inn's 5 silver out of a gold piece came back as an electrum piece).
   const srdCoins = [
     { item: "coin:gp", name: "gold pieces", value: 100 },
     { item: "coin:ep", name: "electrum pieces", value: 50 },
@@ -326,7 +324,7 @@ const withoutMarket = (doc: Record<string, any>) => {
   assert.equal(pay([], 0 + 1), "cannot-afford");
 }
 
-// ── who="party" pays out of every purse, the player's first (laptop playtest 2026-10-25: "the
+// ── who="party" pays out of every purse, the player's first ("the
 //    party's coin" charged only one purse) ──
 {
   const party = { members: ["Bram"] };
@@ -394,7 +392,7 @@ const withoutMarket = (doc: Record<string, any>) => {
     { item: "pennies", action: "used", quantity: 4 },
   ]);
   // What a bag adds after its payment was refused is refused too, unless it says where it came from
-  // (laptop room playtest 2026-10-30: tools came into the bag after "cannot-afford").
+  // (tools came into the bag after "cannot-afford").
   const unpaid = answered(
     '[inventory: action="pay" amount="9 crowns"] [inventory: action="add" item="Rope"] ' +
       '[inventory: action="add" item="Torch" source="story"] [inventory: action="add" item="Lamp" who="Bram"]',
@@ -404,7 +402,7 @@ const withoutMarket = (doc: Record<string, any>) => {
   assert.match(unpaid.content, /item="Torch" count="1" result="ok"/, unpaid.content);
   assert.match(unpaid.content, /item="Lamp" count="1" who="Bram" result="ok"/, "another bag's add is its own");
   // What a bag adds after a check it failed, in the same reply, it made or found on a roll it lost
-  // (laptop room playtest 2026-10-30: a pouch out of a failed leatherworking check).
+  // (a pouch out of a failed leatherworking check).
   const lost = answered(
     '[inventory: action="add" item="Lamp" who="Bram"] ' +
       '[skill_check: skill="Leatherworker\'s tools" dc="12" who="Bram" rolls="7" modifier="0" total="7" result="failure"] ' +

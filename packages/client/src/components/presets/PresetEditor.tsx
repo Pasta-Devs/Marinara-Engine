@@ -1,33 +1,25 @@
 import {
   DEFAULT_GENERATION_PARAMS,
+  RECENT_HISTORY_DEFAULT_MESSAGES,
+  RECENT_HISTORY_MAX_MESSAGES,
   parseGamePresetStorySettings,
   withoutPresetTokenLimits,
   type GamePresetStorySettings,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 import {
   GenerationParametersFields,
   getEditableGenerationParameters,
   pickEditableGenerationParameters,
 } from "../ui/GenerationParametersEditor";
-// ──────────────────────────────────────────────
 // Full-Page Preset Editor
 // Tabs: Overview · Sections · Prompts · Regex
-// ──────────────────────────────────────────────
-import {
-  useState,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type ChangeEvent,
-  type FC,
-  type ReactNode,
-} from "react";
+import { useState, useCallback, useEffect, useEffectEvent, useMemo, useRef, type FC, type ReactNode } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
+import { readStoredText, writeStoredText } from "../../lib/stored-settings";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useChatStore } from "../../stores/chat.store";
 import { useChat } from "../../hooks/use-chats";
@@ -35,7 +27,7 @@ import {
   usePresetFull,
   useUpdatePreset,
   useDeletePreset,
-  useDuplicatePreset,
+  useRestorePresetDefaults,
   useCreateSection,
   useUpdateSection,
   useDeleteSection,
@@ -51,14 +43,12 @@ import {
 } from "../../hooks/use-presets";
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   Upload,
   Trash2,
   FileText,
   Settings2,
   Layers,
-  Sparkles,
   Plus,
   GripVertical,
   ChevronDown,
@@ -76,6 +66,7 @@ import {
   AlertTriangle,
   Copy,
   Camera,
+  RotateCcw,
   MessageCircleQuestion,
   Regex,
   Pencil,
@@ -100,7 +91,6 @@ import {
 } from "@marinara-engine/shared";
 import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
-import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { hasEditorLeaveHandler, leaveWithoutSaving } from "../../lib/editor-leave";
@@ -108,23 +98,53 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { estimateEnabledStaticPresetTokens, estimatePresetSectionTokens } from "../../lib/preset-section-tokens";
 import { useRegexScripts } from "../../hooks/use-regex-scripts";
+import { AddSectionPicker, type AddSectionChoice } from "./AddSectionPicker";
 import { PresetVariablesEditor, reorderIdsByOffset, reorderIdsToGap } from "./PresetVariablesEditor";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
-import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorSection, EditorShell } from "../ui/EditorShell";
+import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
-import { Spinner } from "../ui/Spinner";
+import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
-// ── Tab definitions ──
+// Tab definitions
 const TABS = [
-  { id: "overview", label: "Overview", icon: FileText },
-  { id: "sections", label: "Sections", icon: Layers },
-  { id: "prompts", label: "Prompts", icon: MessageSquare },
-  { id: "parameters", label: "Parameters", icon: FileText },
-  { id: "regex", label: "Regex", icon: Regex },
+  {
+    id: "overview",
+    label: "Overview",
+    icon: FileText,
+    group: "This preset",
+    keywordsKey: "editor.keywords.presetOverview",
+  },
+  {
+    id: "parameters",
+    label: "Parameters",
+    icon: Settings2,
+    group: "This preset",
+    keywordsKey: "editor.keywords.presetParameters",
+  },
+  {
+    id: "sections",
+    label: "Sections",
+    icon: Layers,
+    group: "The prompt",
+    keywordsKey: "editor.keywords.presetSections",
+  },
+  {
+    id: "prompts",
+    label: "Prompts",
+    icon: MessageSquare,
+    group: "The prompt",
+    keywordsKey: "editor.keywords.presetPrompts",
+  },
+  { id: "regex", label: "Regex", icon: Regex, group: "Text rules", keywordsKey: "editor.keywords.presetRegex" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -145,24 +165,26 @@ const MARKER_LABELS: Record<MarkerType, string> = {
   lorebook: "Lorebook Marker (All)",
   persona: "Persona",
   chat_history: "Chat History",
+  recent_history: "Recent History",
   chat_summary: "Chat Summary",
+  older_summaries: "ui.presets.sectionstab.olderSummaries",
   current_scene_summary: "Current Scene Summary",
   recalled_scenes: "Recalled Scenes",
   recalled_messages: "Recalled Scenes",
   memory_recall: "Memory Recall",
+  // A locale key: `markerLabel` shows it through `localizeUi`.
+  other_public_faces: "ui.presets.sectionstab.otherPublicFaces",
   id_macro_cards: "ID Macro Cards",
   world_info_before: "Lorebook Marker (Before)",
   world_info_after: "Lorebook Marker (After)",
   dialogue_examples: "Dialogue Examples",
   agent_data: "Agent Data",
+  // A locale key: `markerLabel` shows it through `localizeUi`.
+  current_wardrobe: "ui.presets.sectionstab.currentWardrobe",
 };
 
 function lorebookWarningDismissalKey(presetId: string) {
   return `preset:loreWarning:dismissed:${presetId}`;
-}
-
-function readBoolFlag(value: unknown): boolean {
-  return value === true || value === "true";
 }
 
 function readMarkerConfig(value: unknown) {
@@ -175,9 +197,7 @@ function readMarkerConfig(value: unknown) {
   }
 }
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 
 // The preset's own form fields as loaded, so a save sends only what the user changed.
 type PresetFormFields = {
@@ -235,14 +255,13 @@ export function PresetEditor() {
   const presetDetailId = useUIStore((s) => s.presetDetailId);
   const presetDetailInitialTab = useUIStore((s) => s.presetDetailInitialTab) as TabId | null;
   const closePresetDetail = useUIStore((s) => s.closePresetDetail);
-  const openPresetDetail = useUIStore((s) => s.openPresetDetail);
   const activeChatId = useChatStore((s) => s.activeChatId);
 
   const { data, isLoading, refetch: refetchPreset } = usePresetFull(presetDetailId);
   const { data: activeChat } = useChat(activeChatId);
   const updatePreset = useUpdatePreset();
   const deletePreset = useDeletePreset();
-  const { mutateAsync: duplicatePreset } = useDuplicatePreset();
+  const restorePresetDefaults = useRestorePresetDefaults();
   const createSection = useCreateSection();
   const updateSection = useUpdateSection();
   const deleteSection = useDeleteSection();
@@ -260,6 +279,7 @@ export function PresetEditor() {
     presetDetailId,
     !!data,
     presetDetailInitialTab ?? "overview",
+    activeTab,
     setActiveTab,
   );
   useEffect(() => {
@@ -271,9 +291,11 @@ export function PresetEditor() {
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
 
-  const [showSaved, setShowSaved] = useState(false);
-  const [stockCopyError, setStockCopyError] = useState<string | null>(null);
-  const [stockCopyPending, setStockCopyPending] = useState(false);
+  // Covers Restore defaults from its confirmation to its reload: saves wait and the sections lock.
+  const [restoring, setRestoring] = useState(false);
+  // The sections a restore replaced but couldn't reload: their ids are gone, so they stay locked until new ones load.
+  const [replacedSections, setReplacedSections] = useState<typeof data>();
+  const sectionsLocked = restoring || (!!replacedSections && replacedSections === data);
 
   // Local editable state
   const [localName, setLocalName] = useState("");
@@ -295,8 +317,7 @@ export function PresetEditor() {
   }, [dirty]);
 
   const loadedFormRef = useRef<PresetFormFields | null>(null);
-  const adoptPreset = useCallback((preset: unknown) => {
-    const form = presetFormFields(preset);
+  const applyPresetForm = useCallback((form: PresetFormFields) => {
     setLocalName(form.name);
     setLocalDescription(form.description);
     setLocalWrapFormat(form.wrapFormat);
@@ -306,8 +327,15 @@ export function PresetEditor() {
     setLocalGameStorySettings(form.gameStorySettings);
     setLocalParameters(form.parameters);
     setLocalScopedRegexMode(form.scopedRegexMode);
-    loadedFormRef.current = form;
   }, []);
+  const adoptPreset = useCallback(
+    (preset: unknown) => {
+      const form = presetFormFields(preset);
+      applyPresetForm(form);
+      loadedFormRef.current = form;
+    },
+    [applyPresetForm],
+  );
 
   // Populate local state when data loads
   useEffect(() => {
@@ -317,37 +345,12 @@ export function PresetEditor() {
     adoptPreset(data.preset);
   }, [data, presetDetailId, adoptPreset]);
 
-  useEffect(() => {
-    setStockCopyError(null);
-    setStockCopyPending(false);
-  }, [presetDetailId]);
-
   const handleClose = useCallback(() => {
     closePresetDetail();
   }, [closePresetDetail]);
 
-  const handleCreateStockCopy = useCallback(async () => {
-    if (!presetDetailId || stockCopyPending) return;
-    setStockCopyPending(true);
-    setStockCopyError(null);
-    try {
-      const copy = await duplicatePreset(presetDetailId);
-      if (useUIStore.getState().presetDetailId !== presetDetailId) return;
-      if (!copy?.id) throw new Error(localizeUi("ui.presets.preseteditor.couldNotCreateEditableCopy"));
-      toast.success(localizeUi("ui.presets.preseteditor.createdEditableCopy"));
-      openPresetDetail(copy.id, { initialTab: presetDetailInitialTab ?? undefined });
-    } catch (error) {
-      if (useUIStore.getState().presetDetailId !== presetDetailId) return;
-      setStockCopyError(
-        error instanceof Error ? error.message : localizeUi("ui.presets.preseteditor.couldNotCreateEditableCopy"),
-      );
-    } finally {
-      if (useUIStore.getState().presetDetailId === presetDetailId) setStockCopyPending(false);
-    }
-  }, [duplicatePreset, localizeUi, openPresetDetail, presetDetailId, presetDetailInitialTab, stockCopyPending]);
-
   const handleSave = useCallback(async () => {
-    if (!presetDetailId) return false;
+    if (!presetDetailId || restoring) return false;
     const revision = editRevisionRef.current;
     const form: PresetFormFields = {
       name: localName,
@@ -364,8 +367,6 @@ export function PresetEditor() {
     loadedFormRef.current = form;
     if (editRevisionRef.current !== revision) return false;
     setDirty(false);
-    setShowSaved(true);
-    setTimeout(() => setShowSaved(false), 1500);
     return true;
   }, [
     presetDetailId,
@@ -378,28 +379,9 @@ export function PresetEditor() {
     localGameStorySettings,
     localParameters,
     localScopedRegexMode,
+    restoring,
     updatePreset,
   ]);
-
-  const handleExportPreset = useCallback(async () => {
-    if (!presetDetailId) return;
-    if (dirty) {
-      const shouldSave = await showConfirmDialog({
-        title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
-        message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
-        confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
-        cancelLabel: "Cancel",
-      });
-      if (!shouldSave) return;
-      try {
-        await handleSave();
-      } catch {
-        toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
-        return;
-      }
-    }
-    api.download(`/prompts/${presetDetailId}/export`);
-  }, [dirty, handleSave, presetDetailId, localizeUi]);
 
   const handleDelete = useCallback(async () => {
     if (!presetDetailId) return;
@@ -418,7 +400,48 @@ export function PresetEditor() {
     deletePreset.mutate(presetDetailId, { onSuccess: () => leaveWithoutSaving(closePresetDetail) });
   }, [closePresetDetail, data?.preset, deletePreset, localizeUi, presetDetailId]);
 
-  useEditorLeaveSave(`presetDetailId:${presetDetailId}`, dirty, handleSave, updatePreset.isPending);
+  // The built-in preset takes its bundled version back in place; unsaved edits go with it. The confirmation takes
+  // focus, so a section's pending autosave goes out before the restore. From then on saves wait, and the sections,
+  // groups and choices, rows the restore recreates, are locked until the restored ones show. Typing in the preset's
+  // own fields meanwhile keeps that draft, unsaved, as when Prof. Mari's change lands.
+  const handleRestoreDefaults = useCallback(async () => {
+    if (!presetDetailId) return;
+    setRestoring(true);
+    try {
+      if (
+        !(await showConfirmDialog({
+          title: localizeUi("presets.builtIn.restoreDefaults"),
+          message: localizeUi("presets.builtIn.restoreConfirm", {
+            name: (data?.preset as { name?: string } | undefined)?.name || localizeUi("chat.toolbar.preset"),
+          }),
+          confirmLabel: localizeUi("presets.builtIn.restoreDefaults"),
+          tone: "destructive",
+        }))
+      ) {
+        return;
+      }
+      const revision = editRevisionRef.current;
+      const restored = await restorePresetDefaults.mutateAsync(presetDetailId);
+      const reloaded = await refetchPreset();
+      if (useUIStore.getState().presetDetailId !== presetDetailId) return;
+      // The fields come from the restore's answer, so they are right even when reloading the sections failed.
+      if (editRevisionRef.current === revision) {
+        dirtyRef.current = false;
+        setDirty(false);
+        adoptPreset(restored);
+      }
+      if (reloaded.isError) {
+        setReplacedSections(reloaded.data);
+        toast.error(localizeUi("presets.builtIn.reloadFailed"));
+      } else toast.success(localizeUi("presets.builtIn.restored"));
+    } catch {
+      // The mutation shows the error. The draft stays and can be saved again.
+    } finally {
+      setRestoring(false);
+    }
+  }, [adoptPreset, data?.preset, localizeUi, presetDetailId, refetchPreset, restorePresetDefaults]);
+
+  useEditorLeaveSave(`presetDetailId:${presetDetailId}`, dirty, handleSave, updatePreset.isPending || restoring);
   const markDirty = useCallback(() => {
     editRevisionRef.current += 1;
     setDirty(true);
@@ -459,6 +482,53 @@ export function PresetEditor() {
   useEffect(() => {
     takenOverRef.current = null;
   }, [presetDetailId]);
+
+  // Revert covers the preset's own header fields; sections and groups save on their own path.
+  const revertCountRef = useRef(0);
+  const revertForm = useCallback(() => {
+    const form = loadedFormRef.current;
+    if (!form) return;
+    takenOverRef.current = null;
+    revertCountRef.current += 1;
+    editRevisionRef.current += 1;
+    applyPresetForm(form);
+    setDirty(false);
+  }, [applyPresetForm]);
+  // The hook counts a `false` result as a failed save. `handleSave` also resolves `false` when the user typed during
+  // a successful save, which is not a failure.
+  const saveForState = useCallback(async () => {
+    const revision = editRevisionRef.current;
+    const saved = await handleSave();
+    if (saved === false && (!presetDetailId || editRevisionRef.current !== revision)) return undefined;
+    return saved;
+  }, [handleSave, presetDetailId]);
+  const saveState = useEditorSaveState({
+    itemId: presetDetailId,
+    dirty,
+    saving: updatePreset.isPending || restoring,
+    save: saveForState,
+    revert: revertForm,
+  });
+  const { requestSave } = saveState;
+  const handleExportPreset = useCallback(async () => {
+    if (!presetDetailId) return;
+    if (dirty) {
+      const shouldSave = await showConfirmDialog({
+        title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
+        message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
+        confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
+      });
+      if (!shouldSave) return;
+      // Through the shared save state, so the header shows Saved or the failed banner like any other save.
+      const saved = await requestSave();
+      // `undefined` with edits still unsaved means another save was running; exporting now would leave them out.
+      if (saved === false || (saved === undefined && dirtyRef.current)) {
+        toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
+        return;
+      }
+    }
+    api.download(`/prompts/${presetDetailId}/export`);
+  }, [dirty, requestSave, presetDetailId, localizeUi]);
   const mariReview = useMariFieldReview({
     entityId: presetDetailId,
     current: mariFieldText,
@@ -488,8 +558,11 @@ export function PresetEditor() {
     takenOverRef.current = null;
     if (!taken || taken.presetId !== presetDetailId) return;
     const revision = editRevisionRef.current;
+    const reverts = revertCountRef.current;
     const fresh = await refetchPreset();
     if (useUIStore.getState().presetDetailId !== taken.presetId) return;
+    // A Revert during the refetch discarded the held text too.
+    if (revertCountRef.current !== reverts) return;
     // Her other fields show at once, unless the user typed meanwhile.
     if (fresh.data && editRevisionRef.current === revision) adoptPreset(fresh.data.preset);
     for (const [fieldId, text] of Object.entries(taken.values)) editMariField(fieldId, text);
@@ -581,49 +654,47 @@ export function PresetEditor() {
     );
   }
 
-  if (isStockMarinaraUniversalPreset(data.preset)) {
-    return (
-      <div className="mari-editor-shell flex flex-1 items-center justify-center p-6">
-        <div className="mari-editor-panel flex max-w-md flex-col items-center gap-3 p-5 text-center">
-          <FileText size="1.5rem" className="text-[var(--primary)]" />
-          <h2 className="text-base font-semibold">{data.preset.name}</h2>
-          {data.preset.description ? (
-            <p className="text-sm text-[var(--marinara-editor-muted)]">{data.preset.description}</p>
-          ) : null}
-          <p className="text-sm text-[var(--marinara-editor-muted)]">
-            {localizeUi("ui.presets.preseteditor.stockPresetReadOnly")}
-          </p>
-          {stockCopyError ? <p className="text-sm text-[var(--destructive)]">{stockCopyError}</p> : null}
-          <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={closePresetDetail} className="mari-editor-action inline-flex px-3 py-2">
-              <ArrowLeft size="0.875rem" />
-              {localizeUi("ui.presets.preseteditor.backToPresets")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCreateStockCopy()}
-              disabled={stockCopyPending}
-              className="mari-editor-action mari-editor-action--primary inline-flex px-3 py-2 disabled:opacity-50"
-            >
-              {stockCopyPending ? <Spinner size="sm" /> : <Copy size="0.875rem" />}
-              {localizeUi(
-                stockCopyPending
-                  ? "ui.presets.preseteditor.creatingEditableCopy"
-                  : "ui.presets.preseteditor.createEditableCopy",
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  const isStockPreset = isStockMarinaraUniversalPreset(data.preset);
   const presetArtwork = resolvePresetArtwork(data.preset);
 
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
-      {/* ── Header ── */}
-      <EditorHeader
+      <EditorShell
+        sections={TABS}
+        activeSection={activeTab}
+        onSectionChange={scrollToSection}
+        getSectionStatus={(id) => (id === "sections" ? orderedSections.length : null)}
+        getSectionHead={(id) => {
+          const help = {
+            overview: localizeUi("presets.editor.help.overview"),
+            parameters: isStockPreset ? undefined : localizeUi("generationParameters.preset.hint"),
+            prompts: localizeUi("presets.editor.help.prompts"),
+            regex: localizeUi("presets.editor.help.regex"),
+            sections: undefined,
+          }[id];
+          return help ? { help } : undefined;
+        }}
+        banner={<EditorSaveFailedBanner state={saveState} />}
+        contentRef={contentRef}
+        contentInnerClassName="space-y-6"
+        bodyOverlay={
+          workingOffscreen && (
+            <button
+              type="button"
+              className="mari-topbar-status mari-field-chip"
+              data-state="working"
+              data-edge={workingOffscreen}
+              onClick={revealWorkingField}
+            >
+              {workingOffscreen === "above" ? (
+                <ArrowUp size="0.75rem" aria-hidden="true" />
+              ) : (
+                <ArrowDown size="0.75rem" aria-hidden="true" />
+              )}
+              {localizeUi("ui.characters.charactereditor.mariIsHere")}
+            </button>
+          )
+        }
         onBack={handleClose}
         icon={
           presetArtwork ? (
@@ -646,150 +717,100 @@ export function PresetEditor() {
             placeholder={localizeUi("ui.presets.preseteditor.presetName")}
           />
         }
-        nav={<EditorTabNavigation tabs={TABS} activeId={activeTab} onChange={scrollToSection} />}
         actions={
           <>
-            <EditorHeaderAction
-              icon={<MessageCircleQuestion size="0.8125rem" />}
-              label={localizeUi("professorMari.handoff.ask")}
-              onClick={() => {
-                requestProfessorMariOpen({
-                  destination: "omnibar",
-                  draft: localizeUi("professorMari.handoff.explainResourceDraft"),
-                  context: {
-                    source: "preset-editor",
-                    capability: "explain",
-                    resource: { kind: "preset", id: presetDetailId, label: data.preset.name },
-                  },
-                });
-              }}
-            />
+            <EditorSaveStatus status={saveState.status} />
+            <EditorRevertButton state={saveState} />
             <EditorSaveButton
               label={localizeUi("ui.noodle.noodlehome.save")}
-              onClick={handleSave}
-              disabled={updatePreset.isPending}
+              onClick={() => void saveState.requestSave()}
+              disabled={!saveState.canSave || restoring}
             />
-            <EditorHeaderAction
-              icon={<Upload size="0.9375rem" />}
-              label={
-                dirty
-                  ? localizeUi("ui.presets.preseteditor.saveCurrentEditsBeforeExporting")
-                  : localizeUi("ui.presets.preseteditor.exportPreset")
-              }
-              onClick={handleExportPreset}
-            />
-            <EditorHeaderAction
-              icon={<Trash2 size="0.9375rem" />}
-              label={localizeUi("ui.panels.presetspanel.deletePreset")}
-              onClick={handleDelete}
+            <EditorMoreMenu
+              items={[
+                {
+                  label: localizeUi("professorMari.handoff.ask"),
+                  icon: <MessageCircleQuestion size="0.75rem" />,
+                  onSelect: () =>
+                    requestProfessorMariOpen({
+                      destination: "omnibar",
+                      draft: localizeUi("professorMari.handoff.explainResourceDraft"),
+                      context: {
+                        source: "preset-editor",
+                        capability: "explain",
+                        resource: { kind: "preset", id: presetDetailId, label: data.preset.name },
+                      },
+                    }),
+                },
+                ...(restoring
+                  ? []
+                  : [
+                      {
+                        label: dirty
+                          ? localizeUi("ui.presets.preseteditor.saveCurrentEditsBeforeExporting")
+                          : localizeUi("ui.presets.preseteditor.exportPreset"),
+                        icon: <Upload size="0.75rem" />,
+                        onSelect: () => void handleExportPreset(),
+                      },
+                    ]),
+                ...(isStockPreset && data.stockCustomized && !restoring && !updatePreset.isPending
+                  ? [
+                      {
+                        label: localizeUi("presets.builtIn.restoreDefaults"),
+                        icon: <RotateCcw size="0.75rem" />,
+                        onSelect: () => void handleRestoreDefaults(),
+                      },
+                    ]
+                  : []),
+                ...(!isStockPreset
+                  ? [
+                      {
+                        label: localizeUi("ui.panels.presetspanel.deletePreset"),
+                        icon: <Trash2 size="0.75rem" />,
+                        destructive: true,
+                        onSelect: () => void handleDelete(),
+                      },
+                    ]
+                  : []),
+              ]}
             />
           </>
         }
-      />
-
-      {/* Saved toast */}
-      {showSaved && (
-        <div className="absolute left-1/2 top-14 z-50 -translate-x-1/2 animate-fade-in-up rounded-lg border border-[var(--marinara-editor-accent)]/30 bg-[var(--marinara-editor-accent)]/15 px-3 py-1.5 text-xs font-medium text-[var(--marinara-editor-accent)] shadow-lg backdrop-blur-sm">
-          {localizeUi("ui.presets.preseteditor.changesSaved")}
-        </div>
-      )}
-
-      {/* ── Body ── */}
-      <div className="mari-editor-body relative">
-        {workingOffscreen && (
-          <button
-            type="button"
-            className="mari-topbar-status mari-field-chip"
-            data-state="working"
-            data-edge={workingOffscreen}
-            onClick={revealWorkingField}
-          >
-            {workingOffscreen === "above" ? (
-              <ArrowUp size="0.75rem" aria-hidden="true" />
-            ) : (
-              <ArrowDown size="0.75rem" aria-hidden="true" />
-            )}
-            {localizeUi("ui.characters.charactereditor.mariIsHere")}
-          </button>
-        )}
-        {/* Content area */}
-        <div ref={contentRef} className="mari-editor-content @max-5xl:p-4">
-          <div className="mari-editor-content-inner space-y-6">
-            <section data-editor-section="overview">
-              <MariFieldReviewProvider value={mariReview.value}>
-                <OverviewTab
-                  preset={data.preset}
-                  name={localName}
-                  onNameChange={(v) => {
-                    setLocalName(v);
-                    markDirty();
-                  }}
-                  description={localDescription}
-                  onDescriptionChange={(v) => {
-                    setLocalDescription(formatQuotes(v));
-                    markDirty();
-                  }}
-                  wrapFormat={localWrapFormat}
-                  onWrapFormatChange={(v) => {
-                    setLocalWrapFormat(v);
-                    markDirty();
-                  }}
-                  author={localAuthor}
-                  onAuthorChange={(v) => {
-                    setLocalAuthor(formatQuotes(v));
-                    markDirty();
-                  }}
-                  sectionCount={orderedSections.length}
-                  groupCount={data.groups?.length ?? 0}
-                />
-              </MariFieldReviewProvider>
-            </section>
-            <section data-editor-section="sections">
-              <SectionsTab
-                presetId={presetDetailId}
-                sections={orderedSections}
-                groupMap={groupMap}
-                choiceBlocks={choiceBlocks}
-                wrapFormat={localWrapFormat}
-                onCreateSection={createSection}
-                onUpdateSection={updateSection}
-                onDeleteSection={deleteSection}
-                onReorderSections={reorderSections}
-                onCreateGroup={createGroup}
-                onUpdateGroup={updateGroup}
-                onDeleteGroup={deleteGroup}
-                onCreateVariable={createVariable}
-                onUpdateVariable={updateVariable}
-                onDeleteVariable={deleteVariable}
-                onReorderVariables={reorderVariables}
-                hasLorebookMarker={sectionHasLorebookMarker}
-                parentChatHasLorebook={parentChatHasLorebook}
-              />
-            </section>
-            <section data-editor-section="prompts">
-              <MariFieldReviewProvider value={mariReview.value}>
-                <PromptsTab
-                  conversationPrompt={localConversationPrompt}
-                  onConversationPromptChange={(v) => {
-                    setLocalConversationPrompt(v);
-                    markDirty();
-                  }}
-                  gamePrompt={localGamePrompt}
-                  onGamePromptChange={(v) => {
-                    setLocalGamePrompt(v);
-                    markDirty();
-                  }}
-                  gameStorySettings={localGameStorySettings}
-                  onGameStorySettingsChange={(v) => {
-                    setLocalGameStorySettings(v);
-                    markDirty();
-                  }}
-                />
-              </MariFieldReviewProvider>
-            </section>
-            <section data-editor-section="parameters" className="space-y-3">
-              <h3 className="text-sm font-semibold">{localizeUi("generationParameters.preset.title")}</h3>
-              <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("generationParameters.preset.hint")}</p>
+      >
+        <EditorSection id="overview">
+          <MariFieldReviewProvider value={mariReview.value}>
+            <OverviewTab
+              preset={data.preset}
+              name={localName}
+              onNameChange={(v) => {
+                setLocalName(v);
+                markDirty();
+              }}
+              description={localDescription}
+              onDescriptionChange={(v) => {
+                setLocalDescription(formatQuotes(v));
+                markDirty();
+              }}
+              wrapFormat={localWrapFormat}
+              onWrapFormatChange={(v) => {
+                setLocalWrapFormat(v);
+                markDirty();
+              }}
+              author={localAuthor}
+              onAuthorChange={(v) => {
+                setLocalAuthor(formatQuotes(v));
+                markDirty();
+              }}
+              sectionCount={orderedSections.length}
+              groupCount={data.groups?.length ?? 0}
+            />
+          </MariFieldReviewProvider>
+        </EditorSection>
+        <EditorSection id="parameters">
+          {isStockPreset ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("presets.builtIn.parametersNote")}</p>
+          ) : (
+            <div className="mari-editor-card mari-editor-card--columns">
               <GenerationParametersFields
                 value={getEditableGenerationParameters(
                   pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
@@ -802,20 +823,63 @@ export function PresetEditor() {
                   markDirty();
                 }}
               />
-            </section>
-            <section data-editor-section="regex">
-              <PresetRegexTab
-                presetId={presetDetailId}
-                mode={localScopedRegexMode}
-                onModeChange={(mode) => {
-                  setLocalScopedRegexMode(mode);
-                  markDirty();
-                }}
-              />
-            </section>
-          </div>
-        </div>
-      </div>
+            </div>
+          )}
+        </EditorSection>
+        <EditorSection id="sections" inert={sectionsLocked}>
+          <SectionsTab
+            presetId={presetDetailId}
+            sections={orderedSections}
+            groupMap={groupMap}
+            choiceBlocks={choiceBlocks}
+            wrapFormat={localWrapFormat}
+            onCreateSection={createSection}
+            onUpdateSection={updateSection}
+            onDeleteSection={deleteSection}
+            onReorderSections={reorderSections}
+            onCreateGroup={createGroup}
+            onUpdateGroup={updateGroup}
+            onDeleteGroup={deleteGroup}
+            onCreateVariable={createVariable}
+            onUpdateVariable={updateVariable}
+            onDeleteVariable={deleteVariable}
+            onReorderVariables={reorderVariables}
+            hasLorebookMarker={sectionHasLorebookMarker}
+            parentChatHasLorebook={parentChatHasLorebook}
+          />
+        </EditorSection>
+        <EditorSection id="prompts">
+          <MariFieldReviewProvider value={mariReview.value}>
+            <PromptsTab
+              conversationPrompt={localConversationPrompt}
+              onConversationPromptChange={(v) => {
+                setLocalConversationPrompt(v);
+                markDirty();
+              }}
+              gamePrompt={localGamePrompt}
+              onGamePromptChange={(v) => {
+                setLocalGamePrompt(v);
+                markDirty();
+              }}
+              gameStorySettings={localGameStorySettings}
+              onGameStorySettingsChange={(v) => {
+                setLocalGameStorySettings(v);
+                markDirty();
+              }}
+            />
+          </MariFieldReviewProvider>
+        </EditorSection>
+        <EditorSection id="regex">
+          <PresetRegexTab
+            presetId={presetDetailId}
+            mode={localScopedRegexMode}
+            onModeChange={(mode) => {
+              setLocalScopedRegexMode(mode);
+              markDirty();
+            }}
+          />
+        </EditorSection>
+      </EditorShell>
     </div>
   );
 }
@@ -859,9 +923,9 @@ function PresetRegexTab({
   };
 
   return (
-    <div className="space-y-6" data-preset-regex>
-      <div className="mari-editor-panel space-y-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
+    <div className="mari-editor-grid" data-preset-regex>
+      <div className="mari-editor-card">
+        <div className="mari-editor-label flex flex-wrap items-center justify-between gap-3">
           {t("presets.regex.defaultMode")}
           <Select
             label={t("presets.regex.defaultMode")}
@@ -875,11 +939,11 @@ function PresetRegexTab({
             ]}
           />
         </div>
-        <p className="text-xs text-[var(--marinara-editor-muted)]">{t("presets.regex.defaultHelp")}</p>
+        <p className="mari-editor-hint">{t("presets.regex.defaultHelp")}</p>
       </div>
-      <div className="mari-editor-panel space-y-3 p-4">
-        <h3 className="text-sm font-medium">{t("ui.characters.characterregexsection.regexScripts")}</h3>
-        <p className="text-xs text-[var(--marinara-editor-muted)]">{t("presets.regex.linkedHelp")}</p>
+      <div className="mari-editor-card">
+        <h3 className="mari-editor-card-title">{t("ui.characters.characterregexsection.regexScripts")}</h3>
+        <p className="mari-editor-hint">{t("presets.regex.linkedHelp")}</p>
         <button type="button" className="mari-editor-action inline-flex" onClick={() => void openScript("__new__")}>
           <Plus size="1rem" />
           {t("ui.characters.characterregexsection.createRegex")}
@@ -919,15 +983,12 @@ function PresetRegexTab({
 export function QuickPresetSectionsEditor({
   presetId,
   parentChatHasLorebook = false,
-  onEditableCopyCreated,
 }: {
   presetId: string;
   parentChatHasLorebook?: boolean;
-  onEditableCopyCreated: (presetId: string) => void;
 }) {
   const { t } = useTranslation();
   const { data, isLoading } = usePresetFull(presetId);
-  const { mutateAsync: duplicatePreset } = useDuplicatePreset();
   const createSection = useCreateSection();
   const updateSection = useUpdateSection();
   const deleteSection = useDeleteSection();
@@ -939,39 +1000,6 @@ export function QuickPresetSectionsEditor({
   const updateVariable = useUpdateVariable();
   const deleteVariable = useDeleteVariable();
   const reorderVariables = useReorderVariables();
-  const [quickCopyError, setQuickCopyError] = useState<string | null>(null);
-  const [quickCopyPending, setQuickCopyPending] = useState(false);
-  const currentPresetIdRef = useRef(presetId);
-
-  useLayoutEffect(() => {
-    currentPresetIdRef.current = presetId;
-  }, [presetId]);
-
-  useEffect(() => {
-    setQuickCopyError(null);
-    setQuickCopyPending(false);
-  }, [presetId]);
-
-  const handleCreateQuickCopy = useCallback(async () => {
-    if (quickCopyPending) return;
-    const initiatingPresetId = presetId;
-    setQuickCopyPending(true);
-    setQuickCopyError(null);
-    try {
-      const copy = await duplicatePreset(initiatingPresetId);
-      if (currentPresetIdRef.current !== initiatingPresetId) return;
-      if (!copy?.id) throw new Error(t("ui.presets.preseteditor.couldNotCreateEditableCopy"));
-      toast.success(t("ui.presets.preseteditor.createdEditableCopy"));
-      onEditableCopyCreated(copy.id);
-    } catch (error) {
-      if (currentPresetIdRef.current !== initiatingPresetId) return;
-      setQuickCopyError(
-        error instanceof Error ? error.message : t("ui.presets.preseteditor.couldNotCreateEditableCopy"),
-      );
-    } finally {
-      if (currentPresetIdRef.current === initiatingPresetId) setQuickCopyPending(false);
-    }
-  }, [duplicatePreset, onEditableCopyCreated, presetId, quickCopyPending, t]);
 
   const sectionOrder = useMemo<string[]>(() => {
     const rawOrder = data?.preset?.sectionOrder;
@@ -995,7 +1023,7 @@ export function QuickPresetSectionsEditor({
   const hasLorebookMarker = useMemo(
     () =>
       orderedSections.some((section) => {
-        if (!readBoolFlag(section.enabled) || !readBoolFlag(section.isMarker)) return false;
+        if (!isTrueFlag(section.enabled) || !isTrueFlag(section.isMarker)) return false;
         const marker = readMarkerConfig(section.markerConfig);
         return (
           marker?.type === "lorebook" || marker?.type === "world_info_before" || marker?.type === "world_info_after"
@@ -1016,28 +1044,6 @@ export function QuickPresetSectionsEditor({
     return (
       <div className="mari-editor-empty flex min-h-24 items-center justify-center px-3 py-6 text-xs">
         {t("chat.settings.promptPreset.quickEdit.missing")}
-      </div>
-    );
-  }
-
-  if (isStockMarinaraUniversalPreset(data.preset)) {
-    return (
-      <div className="mari-editor-empty flex min-h-24 flex-col items-center justify-center gap-2 px-3 py-6 text-center text-xs">
-        <span>{t("ui.presets.preseteditor.stockPresetReadOnly")}</span>
-        {quickCopyError ? <span className="text-[var(--destructive)]">{quickCopyError}</span> : null}
-        <button
-          type="button"
-          onClick={() => void handleCreateQuickCopy()}
-          disabled={quickCopyPending}
-          className="mari-editor-action mari-editor-action--primary inline-flex px-3 py-2 disabled:opacity-50"
-        >
-          {quickCopyPending ? <Spinner size="sm" /> : <Copy size="0.875rem" />}
-          {t(
-            quickCopyPending
-              ? "ui.presets.preseteditor.creatingEditableCopy"
-              : "ui.presets.preseteditor.createEditableCopy",
-          )}
-        </button>
       </div>
     );
   }
@@ -1069,9 +1075,7 @@ export function QuickPresetSectionsEditor({
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Overview Tab
-// ═══════════════════════════════════════════════
+// Overview Tab
 
 function OverviewTab({
   preset,
@@ -1100,20 +1104,34 @@ function OverviewTab({
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
-    <>
-      <PresetPictureField preset={preset} />
+    <div className="mari-editor-stack">
+      <div className="mari-editor-grid mari-editor-grid--fields">
+        <FieldGroup
+          label={localizeUi("ui.presets.overviewtab.name")}
+          help={localizeUi("ui.presets.overviewtab.theDisplayNameForThisPresetUsedInThe")}
+        >
+          <input
+            value={name}
+            onChange={(e) => onNameChange(e.target.value)}
+            placeholder={localizeUi("ui.presets.preseteditor.presetName")}
+            className="mari-editor-field w-full p-3 text-sm"
+          />
+        </FieldGroup>
 
-      <FieldGroup
-        label={localizeUi("ui.presets.overviewtab.name")}
-        help={localizeUi("ui.presets.overviewtab.theDisplayNameForThisPresetUsedInThe")}
-      >
-        <input
-          value={name}
-          onChange={(e) => onNameChange(e.target.value)}
-          placeholder={localizeUi("ui.presets.preseteditor.presetName")}
-          className="mari-editor-field w-full p-3 text-sm"
-        />
-      </FieldGroup>
+        <FieldGroup
+          mariField="author"
+          label={localizeUi("ui.presets.overviewtab.author")}
+          help={localizeUi("ui.presets.overviewtab.optionalCreatorNameUsefulIfYouSharePresetsWith")}
+        >
+          <input
+            value={author}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onAuthorChange(e.target.value)}
+            placeholder={localizeUi("ui.presets.overviewtab.yourNameOptional")}
+            className="mari-editor-field w-full p-2.5 text-sm"
+          />
+        </FieldGroup>
+      </div>
 
       <FieldGroup
         mariField="description"
@@ -1131,102 +1149,83 @@ function OverviewTab({
         </MariFieldReview>
       </FieldGroup>
 
-      <FieldGroup
-        label={localizeUi("ui.presets.overviewtab.wrapFormat")}
-        help={localizeUi("ui.presets.overviewtab.controlsHowPromptSectionsAreFormattedWhenSentTo")}
-      >
-        <div className="flex gap-2">
-          {(["xml", "markdown", "none"] as const).map((fmt) => (
-            <button
-              key={fmt}
-              type="button"
-              onClick={() => onWrapFormatChange(fmt)}
-              aria-pressed={wrapFormat === fmt}
-              className={cn(
-                "flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-medium transition-all",
-                wrapFormat === fmt
-                  ? "mari-chrome-accent-surface mari-accent-animated"
-                  : "mari-editor-action text-[var(--marinara-editor-muted)]",
-              )}
-            >
-              {fmt === "xml" ? (
-                <Code2 size="0.875rem" />
-              ) : fmt === "markdown" ? (
-                <Hash size="0.875rem" />
-              ) : (
-                <Type size="0.875rem" />
-              )}
-              {fmt.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <p className="mt-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
-          {wrapFormat === "xml"
-            ? localizeUi("ui.presets.overviewtab.sectionsWrappedInXmlTagsGroupsBecomeParentTags")
-            : wrapFormat === "markdown"
-              ? localizeUi("ui.presets.overviewtab.sectionsWrappedWithHeadingsGroupsBecomeHeadings")
-              : localizeUi("ui.presets.overviewtab.noAutomaticWrappingSectionContentIsSentAsIs")}
-        </p>
-      </FieldGroup>
+      <div className="mari-editor-grid">
+        <PresetPictureField preset={preset} />
+        <FieldGroup
+          label={localizeUi("ui.presets.overviewtab.wrapFormat")}
+          help={localizeUi("ui.presets.overviewtab.controlsHowPromptSectionsAreFormattedWhenSentTo")}
+        >
+          <div className="flex flex-wrap gap-2">
+            {(["xml", "markdown", "none"] as const).map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => onWrapFormatChange(fmt)}
+                aria-pressed={wrapFormat === fmt}
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-medium transition-all",
+                  wrapFormat === fmt
+                    ? "mari-chrome-accent-surface mari-accent-animated"
+                    : "mari-editor-action text-[var(--marinara-editor-muted)]",
+                )}
+              >
+                {fmt === "xml" ? (
+                  <Code2 size="0.875rem" />
+                ) : fmt === "markdown" ? (
+                  <Hash size="0.875rem" />
+                ) : (
+                  <Type size="0.875rem" />
+                )}
+                {fmt.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+            {wrapFormat === "xml"
+              ? localizeUi("ui.presets.overviewtab.sectionsWrappedInXmlTagsGroupsBecomeParentTags")
+              : wrapFormat === "markdown"
+                ? localizeUi("ui.presets.overviewtab.sectionsWrappedWithHeadingsGroupsBecomeHeadings")
+                : localizeUi("ui.presets.overviewtab.noAutomaticWrappingSectionContentIsSentAsIs")}
+          </p>
+        </FieldGroup>
+      </div>
 
-      <FieldGroup
-        mariField="author"
-        label={localizeUi("ui.presets.overviewtab.author")}
-        help={localizeUi("ui.presets.overviewtab.optionalCreatorNameUsefulIfYouSharePresetsWith")}
-      >
-        <input
-          value={author}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onAuthorChange(e.target.value)}
-          placeholder={localizeUi("ui.presets.overviewtab.yourNameOptional")}
-          className="mari-editor-field w-full p-2.5 text-sm"
-        />
-      </FieldGroup>
-
-      <div className="flex gap-4">
+      <div className="mari-editor-grid mari-editor-grid--fields">
         <StatCard label={localizeUi("editor.tabs.sections")} value={sectionCount} />
         <StatCard label={localizeUi("ui.presets.overviewtab.groups")} value={groupCount} />
       </div>
-    </>
+    </div>
   );
 }
 
 function PresetPictureField({ preset }: { preset: PromptPreset }) {
   const { t: localizeUi } = useUiTranslation();
   const uploadPresetImage = useUploadPresetImage();
-  const inputRef = useRef<HTMLInputElement>(null);
   const artwork = resolvePresetArtwork(preset);
   const pictureLabel = artwork
     ? localizeUi("ui.panels.presetspanel.replacePresetPicture")
     : localizeUi("ui.panels.presetspanel.uploadPresetPicture");
 
   const handleImageSelected = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    (files: FileList) => {
+      const file = files[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {
         toast.error(localizeUi("ui.panels.presetspanel.chooseAnImageFileForThePresetPicture"));
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-        try {
-          await uploadPresetImage.mutateAsync({ id: preset.id, image });
-          toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"),
-          );
-        }
-      };
-      reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      reader.readAsDataURL(file);
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadPresetImage.mutateAsync({ id: preset.id, image });
+            toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"));
+          }
+        },
+        () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage")),
+      );
     },
     [localizeUi, preset.id, uploadPresetImage],
   );
@@ -1236,15 +1235,10 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
       label={localizeUi("ui.presets.overviewtab.picture")}
       help={localizeUi("ui.presets.overviewtab.pictureHelp")}
     >
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelected} />
       <button
         type="button"
         data-preset-overview-picture
-        onClick={() => {
-          if (!inputRef.current) return;
-          inputRef.current.value = "";
-          inputRef.current.click();
-        }}
+        onClick={() => pickFiles({ accept: "image/*", onSelect: handleImageSelected })}
         disabled={uploadPresetImage.isPending}
         className="mari-panel-gradient-surface mari-panel-gradient--presets group relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl shadow-sm transition-transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:opacity-60"
         title={pictureLabel}
@@ -1263,9 +1257,7 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Prompts Tab
-// ═══════════════════════════════════════════════
+// Prompts Tab
 
 function PromptsTab({
   conversationPrompt,
@@ -1291,7 +1283,7 @@ function PromptsTab({
   );
 
   return (
-    <>
+    <div className="mari-editor-stack">
       <FieldGroup
         mariField="conversationPrompt"
         label={localizeUi("onboarding.conversation.title")}
@@ -1366,13 +1358,11 @@ function PromptsTab({
           />
         )}
       </FieldGroup>
-    </>
+    </div>
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Sections Tab (with drag-reorder, groups management, choice editing)
-// ═══════════════════════════════════════════════
+// Sections Tab (with drag-reorder, groups management, choice editing)
 
 function SectionsTab({
   presetId,
@@ -1417,65 +1407,36 @@ function SectionsTab({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
-  const [showAddMenu, setShowAddMenu] = useState(false);
-  const addMenuRef = useRef<HTMLDivElement>(null);
   const [showGroupsPanel, setShowGroupsPanel] = useState(false);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [dragReady, setDragReady] = useState<number | null>(null); // index of section ready to drag (grip held)
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [editingGroupName, setEditingGroupName] = useState("");
-  const [lorebookWarningDismissed, setLorebookWarningDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(lorebookWarningDismissalKey(presetId)) === "true";
-    } catch {
-      return false;
-    }
-  });
+  const [lorebookWarningDismissed, setLorebookWarningDismissed] = useState(
+    () => readStoredText(lorebookWarningDismissalKey(presetId)) === "true",
+  );
   const markerLabel = (type: MarkerType) => {
     if (type === "id_macro_cards") return localizeUi("ui.presets.sectionstab.idMacroCards");
     if (type === "current_scene_summary") return localizeUi("ui.presets.sectionstab.currentSceneSummary");
     if (type === "recalled_scenes" || type === "recalled_messages")
       return localizeUi("ui.presets.sectionstab.recalledScenes");
     if (type === "memory_recall") return localizeUi("ui.presets.sectionstab.memoryRecall");
+    if (type === "other_public_faces") return localizeUi("ui.presets.sectionstab.otherPublicFaces");
+    if (type === "current_wardrobe") return localizeUi("ui.presets.sectionstab.currentWardrobe");
+    if (type === "recent_history") return localizeUi("ui.presets.sectionstab.recentHistory");
+    if (type === "older_summaries") return localizeUi("ui.presets.sectionstab.olderSummaries");
     return MARKER_LABELS[type];
   };
 
+  const historyMarkerWarnings = useMemo(() => recentHistoryWarnings(sections, groupMap), [sections, groupMap]);
+  // The latest order, for steps that finish after a request (a create's follow-up reorder must not undo moves made meanwhile).
+
   useEffect(() => {
-    try {
-      setLorebookWarningDismissed(localStorage.getItem(lorebookWarningDismissalKey(presetId)) === "true");
-    } catch {
-      setLorebookWarningDismissed(false);
-    }
+    setLorebookWarningDismissed(readStoredText(lorebookWarningDismissalKey(presetId)) === "true");
   }, [presetId]);
 
-  useEffect(() => {
-    if (!showAddMenu) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && addMenuRef.current?.contains(target)) return;
-      setShowAddMenu(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // Claimed, so the Chat Settings window around the quick editor stays open.
-      event.preventDefault();
-      setShowAddMenu(false);
-    };
-
-    window.addEventListener("pointerdown", handlePointerDown, true);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown, true);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [showAddMenu]);
-
   const dismissLorebookWarning = useCallback(() => {
-    try {
-      localStorage.setItem(lorebookWarningDismissalKey(presetId), "true");
-    } catch {
-      /* Ignore storage failures; the in-memory dismissal still helps this session. */
-    }
+    writeStoredText(lorebookWarningDismissalKey(presetId), "true");
     setLorebookWarningDismissed(true);
   }, [presetId]);
 
@@ -1511,13 +1472,7 @@ function SectionsTab({
     });
   };
 
-  const handleAddSection = (opts?: {
-    isMarker?: boolean;
-    markerType?: MarkerType;
-    agentType?: string;
-    agentName?: string;
-  }) => {
-    setShowAddMenu(false);
+  const handleAddSection = (opts?: AddSectionChoice) => {
     if (opts?.agentType) {
       // Agent data marker — pre-fill content with macro
       onCreateSection.mutate({
@@ -1529,6 +1484,81 @@ function SectionsTab({
         isMarker: true,
         markerConfig: { type: "agent_data" as MarkerType, agentType: opts.agentType },
       });
+    } else if (opts?.markerType === "recent_history" || opts?.markerType === "older_summaries") {
+      // Both work at once where they land. Recent History goes right after the Chat History the assembler uses; the
+      // user then moves sections in between. Older Summaries goes between the two, or without Recent History where its
+      // summaries were before: right after Chat Summary, or before the history.
+      const type = opts.markerType;
+      void Promise.resolve(
+        onCreateSection.mutateAsync({
+          presetId,
+          identifier: type,
+          name: markerLabel(type),
+          content: "",
+          role: "system",
+          isMarker: true,
+          markerConfig: {
+            type,
+            ...(type === "recent_history"
+              ? { recentHistoryOptions: { recentMessages: RECENT_HISTORY_DEFAULT_MESSAGES } }
+              : {}),
+          },
+        }),
+      )
+        .then(async (created: { id?: string } | undefined) => {
+          if (!created?.id) return;
+          try {
+            // Position against the order the server holds now, not the last render: a section another Add saved in the
+            // meantime is in that order and must stay in it, because a reorder replaces the whole stored order.
+            const saved = await api.get<{ preset: { sectionOrder?: unknown }; sections: any[]; groups?: any[] }>(
+              `/prompts/${presetId}/full`,
+            );
+            const savedGroups = new Map((saved.groups ?? []).map((group: any) => [group.id, group]));
+            const byId = new Map(saved.sections.map((section: any) => [String(section.id), section]));
+            // A stored section that is not in the order is not sent, so it stays out of it.
+            const ordered = (() => {
+              try {
+                const raw = saved.preset.sectionOrder;
+                const order = Array.isArray(raw) ? raw : JSON.parse(String(raw ?? "[]"));
+                return Array.isArray(order) ? order.map(String) : [];
+              } catch {
+                return [];
+              }
+            })().filter((id: string) => byId.has(id));
+            const sectionIds = ordered.filter((id: string) => id !== created.id);
+            const besideFirstActive = (markerType: MarkerType, offset: 0 | 1) => {
+              const index = sectionIds.findIndex((id: string) => {
+                const section = byId.get(id);
+                return (
+                  readMarkerConfig(section.markerConfig)?.type === markerType &&
+                  isActiveMarkerSection(section, savedGroups)
+                );
+              });
+              return index < 0 ? null : index + offset;
+            };
+            const index =
+              type === "recent_history"
+                ? besideFirstActive("chat_history", 1)
+                : (besideFirstActive("recent_history", 0) ??
+                  besideFirstActive("chat_summary", 1) ??
+                  besideFirstActive("chat_history", 0));
+            if (index === null) return;
+            sectionIds.splice(index, 0, created.id);
+            if (sectionIds.every((id: string, position: number) => id === ordered[position])) return;
+            await onReorderSections.mutateAsync({ presetId, sectionIds });
+          } catch {
+            // The section exists at the end of the list; only its placement failed.
+            toast.error(
+              localizeUi(
+                type === "older_summaries"
+                  ? "ui.presets.sectionstab.olderSummariesPlaceFailed"
+                  : "ui.presets.sectionstab.recentHistoryPlaceFailed",
+              ),
+            );
+          }
+        })
+        // A failed create adds nothing, as with every other Add; it must not leave an unhandled rejection.
+        .catch(() => undefined);
     } else {
       onCreateSection.mutate({
         presetId,
@@ -1546,7 +1576,7 @@ function SectionsTab({
     onCreateGroup.mutate({ presetId, name: "New Group" });
   };
 
-  // ── Drag & Drop ──
+  // Drag & Drop
   // dropIdx represents the *gap* the item will be inserted at:
   //   0 = before first, 1 = between 0 and 1, N = after last, etc.
   const [dropIdx, setDropIdx] = useState<number | null>(null);
@@ -1667,15 +1697,15 @@ function SectionsTab({
         name: `${section.name ?? "Prompt Block"} Copy`,
         content: section.content ?? "",
         role: section.role ?? "system",
-        enabled: readBoolFlag(section.enabled),
-        isMarker: readBoolFlag(section.isMarker),
+        enabled: isTrueFlag(section.enabled),
+        isMarker: isTrueFlag(section.isMarker),
         groupId: section.groupId ?? null,
         markerConfig: readMarkerConfig(section.markerConfig),
         injectionPosition: section.injectionPosition ?? "ordered",
         injectionDepth: section.injectionDepth ?? 0,
         injectionOrder: section.injectionOrder ?? idx * 100,
-        forbidOverrides: readBoolFlag(section.forbidOverrides),
-        skipWrap: readBoolFlag(section.skipWrap),
+        forbidOverrides: isTrueFlag(section.forbidOverrides),
+        skipWrap: isTrueFlag(section.skipWrap),
       });
       if (created?.id) {
         const sectionIds = sections.map((s: any) => s.id);
@@ -1685,15 +1715,13 @@ function SectionsTab({
       }
       toast.success(localizeUi("ui.presets.sectionstab.duplicatedValue1", { value1: section.name }));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.presets.sectionstab.failedToDuplicatePromptBlock"),
-      );
+      toastError(error, localizeUi("ui.presets.sectionstab.failedToDuplicatePromptBlock"));
     }
   };
 
   return (
     <>
-      {/* ── Toolbar ── */}
+      {/* Toolbar */}
       <div
         className={cn(
           "mari-editor-toolbar flex flex-wrap items-center",
@@ -1705,58 +1733,12 @@ function SectionsTab({
           side="right"
           buttonClassName={compact ? "p-1" : undefined}
         />
-        <div ref={addMenuRef} className="relative">
-          <button
-            onClick={() => setShowAddMenu(!showAddMenu)}
-            className="mari-editor-action mari-editor-action--primary inline-flex"
-          >
-            <Plus size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.addSection")}
-          </button>
-          {showAddMenu && (
-            <div className="mari-editor-panel absolute left-0 top-full z-50 mt-1 max-h-80 w-56 overflow-y-auto p-1 shadow-xl">
-              <button
-                onClick={() => handleAddSection()}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-              >
-                <MessageSquare size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.promptBlock")}
-              </button>
-              <div className="my-1 border-t border-[var(--border)]" />
-              <p className="px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                {localizeUi("ui.presets.sectionstab.markers")}
-              </p>
-              {(Object.keys(MARKER_LABELS) as MarkerType[])
-                .filter((t) => t !== "agent_data" && t !== "recalled_messages")
-                .map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => handleAddSection({ isMarker: true, markerType: type })}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-                  >
-                    <Layers size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />{" "}
-                    {markerLabel(type)}
-                  </button>
-                ))}
-              {injectableAgents.length > 0 && (
-                <>
-                  <div className="my-1 border-t border-[var(--border)]" />
-                  <p className="px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                    {localizeUi("ui.presets.sectionstab.agentSections")}
-                  </p>
-                  {injectableAgents.map((agent) => (
-                    <button
-                      key={agent.id}
-                      onClick={() => handleAddSection({ agentType: agent.type, agentName: agent.name })}
-                      className="flex w-full items-center justify-start gap-2 rounded-lg px-3 py-2 text-left text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-                    >
-                      <Sparkles size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />{" "}
-                      {agent.name} {localizeUi("ui.presets.sectionstab.agent")}
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
-          )}
-        </div>
+        <AddSectionPicker
+          agents={injectableAgents}
+          placedMarkers={sections.flatMap((section: any) => readMarkerConfig(section.markerConfig) ?? [])}
+          markerLabel={markerLabel}
+          onAdd={handleAddSection}
+        />
         <button
           onClick={() => setShowGroupsPanel(!showGroupsPanel)}
           aria-expanded={showGroupsPanel}
@@ -1777,7 +1759,7 @@ function SectionsTab({
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
         >
           {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
-            value1: enabledStaticTokens.toLocaleString(),
+            value1: formatNumber(enabledStaticTokens),
           })}
         </span>
         {!hasLorebookMarker && parentChatHasLorebook && !lorebookWarningDismissed && (
@@ -1797,7 +1779,7 @@ function SectionsTab({
         )}
       </div>
 
-      {/* ── Groups Management Panel ── */}
+      {/* Groups Management Panel */}
       {showGroupsPanel && (
         <div className="mari-editor-panel space-y-2 p-3">
           <div className="flex items-center justify-between">
@@ -1843,8 +1825,9 @@ function SectionsTab({
                       autoFocus
                     />
                   ) : (
-                    <span
-                      className="flex-1 cursor-pointer truncate text-xs font-medium"
+                    <button
+                      type="button"
+                      className="flex-1 cursor-pointer truncate text-left text-xs font-medium"
                       onClick={() => {
                         setEditingGroupId(g.id);
                         setEditingGroupName(g.name);
@@ -1852,7 +1835,7 @@ function SectionsTab({
                       title={localizeUi("ui.presets.sectionstab.clickToRename")}
                     >
                       {g.name}
-                    </span>
+                    </button>
                   )}
                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
                     {sections.filter((s: any) => s.groupId === g.id).length}{" "}
@@ -1873,6 +1856,7 @@ function SectionsTab({
                         onDeleteGroup.mutate({ presetId, groupId: g.id });
                       }
                     }}
+                    aria-label={localizeUi("ui.presets.sectionstab.deleteGroup")}
                     className="rounded p-0.5 text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                   >
                     <Trash2 size="0.625rem" />
@@ -1884,7 +1868,7 @@ function SectionsTab({
         </div>
       )}
 
-      {/* ── Section list with drag & drop ── */}
+      {/* Section list with drag & drop */}
       <div
         ref={containerRef}
         data-preset-section-root
@@ -1908,7 +1892,17 @@ function SectionsTab({
             const group = section.groupId ? groupMap.get(section.groupId) : null;
             const RoleIcon = ROLE_ICONS[role] ?? Settings2;
             const markerConfig = isMarker ? readMarkerConfig(section.markerConfig) : null;
+            const sectionName =
+              markerConfig?.type === "recalled_messages" && section.name === "Recalled Messages"
+                ? markerLabel("recalled_scenes")
+                : section.name;
             const hasContentTextarea = !isMarker || markerConfig?.type === "agent_data";
+            // History markers always send in preset order; a depth setting means nothing for them.
+            const isHistoryMarker = markerConfig?.type === "chat_history" || markerConfig?.type === "recent_history";
+            const recentMessages =
+              markerConfig?.type === "recent_history"
+                ? (markerConfig.recentHistoryOptions?.recentMessages ?? RECENT_HISTORY_DEFAULT_MESSAGES)
+                : null;
             const sectionTokens = sectionTokenEstimates[idx] ?? null;
             const positionControls = (
               <div
@@ -2053,7 +2047,10 @@ function SectionsTab({
                       </button>
                     </div>
                     <button
+                      type="button"
                       data-preset-section-toggle
+                      aria-label={sectionName || localizeUi("ui.presets.sectionstab.promptBlock")}
+                      aria-expanded={isExpanded}
                       onClick={() => toggleExpanded(section.id)}
                       className="shrink-0 rounded p-0.5 hover:bg-[var(--accent)]"
                     >
@@ -2071,17 +2068,15 @@ function SectionsTab({
                       )}
                       onClick={() => toggleExpanded(section.id)}
                     >
-                      {markerConfig?.type === "recalled_messages" && section.name === "Recalled Messages"
-                        ? markerLabel("recalled_scenes")
-                        : section.name}
+                      {sectionName}
                     </span>
 
                     {isMarker && (
                       <span
                         data-preset-marker-badge
                         className={cn(
-                          "mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium",
-                          compact && "max-sm:hidden",
+                          // On a phone the name needs the room; the "Dynamic" cost already marks a marker there.
+                          "mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium max-sm:hidden",
                         )}
                       >
                         {localizeUi("ui.presets.sectionstab.marker")}
@@ -2090,10 +2085,7 @@ function SectionsTab({
                     {group && (
                       <span
                         data-preset-section-group-badge
-                        className={cn(
-                          "mari-editor-chip shrink-0 whitespace-nowrap px-1.5 py-0.5 text-[0.5625rem]",
-                          compact && "max-sm:hidden",
-                        )}
+                        className="mari-editor-chip shrink-0 whitespace-nowrap px-1.5 py-0.5 text-[0.5625rem]"
                       >
                         {group.name}
                       </span>
@@ -2120,13 +2112,18 @@ function SectionsTab({
                           : formatEstimatedTokens(sectionTokens, localizeUi)
                       }
                     >
-                      {sectionTokens === null ? (
+                      {recentMessages !== null ? (
+                        // Recent History says how much history it takes; like every marker, it has no fixed cost.
+                        <span data-preset-recent-count>
+                          {localizeUi("ui.presets.sectionstab.recentHistoryCount", { count: recentMessages })}
+                        </span>
+                      ) : sectionTokens === null ? (
                         localizeUi("ui.presets.sectionstab.dynamic")
                       ) : (
                         <>
                           <span aria-hidden="true" className="sm:hidden">
                             {localizeUi("ui.presets.sectionstab.tokenEstimateShort", {
-                              tokens: sectionTokens.toLocaleString(),
+                              tokens: formatNumber(sectionTokens),
                             })}
                           </span>
                           <span className="max-sm:sr-only">{formatEstimatedTokens(sectionTokens, localizeUi)}</span>
@@ -2300,29 +2297,52 @@ function SectionsTab({
                                   ? localizeUi("ui.presets.sectionstab.idMacroCardsDescription")
                                   : mc.type === "current_scene_summary"
                                     ? localizeUi("ui.presets.sectionstab.currentSceneSummaryDescription")
-                                    : mc.type === "recalled_scenes" || mc.type === "recalled_messages"
-                                      ? localizeUi("ui.presets.sectionstab.recalledScenesDescription")
-                                      : mc.type === "memory_recall"
-                                        ? localizeUi("ui.presets.sectionstab.memoryRecallDescription")
-                                        : mc.type === "chat_summary"
-                                          ? localizeUi(
-                                              "ui.presets.sectionstab.rendersTheCompiledChatSummaryForThisChatIncluding",
-                                            )
-                                          : localizeUi(
-                                              "ui.presets.sectionstab.contentIsAutoGeneratedAtAssemblyTimeFromYour",
-                                            )}
+                                    : mc.type === "current_wardrobe"
+                                      ? localizeUi("ui.presets.sectionstab.currentWardrobeDescription")
+                                      : mc.type === "recalled_scenes" || mc.type === "recalled_messages"
+                                        ? localizeUi("ui.presets.sectionstab.recalledScenesDescription")
+                                        : mc.type === "memory_recall"
+                                          ? localizeUi("ui.presets.sectionstab.memoryRecallDescription")
+                                          : mc.type === "other_public_faces"
+                                            ? localizeUi("ui.presets.sectionstab.otherPublicFacesDescription")
+                                            : mc.type === "recent_history"
+                                              ? localizeUi("ui.presets.sectionstab.recentHistoryDescription")
+                                              : mc.type === "older_summaries"
+                                                ? localizeUi("ui.presets.sectionstab.olderSummariesDescription")
+                                                : mc.type === "chat_summary"
+                                                  ? localizeUi(
+                                                      "ui.presets.sectionstab.rendersTheCompiledChatSummaryForThisChatIncluding",
+                                                    )
+                                                  : localizeUi(
+                                                      "ui.presets.sectionstab.contentIsAutoGeneratedAtAssemblyTimeFromYour",
+                                                    )}
                               </p>
                               {["lorebook", "world_info_before", "world_info_after"].includes(mc.type) && (
                                 <p className="mt-1 text-[var(--warning)]">
                                   {localizeUi("ui.presets.sectionstab.thisIsWhereActiveLorebookEntriesAreInserted")}
                                 </p>
                               )}
+                              {isHistoryMarker && (
+                                <HistoryMarkerFields
+                                  sectionId={section.id}
+                                  markerConfig={mc}
+                                  warning={historyMarkerWarnings.get(section.id) ?? null}
+                                  compact={compact}
+                                  onChange={(nextConfig) =>
+                                    onUpdateSection.mutate({
+                                      presetId,
+                                      sectionId: section.id,
+                                      markerConfig: nextConfig,
+                                    })
+                                  }
+                                />
+                              )}
                             </div>
                           );
                         })()}
 
                       {/* Position & Depth */}
-                      {!hasContentTextarea && positionControls}
+                      {!hasContentTextarea && !isHistoryMarker && positionControls}
 
                       {/* Group assignment */}
                       <div
@@ -2375,7 +2395,7 @@ function SectionsTab({
                         <SettingsSwitch
                           label={localizeUi("ui.presets.sectionstab.sendWithoutWrapper")}
                           description={localizeUi("ui.presets.sectionstab.sendWithoutWrapperDescription")}
-                          checked={readBoolFlag(section.skipWrap)}
+                          checked={isTrueFlag(section.skipWrap)}
                           onChange={(checked) =>
                             onUpdateSection.mutate({
                               presetId,
@@ -2405,7 +2425,7 @@ function SectionsTab({
         </p>
       )}
 
-      {/* ── Preset Variables ── */}
+      {/* Preset Variables */}
       <PresetVariablesEditor
         variables={choiceBlocks}
         onCreate={() =>
@@ -2430,7 +2450,7 @@ function SectionsTab({
   );
 }
 
-// ── Locally-controlled section content textarea (commits on blur) ──
+// Locally-controlled section content textarea (commits on blur)
 function SectionContentTextarea({
   value,
   sectionName,
@@ -2518,7 +2538,7 @@ function SectionContentTextarea({
   );
 }
 
-// ── Locally-controlled section name input (commits on blur / Enter) ──
+// Locally-controlled section name input (commits on blur / Enter)
 function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
@@ -2546,15 +2566,13 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: st
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className="mari-editor-field flex-1 px-2.5 py-1.5 text-xs"
+      className="mari-editor-field min-w-0 flex-1 px-2.5 py-1.5 text-xs"
       placeholder={localizeUi("ui.presets.sectionnameinput.sectionName")}
     />
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Shared UI Components
-// ═══════════════════════════════════════════════
+// Shared UI Components
 
 function FieldGroup({
   label,
@@ -2568,8 +2586,8 @@ function FieldGroup({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mari-editor-panel space-y-2 p-3" data-mari-field={mariField}>
-      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)]">
+    <div className="mari-editor-card" data-mari-field={mariField}>
+      <label className="mari-editor-label flex items-center gap-1.5">
         {label}
         {help && <HelpTooltip text={help} />}
       </label>
@@ -2580,9 +2598,115 @@ function FieldGroup({
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="mari-editor-panel flex flex-1 flex-col items-center p-3">
+    <div className="mari-editor-card items-center">
       <span className="text-xl font-bold text-[var(--foreground)]">{value}</span>
       <span className="text-[0.625rem] text-[var(--muted-foreground)]">{label}</span>
+    </div>
+  );
+}
+
+type RecentHistoryWarning = "noChatHistory" | "duplicate" | "aboveChatHistory";
+
+/** A section the assembler reads: enabled, and not in a disabled group. */
+function isActiveMarkerSection(section: any, groupMap: Map<string, any>): boolean {
+  if (!isTrueFlag(section.enabled)) return false;
+  const group = section.groupId ? groupMap.get(section.groupId) : undefined;
+  return !group || isTrueFlag(group.enabled);
+}
+
+/** Why a Recent History marker would not split the history, keyed by section id (mirrors the assembler's rules). */
+function recentHistoryWarnings(sections: any[], groupMap: Map<string, any>): Map<string, RecentHistoryWarning> {
+  const warnings = new Map<string, RecentHistoryWarning>();
+  const history = sections.flatMap((section, index) => {
+    const type = readMarkerConfig(section.markerConfig)?.type;
+    return isActiveMarkerSection(section, groupMap) && (type === "chat_history" || type === "recent_history")
+      ? [{ id: section.id, type, index }]
+      : [];
+  });
+  const chatHistory = history.find((marker) => marker.type === "chat_history");
+  let first = true;
+  for (const marker of history) {
+    if (marker.type !== "recent_history") continue;
+    if (!first) warnings.set(marker.id, "duplicate");
+    else if (!chatHistory) warnings.set(marker.id, "noChatHistory");
+    else if (chatHistory.index > marker.index) warnings.set(marker.id, "aboveChatHistory");
+    first = false;
+  }
+  return warnings;
+}
+
+/** Chat History's Max messages and Recent History's Recent messages, edited in the marker's own row. */
+function HistoryMarkerFields({
+  sectionId,
+  markerConfig,
+  warning,
+  compact,
+  onChange,
+}: {
+  sectionId: string;
+  markerConfig: any;
+  warning: RecentHistoryWarning | null;
+  compact: boolean;
+  onChange: (next: any) => void;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  const recent = markerConfig.type === "recent_history";
+  const fieldId = `preset-section-history-count-${sectionId}`;
+  const fieldClass = cn(
+    "mari-editor-field w-16 px-2 py-1 text-xs",
+    compact && "max-sm:h-7 max-sm:w-14 max-sm:px-1.5 max-sm:text-[0.6875rem]",
+  );
+  return (
+    <div className="mt-2 space-y-1">
+      <div className="flex flex-wrap items-center gap-2" data-preset-history-count>
+        <label htmlFor={fieldId} className="text-[var(--muted-foreground)]">
+          {recent
+            ? localizeUi("ui.presets.sectionstab.recentMessages")
+            : localizeUi("ui.presets.sectionstab.maxMessages")}
+        </label>
+        {recent ? (
+          <DraftNumberInput
+            id={fieldId}
+            value={markerConfig.recentHistoryOptions?.recentMessages ?? RECENT_HISTORY_DEFAULT_MESSAGES}
+            min={1}
+            max={RECENT_HISTORY_MAX_MESSAGES}
+            selectOnFocus
+            className={fieldClass}
+            onCommit={(recentMessages) => onChange({ ...markerConfig, recentHistoryOptions: { recentMessages } })}
+          />
+        ) : (
+          <DraftNumberInput
+            id={fieldId}
+            allowEmpty
+            value={markerConfig.chatHistoryOptions?.maxMessages ?? null}
+            min={1}
+            selectOnFocus
+            placeholder={localizeUi("ui.presets.sectionstab.maxMessagesAll")}
+            className={fieldClass}
+            onCommit={(maxMessages) => {
+              const { maxMessages: _previous, ...options } = markerConfig.chatHistoryOptions ?? {};
+              const chatHistoryOptions = maxMessages === null ? options : { ...options, maxMessages };
+              onChange({
+                ...markerConfig,
+                chatHistoryOptions: Object.keys(chatHistoryOptions).length > 0 ? chatHistoryOptions : undefined,
+              });
+            }}
+          />
+        )}
+        <HelpTooltip
+          wide
+          text={
+            recent
+              ? localizeUi("ui.presets.sectionstab.recentMessagesHelp")
+              : localizeUi("ui.presets.sectionstab.maxMessagesHelp")
+          }
+        />
+      </div>
+      {warning && (
+        <p className="text-[var(--warning)]" role="status">
+          {localizeUi(`ui.presets.sectionstab.recentHistoryWarning.${warning}`)}
+        </p>
+      )}
     </div>
   );
 }

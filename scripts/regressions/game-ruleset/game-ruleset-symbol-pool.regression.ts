@@ -1,9 +1,7 @@
 /** Narrative dice (Capability API 1.141): bounded, validated pools; cancelling symbols and
  *  independent critical markers; the resolver, saved record, card text and package boundary. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -17,21 +15,18 @@ import {
   serializeResolvedSkillCheckTag,
   skillCheckDiceSumToTotal,
   skillCheckSymbolText,
-  type RulesetDefinition,
   type SkillCheckResult,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-symbol-pool-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("symbol-pool");
 try {
-  const [resolver, { buildGmFormatReminder }, { getCapabilityPackageInstallIssue }, { rulesetRulesSummary }] =
-    await Promise.all([
-      import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
-      import("../../../packages/server/src/services/game/gm-prompts.js"),
-      import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-      import("../../../packages/client/src/lib/ruleset-resolution.js"),
-    ]);
+  const [resolver, { buildGmFormatReminder }, { rulesetRulesSummary }] = await Promise.all([
+    import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
+    import("../../../packages/server/src/services/game/gm-prompts.js"),
+    import("../../../packages/client/src/lib/ruleset-resolution.js"),
+  ]);
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const ember = JSON.parse(read("../../../docs/examples/rulesets/ember-roads.json"));
   // Test the guide's actual six narrative dice and symbols, including its strict schema shape.
@@ -45,11 +40,6 @@ try {
     document.resolution = { ...structuredClone(example), proficiencyTiers: ember.resolution.proficiencyTiers };
     edit?.(document);
     return document;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refuses = (edit: (document: any) => void, pattern: RegExp) => {
     const result = parseRulesetDefinition(doc(edit));
@@ -480,7 +470,5 @@ try {
   assert.match(getCapabilityPackageInstallIssue(manifest(149) as any, ownOverride) ?? "", /capabilityApi 1\.150/);
   assert.equal(getCapabilityPackageInstallIssue(manifest(150) as any, ownOverride), null);
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

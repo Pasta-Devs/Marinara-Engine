@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Lorebooks panel: saved lorebook sets (#9672). A set is a named list of lorebooks that the
 // New Roleplay wizard and agents' fixed sources can pick in one go. It only references the
 // lorebooks (no copies), and picking it copies the list, so changes made there never reach it.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Layers, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +17,8 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { LorebookListField } from "../../ui/LibraryPickers";
 import { SmoothFolderContent } from "../../ui/SmoothFolderContent";
+import { Button } from "../../ui/Button";
+import { Input } from "../../ui/Input";
 
 export function LorebookSetsSection() {
   const { t } = useTranslation();
@@ -75,15 +75,15 @@ export function LorebookSetsSection() {
             <span className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)]">{sets.length}</span>
           )}
         </button>
-        <button
-          type="button"
+        <Button
           onClick={handleCreate}
           disabled={createSet.isPending}
-          className="mari-chrome-control mari-chrome-control--small shrink-0 whitespace-nowrap text-[0.6875rem] active:scale-90 max-md:min-h-11"
+          size="small"
+          className="shrink-0 whitespace-nowrap text-[0.6875rem] active:scale-90 max-md:min-h-11"
         >
           <Plus size="0.75rem" />
           {t("lorebook.sets.create")}
-        </button>
+        </Button>
       </div>
       <SmoothFolderContent
         open={open}
@@ -172,7 +172,7 @@ function LorebookSetEditor({ set }: { set: LibraryFolder }) {
     <div className="space-y-2 px-2 pb-2 pt-1">
       <label className="block space-y-1">
         <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{t("lorebook.sets.name")}</span>
-        <input
+        <Input
           value={name}
           maxLength={200}
           onChange={(event) => {
@@ -183,7 +183,7 @@ function LorebookSetEditor({ set }: { set: LibraryFolder }) {
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
-          className="mari-chrome-field h-9 w-full min-w-0 rounded-lg px-3 text-base md:text-xs"
+          className="h-9 w-full min-w-0 rounded-lg px-3 text-base md:text-xs"
         />
       </label>
       <LorebookListField

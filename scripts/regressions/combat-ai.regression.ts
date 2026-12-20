@@ -513,7 +513,7 @@ assert.equal(
   "A wounded ally becomes healable at the declared range",
 );
 
-// ── What a role does (combat AI A1): a bulwark stands up for a friend, a solo spends everything ──
+// ── What a role does: a bulwark stands up for a friend, a solo spends everything ──
 {
   const as = (role: CombatTactics["role"]) => ({
     ...actor(`as-${role}`),
@@ -531,7 +531,7 @@ assert.equal(
   ];
   assert.equal(chooseCombatCandidate(as("bruiser"), spend, 1), "keep");
   assert.equal(chooseCombatCandidate(as("solo"), spend, 1), "everything");
-  // A temperament dealt with a ruleset's role in mind (A3): a supporter may be supportive with no
+  // A temperament dealt with a ruleset's role in mind: a supporter may be supportive with no
   // Engine skill that heals.
   const drawn = new Set(
     Array.from(
@@ -542,7 +542,7 @@ assert.equal(
   assert.ok(drawn.has("supportive"));
   assert.equal(assignCombatTactics(actor("priest"), 7, "tactical", "supporter").role, "supporter");
   assert.equal(assignCombatTactics({ ...actor("boss"), boss: { points: 3 } } as never, 7).role, "solo");
-  // A fanatic (T2) only where the story names one: never dealt by chance.
+  // A fanatic only where the story names one: never dealt by chance.
   const dealt = new Set(
     Array.from({ length: 200 }, (_, seed) => assignCombatTactics(actor("cultist"), seed).adjective),
   );
@@ -570,7 +570,7 @@ assert.equal(
   ];
   assert.equal(chooseCombatCandidate(as2("opportunistic"), formation, 1), "alone");
   assert.equal(chooseCombatCandidate(as2("disciplined"), formation, 1), "together");
-  // Turned once by what happens (T7): the first shift whose trigger has happened.
+  // Turned once by what happens: the first shift whose trigger has happened.
   const proud = { ...assignCombatTactics(actor("proud"), 7, "tactical"), adjective: "opportunistic" as const };
   const shifts = [
     { on: "cornered" as const, to: "reckless" as const },
@@ -592,7 +592,7 @@ assert.equal(
   );
   assert.equal(proud.adjective, "methodical");
   assert.ok(combatTacticsSchema.safeParse(proud).success);
-  // An arrogant one (T5) gets serious once bloodied or once one of its own falls, unless told otherwise.
+  // An arrogant one gets serious once bloodied or once one of its own falls, unless told otherwise.
   const lofty = { ...assignCombatTactics(actor("lofty"), 7, "tactical"), adjective: "arrogant" as const };
   assert.equal(
     shiftCombatTemperament(lofty, undefined, (on) => on === "ally-down"),

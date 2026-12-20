@@ -7,7 +7,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { utilitySidecarService } from "../services/utility-sidecar/utility-sidecar.service.js";
+import { utilitySidecarService } from "../platform/local-models/utility-sidecar.service.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { logger } from "../lib/logger.js";
 import { UTILITY_SIDECAR_RATE_LIMIT } from "../middleware/rate-limit.js";

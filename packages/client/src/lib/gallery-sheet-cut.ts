@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Sticker and emoji sheets from the gallery's "Create with AI": cut a generated
+// Sticker and emoji sheets from the gallery's "Generate with AI": cut a generated
 // grid into one picture per cell, trimmed to what was drawn and sized for its
 // kind (emoji 256px, sticker 512px), so each saves as its own gallery item.
-// ──────────────────────────────────────────────
 
 export type GallerySheetKind = "sticker" | "emoji";
 
@@ -564,7 +562,7 @@ export async function keyOutGallerySheetBackground(dataUrl: string): Promise<{ d
   return { dataUrl: canvas.toDataURL("image/png"), clean: opaqueEdge / edge < 0.1 };
 }
 
-// ── Finding stickers by their outline (image models rarely keep to an even grid) ──
+// Finding stickers by their outline (image models rarely keep to an even grid)
 
 /** A rectangle on the sheet, in sheet pixels. */
 export type GallerySheetBox = { x: number; y: number; width: number; height: number };

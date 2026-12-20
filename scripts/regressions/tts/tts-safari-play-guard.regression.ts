@@ -58,6 +58,41 @@ function notAllowed(): Error {
 (globalThis as Record<string, unknown>).window = windowStub;
 (globalThis as Record<string, unknown>).document = documentStub;
 try {
+  // Only an active call tries playback in a hidden tab. A browser veto still waits for the tab to return.
+  {
+    documentStub.visibilityState = "hidden";
+    let plays = 0;
+    const audio = {
+      play: async () => {
+        plays += 1;
+      },
+    };
+    const controller = new AbortController();
+    const ordinary = playWhenAvailable(audio, controller.signal);
+    await sleep(0);
+    assert.equal(plays, 0);
+    controller.abort();
+    await assert.rejects(ordinary, { name: "AbortError" });
+    const blocked = new AbortController();
+    const denied = playWhenAvailable(
+      {
+        play: async () => {
+          plays += 1;
+          throw notAllowed();
+        },
+      },
+      blocked.signal,
+      undefined,
+      true,
+    );
+    await sleep(0);
+    assert.equal(plays, 1);
+    blocked.abort();
+    await assert.rejects(denied, { name: "AbortError" });
+    await playWhenAvailable(audio, undefined, undefined, true);
+    assert.equal(plays, 2);
+    documentStub.visibilityState = "visible";
+  }
   // ── Blocked playback waits for a gesture instead of spinning ──────────────
   {
     let plays = 0;

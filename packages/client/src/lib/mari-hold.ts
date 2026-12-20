@@ -1,5 +1,5 @@
 /**
- * Slice 85: holding Mari. The gesture thresholds and the physics steps live here, pure, so the
+ * Holding Mari. The gesture thresholds and the physics steps live here, pure, so the
  * regression can pin them without a DOM. The hook and the figure only read them.
  */
 
@@ -48,6 +48,16 @@ export function isMariFling(speedPxPerSec: number): boolean {
 export interface MariSpring {
   x: number;
   v: number;
+}
+
+/**
+ * Seconds to step the figure by for an animation frame at `now` after one at `last` (ms), at most 1/30 s.
+ * Null when no time has passed: WebKit's clock counts whole milliseconds, so a frame can carry the time of
+ * the one before it or of the hold's start. A zero step would divide her swing by zero and make it NaN for
+ * good, and her transform with it, which leaves her stuck in the corner.
+ */
+export function mariFrameSeconds(last: number, now: number): number | null {
+  return now > last ? Math.min(1 / 30, (now - last) / 1000) : null;
 }
 
 /** One semi-implicit Euler step of a damped spring pulled toward `target`. */

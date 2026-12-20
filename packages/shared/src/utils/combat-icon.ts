@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Fight token picture (Game Mode Icon)
-// ──────────────────────────────────────────────
 import type { CombatIconChoice } from "../types/character.js";
 
 // Only a picture from a character's or persona's own gallery: an icon is never a link off the app.

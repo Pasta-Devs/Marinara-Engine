@@ -22,8 +22,8 @@
 // counted rather than ignored with the count pinned; and a metadata read that happens inside a
 // helper, off a parameter, which is why a curated Engine list is one of the sources.
 //
-// The rest drives the schema itself — the effect/metadataKey split, the D1 key-ownership rules,
-// the per-argument caps, and the per-verb degradation — plus the fact that PR1a is inert: nothing
+// The rest drives the schema itself — the effect/metadataKey split, the key-ownership rules,
+// the per-argument caps, and the per-verb degradation — plus the fact that it is inert: nothing
 // in the Engine imports this schema yet.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -649,7 +649,7 @@ function chatMetadataMutationKeys(source: string): string[] {
  *  `parseChatMetadata(chat.metadata).key`, and the far more common local binding
  *  (`const meta = parseChatMetadata(chat.metadata)`) read later as `meta.key`. Bindings are matched
  *  by name file-wide rather than by scope, so a helper taking the parsed metadata as a parameter of
- *  the same name is swept too — which is how `gallery.routes.ts` reaches `scenario`. */
+ *  the same name is swept too — which is how `services/gallery/gallery-videos.ts` reaches `scenario`. */
 function parseChatMetadataReadKeys(source: string): string[] {
   const keys: string[] = [];
   const bound = new Set<string>();
@@ -722,8 +722,8 @@ for (const file of [...serverSourceFiles, ...sharedSourceFiles, ...clientSourceF
 // hierarchical-maps package's own client — code that lives in the Agents repository, not this one —
 // through the same metadata PATCH route the arm above sweeps, so no write site in this repository
 // names it in any shape, and the Engine reads it back off a `patchMetadata` updater's `current`
-// parameter handed to `hasUsableHierarchicalWorldMap()` (world-map-mode.ts) and off a file-local
-// `parseMetadata()` in the legacy capability chat migration. Both reads are interprocedural, so no
+// parameter handed to `hasUsableHierarchicalWorldMap()` (world-map-mode.ts) and off a
+// `parseJsonRecord()` read in the legacy capability chat migration. Both reads are interprocedural, so no
 // widening of the read arms above would have found it either.
 for (const key of CHAT_PRESET_EXCLUDED_METADATA_KEYS) engineMetadataKeys.add(key);
 
@@ -843,10 +843,13 @@ assert.deepEqual(
 // The shared World State effect (#9508) removes one: retry-agents-route.ts no longer writes its whole stale
 // `chatMeta` back after moving the party marker; the shared handler patches only gameMap, gameMaps and
 // activeGameMapId through the queued patchMetadata.
+// The map routes (#10341) remove two: /game/map/generate and /game/map/move no longer write their whole
+// pre-read metadata back through updateMetadata; each patches only gameMap, gameMaps, activeGameMapId,
+// gameJournal and gameNpcs through the queued patchMetadata.
 assert.equal(
   unreadableWriteCalls,
-  22,
-  `chat-metadata writes this sweep cannot read statically changed: expected 22, found ${unreadableWriteCalls}. ` +
+  20,
+  `chat-metadata writes this sweep cannot read statically changed: expected 20, found ${unreadableWriteCalls}. ` +
     "This count is a boundary marker, not a budget, so do not simply edit the number to match. Read the " +
     "call this added by hand — the sites are listed below — and decide what it writes: if it commits a key " +
     "under a namespace that is not already in ENGINE_OWNED_METADATA_KEY_PREFIXES, add that namespace (or " +
@@ -879,7 +882,7 @@ for (const floor of ["game", "conversation", "chat", "lorebook", "character", "p
   assert.ok(ownedPrefixes.has(floor), `"${floor}" must stay in the engine-owned denylist`);
 }
 
-// ── Key ownership (decision D1) ──────────────────────────────────────────────
+// ── Key ownership ──────────────────────────────────────────────
 
 assert.equal(camelCaseCapabilityPackageId("pixelforge"), "pixelforge");
 assert.equal(camelCaseCapabilityPackageId("hierarchical-maps"), "hierarchicalMaps");

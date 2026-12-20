@@ -15,6 +15,7 @@ import {
   type Lorebook,
   type LorebookEntry,
   type Persona,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 import type { AgentConfigRow } from "../hooks/use-agents";
 import type { HomeFaqItem } from "../components/chat/HomeFaq";
@@ -52,7 +53,7 @@ import {
   localizeOmnibarSettingDescription,
   localizeOmnibarSettingTitle,
 } from "./omnibar-settings";
-import { SETTINGS_SEARCHABLE_CONTROLS, settingsLocationPath } from "./settings-registry";
+import { settingsLocationPath } from "./settings-registry";
 import { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } from "./omnibar-settings-toggle-bindings";
 import type { ChatResourceDragKind } from "./chat-resource-drag";
 import { getSlashCompletions } from "./slash-commands";
@@ -71,7 +72,7 @@ const MAX_GLOBAL_MESSAGE_HITS_PER_CHAT = 2;
  */
 const CHAT_CONTEXT_MAX_RESULTS = 8;
 const MAX_SLASH_RESULTS = 8;
-/** UX-01: the words that mean "open Professor Mari" on their own. */
+/** The words that mean "open Professor Mari" on their own. */
 const OPEN_MARI_QUERIES: ReadonlySet<string> = new Set([
   "mari",
   "professor",
@@ -80,9 +81,6 @@ const OPEN_MARI_QUERIES: ReadonlySet<string> = new Set([
   "open mari",
   "assistant",
 ]);
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /** True when the query starts the text or one of its words: "eli" matches "Eliza", not "reliable". */
 export function matchesAtWordStart(text: string, query: string): boolean {
@@ -141,7 +139,7 @@ function getMessageSearchSnippet(content: string, query: string): string {
 
 /**
  * Re-cuts a server snippet so the first match sits about `before` characters in, cut at a word boundary
- * with a leading "…" (slice 86). A snippet whose match is already that close stays as it is.
+ * with a leading "…". A snippet whose match is already that close stays as it is.
  */
 export function omnibarExcerptAroundMatch(snippet: string, query: string, before = 24): string {
   const text = snippet.replace(/\s+/gu, " ").trim();
@@ -160,13 +158,6 @@ export type OmnibarUserStatus = "active" | "idle" | "dnd" | "invisible";
 export type OmnibarControlSetters = {
   setTheme: (value: "dark" | "light") => void;
   setUserStatusManual: (value: OmnibarUserStatus) => void;
-  setReduceAmbientEffects: (value: boolean) => void;
-  setMusicPlayerEnabled: (value: boolean) => void;
-  setSpeechToTextEnabled: (value: boolean) => void;
-  setNotificationSoundsOnlyWhenUnfocused: (value: boolean) => void;
-  setShowTimestamps: (value: boolean) => void;
-  setShowModelName: (value: boolean) => void;
-  setShowTokenUsage: (value: boolean) => void;
 };
 
 export type OmnibarControlResultsInput = {
@@ -179,14 +170,7 @@ export type OmnibarControlResultsInput = {
    * access of its own.
    */
   settingsToggleValues: Readonly<Record<string, boolean>>;
-  musicPlayerEnabled: boolean;
-  notificationSoundsOnlyWhenUnfocused: boolean;
-  reduceAmbientEffects: boolean;
   setters: OmnibarControlSetters;
-  showModelName: boolean;
-  showTimestamps: boolean;
-  showTokenUsage: boolean;
-  speechToTextEnabled: boolean;
   t: OmnibarTranslate;
   theme: string;
   userStatus: OmnibarUserStatus;
@@ -213,17 +197,17 @@ export type OmnibarSearchResultsInput = {
   controls: readonly OmnibarResult[];
   data: OmnibarSearchData;
   deferredQuery: string;
-  /** Exact message/lorebook-entry hits found elsewhere, so a direct hit outranks the Mari fallback (F1). */
+  /** Exact message/lorebook-entry hits found elsewhere, so a direct hit outranks the Mari fallback. */
   directHitCount?: number;
   docsResults: readonly DocsCommandSearchPassage[];
   faqItems: readonly HomeFaqItem[];
-  /** O2: local frecency entries for this surface's boost; omitted or empty means no boost applies. */
+  /** Local frecency entries for this surface's boost; omitted or empty means no boost applies. */
   frecencyEntries?: readonly OmnibarFrecencyEntry[];
   /** Passed in so this module never pulls the FAQ component into its graph. */
   getFaqSearchText: (item: HomeFaqItem, localize: (englishText: string) => string) => string;
   localize: (englishText: string) => string;
   /**
-   * R6 (slice 65): false when no language connection and no local model exist (a fresh install).
+   * False when no language connection and no local model exist (a fresh install).
    * Mari cannot answer then, so her row is only promoted on a dead end, never above docs or FAQ rows.
    */
   mariHasModel?: boolean;
@@ -286,7 +270,7 @@ export type OmnibarContextResultsInput = {
   openLorebookId: string | null | undefined;
   openPersonaId: string | null | undefined;
   openPresetId: string | null | undefined;
-  personaById: ReadonlyMap<string, Persona>;
+  personaById: ReadonlyMap<string, Pick<Persona, "id" | "name">>;
   personas: readonly unknown[] | undefined;
   presets: readonly unknown[] | undefined;
   surface: OmnibarSurface;
@@ -334,80 +318,12 @@ export type OmnibarContinueResultInput = {
 
 export function buildOmnibarControlResults({
   localize,
-  musicPlayerEnabled,
-  notificationSoundsOnlyWhenUnfocused,
-  reduceAmbientEffects,
   settingsToggleValues,
   setters,
-  showModelName,
-  showTimestamps,
-  showTokenUsage,
-  speechToTextEnabled,
   t,
   theme,
   userStatus,
 }: OmnibarControlResultsInput): OmnibarResult[] {
-  // Each row's settings-registry control id, so it can show "Tab › Section" the
-  // same way a settingsDestinations row does (G5) — null where the toggle (ambient
-  // effects) has no registry entry to point at yet.
-  const toggleRows = [
-    [
-      "reduceAmbientEffects",
-      "commandCenter.controls.reducedEffects",
-      "Reduced effects",
-      reduceAmbientEffects,
-      setters.setReduceAmbientEffects,
-      null,
-    ],
-    [
-      "musicPlayerEnabled",
-      "commandCenter.controls.musicPlayer",
-      "Music player",
-      musicPlayerEnabled,
-      setters.setMusicPlayerEnabled,
-      "music-player",
-    ],
-    [
-      "speechToTextEnabled",
-      "commandCenter.controls.speechToText",
-      "Speech to text",
-      speechToTextEnabled,
-      setters.setSpeechToTextEnabled,
-      "speech-to-text",
-    ],
-    [
-      "notificationSoundsOnlyWhenUnfocused",
-      "commandCenter.controls.unfocusedSounds",
-      "Sounds only when unfocused",
-      notificationSoundsOnlyWhenUnfocused,
-      setters.setNotificationSoundsOnlyWhenUnfocused,
-      "notification-unfocused-only",
-    ],
-    [
-      "showTimestamps",
-      "commandCenter.controls.timestamps",
-      "Timestamps",
-      showTimestamps,
-      setters.setShowTimestamps,
-      "show-message-timestamps",
-    ],
-    [
-      "showModelName",
-      "commandCenter.controls.modelName",
-      "Model name",
-      showModelName,
-      setters.setShowModelName,
-      "show-model-name",
-    ],
-    [
-      "showTokenUsage",
-      "commandCenter.controls.tokenUsage",
-      "Token usage",
-      showTokenUsage,
-      setters.setShowTokenUsage,
-      "show-token-usage",
-    ],
-  ] as const satisfies readonly (readonly [string, string, string, boolean, (value: boolean) => void, string | null])[];
   const settingsDestinations = getOmnibarSettingsDestinations().map((setting) => {
     const binding = setting.controlId ? OMNIBAR_SETTINGS_TOGGLE_BINDINGS[setting.controlId] : undefined;
     const title = localizeOmnibarSettingTitle(setting, localize, t);
@@ -433,14 +349,15 @@ export function buildOmnibarControlResults({
       // A description that only repeats the title ("Theme" under Theme) is left out.
       description: (() => {
         const path =
-          (setting.controlId && setting.sectionId ? settingsLocationPath(setting.sectionId, localize) : null) ??
-          localize(setting.sectionLabel);
+          (setting.controlId && setting.sectionId
+            ? settingsLocationPath(setting.sectionId, localize, setting.controlId)
+            : null) ?? localize(setting.sectionLabel);
         const explanation = localizeOmnibarSettingDescription(setting, localize, t);
         return explanation === title ? path : `${path} · ${explanation}`;
       })(),
       kind: "settings" as const,
       icon: "settings" as const,
-      // Bound toggles flip in place instead of only navigating to the tab (K5).
+      // Bound toggles flip in place instead of only navigating to the tab.
       control: binding
         ? {
             type: "toggle" as const,
@@ -493,24 +410,6 @@ export function buildOmnibarControlResults({
         onChange: (value) => setters.setUserStatusManual(String(value) as typeof userStatus),
       },
     },
-    ...toggleRows.map(([id, key, fallback, value, onChange, controlId]) => {
-      const sectionId = controlId
-        ? SETTINGS_SEARCHABLE_CONTROLS.find((control) => control.id === controlId)?.sectionId
-        : undefined;
-      return {
-        id: `control:${id}`,
-        title: t(key, fallback),
-        category: "settings" as const,
-        score: 170,
-        description: (sectionId ? settingsLocationPath(sectionId, localize) : null) ?? undefined,
-        control: {
-          type: "toggle" as const,
-          label: t(key, fallback),
-          value,
-          onChange: (nextValue: string | boolean) => onChange(nextValue === true),
-        },
-      };
-    }),
   ];
 }
 
@@ -629,7 +528,7 @@ export function buildOmnibarChatControlResults({
 }
 
 /**
- * R6 (slice 65): the empty list without the chat's own model, preset and persona rows. They only
+ * The empty list without the chat's own model, preset and persona rows. They only
  * repeated the composer's switchers, which win (value table tasks 3 and 11). Typing still finds them,
  * and "remove …" still reads them from the full context rows. A Fix row on that connection stays.
  */
@@ -680,7 +579,7 @@ export function buildOmnibarSearchResults({
           const searchText = getFaqSearchText(item, localize);
           if (!matchesAtWordStart(searchText, normalizedQuery)) return [];
           const question = `${item.question} ${localize(item.question)}`.toLowerCase();
-          // F8: a FAQ that only matches in its answer text is a weaker signal than any docs row that
+          // A FAQ that only matches in its answer text is a weaker signal than any docs row that
           // matched by its own title (score 200) — it should not preselect over a real docs title hit.
           const score = matchesAtWordStart(question, normalizedQuery) ? 230 : 90;
           return [
@@ -715,24 +614,24 @@ export function buildOmnibarSearchResults({
     create: t("omnibar.askMari.peek.create", "Professor Mari helps you create this."),
     edit: t("omnibar.askMari.peek.change", "Open Professor Mari to check or change this."),
   };
-  // The row names what it will send (R8); the line under it says what she will do.
+  // The row names what it will send; the line under it says what she will do.
   const askTitle = trimmedQuery
     ? t("omnibar.askMari.withQuery", "Ask Prof. Mari: “{{query}}”", { query: trimmedQuery })
     : t("omnibar.askProfessorMari", "Ask Professor Mari");
   const askPeek =
     askPeeks[capability] ?? t("omnibar.askMari.peek.explain", "Professor Mari explains this and suggests a next step.");
-  // R40: with a query typed, a choice control's options join the searchable set,
+  // With a query typed, a choice control's options join the searchable set,
   // so "gpt" reaches "Use GPT-4 for this chat" without finding the Model row and
   // drilling into it. They stay out of the idle deck, which would otherwise gain
   // six rows per control before the user has asked for anything.
   const controlChoices = trimmedQuery
     ? [...controls, ...chatControls].flatMap((control) => buildChoiceOptionResults(control))
     : [];
-  // F8 (O5): Mari's promotion and "unambiguous direct hit" must never turn on a
+  // Mari's promotion and "unambiguous direct hit" must never turn on a
   // frecency boost - "never moves Mari's row" means never decides it either.
   // bestMatchScore/directResult/clearDirect are computed from the pre-boost
   // scores below; the boost is applied only afterwards, to final ordering.
-  // UX-01: typing her name opens her, as Ctrl+J does.
+  // Typing her name opens her, as Ctrl+J does.
   const openMariRows: OmnibarResult[] = OPEN_MARI_QUERIES.has(normalizeTextForMatch(trimmedQuery))
     ? [
         {
@@ -767,7 +666,7 @@ export function buildOmnibarSearchResults({
     -1,
   );
   const directResult = getUnambiguousOmnibarResult(preBoostResults);
-  // O2: a small, capped nudge from past uses on this surface, applied only to
+  // A small, capped nudge from past uses on this surface, applied only to
   // the final display order. Never applied to Mari's row (frecencyBoost returns
   // 0 for it) and never enough on its own to outrank an exact name match — see
   // FRECENCY_BOOST_CAP.
@@ -787,7 +686,7 @@ export function buildOmnibarSearchResults({
   const deadEnd = bestMatchScore < 150 && !directHitCount;
   const promoteMari =
     !clearDirect &&
-    // Without a model the docs and FAQ rows are the answer (R6): a question alone no longer promotes her.
+    // Without a model the docs and FAQ rows are the answer: a question alone no longer promotes her.
     (mariHasModel || (deadEnd && faqResults.length === 0)) &&
     (intent?.kind === "explain" ||
       intent?.kind === "recommend" ||
@@ -1116,7 +1015,7 @@ export function buildOmnibarIntentShortcuts({
 
 /**
  * Omnibar doors into the exact same new-chat flow Home's Conversation/
- * Roleplay/Game buttons use (N2): `action.kind: "start-chat"` is handled by
+ * Roleplay/Game buttons use: `action.kind: "start-chat"` is handled by
  * the same `useStartNewChatMode` mutation those buttons call, so nothing new
  * runs behind the row. Only returned when the query actually matches: a
  * deliberate phrase ("new chat", "start roleplay", …) scores like the other
@@ -1216,7 +1115,7 @@ export function buildOmnibarSlashResults({
 }: OmnibarSlashResultsInput): OmnibarResult[] {
   if (!activeChatId || surface !== "chat") return [];
   const typed = deferredQuery.trim();
-  // Slice 78: only on "/"; the empty list no longer suggests slash commands.
+  // Only on "/"; the empty list no longer suggests slash commands.
   const commands = typed.startsWith("/") ? getSlashCompletions(typed, slashAvailability) : [];
   return commands.slice(0, MAX_SLASH_RESULTS).map((command, index) => ({
     id: `slash:${command.name}`,
@@ -1391,7 +1290,7 @@ export function buildOmnibarContextResults({
       });
     }
   }
-  // Slice 78: the chat's own members are one tap away in the chat; the empty list skips them.
+  // The chat's own members are one tap away in the chat; the empty list skips them.
   if (isActiveChat && activeChat) {
     pushCanonical(`chat:${activeChat.id}`, {
       id: `chat:${activeChat.id}`,
@@ -1516,7 +1415,7 @@ export function buildOmnibarContextResults({
     if (activeChat.mode === "roleplay") {
       push(chatTool("summary", t("commandCenter.chatTools.summary", "Summary"), "chats"));
     }
-    // UX-13: settings that live inside Chat Settings are findable by their own names.
+    // Settings that live inside Chat Settings are findable by their own names.
     if (activeChat.mode !== "game") {
       push(
         chatTool("advanced-parameters", t("commandCenter.chatTools.maxOutputTokens", "Max output tokens"), "command"),
@@ -1524,7 +1423,7 @@ export function buildOmnibarContextResults({
       push(chatTool("memory-recall", t("commandCenter.chatTools.memoryRecall", "Memory Recall"), "command"));
     }
     if (activeChat.mode !== "game") {
-      // The button under the reply already does this; the empty list does not repeat it (slice 78).
+      // The button under the reply already does this; the empty list does not repeat it.
       push({
         ...chatTool("regenerate", t("commandCenter.chatTools.regenerate", "Regenerate reply"), "command"),
         idleHidden: true,
@@ -1716,7 +1615,7 @@ export function buildOmnibarRemovalSuggestions({
   return out;
 }
 
-/** What a verb sentence resolved to, for the line under the input (slice 79b). */
+/** What a verb sentence resolved to, for the line under the input. */
 export type OmnibarUnderstoodLine = {
   kind: "add" | "remove" | "start-chat";
   /** The plain entity row of the record, e.g. `character:<id>`. */

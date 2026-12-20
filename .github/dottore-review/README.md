@@ -122,7 +122,8 @@ variants), up to 1,000 characters. An issue with none of those sections shows th
   shares, one scout per share, and the scouts run at once, so the reading takes one scout's time. Code quotes the places
   into the bundle. A scout names no defect. A scout whose call fails after it has kept places ends with them; one
   that fails before is noted and its share keeps the code-built bundle.
-- **`finder`** makes one call with no tools on the bundle and claims defects at changed lines.
+- **`finder`** makes one call with no tools on the bundle and claims defects at changed lines; a packet whose reply
+  keeps thinking to its output cap is reviewed in two parts (see Role limits).
 - **`verify`** (the checker) judges the finder's claims, one call per file, with the bundle and the code around each
   candidate in view and a few reads for what is still out of reach. Only confirmed findings are published; a confirmed
   claim whose defect differs from its wording carries the finding text the checker wrote. A confirmation whose quoted
@@ -387,8 +388,15 @@ A role's `minutes` controls when it must submit and how long each call offered o
 progress, however late in the review it starts. A reply that keeps producing thinking, text or tool-input characters can finish past that time box;
 pings, empty deltas and block boundaries do not refresh the watchdog. Claude requests summarized thinking so that
 its progress is visible even on models that omit thinking text by default. A role offered no
-read tools whose reply runs into `max_tokens` is sent once more at the next lower effort (`max` → `xhigh` → `high` →
-`medium` → `low`) with a box of its own; at `low`, or with no effort set, the review fails instead. A reply that stops
+read tools whose reply runs into `max_tokens` is sent again at the next lower effort (`max` → `xhigh` → `high` →
+`medium` → `low`), and if that reply runs into it too, once more at `low`. A finder is not sent its whole packet at
+`low`, because its thinking grew with the changed code one call had to cover more than it fell with effort (#10876):
+in place of that resend, or after a cap at `low` or with no effort set, the packet's files are cut in two by changed
+lines, in path order, and two finders review one part each at `low` (or with no effort), at once, with the same
+bundle in view; the log names the parts. A packet with one changed file is sent whole at `low` as before. Each resend
+or part gets a box of its own and starts only before the role's deadline; a part due to start after it sends nothing
+and fails the review with the part named. A reply capped at `low`, with no effort set, or once the deadline has passed
+fails the review, and the error names the effort of the last reply and, for a finder part, the part. A reply that stops
 at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the same effort after
 the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,
 after 90 and 120 s while the resent reply still has the role's whole `minutes` box before the role's deadline and the
@@ -401,6 +409,9 @@ came instead, with any error message they carry. When a review still fails, the 
 traceback, and the summary names an error that has no message by the file, line and function that raised it.
 On Claude, thinking counts inside `max_tokens`; the judging roles use 64000 so Opus 5.5 at extra-high effort has room
 for both thinking and its submission, following [Anthropic's migration guidance](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide).
+Effort is the only control on thinking, and it guides the model without limiting it: Claude 4.7 and later reject a
+thinking budget (`budget_tokens`), and the OpenAI formats take only an effort. A Sonnet 5.5 finder's submission has
+taken at most about 8,200 output tokens, so a capped reply has spent nearly all of its 64000 on thinking.
 
 Other limits in `dottore_review.py`: a 30-minute review (`REVIEW_DEADLINE_SECONDS`), the last 8 minutes of it
 reserved for the checker, at most 20 candidates checked per review (`MAX_VERIFIED_CANDIDATES`), 3 submit attempts,

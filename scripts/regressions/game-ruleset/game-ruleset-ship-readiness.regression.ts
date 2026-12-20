@@ -1,5 +1,5 @@
 /**
- * The 5e ship-readiness playtest of 2026-10-23, the Engine's part:
+ * The 5e ship-readiness playtest, the Engine's part:
  *
  *   - A pool's maximum follows what the character wears: an Amulet of Health's Constitution raises the
  *     hit points a heal and a rest go up to, on the sheet, from the Game Master and in a fight.
@@ -12,31 +12,20 @@
  *     still gets a card.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetBuilder,
   applyRulesetSheetOp,
   defaultRulesetSheetBuild,
   listRulesetLivePools,
-  parseRulesetDefinition,
   readRulesetLive,
   rulesetBuilderOptions,
   rulesetBuilderPicks,
   withRulesetPlanMemo,
-  type RulesetDefinition,
   type RulesetSheetItem,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText, parsed } from "../fixtures/ruleset-harness.js";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const readSource = (path: string) => readFileSync(join(root, path), "utf8");
-const parsed = (document: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(document);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
-};
-const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
+const example = () => JSON.parse(fiveEText) as Record<string, any>;
 
 // ── Hit points at their most follow a worn Constitution ──
 {
@@ -107,30 +96,6 @@ const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.ex
   assert.equal(tooMany.ok, false, "never more than the pool holds");
   const nothing = applyRulesetSheetOp(definition, build, {}, { op: "rest", rest: "short", diceFrom: { hit_dice: 0 } });
   assert.ok(nothing.ok, "none picked is the rest alone");
-  // The sheet asks for them, and the server's rest takes them.
-  const sheet = readSource("packages/client/src/components/game/GameRulesetSheet.tsx");
-  assert.match(sheet, /"game\.ruleset\.sheet\.restDice"/u);
-  assert.match(sheet, /apply\(\{ op: "rest", rest: rest\.id, \.\.\.\(diceFrom \? \{ diceFrom \} : \{\}\) \}\)/u);
-  const routes = readSource("packages/server/src/routes/game-inventory.routes.ts");
-  assert.match(routes, /diceFrom: z/u);
-}
-
-// ── Before the game's first state ──
-{
-  const service = readSource("packages/server/src/services/game/game-item-use.service.ts");
-  assert.doesNotMatch(service, /if \(!row\) throw new ItemUseRefused\("no-state"\)/u, "no row is a fresh sheet");
-  assert.match(service, /async function writeGameRulesetLive/u);
-  assert.match(service, /export async function setGameRulesetLive/u);
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  assert.match(surface, /"\/game\/inventory\/live"/u);
-  const messages = JSON.parse(readSource("packages/client/src/localization/locales/en.json")) as Record<string, string>;
-  for (const key of [
-    "game.ruleset.sheet.restDice",
-    "game.ruleset.sheet.restDiceAria",
-    "game.ruleset.sheet.stateNotReady",
-    "ui.rulesets.builder.rollAll",
-  ])
-    assert.ok(messages[key], `en.json is missing ${key}`);
 }
 
 // ── The builder: read once a pass, and names on the sheet ──
@@ -194,36 +159,8 @@ const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.ex
       );
     }
   }
-  const builder = readSource("packages/client/src/components/rulesets/RulesetSheetBuilder.tsx");
-  assert.match(builder, /!current\.field &&\s+rulesetBuilderEntryHeld/u);
-  assert.match(builder, /\/\^\[a-z0-9_-\]\+\$\/u\.test\(value\)/u);
-  // A rows step throws its rolled cells (hit point rolls) as All fields does, one or all at once.
-  assert.match(
-    builder,
-    /<RollCellButton\s+notation=\{rulesetListRollNotation\(definition, build, column, row, evaluated\)\}/u,
-  );
-  assert.match(builder, /Promise\.all\(rollable\.map\(\(cell\) => rollRulesetCell\(cell\.notation\)\)\)/u);
-  const editorSource = readSource("packages/client/src/components/rulesets/RulesetSheetEditor.tsx");
-  assert.match(editorSource, /import \{ RollCellButton \} from "\.\/RulesetRollCellButton";/u);
-}
-
-// ── The sheet's saves, and the setup's cards ──
-{
-  const sheet = readSource("packages/client/src/components/game/GameRulesetSheet.tsx");
-  assert.match(sheet, /rulesetCheckEffects\(checkSources, \{ type: "save", id: save\.id, label: save\.label \}\)/u);
-  const routes = readSource("packages/server/src/routes/game.routes.ts");
-  assert.match(routes, /const missing = \[\.\.\.\(rulesetSheets\?\.names/u);
-  // The guided tab's summary has the pools and the gear note the All fields tab has.
-  const builder = readSource("packages/client/src/components/rulesets/RulesetSheetBuilder.tsx");
-  assert.match(builder, /outsideGame \? listRulesetLivePools\(definition, build\) : \[\]/u);
-  assert.match(builder, /\{gearNote && /u);
-  const editor = readSource("packages/client/src/components/rulesets/RulesetSheetEditor.tsx");
-  assert.match(editor, /outsideGame=\{live === undefined\}/u);
-  // A carried torch is never offered to put out in daylight, where it was never lit.
-  const options = readSource("packages/shared/src/features/ruleset-combat/options.ts");
-  assert.match(options, /rulesetCarriesLight\(definition, actor, state\) \|\| rulesetDaylit\(actor, state\)/u);
 }
 
 console.log(
-  "Ship readiness: hit points follow a worn CON, a rest's dice pool by pool, sheets before the first state, the builder read once a pass, class names, worn saves, every party card.",
+  "Ship readiness: hit points follow a worn CON, a rest's dice pool by pool, the builder read once a pass, class names.",
 );

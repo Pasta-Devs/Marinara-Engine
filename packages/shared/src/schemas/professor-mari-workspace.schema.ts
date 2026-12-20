@@ -1,3 +1,4 @@
+import { MARI_PRESET_IDS } from "../types/professor-mari-workspace.js";
 import { z } from "zod";
 import { MARI_PERMISSIONS_MODES } from "../constants/mari-permissions-mode.js";
 import { MARI_RUNTIMES, MAX_MARI_CONTEXT_DEPTH } from "../constants/mari-runtime.js";
@@ -40,17 +41,29 @@ export const mariWorkspaceInstructionUpdateSchema = z.object({
   enabled: z.boolean().optional(),
 });
 
+// A partial failure can append one more saved reply. The server verifies the complete tail against the chat.
+export const mariReplyIdsSchema = z.array(z.string().min(1).max(100));
+const mariReplacementSchema = z.object({
+  editRevision: z.string().min(1).max(100).nullable(),
+  replyIds: mariReplyIdsSchema,
+});
+export type MariReplyReplacement = z.infer<typeof mariReplacementSchema>;
+
 export const professorMariPromptSchema = z.object({
   chatId: z.string().min(1),
   message: z.string().min(1),
   connectionId: z.string().optional().nullable(),
   debugMode: z.boolean().optional().default(false),
   existingUserMessageId: z.string().min(1).optional(),
+  replacement: mariReplacementSchema.optional(),
+  // Retry keeps the original voice. Edits and regenerations reuse the ID with the current selection.
+  retrySavedMessage: z.boolean().optional(),
   // Send on a held queued message: the server takes it from the queue and uses ITS text, attachments, references
   // and context instead of the ones above.
   pendingMessageId: z.string().min(1).max(100).optional(),
   queuedSinceSendIds: z.array(z.string().min(1).max(100)).max(100).optional(),
-  seasonalPackId: z.string().max(40).optional(),
+  mariPresetId: z.enum(MARI_PRESET_IDS).optional(),
+  seasonalPackId: z.string().max(40).optional(), // Legacy clients send only dated pack ids.
   context: z
     .object({
       source: z.enum([
@@ -176,6 +189,7 @@ export const professorMariPromptSchema = z.object({
 export const mariWorkspacePendingCreateSchema = professorMariPromptSchema
   .pick({
     chatId: true,
+    mariPresetId: true,
     message: true,
     attachments: true,
     references: true,
@@ -190,7 +204,7 @@ export const mariWorkspaceAbortSchema = z.object({
 
 export const mariWorkspaceResetSchema = z.object({
   clearHistory: z.boolean().optional(),
-  // F12: Dismiss only needs the last-error flag cleared; a stale client error (poll lag, another
+  // Dismiss only needs the last-error flag cleared; a stale client error (poll lag, another
   // tab) must not abort a run that is genuinely in flight.
   keepRun: z.boolean().optional(),
 });

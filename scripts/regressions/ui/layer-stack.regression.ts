@@ -8,6 +8,7 @@
 // Plus the `isModalOverlayOpen()` contract the full-page screens rely on: only dialogs count.
 import assert from "node:assert/strict";
 import {
+  isInsideOpenLayer,
   isModalOverlayOpen,
   registerLayer,
   registerModalOverlay,
@@ -95,6 +96,21 @@ assert.equal(
 );
 confirm.release();
 menuUnderConfirm.release();
+
+// ── 8. A press in an open menu, or on its backdrop, is inside a layer (#10473) ──
+// A floating window that closes on a press elsewhere asks this, so a menu it opened in a portal keeps it open.
+const target = (backdrop = false) =>
+  ({
+    closest: (selector: string) => (backdrop && selector === "[data-layer-backdrop]" ? {} : null),
+  }) as unknown as Element;
+const inMenu = target();
+const elsewhere = target();
+const openMenu = registerLayer({ kind: "popover", getElement: () => fakeElement(inMenu) });
+assert.equal(isInsideOpenLayer(inMenu), true, "A press in a menu opened from a window is not a press elsewhere");
+assert.equal(isInsideOpenLayer(target(true)), true, "A press on a menu's backdrop only closes the menu");
+assert.equal(isInsideOpenLayer(elsewhere), false, "A press on the page is still elsewhere");
+openMenu.release();
+assert.equal(isInsideOpenLayer(inMenu), false, "A closed menu no longer counts");
 
 __resetModalOverlayRegistryForTests();
 console.log("layer-stack: ok");

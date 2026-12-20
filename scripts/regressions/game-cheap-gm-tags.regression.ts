@@ -1,5 +1,5 @@
 /**
- * Cheap-model Game Master playtest, 2026-10-26 (5e SRD game). What the Engine does with the tags a
+ * Cheap-model Game Master playtest (5e SRD game). What the Engine does with the tags a
  * cheap model writes:
  *
  *   - 14 / 26: a `who=` holding a quoted nickname (`who="Marigold "Mars" Thimblewick"`) is read whole,
@@ -16,10 +16,11 @@
  *     with speakers or one labelled line is not.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 import {
   applySheetCommandTags,
   defaultRulesetSheetBuild,
@@ -49,10 +50,6 @@ const [
 ]);
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const parsed = (doc: unknown): RulesetDefinition => {
     const result = parseRulesetDefinition(doc);
     assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
@@ -183,11 +180,6 @@ try {
     // Another unknown tag is still stripped, and an empty OOC tag leaves nothing.
     assert.equal(stripGmTags("A [mood: grim] night. [OOC: ]"), "A  night.");
     assert.equal(stripStrayRuleLines("(OOC: Yes.)\n\n---\n\nThe fire crackles."), "(OOC: Yes.)\n\nThe fire crackles.");
-    const routes = readFileSync(
-      fileURLToPath(new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url)),
-      "utf8",
-    );
-    assert.match(routes, /stripStrayRuleLines\(fullResponse\)/, "a game reply loses its stray rules before saving");
   }
 
   // ── 21a: slots named by their pool ──

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat statistics: words, sittings, days and token totals
-// ──────────────────────────────────────────────
 import type {
   ChatDayCount,
   ChatLongestMessage,
@@ -13,7 +10,7 @@ import type {
 
 /**
  * A gap longer than this between two messages ends one sitting and starts the next. The one rule
- * behind every "play time" figure, including the Golden Mari unlock (R12).
+ * behind every "play time" figure, including the Golden Mari unlock.
  * ponytail: an estimate from message timestamps, not wall-clock time. Reading before the first
  * message of a sitting and after its last adds nothing, a long-thinking model or a slow reader past
  * 30 minutes splits a sitting, and an idle tab between messages under 30 minutes counts. Exact time

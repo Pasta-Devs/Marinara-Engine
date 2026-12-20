@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Gallery Recovery — re-create DB records for orphaned image files
-// ──────────────────────────────────────────────
 // Scans data/gallery/ on startup. For every image file on disk that
 // has no matching chat_images row (but whose parent chat still exists),
 // a new DB record is inserted so the gallery UI shows the image again.
@@ -26,15 +24,16 @@
 // its host unit loads, so its image can be re-registered as a duplicate
 // row. The pre-#5612 scan only avoided that by loading every unit —
 // the exact behavior this fix removes.
-import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { logger } from "../../lib/logger.js";
-import { join, extname } from "path";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
-import { encodeShardKey, isLazyUnitTable, type FileNativeStoreController } from "../../db/file-backed-store.js";
+import { isLazyUnitTable, type FileNativeStoreController } from "../../db/file-backed-store.js";
 import { chatImages, chats } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { extname } from "../../utils/posix-path.js";
+import { fileInfoSync, listFolderSync, listSubfoldersSync, pathExists } from "../../platform/files.js";
 
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
@@ -48,15 +47,14 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
  * with a missing chatId is the loader's call) — so the caller falls back to
  * the real loader instead of risking duplicate re-registration.
  */
-function peekChatImageFilePaths(storageRootDir: string, chatId: string): Set<string> | null {
-  const shardPath = join(storageRootDir, "tables", "chat_images", `${encodeShardKey(chatId)}.json`);
-  if (!existsSync(shardPath)) {
-    // No shard and no backup means the chat truly has no rows. A lone .bak is
-    // an interrupted flush — let the loader's recovery ladder arbitrate.
-    return existsSync(`${shardPath}.bak`) ? null : new Set();
-  }
+async function peekChatImageFilePaths(store: FileNativeStoreController, chatId: string): Promise<Set<string> | null> {
+  const [shard] = await store.peekShardFiles("chat_images", { chatId });
+  // No shard and no backup means the chat truly has no rows. A lone .bak is
+  // an interrupted flush — let the loader's recovery ladder arbitrate.
+  if (!shard) return new Set();
+  if (shard.backupOnly) return null;
   try {
-    const parsed = JSON.parse(readFileSync(shardPath, "utf8")) as unknown;
+    const parsed = await shard.read();
     if (!Array.isArray(parsed)) return null;
     const paths = new Set<string>();
     const seenIds = new Set<string>();
@@ -94,7 +92,7 @@ async function knownFilePathsFor(
     !store.getFullyResidentLazyTables().has("chat_images") &&
     !store.getResidentChatUnits().has(chatId)
   ) {
-    const peeked = peekChatImageFilePaths(store.rootDir, chatId);
+    const peeked = await peekChatImageFilePaths(store, chatId);
     if (peeked) return peeked;
     logger.warn(
       "[gallery-recovery] chat_images shard for chat %s is not directly readable; loading the unit to recover it",
@@ -110,18 +108,17 @@ async function knownFilePathsFor(
 }
 
 export async function recoverGalleryImages(db: DB) {
-  const galleryDir = join(getDataDir(), "gallery");
-  if (!existsSync(galleryDir)) return;
+  const dataDir = getDataDir();
+  const galleryDir = dataPath(dataDir, "gallery");
+  if (!pathExists(galleryDir)) return;
 
-  const chatDirs = readdirSync(galleryDir, { withFileTypes: true }).filter((d) => d.isDirectory());
+  const chatIds = listSubfoldersSync(galleryDir);
   let recovered = 0;
   const store = db._fileStore;
   const chatImagesIsLazy = isLazyUnitTable("chat_images");
 
-  for (const dir of chatDirs) {
+  for (const chatId of chatIds) {
     try {
-      const chatId = dir.name;
-
       // Only recover for chats that still exist (chats is an eager table, so
       // this lookup never loads a chat unit).
       const chatRow = await db.select({ id: chats.id }).from(chats).where(eq(chats.id, chatId)).limit(1);
@@ -129,10 +126,9 @@ export async function recoverGalleryImages(db: DB) {
 
       // Scan image files on disk before touching chat_images at all: a
       // directory with nothing recoverable costs no storage access.
-      const chatGalleryDir = join(galleryDir, chatId);
-      const files = readdirSync(chatGalleryDir).filter((f) => {
+      const files = listFolderSync(dataPath(dataDir, "gallery", chatId)).filter((f) => {
         const ext = extname(f).toLowerCase();
-        return IMAGE_EXTS.has(ext) && statSync(join(chatGalleryDir, f)).isFile();
+        return IMAGE_EXTS.has(ext) && fileInfoSync(dataPath(dataDir, "gallery", chatId, f)).isFile;
       });
       if (files.length === 0) continue;
 
@@ -158,7 +154,7 @@ export async function recoverGalleryImages(db: DB) {
         recovered++;
       }
     } catch (err) {
-      logger.warn(err, "[gallery-recovery] Failed to process directory %s", dir.name);
+      logger.warn(err, "[gallery-recovery] Failed to process directory %s", chatId);
     }
   }
 

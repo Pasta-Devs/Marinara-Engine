@@ -35,6 +35,20 @@ export function sliceTextToTokenBudget(text: string, tokenBudget: number, fromEn
   return fromEnd ? text.slice(index) : text.slice(0, index);
 }
 
+/** Keep a prefix (or suffix) of at most `maxLength` UTF-16 units, without splitting a surrogate pair: an emoji
+ *  straddling the cut is left out whole, where a plain `slice` would leave half of it (#10849). */
+export function sliceTextToLength(text: string, maxLength: number, fromEnd = false): string {
+  if (text.length <= maxLength) return text;
+  if (!(maxLength > 0)) return "";
+  if (fromEnd) {
+    const start = text.length - maxLength;
+    const first = text.charCodeAt(start);
+    return text.slice(first >= 0xdc00 && first <= 0xdfff ? start + 1 : start);
+  }
+  const last = text.charCodeAt(maxLength - 1);
+  return text.slice(0, last >= 0xd800 && last <= 0xdbff ? maxLength - 1 : maxLength);
+}
+
 function codePointTokenHundredths(codePoint: number): number {
   if (isHangul(codePoint)) return 50;
   if (isHan(codePoint) || isKana(codePoint)) return 67;

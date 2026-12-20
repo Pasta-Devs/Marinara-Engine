@@ -53,7 +53,10 @@ try {
 
   const { buildApp } = await import("../../packages/server/src/app.js");
   const { getDB, getFileStoreStats } = await import("../../packages/server/src/db/connection.js");
+  const { createFileNativeDB } = await import("../../packages/server/src/db/file-backed-store.js");
   const { appSettings } = await import("../../packages/server/src/db/schema/index.js");
+  const { selectStorageBannerState } =
+    await import("../../packages/client/src/components/diagnostics/storage-health-banner.js");
   const { capabilityPackageManager } =
     await import("../../packages/server/src/services/capability-packages/package-manager.service.js");
   const { capabilityModuleRuntime } =
@@ -116,6 +119,10 @@ try {
     assert.equal(typeof local.version, "string");
     assert.equal(typeof local.build, "string");
     assert.equal(local.sidecars?.slots?.[0]?.model, MODEL_FILE, "this machine sees its own model slots");
+    assert.equal(local.storage?.status, "ok", "healthy storage status reaches signed-in /api/health");
+    assert.equal(local.storage?.lastFlushError, null);
+    assert.deepEqual(local.storage?.quarantinedTables, []);
+    assert.equal(selectStorageBannerState(local.storage), null, "healthy storage shows no banner");
     for (const [label, auth] of [
       ["no sign-in configured", null],
       ["sign-in configured", { BASIC_AUTH_USER: "owner", BASIC_AUTH_PASS: "correct-horse-battery" }],
@@ -129,6 +136,7 @@ try {
           const signedIn = await health({ authorization: basic }, "203.0.113.7");
           assert.equal(typeof signedIn.version, "string", "a signed-in browser keeps the version");
           assert.equal(signedIn.sidecars?.slots?.[0]?.model, MODEL_FILE, "a signed-in browser keeps its diagnostics");
+          assert.equal(signedIn.storage?.status, "ok", "a signed-in browser sees storage health");
         }
       } finally {
         delete process.env.BASIC_AUTH_USER;
@@ -190,6 +198,131 @@ try {
       assert.equal(packages.packages[0]?.lastActivationFailureAt, recorded?.at);
     } finally {
       Object.assign(manager, saved);
+    }
+
+    // 8. #10340: failed disk flush surfaces lastFlushError and clears on recovery;
+    //    quarantined startup tables surface in storage health and client banner state.
+    {
+      const savedStorageDir = process.env.FILE_STORAGE_DIR;
+      const enospcDir = mkdtempSync(join(tmpdir(), "marinara-storage-health-enospc-"));
+      let failWrites = false;
+      try {
+        process.env.FILE_STORAGE_DIR = enospcDir;
+        const testDb = await createFileNativeDB({
+          beforeTableWrite: () => {
+            if (failWrites) {
+              const err = Object.assign(new Error("ENOSPC: no space left on device, write"), { code: "ENOSPC" });
+              throw err;
+            }
+          },
+        });
+        try {
+          failWrites = true;
+          await testDb.insert(appSettings).values({
+            key: "enospc-check",
+            value: "unsaved-value",
+            updatedAt: new Date().toISOString(),
+          });
+          await assert.rejects(() => testDb._fileStore.flush(), /ENOSPC/);
+          const failedStats = testDb._fileStore.getStorageStats?.();
+          assert.ok(failedStats?.lastFlushError?.includes("ENOSPC"), "failed flush records ENOSPC");
+          assert.ok((failedStats?.dirtyTables.length ?? 0) >= 1, "failed flush keeps dirty tables");
+
+          const flushBanner = selectStorageBannerState({
+            status: "error",
+            lastFlushError: failedStats!.lastFlushError,
+            dirtyTableCount: failedStats!.dirtyTables.length,
+            quarantinedTables: [],
+          });
+          assert.equal(flushBanner?.kind, "flush-error");
+          assert.equal(flushBanner?.dismissible, false, "flush failure banner stays up until saves succeed");
+          assert.ok(flushBanner?.error.includes("ENOSPC"));
+
+          failWrites = false;
+          await testDb._fileStore.flush();
+          const recoveredStats = testDb._fileStore.getStorageStats?.();
+          assert.equal(recoveredStats?.lastFlushError, null, "successful flush clears lastFlushError");
+          assert.equal(
+            selectStorageBannerState({
+              status: "ok",
+              lastFlushError: recoveredStats!.lastFlushError,
+              dirtyTableCount: recoveredStats!.dirtyTables.length,
+              quarantinedTables: [],
+            }),
+            null,
+            "recovered storage clears the banner",
+          );
+        } finally {
+          failWrites = false;
+          await testDb._fileStore.close();
+        }
+      } finally {
+        process.env.FILE_STORAGE_DIR = savedStorageDir;
+        rmSync(enospcDir, { recursive: true, force: true });
+      }
+
+      // Unreadable primary + .bak on startup is quarantined and surfaced to the banner.
+      const corruptDir = mkdtempSync(join(tmpdir(), "marinara-storage-health-corrupt-"));
+      try {
+        process.env.FILE_STORAGE_DIR = corruptDir;
+        const initDb = await createFileNativeDB();
+        await initDb._fileStore.flush();
+        await initDb._fileStore.close();
+
+        const tablesDir = join(corruptDir, "tables");
+        mkdirSync(tablesDir, { recursive: true });
+        writeFileSync(join(tablesDir, "app_settings.json"), "{corrupt json");
+        writeFileSync(join(tablesDir, "app_settings.json.bak"), "{also corrupt");
+        rmSync(join(tablesDir, "app_settings"), { recursive: true, force: true });
+
+        const recoveredDb = await createFileNativeDB();
+        try {
+          const quarantined = [...new Set(recoveredDb._fileStore.getQuarantinedTables().map((e) => e.table))].sort();
+          assert.ok(quarantined.includes("app_settings"), `expected app_settings quarantined, got ${quarantined}`);
+          const qBanner = selectStorageBannerState({
+            status: "degraded",
+            lastFlushError: null,
+            dirtyTableCount: 0,
+            quarantinedTables: quarantined,
+          });
+          assert.equal(qBanner?.kind, "quarantined");
+          assert.deepEqual(qBanner?.quarantinedTables, quarantined);
+        } finally {
+          await recoveredDb._fileStore.close();
+        }
+      } finally {
+        process.env.FILE_STORAGE_DIR = savedStorageDir;
+        rmSync(corruptDir, { recursive: true, force: true });
+      }
+
+      // When both flush failure and quarantined tables exist, flush failure takes priority and stays non-dismissible.
+      const combined = selectStorageBannerState({
+        status: "error",
+        lastFlushError: "ENOSPC: no space left on device",
+        dirtyTableCount: 2,
+        quarantinedTables: ["messages", "chats", "messages"],
+      });
+      assert.equal(combined?.kind, "flush-error");
+      assert.equal(combined?.dismissible, false);
+      assert.deepEqual(combined?.quarantinedTables, ["chats", "messages"]);
+
+      // /api/health flush errors keep codes/syscalls but never leak filesystem paths.
+      assert.equal(
+        diagnostics.sanitizeStorageHealthError("ENOSPC: no space left on device, write"),
+        "ENOSPC: no space left on device, write",
+      );
+      const openErr = diagnostics.sanitizeStorageHealthError(
+        "EACCES: permission denied, open '/Users/alice/Marinara/data/storage/tables/chats.json.tmp'",
+      );
+      assert.equal(openErr, "EACCES: permission denied, open");
+      assert.ok(!openErr.includes("/Users/alice"));
+      const renameErr = diagnostics.sanitizeStorageHealthError(
+        "EPERM: operation not permitted, rename 'C:\\Users\\Alice\\data\\a.tmp' -> 'C:\\Users\\Alice\\data\\a.json'",
+      );
+      assert.equal(renameErr, "EPERM: operation not permitted, rename");
+      assert.ok(!renameErr.includes("C:\\Users"));
+      const bareErr = diagnostics.sanitizeStorageHealthError("Write failed on /var/lib/marinara/storage/chats.json");
+      assert.ok(!bareErr.includes("/var/lib/marinara"));
     }
   } finally {
     await app.close();

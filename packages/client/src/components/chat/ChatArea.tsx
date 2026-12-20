@@ -1,7 +1,13 @@
+import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { ChatContextQuickPickersProvider } from "./ChatContextQuickPickers";
+import { mergeCardsById } from "../../lib/chat-cards";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
-// ──────────────────────────────────────────────
-// Chat: Main chat area — mode-aware rendering
-// ──────────────────────────────────────────────
+import {
+  holdRoleplaySounds,
+  placeRoleplaySoundCues,
+  roleplaySoundCuePlaces,
+  roleplayTTSSoundCues,
+} from "../../lib/roleplay-tts-sounds";
 import {
   Suspense,
   lazy,
@@ -16,6 +22,8 @@ import {
 } from "react";
 import { useQueries, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
+  getHiddenMessageIds,
+  fetchUncachedMessages,
   useChatMessages,
   useChatMessageCount,
   useChat,
@@ -29,13 +37,13 @@ import {
   useSetActiveSwipe,
   useUpdateChatMetadata,
   useBranchChat,
-  useChats,
+  useChatCounts,
   useExportChat,
   chatKeys,
   type ChatExportFormat,
 } from "../../hooks/use-chats";
 
-import { getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
+import { generationTargetMessageId, getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { useChatWindowLayout } from "../../hooks/use-chat-window-layout";
@@ -43,7 +51,8 @@ import { ChatSettingsBubble } from "./ChatSettingsBubble";
 import { ChatWindowWelcomeModal } from "../modals/ChatWindowWelcomeModal";
 import { useGameModeStore } from "../../stores/game-mode.store";
 import { useGenerate } from "../../hooks/use-generate";
-import { useGenerateGallerySelfie, type ChatImage } from "../../hooks/use-gallery";
+import { useGenerateGallerySelfie, type ChatImage, galleryKeys } from "../../hooks/use-gallery";
+import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import {
   characterKeys,
   spriteKeys,
@@ -65,7 +74,8 @@ import { usePresetVariablesResolver } from "../../hooks/use-message-preset-varia
 import { resolveSpriteExpression } from "../../lib/sprite-expression-match";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
-import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { showChoiceDialog, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { branchNameSnippet } from "../../lib/chat-branch-name";
 import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { trimInactiveMessagePageCaches } from "../../lib/message-page-cache";
 import {
@@ -78,6 +88,7 @@ import { useLocationBackgroundPinFollower } from "../../hooks/use-location-backg
 import { useChatGalleryBackgroundPins } from "../../hooks/use-chat-gallery-owners";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Check, X } from "lucide-react";
 import {
   PROFESSOR_MARI_ID,
@@ -89,6 +100,7 @@ import {
   normalizeManualTrackerAgentTypes,
   type GeneratedSceneVideo,
   type SpritePlacement,
+  type ConversationScheduleLink,
   type SpriteSide,
   type WeekSchedule,
 } from "@marinara-engine/shared";
@@ -104,30 +116,33 @@ import { useScene } from "../../hooks/use-scene";
 import { useEncounterStore } from "../../stores/encounter.store";
 import { useTranslationStore } from "../../stores/translation.store";
 import {
+  cardWardrobe,
+  chatWardrobeAvatar,
+  chatWardrobeSpriteLink,
   getChatTranslationConfig,
   parseCombatIconChoice,
   type ChatMode,
+  type WardrobeAvatar,
+  type WardrobeSpriteLink,
   type ReplyCheckupLink,
 } from "@marinara-engine/shared";
 import { ttsService } from "../../lib/tts-service";
+import { audioManager } from "../../lib/game-audio";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
-  buildTTSVoiceRequests,
-  filterTTSText,
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getTTSPersonaVoice,
   resolveTTSMessagePersona,
   withTTSVoiceRequestCacheKeys,
 } from "../../lib/tts-dialogue";
-import {
-  buildExtractedRoleplayTTSVoiceRequests,
-  extractRoleplayTTSSpeakers,
-} from "../../lib/tts-roleplay-speaker-extractor";
+import { applyActiveTTSTakes } from "../../lib/tts-audio-takes";
+import { buildMessageTTSVoiceRequests } from "../../lib/tts-roleplay-speaker-extractor";
 import {
   findLatestTTSAutoplayMessage,
   findSplitReplyEarlierParts,
   getTTSAutoplayRevision,
+  isCurrentGroupTTSReply,
   isTTSUserMessageReady,
   nextTTSAutoplayReadingId,
   shouldAutoplayGeneratedTTS,
@@ -174,6 +189,7 @@ import {
   SPRITE_DISPLAY_SCALE_MAX,
   SPRITE_DISPLAY_SCALE_MIN,
   normalizeSpriteDisplayModes,
+  normalizeSpriteDisplayValue,
 } from "./sprite-display-modes";
 import type {
   CharacterMap,
@@ -181,6 +197,7 @@ import type {
   MessageSelectionToggle,
   MessageWithSwipes,
   PeekPromptData,
+  PersonaInfo,
 } from "./chat-area.types";
 import { HomeCreditsModal } from "./HomeCreditsModal";
 import { ReplyCheckup } from "./ReplyCheckup";
@@ -204,8 +221,7 @@ import { useCombatScreenStore } from "../../stores/combat-screen.store";
 import { readChatHelpMode } from "../../lib/chat-help-events";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
-
-export type { CharacterMap };
+import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
   const createdAtCompare = left.createdAt.localeCompare(right.createdAt);
@@ -256,9 +272,18 @@ type ConversationVideoPromptPreview = Omit<RoleplaySceneVideoPromptPreview, "gal
 };
 
 type GenerateConversationSelfiePayload = {
-  characterId: string;
+  /** A chat character's selfie; `persona` asks for the user's own instead. */
+  characterId?: string;
+  persona?: boolean;
+  /** What the picture should show, for the prompt writer. */
+  context?: string;
+  /** The other people in a group selfie; the sender takes it. */
+  withCharacterIds?: string[];
+  withPersona?: boolean;
   promptOverride?: string;
   negativePromptOverride?: string;
+  /** The writer's caption from the preview: a reviewed prompt skips the writer. */
+  captionOverride?: string;
   previewOnly?: boolean;
   queueImageGenerationRequests: boolean;
   debugMode: boolean;
@@ -304,12 +329,6 @@ function trimNewestLoadedMessagePage(
   pages[newestPageIndex] = newestPage.slice(-pageSize);
   return { ...data, pages };
 }
-
-const normalizeSpriteDisplayValue = (value: unknown, fallback: number, min: number, max: number): number => {
-  const numeric = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(numeric)) return fallback;
-  return Math.max(min, Math.min(max, numeric));
-};
 
 function startsNewAssistantBubble(message: { extra?: unknown } | null | undefined): boolean {
   return parseMessageExtraRecord(message?.extra).startsNewAssistantBubble === true;
@@ -398,7 +417,13 @@ type IllustratorPromptReviewRequest = {
   resultData: Record<string, unknown>;
 };
 
-type CharacterRow = { id: string; data: unknown; avatarPath: string | null; comment?: string | null };
+type CharacterRow = {
+  library?: "character" | "persona";
+  id: string;
+  data: unknown;
+  avatarPath: string | null;
+  comment?: string | null;
+};
 type CharacterMapValue = NonNullable<ReturnType<CharacterMap["get"]>>;
 
 function isCharacterRow(value: unknown): value is CharacterRow {
@@ -417,6 +442,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
     const data = parsed && typeof parsed === "object" ? (parsed as Record<string, any>) : {};
     const extensions = data.extensions && typeof data.extensions === "object" ? data.extensions : {};
     return {
+      library: char.library,
       name: data.name ?? "Unknown",
       convoDisplayName: extensions.convoDisplayName || undefined,
       phoneticName: extensions.phoneticName || undefined,
@@ -436,8 +462,24 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
       nameAliases: extensions.nameAliases || undefined,
     };
   } catch {
-    return { name: "Unknown", avatarUrl: char.avatarPath ?? null };
+    return { library: char.library, name: "Unknown", avatarUrl: char.avatarPath ?? null };
   }
+}
+
+/**
+ * The worn item's picture in place of the avatar (#10274), display only: the card keeps its avatar, so other chats
+ * and the library don't change. Expression sprites still win where they replace avatars.
+ */
+function withWardrobeAvatar<T extends { avatarUrl?: string | null; avatarCrop?: CharacterMapValue["avatarCrop"] }>(
+  value: T,
+  avatar: WardrobeAvatar | null,
+): T {
+  return avatar ? { ...value, avatarUrl: avatar.path, avatarCrop: avatar.crop } : value;
+}
+
+/** The persona's worn picture, marked so user messages show it over their frozen snapshot (#10274). */
+function personaWithWardrobeAvatar<T extends PersonaInfo>(info: T, avatar: WardrobeAvatar | null): T {
+  return avatar ? { ...withWardrobeAvatar(info, avatar), wardrobeAvatar: true } : info;
 }
 
 // [#3164] Value comparators so the characterMap memo can keep its previous
@@ -448,6 +490,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
 // a missed field would make a real change invisible to consumers.
 function areCharacterMapValuesEqual(a: CharacterMapValue, b: CharacterMapValue): boolean {
   return (
+    a.library === b.library &&
     a.name === b.name &&
     a.convoDisplayName === b.convoDisplayName &&
     a.phoneticName === b.phoneticName &&
@@ -766,25 +809,45 @@ const LocalChatArea = memo(function LocalChatArea({
     isFetched: chatDetailFetched,
     refetch: refetchChatDetail,
   } = useChat(activeChatId);
-  const { data: allChats } = useChats();
-  const listedActiveChat = useMemo(
-    () => (activeChatId ? (allChats?.find((candidate) => candidate.id === activeChatId) ?? null) : null),
-    [activeChatId, allChats],
-  );
   const readFloatingPanelAnchor = useCallback((event?: ReactMouseEvent<HTMLElement>): FloatingPanelAnchor => {
     return readChatToolbarFloatingPanelAnchor(event?.currentTarget ?? null);
   }, []);
+  // The drawer scrolls to its section when the section changes. A repeat request while it is open must still
+  // scroll there, wherever the list was left, so reset the section and set it again on the next frame (#10222).
+  // A newer request cancels a frame still pending, so an older section never lands after it.
+  const settingsSectionFrameRef = useRef<number | null>(null);
+  const cancelSettingsSectionFrame = useCallback(() => {
+    if (settingsSectionFrameRef.current === null) return;
+    window.cancelAnimationFrame(settingsSectionFrameRef.current);
+    settingsSectionFrameRef.current = null;
+  }, []);
+  useEffect(() => cancelSettingsSectionFrame, [cancelSettingsSectionFrame]);
+  const requestSettingsSectionAgain = useCallback(
+    (section: ChatSettingsInitialSection) => {
+      cancelSettingsSectionFrame();
+      setSettingsInitialSection(null);
+      settingsSectionFrameRef.current = window.requestAnimationFrame(() => {
+        settingsSectionFrameRef.current = null;
+        setSettingsInitialSection(section);
+      });
+    },
+    [cancelSettingsSectionFrame],
+  );
   const handleOpenSettingsPanel = useCallback(
     (event?: ReactMouseEvent<HTMLElement>, options?: OpenSettingsOptions) => {
+      cancelSettingsSectionFrame();
       void preloadChatSettingsDrawer();
       const windows = useFloatingWindowStore.getState();
-      const nextOpen = event ? !windows.open[CHAT_SETTINGS_WINDOW_ID] : true;
+      const wasOpen = !!windows.open[CHAT_SETTINGS_WINDOW_ID];
+      const nextOpen = event ? !wasOpen : true;
+      const section = nextOpen ? (options?.initialSection ?? null) : null;
       setSettingsAnchor(nextOpen ? readFloatingPanelAnchor(event) : null);
-      setSettingsInitialSection(nextOpen ? (options?.initialSection ?? null) : null);
+      if (wasOpen && section) requestSettingsSectionAgain(section);
+      else setSettingsInitialSection(section);
       if (nextOpen) windows.openWindow(CHAT_SETTINGS_WINDOW_ID, event?.currentTarget ?? null);
       else windows.dismissWindow(CHAT_SETTINGS_WINDOW_ID, { force: true });
     },
-    [readFloatingPanelAnchor],
+    [cancelSettingsSectionFrame, readFloatingPanelAnchor, requestSettingsSectionAgain],
   );
   // Other chat panels and toolbar actions dismiss Chat Settings unless it is pinned; `force` (its own
   // close button) always closes it.
@@ -877,6 +940,22 @@ const LocalChatArea = memo(function LocalChatArea({
       const listener = (event: Event) => {
         const chatId = (event as CustomEvent<{ chatId?: string }>).detail?.chatId;
         if (chatId !== useChatStore.getState().activeChatId) return;
+        // Chat Summary is Roleplay's; popped out into its own window, that window opens instead (#11136).
+        if (initialSection === "summary") {
+          const windows = useFloatingWindowStore.getState();
+          const summaryWindowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "roleplay-chat-summary");
+          if (windows.detached[summaryWindowId]) {
+            void preloadChatSettingsDrawer();
+            // Shrunk to its button, it opens from there as a click would: a window never opened has no saved place
+            // for openWindow to restore (Chat Settings' Find does the same).
+            const bubble = document.querySelector<HTMLElement>(
+              `.mari-window-bubble[data-window="${CSS.escape(summaryWindowId)}"]`,
+            );
+            if (bubble) bubble.click();
+            else windows.openWindow(summaryWindowId);
+            return;
+          }
+        }
         handleOpenSettingsPanel(undefined, { initialSection });
       };
       window.addEventListener(eventName, listener);
@@ -885,26 +964,23 @@ const LocalChatArea = memo(function LocalChatArea({
     return () => listeners.forEach(([eventName, listener]) => window.removeEventListener(eventName, listener));
   }, [handleOpenSettingsPanel]);
 
-  // UX-13: an omnibar row that names a setting inside Chat Settings opens the drawer at that section.
+  // An omnibar row that names a setting inside Chat Settings opens the drawer at that section.
   useEffect(() => {
     const openSection = (event: Event) => {
       const detail = (
         event as CustomEvent<{ chatId?: string; section?: "advanced-parameters" | "memory-recall" | `agent:${string}` }>
       ).detail;
       if (detail?.chatId !== useChatStore.getState().activeChatId || !detail.section) return;
-      const section = detail.section;
-      // Drawer already open: a repeat request for the same section must still scroll,
-      // so reset the section and set it again on the next frame.
+      // Drawer already open: scroll to the section again.
       if (useFloatingWindowStore.getState().open[CHAT_SETTINGS_WINDOW_ID]) {
-        setSettingsInitialSection(null);
-        window.requestAnimationFrame(() => setSettingsInitialSection(section));
+        requestSettingsSectionAgain(detail.section);
         return;
       }
-      handleOpenSettingsPanel(undefined, { initialSection: section });
+      handleOpenSettingsPanel(undefined, { initialSection: detail.section });
     };
     window.addEventListener(CHAT_SETTINGS_SECTION_OPEN_REQUEST_EVENT, openSection);
     return () => window.removeEventListener(CHAT_SETTINGS_SECTION_OPEN_REQUEST_EVENT, openSection);
-  }, [handleOpenSettingsPanel]);
+  }, [handleOpenSettingsPanel, requestSettingsSectionAgain]);
 
   // "Export a range" in Chat Branches: close Chat Settings (unless pinned) so the messages can be picked.
   useEffect(() => {
@@ -1006,7 +1082,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const branchChat = useBranchChat();
   const branchPendingRef = useRef(false);
   const { generate, retryAgents } = useGenerate();
-  // N1: a failed reply leaves a quiet "Failed · Retry" line under the user message that
+  // A failed reply leaves a quiet "Failed · Retry" line under the user message that
   // triggered it — conversation/roleplay only, derived from K1's lastAppError (no new storage).
   // Dismissed on edit (see handleEdit/handleRoleplayEdit below) and on delete
   // (see handleDeleteConfirm below); also clears on the next successful reply
@@ -1029,7 +1105,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [activeChatId, isStreaming, generate]);
   // The omnibar's Fix row lists the chat's other connections; picking one
   // retries with it just for this message, without changing the chat's own
-  // connection (O4 item 3).
+  // connection.
   const handleRetryWithConnection = useCallback(
     (connectionId: string) => {
       if (!activeChatId || isStreaming) return;
@@ -1051,12 +1127,11 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   useEffect(() => {
-    if (!activeChatId || !allChats) return;
-    if (listedActiveChat) return;
+    if (!activeChatId) return;
     if (chatDetail || !chatDetailFetched) return;
     if (chatError) return;
     setActiveChatId(null);
-  }, [activeChatId, allChats, chatDetail, chatDetailFetched, chatError, listedActiveChat, setActiveChatId]);
+  }, [activeChatId, chatDetail, chatDetailFetched, chatError, setActiveChatId]);
 
   useEffect(() => {
     const handleReviewRequest = (event: Event) => {
@@ -1168,16 +1243,19 @@ const LocalChatArea = memo(function LocalChatArea({
     [activeChatId, retryAgents],
   );
   const handleIllustrate = useCallback(
-    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => {
+    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string, characterNames?: string[]) => {
       if (!activeChatId) return;
+      const castOptions = characterNames?.length ? { illustratorCharacterNames: characterNames } : {};
       // /illustrate template=…: that Prompt Mode writes the prompt this once, with the typed text as its guidance.
       // References follow the chat's switches, and a prompt review comes from the server after the writer runs.
-      if (promptTemplateId) {
+      // characters="…" also needs the writer: it narrows who the writer draws, which typed text alone would skip.
+      if (promptTemplateId || (prompt && characterNames?.length)) {
         return retryAgents(activeChatId, ["illustrator"], {
           illustratorRetryTargets: ["illustration"],
           illustratorMessageRange: messageRange,
-          agentPromptTemplateIds: { illustrator: promptTemplateId },
+          ...(promptTemplateId ? { agentPromptTemplateIds: { illustrator: promptTemplateId } } : {}),
           ...(prompt ? { illustratorRequest: prompt } : {}),
+          ...castOptions,
         }).then(() => undefined);
       }
       const resultData = { prompt, characters: [] };
@@ -1200,6 +1278,7 @@ const LocalChatArea = memo(function LocalChatArea({
         illustratorRetryTargets: ["illustration"],
         illustratorMessageRange: messageRange,
         ...(prompt ? { illustratorPromptReviewOverride: { prompt, subjectOnly: true, resultData } } : {}),
+        ...castOptions,
       }).then(() => undefined);
     },
     [activeChatId, localizeUi, retryAgents],
@@ -1221,7 +1300,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const chatCharacterIdsRaw = chat?.characterIds;
   const chatCharIds = useMemo(() => getChatCharacterIds({ characterIds: chatCharacterIdsRaw }), [chatCharacterIdsRaw]);
   const chatPersonaId = chat?.personaId ?? null;
-  const { data: chatPersona } = usePersona(chatPersonaId);
+  const { data: chatPersona, isLoading: chatPersonaLoading } = usePersona(chatPersonaId, { inChat: true });
 
   const activeCharacterQueries = useQueries({
     queries: chatCharIds.map((id) => ({
@@ -1254,10 +1333,34 @@ const LocalChatArea = memo(function LocalChatArea({
   // Build character lookup map from the active chat's characters only. Library
   // panels can load the whole catalog; the chat surface should not.
   const characterMapRef = useRef<CharacterMap>(new Map());
+  const gameCardIds = useMemo(() => {
+    if (!isGameChat) return [];
+    const metadata = parseChatMetadata(chat?.metadata);
+    const config = metadata.gameSetupConfig as { partyCharacterIds?: unknown; gmCharacterId?: unknown } | undefined;
+    const partyIds = metadata.gamePartyCharacterIds ?? config?.partyCharacterIds;
+    return Array.from(
+      new Set([
+        ...chatCharIds,
+        ...(Array.isArray(partyIds)
+          ? partyIds.filter((id): id is string => typeof id === "string" && !!id.trim())
+          : []),
+        ...(typeof config?.gmCharacterId === "string" ? [config.gmCharacterId] : []),
+      ]),
+    );
+  }, [chat?.metadata, chatCharIds, isGameChat]);
+  const gameChatCards = useCardsByIds(gameCardIds, !!chat?.id && chat.id === activeChatId && isGameChat);
+  const gameCards = useMemo(
+    () => mergeCardsById(gameLibraryCharacters as CharacterRow[] | undefined, gameChatCards),
+    [gameLibraryCharacters, gameChatCards],
+  );
+  const personaCards = useCardsByIds(chatPersonaId ? [chatPersonaId] : []);
+  const personaCard = personaCards[0];
+
   const characterMap: CharacterMap = useMemo(() => {
     const map: CharacterMap = new Map();
     for (const char of chatCharacterRows) {
-      map.set(char.id, toCharacterMapValue(char));
+      const avatar = chatWardrobeAvatar(chat?.metadata, "character", char.id, cardWardrobe(char.data));
+      map.set(char.id, withWardrobeAvatar(toCharacterMapValue(char), avatar));
     }
     const convoMeta = parseChatMetadata(chat?.metadata);
     const archivedSnapshots = convoMeta.archivedCharacterSnapshots as Record<string, unknown> | undefined;
@@ -1338,7 +1441,6 @@ const LocalChatArea = memo(function LocalChatArea({
     isStreaming,
     isLoading,
     chatDetail,
-    allChats,
     msgPages: msgData?.pages,
     messages,
     messageCountData,
@@ -1356,9 +1458,9 @@ const LocalChatArea = memo(function LocalChatArea({
   }));
 
   const gameCharacters = useMemo(() => {
-    if (!isGameChat || !gameLibraryCharacters) return [];
+    if (!isGameChat || !gameCards) return [];
     return (
-      gameLibraryCharacters as Array<{ id: string; data: string; comment?: string | null; avatarPath: string | null }>
+      gameCards as Array<{ id: string; data: string; comment?: string | null; avatarPath: string | null }>
     ).flatMap((c) => {
       if (c.id === PROFESSOR_MARI_ID) return [];
       try {
@@ -1385,7 +1487,7 @@ const LocalChatArea = memo(function LocalChatArea({
         return [{ id: c.id, name: "Unknown" }];
       }
     });
-  }, [gameLibraryCharacters, isGameChat]);
+  }, [gameCards, isGameChat]);
 
   // Chat persona info (for user message styling: name, avatar, colors)
   const personaInfo = useMemo(() => {
@@ -1403,9 +1505,10 @@ const LocalChatArea = memo(function LocalChatArea({
             extensions.conversationStatus === "offline"
               ? extensions.conversationStatus
               : undefined;
-          return {
+          const info = {
             id: row.id,
             source: "character" as const,
+            library: row.library,
             name: typeof data?.name === "string" && data.name.trim() ? data.name : "Unknown",
             convoDisplayName: typeof extensions.convoDisplayName === "string" ? extensions.convoDisplayName : undefined,
             phoneticName: typeof extensions.phoneticName === "string" ? extensions.phoneticName : undefined,
@@ -1427,6 +1530,10 @@ const LocalChatArea = memo(function LocalChatArea({
             conversationActivity:
               typeof extensions.conversationActivity === "string" ? extensions.conversationActivity : undefined,
           };
+          return personaWithWardrobeAvatar(
+            info,
+            chatWardrobeAvatar(chat.metadata, "character", row.id, extensions.wardrobe),
+          );
         } catch {
           return undefined;
         }
@@ -1435,26 +1542,57 @@ const LocalChatArea = memo(function LocalChatArea({
     }
     const persona = chatPersona;
     if (!persona) return undefined;
-    return {
-      id: persona.id,
-      source: "persona" as const,
-      name: persona.name,
-      convoDisplayName: persona.convoDisplayName || undefined,
-      phoneticName: persona.phoneticName || undefined,
-      description: persona.description,
-      personality: persona.personality || undefined,
-      scenario: persona.scenario || undefined,
-      backstory: persona.backstory || undefined,
-      appearance: persona.appearance || undefined,
-      avatarUrl: persona.avatarPath || undefined,
-      avatarCrop: persona.avatarCrop ?? null,
-      combatIcon: parseCombatIconChoice(persona.personaStats?.combatIcon),
-      nameAliases: persona.nameAliases?.length ? persona.nameAliases : undefined,
-      nameColor: persona.nameColor || undefined,
-      dialogueColor: persona.dialogueColor || undefined,
-      boxColor: persona.boxColor || undefined,
-    };
-  }, [chat, chatPersona, identityCharacterRow]);
+    return personaWithWardrobeAvatar(
+      {
+        id: persona.id,
+        source: "persona" as const,
+        library: personaCard?.library,
+        name: persona.name,
+        convoDisplayName: persona.convoDisplayName || undefined,
+        phoneticName: persona.phoneticName || undefined,
+        description: persona.description,
+        personality: persona.personality || undefined,
+        scenario: persona.scenario || undefined,
+        backstory: persona.backstory || undefined,
+        appearance: persona.appearance || undefined,
+        avatarUrl: persona.avatarPath || undefined,
+        avatarCrop: persona.avatarCrop ?? null,
+        combatIcon: parseCombatIconChoice(persona.personaStats?.combatIcon),
+        nameAliases: persona.nameAliases?.length ? persona.nameAliases : undefined,
+        nameColor: persona.nameColor || undefined,
+        dialogueColor: persona.dialogueColor || undefined,
+        boxColor: persona.boxColor || undefined,
+      },
+      chatWardrobeAvatar(chat?.metadata, "persona", persona.id, persona.wardrobe),
+    );
+  }, [chat, chatPersona, identityCharacterRow, personaCard?.library]);
+
+  // What each sprite owner wears in this chat (#10076), so the overlay shows that folder's sprites even before
+  // the Expression Engine runs (and while a reply loads). Same rule as the server's Expression Engine list.
+  const spriteWardrobeLinks = useMemo(() => {
+    const links: Record<string, WardrobeSpriteLink> = {};
+    const metadata = chat?.metadata;
+    for (const row of [...chatCharacterRows, ...(identityCharacterRow ? [identityCharacterRow] : [])]) {
+      const link = chatWardrobeSpriteLink(metadata, "character", row.id, cardWardrobe(row.data));
+      if (link) links[row.id] = link;
+    }
+    if (chatPersona) {
+      const link = chatWardrobeSpriteLink(metadata, "persona", chatPersona.id, chatPersona.wardrobe);
+      if (link) links[chatPersona.id] = link;
+    }
+    return links;
+  }, [chat?.metadata, chatCharacterRows, chatPersona, identityCharacterRow]);
+  // Sprite owners whose card is still loading: their wardrobe isn't known yet, so the overlay holds their sprite
+  // back instead of showing the plain one first. A failed load ends it like a finished one.
+  const spriteWardrobeLoadingKey = [
+    ...chatCharIds.filter((_, index) => activeCharacterQueries[index]?.isLoading),
+    ...(chat?.personaCharacterId && identityCharacterQueries[0]?.isLoading ? [chat.personaCharacterId] : []),
+    ...(chatPersonaId && chatPersonaLoading ? [chatPersonaId] : []),
+  ].join("\n");
+  const spriteWardrobeLoadingIds = useMemo(
+    () => (spriteWardrobeLoadingKey ? spriteWardrobeLoadingKey.split("\n") : []),
+    [spriteWardrobeLoadingKey],
+  );
 
   const { startEncounter } = useEncounter();
   const { concludeScene, abandonScene, forkScene, isForking } = useScene();
@@ -1470,6 +1608,18 @@ const LocalChatArea = memo(function LocalChatArea({
     const raw = (chat as unknown as { metadata?: string | Record<string, unknown> }).metadata;
     return parseChatMetadata(raw);
   }, [chat]);
+  const { data: connectedChat } = useChat(chat?.connectedChatId ?? null);
+  const { data: activeSceneChat } = useChat(chatMeta.activeSceneChatId || null);
+  // The first-visit help opens only in a mode's first chat, so the count is asked for only while it still could.
+  const chatHelpMode = readChatHelpMode(chatMode);
+  const chatHelpMayAutoOpen = useUIStore(
+    (s) => !!chatHelpMode && !s.chatHelpButtonHidden && !(s.chatHelpSeenModes ?? []).includes(chatHelpMode),
+  );
+  const {
+    data: chatCountsByMode,
+    isFetching: chatCountsFetching,
+    isError: chatCountsFailed,
+  } = useChatCounts("mode", !!chat && chatHelpMayAutoOpen);
 
   // The latest saved layout, so edits queued before React commits each build on the one before.
   const localSpriteVisualSettingsRef = useRef({ chatId: chat?.id, settings: localSpriteVisualSettings });
@@ -1607,11 +1757,14 @@ const LocalChatArea = memo(function LocalChatArea({
   // The character owns its schedule; the chat's `characterSchedules` map is only
   // a cache, so write the card and let the server re-resolve the chat copy.
   const handleSaveCharacterSchedule = useCallback(
-    (savedCharacterId: string, updated: WeekSchedule) => {
-      updateCharacter.mutate(
+    (savedCharacterId: string, updated: WeekSchedule, links?: ConversationScheduleLink[]) =>
+      // The editor waits for this and shows a failure itself.
+      updateCharacter.mutateAsync(
         {
           id: savedCharacterId,
-          data: { extensions: { conversationSchedule: updated } },
+          data: {
+            extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
+          },
           skipVersionSnapshot: true,
         },
         {
@@ -1621,16 +1774,9 @@ const LocalChatArea = memo(function LocalChatArea({
             void queryClient.invalidateQueries({ queryKey: characterKeys.detail(savedCharacterId) });
             if (chat?.id) void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id) });
           },
-          onError: (error) =>
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-            ),
         },
-      );
-    },
-    [chat?.id, localizeUi, queryClient, updateCharacter],
+      ),
+    [chat?.id, queryClient, updateCharacter],
   );
   const summaryContextSize: number = (chatMeta.summaryContextSize as number) ?? 50;
   const [roleplayVideoReviewItems, setRoleplayVideoReviewItems] = useState<ImagePromptReviewItem[]>([]);
@@ -1784,14 +1930,10 @@ const LocalChatArea = memo(function LocalChatArea({
           signal: AbortSignal.timeout(SCENE_VIDEO_GENERATION_TIMEOUT_MS),
         });
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
-        void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
         toast.success(localizeUi("ui.chat.chatarea.sceneVideoGenerated"), { duration: 1800 });
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerationFailed"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerationFailed"));
       } finally {
         closeRoleplayVideoPromptReview(null);
         roleplaySceneVideoGeneratingRef.current = false;
@@ -1903,7 +2045,7 @@ const LocalChatArea = memo(function LocalChatArea({
           return;
         }
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
-        void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
         toast.success(localizeUi("ui.chat.chatarea.sceneVideoGenerated"), { duration: 1800 });
       } finally {
         roleplayVideoGeneratingRef.current = false;
@@ -2007,8 +2149,8 @@ const LocalChatArea = memo(function LocalChatArea({
       } finally {
         conversationVideoGeneratingRef.current = false;
         // A selfie or clip can be saved even when the request then failed, so the Gallery always refreshes.
-        void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
-        void queryClient.invalidateQueries({ queryKey: ["gallery", activeChatId] });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.chat(activeChatId) });
       }
     },
     [
@@ -2035,17 +2177,27 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   const handleGenerateConversationSelfie = useCallback(
-    async (characterId?: string) => {
+    async (request: ConversationSelfieRequest = {}) => {
       if (!activeChatId || chatMode !== "conversation") return;
+      // The user's own selfie, or a character's: the one asked for, else the conversation's first.
       const targetCharacterId =
-        characterId && chatCharIds.includes(characterId)
-          ? characterId
+        request.characterId && chatCharIds.includes(request.characterId)
+          ? request.characterId
           : (chatCharIds.find((id) => characterMap.has(id)) ?? chatCharIds[0]);
-      if (!targetCharacterId) {
+      if (!request.persona && !targetCharacterId) {
         throw new Error("Add a character to this conversation before generating a selfie.");
       }
+      // A group selfie: the others in it. A character sending is never one of them (your own selfie has no character
+      // sender, so the fallback target stays a companion), and only characters of this chat count.
+      const withCharacterIds = (request.withCharacterIds ?? []).filter(
+        (id) => (request.persona || id !== targetCharacterId) && chatCharIds.includes(id),
+      );
+      const withPersona = !request.persona && request.withPersona === true;
       const payload: GenerateConversationSelfiePayload = {
-        characterId: targetCharacterId,
+        ...(request.persona ? { persona: true } : { characterId: targetCharacterId }),
+        ...(request.context?.trim() ? { context: request.context.trim() } : {}),
+        ...(withCharacterIds.length > 0 ? { withCharacterIds } : {}),
+        ...(withPersona ? { withPersona: true } : {}),
         queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
         debugMode: useUIStore.getState().debugMode,
       };
@@ -2072,9 +2224,13 @@ const LocalChatArea = memo(function LocalChatArea({
             if (!override?.prompt.trim()) return;
             payload.promptOverride = override.prompt;
             if (override.negativePrompt !== undefined) payload.negativePromptOverride = override.negativePrompt;
+            const caption = reviewedSelfieCaption(preview.items[0], override.prompt);
+            if (caption) payload.captionOverride = caption;
           }
         }
-        await generateGallerySelfie.mutateAsync(payload);
+        const result = await generateGallerySelfie.mutateAsync(payload);
+        // The picture is kept even when it can't be posted in the chat.
+        if (!result?.messageId) toast(localizeUi("ui.chat.chatarea.selfieSavedToGalleryOnly"));
       } finally {
         closeConversationSelfiePromptReview(null);
       }
@@ -2366,7 +2522,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [chat?.id, patchLocalSpriteVisualSettings, spriteCharacterVisualSettings, spritePlacements, spritePosition],
   );
 
-  // ── Avatars: arranged, sized and framed from Chat Settings → Agents → Avatars ──
+  // Avatars: arranged, sized and framed from Chat Settings → Agents → Avatars
   const handleAvatarScaleChange = useCallback(
     (ownerId: string, scale: number) =>
       patchLocalSpriteVisualSettings((previous) => {
@@ -2846,7 +3002,7 @@ const LocalChatArea = memo(function LocalChatArea({
       // On touch devices, confirm to prevent accidental taps
       if (
         !options?.skipTouchConfirm &&
-        window.matchMedia("(pointer: coarse)").matches &&
+        matchesMediaQuery(COARSE_POINTER_QUERY) &&
         !(await showConfirmDialog({
           title: localizeUi("ui.chat.chatarea.regenerateMessage"),
           message: localizeUi("ui.chat.chatarea.regenerateThisMessageAsANewSwipe"),
@@ -3016,19 +3172,40 @@ const LocalChatArea = memo(function LocalChatArea({
       const chatId = activeChatId;
       if (!chatId || branchChat.isPending || branchPendingRef.current) return;
       branchPendingRef.current = true;
-      const confirmed = await showConfirmDialog({
+      // Suggest a name from the message the branch forks at, in the branch graph's wording.
+      const forkIndex = messages?.findIndex((message) => message.id === messageId) ?? -1;
+      // A system message is left out of story exports, so its text is not put in a name they show.
+      const forkMessage = forkIndex >= 0 && messages![forkIndex]!.role !== "system" ? messages![forkIndex]! : null;
+      const speaker = !forkMessage
+        ? ""
+        : forkMessage.role === "user"
+          ? localizeUi("chat.settings.branchGraphSpeakerYou")
+          : forkMessage.role === "narrator"
+            ? localizeUi("chat.settings.branchGraphSpeakerNarrator")
+            : (forkMessage.characterId && characterMap.get(forkMessage.characterId)?.name) ||
+              localizeUi("chat.settings.branchGraphSpeakerReply");
+      const suggestedName = forkMessage
+        ? localizeUi("chat.settings.branchGraphPoint", {
+            number: messageOffset + forkIndex + 1,
+            speaker,
+            snippet: branchNameSnippet(forkMessage.content),
+          })
+        : "";
+      const enteredName = await showPromptDialog({
         title: localizeUi("ui.chat.chatarea.createANewBranch"),
         message: localizeUi("ui.chat.chatarea.thisWillCopyTheChatThroughThisMessageAnd"),
+        defaultValue: suggestedName,
+        placeholder: localizeUi("chat.branches.namePlaceholder"),
         confirmLabel: localizeUi("ui.chat.chatarea.createBranch"),
         chatStyle: true,
       });
-      if (!confirmed || useChatStore.getState().activeChatId !== chatId) {
+      if (enteredName === null || useChatStore.getState().activeChatId !== chatId) {
         branchPendingRef.current = false;
         return;
       }
       const branchToastId = toast.loading("Creating branch...");
       branchChat.mutate(
-        { chatId, upToMessageId: messageId },
+        { chatId, upToMessageId: messageId, branchName: enteredName.trim() || suggestedName },
         {
           onSuccess: (newChat) => {
             if (newChat) useChatStore.getState().setActiveChatId(newChat.id);
@@ -3048,7 +3225,7 @@ const LocalChatArea = memo(function LocalChatArea({
         },
       );
     },
-    [activeChatId, branchChat, localizeUi],
+    [activeChatId, branchChat, characterMap, localizeUi, messageOffset, messages],
   );
   // Stable for the memoized message rows: branchChat is a new object every render.
   const handleBranch = useStableCallback(handleBranchLatest);
@@ -3061,7 +3238,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [activeChatId, forkScene, isForking, isStreaming],
   );
 
-  // R2: the reply checkup reads facts already saved on a reply (no model call).
+  // The reply checkup reads facts already saved on a reply (no model call).
   const checkMessage = useCallback(
     (message: { content: string; extra?: unknown; characterId?: string | null }) =>
       checkReply(message, {
@@ -3079,7 +3256,7 @@ const LocalChatArea = memo(function LocalChatArea({
       }
       const ui = useUIStore.getState();
       if (link.resource === "connection") ui.openConnectionDetail(link.id);
-      // F7: land on the exact setting the finding names, not the editor's default tab.
+      // Land on the exact setting the finding names, not the editor's default tab.
       else if (link.resource === "lorebook")
         ui.openLorebookDetail(link.id, { initialTab: "overview", field: "token-budget" });
       else ui.openCharacterDetail(link.id, { initialTab: "card" });
@@ -3087,7 +3264,6 @@ const LocalChatArea = memo(function LocalChatArea({
     [handleOpenSettingsPanel],
   );
 
-  // Peek prompt state
   const [peekPromptData, setPeekPromptData] = useState<PeekPromptData | null>(null);
 
   const handlePeekPromptLatest = useCallback(
@@ -3135,7 +3311,7 @@ const LocalChatArea = memo(function LocalChatArea({
   // Stable for the memoized message rows: peekPrompt is a new object every render.
   const handlePeekPrompt = useStableCallback(handlePeekPromptLatest);
 
-  // R2: only the newest reply gets the quiet line, and only for facts about the reply itself.
+  // Only the newest reply gets the quiet line, and only for facts about the reply itself.
   const replyCheckup = useMemo(() => {
     const last = messages?.[messages.length - 1];
     if (!last || isStreaming || (last.role !== "assistant" && last.role !== "narrator")) return null;
@@ -3414,10 +3590,6 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [intuitiveSwipeBlocked, intuitiveSwipeNavigation, navigateLatestSwipe]);
 
   useEffect(() => {
-    if (chat) useChatStore.getState().setActiveChat(chat);
-  }, [chat]);
-
-  useEffect(() => {
     // A remount on the same chat keeps its open wizard; switching chats closes it.
     if (useChatStore.getState().setupWizardChatId !== activeChatId) setWizardOpen(false);
   }, [activeChatId, setWizardOpen]);
@@ -3633,6 +3805,7 @@ const LocalChatArea = memo(function LocalChatArea({
       lastMsg: TTSAutoplayMessage,
       targetChatId: string,
       generationAtStart: TTSGenerationSnapshot | null,
+      queuedController: AbortController | undefined,
       earlierMessages: readonly TTSAutoplayMessage[] = [],
       signal?: AbortSignal,
     ) => {
@@ -3696,77 +3869,79 @@ const LocalChatArea = memo(function LocalChatArea({
                 ? characterMap.get(message.characterId)?.name
                 : undefined;
           const fallbackId = ownUserMessage ? persona?.id : message.characterId;
-          const resolveSpeakerId = (speaker?: string | null) =>
-            findTTSCharacterIdBySpeakerName(speaker, characterMap, persona);
-          const ambiguousSpeaker = (speaker?: string | null) => isTTSSpeakerAmbiguous(speaker, characterMap, persona);
-          let requests;
-          if (mode === "roleplay" && cfg.roleplaySpeakerExtractorEnabled && !ownUserMessage) {
-            try {
-              const extracted = await extractRoleplayTTSSpeakers({
-                message: filterTTSText(text, cfg),
-                group: getChatDisplayName(chat) || characterNames.join(", "),
-                user: personaInfo?.name || "User",
-                characters: characterNames,
-                messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
-                debugMode: useUIStore.getState().debugMode,
-              });
-              requests = buildExtractedRoleplayTTSVoiceRequests(
-                extracted.segments,
-                cfg,
-                fallbackSpeaker,
-                fallbackId,
-                resolveSpeakerId,
-                persona,
-                ambiguousSpeaker,
-              );
-            } catch (error) {
-              console.warn("[TTS] Roleplay speaker extractor failed; using standard autoplay.", error);
-              requests = buildTTSVoiceRequests(
-                text,
-                cfg,
-                fallbackSpeaker,
-                fallbackId,
-                resolveSpeakerId,
-                persona,
-                ambiguousSpeaker,
-              );
-            }
-          } else {
-            requests = buildTTSVoiceRequests(
-              text,
-              cfg,
-              fallbackSpeaker,
-              fallbackId,
-              resolveSpeakerId,
-              persona,
-              ambiguousSpeaker,
+          // The Speak button (ChatMessage) builds them the same way, so it replays these clips from the cache.
+          const { requests } = await buildMessageTTSVoiceRequests({
+            text,
+            config: cfg,
+            fallbackSpeaker,
+            fallbackCharacterId: fallbackId,
+            resolveCharacterIdForSpeaker: (speaker) => findTTSCharacterIdBySpeakerName(speaker, characterMap, persona),
+            persona,
+            isAmbiguousSpeaker: (speaker) => isTTSSpeakerAmbiguous(speaker, characterMap, persona),
+            speakers:
+              mode === "roleplay" && !ownUserMessage
+                ? {
+                    chatName: getChatDisplayName(chat),
+                    characters: characterNames,
+                    user: personaInfo?.name,
+                    messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
+                    debugMode: useUIStore.getState().debugMode,
+                  }
+                : null,
+          });
+          // A line a sound cue falls inside is cut there, so the sound plays at its place (#10011).
+          const lines = placeRoleplaySoundCues(
+            visualNovel ? withRoleplayTTSParagraphs(requests, text, cfg) : requests,
+            text,
+            roleplaySoundCuePlaces(text, message.extra),
+          ).lines;
+          return { requests: lines, text };
+        };
+        const readingCancelled = async (queued: TTSAutoplayMessage[]) => {
+          const groupReply = !userMessage && mode === "conversation" && chatCharIds.length > 1;
+          // A page-size reset or a trim can evict a queued reply. Confirm only missing parts,
+          // then check live edits, pending deletes and replacement state again before playback.
+          const confirmed = groupReply ? await fetchUncachedMessages(queryClient, targetChatId, queued, signal) : [];
+          if (!confirmed) return true;
+          const state = useChatStore.getState();
+          if (signal?.aborted || cfg !== ttsConfigRef.current || state.activeChatId !== targetChatId) return true;
+          if (groupReply) {
+            // Each group member starts a new generation. Only a swipe or continuation of this very
+            // reply supersedes it. The query cache can already contain a delete or edit before React renders it.
+            const controller = state.abortControllers.get(targetChatId);
+            const replacing =
+              controller && controller !== queuedController ? generationTargetMessageId(controller) : undefined;
+            const cached = queryClient.getQueryData<InfiniteData<MessageWithSwipes[]>>(chatKeys.messages(targetChatId));
+            return !isCurrentGroupTTSReply(
+              queued,
+              [...(cached?.pages ?? []), confirmed],
+              replacing,
+              getHiddenMessageIds(queryClient, targetChatId),
             );
           }
-          return visualNovel ? withRoleplayTTSParagraphs(requests, text, cfg) : requests;
+          const currentGeneration = ttsGenerationRef.current;
+          const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
+          return (
+            (!userMessage && currentGeneration !== null && currentGeneration !== generationAtStart) ||
+            (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
+          );
         };
         // A reply split at scene breaks (#7481) is read part by part, in order, as one sequence. Its parts are
         // prepared at once so playback doesn't wait one round trip per part.
         const parts = await Promise.all(
-          [...earlierMessages, lastMsg].map(async (message) => ({ message, requests: await requestsFor(message) })),
+          [...earlierMessages, lastMsg].map(async (message) => ({ message, ...(await requestsFor(message)) })),
         );
 
-        const currentGeneration = ttsGenerationRef.current;
-        const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
-        if (
-          signal?.aborted ||
-          cfg !== ttsConfigRef.current ||
-          useChatStore.getState().activeChatId !== targetChatId ||
-          (!userMessage && currentGeneration !== null && currentGeneration !== generationAtStart) ||
-          (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
-        )
-          return;
+        if (await readingCancelled(parts.map(({ message }) => message))) return;
         const chunks = parts.flatMap(({ message, requests }) =>
           requests.map((_request, index) => ({ messageId: message.id, requests, index })),
         );
         if (chunks.length === 0) return;
 
         await ttsService.speakSequence(
-          parts.flatMap(({ message, requests }) => withTTSVoiceRequestCacheKeys(requests, cfg, message.id)),
+          parts.flatMap(({ message, requests }) =>
+            applyActiveTTSTakes(withTTSVoiceRequestCacheKeys(requests, cfg, message.id)),
+          ),
           lastMsg.id,
           {
             chatId: targetChatId,
@@ -3776,6 +3951,20 @@ const LocalChatArea = memo(function LocalChatArea({
             onChunkStart: (_request, index) => {
               const chunk = chunks[index];
               if (chunk) notifyRoleplayTTSParagraph(targetChatId, chunk.messageId, chunk.requests, chunk.index);
+            },
+            soundCues: () => {
+              let firstIndex = 0;
+              return parts.flatMap(({ message, requests, text }) => {
+                const cues = roleplayTTSSoundCues({
+                  message,
+                  text,
+                  requests,
+                  firstIndex,
+                  play: (path) => audioManager.playSfx(path),
+                });
+                firstIndex += requests.length;
+                return cues;
+              });
             },
           },
         );
@@ -3790,6 +3979,7 @@ const LocalChatArea = memo(function LocalChatArea({
       chatCharIds,
       chatMeta.roleplayDisplayStyle,
       personaInfo,
+      queryClient,
       resolvePresetVariables,
       ttsLineVolume,
     ],
@@ -3802,6 +3992,7 @@ const LocalChatArea = memo(function LocalChatArea({
       earlierMessages: readonly TTSAutoplayMessage[] = [],
     ) => {
       const epoch = ttsAutoplayEpochRef.current;
+      const queuedController = useChatStore.getState().abortControllers.get(chatId);
       const cfg = ttsConfigRef.current;
       const userMessage = message.role === "user";
       const mode = chatModeRef.current;
@@ -3815,6 +4006,11 @@ const LocalChatArea = memo(function LocalChatArea({
       )
         return Promise.resolve();
       const controller = userMessage ? new AbortController() : null;
+      // Auto-play reads this reply, so it holds the reply's sound cues to play each at its place (#10011).
+      const releaseSounds =
+        !userMessage && mode === "roleplay" && cfg?.enabled && cfg.autoplayRP
+          ? holdRoleplaySounds([...earlierMessages, message].map(({ id }) => id))
+          : null;
       const readingId = controller ? nextTTSAutoplayReadingId() : "";
       let finished = false;
       const finish = () => {
@@ -3839,9 +4035,17 @@ const LocalChatArea = memo(function LocalChatArea({
       const queued = ttsAutoplayTailRef.current.then(async () => {
         try {
           if (epoch !== ttsAutoplayEpochRef.current || controller?.signal.aborted) return;
-          await runTTSAutoplayMessage(message, chatId, generation, earlierMessages, controller?.signal);
+          await runTTSAutoplayMessage(
+            message,
+            chatId,
+            generation,
+            queuedController,
+            earlierMessages,
+            controller?.signal,
+          );
         } finally {
           finish();
+          releaseSounds?.();
         }
       });
       ttsAutoplayTailRef.current = queued.catch((error) => console.warn("[TTS] Autoplay failed.", error));
@@ -3963,7 +4167,7 @@ const LocalChatArea = memo(function LocalChatArea({
     fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  // ── /goto command: paginate older pages until target message is loaded, then scroll to it
+  // /goto command: paginate older pages until target message is loaded, then scroll to it
   useEffect(() => {
     if (!gotoRequest || gotoRequest.chatId !== activeChatId) return;
     // A run that still sees an already handled (cleared) request must not repeat it. React's development
@@ -4008,7 +4212,7 @@ const LocalChatArea = memo(function LocalChatArea({
       // after switching chats, where the node can take longer than a handful
       // of frames to mount (measured ~860ms on a busy tab). A fixed 20-frame
       // budget (~330ms) gave up before that and landed on the newest message
-      // instead of the hit (O5 F2) even though it looked right in a quieter
+      // instead of the hit even though it looked right in a quieter
       // test run; retry on a wall-clock budget instead; this feeds both this
       // door and the Search All Chats modal, which share `gotoRequest`.
       let cancelled = false;
@@ -4065,16 +4269,12 @@ const LocalChatArea = memo(function LocalChatArea({
     chatDetailFetched,
   ]);
 
-  // ═══════════════════════════════════════════════
   // Restoring persisted active chat
-  // ═══════════════════════════════════════════════
   if (activeChatId && !chat) {
     return <ChatOpeningState error={chatError} onRetry={refetchChatDetail} onBack={() => setActiveChatId(null)} />;
   }
 
-  // ═══════════════════════════════════════════════
   // Empty state (no active chat)
-  // ═══════════════════════════════════════════════
   if (!activeChatId) {
     return (
       <>
@@ -4108,18 +4308,9 @@ const LocalChatArea = memo(function LocalChatArea({
     return true;
   };
 
-  // ═══════════════════════════════════════════════
   // Unified layout — mode-aware rendering
-  // ═══════════════════════════════════════════════
   const msgPayload = (messages ?? []).map((m) => ({ role: m.role, characterId: m.characterId, content: m.content }));
-  const chatList =
-    (allChats as Array<{ id: string; name: string; metadata?: string | Record<string, unknown> }> | undefined) ?? [];
-  const connectedChatName = chat?.connectedChatId
-    ? getConnectedChatDisplayName(chatList.find((item) => item.id === chat.connectedChatId))
-    : undefined;
-  const activeSceneChat = chatMeta.activeSceneChatId
-    ? chatList.find((item) => item.id === chatMeta.activeSceneChatId)
-    : undefined;
+  const connectedChatName = chat?.connectedChatId ? getConnectedChatDisplayName(connectedChat) : undefined;
   const activeSceneMeta = parseChatMetadata(activeSceneChat?.metadata);
   const hasActiveLinkedScene = activeSceneChat && activeSceneMeta.sceneStatus === "active";
   const isSceneChat =
@@ -4154,6 +4345,11 @@ const LocalChatArea = memo(function LocalChatArea({
         schedule={(chatMeta.characterSchedules as Record<string, WeekSchedule> | undefined)?.[scheduleModalCharacterId]}
         initialDay={scheduleModalInitialDay}
         onClose={handleCloseScheduleEditor}
+        canOpenCharacter={(id) => chatCharIds.includes(id)}
+        onOpenCharacter={(id) => {
+          setScheduleModalInitialDay(null);
+          setScheduleModalCharacterId(id);
+        }}
         onSave={handleSaveCharacterSchedule}
       />
     </Suspense>
@@ -4181,14 +4377,18 @@ const LocalChatArea = memo(function LocalChatArea({
       onOpenChange={onChatWindowIntroOpenChange}
     />
   );
-  const chatHelpMode = readChatHelpMode(chatMode);
   const chatHelpOverlay =
     chat && chatHelpMode ? (
       <ChatHelpOverlay
         mode={chatHelpMode}
         activeChatId={chat.id}
-        isFirstChat={(allChats ?? []).filter((candidate) => candidate.mode === chatMode).length === 1}
+        // A count being refetched (a chat was just made), or kept after a failed refetch, may be the old one, so only a
+        // settled, fresh count opens the help.
+        isFirstChat={!chatCountsFetching && !chatCountsFailed && chatCountsByMode?.[chatMode] === 1}
         autoOpenBlocked={
+          // Phones keep the chat mounted under editors and panels, so the first-visit help waits, like the
+          // chat window intro, until the chat is in view and nothing else is showing.
+          !chatWindowIntroAllowed ||
           !chatWindowIntroDismissed ||
           wizardOpen ||
           settingsOpen ||
@@ -4199,9 +4399,7 @@ const LocalChatArea = memo(function LocalChatArea({
       />
     ) : null;
 
-  // ═══════════════════════════════════════════════
   // Game mode — RPG surface with GM narration, map, party chat
-  // ═══════════════════════════════════════════════
   if (chatMode === "game") {
     if (!chat) return surfaceFallback;
 
@@ -4281,9 +4479,7 @@ const LocalChatArea = memo(function LocalChatArea({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Conversation mode — Discord-style layout
-  // ═══════════════════════════════════════════════
   if (chatMode === "conversation") {
     return (
       <>
@@ -4291,82 +4487,84 @@ const LocalChatArea = memo(function LocalChatArea({
         {scheduleModal}
         {resourceDropOverlay}
         <Suspense fallback={surfaceFallback}>
-          <ChatConversationSurface
-            activeChatId={activeChatId}
-            chat={chat}
-            messages={messages}
-            isLoading={isLoading}
-            hasNextPage={!!hasNextPage}
-            isFetchingNextPage={isFetchingNextPage}
-            fetchNextPage={fetchNextPage}
-            pageCount={pageCount}
-            totalMessageCount={totalMessageCount}
-            characterMap={characterMap}
-            characterNames={characterNames}
-            personaInfo={personaInfo}
-            chatMeta={chatMeta}
-            chatCharIds={chatCharIds}
-            connectedChatName={connectedChatName}
-            sceneInfo={conversationSceneInfo}
-            settingsOpen={settingsOpen}
-            settingsAnchor={settingsAnchor}
-            settingsInitialSection={settingsInitialSection}
-            wizardOpen={wizardOpen}
-            peekPromptData={peekPromptData}
-            deleteDialogMessageId={deleteDialogMessageId}
-            deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
-            deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
-            deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
-            deleteDialogSwipeCount={deleteDialogSwipeCount}
-            multiSelectMode={multiSelectMode}
-            selectedMessageIds={selectedMessageIds}
-            spriteArrangeMode={spriteArrangeMode}
-            onDelete={handleDelete}
-            onRegenerate={handleRegenerate}
-            onEdit={handleEdit}
-            failedReplyMessageId={failedReplyMessageId}
-            failedReplyReason={lastAppError?.message}
-            onRetryFailedReply={handleRetryFailedReply}
-            replyCheckupMessageId={replyCheckup?.messageId ?? null}
-            replyCheckup={replyCheckupNode}
-            onSetActiveSwipe={handleSetActiveSwipe}
-            onToggleHiddenFromAI={handleToggleHiddenFromAI}
-            onPeekPrompt={handlePeekPrompt}
-            onBranch={isSceneChat ? undefined : handleBranch}
-            onToggleSelectMessage={handleToggleSelectMessage}
-            onSwitchChat={chat?.connectedChatId ? () => setActiveChatId(chat.connectedChatId!) : undefined}
-            onConcludeScene={chatMeta.sceneStatus === "active" ? () => concludeScene(activeChatId) : undefined}
-            onAbandonScene={chatMeta.sceneStatus === "active" ? () => abandonScene(activeChatId) : undefined}
-            onOpenSettings={handleOpenSettingsPanel}
-            onOpenScheduleEditor={handleOpenScheduleEditor}
-            onCloseSettings={handleCloseSettingsPanel}
-            onIllustrate={handleIllustrate}
-            onIllustrateWithAgent={handleIllustrateWithAgent}
-            onGenerateSelfie={handleGenerateConversationSelfie}
-            onGenerateVideo={handleConversationGalleryVideo}
-            onAnimateImage={handleConversationAnimateImage}
-            onWizardFinish={(discarded) => {
-              setWizardOpen(false);
-              if (!discarded) handleOpenSettingsPanel();
-            }}
-            onClosePeekPrompt={() => setPeekPromptData(null)}
-            onResetSpritePlacements={handleResetSpritePlacements}
-            onSpriteSideChange={handleSetSpritePosition}
-            onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
-            onDeleteConfirm={handleDeleteConfirm}
-            onDeleteSwipe={handleDeleteSwipe}
-            onDeleteOtherSwipes={handleDeleteOtherSwipes}
-            onDeleteMore={handleDeleteMore}
-            onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
-            onBulkDelete={exportSelection ? undefined : handleBulkDelete}
-            onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
-            multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
-            onCancelMultiSelect={handleCancelMultiSelect}
-            onUnselectAllMessages={handleUnselectAllMessages}
-            onSelectAllAboveSelection={handleSelectAllAboveSelection}
-            onSelectAllBelowSelection={handleSelectAllBelowSelection}
-            lastAssistantMessageId={lastAssistantMessageId}
-          />
+          <ChatContextQuickPickersProvider chat={chat} chatMode={chatMode} chatCharIds={chatCharIds}>
+            <ChatConversationSurface
+              activeChatId={activeChatId}
+              chat={chat}
+              messages={messages}
+              isLoading={isLoading}
+              hasNextPage={!!hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
+              fetchNextPage={fetchNextPage}
+              pageCount={pageCount}
+              totalMessageCount={totalMessageCount}
+              characterMap={characterMap}
+              characterNames={characterNames}
+              personaInfo={personaInfo}
+              chatMeta={chatMeta}
+              chatCharIds={chatCharIds}
+              connectedChatName={connectedChatName}
+              sceneInfo={conversationSceneInfo}
+              settingsOpen={settingsOpen}
+              settingsAnchor={settingsAnchor}
+              settingsInitialSection={settingsInitialSection}
+              wizardOpen={wizardOpen}
+              peekPromptData={peekPromptData}
+              deleteDialogMessageId={deleteDialogMessageId}
+              deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
+              deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
+              deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
+              deleteDialogSwipeCount={deleteDialogSwipeCount}
+              multiSelectMode={multiSelectMode}
+              selectedMessageIds={selectedMessageIds}
+              spriteArrangeMode={spriteArrangeMode}
+              onDelete={handleDelete}
+              onRegenerate={handleRegenerate}
+              onEdit={handleEdit}
+              failedReplyMessageId={failedReplyMessageId}
+              failedReplyReason={lastAppError?.message}
+              onRetryFailedReply={handleRetryFailedReply}
+              replyCheckupMessageId={replyCheckup?.messageId ?? null}
+              replyCheckup={replyCheckupNode}
+              onSetActiveSwipe={handleSetActiveSwipe}
+              onToggleHiddenFromAI={handleToggleHiddenFromAI}
+              onPeekPrompt={handlePeekPrompt}
+              onBranch={isSceneChat ? undefined : handleBranch}
+              onToggleSelectMessage={handleToggleSelectMessage}
+              onSwitchChat={chat?.connectedChatId ? () => setActiveChatId(chat.connectedChatId!) : undefined}
+              onConcludeScene={chatMeta.sceneStatus === "active" ? () => concludeScene(activeChatId) : undefined}
+              onAbandonScene={chatMeta.sceneStatus === "active" ? () => abandonScene(activeChatId) : undefined}
+              onOpenSettings={handleOpenSettingsPanel}
+              onOpenScheduleEditor={handleOpenScheduleEditor}
+              onCloseSettings={handleCloseSettingsPanel}
+              onIllustrate={handleIllustrate}
+              onIllustrateWithAgent={handleIllustrateWithAgent}
+              onGenerateSelfie={handleGenerateConversationSelfie}
+              onGenerateVideo={handleConversationGalleryVideo}
+              onAnimateImage={handleConversationAnimateImage}
+              onWizardFinish={(discarded) => {
+                setWizardOpen(false);
+                if (!discarded) handleOpenSettingsPanel();
+              }}
+              onClosePeekPrompt={() => setPeekPromptData(null)}
+              onResetSpritePlacements={handleResetSpritePlacements}
+              onSpriteSideChange={handleSetSpritePosition}
+              onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
+              onDeleteConfirm={handleDeleteConfirm}
+              onDeleteSwipe={handleDeleteSwipe}
+              onDeleteOtherSwipes={handleDeleteOtherSwipes}
+              onDeleteMore={handleDeleteMore}
+              onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
+              onBulkDelete={exportSelection ? undefined : handleBulkDelete}
+              onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
+              multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
+              onCancelMultiSelect={handleCancelMultiSelect}
+              onUnselectAllMessages={handleUnselectAllMessages}
+              onSelectAllAboveSelection={handleSelectAllAboveSelection}
+              onSelectAllBelowSelection={handleSelectAllBelowSelection}
+              lastAssistantMessageId={lastAssistantMessageId}
+            />
+          </ChatContextQuickPickersProvider>
           {chatWindowIntro}
         </Suspense>
         {illustratorPromptReviewModal}
@@ -4396,142 +4594,144 @@ const LocalChatArea = memo(function LocalChatArea({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Roleplay mode — existing layout
-  // ═══════════════════════════════════════════════
   return (
     <>
       {cardCssInjector}
       {scheduleModal}
       {resourceDropOverlay}
       <Suspense fallback={surfaceFallback}>
-        <ChatRoleplaySurface
-          activeChatId={activeChatId}
-          chat={chat}
-          allChats={chatList}
-          chatMeta={chatMeta}
-          chatMode={chatMode}
-          isRoleplay={isRoleplay}
-          centerCompact={centerCompact}
-          chatBackground={chatBackground}
-          weatherEffects={weatherEffects}
-          expressionAgentEnabled={expressionAgentEnabled}
-          combatAgentEnabled={combatAgentEnabled}
-          encounterActive={encounterActive}
-          spritePosition={spritePosition}
-          spriteCharacterIds={spriteCharacterIds}
-          spriteDisplayModes={visibleSpriteDisplayModes}
-          spriteExpressions={spriteExpressions}
-          visibleExpressionSpriteIds={
-            chatMeta.expressionOnlyActiveSprites === true ? visibleExpressionTurn?.characterIds : undefined
-          }
-          expressionAvatarResolver={expressionAvatarResolver}
-          spritePlacements={spritePlacements}
-          spriteScale={spriteScale}
-          expressionSpriteScale={expressionSpriteScale}
-          fullBodySpriteScale={fullBodySpriteScale}
-          spriteOpacity={spriteOpacity}
-          expressionSpriteOpacity={expressionSpriteOpacity}
-          fullBodySpriteOpacity={fullBodySpriteOpacity}
-          spriteArrangeMode={spriteArrangeMode}
-          enabledAgentTypes={enabledAgentTypes}
-          manualTrackersActive={hasManualTrackerAgents}
-          chatCharIds={chatCharIds}
-          characterMap={characterMap}
-          characterNames={characterNames}
-          personaInfo={personaInfo}
-          messages={messages}
-          msgPayload={msgPayload}
-          isLoading={isLoading}
-          hasNextPage={!!hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          isStreaming={isTextStreaming}
-          generationVisualsPaused={isStreaming || agentProcessing}
-          agentProcessing={agentProcessing}
-          regenerateMessageId={regenerateMessageId}
-          summaryContextSize={summaryContextSize}
-          totalMessageCount={totalMessageCount}
-          lastAssistantMessageId={lastAssistantMessageId}
-          settingsOpen={settingsOpen}
-          settingsAnchor={settingsAnchor}
-          settingsInitialSection={settingsInitialSection}
-          wizardOpen={wizardOpen}
-          peekPromptData={peekPromptData}
-          deleteDialogMessageId={deleteDialogMessageId}
-          deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
-          deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
-          deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
-          deleteDialogSwipeCount={deleteDialogSwipeCount}
-          multiSelectMode={multiSelectMode}
-          selectedMessageIds={selectedMessageIds}
-          groupChatMode={groupChatMode}
-          scrollRef={scrollRef}
-          messagesEndRef={messagesEndRef}
-          onLoadMore={handleLoadMore}
-          onDelete={handleDelete}
-          onRegenerate={handleRegenerate}
-          onEdit={handleRoleplayEdit}
-          failedReplyMessageId={failedReplyMessageId}
-          failedReplyReason={lastAppError?.message}
-          onRetryFailedReply={handleRetryFailedReply}
-          replyCheckupMessageId={replyCheckup?.messageId ?? null}
-          replyCheckup={replyCheckupNode}
-          onSetActiveSwipe={handleSetActiveSwipe}
-          onToggleConversationStart={handleToggleConversationStart}
-          onToggleHiddenFromAI={handleToggleHiddenFromAI}
-          onPeekPrompt={handlePeekPrompt}
-          onBranch={isSceneChat ? undefined : handleBranch}
-          onCloneSceneFromHere={isSceneChat ? handleCloneSceneFromHere : undefined}
-          isCloneSceneFromHereDisabled={isForking || isStreaming}
-          onToggleSelectMessage={handleToggleSelectMessage}
-          onRerunTrackers={handleRerunTrackers}
-          onRerunSingleTracker={handleRerunSingleTracker}
-          onStartEncounter={() => startEncounter()}
-          onConcludeScene={() => concludeScene(activeChatId)}
-          onAbandonScene={() => abandonScene(activeChatId)}
-          onForkScene={forkScene}
-          isForkingScene={isForking || isStreaming}
-          onCloseSettings={handleCloseSettingsPanel}
-          onOpenScheduleEditor={handleOpenScheduleEditor}
-          onIllustrate={handleIllustrate}
-          onIllustrateWithAgent={handleIllustrateWithAgent}
-          onHtml={handleHtml}
-          onGenerateBackground={handleGenerateRoleplayBackground}
-          // The Gallery's Video button makes a clip of the latest reply, like /video. The Gallery waits for it (its
-          // busy state blocks a second click) and shows any error.
-          onGenerateVideo={() => handleRoleplayVideo()}
-          onRoleplayVideo={handleRoleplayVideo}
-          onAnimateImage={(image) => handleGenerateRoleplaySceneVideo({ galleryImageId: image.id })}
-          onWizardFinish={(discarded) => {
-            setWizardOpen(false);
-            if (!discarded) handleOpenSettingsPanel();
-          }}
-          onClosePeekPrompt={() => setPeekPromptData(null)}
-          onResetSpritePlacements={handleResetSpritePlacements}
-          onResetSpriteCharacterVisualSettings={handleResetSpriteCharacterVisualSettings}
-          onSpriteSideChange={handleSetSpritePosition}
-          onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
-          spriteVisualSettings={effectiveSpriteVisualSettings}
-          onSpriteVisualSettingsChange={patchLocalSpriteVisualSettings}
-          onExpressionChange={handleExpressionChange}
-          onSpritePlacementChange={handleSpritePlacementChange}
-          onFinishSpritePlacement={() => setSpriteArrangeMode(false)}
-          avatarLayout={avatarLayout}
-          onAvatarsShown={handleStageAvatarsChange}
-          onDeleteConfirm={handleDeleteConfirm}
-          onDeleteSwipe={handleDeleteSwipe}
-          onDeleteOtherSwipes={handleDeleteOtherSwipes}
-          onDeleteMore={handleDeleteMore}
-          onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
-          onBulkDelete={exportSelection ? undefined : handleBulkDelete}
-          onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
-          multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
-          onCancelMultiSelect={handleCancelMultiSelect}
-          onUnselectAllMessages={handleUnselectAllMessages}
-          onSelectAllAboveSelection={handleSelectAllAboveSelection}
-          onSelectAllBelowSelection={handleSelectAllBelowSelection}
-          isGrouped={isGrouped}
-        />
+        <ChatContextQuickPickersProvider chat={chat} chatMode={chatMode} chatCharIds={chatCharIds}>
+          <ChatRoleplaySurface
+            activeChatId={activeChatId}
+            chat={chat}
+            connectedChatName={connectedChatName}
+            chatMeta={chatMeta}
+            chatMode={chatMode}
+            isRoleplay={isRoleplay}
+            centerCompact={centerCompact}
+            chatBackground={chatBackground}
+            weatherEffects={weatherEffects}
+            expressionAgentEnabled={expressionAgentEnabled}
+            combatAgentEnabled={combatAgentEnabled}
+            encounterActive={encounterActive}
+            spritePosition={spritePosition}
+            spriteCharacterIds={spriteCharacterIds}
+            spriteWardrobeLinks={spriteWardrobeLinks}
+            spriteWardrobeLoadingIds={spriteWardrobeLoadingIds}
+            spriteDisplayModes={visibleSpriteDisplayModes}
+            spriteExpressions={spriteExpressions}
+            visibleExpressionSpriteIds={
+              chatMeta.expressionOnlyActiveSprites === true ? visibleExpressionTurn?.characterIds : undefined
+            }
+            expressionAvatarResolver={expressionAvatarResolver}
+            spritePlacements={spritePlacements}
+            spriteScale={spriteScale}
+            expressionSpriteScale={expressionSpriteScale}
+            fullBodySpriteScale={fullBodySpriteScale}
+            spriteOpacity={spriteOpacity}
+            expressionSpriteOpacity={expressionSpriteOpacity}
+            fullBodySpriteOpacity={fullBodySpriteOpacity}
+            spriteArrangeMode={spriteArrangeMode}
+            enabledAgentTypes={enabledAgentTypes}
+            manualTrackersActive={hasManualTrackerAgents}
+            chatCharIds={chatCharIds}
+            characterMap={characterMap}
+            characterNames={characterNames}
+            personaInfo={personaInfo}
+            messages={messages}
+            msgPayload={msgPayload}
+            isLoading={isLoading}
+            hasNextPage={!!hasNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            isStreaming={isTextStreaming}
+            generationVisualsPaused={isStreaming || agentProcessing}
+            agentProcessing={agentProcessing}
+            regenerateMessageId={regenerateMessageId}
+            summaryContextSize={summaryContextSize}
+            totalMessageCount={totalMessageCount}
+            lastAssistantMessageId={lastAssistantMessageId}
+            settingsOpen={settingsOpen}
+            settingsAnchor={settingsAnchor}
+            settingsInitialSection={settingsInitialSection}
+            wizardOpen={wizardOpen}
+            peekPromptData={peekPromptData}
+            deleteDialogMessageId={deleteDialogMessageId}
+            deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
+            deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
+            deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
+            deleteDialogSwipeCount={deleteDialogSwipeCount}
+            multiSelectMode={multiSelectMode}
+            selectedMessageIds={selectedMessageIds}
+            groupChatMode={groupChatMode}
+            scrollRef={scrollRef}
+            messagesEndRef={messagesEndRef}
+            onLoadMore={handleLoadMore}
+            onDelete={handleDelete}
+            onRegenerate={handleRegenerate}
+            onEdit={handleRoleplayEdit}
+            failedReplyMessageId={failedReplyMessageId}
+            failedReplyReason={lastAppError?.message}
+            onRetryFailedReply={handleRetryFailedReply}
+            replyCheckupMessageId={replyCheckup?.messageId ?? null}
+            replyCheckup={replyCheckupNode}
+            onSetActiveSwipe={handleSetActiveSwipe}
+            onToggleConversationStart={handleToggleConversationStart}
+            onToggleHiddenFromAI={handleToggleHiddenFromAI}
+            onPeekPrompt={handlePeekPrompt}
+            onBranch={isSceneChat ? undefined : handleBranch}
+            onCloneSceneFromHere={isSceneChat ? handleCloneSceneFromHere : undefined}
+            isCloneSceneFromHereDisabled={isForking || isStreaming}
+            onToggleSelectMessage={handleToggleSelectMessage}
+            onRerunTrackers={handleRerunTrackers}
+            onRerunSingleTracker={handleRerunSingleTracker}
+            onStartEncounter={() => startEncounter()}
+            onConcludeScene={() => concludeScene(activeChatId)}
+            onAbandonScene={() => abandonScene(activeChatId)}
+            onForkScene={forkScene}
+            isForkingScene={isForking || isStreaming}
+            onCloseSettings={handleCloseSettingsPanel}
+            onOpenScheduleEditor={handleOpenScheduleEditor}
+            onIllustrate={handleIllustrate}
+            onIllustrateWithAgent={handleIllustrateWithAgent}
+            onHtml={handleHtml}
+            onGenerateBackground={handleGenerateRoleplayBackground}
+            // The Gallery's Video button makes a clip of the latest reply, like /video. The Gallery waits for it (its
+            // busy state blocks a second click) and shows any error.
+            onGenerateVideo={() => handleRoleplayVideo()}
+            onRoleplayVideo={handleRoleplayVideo}
+            onAnimateImage={(image) => handleGenerateRoleplaySceneVideo({ galleryImageId: image.id })}
+            onWizardFinish={(discarded) => {
+              setWizardOpen(false);
+              if (!discarded) handleOpenSettingsPanel();
+            }}
+            onClosePeekPrompt={() => setPeekPromptData(null)}
+            onResetSpritePlacements={handleResetSpritePlacements}
+            onResetSpriteCharacterVisualSettings={handleResetSpriteCharacterVisualSettings}
+            onSpriteSideChange={handleSetSpritePosition}
+            onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
+            spriteVisualSettings={effectiveSpriteVisualSettings}
+            onSpriteVisualSettingsChange={patchLocalSpriteVisualSettings}
+            onExpressionChange={handleExpressionChange}
+            onSpritePlacementChange={handleSpritePlacementChange}
+            onFinishSpritePlacement={() => setSpriteArrangeMode(false)}
+            avatarLayout={avatarLayout}
+            onAvatarsShown={handleStageAvatarsChange}
+            onDeleteConfirm={handleDeleteConfirm}
+            onDeleteSwipe={handleDeleteSwipe}
+            onDeleteOtherSwipes={handleDeleteOtherSwipes}
+            onDeleteMore={handleDeleteMore}
+            onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
+            onBulkDelete={exportSelection ? undefined : handleBulkDelete}
+            onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
+            multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
+            onCancelMultiSelect={handleCancelMultiSelect}
+            onUnselectAllMessages={handleUnselectAllMessages}
+            onSelectAllAboveSelection={handleSelectAllAboveSelection}
+            onSelectAllBelowSelection={handleSelectAllBelowSelection}
+            isGrouped={isGrouped}
+          />
+        </ChatContextQuickPickersProvider>
         {chatWindowIntro}
       </Suspense>
       {agentInjectionReview && (

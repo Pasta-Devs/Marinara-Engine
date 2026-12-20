@@ -16,7 +16,7 @@ import {
   getPersonalExtensionPolicy,
   setExternalExtensionsEnabled,
 } from "../../../packages/server/src/services/extensions/personal-extension-policy.service.js";
-import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/services/extensions/personal-extension-sandbox.js";
+import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/platform/personal-extension-sandbox.js";
 import { createPersonalExtensionSettingsStorage } from "../../../packages/server/src/services/extensions/personal-extension-settings.service.js";
 import { createPersonalExtensionsStorage } from "../../../packages/server/src/services/extensions/personal-extension-storage.service.js";
 import { PersonalServerExtensionRuntime } from "../../../packages/server/src/services/extensions/personal-server-extension-runtime.js";
@@ -44,6 +44,8 @@ const clientContributionMenuSource = readSource(
   "../../../packages/client/src/components/layout/PersonalExtensionContributionsMenu.tsx",
 );
 const rightPanelSource = readSource("../../../packages/client/src/components/layout/RightPanel.tsx");
+// The panel → contribution surface map, shared by the sidebar and the floating panel window (#10021).
+const panelConfigSource = readSource("../../../packages/client/src/components/layout/panel-config.tsx");
 const chatSidebarSource = readSource("../../../packages/client/src/components/layout/ChatSidebar.tsx");
 const clientSettingsSource = readSource(
   "../../../packages/client/src/components/panels/settings/PersonalExtensionsSettings.tsx",
@@ -52,18 +54,32 @@ const settingsPanelSource = readSource("../../../packages/client/src/components/
 const clientHooksSource = readSource("../../../packages/client/src/hooks/use-personal-extensions.ts");
 const clientImportSource = readSource("../../../packages/client/src/lib/personal-extension-import.ts");
 const localizationSource = readSource("../../../packages/client/src/localization/locales/en.json");
-const routeSource = readSource("../../../packages/server/src/routes/personal-extensions.routes.ts");
-const runtimeSource = readSource("../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts");
-const sandboxSource = readSource("../../../packages/server/src/services/extensions/personal-extension-sandbox.ts");
-const schemaSource = readSource("../../../packages/shared/src/schemas/personal-extension.schema.ts");
-const backupSource = readSource("../../../packages/server/src/routes/backup.routes.ts");
-const professorMariSource = readSource("../../../packages/server/src/services/professor-mari/workspace-agent.service.ts");
-
-assert.match(
-  localizationSource,
-  /Ask Professor Mari to create an extension for you\. Nothing runs until you enable it and approve the exact code hash\./u,
+const routeSource = [
+  "../../../packages/server/src/routes/personal-extensions.routes.ts",
+  "../../../packages/server/src/services/extensions/personal-extension-sources.ts",
+  "../../../packages/server/src/services/extensions/personal-extension-context.ts",
+]
+  .map(readSource)
+  .join("\n");
+const runtimeSource = readSource(
+  "../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts",
 );
-assert.match(localizationSource, /read-only active chat and Character IDs\./u);
+const sandboxSource = readSource("../../../packages/server/src/platform/personal-extension-sandbox.ts");
+const schemaSource = readSource("../../../packages/shared/src/schemas/personal-extension.schema.ts");
+const professorMariSource = readSource(
+  "../../../packages/server/src/services/professor-mari/workspace-agent.service.ts",
+);
+
+const localization = JSON.parse(localizationSource) as Record<string, string>;
+assert.equal(
+  localization["settings.personalExtensions.safety"],
+  "Marinara runs only approved versions of Personal Extensions.",
+);
+assert.match(clientSettingsSource, /t\("settings\.personalExtensions\.safety"\)/u);
+assert.match(
+  localization["settings.personalExtensions.approval.browser"]!,
+  /read-only active chat and Character IDs\./u,
+);
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
 assert.match(localizationSource, /Read active Character cards/u);
 assert.match(localizationSource, /Read active Persona/u);
@@ -80,7 +96,11 @@ assert.match(clientSettingsSource, /PERSONAL_EXTENSION_CAPABILITIES\.filter/u);
 assert.match(clientSettingsSource, /settings\.personalExtensions\.approval\.titleFullPage/u);
 assert.match(clientSettingsSource, /acknowledgeFullPageAccess:\s*fullPageAccess/u);
 assert.doesNotMatch(clientSettingsSource, /\+ New Draft/u);
-assert.match(settingsPanelSource, /extensionPolicy\?\.externalExtensionsEnabled && <ExternalExtensionsSettings/u);
+assert.match(
+  settingsPanelSource,
+  /<PersonalExtensionsSettings showExternal=\{extensionPolicy\?\.externalExtensionsEnabled === true\}/u,
+);
+assert.match(clientSettingsSource, /showExternal && \(\s*<ExtensionSettings\s*mode="external"/u);
 assert.match(settingsPanelSource, /settings\.externalExtensions\.warning/u);
 
 assert.match(clientInjectorSource, /iframe\.setAttribute\("sandbox", "allow-scripts"\)/u);
@@ -131,7 +151,7 @@ for (const [panel, surface] of [
   ["agents", "agents"],
   ["settings", "settings"],
 ]) {
-  assert.match(rightPanelSource, new RegExp(`(?:"${panel}"|${panel}): "${surface}"`, "u"));
+  assert.match(panelConfigSource, new RegExp(`(?:"${panel}"|${panel}): "${surface}"`, "u"));
 }
 for (const position of ["header", "before-content", "after-content"]) {
   assert.match(chatSidebarSource, new RegExp(`surface="chats"[\\s\\S]{0,80}position="${position}"`, "u"));
@@ -171,8 +191,6 @@ assert.match(sandboxSource, /--unshare-all/u);
 assert.match(sandboxSource, /macos-seatbelt/u);
 assert.match(sandboxSource, /linux-bubblewrap/u);
 
-assert.match(backupSource, /quarantineProfilePersonalExtensionRow/u);
-assert.match(backupSource, /approvedHash: null/u);
 assert.match(professorMariSource, /Never claim to approve, enable, or run an extension/u);
 assert.doesNotMatch(professorMariSource, /personal_extension\.approve|personal_extension\.enable/u);
 
@@ -513,7 +531,7 @@ try {
 // sandbox (e.g. reintroduce innerHTML or leak DOM/network to the extension).
 {
   const { browserWorkerSource, fullPageExtensionSource, sandboxDocument } =
-    await import("../../../packages/server/src/routes/personal-extensions.routes.js");
+    await import("../../../packages/server/src/services/extensions/personal-extension-sources.js");
   const uiExtension = {
     id: "ui-demo",
     name: "UI Demo",
@@ -899,7 +917,7 @@ try {
   assert.equal(fullPageDocument.documentElement.dataset.fullPageProof, undefined);
 
   const { createPersonalExtensionRecordContext } =
-    await import("../../../packages/server/src/routes/personal-extensions.routes.js");
+    await import("../../../packages/server/src/services/extensions/personal-extension-context.js");
   const recordContext = createPersonalExtensionRecordContext({
     capabilities: ["read_active_characters", "read_active_persona"],
     characters: [

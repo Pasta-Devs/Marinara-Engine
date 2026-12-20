@@ -87,7 +87,7 @@ When code and guide disagree, the code wins; record it in the PR ("Guide said de
 
 ## Translations
 
-`docs-i18n` holds the language packs that mirror `docs/` file by file. Every PR that adds, renames, deletes or meaningfully edits a guide must update those packs or open a follow-up issue titled `[docs-i18n] <affected paths>` that lists the changed files and every rename (renames must be mirrored there or the translation is lost). See `CONTRIBUTING.md § Translated documentation`.
+`docs-i18n` holds the language packs that mirror `docs/` file by file. When a PR adds, renames, deletes or meaningfully edits a guide, open a translation PR against `docs-i18n` right away that updates every pack. Open a follow-up issue titled `[docs-i18n] <affected paths>` instead only when you cannot translate: list the changed files and every rename (renames must be mirrored there or the translation is lost), and say why. See `CONTRIBUTING.md § Translated documentation`.
 
 ## Word list
 

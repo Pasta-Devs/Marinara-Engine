@@ -1,3 +1,4 @@
+import { openEditorSection } from "./editor-sections.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import Fastify from "../packages/server/node_modules/fastify/fastify.js";
 import {
@@ -9,10 +10,8 @@ import {
 import { securityHeadersHook } from "../packages/server/src/middleware/security-headers.js";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const record = (value: any): any => (typeof value === "string" ? JSON.parse(value) : (value ?? {}));
 async function fixture(request: APIRequestContext) {
   const resources: string[] = [];
@@ -31,21 +30,7 @@ async function fixture(request: APIRequestContext) {
 }
 async function openChat(page: Page, chatId: string) {
   page.setDefaultTimeout(10_000);
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    theme: "dark",
-    chatHelpSeenModes: ["roleplay", "conversation", "game"],
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
+  await prepareApp(page, { chatId, ui: { theme: "dark" } });
   await page.goto("/");
 }
 async function settings(page: Page) {
@@ -55,7 +40,7 @@ async function settings(page: Page) {
   });
 }
 
-test("effective parameter sources and preset edits survive saved chat overrides", async ({
+test("effective parameter sources and preset edits survive saved chat overrides @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -125,8 +110,9 @@ test("effective parameter sources and preset edits survive saved chat overrides"
     await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).fill("12288");
     await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).blur();
     await expect(advanced.getByText("Effective: 12288 · this chat", { exact: true })).toBeVisible();
+    // An active scene no longer forces its own 8192 (#10832): it keeps the chat's value like any Roleplay chat.
     await patch({ sceneStatus: "active" });
-    expect((await preview()).maxTokens).toMatchObject({ value: 8192, source: "scene" });
+    expect((await preview()).maxTokens).toMatchObject({ value: 12288, source: "chat" });
     await patch({ sceneStatus: "inactive" });
     await request.patch(`/api/connections/${connection.id}`, { data: { maxTokensOverride: 16 } });
     expect((await preview()).maxTokens).toMatchObject({ value: 16, source: "outputCap" });
@@ -140,6 +126,8 @@ test("effective parameter sources and preset edits survive saved chat overrides"
       useUIStore.getState().openPresetDetail(id);
     }, preset.id);
     const editor = page.locator(".mari-editor-shell");
+    await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
+    await openEditorSection(page, "Parameters");
     const parameters = editor.locator('[data-editor-section="parameters"]');
     // #7940 removed token limits from presets (Connections and Chat Settings own them), so the preset edit that
     // must survive is a sampler value.
@@ -164,7 +152,7 @@ test("effective parameter sources and preset edits survive saved chat overrides"
   }
 });
 
-test("single random choices can be overridden and greetings resolve choices without losing names", async ({
+test("single random choices can be overridden and greetings resolve choices without losing names @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

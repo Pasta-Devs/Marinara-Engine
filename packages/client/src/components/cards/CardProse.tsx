@@ -4,7 +4,6 @@ import { MariFieldReview } from "../characters/MariFieldReview";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useUIStore } from "../../stores/ui.store";
 import { estimateTextTokens, formatEstimatedTokens } from "../../lib/character-token-count";
 import { cn } from "../../lib/utils";
 
@@ -25,8 +24,6 @@ export type CardProseSectionHeaderProps = {
   helpWide?: boolean;
   /** Extra classes on the wrapper, e.g. spacing for a mid-tab group heading. */
   className?: string;
-  /** Character is the default so character callsites stay unchanged. */
-  variant?: CardProseVariant;
 };
 
 export function CardProseSectionHeader({
@@ -35,22 +32,13 @@ export function CardProseSectionHeader({
   helpText,
   helpWide = true,
   className,
-  variant = "character",
 }: CardProseSectionHeaderProps) {
-  const persona = variant === "persona";
-  const headingClass = cn("inline-flex items-center gap-1.5", persona ? "text-sm font-semibold" : "text-lg font-bold");
-  const content = (
-    <>
-      {title}
-      {helpText && (
-        <HelpTooltip text={helpText} side="bottom" wide={helpWide} size={persona ? "0.8125rem" : "0.875rem"} />
-      )}
-    </>
-  );
-
   return (
-    <div className={cn("mb-4", className)}>
-      {persona ? <h3 className={headingClass}>{content}</h3> : <h2 className={headingClass}>{content}</h2>}
+    <div className={className}>
+      <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold">
+        {title}
+        {helpText && <HelpTooltip text={helpText} side="bottom" wide={helpWide} size="0.8125rem" />}
+      </h3>
       {subtitle && <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{subtitle}</p>}
     </div>
   );
@@ -59,6 +47,8 @@ export function CardProseSectionHeader({
 export type CardProseTextareaProps = {
   /** Character by default; persona wrappers opt into the compact variant. */
   variant?: CardProseVariant;
+  /** The card being edited (null while none is open); macros preview against it, characters only. */
+  cardId: string | null;
   title: string;
   subtitle: string;
   helpText?: ReactNode;
@@ -83,6 +73,7 @@ export type CardProseTextareaProps = {
 
 export function CardProseTextarea({
   variant = "character",
+  cardId,
   title,
   subtitle,
   helpText,
@@ -102,11 +93,11 @@ export function CardProseTextarea({
   const { t: localizeUi } = useUiTranslation();
   const persona = variant === "persona";
 
-  const selfCharacterId = useUIStore((state) => (persona ? null : state.characterDetailId));
+  const selfCharacterId = persona ? null : (cardId ?? null);
   return (
     <div className="mari-editor-panel space-y-3 p-3" data-mari-field={mariField}>
       <div className="flex items-start justify-between gap-3">
-        <CardProseSectionHeader variant={variant} title={title} subtitle={subtitle} helpText={helpText} />
+        <CardProseSectionHeader title={title} subtitle={subtitle} helpText={helpText} />
         {actions}
       </div>
       {belowHeader}
@@ -138,6 +129,8 @@ export function CardProseTextarea({
 
 export type CardProseDescriptionProps = {
   variant?: CardProseVariant;
+  /** The card being edited (null while none is open); macros preview against it, characters only. */
+  cardId: string | null;
   value: string;
   onChange: (value: string) => void;
   subtitle: string;
@@ -152,6 +145,7 @@ export type CardProseDescriptionProps = {
 /** The description panel both editors used to implement separately. */
 export function CardProseDescription({
   variant = "character",
+  cardId,
   value,
   onChange,
   subtitle,
@@ -167,6 +161,7 @@ export function CardProseDescription({
   return (
     <CardProseTextarea
       variant={variant}
+      cardId={cardId}
       mariField="description"
       title={localizeUi("chat.settings.inlineEditor.fields.description")}
       subtitle={subtitle}

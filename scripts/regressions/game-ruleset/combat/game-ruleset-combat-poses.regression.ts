@@ -9,24 +9,24 @@
  *   - Without `combat.poses` nothing of it is told; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   defaultRulesetSheetBuild,
-  parseRulesetDefinition,
   rulesetCombatant,
-  supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-combat-poses-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const store = makeTempStore("combat-poses");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const {
   commandRulesetCombatDirector,
   createRulesetFight,
@@ -36,26 +36,11 @@ const {
 } = await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 786);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const poses = { hidden: ["invisible"], divine: { column: "class", values: ["Cleric", "Paladin"] } };
   const fiveE = (with_?: unknown): Record<string, any> => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     if (with_ !== undefined) doc.combat.poses = with_;
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (document: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(document);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
 
   // ── The schema ──
@@ -202,19 +187,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate = "A ruleset with fight poses (combat.poses) requires schemaVersion 2 and capabilityApi 1.786 or newer";
     assert.equal(getCapabilityPackageInstallIssue(manifest(785) as never, fiveE(poses)), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(786) as never, fiveE(poses)), gate);
@@ -225,5 +197,5 @@ try {
     "Combat poses: parsed and refused; marked and named prayers listed, logged and shown until the next turn; a hidden party member sneaks; nothing without combat.poses; gated at 1.786.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

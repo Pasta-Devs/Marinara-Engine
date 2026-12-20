@@ -1,13 +1,14 @@
+import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
-// ──────────────────────────────────────────────
-// Chat: Settings Drawer — per-chat configuration
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { ChatBranchesPanel } from "./ChatBranchesPanel";
 import { ChatMessageSearch } from "./ChatMessageSearch";
+import { ChatSettingsFind } from "./ChatSettingsFind";
 import { ChatWindowFavoriteButton } from "./ChatWindowFavoriteButton";
 import { listCombatStyles, resolveCombatStyle } from "../../components/game/combat-styles";
 import { AgentActivitySection } from "../../components/agents/AgentActivitySection";
@@ -37,14 +38,17 @@ import { changedId } from "../../components/characters/CharacterSelect";
 import { ChatSettingsSection as Section } from "./ChatSettingsSection";
 import { ActiveChatBackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
 import { LocationBackgroundPins } from "./LocationBackgroundPins";
+import { ChatWeatherEffect } from "./ChatWeatherEffect";
 import { MakeBackgroundVersion } from "./MakeBackgroundVersion";
 import { AdvancedParametersSection } from "./sections/AdvancedParametersSection";
 import { CardFieldAlternativesSection } from "./sections/CardFieldAlternativesSection";
+import { WardrobeSection } from "./sections/WardrobeSection";
 import { ChatNameSection } from "./sections/ChatNameSection";
 import { ChatVariablesSection } from "./sections/ChatVariablesSection";
 import { ScopedRegexSection } from "./sections/ScopedRegexSection";
 import { GroupChatSection } from "./sections/GroupChatSection";
 import { GameWidgetsSection } from "./sections/GameWidgetsSection";
+import { GameIconsSection } from "./sections/GameIconsSection";
 import { SettingsProfilesSection } from "./sections/SettingsProfilesSection";
 import { ConnectedChatsSection } from "./sections/ConnectedChatsSection";
 import { AutonomousMessagingSection } from "./sections/AutonomousMessagingSection";
@@ -54,11 +58,13 @@ import { type CastCharacter } from "./sections/cast-shared";
 import { PersonaSection } from "./sections/PersonaSection";
 import { CharactersSection } from "./sections/CharactersSection";
 import { GamePartySection } from "./sections/GamePartySection";
+import { openChatAtMessage } from "../../lib/chat-insights";
 import { ConversationAgentsSection } from "./agents/ConversationAgentsSection";
 import { GameAgentsSection } from "./agents/GameAgentsSection";
 import { RoleplayAgentsSection } from "./agents/RoleplayAgentsSection";
 import { createAgentSettingsRenderers } from "./agents/agent-settings-renderers";
 import { ConversationNotesSection } from "./sections/ConversationNotesSection";
+import { PendingInfluencesSection } from "./sections/PendingInfluencesSection";
 import { CombatStyleSection } from "./sections/CombatStyleSection";
 import { readCombatNarrationMode } from "@marinara-engine/shared";
 import { useGameRuleset } from "../../hooks/use-game-ruleset";
@@ -70,6 +76,7 @@ import { FunctionCallingSection } from "./sections/FunctionCallingSection";
 import { GameExtraPromptSection } from "./sections/GameExtraPromptSection";
 import { ImpersonateSection } from "./sections/ImpersonateSection";
 import { LorebooksSection } from "./sections/LorebooksSection";
+import { PresetVariablesSection } from "./sections/PresetVariablesSection";
 import { PromptPresetSection } from "./sections/PromptPresetSection";
 import { SceneInstructionsSection } from "./sections/SceneInstructionsSection";
 import { TranslationSection } from "./sections/TranslationSection";
@@ -90,6 +97,9 @@ import {
   parseGamePresetStorySettings,
   applyGamePresetStorySettings,
   resolveGameViolenceLevel,
+  isStockMarinaraUniversalPreset,
+  chatPlayerCardId,
+  lorebookLinkedToCards,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -104,7 +114,7 @@ import { AgentSuiteModal } from "./agents/AgentSuiteModal";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import { CHAT_SETTINGS_SURFACES } from "./chat-settings-surfaces";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -117,7 +127,6 @@ import {
   useUpdateChat,
   useUpdateChatMetadata,
   useCreateMessage,
-  useChats,
   useChatMessagePeek,
   useChatGroup,
   chatKeys,
@@ -144,13 +153,9 @@ import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { useUIStore } from "../../stores/ui.store";
 import { blurActiveChatFloatingUiControl } from "../../lib/chat-floating-ui-events";
 import { requestChatHelp } from "../../lib/chat-help-events";
-import {
-  CHAT_SETTINGS_WINDOW_ID,
-  PHONE_LAYOUT_QUERY,
-  useFloatingWindowStore,
-} from "../../stores/floating-window.store";
+import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { getChatSettingsWindowProps, useTrackerPanelClearance } from "../../components/chat/chat-settings-window";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useChatControlDockStore, useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
 import type { ChatMode, ChatPreset, PromptPreset } from "@marinara-engine/shared";
@@ -176,9 +181,11 @@ import { MultiplayerPlayersSection, type MultiplayerGameStart } from "../multipl
 import { multiplayerGuestErrorLabelKey } from "../multiplayer/multiplayer-guest-labels";
 import { multiplayerActionError, useMultiplayerMutation } from "../../hooks/use-multiplayer";
 import { MemoryRecallMemoriesModal } from "./MemoryRecallMemoriesModal";
-import { getAgentSettingsMenuId, type AvailableAgent, useChatAgents } from "./agents/use-chat-agents";
+import { getAgentSettingsMenuId, useChatAgents } from "./agents/use-chat-agents";
+import { type AvailableAgent } from "./agents/agent-add-preview";
 import { AgentAddModal } from "./agents/AgentAddModal";
 import { Spinner } from "../../components/ui/Spinner";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 const QuickPresetSectionsEditor = lazy(() =>
   import("../../components/presets/PresetEditor").then((module) => ({ default: module.QuickPresetSectionsEditor })),
@@ -252,10 +259,9 @@ interface ChatSettingsDrawerProps {
   /** The Avatars drawer's controls, in chats whose stage can show avatars. */
   avatarLayout?: AvatarLayoutControls;
   onOpenScheduleEditor?: (characterId: string, options?: { initialDay?: string | null }) => void;
+  /** Optional host-managed handler for the Preset Variables modal (used by ChatCommonOverlays). */
+  onOpenChoiceModal?: (presetId: string | null) => void;
 }
-
-const MARINARA_UNIVERSAL_PRESET_NAME = "Marinara's Universal Preset";
-const MARINARA_UNIVERSAL_PRESET_AUTHOR = "Marinara";
 
 // Opening Chat settings read every card's onboarding JSON again; cache it per card object (the
 // query cache keeps a card's identity until it changes), checked against the same data string.
@@ -286,6 +292,7 @@ export function ChatSettingsDrawer({
   onSpriteVisualSettingsChange,
   avatarLayout,
   onOpenScheduleEditor,
+  onOpenChoiceModal,
 }: ChatSettingsDrawerProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -317,7 +324,7 @@ export function ChatSettingsDrawer({
   const setTrackerPanelEnabled = useUIStore((s) => s.setTrackerPanelEnabled);
   const resetView = useFloatingWindowStore((s) => s.resetView);
 
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
   const { data: lorebooks } = useLorebooks();
   const { data: presets } = usePresets();
   const { data: defaultPromptPreset } = useDefaultPreset();
@@ -364,12 +371,9 @@ export function ChatSettingsDrawer({
   const { data: currentPromptPresetFull } = usePresetFull(isRoleplayMode ? (chat.promptPresetId ?? null) : null);
   const promptPresetOptionsLoaded = Array.isArray(presets);
   const promptPresetOptions = useMemo(() => (presets ?? []) as PromptPreset[], [presets]);
+  // Found by its key: the built-in preset can be renamed.
   const marinaraUniversalPromptPreset = useMemo(
-    () =>
-      promptPresetOptions.find(
-        (preset) =>
-          preset.name === MARINARA_UNIVERSAL_PRESET_NAME && preset.author === MARINARA_UNIVERSAL_PRESET_AUTHOR,
-      ) ?? null,
+    () => promptPresetOptions.find(isStockMarinaraUniversalPreset) ?? null,
     [promptPresetOptions],
   );
   const fallbackPromptPreset = useMemo(() => {
@@ -426,12 +430,22 @@ export function ChatSettingsDrawer({
   );
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
-  const { data: allChats } = useChats({ refetchOnMount: false });
-  const personas = useMemo(() => allPersonas ?? [], [allPersonas]);
+  // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
+  // field alternatives: a card moved to Characters must not come back into the Personas list.
+  const playerId = chatPlayerCardId(chat);
+  const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
+  const { data: chatPersona } = usePersona(personaPlayerId, { inChat: true });
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
     [chat.characterIds],
+  );
+
+  const chatCards = useCardsByIds(chatCharIds, open);
+  const allCharacters = useMemo(
+    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    [libraryCharacters, chatCards],
   );
 
   // Creator-notes card CSS: the current per-chat mode (default "chat"), and
@@ -671,7 +685,7 @@ export function ChatSettingsDrawer({
     }
     return set;
   }, [activeTrackerAgents, manualTrackerAgentTypes, metadata.manualTrackers]);
-  // A missing choice is by side: every game before turn order was a choice played that way (combat C6c).
+  // A missing choice is by side: every game before turn order was a choice played that way.
   const effectiveTurnOrder: "side" | "initiative" =
     ((metadata.gameTacticalTurnOrder ?? metadata.gameSetupConfig?.tacticalTurnOrder) as string | undefined) ===
     "initiative"
@@ -717,7 +731,7 @@ export function ChatSettingsDrawer({
     [chat.id, updateMeta],
   );
 
-  // ── Helpers ──
+  // Helpers
   const characters = useMemo(() => (allCharacters ?? []) as CastCharacter[], [allCharacters]);
 
   const chatCharacters = useMemo(
@@ -743,26 +757,26 @@ export function ChatSettingsDrawer({
   }, [characters]);
 
   // Every character in this chat whose card can build a persona from interactive
-  // onboarding. Roleplay only: the Roleplay wizard is what asks onboarding, and
-  // Game Mode's party uses a separate picker. The wizard offers exactly the same
-  // rows (`canBuildPersona`), so a card is offered here under the same rule.
+  // onboarding. Roleplay and Conversation, like their setup wizards; Game Mode's
+  // party uses a separate picker. The wizards offer exactly the same rows
+  // (`canBuildPersona`), so a card is offered here under the same rule.
   const onboardingPersonaTemplates = useMemo(() => {
-    if (isGame || isConversation) return [];
+    if (isGame) return [];
     return chatCharIds.flatMap((characterId) => {
       const character = characters.find((entry) => entry.id === characterId);
       const cardOnboarding = onboardingByCharacterId.get(characterId);
       if (!character || !cardOnboarding || !canBuildPersona(cardOnboarding.onboarding)) return [];
       return [{ character, cardOnboarding }];
     });
-  }, [characters, chatCharIds, isConversation, isGame, onboardingByCharacterId]);
+  }, [characters, chatCharIds, isGame, onboardingByCharacterId]);
 
   // The characters whose cards declare questions the CURRENT no-answer context
   // makes relevant: exactly the rule the wizard uses to decide whether to ask a
   // card at all. The marker on a Characters row opens this card's questions alone,
   // so an answer can be changed or restored after the setup wizard is gone.
-  // Roleplay only, like the persona rows above.
+  // Not in Game Mode, like the persona rows above.
   const onboardingCardQuestionTargets = useMemo(() => {
-    if (isGame || isConversation) return [];
+    if (isGame) return [];
     return chatCharIds.flatMap((characterId) => {
       const character = characters.find((entry) => entry.id === characterId);
       const cardOnboarding = onboardingByCharacterId.get(characterId);
@@ -771,14 +785,14 @@ export function ChatSettingsDrawer({
       if (questions.length === 0) return [];
       return [{ character, cardOnboarding }];
     });
-  }, [characters, chatCharIds, isConversation, isGame, onboardingByCharacterId]);
+  }, [characters, chatCharIds, isGame, onboardingByCharacterId]);
   // Lookup for the row render; the list is rebuilt only when the roster changes.
   const onboardingCardQuestionsById = useMemo(
     () => new Map(onboardingCardQuestionTargets.map((entry) => [entry.character.id, entry])),
     [onboardingCardQuestionTargets],
   );
 
-  const chatCharacterCount = allCharacters == null ? chatCharIds.length : chatCharacters.length;
+  const chatCharacterCount = libraryCharacters == null ? chatCharIds.length : chatCharacters.length;
 
   // Memoize character name parsing — avoids repeated JSON.parse per render
   const charInfoMap = useMemo(() => {
@@ -840,7 +854,7 @@ export function ChatSettingsDrawer({
     );
   };
 
-  // ── First message confirm state ──
+  // First message confirm state
   type FirstMesConfirm = {
     charId: string;
     charName: string;
@@ -894,9 +908,7 @@ export function ChatSettingsDrawer({
       });
       messageId = msg?.id ?? null;
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
       return;
     }
 
@@ -908,21 +920,17 @@ export function ChatSettingsDrawer({
         await addSilentGreetingSwipes(chat.id, messageId, remainingGreetings);
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     try {
       await qc.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     setFirstMesConfirm((current) => (current === confirmation ? null : current));
   }, [firstMesConfirm, createMessage, chat.id, qc, localizeUi]);
 
-  // ── Mutations ──
+  // Mutations
   const syncGamePartyMetadata = (nextCharacterIds: string[]) => {
     if (!isGame) return;
     const storedPartyIds: unknown[] = Array.isArray(metadata.gamePartyCharacterIds)
@@ -1005,11 +1013,12 @@ export function ChatSettingsDrawer({
         {
           onSuccess: () => {
             syncGamePartyMetadata(current);
-            // Skip auto-greeting for conversation mode
-            if (isConversation) return;
             const char = characters.find((c) => c.id === charId);
             if (!char) return;
-            const { greetings, dialogueColor } = readCharacterGreetings(char.data);
+            // A DM has no greeting, but the card's questions are still asked.
+            const { greetings, dialogueColor } = isConversation
+              ? { greetings: [], dialogueColor: undefined }
+              : readCharacterGreetings(char.data);
             // The card's questions (if any) open first; the effect below then shows the greeting.
             setPendingAddedCard({
               charId,
@@ -1066,16 +1075,14 @@ export function ChatSettingsDrawer({
         ) &&
         (lorebook.isGlobal ||
           activeLorebookIds.includes(lorebook.id) ||
-          lorebook.characterIds?.some((id) => chatCharIds.includes(id)) ||
-          (lorebook.characterId && chatCharIds.includes(lorebook.characterId)) ||
-          (chat.personaId && lorebook.personaIds?.includes(chat.personaId)) ||
-          (lorebook.personaId && lorebook.personaId === chat.personaId) ||
+          // Linked to the cast or the player by either link list, like the server's scope (#10015).
+          lorebookLinkedToCards(lorebook, [...chatCharIds, playerId]) ||
           (lorebook.chatId && lorebook.chatId === chat.id)),
     );
   }, [
     activeLorebookIds,
     chat.id,
-    chat.personaId,
+    playerId,
     chatCharIds,
     gameLorebookKeeperEnabled,
     gameLorebookKeeperLorebookId,
@@ -1089,13 +1096,24 @@ export function ChatSettingsDrawer({
     hasScopedOrGlobalLorebooks &&
     !currentPromptPresetHasLorebookMarker;
 
-  const [choiceModalPresetId, setChoiceModalPresetId] = useState<string | null>(null);
+  const [localChoiceModalPresetId, setLocalChoiceModalPresetId] = useState<string | null>(null);
+  const setChoiceModalPresetId = onOpenChoiceModal ?? setLocalChoiceModalPresetId;
+  const activeChatIdRef = useRef(chat.id);
+  const presetLookupSeqRef = useRef(0);
+  useEffect(() => {
+    activeChatIdRef.current = chat.id;
+    presetLookupSeqRef.current += 1;
+    setLocalChoiceModalPresetId(null);
+  }, [chat.id]);
   const setPreset = useCallback(
     (presetId: string | null) => {
+      const targetChatId = chat.id;
+      const lookupSeq = (presetLookupSeqRef.current += 1);
       updateChat.mutate(
-        { id: chat.id, promptPresetId: presetId },
+        { id: targetChatId, promptPresetId: presetId },
         {
           onSuccess: async () => {
+            if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
             if (!presetId || !isRoleplayMode) {
               setChoiceModalPresetId(null);
               return;
@@ -1103,33 +1121,27 @@ export function ChatSettingsDrawer({
 
             try {
               const presetFull = await api.get<{ choiceBlocks?: unknown[] }>(`/prompts/${presetId}/full`);
+              if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
               if ((presetFull.choiceBlocks?.length ?? 0) > 0) {
                 setChoiceModalPresetId(presetId);
               } else {
                 setChoiceModalPresetId(null);
               }
             } catch {
+              if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
               setChoiceModalPresetId(null);
             }
           },
         },
       );
     },
-    [chat.id, isRoleplayMode, updateChat],
-  );
-  const assignEditablePresetCopy = useCallback(
-    (presetId: string) => {
-      updateChat.mutate({ id: chat.id, promptPresetId: presetId });
-    },
-    [chat.id, updateChat],
+    [chat.id, isRoleplayMode, setChoiceModalPresetId, updateChat],
   );
 
   const setConnection = (connectionId: string | null) => {
     updateChat.mutate({ id: chat.id, connectionId });
   };
 
-  const [editingName, setEditingName] = useState(false);
-  const [nameVal, setNameVal] = useState(chat.name);
   const [showCharPicker, setShowCharPicker] = useState(false);
   const [showPersonaPicker, setShowPersonaPicker] = useState(false);
   const [showSummariesModal, setShowSummariesModal] = useState(false);
@@ -1283,7 +1295,7 @@ export function ChatSettingsDrawer({
       setOnboardingTemplateId(null);
       if (!personaId) return;
       try {
-        await updateChat.mutateAsync({ id: chat.id, personaId, personaCharacterId: null });
+        await updateChat.mutateAsync({ id: chat.id, playerCardId: personaId });
       } catch {
         toast.error(localizeUi("ui.characters.onboarding.selectFailed"));
         setShowPersonaPicker(true);
@@ -1362,8 +1374,6 @@ export function ChatSettingsDrawer({
     continueAddedCardGreeting(onboardingQuestionsCharacterId);
     setOnboardingQuestionsCharacterId(null);
   }, [continueAddedCardGreeting, onboardingQuestionsCharacterId]);
-  const [scenePromptExpanded, setScenePromptExpanded] = useState(false);
-  const [scenePromptDraft, setScenePromptDraft] = useState(metadata.sceneSystemPrompt ?? "");
   const [gameSpecialInstructionsDraft, setGameSpecialInstructionsDraft] = useState(
     (metadata.gameSpecialInstructions as string) ?? "",
   );
@@ -1458,13 +1468,6 @@ export function ChatSettingsDrawer({
     setProfileBuilder(null);
   }, [chat.id]);
 
-  const saveName = () => {
-    if (nameVal.trim() && nameVal !== chat.name) {
-      updateChat.mutate({ id: chat.id, name: nameVal.trim() });
-    }
-    setEditingName(false);
-  };
-
   const agentRenderers = createAgentSettingsRenderers(chatAgents, {
     chat,
     metadata,
@@ -1502,6 +1505,7 @@ export function ChatSettingsDrawer({
     showPersonaPicker,
     setShowPersonaPicker,
     colorPersonaInlineNames,
+    personaPublicFaceEnabled: metadata.personaPublicFaceEnabled === true,
     toggleInlineResourceEditor,
     renderInlineCardEditor,
   };
@@ -1665,7 +1669,6 @@ export function ChatSettingsDrawer({
   const charactersSectionProps = {
     chat,
     chatMode,
-    isConversation,
     characters,
     chatCharIds,
     chatCharacterCount,
@@ -1779,6 +1782,9 @@ export function ChatSettingsDrawer({
             "@container flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[calc(1rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))]",
           )}
         >
+          {/* Search this chat's settings, and the sections pinned to Quick Access (#9955). */}
+          <ChatSettingsFind mode={chatMode} connectedChatId={chat.connectedChatId} />
+
           {/* Settings profile bar — hidden in Game Mode. Scene chats keep it, but scene instructions stay chat-owned. */}
           {modeSettingsSurfaces.showSettingsProfiles && (
             <SettingsProfilesSection
@@ -1817,17 +1823,13 @@ export function ChatSettingsDrawer({
             />
           )}
 
+          {/* Sections that seed a draft once from this chat's text are keyed by the chat, so switching chats never
+              carries one chat's draft into the next (#9967). Sibling keys must differ, so each names its section. */}
           <ChatNameSection
+            key={`chat-name:${chat.id}`}
             chatId={chat.id}
             chatName={chat.name}
-            editingName={editingName}
-            nameValue={nameVal}
-            onBeginEdit={() => {
-              setNameVal(chat.name);
-              setEditingName(true);
-            }}
-            onNameValueChange={setNameVal}
-            onSaveName={saveName}
+            onRename={(name) => updateChat.mutate({ id: chat.id, name })}
           />
 
           {chatTools && (
@@ -1874,7 +1876,6 @@ export function ChatSettingsDrawer({
                     <QuickPresetSectionsEditor
                       presetId={chat.promptPresetId}
                       parentChatHasLorebook={activeLorebooks.length > 0}
-                      onEditableCopyCreated={assignEditablePresetCopy}
                     />
                   </Suspense>
                 ) : null
@@ -1886,6 +1887,18 @@ export function ChatSettingsDrawer({
               onPromptPresetChange={setPreset}
             />
           )}
+
+          {/* Pop-outable Preset Variables section (#10344) */}
+          {modeSettingsSurfaces.promptSettingsSurface === "roleplay" &&
+            !!chat.promptPresetId &&
+            currentPromptPresetHasVariables && (
+              <PresetVariablesSection
+                key={`preset-variables:${chat.id}:${chat.promptPresetId}`}
+                chatId={chat.id}
+                presetId={chat.promptPresetId}
+                existingChoices={metadata.presetChoices ?? {}}
+              />
+            )}
 
           {/* Conversation/Game prompt preset */}
           {modeSettingsSurfaces.promptSettingsSurface === "conversation" && (
@@ -1963,9 +1976,11 @@ export function ChatSettingsDrawer({
                 : undefined
             }
             onChatParametersChange={(chatParameters) => updateMeta.mutate({ id: chat.id, chatParameters })}
-            onContextMessageLimitChange={(contextMessageLimit) =>
-              updateMeta.mutate({ id: chat.id, contextMessageLimit })
+            onContextMessageLimitChange={(contextMessageLimit, withStep) =>
+              updateMeta.mutate({ id: chat.id, contextMessageLimit, ...withStep })
             }
+            historyDropStep={metadata.historyDropStep as number | null | undefined}
+            onHistoryDropStepChange={(historyDropStep) => updateMeta.mutate({ id: chat.id, historyDropStep })}
             onExcludePastReasoningChange={(excludePastReasoning) =>
               updateMeta.mutate({ id: chat.id, excludePastReasoning })
             }
@@ -1981,6 +1996,15 @@ export function ChatSettingsDrawer({
 
           {/* Characters — only show added ones + add button */}
           {!isGame && <CharactersSection {...charactersSectionProps} />}
+
+          {/* Wardrobe (#10061) — hidden when no card in this chat has one; right under the cast it dresses */}
+          <WardrobeSection
+            chat={chat}
+            characters={characters}
+            personas={personas}
+            requestClose={requestClose}
+            rememberSettingsReturn={rememberSettingsReturn}
+          />
 
           {/* Ruleset — a Roleplay chat played by a Game Mode ruleset */}
           {isRoleplayMode && !metadata.multiplayer && (
@@ -1999,6 +2023,7 @@ export function ChatSettingsDrawer({
 
           {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped. */}
           <GroupChatSection
+            key={`group-chat:${chat.id}`}
             sectionId={`${chatMode}-group-chat`}
             visible={chatCharIds.length > 1 && modeSettingsSurfaces.showGroupChatControls}
             chat={chat}
@@ -2032,10 +2057,17 @@ export function ChatSettingsDrawer({
             chat={chat}
             metadata={metadata}
             chatMode={chatMode}
-            allChats={allChats as Chat[] | undefined}
             noodleInstalled={isCapabilityPackageAvailable(installedCapabilities, "noodle")}
             slurp2Installed={isCapabilityPackageAvailable(installedCapabilities, "slurp2")}
+            onOpenChat={(linkedChatId) =>
+              void requestClose(false).then((ready) => {
+                if (ready) openChatAtMessage(linkedChatId);
+              })
+            }
           />
+
+          {/* Queued influences waiting for the next reply (hidden when empty, #10870) */}
+          {!isConversation && <PendingInfluencesSection chatId={chat.id} />}
 
           {/* Notes from Conversation — durable notes saved by the connected conversation's character */}
           {!isConversation && chat.connectedChatId && <ConversationNotesSection chatId={chat.id} />}
@@ -2207,6 +2239,7 @@ export function ChatSettingsDrawer({
               help={localizeUi("chat.settings.backgroundHelp")}
             >
               <ActiveChatBackgroundPicker game={isGame} />
+              {isRoleplayMode && <ChatWeatherEffect chatId={chat.id} />}
               {isRoleplayMode && typeof metadata.background === "string" && metadata.background.trim() && (
                 <MakeBackgroundVersion chatId={chat.id} background={metadata.background.trim()} />
               )}
@@ -2243,21 +2276,20 @@ export function ChatSettingsDrawer({
             />
           )}
 
+          {isGame && <GameIconsSection chatId={chat.id} choice={metadata.gameIconPack} />}
           {isGame && <GameWidgetsSection chat={chat} metadata={metadata} />}
 
           {!isConversation && !isGame && (
-            <ImpersonateSection presets={(presets ?? []) as Array<{ id: string; name: string }>} />
+            <ImpersonateSection
+              presets={(presets ?? []) as Array<{ id: string; name: string; description?: string }>}
+            />
           )}
 
           {/* Memory Recall — Conversation */}
-          {isConversation && import.meta.env.VITE_MARINARA_LITE !== "true" && (
-            <MemoryRecallSection {...memoryRecallSectionProps} />
-          )}
+          {isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
           {/* Memory Recall — Roleplay and Game */}
-          {!isConversation && import.meta.env.VITE_MARINARA_LITE !== "true" && (
-            <MemoryRecallSection {...memoryRecallSectionProps} />
-          )}
+          {!isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
           <FunctionCallingSection
             chatConnectionId={chat.connectionId}
@@ -2319,12 +2351,9 @@ export function ChatSettingsDrawer({
           {/* Scene System Prompt — shown only for scene-created chats */}
           {metadata.sceneSystemPrompt && (
             <SceneInstructionsSection
-              expanded={scenePromptExpanded}
+              key={`scene-instructions:${chat.id}`}
               storedValue={metadata.sceneSystemPrompt as string}
-              value={scenePromptDraft}
               onCommit={(sceneSystemPrompt) => updateMeta.mutate({ id: chat.id, sceneSystemPrompt })}
-              onExpandedChange={setScenePromptExpanded}
-              onValueChange={setScenePromptDraft}
             />
           )}
 
@@ -2353,15 +2382,17 @@ export function ChatSettingsDrawer({
         </div>
       </FloatingWindow>
 
-      {/* Choice selection modal for preset variables */}
-      <ChoiceSelectionModal
-        open={isRoleplayMode && !!choiceModalPresetId}
-        onClose={() => setChoiceModalPresetId(null)}
-        presetId={choiceModalPresetId}
-        chatId={chat.id}
-        existingChoices={metadata.presetChoices ?? {}}
-        chatFloatingPanel
-      />
+      {/* Choice selection modal fallback when hosted outside ChatCommonOverlays (e.g. multiplayer) */}
+      {!onOpenChoiceModal && (
+        <ChoiceSelectionModal
+          open={isRoleplayMode && !!localChoiceModalPresetId}
+          onClose={() => setLocalChoiceModalPresetId(null)}
+          presetId={localChoiceModalPresetId}
+          chatId={chat.id}
+          existingChoices={metadata.presetChoices ?? {}}
+          chatFloatingPanel
+        />
+      )}
 
       {/* Create a persona from a card's onboarding questions (#7796). Persona
           questions only: `cards` is empty on purpose, so opening this window in a

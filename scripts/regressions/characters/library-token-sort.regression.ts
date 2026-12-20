@@ -74,12 +74,13 @@ assert.equal(estimatePersonaTokens({ description: "abcd".repeat(4), mes_example:
 assert.equal(estimatePersonaTokens({ description: 5, personality: null }), 0);
 
 // ── Character catalog pages ──
-const [{ buildApp }, { getDB }, schema] = await Promise.all([
+const [{ buildApp }, { getDB }, schema, { insertPersonaRows }] = await Promise.all([
   import("../../../packages/server/src/app.js"),
   import("../../../packages/server/src/db/connection.js"),
   import("../../../packages/server/src/db/schema/index.js"),
+  import("../fixtures/persona-card-rows.js"),
 ]);
-const { characters, characterGroups, personas, lorebooks, lorebookEntries, promptPresets, promptSections } = schema;
+const { characters, characterGroups, lorebooks, lorebookEntries, promptPresets, promptSections } = schema;
 const app = await buildApp();
 try {
   await app.ready();
@@ -142,10 +143,14 @@ try {
 
   // ── Persona pages ──
   const personaSizes = [3, 1, 2];
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     personaSizes.map((size) => ({
       id: `psize-${size}`,
       data: JSON.stringify({ name: `Persona ${size}`, description: "word ".repeat(size * 100) }),
+      comment: "",
+      avatarPath: null,
+      embedding: null,
       createdAt: timestamp,
       updatedAt: timestamp,
     })),

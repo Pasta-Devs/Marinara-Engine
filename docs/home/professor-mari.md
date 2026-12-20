@@ -7,7 +7,7 @@ Professor Mari is the built-in assistant on the Home screen. She explains the ap
 1. Go to the Home screen. It shows when no chat is open.
 2. Click **Ask Professor Mari** in the **Professor Mari** widget, or click the **Professor** tab.
 
-Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or pull down from the top bar on a phone. Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
+Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or pull down from the top bar (on a computer, drag down from an empty spot of the bar). Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
 
 Type your message in plain language and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line. If you turn off **Enter sends to Professor Mari** in her settings, <kbd>Enter</kbd> adds a new line and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or the Send button sends. The toggle is saved per device, so you can turn it off on your phone and keep it on at your computer. Your first message unlocks the **Hello World** achievement.
 
@@ -15,14 +15,15 @@ All her settings are under **Settings → General → Search and Professor Mari 
 
 ### Float her beside your work (computer)
 
-Her window opens in the middle of the screen, over a dimmed app. To keep using the app while she is open, click **Float Prof. Mari** in her header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide.
+Her window opens in the middle of the screen, over a dimmed app. To keep using the app while she is open, click **Float Prof. Mari** in her header (the picture-in-picture button), or pull her header firmly until she tears off into a window under your pointer. The button shows when the app window is at least 1024 pixels wide.
 
 - A floating Mari has no dimmed background, and clicking elsewhere does not close her, so you can copy text from a field into her chat.
 - Drag her header to move her. Drag an edge or a corner to resize her.
-- Drop her at the left or right edge of the screen to dock her there, like a sidebar: the app makes room for her. Drag her inner edge to change how wide she is. Drop her at the top edge to fill the screen below the top bar. An outline shows where she will land. Drag her away from the edge to get her old size back.
-- Next to an editor, dropping her at the left edge docks her as the editor companion. Pull her header firmly to tear her back out into a floating window.
+- Drop her at the left or right edge of the screen to dock her there, like a sidebar: the app makes room for her. Drag her inner edge to change how wide she is. Drop her at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. An outline shows where she will land. Drag her away from the edge to get her old size back.
+- She floats over docked panels. Drop her at an edge where a panel is docked, and she keeps the edge and the panel moves in beside her. While she hovers that edge, the panel slides in a little to show it.
+- Next to an editor, dropping her at the left edge docks her as the editor companion. Pull her header firmly to tear her back out into a floating window: she holds on at first, and springs back if you let go too early. Torn off by mistake? Bring her back to where you started pulling and let go, and she returns to where she was.
 - She reopens floating, where you left her.
-- Press <kbd>Esc</kbd> inside her window, or click **X**, to close her. Click **Dock Prof. Mari back** (the same button) to return to the centred window.
+- Press <kbd>Esc</kbd> inside her window, or click **X**, to close her. On a computer she folds into her portrait and rises back into the top bar, the way a pull-down brings her out (centred too, with **X** or a click beside her). Click **Dock Prof. Mari back** (the same button) to return to the centred window.
 - Opening Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside her, or **Back to Search**) shows the usual centred Search. Going back to her puts her where she floated.
 
 ## Make a character with Mari
@@ -45,7 +46,7 @@ She reads an item before she edits it, and she asks when your request is vague.
 
 - Explain a setting, a mode or a concept.
 - Create or edit a character, a persona or a lorebook. A character card gives the AI a name, personality and voice. A persona is the character card that stands for you. A lorebook is a set of world facts the AI reads when their keywords come up.
-- Write a character's [interactive onboarding](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. She is refused, with a reason, when a value does not fit the ruleset.
+- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. She is refused, with a reason, when a value does not fit the ruleset.
 - Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Settings → Addons**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
 - Compare the downloadable agents and tell you which fit your goal. In Workspace mode, she can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Agents → Agent Organizer** to install agents. See [Downloadable Agents Reference](../agents/built-in-agents.md).
@@ -73,7 +74,7 @@ She does not receive a whole item only because you opened its editor.
 
 Before you start: add an account for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Click the connection button next to the paperclip. It shows the name of her account, or **Select connection** when none is picked.
+1. Click the connection button next to the plus button. It shows the name of her account, or **Select connection** when none is picked.
 2. Pick a text generation account from the **Connections** list. If you downloaded the **Built-in model**, it shows here too.
 3. Click a model in the list to use it. The model is saved to the account, so your other chats on that account switch too. The **Built-in model** has no model list.
 
@@ -100,9 +101,9 @@ A held change waits instead of being saved. It shows **Apply** and **Don't apply
 
 When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item. An updated result can also show **Review** while a review is pending.
 
-## The paperclip menu
+## The plus menu
 
-Click the paperclip button, labeled **Attach**. It has three sections.
+Click the plus button, labeled **Attach and more**. It has three sections.
 
 | Section | Items |
 | --- | --- |
@@ -201,9 +202,25 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 
 You can close her window while she works. A thin line along the bottom of the top bar wavers while she works, turns green when she finishes, gold while an approval waits, and red if the last run failed. While her window is closed, a pill in the top bar shows **Working**, **Needs you**, **Done** or **Failed**. Click the pill to return to her chat.
 
-### Appearance
+### Choose how Mari looks and talks
 
-Under **Search and Professor Mari settings → Appearance**, pick a look such as **Basic**, **Prof. Mari loves Dottore** or **Safari Prof. Mari**. It shows in her chat, Search, Home and the top bar. Some looks unlock after enough play time, and a locked look shows your hours so far.
+Open **Search and Professor Mari settings → Professor Mari** and choose a card. **In use** marks your choice. Try **Office Mari** for short, direct replies. The look changes in her chat, Search, Home and the top bar. The voice changes with the next request. A message you already queued keeps the voice you chose when you sent it.
+
+Each Mari has the same tools and permissions. When she reads a guide, select a link under **Sources** below her answer to open the section she used.
+
+**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** first appears on December 29, 2026, and **After-Party Mari** on January 1, 2027 at 4 AM local time. Once a holiday Mari appears, you can choose her any time, even if you turn off seasonal themes.
+
+With seasonal themes on, Marinara switches Mari automatically each year using your device's local time.
+
+| Mari | Starts | Ends |
+| --- | --- | --- |
+| **Feral Raccoon Mari** | October 30 at midnight | November 1 at noon |
+| **Party Mari** | December 29 at midnight | January 1 at 4 AM |
+| **After-Party Mari** | January 1 at 4 AM | January 4 at midnight |
+
+If you pick another Mari during an event, she stays until that event ends. For example, switching away from **Party Mari** still lets **After-Party Mari** take over at 4 AM. Your usual Mari returns after Halloween and again on January 4.
+
+To keep your usual Mari and skip the decorations, turn on **Disable seasonal Engine themes** in **Settings → Appearance**.
 
 ### Skills
 
@@ -265,7 +282,7 @@ Under **Runtime** you can choose **Pi (experimental)**, the default, or **Classi
 
 **Read the handbook before the first write**, also under **Runtime**, is on by default. Her first change to an area with a built-in skill is turned back until she has read that skill. This helps smaller models. Only you can switch it off.
 
-**Turn context placement**, below **Runtime**, sets where she reads each turn's context: the current time, attached chats, @ links and her notes from earlier turns. The default, **Above the last 2 messages**, puts it above her last reply and your message, so your request comes after it and she is less likely to carry on a story she was shown. **At the end, after your message** has her read it last. Each step further back means a little less of the chat is reused from your provider's prompt cache. Her instructions always come first and do not move.
+**Context placement in Mari’s prompt**, below **Runtime**, sets where she inserts the current time, attached chats, @ links and her notes from earlier turns. The default, **Above the last 2 messages**, puts it above her last reply and your message, so your request comes after it and she is less likely to carry on a story she was shown. **At the end, after your message** has her read it last. Each step further back means a little less of the chat is reused from your provider's prompt cache. Her instructions always come first and do not move.
 
 ### What she can reach on your computer
 

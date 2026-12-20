@@ -53,7 +53,8 @@ export async function mockUILanguagePacks(page: Page) {
           ? {
               "navigation.topbar.settings": "Ustawienia",
               "settings.application.androidStatusBar.label": "Pokaż pasek stanu Androida",
-              "settings.common.search": "Szukaj w ustawieniach",
+              // The Settings search box reads this key since #10553.
+              "settings.navigation.searchAll": "Szukaj w ustawieniach",
               "settings.controls.confirmBeforeDelete.label": "Potwierdzaj przed usunięciem",
               "settings.tabs.general.label": "Ogólne",
             }

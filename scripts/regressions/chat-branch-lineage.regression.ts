@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-chat-branch-lineage-"));
 const fileStorageDir = join(dataDir, "storage");
@@ -446,7 +446,7 @@ try {
   });
   const postGenerationBranchMetadata = JSON.parse((await chatStorage.getById(preparedBranch.id))!.metadata);
   assert.deepEqual(
-    postGenerationBranchMetadata.summaryEntries,
+    await chatStorage.getSummaryEntries(preparedBranch.id),
     [],
     "a deliberately deleted automatic Chat Summary must not be recreated after branching",
   );
@@ -543,9 +543,18 @@ try {
   assert.equal(preparedTranscript.statusCode, 200);
   const importedPrepared = await importSTChat(preparedTranscript.body, db, { mode: "roleplay" });
   assert.equal(importedPrepared.success, true);
-  const importedPreparedStatus = await memoryService.status(importedPrepared.chatId!);
-  assert.equal(importedPreparedStatus.job.status, "idle", "transcript imports still require their own preparation");
-  assert.equal(importedPreparedStatus.settings.knowledgeConfirmed, false);
+  // The import keeps the exported preparation; it indexes the memories in the background, as Reindex does.
+  let importedPreparedStatus = await memoryService.status(importedPrepared.chatId!);
+  for (
+    let attempt = 0;
+    attempt < 100 && (!importedPreparedStatus.job.id || importedPreparedStatus.job.status === "running");
+    attempt++
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    importedPreparedStatus = await memoryService.status(importedPrepared.chatId!);
+  }
+  assert.equal(importedPreparedStatus.job.status, "ready", "a transcript import recalls without preparing again");
+  assert.equal(importedPreparedStatus.settings.knowledgeConfirmed, true);
 
   await chatStorage.updateMessageContent(preparedMessages[0].id, "The earlier compass source was edited.");
   const editedSourceBranchResponse = await app.inject({
@@ -1162,10 +1171,8 @@ try {
 
   // Exercise the actual scene planner/provider boundary, not just metadata persistence.
   const requests: Array<{ messages: Array<{ content: string }> }> = [];
-  const provider = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+  const provider = await startFakeProvider((_req, res, raw) => {
+    requests.push(JSON.parse(raw));
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
@@ -1174,9 +1181,6 @@ try {
     );
   });
   try {
-    await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-    const address = provider.address();
-    assert.ok(address && typeof address !== "string");
     const connection = await app.inject({
       method: "POST",
       url: "/api/connections",
@@ -1184,7 +1188,7 @@ try {
         name: "Scene planner fixture",
         provider: "custom",
         model: "fixture",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${provider.origin}/v1`,
       },
     });
     assert.equal(connection.statusCode, 200, connection.body);
@@ -1267,7 +1271,7 @@ try {
       );
     }
   } finally {
-    await new Promise<void>((resolve) => provider.close(() => resolve()));
+    await provider.close();
   }
 
   const distinctSceneGroupId = "scene-owned-branch-group";

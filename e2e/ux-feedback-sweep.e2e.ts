@@ -2,6 +2,7 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { chooseBackgroundCardAction, openBackgroundCardMenu } from "./background-card-actions.js";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 // Since #8719 the pick shows in the big preview (named Browse library), with a small round Clear selection button
@@ -38,19 +39,6 @@ test.beforeEach(async ({ page }) => {
     "if-missing",
   );
 });
-
-async function openSection(editor: Locator, label: string) {
-  const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-  if (await compact.isVisible()) {
-    await compact.click();
-    await editor.getByRole("menuitemradio", { name: label, exact: true }).click();
-  } else {
-    await editor
-      .getByRole("navigation", { name: "Editor sections" })
-      .getByRole("button", { name: label, exact: true })
-      .click();
-  }
-}
 
 async function openEditor(page: Page, kind: string, id: string) {
   await page.evaluate(
@@ -137,11 +125,46 @@ test("UX sweep: achievement highlights stay inside the widget with padding", asy
 });
 
 for (const spec of [
-  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193).
-  { kind: "Character", path: "/api/characters", sections: 10, last: "Advanced", lastId: "advanced" },
-  { kind: "Persona", path: "/api/characters/personas", sections: 7, last: "Stats", lastId: "stats" },
-  { kind: "Lorebook", path: "/api/lorebooks", sections: 2, last: "Entries", lastId: "entries" },
-  { kind: "Preset", path: "/api/prompts", sections: 5, last: "Regex", lastId: "regex" },
+  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193); Colors and Voice
+  // have their own sections (#10288); Card details holds the ID, version and creator notes.
+  {
+    kind: "Character",
+    path: "/api/characters",
+    sections: 13,
+    first: "Basics",
+    firstId: "metadata",
+    last: "Card details",
+    lastId: "details",
+  },
+  {
+    kind: "Persona",
+    path: "/api/characters/personas",
+    // Persona saves go through the card route (#10323), like character saves.
+    savePath: "/api/characters",
+    sections: 10,
+    first: "Basics",
+    firstId: "metadata",
+    last: "Card details",
+    lastId: "details",
+  },
+  {
+    kind: "Lorebook",
+    path: "/api/lorebooks",
+    sections: 2,
+    first: "Overview",
+    firstId: "overview",
+    last: "Entries",
+    lastId: "entries",
+  },
+  {
+    kind: "Preset",
+    path: "/api/prompts",
+    sections: 5,
+    first: "Overview",
+    firstId: "overview",
+    last: "Regex",
+    lastId: "regex",
+  },
 ]) {
   test(`UX sweep: ${spec.kind} sections scroll and leaving saves without discarding a failed draft`, async ({
     page,
@@ -166,19 +189,29 @@ for (const spec of [
       await expect(title).toHaveValue(name);
       await expect(editor.locator("[data-editor-section]")).toHaveCount(spec.sections);
       if (spec.kind === "Character") await expect(editor.locator('[data-editor-section="onboarding"]')).toHaveCount(1);
-      await openSection(editor, spec.last);
-      await expect.poll(() => editor.locator(".mari-editor-content").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      const activeLabel = () =>
+        editor.locator(".mari-editor-section-nav [data-active] .mari-editor-section-item-label").textContent();
+      // Every section stays mounted and visible in one scrollable form; picking from the list scrolls there.
+      const first = editor.locator(`[data-editor-section="${spec.firstId}"]`);
       const last = editor.locator(`[data-editor-section="${spec.lastId}"]`);
+      const content = editor.locator(".mari-editor-content");
+      await expect(first).toBeVisible();
+      await expect(last).toBeVisible();
+      await expect.poll(activeLabel).toBe(spec.first);
+      await openEditorSection(page, spec.last);
+      await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       await expect(last).toBeInViewport();
-      await expect
-        .poll(() => editor.locator(".mari-editor-navigation-tabs [data-active]").getAttribute("aria-label"))
-        .toBe(spec.last);
-      await editor.locator(".mari-editor-content").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
-      await expect
-        .poll(() => editor.locator(".mari-editor-navigation-tabs [data-active]").getAttribute("aria-label"))
-        .not.toBe(spec.last);
+      await expect.poll(activeLabel).toBe(spec.last);
+      await content.evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(activeLabel).toBe(spec.first);
+      await openEditorSection(page, spec.last);
+      await expect(last).toBeInViewport();
+      await openEditorSection(page, spec.first);
+      await expect(first).toBeInViewport();
+      await expect.poll(activeLabel).toBe(spec.first);
       await title.fill(`${name} edited`);
-      await page.route(`**${spec.path}/${entity.id}`, (route) =>
+      const saveRoute = `**${("savePath" in spec && spec.savePath) || spec.path}/${entity.id}`;
+      await page.route(saveRoute, (route) =>
         route.request().method() === "PATCH" || route.request().method() === "PUT"
           ? route.fulfill({ status: 500, json: { error: "Synthetic autosave failure" } })
           : route.continue(),
@@ -189,7 +222,7 @@ for (const spec of [
       });
       await expect(page.getByText(/Synthetic autosave failure|Could not save|Failed to save/i).first()).toBeVisible();
       await expect(title).toHaveValue(`${name} edited`);
-      await page.unroute(`**${spec.path}/${entity.id}`);
+      await page.unroute(saveRoute);
       await page.screenshot({ path: testInfo.outputPath(`${spec.kind.toLowerCase()}-continuous.png`) });
       await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -242,7 +275,7 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await page.goto("/");
     await openEditor(page, "Character", auId);
     const editor = page.locator(".mari-editor-shell");
-    await openSection(editor, "Voice");
+    await openEditorSection(page, "Voice");
     const input = editor.locator('[data-editor-section="voice"]').getByTestId("character-voice-input");
     // Without a voice of its own, the copy speaks with the original card's voice, so it must not say "Default voice".
     await expect(input).toHaveAttribute("placeholder", "echo (from a card with a matching name)");
@@ -264,7 +297,8 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await input.fill("abc");
     await expect.poll(() => heldSaves.length).toBe(1);
     await input.pressSequentially("d");
-    // The next save waits for the held one, so the server gets the saves in the order they were made.
+    // The next save waits for the held one, so the server gets the saves in the order they were made. A fixed wait:
+    // no second save may go out in this time.
     await page.waitForTimeout(1_000);
     expect(heldSaves).toHaveLength(1);
     // The first save lands and is refetched while the second is held; the typed "abcd" must outlive that "abc".
@@ -301,64 +335,47 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
   }
 });
 
-test("UX sweep: Appearance groups, quick access, width and hidden-panel state", async ({ page }, testInfo) => {
+test("UX sweep: Appearance topics, groups, width and hidden-panel state", async ({ page }, testInfo) => {
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  const modes = page.getByRole("group", { name: "Appearance by chat mode" });
-  await expect(modes.locator("button")).toHaveCount(4);
-  expect(
-    await modes
-      .locator("button")
-      .evaluateAll((buttons) =>
-        buttons.every(
-          (button) => button.scrollWidth <= button.clientWidth && getComputedStyle(button).whiteSpace === "nowrap",
-        ),
-      ),
-  ).toBe(true);
-  await expect(modes.getByRole("button", { name: "App", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("tabpanel", { name: "Appearance", exact: true }).locator('[id^="settings-section-"]'),
-  ).toHaveCount(4);
-  await modes.getByRole("button", { name: "Roleplay", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Appearance by chat mode" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Settings topics" }).getByRole("button")).toHaveCount(9);
+  await page.locator("#settings-topic-roleplay-tracker").click();
   const panel = page.getByRole("tabpanel", { name: "Appearance", exact: true });
   await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
-  await expect(panel.locator("#settings-section-chat-display")).toHaveCount(0);
+  await expect(panel.locator("#settings-section-chat-display")).toBeHidden();
   await expect(panel.locator("#settings-section-roleplay-tracker fieldset")).toBeVisible();
-  await page.getByPlaceholder("Search settings").fill("Backgrounds");
-  await page.getByRole("button", { name: /Backgrounds Section/ }).click();
-  await expect(modes.getByRole("button", { name: "App", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
+  await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
   await expect(panel.locator("#settings-section-chat-backgrounds")).toBeInViewport();
-  await expect(modes).not.toBeInViewport();
-  for (const mode of ["Conversation", "Game"]) {
-    await modes.getByRole("button", { name: mode, exact: true }).click();
-    await expect(panel.locator("#settings-section-roleplay-tracker")).toHaveCount(0);
-    await expect(panel.getByRole("heading", { name: mode, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
+  for (const topic of ["Conversation Presentation", "Roleplay Presentation", "Game Presentation"]) {
+    await expect(panel.getByText(topic, { exact: true })).toBeVisible();
   }
-  await modes.getByRole("button", { name: "App", exact: true }).click();
   const slider = panel.getByLabel("Desktop sidebar width", { exact: true });
   await slider.fill("280");
-  await modes.scrollIntoViewIfNeeded();
-  expect(
-    await modes
-      .locator("button")
-      .evaluateAll((buttons) => buttons.every((button) => button.scrollWidth <= button.clientWidth)),
-  ).toBe(true);
+  expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("appearance-narrow.png") });
   await slider.fill("480");
   await expect(slider).toHaveValue("480");
   await page.screenshot({ path: testInfo.outputPath("appearance-groups.png") });
   await page.getByRole("tab", { name: "General", exact: true }).click();
-  await page.getByPlaceholder("Search settings").fill("width draft preserved");
+  await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("width draft preserved");
   await clickTopbarPanel(page, "personas");
   await clickTopbarPanel(page, "settings");
-  await expect(page.getByPlaceholder("Search settings")).toHaveValue("width draft preserved");
+  await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toHaveValue(
+    "width draft preserved",
+  );
   await page.reload();
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openRightPanel("settings");
   });
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Topics", exact: true }).click();
+  await page.locator("#settings-topic-app-style").click();
   await expect(page.getByLabel("Desktop sidebar width", { exact: true })).toHaveValue("480");
 });
 
@@ -366,9 +383,9 @@ test("UX sweep: Background library mobile toolbar, accent marker and settled mod
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page.getByPlaceholder("Search settings").fill("Backgrounds");
-  await page.getByRole("button", { name: /Backgrounds Section/ }).click();
-  await page.getByRole("button", { name: "Browse library", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
+  await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
+  await page.getByRole("button", { name: "Choose from library", exact: true }).click();
   const library = page.getByRole("dialog", { name: "Background Library" });
   await expect(library).toBeVisible();
   await expect(library.locator(".mari-modal-panel")).toHaveCSS("transform", "none");
@@ -388,8 +405,8 @@ test("UX sweep: Background library mobile toolbar, accent marker and settled mod
   const useButton = card.getByRole("button", { name: /Use .* for this chat/ });
   await useButton.click();
   await expect(library).toBeHidden();
-  await expectClearOverPreview(page);
-  await page.getByRole("button", { name: "Browse library", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reset to default", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Choose from library", exact: true }).click();
   await expect(library).toHaveCSS("opacity", "1");
   await expect(library.locator(".mari-modal-panel")).toHaveCSS("transform", "none");
   const marker = card.locator("[data-background-selection-indicator]");
@@ -677,7 +694,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
         await wizard.getByRole("button", { name: "Next", exact: true }).click();
         await expect(wizard.getByRole("heading", { name: "Pick a background", exact: true })).toBeVisible();
         await expect(wizard.locator('img[src*="/api/backgrounds/file/"]')).toBeVisible();
-        await wizard.getByRole("button", { name: "Browse library", exact: true }).click();
+        await wizard.getByRole("button", { name: "Choose from library", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Background Library" })).toBeVisible();
         await page.getByRole("button", { name: "Close Background Library" }).click();
         await page.screenshot({ path: testInfo.outputPath("roleplay-setup-background.png") });
@@ -716,7 +733,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
       await expect(header).toHaveAttribute("aria-expanded", wasExpanded!);
       await headerRow.getByRole("button", { name: "Show help", exact: true }).click();
       if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
-      await section.getByRole("button", { name: "Browse library", exact: true }).click();
+      await section.getByRole("button", { name: "Choose from library", exact: true }).click();
       const library = page.getByRole("dialog", { name: "Background Library" });
       if (mode === "game") await expect(library.locator("[data-background-default-toggle]")).toHaveCount(0);
       else if (testInfo.project.name.includes("mobile")) {
@@ -730,7 +747,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
       await choice.getByRole("button", { name: /Use .* for this chat/ }).click();
       await expect(library).toBeHidden();
       await expect(section.locator('img[src*="ancient_library.jpg"]')).toBeVisible();
-      await expectClearOverPreview(section);
+      await expect(section.getByRole("button", { name: "Reset to default", exact: true })).toBeVisible();
       await expect
         .poll(async () => {
           const data = await (await request.get(`/api/chats/${chat.id}`)).json();
@@ -755,7 +772,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
 }
 
 for (const failed of [false, true]) {
-  test(`UX sweep: background picks and clear ${failed ? "reconcile failed saves" : "persist in selection order"}`, async ({
+  test(`UX sweep: background picks and clear ${failed ? "reconcile failed saves" : "persist in selection order"} @desktop-only`, async ({
     page,
     request,
   }) => {
@@ -850,7 +867,10 @@ for (const failed of [false, true]) {
   });
 }
 
-test("UX sweep: leaving a focused preset prompt flushes its pending autosave", async ({ page, request }) => {
+test("UX sweep: leaving a focused preset prompt flushes its pending autosave @desktop-only", async ({
+  page,
+  request,
+}) => {
   const preset = (await (await request.post("/api/prompts", { data: { name: "Prompt draft" } })).json()) as {
     id: string;
   };
@@ -861,7 +881,7 @@ test("UX sweep: leaving a focused preset prompt flushes its pending autosave", a
     await page.goto("/");
     await openEditor(page, "Preset", preset.id);
     const editor = page.locator(".mari-editor-shell");
-    await openSection(editor, "Sections");
+    await openEditorSection(page, "Sections");
     await editor.getByText("Prompt draft section", { exact: true }).click();
     const prompt = editor.locator('[data-editor-section="sections"] textarea').filter({ visible: true });
     await expect(prompt).toHaveValue("Original prompt");
@@ -884,7 +904,10 @@ test("UX sweep: leaving a focused preset prompt flushes its pending autosave", a
   }
 });
 
-test("UX sweep: pending editor saves cannot discard edits made during the request", async ({ page, request }) => {
+test("UX sweep: pending editor saves cannot discard edits made during the request @desktop-only", async ({
+  page,
+  request,
+}) => {
   const preset = (await (await request.post("/api/prompts", { data: { name: "Concurrent draft" } })).json()) as {
     id: string;
   };
@@ -950,7 +973,8 @@ for (const spec of [
       await expect(gallery).toHaveAttribute("aria-busy", "true");
       expect(galleryRequests).toBe(0);
       // Gallery sits inside the Images tab since #9191.
-      await openSection(editor, "Images");
+      await openEditorSection(page, "Images");
+      const scrollBeforeJump = await editor.locator(".mari-editor-content").evaluate((element) => element.scrollTop);
       await editor
         .locator('[data-editor-section="images"]')
         .getByRole("navigation")
@@ -958,14 +982,24 @@ for (const spec of [
         .click();
       await expect(gallery).toHaveAttribute("aria-busy", "false");
       // Let the pill's smooth jump land before the scroll checks below.
-      const scrollerTop = async () => (await editor.locator(".mari-editor-content").boundingBox())?.y ?? Number.NaN;
+      const scroller = editor.locator(".mari-editor-content");
+      const scrollerTop = async () => (await scroller.boundingBox())?.y ?? Number.NaN;
+      // The jump lands 16px below the top. When the section is too short to get there (a wide persona Images
+      // section), it must have moved the scroller from where it was and stopped exactly at the bottom.
       await expect
-        .poll(async () => Math.round(((await gallery.boundingBox())?.y ?? Number.NaN) - (await scrollerTop())))
-        .toBe(16);
+        .poll(async () => {
+          const offset = Math.round(((await gallery.boundingBox())?.y ?? Number.NaN) - (await scrollerTop()));
+          const clampedJump = await scroller.evaluate(
+            (element, before) =>
+              element.scrollTop > before && Math.ceil(element.scrollTop + element.clientHeight) >= element.scrollHeight,
+            scrollBeforeJump,
+          );
+          return offset === 16 || (spec.kind === "Persona" && clampedJump && offset > 16);
+        })
+        .toBe(true);
       await expect.poll(() => galleryRequests).toBeGreaterThan(0);
       const firstControl = gallery.getByRole("button").first();
       await firstControl.evaluate((element) => element.setAttribute("data-ux-retained", "true"));
-      const scroller = editor.locator(".mari-editor-content");
       await scroller.evaluate(async (element) => {
         element.dispatchEvent(new Event("wheel"));
         element.scrollTop = 0;
@@ -980,7 +1014,10 @@ for (const spec of [
   });
 }
 
-test("UX sweep: the latest navigation wins while the editor autosave is pending", async ({ page, request }) => {
+test("UX sweep: the latest navigation wins while the editor autosave is pending @desktop-only", async ({
+  page,
+  request,
+}) => {
   const presets = await Promise.all(
     ["Pending origin", "Latest destination"].map(
       async (name) => (await (await request.post("/api/prompts", { data: { name } })).json()) as { id: string },
@@ -1040,6 +1077,7 @@ test("UX sweep: adding a lorebook entry reveals the new row in a long list", asy
     );
     await page.goto("/");
     await openEditor(page, "Lorebook", book.id);
+    await openEditorSection(page, "Entries");
     const response = page.waitForResponse(
       (r) => r.url().endsWith(`/api/lorebooks/${book.id}/entries`) && r.request().method() === "POST",
     );

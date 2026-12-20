@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Grid Map (overworld/city)
-// ──────────────────────────────────────────────
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import type { GridCell, GameMap } from "@marinara-engine/shared";

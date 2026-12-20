@@ -6,8 +6,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import { create } from "zustand";
 import { isChatProvider, parsePinnedModels } from "@marinara-engine/shared";
+import { starOrderKey } from "../lib/starred-order";
+import { useUIStore } from "../stores/ui.store";
 import { connectionKeys, useSetConnectionModelPinned } from "./use-connections";
 import { usePickModel, useRemoveUnstarredModel, useUnstarModel, type ModelKeepReason } from "./use-connection-accounts";
 
@@ -28,7 +31,7 @@ export function useHiddenModelIds(): ReadonlySet<string> {
 type AnchorRow = { id: string; provider?: string | null; createdAt?: string | null; pinnedModels?: unknown };
 
 /**
- * The one Model whose stars a Connection shows (maintainer decision): its oldest chat Model. Every place reads the
+ * The one Model whose stars a Connection shows: its oldest chat Model. Every place reads the
  * stars here and passes it as the star's anchor; the server mirrors a star to the Connection's other Models, and the
  * upgrade step merged older stars onto all of them.
  */
@@ -66,7 +69,7 @@ export function useModelStar() {
   const unstarModel = useUnstarModel();
   const removeModel = useRemoveUnstarredModel();
 
-  const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : t("connections.star.failed"));
+  const fail = (error: unknown) => toastError(error, t("connections.star.failed"));
 
   /** Returns the saved Model that holds the star, or null when it failed. */
   const star = async (target: StarTarget): Promise<string | null> => {
@@ -80,6 +83,11 @@ export function useModelStar() {
       });
       await setPinned.mutateAsync({ id: connectionId, model: target.model, pinned: true });
       setHidden(connectionId, false);
+      // A model starred again joins the end of Starred like any new star, not the place it had before (#10468).
+      // Undo doesn't come through here, so an undone unstar keeps its place.
+      const key = starOrderKey(target.accountId, target.model);
+      const { starredModelOrder, setStarredModelOrder } = useUIStore.getState();
+      if (starredModelOrder.includes(key)) setStarredModelOrder(starredModelOrder.filter((item) => item !== key));
       return connectionId;
     } catch (error) {
       fail(error);
@@ -158,14 +166,4 @@ export function useModelStar() {
     unstar,
     pending: pickModel.isPending || setPinned.isPending || unstarModel.isPending,
   };
-}
-
-/** The star list with `model` moved one place up (-1) or down (1); null when it cannot move. */
-export function reorderStars(stars: readonly string[], model: string, by: -1 | 1): string[] | null {
-  const at = stars.indexOf(model);
-  const to = at + by;
-  if (at < 0 || to < 0 || to >= stars.length) return null;
-  const next = [...stars];
-  [next[at], next[to]] = [next[to]!, next[at]!];
-  return next;
 }

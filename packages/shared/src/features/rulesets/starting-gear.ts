@@ -299,7 +299,7 @@ export function resolveRulesetStartingGear(
 }
 
 /**
- * What of the gear a bag still takes, given what it already holds (laptop 2026-10-26: the Game Master
+ * What of the gear a bag still takes, given what it already holds (the Game Master
  * handed out a shield, a quarterstaff and a shortbow before the party had taken its kits, so a druid
  * who then took the Druid kit carried two of each). A thing worn (one of the ruleset's items with
  * slots) is taken only as far as the bag does not already hold that item: the count the gear gives,
@@ -333,7 +333,7 @@ export function rulesetStartingGearUnheld(
 /**
  * What of the gear just added is put on: for a line that puts on several ("Two shortswords"), one of
  * them at a time, each into slots still free, so a dual-wielder starts with a blade in each hand and
- * whatever finds no slot stays carried (laptop 2026-10-26: two shortswords were one stack, one held).
+ * whatever finds no slot stays carried (two shortswords were one stack, one held).
  * `ids` is the stack each add went into, in the same order, or none where it went nowhere.
  */
 export function rulesetStartingGearEquips(

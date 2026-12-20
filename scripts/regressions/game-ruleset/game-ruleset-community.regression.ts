@@ -12,15 +12,13 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseRulesetDefinition, RULESET_MAX_BYTES, type GameSetupConfig } from "../../../packages/shared/src/index.js";
-
-const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-const exampleText = readFileSync(fileURLToPath(exampleUrl), "utf8");
+import { fiveEText as exampleText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 /** A variant of the shipped 5e document: parse, edit, serialize. */
 function ruleset(edit: (doc: Record<string, any>) => void): string {
@@ -61,11 +59,8 @@ const v20 = ruleset((doc) => {
 }
 
 // ── A really installed package shipping the BARE id `my-5e`, written before the server loads ──
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-community-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
+const store = makeTempStore("ruleset-community");
 
 const officialBytes = Buffer.from(my5eV1, "utf8");
 const manifest = {
@@ -90,11 +85,11 @@ const manifest = {
   permissions: [],
   restartRequired: false,
 };
-const packageDir = join(dataDir, "capability-packages", "versions", manifest.id, manifest.version);
+const packageDir = join(store.dir, "capability-packages", "versions", manifest.id, manifest.version);
 mkdirSync(packageDir, { recursive: true });
 writeFileSync(join(packageDir, "ruleset.json"), officialBytes);
 writeFileSync(
-  join(dataDir, "capability-packages", "installed.json"),
+  join(store.dir, "capability-packages", "installed.json"),
   JSON.stringify({
     schemaVersion: 1,
     packages: [
@@ -112,7 +107,7 @@ writeFileSync(
 );
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createGameRulesetsStorage, gameRulesetRowId, RulesetVersionConflictError } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { buildRulesetRegistry, createRulesetRef, readRulesetRegistry, resolveGameRuleset } =
@@ -453,10 +448,5 @@ try {
   console.info("game ruleset community regressions passed.");
 } finally {
   await app.close();
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

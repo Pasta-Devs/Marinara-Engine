@@ -216,8 +216,8 @@ export const MariTranscript = memo(function MariTranscript({
             {/* Not before her chat has loaded: null === null would show the empty state, then the
                                   history loader, then the empty state again. */}
             {emptyStateReady && arrival ? (
-              // M9: she arrives knowing the screen she was opened from. Nothing is sent until
-              // a card is picked or you type (R22); the composer's chips say what would go.
+              // She arrives knowing the screen she was opened from. Nothing is sent until
+              // a card is picked or you type; the composer's chips say what would go.
               renderArrival(arrival, "HomeProfessorMariChat.Arrival")
             ) : emptyStateReady ? (
               <div className="mari-omnibar-empty-welcome">
@@ -240,10 +240,10 @@ export const MariTranscript = memo(function MariTranscript({
                 <MariConnectionGuidance showSelectionHint />
               </div>
             )}
-            {/* M4: the active turn reserves the transcript's visible height (set on send) so
+            {/* The active turn reserves the transcript's visible height (set on send) so
                                   nothing below it changes the scrollable height until a new turn replaces it. */}
             <div ref={activeTurnRef} data-component="HomeProfessorMariChat.ActiveTurn" className="space-y-3">
-              {/* M3: one timeline per turn. The unified MariWorkTimeline call site below never
+              {/* One timeline per turn. The unified MariWorkTimeline call site below never
                                     changes between the live run and the persisted reply - only its props do - so
                                     React updates it in place instead of unmounting and remounting it (which
                                     replayed every row's entrance animation and snapped its height). The persisted
@@ -275,6 +275,11 @@ export const MariTranscript = memo(function MariTranscript({
                       active={workspaceTimelineActive}
                       draftChatId={chatId}
                       restStory={latestTurnRestStory}
+                      presetId={
+                        !workspaceTimelineActive && latestMessage?.role === "assistant"
+                          ? toMessageExtra(latestMessage)?.mariVoiceDecision?.preset
+                          : undefined
+                      }
                       pullTarget={!appendedArrival}
                       runFailed={
                         Boolean(activeRunError) ||
@@ -308,7 +313,6 @@ export const MariTranscript = memo(function MariTranscript({
                           onRegenerate={!isBusy ? () => handleRegenerateMessage(latestMessage.id) : undefined}
                           onDelete={!isBusy ? () => handleDeleteMessage(latestMessage.id) : undefined}
                           reviews={renderTurnReviews(latestMessage.id)}
-                          nothingChanged={toMessageExtra(latestMessage)?.mariNothingChanged === true}
                         />
                       ) : null}
                     </MariWorkTimeline>
@@ -317,7 +321,7 @@ export const MariTranscript = memo(function MariTranscript({
               ) : null}
               {/* Mari tells her story (stopped, retry, review) under her newest turn; she rests beside her reply.
                                     A failed send is its red line under your message, not also a line of hers.
-                                    Held back while the live timeline is still mounted (M4): the reload that
+                                    Held back while the live timeline is still mounted: the reload that
                                     clears it also brings the trace whose timeline then shows her. */}
               {restingStory && !latestTurnHasTrace && !runErrorCard && !workspaceTimelineVisible ? (
                 <div
@@ -357,16 +361,16 @@ export const MariTranscript = memo(function MariTranscript({
               ) : null}
             </div>
             {appendedArrival
-              ? // D1: an arrival door (⌘J, the pull, the drag, Home's "Ask Professor Mari")
+              ? // An arrival door (⌘J, the pull, the drag, Home's "Ask Professor Mari")
                 // opened into a chat she already has history in. The same arrival content
                 // empty chats get (buildMariArrival, unchanged) appends at the bottom here
-                // instead, local UI only (R22): never persisted, cleared on send.
+                // instead, local UI only: never persisted, cleared on send.
                 renderArrival(
                   appendedArrival,
                   "HomeProfessorMariChat.AppendedArrival",
                   appendedArrivalNodeRef,
                   arrivalThread && chatId && arrivalChoiceChatId === chatId ? (
-                    // R7/R13: no thread for this screen yet, so she continued her latest one; one quiet choice, no prompt.
+                    // No thread for this screen yet, so she continued her latest one; one quiet choice, no prompt.
                     <div
                       className="mari-arrival__choice"
                       role="group"

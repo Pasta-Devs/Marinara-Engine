@@ -1,7 +1,8 @@
 import {
+  findChatPlayerCard,
   normalizeTextForMatch,
-  resolveChatPersonaCandidate,
   resolveMacros,
+  stringOrEmpty,
   usesLorebookIncludes,
   type MacroContext,
   type Persona,
@@ -33,10 +34,6 @@ export interface MacroPersonaData {
   appearance?: string;
   publicFace?: string;
   scenario?: string;
-}
-
-function getString(value: unknown): string {
-  return typeof value === "string" ? value : "";
 }
 
 function getRecord(value: unknown): Record<string, unknown> | null {
@@ -77,16 +74,16 @@ export function parseCharacterMacroData(
     const extensions = getRecord(data.extensions);
     return {
       id: raw.id,
-      name: getString(data.name) || "Unknown",
-      description: getString(data.description),
-      personality: getString(data.personality),
-      backstory: getString(extensions?.backstory),
-      appearance: getString(extensions?.appearance),
-      publicFace: getString(extensions?.publicFace),
-      scenario: getString(data.scenario),
-      example: getString(data.mes_example),
-      systemPrompt: getString(data.system_prompt),
-      postHistoryInstructions: getString(data.post_history_instructions),
+      name: stringOrEmpty(data.name) || "Unknown",
+      description: stringOrEmpty(data.description),
+      personality: stringOrEmpty(data.personality),
+      backstory: stringOrEmpty(extensions?.backstory),
+      appearance: stringOrEmpty(extensions?.appearance),
+      publicFace: stringOrEmpty(extensions?.publicFace),
+      scenario: stringOrEmpty(data.scenario),
+      example: stringOrEmpty(data.mes_example),
+      systemPrompt: stringOrEmpty(data.system_prompt),
+      postHistoryInstructions: stringOrEmpty(data.post_history_instructions),
     };
   } catch {
     return { id: raw.id, name: "Unknown" };
@@ -133,17 +130,6 @@ export function selectChatCharacters(
   }
 
   return chatCharacterIds.map((id) => byId.get(id)).filter((value): value is MacroCharacterData => !!value);
-}
-
-export function selectActivePersona(
-  chat: { personaId?: string | null; mode?: string | null } | null | undefined,
-  personas: Persona[] | undefined,
-): MacroPersonaData | undefined {
-  if (!personas?.length) return undefined;
-
-  const selectedPersona = resolveChatPersonaCandidate(personas, chat?.personaId);
-
-  return selectedPersona ? toMacroPersonaData(selectedPersona) : undefined;
 }
 
 export function findCharacterByName(
@@ -358,16 +344,18 @@ export function isPromptPreviewMacro(input: string): boolean {
   return /^\{\{\s*(?:prompt|prompt_preview|preview_prompt)\s*\}\}$/i.test(input.trim());
 }
 
-/** The persona a chat speaks as: a character acting as the persona, else the chosen persona. */
+/**
+ * The persona a chat speaks as: its player card, read as the library it lives in now (#10015), so a card moved to
+ * the other library still fills {{user}}.
+ */
 function selectChatPersona(
   chat: { personaId?: string | null; personaCharacterId?: string | null; mode?: string | null } | null | undefined,
   characters: Array<{ id: string; data: unknown }> | undefined,
   personas: Persona[] | undefined,
 ): MacroPersonaData | undefined {
-  if (!chat?.personaCharacterId) return selectActivePersona(chat, personas);
-  const characterPersona = parseCharacterMacroData(
-    characters?.find((character) => character.id === chat.personaCharacterId),
-  );
+  const player = findChatPlayerCard(chat, characters, personas);
+  if (player?.library === "persona") return toMacroPersonaData(player.card);
+  const characterPersona = player ? parseCharacterMacroData(player.card) : null;
   return characterPersona ? toMacroPersonaDataFromCharacter(characterPersona) : undefined;
 }
 
@@ -475,7 +463,8 @@ export async function expandMessageIncludes(text: string, chatId: string | null 
 }
 
 /**
- * What a composer send stores as the user's message: user-input regex scripts, optional
+ * What a composer send stores as the user's message: the text as typed (Only Display and Both
+ * user-input regex scripts run as the message is drawn), quote formatting, optional
  * input translation, then the macros. Send, Post Only and /send all store this text, so
  * a stored message holds the resolved macros the chat shows and the model reads (#7585),
  * lorebook includes too (#7607).

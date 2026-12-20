@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Travel/Rest View (camping, travel, downtime)
-// ──────────────────────────────────────────────
-
 interface GameTravelViewProps {
   /** Ambient overlay for the travel/rest state. */
   children: React.ReactNode;

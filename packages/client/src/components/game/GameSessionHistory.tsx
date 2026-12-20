@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Game: Session History Panel (view past sessions)
-// ──────────────────────────────────────────────
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import type { HostSheetBase } from "../../features/multiplayer/host-game-turn";
 import {
   AlertTriangle,
   BookOpen,
@@ -21,10 +19,12 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import type { GameInitialSetupSnapshot, GameMap, GameNpc, PartyArc, SessionSummary } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { AnimatedText } from "./AnimatedText";
 import { GameSetupSummary } from "./GameSetupSummary";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { recordOrEmpty } from "@marinara-engine/shared";
+import { uiLocale } from "../../lib/format";
 
 function normalizeText(value: unknown, fallback = ""): string {
   if (typeof value === "string") {
@@ -46,10 +46,6 @@ function normalizeTextList(value: unknown): string[] {
     return trimmed ? [trimmed] : [];
   }
   return [];
-}
-
-function normalizeStatsSnapshot(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function deriveResumePointFallback(summary: string): string {
@@ -95,6 +91,7 @@ export interface CurrentSessionSecrets {
 }
 
 interface CurrentSessionSecretDraft {
+  sheetBase?: HostSheetBase;
   worldOverview: string;
   storyArc: string;
   plotTwists: string;
@@ -118,8 +115,12 @@ function formatJsonDraft(value: unknown): string {
   return JSON.stringify(value ?? [], null, 2);
 }
 
-function buildCurrentSecretsDraft(secrets: CurrentSessionSecrets): CurrentSessionSecretDraft {
+function buildCurrentSecretsDraft(
+  secrets: CurrentSessionSecrets,
+  sheetBase?: HostSheetBase,
+): CurrentSessionSecretDraft {
   return {
+    sheetBase,
     worldOverview: secrets.worldOverview,
     storyArc: secrets.storyArc,
     plotTwists: formatListDraft(secrets.plotTwists),
@@ -189,6 +190,7 @@ interface GameSessionHistoryProps {
   currentSessionNumber: number;
   currentSessionDate?: string | null;
   currentSecrets?: CurrentSessionSecrets | null;
+  sheetBase?: HostSheetBase;
   savingSessionNumber?: number | null;
   savingCurrentSecrets?: boolean;
   regeneratingSessionNumber?: number | null;
@@ -196,7 +198,7 @@ interface GameSessionHistoryProps {
   lorebookKeeperLastRun?: LorebookKeeperLastRun | null;
   regeneratingLorebookSessionNumber?: number | null;
   updatingPlotArcsSessionNumber?: number | null;
-  onSaveCurrentSecrets?: (secrets: CurrentSessionSecrets) => Promise<void> | void;
+  onSaveCurrentSecrets?: (secrets: CurrentSessionSecrets, base?: HostSheetBase) => Promise<void> | void;
   onSaveSession?: (sessionNumber: number, session: SessionSummary) => Promise<void> | void;
   onRegenerateSession?: (sessionNumber: number) => Promise<void> | void;
   onRegenerateLorebook?: (sessionNumber: number) => Promise<void> | void;
@@ -217,6 +219,7 @@ export function GameSessionHistory({
   currentSessionNumber,
   currentSessionDate = null,
   currentSecrets = null,
+  sheetBase,
   savingSessionNumber = null,
   savingCurrentSecrets = false,
   regeneratingSessionNumber = null,
@@ -245,10 +248,7 @@ export function GameSessionHistory({
   const [draft, setDraft] = useState<SessionSummaryDraft | null>(null);
   const [spoilersVisible, setSpoilersVisible] = useState(false);
   const [initialSetupVisible, setInitialSetupVisible] = useState(false);
-  const [editingSecrets, setEditingSecrets] = useState(false);
-  const [secretDraft, setSecretDraft] = useState<CurrentSessionSecretDraft | null>(() =>
-    currentSecrets ? buildCurrentSecretsDraft(currentSecrets) : null,
-  );
+  const [secretDraft, setSecretDraft] = useState<CurrentSessionSecretDraft | null>(null);
 
   const sorted = useMemo(() => {
     const normalized = (Array.isArray(summaries) ? summaries : []).map((session, index) => {
@@ -264,7 +264,7 @@ export function GameSessionHistory({
         characterMoments: normalizeTextList(raw.characterMoments),
         littleDetails: normalizeTextList(raw.littleDetails),
         npcUpdates: normalizeTextList(raw.npcUpdates),
-        statsSnapshot: normalizeStatsSnapshot(raw.statsSnapshot),
+        statsSnapshot: recordOrEmpty(raw.statsSnapshot),
         timestamp: normalizeText(raw.timestamp, new Date().toISOString()),
         nextSessionRequest: normalizeText(raw.nextSessionRequest) || null,
       } satisfies SessionSummary;
@@ -273,12 +273,6 @@ export function GameSessionHistory({
     return normalized.sort((a, b) => b.sessionNumber - a.sessionNumber);
   }, [summaries]);
   const latestCompletedSessionNumber = sorted[0]?.sessionNumber ?? 0;
-
-  useEffect(() => {
-    if (!editingSecrets) {
-      setSecretDraft(currentSecrets ? buildCurrentSecretsDraft(currentSecrets) : null);
-    }
-  }, [currentSecrets, editingSecrets]);
 
   const handleStartEditing = (session: SessionSummary) => {
     setEditingSession(session.sessionNumber);
@@ -313,11 +307,7 @@ export function GameSessionHistory({
         }
         statsSnapshot = parsed as Record<string, unknown>;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesessionhistory.statsSnapshotMustBeValidJson"),
-        );
+        toastError(error, localizeUi("ui.game.gamesessionhistory.statsSnapshotMustBeValidJson"));
         return;
       }
     }
@@ -346,45 +336,42 @@ export function GameSessionHistory({
 
   const handleStartEditingSecrets = () => {
     if (!currentSecrets) return;
-    setSecretDraft(buildCurrentSecretsDraft(currentSecrets));
-    setEditingSecrets(true);
+    setSecretDraft(buildCurrentSecretsDraft(currentSecrets, sheetBase));
   };
 
   const handleCancelEditingSecrets = () => {
-    setSecretDraft(currentSecrets ? buildCurrentSecretsDraft(currentSecrets) : null);
-    setEditingSecrets(false);
+    setSecretDraft(null);
   };
 
   const handleSaveCurrentSecrets = async () => {
     if (!onSaveCurrentSecrets || !secretDraft) return;
 
     try {
-      await onSaveCurrentSecrets({
-        worldOverview: secretDraft.worldOverview.trim(),
-        storyArc: secretDraft.storyArc.trim(),
-        plotTwists: parseListDraft(secretDraft.plotTwists),
-        partyArcs: parseJsonArrayDraft<PartyArc>("Party arcs", secretDraft.partyArcs),
-        maps: parseJsonArrayDraft<GameMap>("Maps", secretDraft.maps),
-        npcs: parseJsonArrayDraft<GameNpc>("NPCs", secretDraft.npcs),
-        characterCards: parseJsonArrayDraft<Record<string, unknown>>("Character cards", secretDraft.characterCards),
-      });
-      setEditingSecrets(false);
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.game.gamesessionhistory.couldNotSaveCurrentSessionSpoilers"),
+      await onSaveCurrentSecrets(
+        {
+          worldOverview: secretDraft.worldOverview.trim(),
+          storyArc: secretDraft.storyArc.trim(),
+          plotTwists: parseListDraft(secretDraft.plotTwists),
+          partyArcs: parseJsonArrayDraft<PartyArc>("Party arcs", secretDraft.partyArcs),
+          maps: parseJsonArrayDraft<GameMap>("Maps", secretDraft.maps),
+          npcs: parseJsonArrayDraft<GameNpc>("NPCs", secretDraft.npcs),
+          characterCards: parseJsonArrayDraft<Record<string, unknown>>("Character cards", secretDraft.characterCards),
+        },
+        secretDraft.sheetBase,
       );
+      setSecretDraft(null);
+    } catch (error) {
+      toastError(error, localizeUi("ui.game.gamesessionhistory.couldNotSaveCurrentSessionSpoilers"));
     }
   };
 
   const currentSessionDateStr = currentSessionDate
-    ? new Date(currentSessionDate).toLocaleDateString(undefined, {
+    ? new Date(currentSessionDate).toLocaleDateString(uiLocale(), {
         month: "short",
         day: "numeric",
         year: "numeric",
       })
-    : new Date().toLocaleDateString(undefined, {
+    : new Date().toLocaleDateString(uiLocale(), {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -428,12 +415,7 @@ export function GameSessionHistory({
               <div className="ml-auto flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSpoilersVisible((visible) => !visible);
-                    if (!spoilersVisible && currentSecrets) {
-                      setSecretDraft(buildCurrentSecretsDraft(currentSecrets));
-                    }
-                  }}
+                  onClick={() => setSpoilersVisible((visible) => !visible)}
                   className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                   title={
                     spoilersVisible
@@ -469,7 +451,7 @@ export function GameSessionHistory({
                   <p className="text-xs text-[var(--muted-foreground)]">
                     {localizeUi("ui.game.gamesessionhistory.noGmSpoilerStateHasBeenGeneratedYet")}
                   </p>
-                ) : editingSecrets ? (
+                ) : secretDraft ? (
                   <div className="flex flex-col gap-3">
                     <label className="flex flex-col gap-1">
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
@@ -691,7 +673,7 @@ export function GameSessionHistory({
               const lorebookRun =
                 lorebookKeeperLastRun?.sessionNumber === session.sessionNumber ? lorebookKeeperLastRun : null;
               const date = new Date(session.timestamp);
-              const dateStr = date.toLocaleDateString(undefined, {
+              const dateStr = date.toLocaleDateString(uiLocale(), {
                 month: "short",
                 day: "numeric",
                 year: "numeric",

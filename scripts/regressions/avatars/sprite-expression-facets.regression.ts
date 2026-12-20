@@ -106,6 +106,19 @@ try {
   assert.equal(legacy.validate("happy", 0.999), "happy_blush", "group key still rolls over every variant");
   assert.equal(legacy.validate("happy_blush"), "happy_blush");
   assert.equal(legacy.validate("happy_02"), "happy_02", "a concrete handle is kept");
+  // #10076: PNGTuber talk and blink frames never join the roll, so `neutral` never lands on an open mouth.
+  const neutralFrames = library("neutral-frames", [
+    "neutral",
+    "neutral_talk",
+    "neutral_blink",
+    "neutral_02",
+    "neutral_03",
+  ]);
+  assert.deepEqual(
+    new Set([0, 0.4, 0.7, 0.999].map((roll) => neutralFrames.validate("neutral", roll))),
+    new Set(["neutral", "neutral_02", "neutral_03"]),
+    "talk and blink frames stay out of the roll",
+  );
   // A group key with a hyphen is still one group key: listed once and rolled over all of its variants.
   const hyphen = library("hyphen", ["half-smile", "half-smile_01", "half-smile_blush", "sad"]);
   assert.deepEqual(sorted(hyphen.available.expressionChoices), ["half-smile", "half_smile_blush", "sad"]);

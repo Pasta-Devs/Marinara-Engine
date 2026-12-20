@@ -5,9 +5,7 @@ import {
   type CombatAttackTraits,
 } from "../combat-conditions.js";
 import { assignCombatTactics } from "../combat-ai.js";
-// ──────────────────────────────────────────────
 // Tactical Combat — pure engine
-// ──────────────────────────────────────────────
 // Fire Emblem / FFT style grid battle over the classic `Combatant` model.
 // Every function is pure: state in → new state out, never throwing on bad
 // input (illegal actions return `{ ok: false, error }`). All randomness flows
@@ -69,7 +67,7 @@ export function normalizeFormation(value?: string): TacticalFormation {
   return value && FORMATIONS.includes(value as TacticalFormation) ? (value as TacticalFormation) : "line";
 }
 
-// ── Unit construction ──
+// Unit construction
 
 function combatantToUnit(c: Combatant, side: "party" | "enemy", isBoss: boolean): TacticalUnit {
   const skills = (c.skills ?? []).map((s) => ({ ...s }));
@@ -129,9 +127,9 @@ export function createTacticalCombat(
     environment?: string;
     formation?: string;
     battlefield?: TacticalBattlefieldBrief;
-    /** A board painted by hand for the fight's place (worldgen W9g): fought on as painted, the brief unused. */
+    /** A board painted by hand for the fight's place: fought on as painted, the brief unused. */
     made?: TacticalMadeBattlefield;
-    /** One unit at a time in a rolled order (combat C6c); by side when absent. */
+    /** One unit at a time in a rolled order; by side when absent. */
     turnOrder?: TacticalTurnOrder;
     /** Columns off a generated small/medium/large board (Classic Marinara: MARINARA_BOARD_NARROWING). */
     narrow?: number;
@@ -169,7 +167,7 @@ export function createTacticalCombat(
   if (!placeSpawns(grid, units, formation, setupRng, generated.protectedTiles)) {
     throw new Error("Battlefield features prevent a connected unit deployment.");
   }
-  // A generated board's foothills, read off the tiles as deployment left them (combat C6b).
+  // A generated board's foothills, read off the tiles as deployment left them.
   if (!opts.made) {
     const elevation = foothillElevation(grid);
     if (elevation) grid.elevation = elevation;
@@ -195,7 +193,7 @@ export function createTacticalCombat(
   return state;
 }
 
-/** The order units take their turns in (combat C6c): a d20 plus a fifth of speed each, as Classic
+/** The order units take their turns in: a d20 plus a fifth of speed each, as Classic
  *  rolls initiative, from the fight's seed on a stream of its own, so the same fight always rolls
  *  the same order. Ties go to the faster unit, then by id. */
 export function rollTacticalInitiative(units: readonly TacticalUnit[], seed: number): string[] {
@@ -220,7 +218,7 @@ export function currentTacticalActor(state: TacticalCombatState): TacticalUnit |
   return undefined;
 }
 
-// ── Lookups ──
+// Lookups
 
 export function getUnit(state: TacticalCombatState, id: string): TacticalUnit | undefined {
   return state.units.find((u) => u.id === id);
@@ -242,7 +240,7 @@ export function canTraverseTile(state: TacticalCombatState, unit: TacticalUnit, 
   return !blocker || (unit.movementMode !== "teleport" && blocker.side === unit.side);
 }
 
-// ── Movement ──
+// Movement
 
 /**
  * Dijkstra over terrain move-costs. Can pass THROUGH living allies but never
@@ -298,7 +296,7 @@ export function getMovementRange(state: TacticalCombatState, unitId: string): Ta
       const nx = cx + dx;
       const ny = cy + dy;
       if (!canTraverseTile(state, unit, { x: nx, y: ny })) continue;
-      // A walker climbs a level for one more, comes down for nothing, and never takes a cliff (combat C6b).
+      // A walker climbs a level for one more, comes down for nothing, and never takes a cliff.
       const climb = climbCost(grid, { x: cx, y: cy }, { x: nx, y: ny });
       if (climb === null) continue;
       const enterCost = terrainInfoAt(grid, nx, ny).moveCost + combatWeatherEffects(state.weather).walkingCost + climb;
@@ -328,7 +326,7 @@ function canReach(state: TacticalCombatState, unit: TacticalUnit, to: TacticalCo
   return getMovementRange(state, unit.id).some((c) => c.x === to.x && c.y === to.y);
 }
 
-// ── Targeting ──
+// Targeting
 
 /** Enemy-side unit ids within basic-attack range from `fromTile` (or the unit's tile). */
 export function getTargetsInRange(state: TacticalCombatState, unitId: string, fromTile?: TacticalCoord): string[] {
@@ -341,7 +339,7 @@ export function getTargetsInRange(state: TacticalCombatState, unitId: string, fr
     .map((t) => t.id);
 }
 
-// ── Forecast ──
+// Forecast
 
 function forecastFrom(
   state: TacticalCombatState,
@@ -416,7 +414,7 @@ export function forecastAttack(
   return forecast;
 }
 
-// ── Resolution (consumes rng) ──
+// Resolution (consumes rng)
 
 interface HitOptions {
   traits?: CombatAttackTraits;
@@ -595,7 +593,7 @@ function findSkill(unit: TacticalUnit, skillName: string): CombatSkill | undefin
   return unit.skills.find((s) => s.name.toLowerCase() === skillName.toLowerCase());
 }
 
-// ── Core action application (shared by player + AI) ──
+// Core action application (shared by player + AI)
 
 /**
  * Apply a single unit action (move+act flow) with NO legality pre-checks beyond
@@ -802,7 +800,7 @@ function performUnitAction(
   }
 }
 
-// ── Round management ──
+// Round management
 
 function tickRound(state: TacticalCombatState, events: TacticalEvent[]): void {
   for (const u of state.units) {
@@ -877,7 +875,7 @@ export function isTerminal(state: TacticalCombatState): boolean {
   return aliveUnits(state, "party").length === 0 || aliveUnits(state, "enemy").length === 0;
 }
 
-// ── Player-facing action entry point ──
+// Player-facing action entry point
 
 // The battle log is UI-only (never read back by engine logic), but the full
 // state round-trips through the server, whose request schema bounds the log
@@ -966,7 +964,7 @@ export function validateTacticalUnitAction(
         // A unit aiming at itself is where it will stand, not where it stood.
         const at = target.id === unit.id ? fromTile : target;
         const d = manhattan(fromTile, at);
-        // A debuff reaches as far as the unit's attacks (Sonnet panel r6: a Marksman's Mark Prey and Tame
+        // A debuff reaches as far as the unit's attacks (a Marksman's Mark Prey and Tame
         // stopped at 2 tiles while its bow reached 3); help for friends stays at 2.
         const reach = skill.range ?? (wantAlly ? 2 : Math.max(unit.attackRange.max, 2));
         if (d > reach) return { ok: false, error: `${target.name} is out of ${wantAlly ? "support" : "skill"} range.` };
@@ -1069,7 +1067,7 @@ export function applyAction(state: TacticalCombatState, action: TacticalAction):
   return { ok: true, state: next, events };
 }
 
-// ── Summary ──
+// Summary
 
 /** Post-battle summary in the EXACT classic `CombatSummary` shape (drives GM narration). */
 export function buildTacticalSummary(state: TacticalCombatState): CombatSummary {

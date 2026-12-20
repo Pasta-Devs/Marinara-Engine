@@ -29,7 +29,9 @@ await app.register(chatsRoutes, { prefix: "/api/chats" });
 await app.register(chatPresetsRoutes, { prefix: "/api/chat-presets" });
 
 try {
-  const persona = await createCharactersStorage(db).createPersona("Rowan", "A cartographer");
+  const persona = await createCharactersStorage(db).createPersona({
+    persona: { name: "Rowan", description: "A cartographer" },
+  });
   assert.ok(persona);
   const books = createLorebooksStorage(db);
   const loreA = (await books.create({ name: "Aeloria" }))!.id;
@@ -182,7 +184,9 @@ try {
     "a persona-only PATCH clears the character, and the switch follows that row",
   );
   // Quick setup: a persona picked over the profile's stays, and the greeting-only chat hears of no other persona.
-  const picked = await createCharactersStorage(db).createPersona("Wren", "A courier");
+  const picked = await createCharactersStorage(db).createPersona({
+    persona: { name: "Wren", description: "A courier" },
+  });
   const greetedId = await createChat("Greeted");
   await inject("POST", `/api/chats/${greetedId}/messages`, { role: "assistant", content: "Welcome, traveller." });
   await inject("PATCH", `/api/chats/${greetedId}`, { personaId: picked!.id });

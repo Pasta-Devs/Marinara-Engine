@@ -16,7 +16,7 @@ Most services ask you to sign up, and some ask you to add credit, before a key w
 
 1. Click **Connections** in the top bar. The panel opens in the sidebar. If you have no accounts yet, it asks **Where do your models come from?** and shows a few services. Click a service (not **Built-in model**). The **Add account** window opens on the key step. Go to step 4.
 2. Click **Add**. The **Add account** window opens with one list of services.
-3. Click the service you want. Type in the box labeled **Search providers** to find it, or click **Text**, **Image**, **Video** or **Voice** to show only services that make that type. Each tile lists the types its service offers.
+3. Click the service you want. Type in the box labeled **Search providers** to find it, or click **Text**, **Image**, **Video**, **Voice**, **Decision** or **Music** to show only services that make that type. Each tile lists the types its service offers.
 4. Click **API key** and paste your key. Click the eye button to check that you pasted all of it.
 5. Click **Connect**. Marinara tests the key. When it works, you see **Connected** with the number of models it found.
 6. Under **Found in … — use it for:**, each row is one job, such as **Main** or **Images**. Tick the jobs that should use the model Marinara found. If the service has no model list, type the model ID in the row. Click **Done**, or click **Skip** to keep the account without giving it a job.
@@ -38,11 +38,23 @@ If it did not work:
 The key step also shows these fields. Leave them empty unless you need them.
 
 - **Name (optional)**: the name shown in the panel. Empty means the service's name. A second account for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
-- **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it.
+- **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
 - **Requests per minute**: slows Marinara down on this account. Empty means no limit. Allowed values are 1 to 600.
 - **Parallel jobs**: how many requests run at the same time. Empty means no limit, except for a Custom account on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. In **Edit account** the same setting is called **Parallel requests**. When requests wait for a slot, they go in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. With two or more, the reply always finds a slot free.
 
 Some services use a sign-in on your computer instead of a key. They show a **Sign in** tag and have no key field. See [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md). For a server on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md). After a failed test, **Continue anyway** appears. It saves the account without a passing test.
+
+### Adding a Music & Sound Effects account
+
+A **Music & Sound Effects** account composes music and sound effects for Game Mode, Roleplay's **Sound Cues** and agents such as Gacha Forge. It is separate from the speech accounts that read messages aloud.
+
+1. In **Add account**, click **Music**. The list shows **ElevenLabs**, **SunoAPI** and **Own music server**.
+2. Click your service.
+3. Paste its API key. For **Own music server**, type the **Server address** first. Its key is optional.
+4. Click **Connect**. Marinara saves the account without testing the key. Sound effects are on. Music is on for **ElevenLabs** and **Own music server**. SunoAPI music stays off until you add its callback URL in the next step. With **ElevenLabs**, the window closes and the account is ready.
+5. With **SunoAPI** or **Own music server**, the account's model editor opens. For SunoAPI, enter the **SunoAPI music callback URL** and turn on **Music generation**. For your own server, choose the **Generation API format** and enter the endpoint paths. Then save.
+
+Your first Music & Sound Effects account becomes the default, which Game setup's **Use the default Music & Sound Effects account** uses. To check the key, open the account's model with **Edit model** and click **Generate test music**. Each test track can cost money with your service. For each service's details, see [Music & Sound Effects](providers-reference.md#music--sound-effects).
 
 ### Starting a chat with no account
 
@@ -75,7 +87,7 @@ To see every job, click **All jobs** or the **Jobs** heading. The **Jobs** page 
 | **Follow Main**, **Follow Agents** | Jobs that use the Main or Agents model, as small buttons. |
 | **Off** | Jobs with no model yet, as small buttons. **Pick** means your accounts have models for it. **Add** means they have none, and **Set up** means the job needs something installed first. |
 
-Every job is on the page once. Click **Connections** at the top of the page to go back to the list.
+Besides Main, Agents and the media jobs, the page has **Image reading** and **Schedules**. **Schedules** is the model that writes character schedules (see [Schedules](../conversation/schedules.md)); while it has no model it follows the chat's model, then Main. Every job is on the page once. Click **Connections** at the top of the page to go back to the list.
 
 To change the model for a job, click its row or its button. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation** opens speech setup. **Voice**, **Dictation** and **Image reading** also have a gear that opens their settings window; Image reading's holds what its model is asked (see [Image captioning](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Picking a **Voice** model turns text to speech on.
 
@@ -84,11 +96,11 @@ In **Model for**:
 1. Look at the list.
 2. Click a model. The list shows it under **Now**, then your **Starred** models, then your saved models by account. Click an account to see its models. Type in **Search all models or paste a model ID** to search every account at once. You do not have to save a model first.
 
-**If it fails** at the top of the window picks a second model that answers when the first one fails. **Add account** at the bottom opens the Add window.
+**If it fails** at the top of the window picks a second model that answers when the first one fails. **More actions** at the bottom has **Add account**, which opens the Add window.
 
 ### When a feature needs a model
 
-A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card in the **Agents** panel, in **Chat Settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model or click **Add account**. The label goes away once the job has a model.
+A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card in the **Agents** panel, in **Chat Settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model, or open **More actions** at the bottom and click **Add account**. The label goes away once the job has a model.
 
 ## Testing an account
 
@@ -98,14 +110,16 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat Settings → Connection**. Both open **Model for this chat**:
 
-- **Now** shows the model the chat uses. **This chat only** means the chat has its own pick. **follows Main** means it uses Main.
-- **Starred** lists your starred models, then **Recent** lists the last models you picked on this device.
-- **Search models or paste an ID…** searches every account.
+- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. It stays in view while an account or **Starred** is open.
+- **Starred** lists your starred models, then **Recent** lists the last models you picked on this device. **Edit order** sets the order of **Starred** (see [Starred models](organizing-connections.md#starred-models)).
+- **Search models or paste an ID…** searches every account. With an account open, it searches that account only. Click **Search all accounts** to search the others.
 - Click an account to see its models: **Starred** first, then **Saved** (models you saved, with their own settings), then the rest. A long list starts folded behind **Browse all N models**. Click it to show every model.
+- The list of accounts follows **Group by account** / **Group by folder**. Grouped by folder, each account is listed under its folder.
+- The chooser opens where you left it on this device: **Starred**, an account or a folder.
 - In a long list, buttons such as **Claude**, **GPT** and **DeepSeek** show one model family at a time. **All** shows every model again. The search box ignores these buttons.
-- **Follow Main** clears the chat's own pick. **Shuffle** picks a different model each time.
+- The row at the bottom has **Follow Main**, **Shuffle** and **More actions**. **Follow Main** clears the chat's own pick, and it looks pressed while the chat follows Main. **Shuffle** picks a different model each time. **More actions** has **Add account** and the view settings of the Connections panel's **⋯** menu: **Show cost badges**, **Prices, plan badges and balances** and, while the list of accounts is in view, **Group by account** / **Group by folder**. A change there also changes the panel.
 
-A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. In Game Mode the field is labeled **Game Master model**.
+A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. To stop it, open **Connections → Jobs**, click the settings button on **Main** and turn off **Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
 
 ## Common errors
 

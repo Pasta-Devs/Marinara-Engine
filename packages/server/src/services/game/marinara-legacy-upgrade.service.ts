@@ -1,12 +1,9 @@
-// ──────────────────────────────────────────────
-// Game: upgrading a Legacy game to Classic classes (owner 2026-11-06)
+// Game: upgrading a Legacy game to Classic classes
 //
 // A game made without Classic classes keeps its Legacy sheets for as long as its players want. Its
 // Journal offers the upgrade: every party member gets one class (the base class of a primary tree the
 // player picks, guessed from their card), a secondary tree from their temperament (read from their
-// Description when the card has none yet), starting at the top of that class (level 10, owner
-// 2026-11-06). Their Legacy stats stay on the card, untouched. One-way: there is no way back.
-// ──────────────────────────────────────────────
+// Description when the card has none yet), starting at the top of that class (level 10). Their Legacy stats stay on the card, untouched. One-way: there is no way back.
 import {
   COMBAT_PARTY_TEMPERAMENTS,
   gameCardTemperament,
@@ -113,11 +110,11 @@ export function readMarinaraLegacyTemperaments(answer: unknown): Map<string, Com
   return out;
 }
 
-/** The note an upgraded card keeps its Legacy class and abilities in, as story (owner 2026-11-06). */
+/** The note an upgraded card keeps its Legacy class and abilities in, as story. */
 export const MARINARA_LEGACY_NOTE = "Before the upgrade";
 
 /**
- * The card's text after the upgrade (owner 2026-11-06): its class names the MRPG class it now fights
+ * The card's text after the upgrade: its class names the MRPG class it now fights
  * as, and its Legacy class and abilities move into a note, so the Game Master no longer narrates powers
  * the new class doesn't have. Strengths, weaknesses and the rest stay as they were.
  */
@@ -148,7 +145,7 @@ export function withMrpgClassText(
   };
 }
 
-/** One Legacy weapon or armour the upgrade offers an MRPG piece for (owner 2026-11-06). */
+/** One Legacy weapon or armour the upgrade offers an MRPG piece for. */
 export interface MarinaraLegacyGearOffer {
   stackId: string;
   /** The party card that carries it. */

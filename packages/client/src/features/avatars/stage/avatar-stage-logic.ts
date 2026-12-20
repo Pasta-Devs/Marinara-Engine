@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar stage: the pure decisions behind AvatarStage and the setup preview (lane: base)
-// ──────────────────────────────────────────────
 // Kept free of React and the DOM so scripts/regressions/avatars/avatar-stage-logic.regression.ts can run them.
 import {
   AVATAR_AGENT_IDS,
@@ -8,6 +6,7 @@ import {
   AVATAR_KINDS,
   createAvatarConfig,
   normalizeSpriteExpressionKey,
+  spriteExpressionFacetKey,
   avatarModelFileUrl,
   type AvatarAgentId,
   type AvatarConfig,
@@ -20,6 +19,7 @@ import {
   type PngtuberAvatarData,
 } from "@marinara-engine/shared";
 import { AVATAR_RENDER_BUDGET, type AvatarParticipant } from "../contract";
+import { splitSpriteVariant } from "../renderers/pngtuber/pngtuber-layers";
 
 /** The kind to show in a chat: the active kind when its agent is on, otherwise the first set-up kind
  *  whose agent is on (pngtuber, then mesh-avatar, then vrm), or null when none can show. */
@@ -174,8 +174,18 @@ export interface AvatarSpriteRef {
   url: string;
 }
 
+/** The face a normalized sprite key shows and which of its frames it is: `happy_white_talk` is `happy`, talking.
+ *  Normalizing already drops `full_`, so a pose is matched by its name, as exact labels are; portraits still win
+ *  below. */
+function spriteFaceFrame(key: string): string {
+  const { base, mouthOpen, eyesClosed } = splitSpriteVariant(key);
+  return `${spriteExpressionFacetKey(base).split("_")[0] ?? ""}|${mouthOpen}|${eyesClosed}`;
+}
+
 /** URL of a PNGTuber image: a stored file (with the config's save time, so a replaced file reloads), or
- *  the owner's sprite with that label. Expression sprites win over full-body ones with the same label. */
+ *  the owner's sprite with that label. Expression sprites win over full-body ones with the same label. When the
+ *  list has no such label (narrowed to a worn outfit's folder, #10097), the same frame of the same face stands in:
+ *  a saved `happy` shows the folder's `happy_white`. */
 export function resolveAvatarImage(
   owner: AvatarOwnerRef,
   config: Pick<AvatarConfig, "updatedAt">,
@@ -189,9 +199,15 @@ export function resolveAvatarImage(
   if (!label || !sprites?.length) return null;
   const labeled = sprites.filter((sprite) => normalizeSpriteExpressionKey(sprite.label ?? sprite.expression) === label);
   // Saved setups made before a rename may still refer to the unchanged file handle.
-  const matches = labeled.length
+  const byHandle = labeled.length
     ? labeled
     : sprites.filter((sprite) => normalizeSpriteExpressionKey(sprite.expression) === label);
+  const face = spriteFaceFrame(label);
+  const matches = byHandle.length
+    ? byHandle
+    : sprites.filter(
+        (sprite) => spriteFaceFrame(normalizeSpriteExpressionKey(sprite.label ?? sprite.expression)) === face,
+      );
   const expressionSprite = matches.find((sprite) => !/^full[_\s-]/iu.test(sprite.expression));
   return (expressionSprite ?? matches[0])?.url ?? null;
 }
@@ -200,17 +216,21 @@ export function resolveAvatarImage(
  *  character card ("play as a character") is that character. */
 export function chatAvatarParticipants(
   characterIds: readonly string[],
-  characterMap: ReadonlyMap<string, { name: string }>,
-  persona?: { id?: string; source?: "persona" | "character"; name: string } | null,
+  characterMap: ReadonlyMap<string, { name: string; library?: "character" | "persona" }>,
+  persona?: { id?: string; source?: "persona" | "character"; library?: "character" | "persona"; name: string } | null,
 ): AvatarParticipant[] {
   const participants: AvatarParticipant[] = [];
   for (const id of characterIds) {
     const character = characterMap.get(id);
-    if (character) participants.push({ owner: { ownerType: "character", ownerId: id }, name: character.name });
+    if (character)
+      participants.push({ owner: { ownerType: character.library ?? "character", ownerId: id }, name: character.name });
   }
   if (persona?.id) {
     participants.push({
-      owner: { ownerType: persona.source === "character" ? "character" : "persona", ownerId: persona.id },
+      owner: {
+        ownerType: persona.library ?? (persona.source === "character" ? "character" : "persona"),
+        ownerId: persona.id,
+      },
       name: persona.name,
     });
   }

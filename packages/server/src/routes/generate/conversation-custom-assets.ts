@@ -9,10 +9,9 @@ import {
   type MessageReaction,
 } from "@marinara-engine/shared";
 
-import { join } from "node:path";
-
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveFlatMediaFile } from "../../utils/media-file-security.js";
 import { resolveStoredGalleryFile } from "../../services/image/gallery-file-lifecycle.js";
 import {
@@ -20,7 +19,7 @@ import {
   type ConversationAssetVisionCatalog,
 } from "../../services/generation/conversation-emoji-vision.js";
 import { cosineSimilarity } from "../../services/lorebook/embeddings.js";
-import { isLocalEmbedderAvailable, localEmbed } from "../../services/local-embedder.js";
+import { isLocalEmbedderAvailable, localEmbed } from "../../platform/local-models/local-embedder.js";
 import type { MemoryRecallEmbeddingSource } from "../../services/memory-recall.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../../services/llm/connection-fallback-provider.js";
@@ -202,8 +201,8 @@ export function listAdvertisedAssetNames(
   return names;
 }
 
-const CUSTOM_EMOJIS_ROOT = join(DATA_DIR, "custom-emojis");
-const CUSTOM_STICKERS_ROOT = join(DATA_DIR, "custom-stickers");
+const CUSTOM_EMOJIS_ROOT = dataPath(DATA_DIR, "customEmojis");
+const CUSTOM_STICKERS_ROOT = dataPath(DATA_DIR, "customStickers");
 
 function galleryAssetPath(filePath: unknown): string | null {
   return typeof filePath === "string" ? (resolveStoredGalleryFile(filePath)?.absolutePath ?? null) : null;

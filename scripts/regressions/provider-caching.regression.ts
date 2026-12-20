@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { test } from "node:test";
 import { AnthropicProvider } from "../../packages/server/src/services/llm/providers/anthropic.provider.js";
 import { GoogleProvider } from "../../packages/server/src/services/llm/providers/google.provider.js";
@@ -10,12 +9,11 @@ import type {
   ChatMessage,
   ChatOptions,
 } from "../../packages/server/src/services/llm/base-provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const requests: Array<Record<string, any>> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   requests.push(body);
   const google = request.url?.includes("generateContent") || request.url?.includes("streamGenerateContent");
   const anthropic = request.url?.startsWith("/anthropic/");
@@ -45,6 +43,14 @@ const server = createServer(async (request, response) => {
             prompt_tokens_details: { cached_tokens: 60, cache_write_tokens: 5 },
           },
         };
+  if (
+    request.url?.startsWith("/refuse-tool/") &&
+    (body.messages as Array<{ role?: string }> | undefined)?.some((message) => message.role === "tool")
+  ) {
+    response.writeHead(400, { "content-type": "application/json" });
+    response.end(JSON.stringify({ error: { message: "Unexpected role 'tool'" } }));
+    return;
+  }
   if (request.url?.includes("streamGenerateContent")) {
     response.writeHead(200, { "content-type": "text/event-stream" });
     response.end(`data: ${JSON.stringify(payload)}\n\n`);
@@ -53,10 +59,7 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(payload));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const baseUrl = `http://127.0.0.1:${address.port}`;
+const baseUrl = server.origin;
 const tool = {
   type: "function" as const,
   function: { name: "probe", description: "Probe", parameters: { type: "object", properties: {} } },
@@ -148,6 +151,105 @@ try {
       }
     }
   });
+  await test("a history split by Recent History caches up to the end of its older part", async () => {
+    const split: ChatMessage[] = [
+      { role: "system", content: "Stable system" },
+      { role: "user", content: "Past user" },
+      { role: "assistant", content: "Past reply", historyCacheBreakpoint: true },
+      { role: "system", content: "Scene now" },
+      { role: "user", content: "Recent user" },
+      { role: "assistant", content: "Recent reply" },
+      { role: "user", content: "Latest user" },
+    ];
+    const cachedTexts = (value: unknown): string[] =>
+      JSON.stringify(value)
+        .match(/"text":"[^"]*","cache_control"/gu)
+        ?.map((match) => match.slice(8, -17)) ?? [];
+    const anthropic = new AnthropicProvider(`${baseUrl}/anthropic`, "test");
+    for (const tools of [undefined, [tool]]) {
+      await anthropic.chatComplete(split, { model: "claude-opus-5", stream: false, enableCaching: true, tools });
+      const body = requests.at(-1)!;
+      assert.deepEqual(cachedTexts(body.system), ["Stable system"], "the system prompt still caches");
+      assert.deepEqual(cachedTexts(body.messages), ["Past reply"], "the history breakpoint ends the older part");
+      await anthropic.chatComplete(split, { model: "claude-opus-5", stream: false, enableCaching: false, tools });
+      assert.equal(JSON.stringify(requests.at(-1)).includes("cache_control"), false, "caching off stays off");
+    }
+
+    const openRouter = new OpenAIProvider(`${baseUrl}/proxy/v1`, "test", undefined, undefined, undefined, "openrouter");
+    await openRouter.chatComplete(split, { model: "anthropic/claude-opus-5", stream: false, enableCaching: true });
+    const marked = requests
+      .at(-1)!
+      .messages.filter((message: any) => JSON.stringify(message.content).includes("cache_control"))
+      .map((message: any) => JSON.stringify(message.content));
+    assert.equal(marked.length, 2);
+    assert.ok(marked[1]!.includes("Past reply"), "OpenRouter Claude marks the end of the older part too");
+    // An empty tool round after the older part is folded into one user turn on the wire; the mark must still land on
+    // the end of the older part, not one message early or late.
+    const withToolRound: ChatMessage[] = [
+      ...split.slice(0, 4),
+      {
+        role: "assistant",
+        content: "",
+        tool_calls: [{ id: "probe-1", type: "function", function: { name: "probe", arguments: "{}" } }],
+      },
+      { role: "tool", tool_call_id: "probe-1", content: "probe done" },
+      ...split.slice(4),
+    ];
+    await openRouter.chatComplete(withToolRound, {
+      model: "anthropic/claude-opus-5",
+      stream: false,
+      enableCaching: true,
+    });
+    const sent = requests.at(-1)!.messages as Array<{ content: unknown }>;
+    const markedAfterFold = sent
+      .filter((message) => JSON.stringify(message.content).includes("cache_control"))
+      .map((message) => JSON.stringify(message.content));
+    assert.equal(markedAfterFold.length, 2);
+    assert.ok(markedAfterFold[1]!.includes("Past reply"), "a folded tool round does not move the history mark");
+    assert.equal(JSON.stringify(sent).includes("historyCacheAnchor"), false, "the anchor never reaches the wire");
+    // A gateway that refused the tool role gets alternating turns: the older part's last user turn folds together
+    // with the scene injection after it. The mark must stay on the older text inside that folded turn.
+    const strict = new OpenAIProvider(
+      `${baseUrl}/refuse-tool/v1`,
+      "test",
+      undefined,
+      undefined,
+      undefined,
+      "openrouter",
+    );
+    const model = "anthropic/claude-opus-5";
+    await strict
+      .chatComplete(
+        [
+          { role: "user", content: "Run the probe." },
+          {
+            role: "assistant",
+            content: "Running it.",
+            tool_calls: [{ id: "probe-2", type: "function", function: { name: "probe", arguments: "{}" } }],
+          },
+          { role: "tool", tool_call_id: "probe-2", content: "probe done" },
+        ],
+        { model, stream: false },
+      )
+      .catch(() => undefined);
+    await strict.chatComplete(
+      [
+        { role: "system", content: "Stable system" },
+        { role: "assistant", content: "Old reply" },
+        { role: "user", content: "Old user", historyCacheBreakpoint: true },
+        { role: "system", content: "Scene now" },
+        { role: "assistant", content: "Recent reply" },
+        { role: "user", content: "Latest user" },
+      ],
+      { model, stream: false, enableCaching: true },
+    );
+    const folded = requests.at(-1)!.messages as Array<{ role: string; content: unknown }>;
+    const foldedTurn = folded.find((message) => JSON.stringify(message.content).includes("Old user"))!;
+    assert.ok(JSON.stringify(foldedTurn.content).includes("Scene now"), "the injection folds into the older turn");
+    const parts = foldedTurn.content as Array<Record<string, unknown>>;
+    assert.equal(parts.find((part) => part.text === "Old user")?.cache_control !== undefined, true);
+    assert.equal(parts.find((part) => part.text === "Scene now")?.cache_control, undefined);
+  });
   await test("Anthropic retains empty tool results paired with their tool calls", async () => {
     const provider = new AnthropicProvider(`${baseUrl}/anthropic`, "test");
     for (const content of ["", " \n "]) {
@@ -171,6 +273,5 @@ try {
     }
   });
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
 }

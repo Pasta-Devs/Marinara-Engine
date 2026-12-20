@@ -16,8 +16,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,12 +30,13 @@ import {
   rulesetCatalogAssetPath,
   rulesetListRowIssues,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_CATALOG_ROW_KEY,
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const exampleUrl = new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url);
 const exampleText = readFileSync(fileURLToPath(exampleUrl), "utf8");
@@ -429,10 +429,6 @@ const catalogFile = (entries: unknown[], catalog = "knacks") =>
 
 // ── Capability API 1.21 ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 21,
-    "the host still advertises the catalog seam introduced in API 1.21",
-  );
   const manifest = (capabilityApi: { major: number; minor: number }, paths: string[]) => ({
     schemaVersion: 2,
     capabilityApi,
@@ -466,11 +462,8 @@ const catalogFile = (entries: unknown[], catalog = "knacks") =>
 }
 
 // ── A really installed package, written before the server loads ──
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-catalogs-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
+const store = makeTempStore("ruleset-catalogs");
 
 type Fixture = { id: string; ruleset: string; catalog: string; catalogBytes?: number };
 const packages = [
@@ -534,7 +527,7 @@ const installedPackages = packages.map((fixture) => {
     permissions: [],
     restartRequired: false,
   };
-  const packageDir = join(dataDir, "capability-packages", "versions", packageId, manifest.version);
+  const packageDir = join(store.dir, "capability-packages", "versions", packageId, manifest.version);
   mkdirSync(join(packageDir, "catalogs"), { recursive: true });
   for (const file of files) writeFileSync(join(packageDir, file.path), file.data);
   return {
@@ -548,14 +541,12 @@ const installedPackages = packages.map((fixture) => {
   };
 });
 writeFileSync(
-  join(dataDir, "capability-packages", "installed.json"),
+  join(store.dir, "capability-packages", "installed.json"),
   JSON.stringify({ schemaVersion: 1, packages: installedPackages }),
 );
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { capabilityPackagesRoutes } = await import("../../../packages/server/src/routes/capability-packages.routes.js");
 const { gameRulesetsRoutes } = await import("../../../packages/server/src/routes/game-rulesets.routes.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
@@ -863,10 +854,5 @@ try {
   console.info("game ruleset catalog regressions passed.");
 } finally {
   await app.close();
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

@@ -46,7 +46,10 @@ assert.match(
 
 // #8921: a local voice server has a place in Connections to turn it off. The On this device row and the Voice row
 // decide with the same server flag, so the row always has a page to open.
-assert.match(read("../../packages/client/src/hooks/use-tts.ts"), /api\s*\.get<TTSConfigResponse>\("\/tts\/config"\)/);
+assert.match(
+  read("../../packages/client/src/hooks/use-tts.ts"),
+  /api\s*\.get<TTSConfigResponse>\("\/tts\/config", \{ signal \}\)/,
+);
 const deviceDetail = read("../../packages/client/src/components/connections/DeviceDetail.tsx");
 assert.match(deviceDetail, /const localVoice = setup\.tts\.setUp && !!tts\?\.local;/);
 // A server on another source shows its address there, not a cloud name such as "OpenAI".
@@ -63,7 +66,7 @@ assert.match(
 // address takes its row off the list for a moment.
 assert.match(
   read("../../packages/client/src/components/panels/ConnectionsPanel.tsx"),
-  /const validKey = [\s\S]*?if \(key === "device:tts" && deviceSetup\.tts\.setUp\) return true;\s*if \(key\.startsWith\("device:"\)\)/,
+  /const validKey = [\s\S]*?if \(key === "device:tts" && activeTab === "builtin" && deviceSetup\.tts\.setUp\) return true;\s*if \(key\.startsWith\("device:"\)\)\s*return activeTab === "builtin"/,
 );
 
 // Settings from before the Voice job: on, no saved row, an audio default. The default becomes the job's saved row

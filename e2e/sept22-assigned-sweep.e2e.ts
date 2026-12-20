@@ -1,25 +1,12 @@
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-async function prepare(page: Page, state = {}) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    appAccentPulseMode: false,
-    ...state,
-  });
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
-}
+const prepare = (page: Page, ui: UIStateSeed = {}) => prepareApp(page, { ui: { appAccentPulseMode: false, ...ui } });
 
 for (const kind of ["character", "persona", "lorebook"] as const) {
-  test(`${kind} folder follows the sidebar sort and search`, async ({ page, request }, testInfo) => {
+  test(`${kind} folder follows the sidebar sort and search @desktop-only`, async ({ page, request }, testInfo) => {
     const resource = kind === "persona" ? "characters/personas" : `${kind}s`;
     const folders =
       kind === "character"
@@ -71,7 +58,7 @@ for (const kind of ["character", "persona", "lorebook"] as const) {
       await chooseOption(page, sort, "Oldest");
       await expect(rows.nth(0)).toContainText(`${prefix} Zebra`);
       // Character and persona search also match tags (#8427).
-      const search = page.getByRole("textbox", {
+      const search = page.getByRole("searchbox", {
         name: kind === "lorebook" ? "Search lorebooks" : `Search ${kind}s/tags`,
         exact: true,
       });
@@ -94,7 +81,7 @@ for (const kind of ["character", "persona", "lorebook"] as const) {
   });
 }
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   for (const kind of ["character", "persona", "lorebook", "preset", "agent", "connection", "chat"] as const) {
     test(`${kind} folder rows follow sidebar sorting (${theme})`, async ({ page, request }, testInfo) => {
       const folderPath = {
@@ -222,31 +209,9 @@ for (const theme of ["light", "dark"] as const) {
           recent: "Recent",
           custom: kind === "chat" ? "Custom" : "Manual order",
         };
-        // The Connections panel sorts from its More actions menu unless it is two columns wide (#8456). The choices
-        // read "Sort: A–Z" (#9760).
-        const connectionSortLabels: Record<string, RegExp> = {
-          "name-asc": /^Sort: A.Z$/u,
-          "name-desc": /^Sort: Z.A$/u,
-          newest: /^Sort: Newest$/u,
-          oldest: /^Sort: Oldest$/u,
-          custom: /^Sort: Custom$/u,
-        };
-        const connectionSortItem = (value: string) =>
-          page.getByRole("menuitemradio", { name: connectionSortLabels[value] });
-        const sort = {
-          selectOption: async (value: string) => {
-            if (kind !== "connection") return chooseOption(page, sortSelect, sortLabels[value]!);
-            await page.getByRole("button", { name: "More actions", exact: true }).click();
-            await connectionSortItem(value).click();
-            return [value];
-          },
-        };
-        const expectSort = async (value: string) => {
-          if (kind !== "connection") return expect(sortSelect).toHaveAttribute("data-value", value);
-          await page.getByRole("button", { name: "More actions", exact: true }).click();
-          await expect(connectionSortItem(value)).toHaveAttribute("aria-checked", "true");
-          await page.keyboard.press("Escape");
-        };
+        // The Connections panel sorts from the same toolbar Sort field as the other panels (#10353).
+        const sort = { selectOption: (value: string) => chooseOption(page, sortSelect, sortLabels[value]!) };
+        const expectSort = (value: string) => expect(sortSelect).toHaveAttribute("data-value", value);
         await expect(rows).toHaveCount(3);
         await sort.selectOption("name-asc");
         await expect.poll(order).toEqual([ids[1], ids[2], ids[0]]);
@@ -317,7 +282,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 for (const style of ["classic", "bubble"] as const) {
-  test(`scene invitations wait for a click and survive cancellation and reload (${style})`, async ({
+  test(`scene invitations wait for a click and survive cancellation and reload (${style}) @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {

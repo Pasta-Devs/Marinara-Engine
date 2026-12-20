@@ -1,9 +1,9 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash, randomUUID } from "node:crypto";
+import { sha256Hex } from "./sha256.js";
 import type { preHandlerHookHandler } from "fastify";
 import { APP_VERSION } from "@marinara-engine/shared";
+import { createAsyncContext } from "../platform/async-context.js";
 
-const sessionContext = new AsyncLocalStorage<string>();
+const sessionContext = createAsyncContext<string>();
 
 /** Keep nested helpers and retries on the originating chat's session. */
 export const openCodeSessionHook: preHandlerHookHandler = (request, _reply, done) => {
@@ -17,14 +17,14 @@ export const openCodeSessionHook: preHandlerHookHandler = (request, _reply, done
   // Hashing supports imported IDs without exposing them or allowing header control characters.
   const sessionId =
     typeof chatId === "string" && chatId.length > 0
-      ? `marinara-chat-${createHash("sha256").update(chatId).digest("hex")}`
-      : `marinara-request-${randomUUID()}`;
+      ? `marinara-chat-${sha256Hex(chatId)}`
+      : `marinara-request-${crypto.randomUUID()}`;
   sessionContext.run(sessionId, done);
 };
 
 /** Standalone provider operations without a chat still receive their own session. */
 export function getOpenCodeSessionId(): string {
-  return sessionContext.getStore() ?? `marinara-request-${randomUUID()}`;
+  return sessionContext.getStore() ?? `marinara-request-${crypto.randomUUID()}`;
 }
 
 export function isOpenCodeApiUrl(url: URL): boolean {

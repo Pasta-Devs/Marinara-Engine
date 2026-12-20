@@ -8,13 +8,6 @@ import { join } from "node:path";
 import type { Persona } from "@marinara-engine/shared";
 import { ApiError, formatFirstApiValidationIssue } from "../../../packages/client/src/lib/api-client.js";
 import { personaCacheKeys, syncCachedPersona } from "../../../packages/client/src/lib/persona-cache.js";
-import {
-  mergeAuthoritativePersonaEditorDraft,
-  personaEditorFieldsDifferingFromBaseline,
-  personaEditorValuesEqual,
-  pickPersonaEditorFields,
-  reconcileVersionedPersonaEditorSave,
-} from "../../../packages/client/src/components/personas/persona-editor-transitions.js";
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const clientRoot = join(repoRoot, "packages/client");
 const clientRequire = createRequire(join(clientRoot, "package.json"));
@@ -155,6 +148,21 @@ async function assertUnknownPersonaQueriesSettle() {
   qc.clear();
 }
 
+/** A chat reads its own persona under `inChat` (it may be filed in Characters after a move, #10015). */
+async function assertInChatPersonaStaysFresh() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  assert.equal(personaCacheKeys.inChat("a").slice(0, 3).join("/"), personaCacheKeys.detail("a").join("/"));
+  qc.setQueryData(personaCacheKeys.inChat("a"), persona("a", "read by the chat"));
+  const written = persona("a", "saved in the editor");
+  await syncCachedPersona(qc, written);
+  assert.deepEqual(qc.getQueryData(personaCacheKeys.inChat("a")), written, "a save reaches the chat's read");
+  await syncCachedPersona(qc, persona("b", "no chat reads it"));
+  assert.equal(qc.getQueryState(personaCacheKeys.inChat("b")), undefined, "a save never creates a chat read");
+  await qc.invalidateQueries({ queryKey: personaCacheKeys.detail("a"), refetchType: "none" });
+  assert.equal(qc.getQueryState(personaCacheKeys.inChat("a"))?.isInvalidated, true, "detail invalidations reach it");
+  qc.clear();
+}
+
 function assertMutationTypesCompile() {
   const ts = clientRequire("typescript") as typeof import("typescript");
   const configPath = join(clientRoot, "tsconfig.json");
@@ -199,15 +207,22 @@ assert.equal(
 );
 
 // Every changed first-party create/PATCH scope keeps structured values decoded.
-const editor = source("components/personas/PersonaEditor.tsx");
-const characterEditor = source("components/characters/CharacterEditor.tsx");
+// The card editor screen (the spine both libraries share) plus each library's handlers, read as one (#10015 D4d-2b).
+const editor = [
+  source("components/cards/CardEditorScreen.tsx"),
+  source("components/personas/use-persona-card-actions.tsx"),
+].join("\n");
+const characterEditor = [
+  source("components/cards/CardEditorScreen.tsx"),
+  source("components/characters/use-character-card-actions.tsx"),
+].join("\n");
 const panel = source("components/panels/PersonasPanel.tsx");
-const importer = source("components/modals/ImportPersonaModal.tsx");
+const importer = source("components/modals/ImportCharacterModal.tsx");
 const botBrowser = source("components/bot-browser/BotBrowserView.tsx");
 const trackerSettings = source("components/panels/settings/TrackerCardColorSettings.tsx");
 const portraitSave = source("features/tracker-panel/hooks/use-persona-portrait-save.ts");
 const hooks = source("hooks/use-characters.ts");
-const saveScope = balanced(editor, "const handleSave = useCallback(", "Persona save", "=> {");
+const saveScope = balanced(editor, "const saveRequest = useCallback(", "Persona save", "=> {");
 const conversion = between(
   characterEditor,
   "const authored = independentCardFields(personaFromCard(formData))",
@@ -225,7 +240,7 @@ const importScope = between(
   "JSON import",
 );
 assertDecoded(importScope, "JSON import serializes a structured field");
-assert.match(importScope, /\.\.\.json,/u);
+assert.match(importScope, /\.\.\.item\.payload,/u);
 const botScope = between(
   botBrowser,
   "creatorNotes: optionalString(cardData.creator_notes)",
@@ -240,7 +255,7 @@ const genericHook = balanced(hooks, "export function useUpdatePersona()", "gener
 const trackerHook = balanced(hooks, "export function useUpdatePersonaTrackerCard()", "tracker update");
 assert.equal(
   hooks.match(/await syncCachedPersona\(qc, /gu)?.length,
-  6,
+  7,
   "every retained authoritative write must await cache ordering",
 );
 assert.match(genericHook, /api\.patch<Persona>\(\s*`\/characters\/personas\/\$\{id\}`/u);
@@ -256,123 +271,49 @@ assert.doesNotMatch(trackerHook, /invalidatePersonaVersions|personaVersions/u);
 assert.match(trackerSettings, /useUpdatePersonaTrackerCard\(\)[\s\S]*trackerCardPaint: config/u);
 assert.match(portraitSave, /useUpdatePersonaTrackerCard\(\)[\s\S]*keepalive: true,[\s\S]*trackerCardPortrait:/u);
 assert.match(hooks, /api\.post<Persona>\(`\/characters\/personas\/\$\{id\}\/avatar`/u);
-assert.match(hooks, /api\.post<Persona>\(`\/characters\/personas\/\$\{personaId\}\/gallery\/\$\{imageId\}\/avatar`\)/u);
+// The gallery avatar write is library-aware (one hook for both editors); the persona branch adopts the answer.
+const galleryAvatarHook = balanced(hooks, "export function useSetCardGalleryImageAsAvatar", "gallery avatar", ") {");
+assert.match(galleryAvatarHook, /api\.post<T>\(`\$\{cardRoute\(library, id\)\}\/gallery\/\$\{imageId\}\/avatar`\)/u);
+assert.match(
+  hooks,
+  /function cardRoute\(library: CardLibrary, id: string\) \{\s*return library === "persona" \? `\/characters\/personas\/\$\{id\}` : `\/characters\/\$\{id\}`;/u,
+  "persona card routes live under /characters/personas/:id",
+);
+// An avatar-path write waits for the card read, so the editor's lock holds until the card shows the new picture.
+assert.match(
+  galleryAvatarHook,
+  /if \(library === "persona"\) \{[\s\S]*await syncCachedPersona\(qc, persona, \{ awaitCardRead: true \}\)/u,
+);
+assert.match(hooks, /useSetCardGalleryImageAsAvatar<Persona>\("persona", personaId\)/u);
 assertMutationTypesCompile();
 await assertAuthoritativePersonaCacheOrdering();
 await assertUnknownPersonaQueriesSettle();
+await assertInChatPersonaStaysFresh();
 
-// Sparse save and response precedence execute the production transition helpers.
-type Form = { name: string; comment: string; structured: { alpha: number; beta: number } };
-const baseline: Form = { name: "A", comment: "old", structured: { alpha: 1, beta: 2 } };
-let sameReferenceSerializationCount = 0;
-const sameReference = {
-  toJSON() {
-    sameReferenceSerializationCount += 1;
-    return { alpha: 1 };
-  },
-};
-assert.equal(personaEditorValuesEqual(sameReference, sameReference), true);
-assert.equal(sameReferenceSerializationCount, 0, "identical values avoid stable serialization");
-assert.equal(personaEditorValuesEqual(Number.NaN, Number.NaN), true, "NaN preserves stable-key fallback equality");
-assert.equal(personaEditorValuesEqual(undefined, undefined), true, "undefined preserves stable-key fallback equality");
-assert.equal(
-  personaEditorValuesEqual(
-    () => undefined,
-    () => undefined,
-  ),
-  true,
-  "functions preserve stable-key fallback equality",
-);
-assert.equal(
-  personaEditorValuesEqual({ beta: 2, alpha: 1 }, { alpha: 1, beta: 2 }),
-  true,
-  "distinct objects retain stable-key comparison",
-);
-assert.deepEqual(
-  personaEditorFieldsDifferingFromBaseline({ ...baseline, structured: { beta: 2, alpha: 1 } }, baseline),
-  [],
-);
-const changed = { ...baseline, name: "B" };
-const keys = personaEditorFieldsDifferingFromBaseline(changed, baseline);
-assert.deepEqual(keys, ["name"]);
-assert.deepEqual(pickPersonaEditorFields(changed, keys), { name: "B" });
-assert.deepEqual(
-  personaEditorFieldsDifferingFromBaseline({ ...changed, name: "A" }, baseline),
-  [],
-  "reverted fields omit from PATCH",
-);
-const authoritative = { ...baseline, name: "Canonical B", comment: "server comment" };
-const submitted = new Map<keyof Form, number>([["name", 1]]);
-const adoptedDraft = reconcileVersionedPersonaEditorSave({
-  draft: { ...baseline, name: "  b  " },
-  baseline,
-  authoritative,
-  submittedVersions: submitted,
-  currentVersions: new Map<keyof Form, number>([["name", 1]]),
-});
-assert.equal(adoptedDraft.name, "Canonical B");
-assert.equal(adoptedDraft.comment, "server comment", "untouched fields adopt authority");
-assert.deepEqual(personaEditorFieldsDifferingFromBaseline(adoptedDraft, authoritative), []);
-const secondAuthority = { ...authoritative, name: "Canonical second" };
-const laterEditDraft = reconcileVersionedPersonaEditorSave({
-  draft: { ...adoptedDraft, name: "C" },
-  baseline: authoritative,
-  authoritative: secondAuthority,
-  submittedVersions: new Map<keyof Form, number>([["name", 2]]),
-  currentVersions: new Map<keyof Form, number>([["name", 3]]),
-});
-assert.equal(laterEditDraft.name, "C", "newer edit after canonical adoption survives response");
-assert.deepEqual(personaEditorFieldsDifferingFromBaseline(laterEditDraft, secondAuthority), ["name"]);
-const revertAuthority = { ...baseline, name: "B" };
-const laterRevertDraft = reconcileVersionedPersonaEditorSave({
-  draft: baseline,
-  baseline,
-  authoritative: revertAuthority,
-  submittedVersions: submitted,
-  currentVersions: new Map<keyof Form, number>([["name", 2]]),
-});
-assert.equal(laterRevertDraft.name, "A");
-assert.equal(revertAuthority.name, "B");
-const hydrated = mergeAuthoritativePersonaEditorDraft({ ...baseline, name: "local" }, baseline, {
-  ...baseline,
-  name: "external",
-  comment: "external",
-});
-assert.equal(hydrated.name, "local");
-assert.equal(hydrated.comment, "external", "authoritative untouched fields merge into the draft");
+// Sparse saves, value equality and save-answer precedence are the card session's now (#10015 D4d-2a):
+// card-editor-fields covers them for both libraries.
 
 // The immediate mutex and Delete paths remain source-level browser-proof gaps.
-const mutationScope = balanced(editor, "const beginMutation = useCallback(", "immediate mutex", "=> {");
-const finishMutationScope = balanced(editor, "const finishMutation = useCallback(", "mutex release", "=> {");
-const hydrationScope = between(
-  editor,
-  "// Hydrate the form from the shared decoded persona.",
-  "// Forced teardown",
-  "Persona hydration",
-);
-const teardownScope = between(editor, "// Forced teardown", "const updateField = useCallback(", "Persona teardown");
-assert.match(editor, /const mutationKindRef = useRef<PersonaMutationKind \| null>\(null\);/u);
-assert.match(mutationScope, /if \(mutationTokenRef\.current\) return null;/u);
-assert.match(
-  mutationScope,
-  /mutationTokenRef\.current = token;\s*mutationKindRef\.current = kind;\s*setMutationKind\(kind\);/u,
-);
-assert.match(finishMutationScope, /if \(mutationTokenRef\.current !== token\) return;/u);
-assert.match(
-  finishMutationScope,
-  /mutationTokenRef\.current = null;\s*mutationKindRef\.current = null;\s*setMutationKind\(null\);/u,
-);
-assert.match(
-  hydrationScope,
-  /mutationTokenRef\.current = null;\s*mutationKindRef\.current = null;\s*setMutationKind\(null\);/u,
-);
-assert.match(
-  hydrationScope,
-  /const avatarOperationActive =\s*mutationKindRef\.current === "avatar" \|\|\s*mutationKindRef\.current === "gallery-avatar" \|\|\s*mutationKindRef\.current === "remove-avatar";/u,
-);
-assert.match(teardownScope, /mutationTokenRef\.current = null;\s*mutationKindRef\.current = null;/u);
+// The lock is shared with the character editor (#10015 D4d-2a): use-card-write-lock.
+const writeLock = source("hooks/use-card-write-lock.ts");
+const mutationScope = balanced(writeLock, "const begin = useCallback(", "immediate mutex", "=> {");
+const finishMutationScope = balanced(writeLock, "const finish = useCallback(", "mutex release", "=> {");
+const lockTeardownScope = between(writeLock, "useLayoutEffect(() => {", "}, [cardId]);", "lock teardown");
+const teardownScope = between(editor, "// Forced teardown", "// Writes to the card's own paths", "Persona teardown");
+// The screen spine owns the one lock for both libraries; each library's handlers take it in.
+assert.match(editor, /const writeLock = useCardWriteLock\(id\);/u);
+assert.match(editor, /const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
+assert.match(characterEditor, /const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
+assert.match(mutationScope, /if \(tokenRef\.current\) return null;/u);
+assert.match(mutationScope, /tokenRef\.current = token;\s*kindRef\.current = next;\s*setKind\(next\);/u);
+assert.match(finishMutationScope, /if \(tokenRef\.current !== token\) return;/u);
+assert.match(finishMutationScope, /tokenRef\.current = null;\s*kindRef\.current = null;\s*setKind\(null\);/u);
+assert.match(lockTeardownScope, /tokenRef\.current = null;\s*kindRef\.current = null;/u);
+// Loading and merging the card is the card session's (use-card-editor-session); a switch releases the mutex in the
+// teardown below.
+assert.match(teardownScope, /editorSessionRef\.current = generateClientId\(\);/u);
 for (const kind of ["save", "avatar", "gallery-avatar", "remove-avatar", "delete"])
-  assert.ok(editor.includes(`beginMutation("${kind}")`));
+  assert.ok(editor.includes(`beginWrite("${kind}")`));
 const deleteScope = balanced(editor, "const handleDelete = async () =>", "Delete");
 const deleteSuccessScope = between(deleteScope, "try {", "} finally {", "Delete success");
 const deleteFailureScope = between(deleteScope, "} catch (error) {", "} finally {", "Delete failure");
@@ -380,12 +321,12 @@ const deleteFinallyStart = deleteScope.indexOf("} finally {");
 assert.notEqual(deleteFinallyStart, -1, "Delete cleanup must exist");
 const deleteFinallyScope = deleteScope.slice(deleteFinallyStart);
 const deleteIdCapture = deleteScope.indexOf("const deletedPersonaId = personaId;");
-const deleteSessionCapture = deleteScope.indexOf("const session = editorSessionRef.current;");
+const deleteSessionCapture = deleteScope.indexOf("const sessionToken = editorSessionRef.current;");
 const deleteConfirmation = deleteScope.indexOf("await showConfirmDialog(");
 const deleteRevalidation = deleteScope.indexOf(
-  "if (!isCurrentEditorSession(session) || loadedPersonaIdRef.current !== deletedPersonaId) return;",
+  "if (!isCurrentEditorSession(sessionToken) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;",
 );
-const deleteMutex = deleteScope.indexOf('const deleteToken = beginMutation("delete");');
+const deleteMutex = deleteScope.indexOf('const deleteToken = beginWrite("delete");');
 const deleteRequest = deleteScope.indexOf("await deletePersona.mutateAsync(deletedPersonaId);");
 assert.ok(
   deleteIdCapture > deleteScope.indexOf("if (!personaId) return;") &&
@@ -399,13 +340,13 @@ assert.ok(
 assert.match(deleteScope, /if \(!deleteToken\) return;/u);
 assert.match(
   deleteSuccessScope,
-  /if \(isCurrentEditorSession\(session\) && loadedPersonaIdRef\.current === deletedPersonaId\)\s+leaveWithoutSaving\(closeDetail\);/u,
+  /if \(isCurrentEditorSession\(sessionToken\) && useUIStore\.getState\(\)\.personaDetailId === deletedPersonaId\)\s+leaveWithoutSaving\(closeDetail\);/u,
 );
 assert.doesNotMatch(deleteFinallyScope, /closeDetail\(\)/u);
-assert.match(deleteFinallyScope, /finishMutation\(deleteToken\);/u);
+assert.match(deleteFinallyScope, /finishWrite\(deleteToken\);/u);
 assert.match(
   deleteFailureScope,
-  /if \(!isCurrentEditorSession\(session\) \|\| loadedPersonaIdRef\.current !== deletedPersonaId\) return;/u,
+  /if \(!isCurrentEditorSession\(sessionToken\) \|\| useUIStore\.getState\(\)\.personaDetailId !== deletedPersonaId\) return;/u,
 );
 assert.match(deleteFailureScope, /console\.error\("\[PersonaEditor\] Delete failed:", error\);/u);
 assert.match(
@@ -416,13 +357,12 @@ assert.doesNotMatch(deleteFailureScope, /closeDetail\(\)/u);
 
 // Local Back blocks in-flight writes; the shared leave handler saves dirty drafts.
 const closeScope = balanced(editor, "const handleClose = useCallback(", "local Back", "=> {");
-assert.match(closeScope, /if \(mutationTokenRef\.current\) return;/u);
+assert.match(closeScope, /if \(writeLock\.tokenRef\.current\) return;/u);
 assert.match(closeScope, /closeDetail\(\);/u);
-assert.match(editor, /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, mutationBusy\);/u);
-assert.doesNotMatch(
-  balanced(saveScope, "(error) => {", "save failure"),
-  /adoptAuthoritativePersona|commitBaseline|reconcileVersionedPersonaEditorSave/u,
-);
+assert.match(editor, /leaveSaveKey: "personaDetailId",/u);
+assert.match(editor, /const busy = saving \|\| writeLock\.busy \|\| !!actions\.extraBusy;/u);
+assert.match(editor, /useEditorLeaveSave\(`\$\{config\.leaveSaveKey\}:\$\{id\}`, dirty, handleSave, busy\);/u);
+assert.doesNotMatch(balanced(saveScope, "(error) => {", "save failure"), /adoptServer|adoptServerWrite/u);
 
 process.stdout.write("Persona client contract regression passed.\n");
 

@@ -3,10 +3,12 @@ import { useMariAppearancePack } from "../../../hooks/use-mari-appearance-pack";
 import { useMariSpriteSource } from "../../../lib/mari-sprite-ready";
 import { MariStorySprite } from "../MariStorySprite";
 import { MariHold } from "./MariHold";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ChevronRight, MinusCircle, Pencil, Search, Terminal, type LucideIcon } from "lucide-react";
 import { isDryRunOutput, type MariWorkspaceActionResult } from "@marinara-engine/shared";
+import { mariReadLink, mariSearchLinks } from "../../../lib/mari-doc-links";
+import { MariAnswerMarkdown, MariSearchMatches, MariStepGuide, MariStepSearch } from "./MariDocSources";
 import { type CharacterPreviewModel } from "../../../lib/character-preview";
 import { resolveRunAnchorMs, resolveRunSeconds, type RunStepTiming } from "../../../lib/mari-work-card-timing";
 import { type LorebookPreviewModel } from "../../../lib/lorebook-preview";
@@ -94,12 +96,12 @@ function MariSprite({
 }: {
   scene: MariWorkAnimation;
   role: "working";
-  /** D1: suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
+  /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
 }) {
   const appearance = useMariAppearancePack();
   const sheet = useMariSpriteSource(scene.src);
-  // Slice 85: she can be held while she works; the run goes on and she lands back on this line.
+  // She can be held while she works; the run goes on and she lands back on this line.
   return (
     <MariHold heldSrc={appearance.portraits.drag} hopOnTap>
       <span
@@ -198,11 +200,13 @@ const PHASE_ICONS: Record<RunPhaseKind, LucideIcon> = { look: Search, change: Pe
  */
 export function MariAnswer({
   restStory,
+  presetId,
   pullTarget = true,
   children,
 }: {
   restStory: MariStoryState | null;
-  /** D1: suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
+  presetId?: string;
+  /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
   children: ReactNode;
 }) {
@@ -212,6 +216,7 @@ export function MariAnswer({
         <span className="mari-answer__sprite">
           <MariStorySprite
             key={restStory}
+            presetId={presetId}
             state={restStory}
             settleTo={restStory === "success" ? "idle" : undefined}
             pullTarget={pullTarget}
@@ -220,6 +225,35 @@ export function MariAnswer({
       ) : null}
       {children}
     </div>
+  );
+}
+
+/**
+ * A `<details>` that mounts its body the first time it is opened, and keeps it after that, so what was opened inside
+ * it stays opened when it is closed and opened again. A long thread holds thousands of never-opened bodies (a
+ * run's phases, each phase's steps, their technical details), and Firefox repeats work for all of them every
+ * time her floating window moves, even though a closed body is never drawn.
+ */
+function LazyDetails({
+  summary,
+  children,
+  open,
+  onToggle,
+  ...rest
+}: Omit<ComponentProps<"details">, "children" | "summary"> & { summary: ReactNode; children: ReactNode }) {
+  const [opened, setOpened] = useState(Boolean(open));
+  return (
+    <details
+      {...rest}
+      open={open}
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+        onToggle?.(event);
+      }}
+    >
+      {summary}
+      {opened ? children : null}
+    </details>
   );
 }
 
@@ -233,7 +267,7 @@ function MariDoneMark({ className }: { className?: string }) {
   );
 }
 
-/** R14 (item 3): the face of the record a step read directly (a character, a lorebook, an entry's lorebook…). */
+/** The face of the record a step read directly (a character, a lorebook, an entry's lorebook…). */
 function stepRecordFace(
   tool: WorkspaceToolCall,
   characterPreviews?: ReadonlyMap<string, CharacterPreviewModel>,
@@ -253,7 +287,7 @@ function stepRecordFace(
 const STEP_RECORD_SUFFIX = /\s+(?:character|persona|lorebook entries|lorebook entry|lorebook|chat|agent|preset)$/iu;
 
 /**
- * Slice 72: one step in words - "Read · [face] Shrek", "Read · [face] Swamp Lore · 3 entries", "Updated · Shrek ·
+ * One step in words - "Read · [face] Shrek", "Read · [face] Swamp Lore · 3 entries", "Updated · Shrek ·
  * scenario", a batch with its items ("Created lorebook · Harbor Town · 6 entries: The Docks, The Market, …"), or a
  * read she could not do ("Couldn't find · missing-donkey"), which she worked around.
  */
@@ -313,6 +347,9 @@ function describeStep(
   return {
     verb,
     name,
+    guide: mariReadLink(tool),
+    query:
+      tool.name === "docs_search" && tool.status === "done" && typeof input?.query === "string" ? input.query : null,
     fact,
     face: missed || !name ? null : face,
     missed,
@@ -329,6 +366,7 @@ export function MariWorkTimeline({
   lorebook,
   active = true,
   restStory = null,
+  presetId,
   goal = null,
   pullTarget = true,
   runFailed = false,
@@ -348,26 +386,27 @@ export function MariWorkTimeline({
   character?: CharacterPreviewModel | null;
   lorebook?: LorebookPreviewModel | null;
   active?: boolean;
-  /** R14: the run itself failed (a provider error, no answer), whatever its steps did. */
+  /** The run itself failed (a provider error, no answer), whatever its steps did. */
   runFailed?: boolean;
-  /** R14 (item 7): when you sent the message, so the timer and "Worked for" never restart on a step. */
+  /** When you sent the message, so the timer and "Worked for" never restart on a step. */
   startedAtMs?: number | null;
   /** When the run ended (her saved reply), for "Worked for". */
   endedAtMs?: number | null;
-  /** Faces for the records a step names (R14 item 3). */
+  /** Faces for the records a step names. */
   characterPreviews?: ReadonlyMap<string, CharacterPreviewModel>;
   lorebookPreviews?: ReadonlyMap<string, LorebookPreviewModel>;
-  /** Slice 72: what she changed, so its name in her answer links too. */
+  /** What she changed, so its name in her answer links too. */
   actionResults?: readonly MariWorkspaceActionResult[];
-  /** Slice 72: names in her finished answer open their record. */
+  /** Names in her finished answer open their record. */
   onOpenResource?: (resource: MariReferencedResource) => void;
-  /** D1: suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
+  /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
-  /** M5a: the request she reported acting on, as one muted line above the run. */
+  /** The request she reported acting on, as one muted line above the run. */
   goal?: ReactNode;
   /** On the newest finished turn, Mari stands on the "Worked for" line in this story. */
   restStory?: MariStoryState | null;
-  /** UX-25: the turn holds a change for you, so it does not end on "Done". */
+  presetId?: string;
+  /** The turn holds a change for you, so it does not end on "Done". */
   held?: boolean;
   /** What she made (tiles, references), between her answer and the "Worked for" line. */
   children?: ReactNode;
@@ -385,7 +424,7 @@ export function MariWorkTimeline({
   const elapsedSeconds = active
     ? liveElapsedSeconds
     : resolveRunSeconds(runTimings, { startMs: runAnchorMs, endMs: endedAtMs });
-  // R13: "Still on it" counts from her last visible change (a step, a thought), not from the run's start,
+  // "Still on it" counts from her last visible change (a step, a thought), not from the run's start,
   // so each new round first names what she just did instead of a generic waiting line.
   const lastChangeMs = runTimings.reduce(
     (latest, timing) => Math.max(latest, timing.updatedAt || timing.startedAt || 0),
@@ -394,14 +433,14 @@ export function MariWorkTimeline({
   const quietSeconds =
     active && lastChangeMs ? Math.max(0, Math.floor((Date.now() - lastChangeMs) / 1_000)) : elapsedSeconds;
   // A finished run that failed, or still holds a failed step, is not a success, whatever the last step was.
-  // Slice 72: a read she could not do and worked around is amber on its step; it does not fail the run.
+  // A read she could not do and worked around is amber on its step; it does not fail the run.
   const runTools = toolItems.map(({ tool }) => tool);
   const hardFailure = (tool: WorkspaceToolCall) => isHardStepFailure(tool, runTools.slice(runTools.indexOf(tool) + 1));
   const failed = !active && (runFailed || runTools.some(hardFailure));
   const missedTools = toolItems.filter(({ tool }) => tool.status === "error" && !hardFailure(tool));
   // The running step is the live line itself, so it is not also a row in the list.
   const shownItems = active ? items.filter((item) => item.type !== "tool" || item.tool.status !== "running") : items;
-  // M5a: what came before her first step, her steps as phases (all open while she runs, R13), then
+  // What came before her first step, her steps as phases (all open while she runs), then
   // her answer.
   const { intro, phases, tail } = groupRunPhases(shownItems, {
     active,
@@ -415,6 +454,7 @@ export function MariWorkTimeline({
   const answerStart = tailBlocks.findIndex((block) => block.kind === "text");
   const answerBlocks =
     answerStart < 0 ? [] : tailBlocks.slice(answerStart).filter((block) => block.kind !== "blocked_draft");
+  const finalText = !active ? answerBlocks.findLast((block) => block.kind === "text") : undefined;
   // On the newest finished turn she rests beside her reply, like an avatar beside a bubble.
   const spriteBesideAnswer = !active && Boolean(restStory) && answerBlocks.length > 0;
   const replyLinks =
@@ -436,7 +476,8 @@ export function MariWorkTimeline({
       packId: appearance.id,
     });
   const runningPresentation = runningTool ? inferToolPresentation(runningTool.tool) : null;
-  const replying = lastBlock?.kind === "text";
+  const hasDraft = useChatStore((state) => Boolean(active && draftChatId && state.mariDraftByChatId.has(draftChatId)));
+  const replying = hasDraft || lastBlock?.kind === "text";
   const lastDoneSubject = [...toolItems].reverse().find(({ tool }) => tool.status === "done");
   const lastSubject = lastDoneSubject ? inferToolPresentation(lastDoneSubject.tool).detail : null;
   const phraseGroup: keyof typeof MARI_PHRASE_GROUPS = replying
@@ -460,7 +501,8 @@ export function MariWorkTimeline({
     ? { text: runningPresentation.title, subject: runningPresentation.detail }
     : {
         text: t(`mari.workCard.phrases.${phraseGroup}.p${phraseIndex}`, { subject: lastSubject ?? "" }),
-        subject: null,
+        subject:
+          phraseGroup === "long" || phraseGroup === "veryLong" ? `· ${t("mari.workCard.waitingForModel")}` : null,
       };
   // While she works, one scene plays on the live line: the running step's, or a thinking one between steps.
   const liveScene = !active
@@ -488,12 +530,22 @@ export function MariWorkTimeline({
         </details>
       );
     }
+    if (block.kind === "text" && block === finalText) {
+      return (
+        <MariAnswerMarkdown
+          key={block.id}
+          content={splitMariAnswerWhy(block.content).answer}
+          tools={runTools}
+          links={replyLinks}
+          onOpenLink={onOpenResource}
+        />
+      );
+    }
     if (block.kind !== "steps") {
       return block.kind === "text" ? (
         <CompactMarkdown
           key={block.id}
-          // A finished answer's trailing "Why" list folds into one line under the outcome.
-          content={!active && block === lastBlock ? splitMariAnswerWhy(block.content).answer : block.content}
+          content={block.content}
           streaming={active && block === lastBlock}
           links={answerBlocks.includes(block) ? replyLinks : undefined}
           onOpenLink={onOpenResource}
@@ -514,8 +566,8 @@ export function MariWorkTimeline({
             const { id, tool } = step;
             const described = describeStep(tool, t, characterPreviews, lorebookPreviews);
             return (
-              // M3: append-only - no layout animation (it fought MariSmoothGrow's height transition and
-              // produced a frame of overlapping/ghost rows). Still true here: no `layout` prop, no height
+              // Append-only - no layout animation (an earlier one fought the container's height transition
+              // and produced a frame of overlapping/ghost rows). Still true here: no `layout` prop, no height
               // animation, the row never moves. The key includes status so a step's running->done/error
               // transition remounts just that row (a "changed" plop); an unrelated re-render (duration
               // ticking, sibling update) keeps the same key and replays nothing.
@@ -526,21 +578,29 @@ export function MariWorkTimeline({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={reduceMotion ? { duration: 0 } : { type: "spring", visualDuration: 0.22, bounce: 0.25 }}
               >
-                <details className="mari-live-work__step-details group">
-                  <summary>
-                    {/* Slice 72: the row's state leads it - the green check, an amber or red warning. */}
-                    {tool.status === "error" ? (
-                      <AlertTriangle className="mari-step__glyph" aria-hidden="true" />
-                    ) : described.previewed ? (
-                      <MinusCircle className="mari-step__glyph" aria-hidden="true" />
-                    ) : (
-                      <MariDoneMark className="mari-step__glyph" />
-                    )}
-                    {stepText(described)}
-                    <ChevronRight size="0.7rem" className="mari-live-work__step-chevron shrink-0" aria-hidden="true" />
-                  </summary>
+                <LazyDetails
+                  className="mari-live-work__step-details group"
+                  summary={
+                    <summary>
+                      {/* The row's state leads it - the green check, an amber or red warning. */}
+                      {tool.status === "error" ? (
+                        <AlertTriangle className="mari-step__glyph" aria-hidden="true" />
+                      ) : described.previewed ? (
+                        <MinusCircle className="mari-step__glyph" aria-hidden="true" />
+                      ) : (
+                        <MariDoneMark className="mari-step__glyph" />
+                      )}
+                      {stepText(described)}
+                      <ChevronRight
+                        size="0.7rem"
+                        className="mari-live-work__step-chevron shrink-0"
+                        aria-hidden="true"
+                      />
+                    </summary>
+                  }
+                >
                   {technicalDetails(tool)}
-                </details>
+                </LazyDetails>
               </motion.li>
             );
           })}
@@ -582,12 +642,13 @@ export function MariWorkTimeline({
     <MariDoneMark />
   );
   const restStoryText =
-    // Slice 71 (N7): waiting on you has no words here; the "Needs you" card says what she waits for.
+    // Waiting on you has no words here; the "Needs you" card says what she waits for.
     restStory && restStory !== "idle" && restStory !== "success" && restStory !== "approval"
       ? t(`mari.stories.${restStory}`)
       : null;
   const technicalDetails = (tool: WorkspaceToolCall) => (
     <div className="mari-live-work__step-details-body">
+      {tool.name === "docs_search" && <MariSearchMatches entries={mariSearchLinks(tool)} />}
       <div className="mari-live-work__step-details-label">
         <Terminal size="0.7rem" aria-hidden="true" />
         {t("mari.workCard.technicalDetails")}
@@ -600,9 +661,9 @@ export function MariWorkTimeline({
   const stepText = (described: ReturnType<typeof describeStep>) => (
     <span className="mari-live-work__step-label">
       <span className="mari-step__verb">{described.verb}</span>
-      {described.name ? (
+      {described.name || described.guide || described.query ? (
         <span className="mari-live-work__step-subject">
-          {described.face ? (
+          {described.face && described.name ? (
             <MariFace
               type={described.face.type}
               name={described.name}
@@ -610,7 +671,13 @@ export function MariWorkTimeline({
               avatarCropStyle={described.face.avatarCropStyle}
             />
           ) : null}
-          {described.name}
+          {described.guide ? (
+            <MariStepGuide source={described.guide}>{described.name}</MariStepGuide>
+          ) : described.query ? (
+            <MariStepSearch query={described.query} />
+          ) : (
+            described.name
+          )}
         </span>
       ) : null}
       {described.fact ? <span className="mari-step__fact">· {described.fact}</span> : null}
@@ -631,16 +698,23 @@ export function MariWorkTimeline({
     );
     const only = phaseTools.length === 1 && !phase.live ? phaseTools[0]!.tool : null;
     if (only) {
-      // Slice 72: a phase of one step is that step on the phase line, not "Changed 1 thing" over one row.
+      // A phase of one step is that step on the phase line, not "Changed 1 thing" over one row.
       const rest = buildWorkTimelineBlocks<WorkspaceToolCall>(phase.items.filter((item) => item.type !== "tool"));
       return (
-        <details key={phase.id} className="mari-phase" data-single="true" data-state="done">
-          <summary className="mari-disclosure">
-            <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
-            {stepText(describeStep(only, t, characterPreviews, lorebookPreviews))}
-            {status}
-            <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
-          </summary>
+        <LazyDetails
+          key={phase.id}
+          className="mari-phase"
+          data-single="true"
+          data-state="done"
+          summary={
+            <summary className="mari-disclosure">
+              <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
+              {stepText(describeStep(only, t, characterPreviews, lorebookPreviews))}
+              {status}
+              <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
+            </summary>
+          }
+        >
           <div className="mari-phase__body">
             {phase.caption ? (
               <div className="mari-phase__caption">
@@ -650,7 +724,7 @@ export function MariWorkTimeline({
             {rest.map(renderBlock)}
             {technicalDetails(only)}
           </div>
-        </details>
+        </LazyDetails>
       );
     }
     // The faces of what a look phase read, stacked on its line, so a folded phase still says what it read.
@@ -668,31 +742,38 @@ export function MariWorkTimeline({
           ].slice(0, 3)
         : [];
     return (
-      <details key={phase.id} className="mari-phase" open={phase.open} data-state={phase.live ? "live" : "done"}>
-        <summary className="mari-disclosure">
-          <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
-          <span>
-            {phase.live
-              ? t(`mari.workCard.phase.${phase.kind}Live`)
-              : t(`mari.workCard.phase.${phase.kind}`, { count: phase.steps - phaseMissed.length })}
-          </span>
-          {faces.length > 0 ? (
-            <span className="mari-face-stack">
-              {faces.map((face) => (
-                <MariFace
-                  key={face.name}
-                  type={face.type}
-                  name={face.name}
-                  src={face.src}
-                  avatarCropStyle={face.avatarCropStyle}
-                />
-              ))}
+      <LazyDetails
+        key={phase.id}
+        className="mari-phase"
+        open={phase.open}
+        data-state={phase.live ? "live" : "done"}
+        summary={
+          <summary className="mari-disclosure">
+            <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
+            <span>
+              {phase.live
+                ? t(`mari.workCard.phase.${phase.kind}Live`)
+                : t(`mari.workCard.phase.${phase.kind}`, { count: phase.steps - phaseMissed.length })}
             </span>
-          ) : null}
-          {phase.live ? <span className="mari-phase__count">{phase.steps}</span> : null}
-          {status}
-          <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
-        </summary>
+            {faces.length > 0 ? (
+              <span className="mari-face-stack">
+                {faces.map((face) => (
+                  <MariFace
+                    key={face.name}
+                    type={face.type}
+                    name={face.name}
+                    src={face.src}
+                    avatarCropStyle={face.avatarCropStyle}
+                  />
+                ))}
+              </span>
+            ) : null}
+            {phase.live ? <span className="mari-phase__count">{phase.steps}</span> : null}
+            {status}
+            <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
+          </summary>
+        }
+      >
         <div className="mari-phase__body">
           {phase.caption ? (
             <div className="mari-phase__caption">
@@ -701,7 +782,7 @@ export function MariWorkTimeline({
           ) : null}
           {buildWorkTimelineBlocks(phase.items).map(renderBlock)}
         </div>
-      </details>
+      </LazyDetails>
     );
   };
   const work = (
@@ -713,7 +794,7 @@ export function MariWorkTimeline({
       )}
     </>
   );
-  // Slice 72: on a finished run "Worked for" sits on top and folds the work below it - open on the newest
+  // On a finished run "Worked for" sits on top and folds the work below it - open on the newest
   // turn (its green checks stay in view), folded on older ones.
   const restLine = Boolean(restStory && (!spriteBesideAnswer || restStoryText));
 
@@ -732,18 +813,23 @@ export function MariWorkTimeline({
         {active || toolItems.length === 0 ? (
           work
         ) : (
-          <details className="mari-run" open={restStory !== null}>
-            <summary className="mari-work-timeline__header">
-              {workedForMark}
-              <span className="mari-work-timeline__status">{workedFor}</span>
-              {missedTools.length > 0 ? <span className="mari-run__missed">· {missedLabel(missedTools)}</span> : null}
-              <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
-            </summary>
+          <LazyDetails
+            className="mari-run"
+            open={restStory !== null}
+            summary={
+              <summary className="mari-work-timeline__header">
+                {workedForMark}
+                <span className="mari-work-timeline__status">{workedFor}</span>
+                {missedTools.length > 0 ? <span className="mari-run__missed">· {missedLabel(missedTools)}</span> : null}
+                <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
+              </summary>
+            }
+          >
             {work}
-          </details>
+          </LazyDetails>
         )}
         {answerBlocks.length > 0 || children ? (
-          <MariAnswer restStory={spriteBesideAnswer ? restStory : null} pullTarget={pullTarget}>
+          <MariAnswer restStory={spriteBesideAnswer ? restStory : null} presetId={presetId} pullTarget={pullTarget}>
             {renderSegments(answerBlocks)}
             {children}
           </MariAnswer>
@@ -770,11 +856,12 @@ export function MariWorkTimeline({
           </div>
         ) : restLine || (toolItems.length === 0 && answerBlocks.length > 0) ? (
           // Done: on the newest turn she rests beside her reply; only a turn without words keeps her on this
-          // line, with her story. An answer without steps ends on a small done check (R13).
+          // line, with her story. An answer without steps ends on a small done check.
           <div className="mari-work-timeline__live" data-past={restStory && !spriteBesideAnswer ? undefined : "true"}>
             {restStory && !spriteBesideAnswer ? (
               <MariStorySprite
                 key={restStory}
+                presetId={presetId}
                 state={restStory}
                 settleTo={restStory === "success" ? "idle" : undefined}
                 pullTarget={pullTarget}

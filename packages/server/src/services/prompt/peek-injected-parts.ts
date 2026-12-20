@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Peek prompt: where injected blocks went
 //
 // Post-processing ("Apply", the default) turns a system block injected at a depth (the Author's Note,
 // World Info @depth) into part of the nearby user message. The model gets it there, so Peek prompt shows a
 // "You" message, but it should still say what that text is. These helpers find each injected block in the
 // final messages and keep its range for Peek only. Nothing here changes what is sent.
-// ──────────────────────────────────────────────
 import type { PeekPromptPart } from "@marinara-engine/shared";
 
 export type { PeekPromptPart };
@@ -107,13 +105,33 @@ export function worldInfoPeekBlocks(entries: ReadonlyArray<{ content: string; de
     .map((entry): PeekInjectedBlock => ({ label: "worldInfo", depth: entry.depth, content: entry.content }));
 }
 
+/**
+ * Character depth prompts as Peek prompt blocks, one for each card that injected one (a card recorded twice, by two
+ * passes, is one; two cards with the same text are two). Merged into the same message as a World Info @depth entry at
+ * that depth, the card's text read as World Info. `onlyCharacterId` keeps one card's: an Individual group turn
+ * removes the other cards' depth prompts, and their text left in history is not one.
+ */
+export function characterDepthPeekBlocks(
+  depthPrompts: ReadonlyArray<{ characterId: string; content: string; depth: number }> | null | undefined,
+  onlyCharacterId?: string | null,
+): PeekInjectedBlock[] {
+  const seen = new Set<string>();
+  return (depthPrompts ?? []).flatMap((entry): PeekInjectedBlock[] => {
+    if (onlyCharacterId && entry.characterId !== onlyCharacterId) return [];
+    const key = `${entry.characterId}\u0000${entry.depth}\u0000${entry.content}`;
+    if (!entry.content.trim() || seen.has(key)) return [];
+    seen.add(key);
+    return [{ label: "characterDepth", depth: entry.depth, content: entry.content }];
+  });
+}
+
 /** Parts read back from a saved request: only well-formed ranges inside the message. */
 export function readPeekPromptParts(value: unknown, contentLength: number): PeekPromptPart[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((part): PeekPromptPart[] => {
     if (!part || typeof part !== "object") return [];
     const { start, end, label, depth } = part as Record<string, unknown>;
-    if (label !== "authorsNote" && label !== "worldInfo") return [];
+    if (label !== "authorsNote" && label !== "worldInfo" && label !== "characterDepth") return [];
     if (!Number.isInteger(start) || !Number.isInteger(end)) return [];
     if ((start as number) < 0 || (end as number) <= (start as number) || (end as number) > contentLength) return [];
     return [

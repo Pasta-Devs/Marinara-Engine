@@ -1,11 +1,7 @@
 import { currentRoomGeneration, roomToolAllowed } from "../multiplayer/generation-policy.js";
 import { sleep } from "../../utils/sleep.js";
-// ──────────────────────────────────────────────
-// Tool Executor — Handles built-in + custom function calls
-// ──────────────────────────────────────────────
 import type { ChatMessage, LLMToolCall } from "../llm/base-provider.js";
 import { createHash } from "node:crypto";
-import { Worker } from "node:worker_threads";
 import {
   getCustomToolTimeoutMs,
   isCustomToolScriptEnabled,
@@ -13,6 +9,7 @@ import {
 } from "../../config/runtime-config.js";
 import { safeFetch } from "../../utils/security.js";
 import { decodeHtmlEntities, extractReadableText } from "./web-page-text.js";
+import { executeCustomToolScript } from "../../platform/custom-tool-script.js";
 import {
   createToolArgumentsAjv,
   createToolArgumentsValidator,
@@ -26,6 +23,14 @@ import {
 import { logger } from "../../lib/logger.js";
 import { normalizeSpotifySearchQuery } from "../spotify/spotify.service.js";
 import { buildSpotifyCandidateTokens, normalizeSpotifyText } from "../spotify/spotify-query-tokens.js";
+import {
+  createSpotifySelectionVariant,
+  mapSpotifyTrackItems,
+  sampleSpotifyTracksEvenly,
+  scoreSpotifyCandidate,
+  type SpotifyTrackCandidate,
+  type SpotifyTrackInner,
+} from "../spotify/spotify-track-candidates.js";
 import {
   appendChatSummaryEntryToMetadata,
   BUILT_IN_TOOLS,
@@ -41,12 +46,12 @@ import {
   type SymbolDiceRollResult,
   skillCheckSymbolText,
   SPOTIFY_RECENT_TRACK_HISTORY_LIMIT,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { symbolDiceResolution } from "../game/dice.service.js";
 
 type ToolExecutionOutcome =
   { result: unknown; success: true; httpStatus?: never } | { result: unknown; success: false; httpStatus?: number };
-export type { ToolArgumentsValidator };
 
 export interface ToolExecutionResult {
   toolCallId: string;
@@ -221,15 +226,6 @@ const SPOTIFY_RECENT_TRACK_PROMPT_LIMIT = 12;
 const SPOTIFY_PLAYBACK_SETTLE_MS = 650;
 const SPOTIFY_PLAYBACK_VERIFY_DELAYS_MS = [0, SPOTIFY_PLAYBACK_SETTLE_MS, 900, 1500, 2500, 4000] as const;
 const SPOTIFY_REPEAT_RETRY_DELAYS_MS = [0, 450, 900] as const;
-
-type SpotifyTrackCandidate = {
-  uri: string;
-  name: string;
-  artist: string;
-  album: string;
-  position: number;
-  score?: number;
-};
 
 type SpotifyTrackIndexCacheEntry = {
   tracks: SpotifyTrackCandidate[];
@@ -439,7 +435,7 @@ async function executeBuiltInTool(
   }
 }
 
-// ── Custom Tool Execution ──
+// Custom Tool Execution
 
 function getCustomToolHiddenContext(
   tool: CustomToolDef,
@@ -447,54 +443,6 @@ function getCustomToolHiddenContext(
 ): CustomToolHiddenContext | undefined {
   if (tool.includeHiddenContext !== true) return undefined;
   return context?.hiddenContext ?? {};
-}
-
-function executeCustomToolScript(
-  scriptBody: string,
-  args: Record<string, unknown>,
-  hiddenContext: CustomToolHiddenContext | undefined,
-  timeoutMs: number,
-): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const workerUrl = new URL(
-      import.meta.url.endsWith(".ts") ? "./custom-tool-script.worker.ts" : "./custom-tool-script.worker.js",
-      import.meta.url,
-    );
-    const worker = new Worker(workerUrl, {
-      workerData: {
-        scriptBody,
-        argsJson: JSON.stringify(args ?? {}),
-        contextJson: JSON.stringify(hiddenContext ?? null),
-        timeoutMs,
-      },
-      resourceLimits: { maxOldGenerationSizeMb: 32, maxYoungGenerationSizeMb: 8, stackSizeMb: 2 },
-    });
-    let settled = false;
-    const finish = (callback: () => void) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      void worker.terminate();
-      callback();
-    };
-    const timer = setTimeout(
-      () => finish(() => reject(new Error(`Script exceeded ${timeoutMs}ms timeout`))),
-      timeoutMs,
-    );
-    worker.once("message", (message: unknown) => {
-      finish(() => {
-        if (isJsonRecord(message) && message.ok === true) resolve(message.value);
-        else
-          reject(
-            new Error(isJsonRecord(message) && typeof message.error === "string" ? message.error : "Script failed"),
-          );
-      });
-    });
-    worker.once("error", (error) => finish(() => reject(error)));
-    worker.once("exit", (code) => {
-      if (code !== 0) finish(() => reject(new Error(`Script worker exited with code ${code}`)));
-    });
-  });
 }
 
 async function executeCustomTool(
@@ -573,7 +521,7 @@ async function executeCustomTool(
   }
 }
 
-// ── Built-in Tool Implementations ──
+// Built-in Tool Implementations
 
 /** `roll_dice`: NdM and keep/drop pools, and in a game whose ruleset throws symbol dice, those dice
  *  by name (`2 ability 1 proficiency vs 2 difficulty`). */
@@ -762,10 +710,6 @@ function sanitizePersistedSummaryText(text: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-}
-
-function utf8ByteLength(text: string): number {
-  return Buffer.byteLength(text, "utf8");
 }
 
 function trimToUtf8Bytes(text: string, maxBytes: number, fromStart = false): string {
@@ -1208,7 +1152,7 @@ async function editChatMessage(
   });
 }
 
-// ── Spotify Tool Implementations ──
+// Spotify Tool Implementations
 
 async function spotifyGetCurrentPlayback(
   _args: Record<string, unknown>,
@@ -1701,64 +1645,6 @@ function pruneSpotifyTrackCache() {
   }
 }
 
-function hashFraction(value: string): number {
-  const hex = createHash("sha256").update(value).digest("hex").slice(0, 8);
-  return Number.parseInt(hex, 16) / 0xffffffff;
-}
-
-function createSpotifySelectionVariant(): string {
-  return `${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function scoreSpotifyCandidate(track: SpotifyTrackCandidate, phrase: string, tokens: string[]): number {
-  const name = normalizeSpotifyText(track.name);
-  const artist = normalizeSpotifyText(track.artist);
-  const album = normalizeSpotifyText(track.album);
-  const haystack = `${name} ${artist} ${album}`;
-  let score = 0;
-
-  if (phrase && haystack.includes(phrase)) score += 35;
-  for (const token of tokens) {
-    if (name.includes(token)) score += 8;
-    if (album.includes(token)) score += 4;
-    if (artist.includes(token)) score += 2;
-  }
-
-  // Stable tiny jitter keeps equally scored tracks varied without random churn.
-  return score + hashFraction(`${track.uri}:${phrase}`) * 0.01;
-}
-
-function sampleSpotifyTracksEvenly(
-  tracks: SpotifyTrackCandidate[],
-  count: number,
-  seed: string,
-): SpotifyTrackCandidate[] {
-  if (tracks.length <= count) return tracks;
-  const start = Math.floor(hashFraction(seed) * Math.max(1, Math.floor(tracks.length / count)));
-  const step = tracks.length / count;
-  const sampled: SpotifyTrackCandidate[] = [];
-  const seen = new Set<string>();
-
-  for (let i = 0; sampled.length < count && i < count * 3; i++) {
-    const index = Math.min(tracks.length - 1, Math.floor(start + i * step) % tracks.length);
-    const track = tracks[index];
-    if (track && !seen.has(track.uri)) {
-      sampled.push(track);
-      seen.add(track.uri);
-    }
-  }
-
-  for (const track of tracks) {
-    if (sampled.length >= count) break;
-    if (!seen.has(track.uri)) {
-      sampled.push(track);
-      seen.add(track.uri);
-    }
-  }
-
-  return sampled;
-}
-
 function sampleSpotifyTracksWithRecentAvoidance(args: {
   tracks: SpotifyTrackCandidate[];
   count: number;
@@ -1860,39 +1746,6 @@ function selectSpotifyTrackCandidates(args: {
     tokens,
     recentAvoidedCount,
   };
-}
-
-type SpotifyTrackInner = {
-  uri?: string;
-  name?: string;
-  artists?: Array<{ name?: string }>;
-  album?: { name?: string };
-};
-
-function mapSpotifyTrackItems(
-  items: Array<{
-    track?: SpotifyTrackInner | null;
-    item?: SpotifyTrackInner | null;
-  }>,
-  offset: number,
-): SpotifyTrackCandidate[] {
-  return items
-    .map((item, index) => {
-      const track = item.track ?? item.item;
-      if (!track?.uri?.startsWith("spotify:track:")) return null;
-      return {
-        uri: track.uri,
-        name: track.name || "Unknown track",
-        artist:
-          (track.artists ?? [])
-            .map((a) => a.name)
-            .filter(Boolean)
-            .join(", ") || "Unknown artist",
-        album: track.album?.name || "Unknown album",
-        position: offset + index + 1,
-      };
-    })
-    .filter((track): track is SpotifyTrackCandidate => Boolean(track));
 }
 
 async function fetchSpotifyTrackIndex(

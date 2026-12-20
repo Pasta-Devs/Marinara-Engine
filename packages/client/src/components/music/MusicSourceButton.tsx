@@ -1,7 +1,16 @@
+import { useSyncExternalStore } from "react";
 import { useUIStore, type MusicPlayerSource } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
 import { Play } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { isBuiltInMusicPlayerSource } from "@marinara-engine/shared";
+import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
+import {
+  availableMusicSources,
+  getPackageMusicSource,
+  musicSourcesVersion,
+  subscribeMusicSources,
+} from "../../lib/music-sources";
 
 function SpotifyGlyph({ className }: { className?: string }) {
   return (
@@ -40,23 +49,31 @@ export function MusicSourceGlyph({ source, className }: { source: MusicPlayerSou
 export function MusicSourceButton({ source, className }: { source: MusicPlayerSource; className?: string }) {
   const { t: localizeUi } = useUiTranslation();
   const setMusicPlayerSource = useUIStore((s) => s.setMusicPlayerSource);
-  const sourceOrder: MusicPlayerSource[] = ["spotify", "youtube", "custom"];
-  const nextSource = sourceOrder[(sourceOrder.indexOf(source) + 1) % sourceOrder.length] ?? "spotify";
-  const labels: Record<MusicPlayerSource, string> = {
-    spotify: "Spotify",
-    youtube: "YouTube",
-    custom: "Custom",
+  const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
+  const musicDjInstalled = installedCapabilities.some(
+    (capability) => capability.id === "spotify" && capability.status === "active",
+  );
+  useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  // Only players that mount: without Music DJ, a package source cycles to the next package source, never to a built-in.
+  const sourceOrder = availableMusicSources(musicDjInstalled);
+  const nextSource = sourceOrder[(sourceOrder.indexOf(source) + 1) % sourceOrder.length] ?? source;
+  const labelFor = (value: MusicPlayerSource) => {
+    if (value === "spotify") return "Spotify";
+    if (value === "youtube") return "YouTube";
+    if (value === "custom") return "Custom";
+    return getPackageMusicSource(value)?.label ?? value.replace(/^package:/, "");
   };
   const sourceClasses = cn(
     "border-[var(--marinara-music-player-button-border)] bg-[var(--marinara-music-player-button-bg)] hover:border-[var(--marinara-music-player-button-border-hover)] hover:bg-[var(--marinara-music-player-button-bg-hover)]",
     source === "spotify" && "text-[#1DB954]",
     source === "youtube" && "text-[#FF0000]",
-    source === "custom" && "text-[var(--primary)]",
+    (source === "custom" || !isBuiltInMusicPlayerSource(source)) && "text-[var(--primary)]",
   );
 
   return (
     <button
       type="button"
+      disabled={nextSource === source}
       onClick={(event) => {
         event.stopPropagation();
         setMusicPlayerSource(nextSource);
@@ -66,8 +83,8 @@ export function MusicSourceButton({ source, className }: { source: MusicPlayerSo
         sourceClasses,
         className,
       )}
-      title={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labels[nextSource] })}
-      aria-label={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labels[nextSource] })}
+      title={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labelFor(nextSource) })}
+      aria-label={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labelFor(nextSource) })}
     >
       <MusicSourceGlyph source={source} />
     </button>

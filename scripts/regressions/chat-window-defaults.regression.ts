@@ -21,7 +21,7 @@ const { default: Fastify } = await import("../../packages/server/node_modules/fa
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { chatsRoutes, withoutPromptOnlyExtra } = await import("../../packages/server/src/routes/chats.routes.js");
 
-// Slice 70: the message list leaves out Mari's prompt-only continuity, string or object extra; nothing else changes.
+// The message list leaves out Mari's prompt-only continuity, string or object extra; nothing else changes.
 {
   const [asObject, asString, plain] = withoutPromptOnlyExtra([
     { id: "a", extra: { mariWorkspaceContinuity: "long prompt-only text", thinking: "kept" } },
@@ -108,6 +108,38 @@ try {
       null,
       "saving a default leaves existing chats alone",
     );
+  }
+
+  // A queued reply outside the loaded window can be checked against its active swipe.
+  {
+    const url = `/api/chats/${existing.get("conversation")}/messages`;
+    const saved = await app.inject({
+      method: "POST",
+      url,
+      payload: { role: "assistant", content: "First", extra: { mariWorkspaceContinuity: "private", thinking: "kept" } },
+    });
+    assert.equal(saved.statusCode, 200, saved.body);
+    const id = saved.json().id;
+    const message = `${url}/${id}`;
+    const single = await app.inject({ method: "GET", url: message });
+    assert.equal(single.statusCode, 200, single.body);
+    const row = single.json();
+    assert.equal(row.id, id);
+    assert.equal(row.chatId, existing.get("conversation"));
+    assert.equal(row.role, "assistant");
+    assert.equal(row.content, "First");
+    const extra = JSON.parse(row.extra);
+    assert.equal(extra.thinking, "kept");
+    assert.equal(Object.hasOwn(extra, "mariWorkspaceContinuity"), false);
+    const swipe = await app.inject({ method: "POST", url: `${message}/swipes`, payload: { content: "Second" } });
+    assert.equal(swipe.statusCode, 200, swipe.body);
+    const current = (await app.inject({ method: "GET", url: message })).json();
+    assert.equal(current.content, "Second");
+    assert.equal(current.activeSwipeIndex, 1);
+    const other = `/api/chats/${seeded.get("conversation")}/messages/${id}`;
+    assert.equal((await app.inject({ method: "GET", url: other })).statusCode, 404);
+    assert.equal((await app.inject({ method: "GET", url: `${url}/missing` })).statusCode, 404);
+    assert.equal((await app.inject({ method: "GET", url: `${url}/persona-attributions` })).statusCode, 200);
   }
 
   // #8676: the star keeps the Scoped Regex Scripts choice for new chats of its mode; without one they follow the preset.

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Avatar agents: streaming emotion classifier (lane: director)
-// ──────────────────────────────────────────────
 // Roleplay's expression source while a reply streams. Two tiers (AVATAR_CLASSIFIER_TIERS):
 //   - keywords: the shared expression keyword list (classifyExpressionKeywords), instant and always there;
-//   - local-model: a small multilingual emotion model (classifier/local-emotion-model.ts), run in a worker thread.
-//     It downloads and loads only through prepareAvatarEmotionModel(), which the classify route calls for a
+//   - local-model: a small multilingual emotion model (platform/local-models/local-emotion-model.ts), run in a worker
+//     thread. It downloads and loads only through prepareAvatarEmotionModel(), which the classify route calls for a
 //     Roleplay chat that has 2D or 3D Avatars turned on; a classify request never downloads or loads anything, it
 //     uses the model only once it is ready. It unloads after ten idle minutes and loads again from disk on the next
 //     prepare. Lite installs, servers without onnxruntime-node's native binding (Termux) and machines with less than
@@ -16,7 +14,6 @@
 // Never an LLM, never LLM-written tags, never a Decision model: those run after generation and cannot follow the
 // stream. Game mode uses the Game Master's per-line expressions and does not call this.
 // User text is logged at debug level only; debug mode and DEBUG_AGENTS show counts, tiers and timings.
-import { createHash } from "node:crypto";
 import {
   AVATAR_EMOTIONS,
   AVATAR_FEELING_EMOTIONS,
@@ -31,6 +28,8 @@ import {
   type AvatarFeeling,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { sha256Base64Url } from "../../utils/sha256.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import {
   AVATAR_EMOTION_MODEL_BYTES,
@@ -41,9 +40,9 @@ import {
   removeLocalEmotionModel,
   startLocalEmotionModel,
   type AvatarEmotionModel,
-} from "./classifier/local-emotion-model.js";
+} from "../../platform/local-models/local-emotion-model.js";
 
-export { AVATAR_EMOTION_MODEL_ID, type AvatarEmotionModel };
+export { AVATAR_EMOTION_MODEL_ID };
 
 const IDLE_UNLOAD_MS = 10 * 60_000;
 const LOAD_RETRY_MS = 10 * 60_000;
@@ -138,7 +137,7 @@ async function downloadAndStartLocalModel(onProgress: (downloadedBytes: number) 
 
 function unsupportedReason(): AvatarEmotionModelStatus["unsupported"] {
   if (!testLoader) return localEmotionModelUnsupportedReason();
-  return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1" ? "lite" : null;
+  return getHostCapabilities().localModels ? null : "lite";
 }
 
 /** Whether this server can run the local model at all (it may still need downloading or loading). */
@@ -272,7 +271,7 @@ export function blendAvatarEmotion(
 }
 
 function cacheKey(tier: AvatarClassifierTier, text: string): string {
-  return `${tier}:${createHash("sha1").update(text).digest("base64url")}`;
+  return `${tier}:${sha256Base64Url(text)}`;
 }
 
 function remember(key: string, result: AvatarClassification) {

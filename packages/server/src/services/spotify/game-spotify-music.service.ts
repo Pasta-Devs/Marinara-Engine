@@ -1,16 +1,16 @@
-// ──────────────────────────────────────────────
-// Spotify Game Music — deterministic shortlist + playback
-// ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
 import { sleep } from "../../utils/sleep.js";
-import type {
-  GameSpotifySourceType,
-  SceneSpotifyTrackCandidate,
-  SceneSpotifyTrackSelection,
+import {
+  type GameSpotifySourceType,
+  type SceneSpotifyTrackCandidate,
+  type SceneSpotifyTrackSelection,
+  SPOTIFY_RECENT_TRACK_HISTORY_LIMIT,
+  gameRouteSpotifyCandidatesSchema,
+  gameRouteSpotifyPlaySchema,
 } from "@marinara-engine/shared";
 import { normalizeSpotifySourceType } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import type { createAgentsStorage } from "../storage/agents.storage.js";
+import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
   fetchSpotifyApi,
   normalizeSpotifySearchQuery,
@@ -20,6 +20,18 @@ import {
   type SpotifyCredentialsResult,
 } from "./spotify.service.js";
 import { buildSpotifyCandidateTokens, normalizeSpotifyText } from "./spotify-query-tokens.js";
+import {
+  createSpotifySelectionVariant,
+  mapSpotifyTrackItems,
+  sampleSpotifyTracksEvenly,
+  scoreSpotifyCandidate,
+  type SpotifyTrackInner,
+} from "./spotify-track-candidates.js";
+import { z } from "zod";
+import { createChatsStorage } from "../storage/chats.storage.js";
+import { GameRouteRefusal } from "../game/game-request-results.js";
+import { parseMeta } from "../game/game-chat-records.js";
+import type { DB } from "../../db/connection.js";
 
 type AgentsStorage = ReturnType<typeof createAgentsStorage>;
 
@@ -132,63 +144,6 @@ function clampCount(value: unknown, fallback: number, min: number, max: number):
   return Math.max(min, Math.min(max, Math.round(num)));
 }
 
-function hashFraction(value: string): number {
-  const hex = createHash("sha256").update(value).digest("hex").slice(0, 8);
-  return Number.parseInt(hex, 16) / 0xffffffff;
-}
-
-function createSpotifySelectionVariant(): string {
-  return `${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function scoreSpotifyCandidate(track: SceneSpotifyTrackCandidate, phrase: string, tokens: string[]): number {
-  const name = normalizeSpotifyText(track.name);
-  const artist = normalizeSpotifyText(track.artist);
-  const album = normalizeSpotifyText(track.album ?? "");
-  const haystack = `${name} ${artist} ${album}`;
-  let score = 0;
-
-  if (phrase && haystack.includes(phrase)) score += 35;
-  for (const token of tokens) {
-    if (name.includes(token)) score += 8;
-    if (album.includes(token)) score += 4;
-    if (artist.includes(token)) score += 2;
-  }
-
-  return score + hashFraction(`${track.uri}:${phrase}`) * 0.01;
-}
-
-function sampleSpotifyTracksEvenly(
-  tracks: SceneSpotifyTrackCandidate[],
-  count: number,
-  seed: string,
-): SceneSpotifyTrackCandidate[] {
-  if (tracks.length <= count) return tracks;
-  const start = Math.floor(hashFraction(seed) * Math.max(1, Math.floor(tracks.length / count)));
-  const step = tracks.length / count;
-  const sampled: SceneSpotifyTrackCandidate[] = [];
-  const seen = new Set<string>();
-
-  for (let i = 0; sampled.length < count && i < count * 3; i++) {
-    const index = Math.min(tracks.length - 1, Math.floor(start + i * step) % tracks.length);
-    const track = tracks[index];
-    if (track && !seen.has(track.uri)) {
-      sampled.push(track);
-      seen.add(track.uri);
-    }
-  }
-
-  for (const track of tracks) {
-    if (sampled.length >= count) break;
-    if (!seen.has(track.uri)) {
-      sampled.push(track);
-      seen.add(track.uri);
-    }
-  }
-
-  return sampled;
-}
-
 function buildSpotifyCandidatePool(
   tracks: SceneSpotifyTrackCandidate[],
   recentTrackUris: readonly string[] | undefined,
@@ -288,39 +243,6 @@ function pruneSpotifyTrackCache() {
     if (!oldest) return;
     spotifyTrackIndexCache.delete(oldest);
   }
-}
-
-// /me/tracks wraps each track under `.track`, while /playlists/{id}/items wraps
-// it under `.item` (the singular field, because an item may also be a podcast
-// episode). Accept either shape so the same mapper covers both endpoints.
-type SpotifyTrackInner = {
-  uri?: string;
-  name?: string;
-  artists?: Array<{ name?: string }>;
-  album?: { name?: string };
-};
-
-function mapSpotifyTrackItems(
-  items: Array<{ track?: SpotifyTrackInner | null; item?: SpotifyTrackInner | null }>,
-  offset: number,
-): SceneSpotifyTrackCandidate[] {
-  return items
-    .map((item, index): SceneSpotifyTrackCandidate | null => {
-      const track = item.track ?? item.item;
-      if (!track?.uri?.startsWith("spotify:track:")) return null;
-      return {
-        uri: track.uri,
-        name: track.name || "Unknown track",
-        artist:
-          (track.artists ?? [])
-            .map((a) => a.name)
-            .filter(Boolean)
-            .join(", ") || "Unknown artist",
-        album: track.album?.name || "Unknown album",
-        position: offset + index + 1,
-      };
-    })
-    .filter((track): track is SceneSpotifyTrackCandidate => Boolean(track));
 }
 
 async function fetchSpotifyTrackIndex(
@@ -733,4 +655,79 @@ export async function playGameSpotifyTrack(args: {
     repeatState: current?.repeatState ?? repeatState ?? null,
     device: current?.deviceName ?? targetDeviceName,
   };
+}
+
+/** A Game chat's scene music (#10605): the candidates for a scene, and a track played. */
+export function createGameSceneMusic(db: DB) {
+  function normalizeSpotifyTrackHistory(value: unknown): string[] {
+    return Array.isArray(value)
+      ? value
+          .filter((uri): uri is string => typeof uri === "string" && uri.startsWith("spotify:track:"))
+          .slice(0, SPOTIFY_RECENT_TRACK_HISTORY_LIMIT)
+      : [];
+  }
+
+  const findSceneMusic = async (input: z.infer<typeof gameRouteSpotifyCandidatesSchema>) => {
+    const chats = createChatsStorage(db);
+    const agents = createAgentsStorage(db);
+    const chat = await chats.getById(input.chatId);
+    if (!chat) return new GameRouteRefusal(404, { error: "Chat not found" });
+
+    const meta = parseMeta(chat.metadata);
+    const query = buildGameSpotifySceneQuery({
+      narration: input.narration,
+      playerAction: input.playerAction,
+      context: input.context,
+    });
+    const currentSpotifyTrack =
+      typeof input.context.currentSpotifyTrack === "string" &&
+      input.context.currentSpotifyTrack.startsWith("spotify:track:")
+        ? input.context.currentSpotifyTrack
+        : null;
+    const recentTrackUris = Array.from(
+      new Set([
+        ...(currentSpotifyTrack ? [currentSpotifyTrack] : []),
+        ...normalizeSpotifyTrackHistory(input.context.recentSpotifyTracks),
+      ]),
+    );
+
+    try {
+      return await getGameSpotifyCandidates({
+        storage: agents,
+        chatMeta: meta,
+        query,
+        limit: input.limit,
+        recentTrackUris,
+      });
+    } catch (err) {
+      logger.warn(err, "[spotify/game] Failed to build scene music candidates");
+      return new GameRouteRefusal(getGameSpotifyErrorStatus(err), {
+        error: err instanceof Error ? err.message : "Spotify candidate selection failed",
+      });
+    }
+  };
+
+  const playSceneMusic = async (input: z.infer<typeof gameRouteSpotifyPlaySchema>) => {
+    const chats = createChatsStorage(db);
+    const agents = createAgentsStorage(db);
+    const chat = await chats.getById(input.chatId);
+    if (!chat) return new GameRouteRefusal(404, { error: "Chat not found" });
+
+    try {
+      return await playGameSpotifyTrack({
+        storage: agents,
+        chatMeta: parseMeta(chat.metadata),
+        track: input.track,
+        deviceId: input.deviceId ?? null,
+        mobileDeviceOnly: input.mobileDeviceOnly === true,
+      });
+    } catch (err) {
+      logger.warn(err, "[spotify/game] Failed to play scene music");
+      return new GameRouteRefusal(getGameSpotifyErrorStatus(err), {
+        error: err instanceof Error ? err.message : "Spotify playback failed",
+      });
+    }
+  };
+
+  return { findSceneMusic, playSceneMusic };
 }

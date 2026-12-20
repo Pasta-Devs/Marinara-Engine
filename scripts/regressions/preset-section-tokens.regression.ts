@@ -33,6 +33,7 @@ for (const marker of [
   { type: "dialogue_examples" },
   { type: "chat_history" },
   { type: "chat_summary" },
+  { type: "older_summaries" },
   { type: "agent_data", agentType: "illustrator" },
 ]) {
   assert.equal(

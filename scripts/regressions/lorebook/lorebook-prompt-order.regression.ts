@@ -147,3 +147,36 @@ console.log("lorebook prompt order: ok");
     ["blocked-before-400", "blocked-after-100"],
   );
 }
+
+// Depth counts chat messages only: a depth-0 preset section and a block after the history must not push an
+// Author's Note (injected after assembly, with no placement options) one message too late.
+{
+  const prompt = [
+    { role: "system" as const, content: "preset" },
+    { role: "user" as const, content: "u1", contextKind: "history" as const },
+    { role: "assistant" as const, content: "a1", contextKind: "history" as const },
+    { role: "user" as const, content: "u2", contextKind: "history" as const },
+    { role: "system" as const, content: "depth0-section", contextKind: "injection" as const },
+    { role: "system" as const, content: "post-history" },
+  ];
+  const at = (depth: number) =>
+    injectAtDepth(prompt, [{ content: "AN", role: "system", depth }]).map((message) => message.content);
+  assert.deepEqual(at(0), ["preset", "u1", "a1", "u2", "depth0-section", "post-history", "AN"]);
+  assert.deepEqual(at(1), ["preset", "u1", "a1", "AN", "u2", "depth0-section", "post-history"]);
+  assert.deepEqual(at(2), ["preset", "u1", "AN", "a1", "u2", "depth0-section", "post-history"]);
+  assert.deepEqual(at(9), ["preset", "AN", "u1", "a1", "u2", "depth0-section", "post-history"]);
+  // A prompt with no tagged history keeps counting every message.
+  const untagged = prompt.map(({ role, content }) => ({ role, content }));
+  assert.deepEqual(
+    injectAtDepth(untagged, [{ content: "AN", role: "system", depth: 1 }]).map((message) => message.content),
+    ["preset", "u1", "a1", "u2", "depth0-section", "AN", "post-history"],
+  );
+  // Explicit placement options keep their old meaning.
+  assert.deepEqual(
+    injectAtDepth(prompt, [{ content: "AN", role: "system", depth: 1 }], { minIndex: 1, anchorIndex: 4 }).map(
+      (message) => message.content,
+    ),
+    ["preset", "u1", "a1", "AN", "u2", "depth0-section", "post-history"],
+  );
+  console.log("depth counts chat messages: ok");
+}

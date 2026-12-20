@@ -36,6 +36,16 @@
     transition: none;
   }
 
+  /* Full screen (not the companion or the float, which leave the app in view), a blur under her was redrawn every
+     frame, and in software that froze WebKit (#10105). Her shell lets the app through when the Whole app background
+     has alpha, so the opaque page backing goes under it instead, as under the touch TopBar. It also fills the side
+     insets the way the app's own page does. */
+  [data-component="GlobalOmnibar"][data-pane="mari"]:not([data-mari-companion], [data-mari-float]) {
+    background-color: var(--marinara-page-backing, var(--background));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   [data-component="GlobalOmnibar"][data-pane="mari"] > [data-component="GlobalOmnibar.Panel"] {
     height: 100%;
     max-height: none;
@@ -67,6 +77,22 @@
   /* Above the omnibar it opens into, so the circle can pop open over the dialog. */
   z-index: calc(var(--mari-layer-omnibar) + 1);
   pointer-events: none;
+}
+
+/* #10240: the close in reverse. The circle waits hidden, then shows as her window folds into it (the pull hook
+   follows the fold). */
+.mari-pull-overlay[data-retract="hold"] {
+  opacity: 0;
+}
+
+.mari-pull-overlay[data-retract="show"] {
+  animation: mari-pull-retract-in 100ms ease-out both;
+}
+
+@keyframes mari-pull-retract-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .mari-pull-overlay[data-mari-edge] {
@@ -331,9 +357,9 @@ html.mari-pull-no-select * {
   transition: opacity 220ms ease-out !important;
 }
 
-/* While the circle docks in the opened dialog, what it lands on stays hidden. */
-html[data-mari-pull-landing] [data-mari-pull-target],
-html[data-mari-pull-landing] [data-mari-pull-target] * {
+/* While the circle docks in the opened dialog, what it lands on stays hidden (its children inherit it). The flag sits
+   on her panel, not <html>, and no rule ends in a bare `*` over it: either one restyled the whole app (#10090). */
+[data-mari-pull-landing] [data-mari-pull-target] {
   visibility: hidden !important;
 }
 

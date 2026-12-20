@@ -115,7 +115,7 @@ class StreamProgress(unittest.TestCase):
             replies = list(replies)
             # Time passes in the waits and in a reply given as (seconds, reply), so each limit is met exactly.
             clock = [0]
-            seen = NS(efforts=[], waits=[], out=io.StringIO(), result=None, error=None)
+            seen = NS(efforts=[], requests=[], waits=[], out=io.StringIO(), result=None, error=None)
             def sleep(wait):
                 seen.waits.append(wait)
                 clock[0] += wait
@@ -130,6 +130,7 @@ class StreamProgress(unittest.TestCase):
                     return reply
             def stream(**request):
                 seen.efforts.append(request["output_config"]["effort"])
+                seen.requests.append(request)
                 return MessageStream([NS(type="message_start")])
             settings = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": "xhigh",
                         "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10, **limits}
@@ -161,7 +162,35 @@ class StreamProgress(unittest.TestCase):
         with self.subTest("a reply that spent its cap thinking still goes down a level"):
             seen = run(spent, done)
             self.assertEqual((seen.result, seen.efforts, seen.waits), ({"findings": []}, ["xhigh", "high"], []))
-            self.assertIn("output cap at effort xhigh; retrying once at high", seen.out.getvalue())
+            self.assertIn("output cap at effort xhigh; retrying at high", seen.out.getvalue())
+        # Marinara-Agents #2906, run 49727447211 (#10876): Sonnet 5.5's finder thought to its 64,000-token cap for 524 s
+        # at high and for 485 s at medium, with its deadline 1,244 s after it started. Claude 4.7 and later reject a
+        # thinking budget, so every attempt keeps the cap and adaptive thinking, and only the effort steps down: one
+        # level, then straight to low.
+        with self.subTest("a finder that thinks to its cap at high and again at medium answers at low"):
+            seen = run((524, spent), (485, spent), (150, done), effort="high", deadline=1244)
+            self.assertEqual((seen.error, seen.result, seen.efforts), (None, {"findings": []}, ["high", "medium", "low"]))
+            for request in seen.requests:
+                self.assertEqual((request["max_tokens"], request["thinking"]), (64000, {"type": "adaptive", "display": "summarized"}))
+            self.assertIn("output cap at effort medium; retrying at low", seen.out.getvalue())
+        with self.subTest("from xhigh, a second cap also goes straight to low"):
+            seen = run(spent, spent, done)
+            self.assertEqual((seen.result, seen.efforts), ({"findings": []}, ["xhigh", "high", "low"]))
+        # A malformed submission takes one of the finder's submission turns; the capped resends after it take none, so
+        # the request at low that the log announces is still sent.
+        with self.subTest("a finder that submits malformed arguments, then caps at high and medium, answers at low"):
+            malformed = NS(stop_reason="tool_use", content=[NS(type="tool_use", id="m", name="submit", input=["findings"])], usage=usage(50))
+            seen = run(malformed, spent, spent, done, effort="high")
+            self.assertEqual((seen.error, seen.result, seen.efforts), (None, {"findings": []}, ["high", "high", "medium", "low"]))
+            self.assertIn("output cap at effort medium; retrying at low", seen.out.getvalue())
+        with self.subTest("a reply that caps at low fails the review, naming the effort"):
+            seen = run(spent, spent, spent, effort="high")
+            self.assertEqual(seen.efforts, ["high", "medium", "low"])
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low")
+        with self.subTest("no lower effort is tried once the finder's deadline has passed"):
+            seen = run((524, spent), (485, spent), done, effort="high")
+            self.assertEqual(seen.efforts, ["high", "medium"])
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
         # Run 41931881745's packet 0 finder: empty after 8 s and 50 s, then thinking to its cap for 480 s, about 2 s
         # inside its 600 s box; after this request's longer waits the cap comes 12 s past it. The time chat lost to the
         # gateway does not count against the box, so the reply still goes down a level, as does one capped after a
@@ -170,7 +199,7 @@ class StreamProgress(unittest.TestCase):
             with self.subTest(f"a reply capped after {label} empty replies still goes down a level"):
                 seen = run(*failed, (480, spent), done)
                 self.assertEqual((seen.result, seen.efforts, seen.waits), ({"findings": []}, ["xhigh"] * (len(failed) + 1) + ["high"], waits[: len(failed)]))
-                self.assertIn("output cap at effort xhigh; retrying once at high", seen.out.getvalue())
+                self.assertIn("output cap at effort xhigh; retrying at high", seen.out.getvalue())
         with self.subTest("a stall is resent at once, MODEL_MAX_RETRIES times"):
             seen = run(reviewer.StreamStalled("dropped"), done)
             self.assertEqual((seen.result, seen.waits, seen.ctx.failures), ({"findings": []}, [0], {"finder": 0}))
@@ -394,11 +423,116 @@ class StreamProgress(unittest.TestCase):
         def finder(ctx, role, messages, tools, **kwargs):
             barrier.wait(timeout=3)
             return {"findings": []}
-        ctx = NS(packets=["packet"] * 7, system="system", deadline=reviewer.time.monotonic() + 600, cache_key="key")
+        ctx = NS(packets=["packet"] * 7, chunks=[["a.js"]] * 7, allowed={}, system="system", deadline=reviewer.time.monotonic() + 600, cache_key="key")
         with patch.object(reviewer, "run_agent", finder), patch.object(reviewer, "finder_count", lambda: 1), \
                 patch.object(reviewer, "finder_instructions", lambda ctx: "find"):
             reports = reviewer.run_finders(ctx)
         self.assertEqual([index for _, index, _ in reports], list(range(7)))
+
+    # Marinara-Agents #2906's one packet (#10876): its focus files in diff order, with their added and removed lines.
+    PACKET_2906 = [
+        ("catalog/catalog.json", 6, 6), ("catalog/notes.json", 6, 6), ("catalog/v2/catalog.json", 6, 6),
+        ("catalog/v2/notes.json", 6, 6), ("catalog/v3/catalog.json", 6, 6), ("catalog/v3/notes.json", 6, 6),
+        ("eslint.config.mjs", 13, 1), ("package.json", 3, 3), ("packages/quartermaster/CHANGELOG.md", 7, 0),
+        ("packages/quartermaster/README.md", 7, 0), ("packages/quartermaster/manifest.json", 3, 3),
+        ("packages/quartermaster/src/05-state.js", 10, 0), ("packages/quartermaster/src/07-ui.js", 81, 1),
+        ("packages/quartermaster/src/10-dock.js", 43, 25), ("packages/quartermaster/src/11-wardrobe.js", 2, 2),
+        ("packages/quartermaster/src/13-pending.js", 1, 1), ("scripts/build-quartermaster-package.mjs", 4, 2),
+        ("sources/helper-kit/host-controls.js", 48, 0), ("tests/host-client-adapters.regression.mjs", 71, 2),
+        ("tests/quartermaster-modal-lifecycle.regression.mjs", 8, 1),
+    ]
+
+    def packet_2906(self):
+        files = [path for path, _, _ in self.PACKET_2906]
+        allowed = {path: {"RIGHT": set(range(added)), "LEFT": set(range(removed))} for path, added, removed in self.PACKET_2906}
+        return files, allowed
+
+    def test_finder_parts_halve_a_packet_by_changed_lines_in_path_order(self):
+        files, allowed = self.packet_2906()
+        # 204 and 210 of the packet's 414 changed lines; the second packet's files are the ones split.
+        self.assertEqual(reviewer.finder_parts(NS(chunks=[["other.js"], files], allowed=allowed), 1), [files[:13], files[13:]])
+        self.assertEqual(reviewer.finder_parts(NS(chunks=[["only.js"]], allowed={"only.js": {"RIGHT": {1}, "LEFT": set()}}), 0), [["only.js"]])
+        # A file without touched lines, such as a pure rename, weighs nothing but still goes in a part.
+        self.assertEqual(reviewer.finder_parts(NS(chunks=[["a.js", "b.js", "c.js"]], allowed={"a.js": {"RIGHT": {1, 2}}, "c.js": {"LEFT": {1, 2}}}), 0), [["a.js"], ["b.js", "c.js"]])
+
+    def test_a_packet_the_finder_cannot_finish_is_reviewed_in_two_parts(self):
+        files, allowed = self.packet_2906()
+        submit = reviewer.SUBMIT_FINDINGS["function"]["name"]
+        notes = [
+            f"This is part {number} of 2 of the packet. Review only these focus files: {', '.join(part)}."
+            for number, part in ((1, files[:13]), (2, files[13:]))
+        ]
+        # A reply is capped when capped(note) holds for its part's note, "" for the whole packet; each reply takes the
+        # given seconds, and each worker starts the start seconds after its job is submitted. The parts run at once, so
+        # the fixture keeps its record under a lock.
+        def run(effort="high", capped=lambda note: not note, chunk=files, seconds=0, deadline=3600, start=0):
+            lock = threading.Lock()
+            clock = [0]
+            seen = NS(calls=[], out=io.StringIO(), reports=None, error=None)
+            class LatePool(ThreadPoolExecutor):
+                def submit(self, function, *args, **kwargs):
+                    def late(*args, **kwargs):
+                        with lock:
+                            clock[0] += start
+                        return function(*args, **kwargs)
+                    return super().submit(late, *args, **kwargs)
+            def chat(ctx, role, messages, tools, choice, cache_key="", until=None, settings=None):
+                note = messages[-1]["content"] if messages[-1]["content"].startswith("This is part") else ""
+                with lock:
+                    seen.calls.append((settings["effort"], note, messages, cache_key))
+                    clock[0] += seconds
+                if capped(note):
+                    return NS(tool_calls=None, capped=True, content=None, lost=0)
+                arguments = reviewer.json.dumps({"findings": [], "change_summary": [note or "whole"]})
+                return NS(tool_calls=[NS(id="t", function=NS(name=submit, arguments=arguments))], capped=False, content=None, lost=0)
+            settings = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": effort,
+                        "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10}
+            ctx = NS(packets=["packet"], chunks=[chunk], allowed=allowed, system="system", cache_key="key",
+                     deadline=deadline + reviewer.CHECKER_RESERVE_SECONDS, models={"finder": settings}, lock=lock,
+                     stats={"roles": {"finder": defaultdict(int)}})
+            try:
+                with patch.object(reviewer, "chat", chat), patch.object(reviewer.time, "monotonic", lambda: clock[0]), \
+                        patch.object(reviewer, "ThreadPoolExecutor", LatePool), patch.object(reviewer, "finder_count", lambda: 1), \
+                        patch.object(reviewer, "finder_instructions", lambda ctx: "find"), contextlib.redirect_stdout(seen.out):
+                    seen.reports = reviewer.run_finders(ctx)
+            except Exception as error:
+                seen.error = error
+            seen.efforts = [effort for effort, note, _, _ in seen.calls if not note]
+            seen.parts = sorted((note, effort) for effort, note, _, _ in seen.calls if note)
+            return seen
+        # Run 49737360637: Sonnet 5.5 thought to its 64,000-token cap on the whole packet at high, medium and low.
+        with self.subTest("a finder capped at high and medium on the whole packet reviews it in two parts at low"):
+            seen = run()
+            self.assertIsNone(seen.error)
+            self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], [(notes[0], "low"), (notes[1], "low")]))
+            self.assertEqual(seen.reports, [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes])
+            whole = seen.calls[0][2]
+            for _, note, messages, cache_key in seen.calls:
+                # The parts keep the whole packet's messages and cache key, so they read its cached prompt.
+                self.assertEqual((messages[: len(whole)], cache_key), (whole, "key-p0"))
+            self.assertIn("output cap at effort medium; reviewing packet 1 in 2 parts of 13 and 7 files at low", seen.out.getvalue())
+            self.assertNotIn("retrying at low", seen.out.getvalue())
+        for effort, whole in (("xhigh", ["xhigh", "high"]), ("medium", ["medium"]), ("low", ["low"])):
+            with self.subTest(f"from {effort}, the cap whose resend would run at low goes to the parts"):
+                seen = run(effort)
+                self.assertEqual((seen.error, seen.efforts, [effort for _, effort in seen.parts]), (None, whole, ["low", "low"]))
+        with self.subTest("a part that caps at low fails the review and names the part"):
+            seen = run(capped=lambda note: note != notes[0])
+            self.assertEqual(seen.efforts, ["high", "medium"])
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low on part 2 of 2 of packet 1")
+        with self.subTest("a packet with one changed file keeps the whole-packet ladder"):
+            seen = run(chunk=["packages/quartermaster/src/10-dock.js"])
+            self.assertEqual((seen.efforts, seen.parts), (["high", "medium", "low"], []))
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low")
+        with self.subTest("no parts are sent once the finder's deadline has passed"):
+            seen = run(seconds=524, deadline=1000)
+            self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
+        with self.subTest("a part whose worker starts after the finder's deadline sends nothing and names the part"):
+            # The cap at medium lands at 995, before the deadline at 1000; the part workers start at 1010 and 1025.
+            seen = run(seconds=490, deadline=1000, start=15)
+            self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
+            self.assertEqual(str(seen.error), "the finder's deadline passed before it started on part 1 of 2 of packet 1")
 
     def test_unjudged_candidates_are_recorded_and_carried_to_the_next_head(self):
         with tempfile.TemporaryDirectory() as tree:
@@ -503,7 +637,10 @@ class StreamProgress(unittest.TestCase):
         lock = threading.Lock()
         class TrackedPool(ThreadPoolExecutor):
             def submit(self, *args, **kwargs):
-                future = super().submit(*args, **kwargs)
+                # The failing finder is the first one submitted, the one run_finders waits on first. Whichever
+                # worker reached the lock first used to fail, and when that was the second, the review waited
+                # on a finder that only this test releases.
+                future = super().submit(*args, submitted=len(futures), **kwargs)
                 futures.append(future)
                 return future
             def shutdown(self, *args, **kwargs):
@@ -512,9 +649,8 @@ class StreamProgress(unittest.TestCase):
         deadline = reviewer.time.monotonic() + 600
         def finder(*args, **kwargs):
             with lock:
-                index = len(calls)
                 calls.append(kwargs["deadline"])
-            if index == 0:
+            if kwargs["submitted"] == 0:
                 if not active.wait(3): raise RuntimeError("Fixture worker did not start")
                 raise RuntimeError("First finder failed")
             active.set()
@@ -523,7 +659,7 @@ class StreamProgress(unittest.TestCase):
             return {"findings": []}
         def run():
             try:
-                reviewer.run_finders(NS(packets=["packet"], system="system", deadline=deadline, cache_key="key"))
+                reviewer.run_finders(NS(packets=["packet"], chunks=[["a.js", "b.js"]], allowed={}, system="system", deadline=deadline, cache_key="key"))
             except Exception as error:
                 errors.append(str(error))
             finally:

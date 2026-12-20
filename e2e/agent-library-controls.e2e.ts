@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const APP_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const CUSTOM = {
@@ -53,7 +53,14 @@ async function openAgents(
     { ...CUSTOM, id: "configured-director", type: "director", name: "My renamed official agent" },
   ];
   await isolateSyncedUISettings(page);
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme });
+  // The chat test opens the only roleplay chat, where the one-time Help overlay can cover the More button.
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    theme,
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  });
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
   if (chatId) await page.addInitScript((id) => localStorage.setItem("marinara-active-chat-id", id), chatId);
   await page.route("**/api/capability-packages/agents", async (route) => {
@@ -96,7 +103,7 @@ async function openAgents(
   return { panel, copies };
 }
 
-test("Agent mode filters match runtime availability and combine with search", async ({ page }, info) => {
+test("Agent mode filters match runtime availability and combine with search @desktop-only", async ({ page }, info) => {
   const { panel } = await openAgents(page);
   const cards = panel.locator("[data-agent-card]");
   const names = async () =>
@@ -173,7 +180,7 @@ test("Copy waits for the package registry before classifying agents", async ({ p
   }
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`New custom agent explains limits and dismisses without losing draft in ${theme} theme`, async ({
     page,
   }, info) => {
@@ -197,7 +204,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("inside a chat the agents not in it keep their store groups (#9053)", async ({ page }, info) => {
+test("inside a chat the agents not in it keep their store groups (#9053) @desktop-only", async ({ page }, info) => {
   const created = await page.request.post("/api/chats", {
     data: { name: "Agent groups fixture", mode: "roleplay", characterIds: [] },
   });

@@ -10,6 +10,13 @@ import type { MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import { logger } from "../../lib/logger.js";
 
 type LorebookSource = "manual" | "chat_active" | "none";
+
+/**
+ * The most recent messages an agent's lorebook triggers scan, the Scan Depth maximum used elsewhere. An agent's
+ * Context Size has no upper limit (#10452); scanning and embedding a whole long chat for keywords on every turn would
+ * switch on every entry the chat ever mentioned.
+ */
+const AGENT_LOREBOOK_SCAN_MAX_MESSAGES = 200;
 type TriggeredEntriesByAgentId = NonNullable<AgentContext["triggeredLorebookEntriesByAgentId"]>;
 
 /** Apply only this chat's attachment, leaving the saved agent configuration untouched. */
@@ -159,7 +166,8 @@ export function createAgentLorebookTriggerResolver(
         const source = await prepareAgentSource(agent);
         if (source.entries.length === 0) return [agent.id, []] as const;
 
-        const scanMessages = contextMessages.slice(-agent.contextSize).map((message) => ({
+        const scanDepth = Math.min(agent.contextSize, AGENT_LOREBOOK_SCAN_MAX_MESSAGES);
+        const scanMessages = contextMessages.slice(-scanDepth).map((message) => ({
           role: message.role,
           content: message.content,
         }));
@@ -203,7 +211,7 @@ export function createAgentLorebookTriggerResolver(
         }
 
         const activated = scanForActivatedEntries(scanMessages, source.entries, {
-          scanDepth: agent.contextSize,
+          scanDepth,
           gameState: options.gameState,
           chatEmbedding,
           semanticEmbeddingsByLorebookId,

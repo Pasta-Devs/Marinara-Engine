@@ -70,7 +70,7 @@ const OOC_TAG_HEAD = /\[[^\S\r\n]*ooc[^\S\r\n]*:/gi;
 
 /**
  * Turn the Game Master's `[OOC: ...]` answers into the plain out-of-character note they are, so the
- * tag strippers do not drop them as an unknown tag (cheap-GM playtest 2026-10-26: OOC answers to the
+ * tag strippers do not drop them as an unknown tag (OOC answers to the
  * player vanished and left a lone `---`, so the questions looked ignored). The note keeps its words
  * and reads `(OOC: ...)`; an empty one, or one never closed, is left for the strippers as before.
  */
@@ -283,7 +283,7 @@ function humanizeName(name: string): string {
   return name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
 }
 
-function normalizeInlineVnDialogueLines(source: string): string {
+export function normalizeInlineVnDialogueLines(source: string): string {
   // The server runs this on every auto-translated Game turn. A non-space lead, `[`-free bracket bodies and
   // one whitespace run around the optional sprite keep long whitespace or `[` runs from rescanning the rest.
   return source
@@ -352,7 +352,7 @@ export function repairGameSpeakerLine(line: string): string {
   );
   const type = parts.find((part) => SPEAKER_TYPE_RE.test(part));
   if (!type) return line;
-  // A thought with no colon at all (cheap-GM playtest 2026-10-26: `[Saffron Reyes] [thought] ...`
+  // A thought with no colon at all (`[Saffron Reyes] [thought] ...`
   // showed as narration) is the thought all the same. Any other type without one may be prose about
   // the character (`[Alice] [main] [happy] waves.`), and is left as it is.
   if (rest === null) {
@@ -463,7 +463,7 @@ export function parseGameNarrationSegments(
   for (const rawLine of lines) {
     const line = repairGameSpeakerLine(rawLine.trim());
     // Markdown left with nothing to mark (a `---` rule, the `**` around a note lifted out as a
-    // readable) is no beat of the story (cheap-GM playtest 2026-10-26: lone `---` and `**` segments).
+    // readable) is no beat of the story (lone `---` and `**` segments).
     if (MARKUP_ONLY_LINE_RE.test(line)) continue;
     if (!line) {
       if (fallbackText.trim()) {

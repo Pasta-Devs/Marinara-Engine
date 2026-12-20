@@ -1,5 +1,8 @@
 import {
+  isJsonRecord,
+  CONNECTION_MAX_CONTEXT_SOURCES,
   DECISION_SOURCES,
+  type ConnectionMaxContextSource,
   createConnectionSchema,
   defaultDecisionStateTokens,
   resolveDecisionConnectionTimeoutMs,
@@ -10,12 +13,14 @@ import {
   normalizeVideoPromptInstructions,
   parsePinnedModels,
   resolveOpenAIImageQuality,
+  shuffleWeightOf,
   PROVIDERS,
   isChatProvider,
   type APIProvider,
   type ImageGenerationQuality,
   createConnectionAccountSchema,
   type CreateConnectionAccountInput,
+  stringOrEmpty,
 } from "@marinara-engine/shared";
 import type { CreateConnectionPayload } from "../hooks/use-connections";
 import { FLAG_JOBS, matchesKind } from "./connection-jobs";
@@ -30,6 +35,7 @@ export const FEATURE_KEYS = [
   "mariConnectionId",
   "omnibarAsideConnectionId",
   "visionConnectionId",
+  "scheduleConnectionId",
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 type FeatureSettings = Partial<Record<FeatureKey, string | null>>;
@@ -69,6 +75,12 @@ export function defaultsToApply(
   return [...picks.values()];
 }
 
+function asMaxContextSource(value: unknown): ConnectionMaxContextSource | "" {
+  return CONNECTION_MAX_CONTEXT_SOURCES.includes(value as ConnectionMaxContextSource)
+    ? (value as ConnectionMaxContextSource)
+    : "";
+}
+
 export type ConnectionTransferRow = {
   name?: unknown;
   provider?: unknown;
@@ -76,6 +88,7 @@ export type ConnectionTransferRow = {
   model?: unknown;
   pinnedModels?: unknown;
   maxContext?: unknown;
+  maxContextSource?: unknown;
   maxTokensOverride?: unknown;
   maxParallelJobs?: unknown;
   maxRequestsPerMinute?: unknown;
@@ -87,6 +100,7 @@ export type ConnectionTransferRow = {
   isDefault?: unknown;
   fallbackForMain?: unknown;
   useForRandom?: unknown;
+  randomWeight?: unknown;
   defaultForAgents?: unknown;
   fallbackForAgents?: unknown;
   embeddingModel?: unknown;
@@ -131,6 +145,8 @@ export type SafeConnectionExport = {
   /** Pinned model IDs travel like other settings; the saved model list does not. */
   pinnedModels: string[];
   maxContext: number;
+  /** Where Max context came from, so a size the user set is still theirs after import; "" in older files. */
+  maxContextSource: ConnectionMaxContextSource | "";
   maxTokensOverride: number | null;
   maxParallelJobs: number;
   maxRequestsPerMinute: number | null;
@@ -142,6 +158,7 @@ export type SafeConnectionExport = {
   isDefault: boolean;
   fallbackForMain: boolean;
   useForRandom: boolean;
+  randomWeight: number;
   defaultForAgents: boolean;
   fallbackForAgents: boolean;
   features?: FeatureKey[];
@@ -251,13 +268,15 @@ export type ConnectionImportPlan = {
 };
 
 export function getConnectionImportPlan(value: unknown): ConnectionImportPlan {
-  const accounts = isRecord(value) && Array.isArray(value.accounts) ? value.accounts : [];
+  const accounts = isJsonRecord(value) && Array.isArray(value.accounts) ? value.accounts : [];
   return {
     accounts: accounts.map((entry) => {
-      const parsed = isRecord(entry) ? createConnectionAccountSchema.safeParse(serializeAccountForExport(entry)) : null;
+      const parsed = isJsonRecord(entry)
+        ? createConnectionAccountSchema.safeParse(serializeAccountForExport(entry))
+        : null;
       return {
         account: parsed?.success ? parsed.data : null,
-        models: (isRecord(entry) && Array.isArray(entry.models) ? entry.models : []).map(
+        models: (isJsonRecord(entry) && Array.isArray(entry.models) ? entry.models : []).map(
           normalizeImportedConnectionEntry,
         ),
       };
@@ -268,22 +287,22 @@ export function getConnectionImportPlan(value: unknown): ConnectionImportPlan {
 
 export function getConnectionImportEntries(value: unknown): unknown[] {
   if (Array.isArray(value)) return value;
-  if (!isRecord(value)) return [];
+  if (!isJsonRecord(value)) return [];
 
   if (Array.isArray(value.connections)) return value.connections;
   if (Array.isArray(value.items)) return value.items;
   if (Array.isArray(value.accounts)) return [];
-  if (isRecord(value.connection)) return [value.connection];
+  if (isJsonRecord(value.connection)) return [value.connection];
   return [value];
 }
 
 export function normalizeImportedConnectionEntry(value: unknown): ConnectionImportPayload | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
 
   const provider = asProvider(value.provider);
-  const name = asString(value.name).trim();
+  const name = stringOrEmpty(value.name).trim();
   if (!provider || !name) return null;
-  const model = asString(value.model).trim();
+  const model = stringOrEmpty(value.model).trim();
   if (isChatProvider(provider) && !model) return null;
 
   const decisionSource =
@@ -301,20 +320,22 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       name,
       provider,
       apiKey: "",
-      baseUrl: asString(value.baseUrl),
+      baseUrl: stringOrEmpty(value.baseUrl),
       model,
       pinnedModels: parsePinnedModels(value.pinnedModels),
       maxContext: asPositiveInteger(value.maxContext, 128000),
+      maxContextSource: asMaxContextSource(value.maxContextSource),
       isDefault: false,
       fallbackForMain: false,
       useForRandom: false,
+      randomWeight: shuffleWeightOf(value.randomWeight),
       defaultForAgents: false,
       fallbackForAgents: false,
       enableCaching: asBoolean(value.enableCaching),
       anthropicExtendedCacheTtl: asBoolean(value.anthropicExtendedCacheTtl),
       cachingAtDepth: asNonNegativeInteger(value.cachingAtDepth, 5),
-      embeddingModel: asString(value.embeddingModel),
-      embeddingBaseUrl: asString(value.embeddingBaseUrl),
+      embeddingModel: stringOrEmpty(value.embeddingModel),
+      embeddingBaseUrl: stringOrEmpty(value.embeddingBaseUrl),
       embeddingConnectionId: null,
       openrouterProvider: asNullableString(value.openrouterProvider),
       imageGenerationSource: asNullableString(value.imageGenerationSource),
@@ -322,7 +343,7 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       imageService,
       imageEndpointId: asNullableString(value.imageEndpointId),
       imagePromptInstructions: normalizeImagePromptInstructions(value.imagePromptInstructions),
-      imageGenerationQuality: resolveOpenAIImageQuality(value.imageGenerationQuality, asString(value.model)),
+      imageGenerationQuality: resolveOpenAIImageQuality(value.imageGenerationQuality, stringOrEmpty(value.model)),
       imageTransparency: asImageTransparency(value.imageTransparency),
       videoGenerationSource: provider === "video_generation" ? asNullableString(value.videoGenerationSource) : null,
       videoService,
@@ -382,12 +403,13 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
   const isAudioProvider = provider === "audio";
   const isGenerativeAudioProvider = provider === "audio_generation";
   return {
-    name: asString(connection.name) || "Unnamed Connection",
+    name: stringOrEmpty(connection.name) || "Unnamed Connection",
     provider,
-    baseUrl: asString(connection.baseUrl),
-    model: asString(connection.model),
+    baseUrl: stringOrEmpty(connection.baseUrl),
+    model: stringOrEmpty(connection.model),
     pinnedModels: parsePinnedModels(connection.pinnedModels),
     maxContext: asPositiveInteger(connection.maxContext, 128000),
+    maxContextSource: asMaxContextSource(connection.maxContextSource),
     maxTokensOverride: asNullablePositiveInteger(connection.maxTokensOverride),
     maxParallelJobs: asPositiveInteger(connection.maxParallelJobs, 1),
     maxRequestsPerMinute: asNullablePositiveInteger(connection.maxRequestsPerMinute),
@@ -399,10 +421,11 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
     isDefault: asBoolean(connection.isDefault),
     fallbackForMain: asBoolean(connection.fallbackForMain),
     useForRandom: asBoolean(connection.useForRandom),
+    randomWeight: shuffleWeightOf(connection.randomWeight),
     defaultForAgents: asBoolean(connection.defaultForAgents),
     fallbackForAgents: asBoolean(connection.fallbackForAgents),
-    embeddingModel: asString(connection.embeddingModel),
-    embeddingBaseUrl: asString(connection.embeddingBaseUrl),
+    embeddingModel: stringOrEmpty(connection.embeddingModel),
+    embeddingBaseUrl: stringOrEmpty(connection.embeddingBaseUrl),
     embeddingConnectionId: asNullableString(connection.embeddingConnectionId),
     openrouterProvider: asNullableString(connection.openrouterProvider),
     imageGenerationSource: asNullableString(connection.imageGenerationSource),
@@ -443,7 +466,10 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
         : "binary",
     imageEndpointId: asNullableString(connection.imageEndpointId),
     imagePromptInstructions: normalizeImagePromptInstructions(connection.imagePromptInstructions),
-    imageGenerationQuality: resolveOpenAIImageQuality(connection.imageGenerationQuality, asString(connection.model)),
+    imageGenerationQuality: resolveOpenAIImageQuality(
+      connection.imageGenerationQuality,
+      stringOrEmpty(connection.model),
+    ),
     imageTransparency: asImageTransparency(connection.imageTransparency),
     comfyuiWorkflow: asNullableString(connection.comfyuiWorkflow),
     treatAsLocalEndpoint: asBoolean(connection.treatAsLocalEndpoint),
@@ -483,11 +509,11 @@ function parseDefaultParameters(value: unknown): Record<string, unknown> | null 
   }
 
   const scrubbed = scrubTopLevelSecrets(value);
-  return isRecord(scrubbed) ? scrubbed : null;
+  return isJsonRecord(scrubbed) ? scrubbed : null;
 }
 
 function scrubTopLevelSecrets(value: unknown): unknown {
-  if (!isRecord(value)) return value;
+  if (!isJsonRecord(value)) return value;
 
   const next: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
@@ -512,21 +538,13 @@ function isSecretFieldName(key: string) {
   ].includes(normalized);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function asProvider(value: unknown): APIProvider | null {
   if (typeof value !== "string") return null;
   return value in PROVIDERS ? (value as APIProvider) : null;
 }
 
-function asString(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
 function asNullableString(value: unknown) {
-  const text = asString(value).trim();
+  const text = stringOrEmpty(value).trim();
   return text || null;
 }
 

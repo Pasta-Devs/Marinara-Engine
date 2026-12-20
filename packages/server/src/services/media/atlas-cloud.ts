@@ -1,6 +1,8 @@
-import { safeFetch } from "../../utils/security.js";
+import { publicHttpsFetch } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrNull as readString } from "../../utils/large-json.js";
+import { requestedImageTier } from "../image/image-sizing.js";
+import { readPositiveIntervalEnv } from "../../config/runtime-config.js";
 
 export type AtlasCloudGenerationKind = "image" | "video";
 
@@ -26,17 +28,6 @@ const ATLAS_IMAGE_ASPECT_RATIOS = [
   ["3:2", 3 / 2],
   ["2:3", 2 / 3],
 ] as const;
-
-function readPositiveIntervalEnv(name: string, fallbackMs: number) {
-  const raw = process.env[name]?.trim();
-  if (!raw) return fallbackMs;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallbackMs;
-}
-
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 function unwrapPrediction(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) return {};
@@ -81,6 +72,9 @@ export function buildAtlasCloudImageRequest(input: {
   const height = Number.isFinite(input.height) && Number(input.height) > 0 ? Number(input.height) : 1024;
   if (/(?:google\/(?:nano-banana|gemini-[^/]*image).*\/text-to-image|black-forest-labs\/flux-1\.1-pro)/i.test(model)) {
     body.aspect_ratio = closestImageAspectRatio(width, height);
+    if (/^google\/nano-banana-(?:2(?:\.1)?|pro)\/text-to-image(?:-developer)?$/i.test(model)) {
+      body.resolution = requestedImageTier(width, height).toLowerCase();
+    }
   } else if (/^black-forest-labs\/flux-(?:dev|krea|kontext)/i.test(model)) {
     body.size = `${Math.round(width)}*${Math.round(height)}`;
   }
@@ -206,13 +200,11 @@ export async function fetchAtlasCloudModels(
   kind: AtlasCloudGenerationKind,
   signal?: AbortSignal,
 ): Promise<Array<{ id: string; name: string }>> {
-  const response = await safeFetch(buildAtlasCloudCatalogUrl(baseUrl), {
-    method: "GET",
-    signal: signal ?? AbortSignal.timeout(ATLAS_CLOUD_CATALOG_TIMEOUT_MS),
-    policy: { allowLocal: false, allowLoopback: false, allowMdns: false, allowedProtocols: ["https:"] },
-    maxResponseBytes: ATLAS_CLOUD_CATALOG_LIMIT_BYTES,
-    decodeCompressedResponse: true,
-  });
+  const response = await publicHttpsFetch(
+    buildAtlasCloudCatalogUrl(baseUrl),
+    { method: "GET", signal: signal ?? AbortSignal.timeout(ATLAS_CLOUD_CATALOG_TIMEOUT_MS) },
+    ATLAS_CLOUD_CATALOG_LIMIT_BYTES,
+  );
   return parseAtlasCloudCatalog(await readJsonResponse(response, "model catalog"), kind);
 }
 
@@ -233,20 +225,6 @@ async function readJsonResponse(response: Response, operation: string): Promise<
   } catch {
     throw new Error(`Atlas Cloud ${operation} returned invalid JSON`);
   }
-}
-
-function atlasFetch(url: string, init: RequestInit) {
-  return safeFetch(url, {
-    ...init,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: ATLAS_CLOUD_RESPONSE_LIMIT_BYTES,
-    decodeCompressedResponse: true,
-  });
 }
 
 function delayWithSignal(ms: number, signal?: AbortSignal) {
@@ -278,12 +256,11 @@ export async function runAtlasCloudPrediction(args: {
 }): Promise<string> {
   if (!args.apiKey.trim()) throw new Error("Atlas Cloud generation requires an API key");
   const resource = args.kind === "image" ? "generateImage" : "generateVideo";
-  const startedResponse = await atlasFetch(buildAtlasCloudUrl(args.baseUrl, resource), {
-    method: "POST",
-    headers: atlasHeaders(args.apiKey),
-    body: JSON.stringify(args.body),
-    signal: args.signal,
-  });
+  const startedResponse = await publicHttpsFetch(
+    buildAtlasCloudUrl(args.baseUrl, resource),
+    { method: "POST", headers: atlasHeaders(args.apiKey), body: JSON.stringify(args.body), signal: args.signal },
+    ATLAS_CLOUD_RESPONSE_LIMIT_BYTES,
+  );
   const started = parseAtlasCloudPrediction(await readJsonResponse(startedResponse, `${args.kind} generation`));
   if (started.status && FAILED_STATUSES.has(started.status)) {
     throw new Error(
@@ -296,11 +273,11 @@ export async function runAtlasCloudPrediction(args: {
   const pollUrl = buildAtlasCloudUrl(args.baseUrl, `prediction/${encodeURIComponent(started.id)}`);
   while (true) {
     await delayWithSignal(ATLAS_CLOUD_POLL_INTERVAL_MS, args.signal);
-    const polledResponse = await atlasFetch(pollUrl, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${args.apiKey}` },
-      signal: args.signal,
-    });
+    const polledResponse = await publicHttpsFetch(
+      pollUrl,
+      { method: "GET", headers: { Authorization: `Bearer ${args.apiKey}` }, signal: args.signal },
+      ATLAS_CLOUD_RESPONSE_LIMIT_BYTES,
+    );
     const prediction = parseAtlasCloudPrediction(await readJsonResponse(polledResponse, "prediction polling"));
     if (prediction.status && COMPLETE_STATUSES.has(prediction.status)) {
       if (prediction.output) return prediction.output;

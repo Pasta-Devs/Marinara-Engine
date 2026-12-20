@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Storage: dangling connection reference cleanup
-// ──────────────────────────────────────────────
 //
 // Deleting a connection currently leaves every stored reference to its id
 // untouched: chat.connectionId, agentConfig.connectionId,
@@ -88,7 +86,7 @@ export async function sweepDanglingConnectionReferences(
   deletedConnectionId: string,
   /** Another chat Model of the deleted Model's Connection: a chat's catalog pick moves onto it. */
   overrideCarrierId: string | null = null,
-  /** The deleted Model as a catalog pick: a chat that used it keeps it through the carrier (decision 30). */
+  /** The deleted Model as a catalog pick: a chat that used it keeps it through the carrier. */
   keptPick: ChatModelOverride | null = null,
   /** #9126: the deleted Model's own name, for the notice a chat that ran on it gives. */
   deletedModelName: string | null = null,
@@ -134,7 +132,7 @@ export async function sweepDanglingConnectionReferences(
         // rather than passed over in silence; choosing "Use default" afterwards clears it (chats.routes.ts).
         const cleared = JSON.parse(metadata ?? chat.metadata ?? "{}") as Record<string, unknown>;
         // The Model's own name when the row had one; otherwise the Connection it was, never the chat's own id,
-        // which the notice would then report as the deleted Model (#9126, Dottore LOW).
+        // which the notice would then report as the deleted Model (#9126).
         cleared[CHAT_MODEL_DELETED_KEY] = (deletedModelName ?? "").trim() || deletedConnectionId;
         delete cleared[CHAT_FOLLOWS_MAIN_KEY];
         metadata = JSON.stringify(cleared);

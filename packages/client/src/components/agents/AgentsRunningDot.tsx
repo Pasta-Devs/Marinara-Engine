@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Agents running: a small dot shown while the chat's agents work
 //
 // Sits on the Chat Settings topbar button (described through `id`) and in the
 // Trackers window header (`inline`, labelled itself). It pulses unless motion is
 // reduced. Themes style `.mari-agents-running-dot`.
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 

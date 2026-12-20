@@ -200,7 +200,7 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
           value2: singleAction.description,
         })}
         className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all duration-200 focus-visible:ring-2 focus-visible:ring-foreground/20 sm:h-8 sm:w-8",
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-200 focus-visible:ring-2 focus-visible:ring-foreground/20",
           !singleDisabled
             ? "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70 active:scale-90"
             : "cursor-not-allowed text-foreground/20",
@@ -213,7 +213,7 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
   }
 
   return (
-    <div ref={rootRef} className="relative flex h-11 w-11 shrink-0 items-center justify-center sm:h-8 sm:w-8">
+    <div ref={rootRef} className="relative flex h-8 w-8 shrink-0 items-center justify-center">
       <button
         ref={triggerRef}
         type="button"
@@ -225,7 +225,7 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         className={cn(
-          "flex h-11 w-11 items-center justify-center rounded-full transition-all duration-200 sm:h-8 sm:w-8",
+          "flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200",
           open
             ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
             : !isDisabled
@@ -243,7 +243,7 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
             <div
               ref={menuRef}
               data-chat-input-popup="quick-reply"
-              className="fixed z-[9999]"
+              className="fixed z-(--mari-layer-popup)"
               style={{
                 top: menuPosition.top,
                 left: menuPosition.left,

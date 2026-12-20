@@ -5,6 +5,7 @@ import {
   buildQuestJournalData,
   isTrackerRowsUpdate,
   normalizeTrackerFieldLocksForState,
+  resolvePersonaStatsFieldSettings,
   trackerFieldLocksAreEmpty,
   type AgentResult,
 } from "@marinara-engine/shared";
@@ -23,6 +24,7 @@ import {
 import { addInventoryEntry, upsertQuest } from "../../game/journal.service.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import type { AgentResultEffectDeps, TrackerSnapshotRow } from "./types.js";
+import { applyPersonaWardrobeChanges } from "./tracker-wardrobe.js";
 
 /** The lock state stored next to a tracker write, migrated to the current shape (null when nothing is locked). */
 function serializeMigratedTrackerLocks(state: ReturnType<typeof parseGameStateRow> | null): string | null {
@@ -83,15 +85,35 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
   if (!deps.trackers.canEditTrackers(result)) return;
   try {
     const data = result.data as Record<string, unknown>;
-    const hasStats = Array.isArray(data.stats);
-    const hasStatus = typeof data.status === "string";
+    // A field switched off in the agent's settings is not saved from its reply (#10479).
+    const { fieldsOn, fieldsOff, customFields } = resolvePersonaStatsFieldSettings(
+      deps.trackers.characters.agentSettings(result),
+    );
+    const hasStats =
+      !fieldsOff.includes("stats") &&
+      deps.trackers.personaStats?.enabled === true &&
+      (Array.isArray(data.stats) || isTrackerRowsUpdate(data.stats));
+    const hasPools =
+      fieldsOn.includes("pools") &&
+      !!deps.trackers.personaPools?.length &&
+      (Array.isArray(data.pools) || isTrackerRowsUpdate(data.pools));
+    const hasStatus = !fieldsOff.includes("status") && typeof data.status === "string";
     const snapshot = await loadSnapshot(deps);
     const lockState = lockStateOf(snapshot);
     const personaPatch = buildLockedPersonaTrackerPatch({
-      stats: hasStats ? (data.stats as any[]) : [],
+      stats: data.stats,
+      configuredBars: deps.trackers.personaStats?.bars ?? [],
+      pools: data.pools,
+      configuredPools: deps.trackers.personaPools ?? [],
+      hasPools,
       status: hasStatus ? (data.status as string) : "",
       hasStats,
       hasStatus,
+      outfit: data.outfit,
+      hasOutfit: fieldsOn.includes("outfit"),
+      customFields: data.customFields,
+      hasCustomFields: fieldsOn.includes("customFields"),
+      configuredCustomFields: customFields,
       snapshot,
       lockState,
     });
@@ -108,6 +130,9 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
   } catch (err) {
     logFailure(err, deps, "persona-stats tracker update");
   }
+  // The persona's outfit and Form (#10465), after the stats: it never throws, and a failed stats write doesn't stop it.
+  const changed = await applyPersonaWardrobeChanges(result, deps);
+  if (changed.length > 0) deps.trackers.characters.emitWardrobeChanged(changed);
 }
 
 /** Inventory Tracker agent: full item lists or item changes; newly acquired items go into the journal. */

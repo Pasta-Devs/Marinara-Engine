@@ -7,13 +7,37 @@
 import assert from "node:assert/strict";
 import {
   buildIllustratorCharacterPromptInstruction,
+  buildMariCharacterPromptRules,
+  buildStoryboardCharacterPromptInstruction,
   buildUncaptionedCharacterAppearanceBlock,
+  readCharacterPrompts,
   resolveNovelAiCharacterPromptLimit,
   sanitizeCharacterPrompts,
   supportsNovelAiCharacterPrompts,
 } from "../../../packages/server/src/services/image/character-prompts.js";
-import { resolveIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
-import { buildManualIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
+import {
+  illustratorAttachesCardAppearance,
+  illustratorCaptionMemory,
+  resolveIllustratorCharacterPromptInstruction,
+} from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
+import {
+  buildManualIllustratorCharacterPromptInstruction,
+  readManualIllustratorPickedCast,
+  resolveManualIllustratorCastNames,
+  runManualIllustratorRequest,
+  withManualIllustratorCast,
+  withManualIllustratorCastRequest,
+} from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
+import { makeCapturingProvider, makeRegressionAgentConfig } from "../fixtures/prompt-helpers.js";
+import {
+  illustratorCastNameMatches,
+  selectIllustratorNamedCast,
+} from "../../../packages/server/src/services/image/illustrator-references.js";
+import {
+  readWriterReferenceNames,
+  WRITER_REFERENCE_NAMES_MEMORY_KEY,
+} from "../../../packages/server/src/services/image/writer-reference-pictures.js";
+import { parseIllustratorCharacterNames } from "../../../packages/server/src/routes/generate/retry-agents-route.js";
 import { readFileSync } from "node:fs";
 
 // Caption cap follows the model generation.
@@ -85,12 +109,9 @@ const noPositions = sanitizeCharacterPrompts(
   22,
 );
 assert.deepEqual(
-  noPositions.map((entry) => entry.position),
-  [
-    { x: 1 / 3, y: 0.5 },
-    { x: 2 / 3, y: 0.5 },
-  ],
-  "missing positions spread characters across the frame",
+  noPositions.map((entry) => "position" in entry),
+  [false, false],
+  "a caption without a position stays without one, so NovelAI places it (#10018)",
 );
 
 const crowd = Array.from({ length: 10 }, (_, index) => `Colonist ${index + 1}`);
@@ -104,7 +125,24 @@ const instruction = buildIllustratorCharacterPromptInstruction(22);
 assert.match(instruction, /characterPrompts/);
 assert.match(instruction, /\b22\b/);
 assert.match(instruction, /source#/, "action-role syntax is taught");
-assert.match(instruction, /x=0 is left/, "position semantics are taught");
+assert.match(instruction, /x 0 left to 1 right/, "position semantics are taught");
+// #10018: one caption per visible named character, a solo one included, so fixed traits always have a caption.
+assert.match(instruction, /even when only one is visible, spelled exactly as in "characters"/u);
+assert.match(instruction, /No visible named character: return \[\]/u);
+assert.match(instruction, /"position": leave it out unless the scene has a clear layout/u);
+assert.match(instruction, /"position"\?: \{/u, "the shape marks position optional");
+assert.doesNotMatch(instruction, /zero or one|two or more/iu, "no rule leaves a lone character without a caption");
+// Game storyboards and Professor Mari follow the same rules in their own fields.
+const storyboardInstruction = buildStoryboardCharacterPromptInstruction(6);
+assert.match(storyboardInstruction, /Extend every keyframe with "characterPrompts"/u);
+assert.match(storyboardInstruction, /even when only one is visible, spelled exactly as in keyframe\.characters/u);
+assert.match(storyboardInstruction, /Base keyframe\.imagePrompt:/u);
+assert.match(storyboardInstruction, /At most 6;/u);
+const mariRules = buildMariCharacterPromptRules(22).join("\n");
+assert.match(mariRules, /--character-prompts/u);
+assert.match(mariRules, /even when only one is visible\. No visible named character: leave --character-prompts out\./u);
+assert.match(mariRules, /Base --prompt:/u);
+assert.doesNotMatch(mariRules, /zero or one|two or more/iu);
 
 // The resolver only produces an instruction for a native NovelAI image connection.
 type FakeConnection = {
@@ -236,6 +274,159 @@ console.log("illustrator character prompts regression (manual + executor) passed
   for (let index = 0; index < 40; index += 1) {
     assert.ok(oversized.includes(`[Colonist ${index + 1}] ${"x".repeat(400)}`), "every appearance is retained");
   }
+}
+
+// #10009: per-character negative tags reach only the prompt writer, which is their one owner.
+{
+  const {
+    buildCharacterAppearanceReferenceBlock,
+    buildIllustratorImageNegativeTags,
+    IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
+    readIllustratorImageNegativeTags,
+  } = await import("../../../packages/server/src/services/image/character-prompts.js");
+
+  const map = buildIllustratorImageNegativeTags(
+    [
+      { id: "char-1", imageNegativeTags: "bangs, blunt bangs" },
+      { id: "char-2", imageNegativeTags: "" },
+    ],
+    { id: "persona-1", imageNegativeTags: "glasses" },
+  );
+  assert.deepEqual(map, { "char-1": "bangs, blunt bangs", "persona-1": "glasses" }, "empty negatives are left out");
+  assert.equal(buildIllustratorImageNegativeTags([{ id: "char-1" }], { id: null, imageNegativeTags: "x" }), null);
+  const memory = { [IMAGE_NEGATIVE_TAGS_MEMORY_KEY]: map };
+  assert.equal(readIllustratorImageNegativeTags(memory, "char-1"), "bangs, blunt bangs");
+  assert.equal(readIllustratorImageNegativeTags(memory, "char-2"), null);
+  assert.equal(readIllustratorImageNegativeTags(memory, null), null);
+
+  const native = buildCharacterAppearanceReferenceBlock([
+    { name: "Kakeru", appearance: "1girl, long hair, swept back hair", negativeTags: "bangs,   blunt bangs" },
+    { name: "Raven", appearance: "1girl, short hair, bob cut" },
+  ]);
+  assert.match(native, /\[Kakeru\] 1girl, long hair, swept back hair/);
+  assert.match(native, /\[Kakeru\] Negative tags: bangs, blunt bangs/, "negatives get their own line");
+  assert.doesNotMatch(native, /\[Raven\] Negative tags/, "a card without negatives gets no negative line");
+  // #10061: the chat's worn outfit gets its own line, so no label sits inside a tag run the writer copies.
+  const dressed = buildCharacterAppearanceReferenceBlock([
+    {
+      name: "Raven",
+      appearance: "1girl, short hair",
+      outfit: "Outfit (White Raven): white dress",
+      negativeTags: "hat",
+    },
+  ]);
+  assert.match(
+    dressed,
+    /\[Raven\] 1girl, short hair\n\[Raven\] Outfit \(White Raven\): white dress\n\[Raven\] Negative tags: hat/u,
+  );
+  assert.match(dressed, /A "\[Name\] Outfit \(name\):" line is what this chat dressed them in/u);
+  assert.match(native, /verbatim into that character's caption negativePrompt/);
+  // #10018: a lone character has a caption too, so every visible character's negatives go in its
+  // own caption negativePrompt, never the picture's top-level one.
+  assert.match(
+    native,
+    /When they are visible, copy those tags verbatim into that character's caption negativePrompt, unless a tag directly conflicts/u,
+    "every visible character's negatives go in its own caption",
+  );
+  assert.doesNotMatch(native, /top-level "negativePrompt"/u, "no top-level route for a lone character on NovelAI");
+  assert.match(native, /directly conflicts with what the scene describes/, "the scene may overrule a tag");
+  assert.match(native, /Never put them in a positive prompt/);
+
+  const shared = buildCharacterAppearanceReferenceBlock(
+    [{ name: "Kakeru", appearance: "long hair", negativeTags: "bangs" }],
+    false,
+  );
+  assert.match(shared, /\[Kakeru\] Negative tags: bangs/);
+  assert.match(shared, /only visible character, copy those tags verbatim into the top-level "negativePrompt"/);
+  assert.match(shared, /several characters are visible, leave them out of "negativePrompt"/);
+  assert.doesNotMatch(shared, /caption/, "no caption wording without native captions");
+
+  const withoutNegatives = buildCharacterAppearanceReferenceBlock([{ name: "Raven", appearance: "short hair" }]);
+  assert.doesNotMatch(withoutNegatives, /Negative tags/, "the rule only appears when a card has negatives");
+
+  const negativesOnly = buildCharacterAppearanceReferenceBlock([
+    { name: "Kakeru", appearance: "", negativeTags: "bangs" },
+  ]);
+  assert.match(negativesOnly, /\[Kakeru\] Negative tags: bangs/, "negatives without appearance still reach the writer");
+  assert.doesNotMatch(negativesOnly, /\[Kakeru\] (?!Negative)/u, "no empty appearance line");
+
+  const ensemble = buildCharacterAppearanceReferenceBlock([
+    { name: "Duo", appearance: "[MALI] black hair | [ZOE] short hair", negativeTags: "hat" },
+  ]);
+  assert.match(ensemble, /\[MALI\] Negative tags: hat/, "an ensemble card's negatives go to each named character");
+  assert.match(ensemble, /\[ZOE\] Negative tags: hat/);
+
+  // Without NovelAI captions the server appends the appearance, so the writer gets the negatives alone.
+  const { buildCharacterNegativeTagsReferenceBlock } =
+    await import("../../../packages/server/src/services/image/character-prompts.js");
+  const alone = buildCharacterNegativeTagsReferenceBlock([
+    { name: "Kakeru", appearance: "1girl, long hair", negativeTags: "bangs" },
+    { name: "Raven", appearance: "short hair" },
+    { name: "Duo", appearance: "[MALI] black hair | [ZOE] short hair", negativeTags: "hat" },
+  ]);
+  assert.match(alone, /^<character_negative_tags>/u);
+  assert.match(alone, /\[Kakeru\] Negative tags: bangs/);
+  assert.match(alone, /\[MALI\] Negative tags: hat/);
+  assert.match(alone, /When several characters are visible, leave them out of "negativePrompt"/u);
+  assert.doesNotMatch(alone, /long hair|short hair|black hair|\[Raven\]/u, "no appearance: the server appends that");
+  assert.equal(buildCharacterNegativeTagsReferenceBlock([{ name: "Raven", appearance: "short hair" }]), "");
+
+  // Illustrate commands and the manual writer: the same split.
+  const manualContext = {
+    characters: [{ id: "char-1", name: "Kakeru", appearance: "1girl, long hair" }],
+    persona: null,
+    memory,
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const manualAlone = buildManualIllustratorCharacterPromptInstruction(manualContext, undefined, true) ?? "";
+  assert.match(manualAlone, /<character_negative_tags>[\s\S]*\[Kakeru\] Negative tags: bangs, blunt bangs/u);
+  assert.doesNotMatch(manualAlone, /long hair/u);
+  assert.equal(buildManualIllustratorCharacterPromptInstruction(manualContext, undefined, false), undefined);
+
+  // Both routes and the executor flag the built-in Illustrator for that block outside the caption branch,
+  // through one helper: without captions, the negatives alone, and only when there are some to place.
+  const captionMemory = (characterPromptInstruction: string, attachCardAppearance: boolean, hasNegativeTags: boolean) =>
+    illustratorCaptionMemory({ characterPromptInstruction, attachCardAppearance, hasNegativeTags });
+  assert.deepEqual(captionMemory("", true, true), { _illustratorNegativeTagsReference: true });
+  assert.deepEqual(captionMemory("", true, false), {});
+  assert.deepEqual(captionMemory("", false, true), {});
+  assert.deepEqual(captionMemory("rules", true, true), {
+    _illustratorCharacterPromptInstruction: "rules",
+    _illustratorCaptionAppearanceReference: true,
+  });
+  assert.deepEqual(captionMemory("rules", false, true), { _illustratorCharacterPromptInstruction: "rules" });
+  // The chat's own Attach card appearance switch wins over the agent default, either way.
+  assert.equal(illustratorAttachesCardAppearance({}, { includeCharacterAppearance: true }), true);
+  assert.equal(illustratorAttachesCardAppearance({}, {}), false);
+  assert.equal(
+    illustratorAttachesCardAppearance(
+      { illustratorIncludeCharacterAppearance: false },
+      { includeCharacterAppearance: true },
+    ),
+    false,
+  );
+  assert.equal(illustratorAttachesCardAppearance({ illustratorIncludeCharacterAppearance: true }, {}), true);
+  const read = (path: string) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
+  const routeSources = [
+    read("services/generation/run-generation.ts"),
+    // Retry Agents: the run and the manual Illustrator request it starts.
+    ["run-agent-retry", "retry-agent-execution"]
+      .map((name) => read(`services/generation/agent-retry/${name}.ts`))
+      .join("\n"),
+  ];
+  for (const source of routeSources) {
+    assert.match(source, /illustratorCaptionMemory\(\{/u);
+    // Both manual callers go through the one entry, which reads that memory.
+    assert.match(source, /runManualIllustratorRequest\(\{/u);
+    assert.doesNotMatch(source, /buildManualIllustratorCharacterPromptInstruction/u);
+  }
+  const executorSource = readFileSync(
+    new URL("../../../packages/server/src/services/agents/agent-executor.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    executorSource,
+    /agentTypes\.includes\("illustrator"\) && context\.memory\._illustratorNegativeTagsReference === true\s*\? buildCharacterNegativeTagsReferenceBlock\(appearanceSources\)/u,
+  );
 }
 
 // #7053: an enabled, non-empty card override replaces the card appearance for
@@ -415,6 +606,70 @@ console.log("illustrator character prompts regression (manual + executor) passed
     normalAppearance,
     "a persona without an override keeps its normal appearance for image prompts",
   );
+
+  // The picks as typed reach the image step: "Alice" is the card Alice Smith, and with the persona called Smith the
+  // canonical spelling would re-resolve to the persona too.
+  const castChars = [
+    { id: "alice", name: "Alice Smith", avatarPath: null, appearance: "ALICE_LOOK" },
+    { id: "cora", name: "Cora", avatarPath: null, appearance: "CORA_LOOK" },
+  ];
+  const smith = { id: "persona-smith", name: "Smith", appearance: "SMITH_LOOK" };
+  const resolveCast = (requestedNames: string[], extra: Record<string, unknown> = {}) =>
+    resolveIllustratorCharacterReferences({
+      charactersStore: { list: async () => [] },
+      chatCharacters: castChars,
+      persona: smith,
+      requestedNames,
+      promptText: "Cora waits outside",
+      ...extra,
+    });
+  const picked = await resolveCast(["Alice"], { inferCharactersFromPrompt: false });
+  assert.deepEqual(picked.characterIds, ["alice"]);
+  assert.equal(picked.personaId, null, "picking Alice adds no persona");
+  const canonicalNames = resolveManualIllustratorCastNames(
+    { characters: castChars as never, persona: smith as never },
+    ["Alice"],
+  );
+  assert.deepEqual(canonicalNames, ["Alice Smith"]);
+  assert.equal(
+    (await resolveCast(canonicalNames)).personaId,
+    smith.id,
+    "precondition: the canonical spelling alone would pull in the persona",
+  );
+  assert.equal(
+    readManualIllustratorPickedCast({ characters: canonicalNames, pickedCharacters: ["Alice"] })?.join(),
+    "Alice",
+    "the manual run's data carries the picks as typed",
+  );
+  assert.equal(readManualIllustratorPickedCast({ characters: canonicalNames }), null, "no cast picked, no marker");
+
+  // With a cast picked, a name in the scene text adds no one; without one, inference stays.
+  const noInference = await resolveCast(["Alice"], {
+    inferCharactersFromPrompt: false,
+    includePersonaWhenMentionedInPrompt: false,
+  });
+  assert.deepEqual(noInference.characterIds, ["alice"], "Cora in the text is not in the picture");
+  assert.deepEqual(
+    noInference.appearanceSources.map((source) => source.name),
+    ["Alice Smith"],
+  );
+  assert.deepEqual((await resolveCast(["Alice"])).characterIds, ["alice", "cora"], "inference stays otherwise");
+
+  // A character and the persona with one name keep their own appearance lines.
+  const twins = await resolveIllustratorCharacterReferences({
+    charactersStore: { list: async () => [] },
+    chatCharacters: [{ id: "aster", name: "Aster", avatarPath: null, appearance: "CARD_LOOK" }],
+    persona: { id: "persona-aster", name: "Aster", appearance: "PERSONA_LOOK" },
+    requestedNames: ["Aster"],
+    promptText: "",
+  });
+  assert.deepEqual(
+    twins.appearanceSources.map((source) => source.appearance),
+    ["CARD_LOOK", "PERSONA_LOOK"],
+    "the persona's look isn't lost to a character with the same name",
+  );
+  const same = await resolveCast(["Alice", "alice smith"], { inferCharactersFromPrompt: false });
+  assert.equal(same.appearanceSources.filter((source) => source.name === "Alice Smith").length, 1);
 }
 
 // The executor composes the instruction and the appearance reference; both are host-resolved.
@@ -523,19 +778,278 @@ assert.equal(
   assert.match(withAppearance, /\[Fel\] 1boy, green eyes/u);
 
   const generateRouteSource = readFileSync(
-    new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+    new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
     "utf8",
   );
   const commandWriter = generateRouteSource.slice(
-    generateRouteSource.indexOf("const plan = await writeManualIllustratorPromptPlan({"),
+    generateRouteSource.indexOf("result = await runManualIllustratorRequest({"),
     generateRouteSource.indexOf(
-      "result = {",
-      generateRouteSource.indexOf("const plan = await writeManualIllustratorPromptPlan({"),
+      "} else {",
+      generateRouteSource.indexOf("result = await runManualIllustratorRequest({"),
     ),
   );
-  assert.match(commandWriter, /characterPromptInstruction: buildManualIllustratorCharacterPromptInstruction\(/u);
-  assert.match(commandWriter, /_illustratorCharacterPromptInstruction/u);
-  assert.match(commandWriter, /_illustratorCaptionAppearanceReference === true/u);
+  assert.ok(commandWriter.length > 0);
+  // The command's cast is the picture's cast.
+  assert.match(commandWriter, /characters: command\.characters/u);
   // Naming characters in a command no longer forces avatar references past the chat's switch.
   assert.doesNotMatch(generateRouteSource, /commandTarget\.command\.characters\?\.length/u);
+  // The named cast is the whole cast: both the context line and the writer's request say "only".
+  assert.doesNotMatch(generateRouteSource, /Depict these participants\./u);
+  assert.match(
+    commandWriter,
+    /Involved characters: \$\{command\.characters\.join\(", "\)\}\. Depict only these participants\./u,
+  );
+}
+
+// [illustrate: characters="…"] narrows the writer's appearance reference to the named cards:
+// the persona stays out unless named, matched with the caption name normalizer. No names
+// (automatic Illustrator, the Illustration button) keeps the whole cast and the persona.
+{
+  const instruction = buildIllustratorCharacterPromptInstruction(22);
+  const castContext = (names?: string[]) =>
+    ({
+      characters: [
+        { id: "char-raven", name: "Raven", appearance: "1girl, silver hair, red eyes" },
+        { id: "char-jayden", name: "Jayden", appearance: "1girl, black hair, black eyes" },
+      ],
+      persona: { name: "Fel Lockheart", appearance: "1boy, green eyes, scar" },
+      memory: names ? { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: names } : {},
+    }) as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+
+  const ravenOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["raven"]), instruction, true) ?? "";
+  assert.match(ravenOnly, /\[Raven\] 1girl, silver hair, red eyes/u, "a named card is matched case-insensitively");
+  assert.doesNotMatch(ravenOnly, /Jayden/u, "an unnamed card stays out");
+  assert.doesNotMatch(ravenOnly, /Fel Lockheart|green eyes, scar/u, "an unnamed persona stays out");
+
+  // First names and nicknames match like the reference pictures: "Raven" names "Raven Blackwood".
+  const fullNames = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", appearance: "1girl, silver hair" },
+      { id: "char-jayden", name: "Jayden", appearance: "1girl, black hair" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["Raven", "Felix"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const firstNames = buildManualIllustratorCharacterPromptInstruction(fullNames, instruction, true) ?? "";
+  assert.match(firstNames, /\[Raven Blackwood\] 1girl, silver hair/u, "a first name names the full card");
+  assert.match(firstNames, /\[Felix Lockheart\] /u, "a first name names the persona");
+  assert.doesNotMatch(firstNames, /Jayden/u);
+  // Same alias rules as the reference pictures: a persona token under four letters is no alias on its own.
+  assert.equal(illustratorCastNameMatches("Fel", "Fel Lockheart", "persona"), false);
+  assert.equal(illustratorCastNameMatches("Raven", "Raven Blackwood", "character"), true);
+  // An exact card name wins over aliases, as in the reference resolver: "Raven" picks the card "Raven" alone.
+  const exactFirst = selectIllustratorNamedCast(["raven"], [{ name: "Raven Blackwood" }, { name: "Raven" }], {
+    name: "Felix",
+  });
+  assert.deepEqual(exactFirst, { characters: [{ name: "Raven" }], persona: false });
+  // An alias that names two cards names neither, as the reference pictures reject it.
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Raven"], [{ name: "Raven Blackwood" }, { name: "Raven Night" }], null),
+    { characters: [], persona: false },
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Raven Night"], [{ name: "Raven Blackwood" }, { name: "Raven Night" }], null),
+    { characters: [{ name: "Raven Night" }], persona: false },
+  );
+  // A card's Other names (nameAliases) count, e.g. a nickname copied from the character tracker,
+  // when one card alone has it; a card's own exact name still wins over another card's Other name.
+  const nicknamed = [
+    { name: "Raven Blackwood", nameAliases: ["Birdie", "Rae"] },
+    { name: "Jayden", nameAliases: ["Jay", "Rae"] },
+    { name: "Bird" },
+  ];
+  assert.deepEqual(selectIllustratorNamedCast(["birdie"], nicknamed, null).characters, [nicknamed[0]]);
+  assert.deepEqual(selectIllustratorNamedCast(["Jay"], nicknamed, null).characters, [nicknamed[1]]);
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Rae"], nicknamed, null).characters,
+    [],
+    "a shared Other name names neither",
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(
+      ["Bird"],
+      [
+        { name: "Raven Blackwood", nameAliases: ["Bird"] },
+        { name: "Jayden", nameAliases: ["Bird"] },
+        { name: "Bird Watcher" },
+      ],
+      null,
+    ).characters,
+    [],
+    "an ambiguous Other name does not fall through to another card's name alias",
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Bird"], [...nicknamed, { name: "Wren", nameAliases: ["Bird"] }], null).characters,
+    [nicknamed[2]],
+    "an exact card name wins over another card's Other name",
+  );
+  const nicknameContext = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", nameAliases: ["Birdie"], appearance: "1girl, silver hair" },
+      { id: "char-jayden", name: "Jayden", appearance: "1girl, black hair" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["Birdie"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const byNickname = buildManualIllustratorCharacterPromptInstruction(nicknameContext, instruction, true) ?? "";
+  assert.match(byNickname, /\[Raven Blackwood\] 1girl, silver hair/u, "an Other name picks the card for the writer");
+  assert.doesNotMatch(byNickname, /Jayden|Felix/u);
+  // The persona's Other names pick it too.
+  const personaNickname = {
+    ...nicknameContext,
+    persona: { name: "Felix Lockheart", nameAliases: ["Fox"], appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["fox"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const byPersonaNickname = buildManualIllustratorCharacterPromptInstruction(personaNickname, instruction, true) ?? "";
+  assert.match(byPersonaNickname, /\[Felix Lockheart\] 1boy, green eyes, scar/u, "a persona Other name picks it");
+  assert.doesNotMatch(byPersonaNickname, /Raven|Jayden/u);
+
+  // A cast of names with no card (an NPC) leaves no appearance reference at all.
+  const npcOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), instruction, true) ?? "";
+  assert.doesNotMatch(npcOnly, /<character_appearance_reference>|Raven|Jayden|Fel/u);
+  assert.equal(buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), undefined, true), undefined);
+
+  const withPersona =
+    buildManualIllustratorCharacterPromptInstruction(castContext(["Raven", "fel lockheart"]), instruction, true) ?? "";
+  assert.match(withPersona, /\[Raven\] 1girl, silver hair, red eyes/u);
+  assert.match(withPersona, /\[Fel Lockheart\] 1boy, green eyes, scar/u, "naming the persona brings it back");
+  assert.doesNotMatch(withPersona, /Jayden/u);
+
+  for (const unnamed of [castContext(), castContext([])]) {
+    const everyone = buildManualIllustratorCharacterPromptInstruction(unnamed, instruction, true) ?? "";
+    assert.match(everyone, /\[Raven\] /u, "no names keeps the whole cast");
+    assert.match(everyone, /\[Jayden\] /u);
+    assert.match(everyone, /\[Fel Lockheart\] /u, "no names keeps the persona");
+  }
+
+  // The negatives-only variant (no captions) narrows the same way.
+  const negativeContext = (names?: string[]) =>
+    ({
+      characters: [{ id: "char-raven", name: "Raven", appearance: "1girl" }],
+      persona: { name: "Fel Lockheart", appearance: "1boy" },
+      memory: {
+        _illustratorImageNegativeTags: { "char-raven": "wings", "persona-fel": "glasses" },
+        _personaId: "persona-fel",
+        ...(names ? { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: names } : {}),
+      },
+    }) as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const negativesAll = buildManualIllustratorCharacterPromptInstruction(negativeContext(), undefined, true) ?? "";
+  const negativesRaven =
+    buildManualIllustratorCharacterPromptInstruction(negativeContext(["Raven"]), undefined, true) ?? "";
+  assert.match(negativesAll, /wings/u);
+  assert.match(negativesAll, /glasses/u, "precondition: the persona's negatives are listed without a cast");
+  assert.match(negativesRaven, /wings/u);
+  assert.doesNotMatch(negativesRaven, /glasses/u, "an unnamed persona's negatives stay out");
+}
+
+// /illustrate characters="…" (the composer's "Who's in it") hands its names to the manual writer the way the narrator's
+// tag does: the writer's appearance reference, reference pictures and captions follow the picked cast, and the request
+// names them. The picked "Raven" matches "Raven Blackwood"; "Me" arrives as the persona's name.
+{
+  const instruction = buildIllustratorCharacterPromptInstruction(22);
+  const base = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", appearance: "1girl, silver hair" },
+      { id: "char-beast", name: "Beast Boy", appearance: "1boy, green skin" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: {},
+  } as unknown as Parameters<typeof withManualIllustratorCast>[0];
+
+  assert.equal(withManualIllustratorCast(base, undefined), base, "nobody picked leaves the context as it is");
+  assert.equal(withManualIllustratorCast(base, []), base);
+  const picked = withManualIllustratorCast(base, ["Raven", "Felix Lockheart"]);
+  assert.deepEqual(readWriterReferenceNames(picked.memory), ["Raven", "Felix Lockheart"]);
+  assert.deepEqual(readWriterReferenceNames(base.memory), [], "the original context is not touched");
+
+  const castOnly = buildManualIllustratorCharacterPromptInstruction(picked, instruction, true) ?? "";
+  assert.match(castOnly, /\[Raven Blackwood\] 1girl, silver hair/u);
+  assert.match(castOnly, /\[Felix Lockheart\] /u, "Me arrives as the persona's name");
+  assert.doesNotMatch(castOnly, /Beast Boy|green skin/u, "an unpicked card stays out of the writer's cards");
+  const everyone = buildManualIllustratorCharacterPromptInstruction(base, instruction, true) ?? "";
+  assert.match(everyone, /Beast Boy/u, "precondition: nobody picked keeps the whole cast");
+
+  assert.equal(withManualIllustratorCastRequest("on the roof", undefined), "on the roof");
+  assert.equal(withManualIllustratorCastRequest(undefined, []), undefined);
+  assert.equal(
+    withManualIllustratorCastRequest("on the roof", ["Raven", "Beast Boy"]),
+    "on the roof\nInvolved characters: Raven, Beast Boy. Depict only these participants.",
+  );
+  assert.equal(
+    withManualIllustratorCastRequest(undefined, ["Raven"]),
+    "Involved characters: Raven. Depict only these participants.",
+  );
+
+  // A short name follows through caption validation: the writer captions "Raven Blackwood", and the picture's
+  // `characters` list has to spell her the same way or the caption is dropped as an unknown name.
+  const writerData = { characterPrompts: [{ name: "Raven Blackwood", prompt: "1girl, silver hair" }] };
+  assert.deepEqual(
+    readCharacterPrompts(writerData, ["Raven"], 6),
+    [],
+    "precondition: the typed short name alone drops the writer's caption",
+  );
+  const canonical = resolveManualIllustratorCastNames(base, ["Raven", "Felix Lockheart", "Nobody", "raven"]);
+  assert.deepEqual(canonical, ["Raven Blackwood", "Felix Lockheart", "Nobody"], "unmatched names stay as typed");
+  assert.deepEqual(
+    readCharacterPrompts(writerData, canonical, 6).map((entry) => entry.name),
+    ["Raven Blackwood"],
+    "the writer's caption survives validation",
+  );
+
+  // The request body: trimmed, de-duplicated, bounded; anything else is a 400 (null).
+  assert.equal(parseIllustratorCharacterNames(undefined), undefined);
+  assert.equal(parseIllustratorCharacterNames([]), undefined);
+  assert.deepEqual(parseIllustratorCharacterNames([" Raven ", "raven", "Beast Boy"]), ["Raven", "Beast Boy"]);
+  assert.equal(parseIllustratorCharacterNames("Raven"), null);
+  assert.equal(parseIllustratorCharacterNames([1]), null);
+  assert.equal(parseIllustratorCharacterNames([" "]), null);
+  assert.equal(parseIllustratorCharacterNames(["x".repeat(101)]), null);
+  assert.equal(parseIllustratorCharacterNames(Array.from({ length: 13 }, (_, i) => `P${i}`)), null);
+  assert.equal(parseIllustratorCharacterNames(Array.from({ length: 12 }, (_, i) => `P${i}`))?.length, 12);
+}
+
+// The one manual entry reads the caption rules and appearance reference from the setup's memory, as the
+// Illustration button and [illustrate] both did by hand, and the host owns shouldGenerate.
+{
+  const instruction = buildIllustratorCharacterPromptInstruction(22);
+  const run = async (memory: Record<string, unknown>, data?: Record<string, unknown>) => {
+    const capture = makeCapturingProvider('{"prompt":"rain","characters":["Jayden"]}');
+    const result = await runManualIllustratorRequest({
+      illustratorAgent: {
+        ...makeRegressionAgentConfig({ type: "illustrator" }),
+        provider: capture.provider,
+        model: "regression-model",
+      } as any,
+      context: {
+        chatId: "chat-1",
+        chatMode: "roleplay",
+        recentMessages: [{ role: "user", content: "Jayden waves." }],
+        characters: [{ id: "char-1", name: "Jayden", appearance: "1girl, black hair" }],
+        persona: null,
+        memory,
+      } as any,
+      data,
+    });
+    return { result, system: String(capture.calls[0]![0]!.content) };
+  };
+  const captioned = await run({
+    _illustratorCharacterPromptInstruction: instruction,
+    _illustratorCaptionAppearanceReference: true,
+  });
+  assert.ok(captioned.system.includes(instruction));
+  assert.match(captioned.system, /\[Jayden\] 1girl, black hair/u);
+  assert.equal(captioned.result.success, true);
+  assert.equal(captioned.result.type, "image_prompt");
+  assert.deepEqual((captioned.result.data as Record<string, unknown>).characters, ["Jayden"]);
+  assert.equal((captioned.result.data as Record<string, unknown>).shouldGenerate, true);
+  // Captions without Attach card appearance: the rules alone.
+  const rulesOnly = await run({ _illustratorCharacterPromptInstruction: instruction });
+  assert.ok(rulesOnly.system.includes(instruction));
+  assert.doesNotMatch(rulesOnly.system, /<character_appearance_reference>/u);
+  // The caller's fields win: [illustrate] names its cast; the button marks the style profile as applied.
+  const command = await run({}, { characters: ["Raven"], generateBackground: false });
+  assert.deepEqual((command.result.data as Record<string, unknown>).characters, ["Raven"]);
+  assert.equal((command.result.data as Record<string, unknown>).generateBackground, false);
+  assert.doesNotMatch(command.system, /<character_appearance_reference>|<character_negative_tags>/u);
+  console.log("illustrator character prompts regression (one manual entry) passed");
 }

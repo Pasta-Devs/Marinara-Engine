@@ -7,24 +7,20 @@
  *     answer the same way.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { generateImage } from "../../../packages/server/src/services/image/image-generation.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00]);
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 let answer = "";
-const server = createServer((request, response) => {
-  request.resume();
-  request.on("end", () => {
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify({ data: [{ b64_json: answer }] }));
-  });
+let lastBody: Record<string, unknown> = {};
+const server = await startFakeProvider((_request, response, raw) => {
+  lastBody = JSON.parse(raw);
+  response.setHeader("content-type", "application/json");
+  response.end(JSON.stringify({ data: [{ b64_json: answer }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${server.origin}/v1`;
   const paint = (backend: string) =>
     generateImage(backend, baseUrl, "fixture-key", backend, {
       prompt: "a lighthouse keeper, full body",
@@ -50,8 +46,17 @@ try {
     const bytesOfPng = await paint(backend);
     assert.deepEqual([bytesOfPng.mimeType, bytesOfPng.ext, bytesOfPng.base64], ["image/png", "png", png], backend);
   }
+  await generateImage("xai", baseUrl, "fixture-key", "xai", {
+    prompt: "a lighthouse keeper",
+    model: "grok-imagine-image-2.0",
+    width: 1920,
+    height: 1080,
+    allowLocalUrls: true,
+  });
+  assert.equal(lastBody.aspect_ratio, "16:9");
+  assert.equal(lastBody.resolution, "2k");
 } finally {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
 }
 
 console.log("image base64 data URL regression passed");

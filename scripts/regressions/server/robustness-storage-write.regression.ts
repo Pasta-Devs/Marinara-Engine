@@ -1,10 +1,11 @@
-// Storage write path, both settings opt-in: with STORAGE_SKIP_UNCHANGED_WRITES
-// a flush that would rewrite a shard or the manifest with byte-identical
-// content skips the disk (no tmp, fsync, rename or .bak refresh) while real
-// changes still go through the crash-safe writer, and with
-// STORAGE_YIELDING_SERIALIZE a large shard is serialized in slices that yield
-// the event loop. With both unset (step 12) every flush writes as before and
-// never yields.
+// Storage write path. With the opt-in STORAGE_SKIP_UNCHANGED_WRITES a flush
+// that would rewrite a shard or the manifest with byte-identical content skips
+// the disk (no tmp, fsync, rename or .bak refresh) while real changes still go
+// through the crash-safe writer. STORAGE_YIELDING_SERIALIZE (on by default
+// since #10574) serializes a large shard in slices that yield the event loop
+// and writes text over one write slice in pieces that never split a surrogate
+// pair. With both unset (step 12) nothing is skipped and the serializer yields;
+// STORAGE_YIELDING_SERIALIZE=false (step 13) restores the single-call path.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
@@ -13,7 +14,7 @@ import { join } from "node:path";
 
 process.env.LOG_LEVEL = "silent";
 process.env.LOG_FILE_LEVEL = "silent";
-// Steps 1 to 11 test the opt-in behaviour; step 12 turns both off again.
+// Steps 1 to 11 set both explicitly; step 12 unsets them, step 13 turns yielding off.
 process.env.STORAGE_SKIP_UNCHANGED_WRITES = "true";
 process.env.STORAGE_YIELDING_SERIALIZE = "true";
 
@@ -23,7 +24,7 @@ process.env.FILE_STORAGE_DIR = storageDir;
 const { createFileNativeDB, encodeShardKey, storageSerializationForTests } =
   await import("../../../packages/server/src/db/file-backed-store.js");
 const { chats, messages, appSettings, memoryChunks } = await import("../../../packages/server/src/db/schema/index.js");
-const { serializeTableRows, serializeTableRowsYielding } = storageSerializationForTests;
+const { serializeTableRows, serializeTableRowsYielding, textWriteSlices } = storageSerializationForTests;
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
 
 const CHAT = "fixture-chat";
@@ -105,6 +106,19 @@ try {
   stop();
   assert.equal(frozen.text, expectedPlain);
   assert.equal(eventLoopTurns, 0, "frozen clock must never yield");
+
+  // 0b. Unit: write slices rejoin to the input and never cut a surrogate pair,
+  //     whatever the slice size (an emoji cut in half is written as two U+FFFD).
+  const emojiText = "a😀b😀😀c";
+  for (let size = 1; size <= emojiText.length + 1; size++) {
+    const slices = [...textWriteSlices(emojiText, size)];
+    assert.equal(slices.join(""), emojiText, `slices of ${size} rejoin to the input`);
+    for (const slice of slices) {
+      assert.ok(slice.length <= size + 1, `a slice of ${size} grows by one code unit at most`);
+      assert.equal(Buffer.from(slice, "utf8").toString("utf8"), slice, `a slice of ${size} holds no lone surrogate`);
+    }
+  }
+  assert.deepEqual([...textWriteSlices("", 4)], [], "empty text writes no slice");
 
   const db = await createFileNativeDB({
     beforeTableWrite: (table) => {
@@ -324,6 +338,42 @@ try {
   );
   assert.equal(readFileSync(shardPath(BIG_CHAT), "utf8"), bigBefore, "yielding must not change the shard bytes");
 
+  // 9b. A shard longer than one write slice (2M UTF-16 code units) goes through
+  //     the sliced write and reads back intact. The two chats shift the emoji
+  //     run by one code unit, so in one of them the first cut lands inside a
+  //     surrogate pair.
+  const emojiRun = "😀".repeat(1_100_000);
+  for (const [chatId, prefix] of [
+    ["fixture-emoji-even", ""],
+    ["fixture-emoji-odd", "x"],
+  ] as const) {
+    await db.insert(chats).values({
+      id: chatId,
+      name: "Emoji fixture",
+      mode: "roleplay",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    } as never);
+    await db.insert(messages).values({
+      id: `${chatId}-m1`,
+      chatId,
+      role: "assistant",
+      content: prefix + emojiRun,
+      extra: "{}",
+      createdAt: "2026-01-03T00:00:00.000Z",
+    } as never);
+  }
+  await store.flush(true);
+  for (const [chatId, prefix] of [
+    ["fixture-emoji-even", ""],
+    ["fixture-emoji-odd", "x"],
+  ] as const) {
+    const text = readFileSync(shardPath(chatId), "utf8");
+    assert.ok(text.length > 2 * 1024 * 1024, "the fixture shard is longer than one write slice");
+    assert.equal(text.includes("�"), false, `${chatId}: no emoji was cut in half`);
+    assert.equal((JSON.parse(text) as Array<{ content: string }>)[0]!.content, prefix + emojiRun);
+  }
+
   await store.close();
 
   // 10. A reload sees exactly what was flushed.
@@ -363,8 +413,8 @@ try {
   await recovered._fileStore.close();
 
   // 12. Default (both settings unset): an identical re-mark is written again
-  //     exactly as before, and a shard flush never yields, even with a clock
-  //     that would make every slice run over budget.
+  //     exactly as before, and a shard flush yields between serializer slices
+  //     (sliced saves are on by default since #10574).
   delete process.env.STORAGE_SKIP_UNCHANGED_WRITES;
   delete process.env.STORAGE_YIELDING_SERIALIZE;
   const plainWrites: string[] = [];
@@ -392,12 +442,28 @@ try {
   assert.notEqual(mtime(shardPath(CHAT)), plainMtime, "default: the identical shard is rewritten on disk");
   assert.equal(readFileSync(shardPath(CHAT), "utf8"), plainBytes);
   await plain.select().from(messages).where(eq(messages.chatId, BIG_CHAT));
-  plain._fileStore.markShardDirty!("messages", [BIG_CHAT]);
-  const stopPlain = countTurns();
-  await withClock("advancing", () => plain._fileStore.flush());
-  stopPlain();
-  assert.equal(plainTurnsAtBigHook, 0, "default: the serializer never yields before the write");
+  const measurePlain = async () => {
+    plainTurnsAtBigHook = null;
+    plain._fileStore.markShardDirty!("messages", [BIG_CHAT]);
+    const stopPlain = countTurns();
+    await withClock("advancing", () => plain._fileStore.flush());
+    stopPlain();
+    return plainTurnsAtBigHook as number | null;
+  };
+  const defaultTurns = await measurePlain();
+  assert.ok(
+    defaultTurns !== null && defaultTurns >= 100,
+    `default: the serializer yields between slices (saw ${defaultTurns} turns before the hook)`,
+  );
   assert.equal(readFileSync(shardPath(BIG_CHAT), "utf8"), bigBefore);
+
+  // 13. STORAGE_YIELDING_SERIALIZE=false: the single-call serializer is back,
+  //     so no turn precedes the write even with a clock that would make every
+  //     slice run over budget.
+  process.env.STORAGE_YIELDING_SERIALIZE = "false";
+  assert.equal(await measurePlain(), 0, "off: the serializer never yields before the write");
+  assert.equal(readFileSync(shardPath(BIG_CHAT), "utf8"), bigBefore);
+  delete process.env.STORAGE_YIELDING_SERIALIZE;
   await plain._fileStore.close();
 
   console.info("Robustness storage-write regression passed.");

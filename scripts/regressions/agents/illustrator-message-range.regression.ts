@@ -1,15 +1,13 @@
 // Exercise the real retry route: selected history, review/resume, image attachments, gallery opt-out and lorebook
 // entry pictures as references.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-illustrator-range-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("illustrator-range");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
@@ -17,7 +15,7 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
@@ -49,10 +47,8 @@ const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 const textRequests: string[] = [];
 let backgroundPlanRequests = 0;
 let imageRequests = 0;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/images/generations")) {
     imageRequests++;
@@ -97,10 +93,7 @@ const gallery = createGalleryStorage(db);
 const characterGallery = createCharacterGalleryStorage(db);
 const settings = createAppSettingsStorage(db);
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const connections = createConnectionsStorage(db);
   const textConnection = await connections.create({
     name: "Text fixture",
@@ -213,7 +206,7 @@ try {
   assert.equal(textRequests.length, 1, "review resume reuses the selected prompt");
   const images = await gallery.listByChatId(chat.id);
   assert.equal(images.length, 1, "opt-out preserves the chat gallery");
-  assert.ok(existsSync(join(fixtureDir, "gallery", images[0]!.filePath)));
+  assert.ok(existsSync(join(store.dir, "gallery", images[0]!.filePath)));
   assert.equal((await characterGallery.listByCharacterId(character.id)).length, 0);
   assert.equal(JSON.parse((await chats.getMessage(messages[3]!.id))!.extra).attachments.length, 1);
   assert.equal(
@@ -313,10 +306,12 @@ try {
       "only a background-only request skips the active-agent gate",
     );
   }
-  const persona = await characters.createPersona("Aster", "", undefined, { appearance: "SELECTED_ASTER_APPEARANCE" });
+  const persona = await characters.createPersona({
+    persona: { name: "Aster", description: "", appearance: "SELECTED_ASTER_APPEARANCE" },
+  });
   assert.ok(persona);
   for (const appearance of ["FIRST_UNUSED_ASTER_APPEARANCE", "SECOND_UNUSED_ASTER_APPEARANCE"]) {
-    await characters.createPersona("Aster", "", undefined, { appearance });
+    await characters.createPersona({ persona: { name: "Aster", description: "", appearance } });
   }
   const personaChat = await chats.create({
     name: "Same-name personas",
@@ -372,8 +367,8 @@ try {
 
   // /illustrate template=…: that Prompt Mode writes the prompt once, the typed text is its guidance, and references and
   // appearance follow the chat's switches (#9409).
-  mkdirSync(join(fixtureDir, "avatars"), { recursive: true });
-  writeFileSync(join(fixtureDir, "avatars", "aster.png"), Buffer.from(png, "base64"));
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "aster.png"), Buffer.from(png, "base64"));
   await characters.update(character.id, {}, "/api/avatars/file/aster.png");
   const templateChat = await chats.create({
     name: "One-off template",
@@ -542,9 +537,7 @@ try {
     "Historical Illustrator range, review, gallery settings, one-off Prompt Mode and disabled-agent manual illustration and background regressions passed.",
   );
 } finally {
-  provider.closeAllConnections();
+  await provider.close();
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await store.remove();
 }

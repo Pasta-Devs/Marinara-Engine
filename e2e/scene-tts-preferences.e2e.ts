@@ -1,29 +1,12 @@
-import { expect, test } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
 import { createServer } from "node:http";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState, prepareApp } from "./ui-state-fixture.js";
 import { chooseCharacter } from "./character-picker.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const prepare = (page: Page, theme: "light" | "dark") => prepareApp(page, { ui: { theme }, mode: "if-missing" });
 
-async function prepare(page: import("@playwright/test").Page, theme: "light" | "dark") {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(
-    page,
-    {
-      hasCompletedOnboarding: true,
-      chatHelpSeenModes: ["conversation", "roleplay", "game"],
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      theme,
-    },
-    "if-missing",
-  );
-  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
-}
-
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`Scene preset variables are chosen before planning the scene (${theme})`, async ({
     page,
     request,
@@ -358,7 +341,7 @@ test("Scene setup retries a failed preset load without discarding the saved sele
   }
 });
 
-test("Scene setup can continue with None while the preset list is loading", async ({ page }) => {
+test("Scene setup can continue with None while the preset list is loading @desktop-only", async ({ page }) => {
   await prepare(page, "dark");
   let releasePresets!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -387,7 +370,7 @@ test("Scene setup can continue with None while the preset list is loading", asyn
   }
 });
 
-test("TTS playback filters keep compatible defaults and save independent choices", async ({
+test("TTS playback filters keep compatible defaults and save independent choices @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -451,7 +434,7 @@ test("TTS playback filters keep compatible defaults and save independent choices
   await expect(card.getByLabel("Enable emotion indicators", { exact: true })).toBeChecked();
 });
 
-test("Game dice narration failures offer regeneration and Peek keeps planner usage separate", async ({
+test("Game dice narration failures offer regeneration and Peek keeps planner usage separate @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

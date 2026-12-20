@@ -1,21 +1,18 @@
 import type { WikiTruncation } from "./types.js";
-
-export function byteLength(value: string) {
-  return Buffer.byteLength(value, "utf8");
-}
+import { utf8ByteLength } from "@marinara-engine/shared";
 
 export function truncateUtf8(
   value: string,
   maxBytes: number,
   remedyHint?: string,
 ): { text: string; truncation?: WikiTruncation } {
-  const totalBytes = byteLength(value);
+  const totalBytes = utf8ByteLength(value);
   if (totalBytes <= maxBytes) return { text: value };
 
   let returnedBytes = 0;
   let endIndex = 0;
   for (const char of value) {
-    const charBytes = byteLength(char);
+    const charBytes = utf8ByteLength(char);
     if (returnedBytes + charBytes > maxBytes) break;
     returnedBytes += charBytes;
     endIndex += char.length;
@@ -30,18 +27,5 @@ export function truncateUtf8(
       totalBytes,
       remedyHint,
     },
-  };
-}
-
-export function mergeTruncation(
-  primary: WikiTruncation | undefined,
-  secondary: WikiTruncation | undefined,
-): WikiTruncation | undefined {
-  if (!primary) return secondary;
-  if (!secondary) return primary;
-  return {
-    ...primary,
-    continueFrom: primary.continueFrom ?? secondary.continueFrom,
-    remedyHint: primary.remedyHint ?? secondary.remedyHint,
   };
 }

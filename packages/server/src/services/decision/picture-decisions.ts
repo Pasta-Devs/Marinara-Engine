@@ -10,15 +10,16 @@
  * Statements are worded as statements, like every other decision, and the answers are
  * the model's probabilities, compared with its own operating point.
  */
-import { readFile, stat } from "node:fs/promises";
-import { extname } from "node:path";
+import { extname } from "../../platform/host-path.js";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { fileInfo, readFileBytes } from "../../platform/files.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend, type DecisionBackend } from "./decision-default.js";
 import { attachDecisionPictures, decisionMediaForMessage } from "./decision-media.js";
+import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
 
 /** True when the backend is Marinara's own decision model and it reads pictures. */
 export function backendReadsPictures(backend: DecisionBackend | null | undefined): backend is DecisionBackend {
@@ -68,15 +69,15 @@ export function pictureDataUrl(base64: string, ext: string): string | null {
 export function sniffedPictureDataUrl(base64: string | null | undefined): string | null {
   if (!base64) return null;
   if (base64.startsWith("data:image/")) return base64;
-  const head = Buffer.from(base64.slice(0, 24), "base64");
+  const head = base64ToBytes(base64.slice(0, 24));
   const ext =
     head[0] === 0x89 && head[1] === 0x50
       ? "png"
       : head[0] === 0xff && head[1] === 0xd8
         ? "jpg"
-        : head.subarray(8, 12).toString("latin1") === "WEBP"
+        : String.fromCharCode(...head.subarray(8, 12)) === "WEBP"
           ? "webp"
-          : head.subarray(0, 3).toString("latin1") === "GIF"
+          : String.fromCharCode(...head.subarray(0, 3)) === "GIF"
             ? "gif"
             : null;
   return ext ? pictureDataUrl(base64, ext) : null;
@@ -85,8 +86,8 @@ export function sniffedPictureDataUrl(base64: string | null | undefined): string
 /** A saved picture file as a data URL, or null when it is missing, too large or not a picture. */
 export async function pictureFileDataUrl(path: string, maxBytes = 24 * 1024 * 1024): Promise<string | null> {
   try {
-    if ((await stat(path)).size > maxBytes) return null;
-    return pictureDataUrl((await readFile(path)).toString("base64"), extname(path));
+    if ((await fileInfo(path)).size > maxBytes) return null;
+    return pictureDataUrl(bytesToBase64(await readFileBytes(path)), extname(path));
   } catch {
     return null;
   }
@@ -212,7 +213,9 @@ export async function generateCheckedPicture<T>(args: {
   mode: PictureCheckMode;
   backend: DecisionBackend | null;
   generate: () => Promise<T>;
-  toDataUrl: (result: T) => string | null;
+  toDataUrl: (result: T) => string | null | Promise<string | null>;
+  /** Dispose of a generated picture that the check did not select. */
+  discard?: (result: T) => void;
   lines: PictureCheckLine[];
   /** See `checkPicture`: when set, lines compare "the second picture" with "the first". */
   reference?: string | null;
@@ -224,7 +227,7 @@ export async function generateCheckedPicture<T>(args: {
     return { result: first, check: null, attempts: 1 };
   const backend = args.backend;
   const judge = async (result: T) => {
-    const picture = args.toDataUrl(result);
+    const picture = await args.toDataUrl(result);
     return picture
       ? checkPicture({ backend, picture, reference: args.reference, lines: args.lines, context: args.context })
       : null;
@@ -253,6 +256,7 @@ export async function generateCheckedPicture<T>(args: {
     secondCheck !== null &&
     (secondCheck.failed.length < firstCheck.failed.length ||
       (secondCheck.failed.length === firstCheck.failed.length && secondCheck.score > firstCheck.score));
+  args.discard?.(better ? first : second);
   if (!better) return { result: first, check: firstCheck, attempts: 2 };
   return { result: second, check: secondCheck, attempts: 2 };
 }

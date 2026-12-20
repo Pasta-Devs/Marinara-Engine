@@ -11,10 +11,7 @@
  *   - The board draws it once across its cells; the import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -39,7 +36,6 @@ import {
   rulesetZoneCells,
   rulesetZoneOccupants,
   rulesetStepLeavesReach,
-  supportedCapabilityApi,
   type RulesetCatalogItem,
   type RulesetCombatEvent,
   type RulesetDefinition,
@@ -49,21 +45,15 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-footprints-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+import { fiveEText, getCapabilityPackageInstallIssue, manifest } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("footprints");
 const { directedRulesetView, rulesetClosingMove, rulesetWalkableCells } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { rulesetBoardCells } = await import("../../../../packages/client/src/lib/ruleset-combat-board.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 189);
-  const fiveE = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
+  const fiveE = fiveEText;
   const sizes = {
     order: [
       { id: "small", label: "Small" },
@@ -153,8 +143,7 @@ try {
     assert.equal(who(state, "ogre").span, 2);
     assert.equal(who(state, "hero").span, undefined, "one cell says nothing");
     assert.deepEqual(keys(rulesetFootprint(who(state, "ogre"))), ["5,5", "5,6", "6,5", "6,6"]);
-    // A large swimmer set in water stays in it; a large walker set there is moved onto ground (laptop
-    // 2026-10-30: Large crocodiles set in the lake went back onto the shore).
+    // A large swimmer set in water stays in it; a large walker set there is moved onto ground (Large crocodiles set in the lake went back onto the shore).
     const lake = () =>
       grid((tiles) => {
         for (let y = 4; y <= 7; y++) for (let x = 4; x <= 7; x++) tiles[y]![x] = "water";
@@ -884,19 +873,6 @@ try {
     refused(document((doc) => (doc.combat.sizes.order[2].cells = 0)));
     refused(document((doc) => (doc.combat.sizes.order[2].cells = 7)));
     refused(document((doc) => (doc.combat.sizes.order[2].cells = 1.5)));
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with sizes that fill more than one cell requires schemaVersion 2 and capabilityApi 1.194 or newer";
     assert.equal(getCapabilityPackageInstallIssue(manifest(193) as never, document()), gate);
@@ -909,5 +885,5 @@ try {
     "Ruleset footprints: a Large ogre fills four cells, is set down where it fits, is reached beside any of them, walks and is pushed whole, and is caught, seen and covered by its clearest cell.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -1,21 +1,25 @@
-// ──────────────────────────────────────────────
-// Routes: Admin (clear data, maintenance)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { eq, inArray, like, ne } from "../db/file-query.js";
-import { readFileSync } from "fs";
-import { readdir, rm, unlink, writeFile } from "fs/promises";
-import { join } from "path";
-import { randomUUID } from "crypto";
+import { and, eq, inArray, like, ne } from "../db/file-query.js";
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
   MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY,
   PROFESSOR_MARI_ID,
   SPEECH_TO_TEXT_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
+  type RestoredStockPreset,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../utils/data-dir.js";
+import {
+  clearDirectory,
+  countDirectoryEntries,
+  readExpungeMarker,
+  removeExpungeMarker,
+  writeExpungeMarker,
+} from "../platform/clear-data-files.js";
+import { dataPath, type DataFolder } from "../platform/data-layout.js";
 import * as schema from "../db/schema/index.js";
+import { isStockPresetCustomized } from "../db/seed.js";
+import { restoreStockPreset } from "./prompts.routes.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import {
   ADMIN_EXPUNGE_RATE_LIMIT,
@@ -28,7 +32,7 @@ import {
 } from "../middleware/rate-limit.js";
 import { bootId, logger } from "../lib/logger.js";
 import { getRequestTimeoutSettings, saveRequestTimeoutSettings } from "../config/runtime-config.js";
-import { isRestartPending, restartExitCode, scheduleRestart } from "../lib/server-restart.js";
+import { isRestartPending, restartExitCode, scheduleRestart } from "../platform/server-restart.js";
 import { getServerLogSnapshot } from "../lib/log-buffer.js";
 import { collectRuntimeDiagnostics } from "../lib/runtime-diagnostics.js";
 import {
@@ -63,10 +67,6 @@ const EXPUNGE_CHAT_CHUNK = 25;
 // its size, so fewer, bigger chunks finish far sooner and load nothing new.
 const EXPUNGE_RESIDENT_CHAT_CHUNK = 250;
 const EXPUNGE_ROW_CHUNK = 250;
-/** Parallel unlinks while clearing media folders. */
-const EXPUNGE_FILE_CONCURRENCY = 8;
-/** Written when a clear starts and removed when it finishes, so an interrupted clear can be finished later. */
-const EXPUNGE_MARKER_FILENAME = "expunge-in-progress.json";
 
 type ExpungeStep = ExpungeScope | "finishing";
 
@@ -88,60 +88,20 @@ export type ExpungeJobStatus = {
   result: {
     tablesCleared: Record<string, number>;
     filesDeleted: Record<string, number>;
+    /** Set when clearing presets restored the built-in one and moved stored selections to new option text. */
+    restoredStockPreset?: Pick<RestoredStockPreset, "id" | "choiceRemaps">;
   } | null;
 };
-
-function expungeMarkerPath() {
-  return join(DATA_DIR, EXPUNGE_MARKER_FILENAME);
-}
 
 /** A clear that started but never finished (the server stopped during it), if any. */
 function readInterruptedExpunge(): { scopes: ExpungeScope[]; startedAt: string } | null {
   try {
-    const raw = JSON.parse(readFileSync(expungeMarkerPath(), "utf8")) as { scopes?: unknown; startedAt?: unknown };
+    const raw = JSON.parse(readExpungeMarker()) as { scopes?: unknown; startedAt?: unknown };
     const scopes = Array.isArray(raw.scopes) ? raw.scopes.filter(isValidScope) : [];
     if (scopes.length === 0) return null;
     return { scopes, startedAt: typeof raw.startedAt === "string" ? raw.startedAt : "" };
   } catch {
     return null;
-  }
-}
-
-/**
- * Empties a folder without blocking the server: the old synchronous rmSync froze every request
- * for minutes on a big Windows library (antivirus scans each unlink), which looked like a crash.
- * Missing folders count as empty; entries that cannot be removed are skipped and counted out.
- */
-async function clearDirectory(dirPath: string, onProgress?: (removed: number) => void) {
-  let entries: string[];
-  try {
-    entries = await readdir(dirPath);
-  } catch {
-    return 0;
-  }
-  let removed = 0;
-  let next = 0;
-  const worker = async () => {
-    while (next < entries.length) {
-      const full = join(dirPath, entries[next++]!);
-      try {
-        await rm(full, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
-        removed++;
-        onProgress?.(removed);
-      } catch (err) {
-        logger.warn(err, "Could not remove %s while clearing data", full);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(EXPUNGE_FILE_CONCURRENCY, entries.length) }, worker));
-  return removed;
-}
-
-async function countDirectoryEntries(dirPath: string) {
-  try {
-    return (await readdir(dirPath)).length;
-  } catch {
-    return 0;
   }
 }
 
@@ -243,6 +203,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const db = app.db;
     const tablesCleared: Record<string, number> = {};
     const filesDeleted: Record<string, number> = {};
+    let restoredStockPreset: NonNullable<ExpungeJobStatus["result"]>["restoredStockPreset"];
     const steps: ExpungeStep[] = [...ALL_EXPUNGE_SCOPES.filter((scope) => job.scopes.includes(scope)), "finishing"];
     job.stepCount = steps.length;
     const beginStep = (step: ExpungeStep, total = 0) => {
@@ -269,14 +230,14 @@ export async function adminRoutes(app: FastifyInstance) {
         return false;
       }
     };
-    const clearFolders = async (folders: Array<[key: string, dir: string]>) => {
+    const clearFolders = async (folders: Array<[key: string, folder: DataFolder]>) => {
       let total = 0;
-      for (const [, dir] of folders) total += await countDirectoryEntries(join(DATA_DIR, dir));
+      for (const [, folder] of folders) total += await countDirectoryEntries(dataPath(DATA_DIR, folder));
       job.total = total;
       const base = job.done;
-      for (const [key, dir] of folders) {
+      for (const [key, folder] of folders) {
         const before = job.done;
-        const removed = await clearDirectory(join(DATA_DIR, dir), (count) => {
+        const removed = await clearDirectory(dataPath(DATA_DIR, folder), (count) => {
           job.done = before + count;
         });
         job.done = before + removed;
@@ -313,6 +274,8 @@ export async function adminRoutes(app: FastifyInstance) {
       await runDelete("message_swipes", () => db.delete(schema.messageSwipes).run());
       await runDelete("ooc_influences", () => db.delete(schema.oocInfluences).run());
       await runDelete("memory_chunks", () => db.delete(schema.memoryChunks).run());
+      await runDelete("chat_summary_entries", () => db.delete(schema.chatSummaryEntries).run());
+      await runDelete("chat_summary_embeddings", () => db.delete(schema.chatSummaryEmbeddings).run());
       await runDelete("messages", () => db.delete(schema.messages).run());
       await runDelete("agent_runs", () => db.delete(schema.agentRuns).run());
       await runDelete("agent_memory", () => db.delete(schema.agentMemory).run());
@@ -324,7 +287,7 @@ export async function adminRoutes(app: FastifyInstance) {
       job.done = 0;
       await clearFolders([
         ["gallery", "gallery"],
-        ["gameSceneVideos", "game-scene-videos"],
+        ["gameSceneVideos", "gameSceneVideos"],
       ]);
       job.done = job.total;
     }
@@ -334,7 +297,7 @@ export async function adminRoutes(app: FastifyInstance) {
         await db
           .select({ id: schema.characters.id })
           .from(schema.characters)
-          .where(ne(schema.characters.id, PROFESSOR_MARI_ID))
+          .where(and(ne(schema.characters.id, PROFESSOR_MARI_ID), eq(schema.characters.library, "character")))
       ).map((row) => row.id);
       beginStep("characters", characterIds.length);
       const cleanup = await mutateAvatarReferencesAndCleanup({
@@ -342,12 +305,15 @@ export async function adminRoutes(app: FastifyInstance) {
         collectAvatarPaths: async () => {
           const deletedGroups = await db
             .select({ avatarPath: schema.characterGroups.avatarPath })
-            .from(schema.characterGroups);
+            .from(schema.characterGroups)
+            .where(eq(schema.characterGroups.library, "character"));
           const characterAvatarPaths = await collectCharacterAvatarPaths(db, characterIds);
           return [...characterAvatarPaths, ...deletedGroups.flatMap((row) => (row.avatarPath ? [row.avatarPath] : []))];
         },
         mutateReferences: async () => {
-          await runDelete("character_groups", () => db.delete(schema.characterGroups).run());
+          await runDelete("character_groups", () =>
+            db.delete(schema.characterGroups).where(eq(schema.characterGroups.library, "character")).run(),
+          );
           for (const chunk of chunked(characterIds, EXPUNGE_ROW_CHUNK)) {
             const cleared = await runDelete("characters", () =>
               db.delete(schema.characters).where(inArray(schema.characters.id, chunk)).run(),
@@ -358,7 +324,10 @@ export async function adminRoutes(app: FastifyInstance) {
           }
           // Anything added while this ran.
           await runDelete("characters", () =>
-            db.delete(schema.characters).where(ne(schema.characters.id, PROFESSOR_MARI_ID)).run(),
+            db
+              .delete(schema.characters)
+              .where(and(ne(schema.characters.id, PROFESSOR_MARI_ID), eq(schema.characters.library, "character")))
+              .run(),
           );
         },
         cleanupFiles: !job.scopes.includes("media"),
@@ -369,22 +338,31 @@ export async function adminRoutes(app: FastifyInstance) {
     }
 
     if (job.scopes.includes("personas")) {
-      const personaIds = (await db.select({ id: schema.personas.id }).from(schema.personas)).map((row) => row.id);
+      // Personas are the persona library's cards in `characters` (#10015).
+      const isPersona = eq(schema.characters.library, "persona");
+      const personaIds = (await db.select({ id: schema.characters.id }).from(schema.characters).where(isPersona)).map(
+        (row) => row.id,
+      );
       beginStep("personas", personaIds.length);
       const cleanup = await mutateAvatarReferencesAndCleanup({
         db,
         collectAvatarPaths: () => collectPersonaAvatarPaths(db, personaIds),
         mutateReferences: async () => {
-          await runDelete("persona_groups", () => db.delete(schema.personaGroups).run());
+          await runDelete("persona_groups", () =>
+            db.delete(schema.characterGroups).where(eq(schema.characterGroups.library, "persona")).run(),
+          );
           for (const chunk of chunked(personaIds, EXPUNGE_ROW_CHUNK)) {
             const cleared = await runDelete("personas", () =>
-              db.delete(schema.personas).where(inArray(schema.personas.id, chunk)).run(),
+              db
+                .delete(schema.characters)
+                .where(and(isPersona, inArray(schema.characters.id, chunk)))
+                .run(),
             );
             if (cleared) tablesCleared.personas = (tablesCleared.personas ?? 0) + chunk.length;
             await checkpoint();
             if (cleared) job.done += chunk.length;
           }
-          await runDelete("personas", () => db.delete(schema.personas).run());
+          await runDelete("personas", () => db.delete(schema.characters).where(isPersona).run());
         },
         cleanupFiles: !job.scopes.includes("media"),
       });
@@ -459,6 +437,11 @@ export async function adminRoutes(app: FastifyInstance) {
           .set({ isDefault: "true" })
           .where(eq(schema.promptPresets.id, stockPresetId));
       }
+      // The built-in preset stays, back at its defaults if it was edited.
+      if (stockPresetId && (await isStockPresetCustomized(db, stockPresetId))) {
+        const { choiceRemaps } = await restoreStockPreset(db, stockPresetId);
+        if (choiceRemaps.length) restoredStockPreset = { id: stockPresetId, choiceRemaps };
+      }
       await runDelete("library_folders:presets", () =>
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "presets")).run(),
       );
@@ -518,19 +501,19 @@ export async function adminRoutes(app: FastifyInstance) {
       await checkpoint();
       await clearFolders([
         ["backgrounds", "backgrounds"],
-        ["gameSceneVideos", "game-scene-videos"],
+        ["gameSceneVideos", "gameSceneVideos"],
         ["avatars", "avatars"],
         ["sprites", "sprites"],
-        ["avatarModels", "avatar-models"],
+        ["avatarModels", "avatarModels"],
         ["gallery", "gallery"],
         ["fonts", "fonts"],
-        ["knowledgeSources", "knowledge-sources"],
+        ["knowledgeSources", "knowledgeSources"],
       ]);
     }
 
     beginStep("finishing");
     await db._fileStore.flush();
-    job.result = { tablesCleared, filesDeleted };
+    job.result = { tablesCleared, filesDeleted, restoredStockPreset };
   };
 
   const startExpunge = async (requestedScopes: ExpungeScope[], reply: FastifyReply, background: boolean) => {
@@ -542,7 +525,7 @@ export async function adminRoutes(app: FastifyInstance) {
     }
     const scopes = ALL_EXPUNGE_SCOPES.filter((scope) => requestedScopes.includes(scope));
     const job: ExpungeJobStatus = {
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       scopes,
       state: "running",
       step: scopes[0]!,
@@ -562,7 +545,7 @@ export async function adminRoutes(app: FastifyInstance) {
       (scope) => scopes.includes(scope) || (interrupted?.scopes.includes(scope) ?? false),
     );
     try {
-      await writeFile(expungeMarkerPath(), JSON.stringify({ scopes: markerScopes, startedAt: job.startedAt }), "utf8");
+      await writeExpungeMarker(JSON.stringify({ scopes: markerScopes, startedAt: job.startedAt }));
     } catch (err) {
       logger.warn(err, "Could not record the data clear marker");
     }
@@ -574,13 +557,11 @@ export async function adminRoutes(app: FastifyInstance) {
         const leftover = interrupted?.scopes.filter((scope) => !scopes.includes(scope)) ?? [];
         try {
           if (leftover.length > 0) {
-            await writeFile(
-              expungeMarkerPath(),
+            await writeExpungeMarker(
               JSON.stringify({ scopes: leftover, startedAt: interrupted?.startedAt ?? job.startedAt }),
-              "utf8",
             );
           } else {
-            await unlink(expungeMarkerPath());
+            await removeExpungeMarker();
           }
         } catch {
           // The marker only drives a reminder; a stale one is harmless.

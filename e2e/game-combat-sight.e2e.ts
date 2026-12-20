@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { TacticalCombatState, TacticalTerrain } from "../packages/shared/src/index.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// Line of sight on the tactical board (combat C6): the board offers a skill only the targets the
+// Line of sight on the tactical board: the board offers a skill only the targets the
 // server will accept, so a foe behind a wall is not highlighted, while the same foe in the open is.
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -93,7 +93,7 @@ for (const walled of [false, true]) {
       const state = (await started.json()).state as TacticalCombatState;
       // A bare board: the caster three cells from the guard on one row, a wall between them or not.
       state.grid.tiles = state.grid.tiles.map((row) => row.map(() => "plains" as TacticalTerrain));
-      // A bare board is level ground too: clear the generated foothills (combat C6b).
+      // A bare board is level ground too: clear the generated foothills.
       delete state.grid.elevation;
       if (walled) state.grid.tiles[2]![2] = "wall";
       for (const unit of state.units) {

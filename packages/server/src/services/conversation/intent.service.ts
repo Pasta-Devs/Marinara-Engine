@@ -15,6 +15,13 @@ const INTENT_HINTS: Record<MessageIntent, string> = {
   transition_ping: "You just moved from one thing to another and thought of the user.",
 };
 
+// A chat following a Roleplay's time (#10811): you may have just been with these characters there, so the hints don't
+// say you were quiet or away. Real timing and cooldowns are unchanged.
+const FOLLOWING_STORY_TIME_INTENT_HINTS: Partial<Record<MessageIntent, string>> = {
+  check_in: "You have a free moment and thought of the user.",
+  long_absence_check_in: "You have a free moment and want to reach out to the user.",
+};
+
 const MEAL_KEYWORDS = ["eating", "lunch", "dinner", "breakfast", "brunch", "meal", "food"];
 const LONG_ABSENCE_MS = 18 * 60 * 60 * 1000;
 const GOOD_NIGHT_WINDOW_MINUTES = 90;
@@ -107,12 +114,42 @@ export function resolveIntent(
   return "check_in";
 }
 
-export function getIntentHint(intent: MessageIntent): string {
-  return INTENT_HINTS[intent];
+export function getIntentHint(intent: MessageIntent, opts: { followsStoryTime?: boolean } = {}): string {
+  return (opts.followsStoryTime ? FOLLOWING_STORY_TIME_INTENT_HINTS[intent] : undefined) ?? INTENT_HINTS[intent];
 }
 
 export function isMessageIntent(value: string): value is MessageIntent {
   return MESSAGE_INTENTS.has(value as MessageIntent);
+}
+
+/**
+ * Why a character exchange turn happens (#10835). Kept apart from MessageIntent, so these never show in schedule
+ * settings, intent cooldowns or check-in follow-up counts. `exchange_after_user` is a reply in the chain that follows
+ * the user's own message (#10936): it needs no check-ins and uses no daily limit.
+ */
+export type ExchangeIntent = "exchange_opener" | "exchange_reply" | "exchange_after_user";
+
+const EXCHANGE_INTENT_HINTS: Record<ExchangeIntent, string> = {
+  exchange_opener:
+    "You have a free moment and feel like talking with the other characters in this chat. Start something with them, not with the user: share something, ask one of them something, or pick up something from earlier.",
+  exchange_reply:
+    "Another character just wrote in this chat. Answer them: you are talking with the other characters here, not with the user.",
+  // Same wording as exchange_reply: on later replies in the chain, the last speaker answered a character, not the user.
+  exchange_after_user:
+    "Another character just wrote in this chat. Answer them: you are talking with the other characters here, not with the user.",
+};
+
+export function isExchangeIntent(value: unknown): value is ExchangeIntent {
+  return value === "exchange_opener" || value === "exchange_reply" || value === "exchange_after_user";
+}
+
+/** A reply in an exchange, after a check-in, an opener or the user's message: counts toward the reply cap. */
+export function isExchangeReplyIntent(value: unknown): boolean {
+  return value === "exchange_reply" || value === "exchange_after_user";
+}
+
+export function getExchangeIntentHint(intent: ExchangeIntent): string {
+  return EXCHANGE_INTENT_HINTS[intent];
 }
 
 export function getIntentCooldowns(chatMeta: Record<string, unknown>, characterId: string): Record<string, string> {

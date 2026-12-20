@@ -163,4 +163,40 @@ for (const [ticked, expected] of [
   const elsewhere = await resolveIn("other");
   assert.equal(elsewhere.appearanceSources[0]?.appearance, "MAIN_TAGS silver armor");
 }
+
+// Other names (nameAliases) name a card or the persona: writers copy nicknames from the character tracker.
+// The card's own name still wins, and an Other name two cards share names neither.
+{
+  const nicknameCards = [
+    { id: "raven", name: "Raven Blackwood", nameAliases: ["Birdie", "Rae"] },
+    { id: "jayden", name: "Jayden", nameAliases: ["Rae", "Wren"] },
+    { id: "wren", name: "Wren" },
+  ];
+  const nicknameStore = {
+    list: async () =>
+      nicknameCards.map(({ id, name, nameAliases }) => ({
+        id,
+        data: { name, appearance: `${id} appearance`, extensions: { nameAliases } },
+      })),
+  };
+  const byNickname = (requestedNames: string[], persona?: { nameAliases?: string[] }) =>
+    resolveIllustratorCharacterReferences({
+      charactersStore: nicknameStore,
+      chatCharacters: nicknameCards.map(({ id, name }) => ({ id, name })),
+      persona: { id: "persona", name: "Felix Lockheart", appearance: "persona appearance", ...persona },
+      requestedNames,
+      promptText: "",
+      includeReferenceImages: false,
+      includePersonaWhenMentionedInPrompt: false,
+    });
+  assert.deepEqual((await byNickname(["birdie"])).characterIds, ["raven"], "an Other name picks the card");
+  assert.deepEqual((await byNickname(["Rae"])).characterIds, [], "a shared Other name picks neither card");
+  assert.deepEqual((await byNickname(["Wren"])).characterIds, ["wren"], "a card's own name beats an Other name");
+  assert.equal((await byNickname(["Fox"])).personaId, null);
+  assert.equal(
+    (await byNickname(["Fox"], { nameAliases: ["Fox"] })).personaId,
+    "persona",
+    "the persona's Other name picks the persona",
+  );
+}
 console.info("Illustrator reference scope regression passed");

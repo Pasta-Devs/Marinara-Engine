@@ -1,37 +1,37 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import type { GenerationRunner } from "../../../packages/server/src/services/generation/run-generation.js";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #7430: every agent reads Roleplay whispers, marked as private, at their place in the story. Character
 // responders keep receiving only their own, and hosted rooms keep whispers away from agents.
-const dir = mkdtempSync(join(tmpdir(), "marinara-agent-whispers-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("agent-whispers");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 process.env.CUSTOM_TOOL_SCRIPT_ENABLED = "true";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createGenerationEventSink } = await import("../../../packages/server/src/routes/generate/sse.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createCustomToolsStorage } = await import("../../../packages/server/src/services/storage/custom-tools.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createCustomToolsStorage } =
+  await import("../../../packages/server/src/services/storage/custom-tools.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { roleplayAgentContinuation, roleplayAgentsSeeWhispers, roleplayAgentText } =
   await import("../../../packages/server/src/services/generation/roleplay-commands.js");
 const { createCapabilityPersistenceHost } =
   await import("../../../packages/server/src/services/capability-packages/capability-persistence.service.js");
-const { personas: personasTable } = await import("../../../packages/server/src/db/schema/index.js");
+// Persona names are `characters` rows (persona library) since storage format 12 (#10015).
+const { characters: personasTable } = await import("../../../packages/server/src/db/schema/index.js");
 const { characterDataSchema, DECISION_SMART_ORDER_SETTINGS_KEY, replaceBuiltInAgentDefinitions } =
   await import("../../../packages/shared/dist/index.js");
 
@@ -44,10 +44,8 @@ const selectorPrompts: string[] = [];
 let decisionAnswers: Record<string, number> = {};
 let selectorAnswer: string[] = [];
 let outputs: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   if (request.url?.endsWith("/systemone")) {
     decisionStates.push(JSON.stringify(body.state));
     const answers = Object.fromEntries(
@@ -83,10 +81,11 @@ const provider = createServer(async (request, response) => {
           : outputs.shift();
   assert.notEqual(content, undefined, "unexpected provider request");
   if (body.stream) {
-    response.writeHead(200, { "content-type": "text/event-stream" });
-    response.end(
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-    );
+    writeEventStream(response, [
+      { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      "[DONE]",
+    ]);
   } else {
     response.writeHead(200, { "content-type": "application/json" });
     response.end(
@@ -115,13 +114,10 @@ app.decorate("db", db);
 let runner: GenerationRunner | undefined;
 await app.register(generateRoutes, { prefix: "/api/generate", onRunnerReady: (ready) => (runner = ready) });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Agent whisper fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -132,7 +128,7 @@ try {
     ["Alice", "Bob"].map((name) => characters.create(characterDataSchema.parse({ name }))),
   );
   assert(alice && bob);
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
   const presets = createPromptsStorage(db);
   const preset = await presets.create({
@@ -239,12 +235,13 @@ try {
     2,
     "once in the agent's history and once in the preview, never inserted twice",
   );
-  // The responder in that same request is not a recipient and still gets none of them.
+  // The responder in that same request gets only the whispers it sent, not the user's whisper to Bob.
   const aliceView = mainPrompts.at(-1)!;
   // After the reply, the preview is Alice's own prompt, which still holds the whisper-only turn meant for Bob.
   assert.equal(count(latest("POST_AGENT_FIXTURE"), "[Private whisper to Bob: USER_SECRET]"), 2);
-  for (const secret of ["USER_SECRET", "REPLY_SECRET", "PERSONA_SECRET"])
-    assert(!aliceView.includes(secret), `${secret} stays out of a non-recipient's prompt`);
+  assert(!aliceView.includes("USER_SECRET"), "USER_SECRET stays out of a non-recipient's prompt");
+  for (const secret of ["REPLY_SECRET", "PERSONA_SECRET"])
+    assert(aliceView.includes(secret), `the sender keeps ${secret}`);
   await generate("Bob nods.", bob.id);
   const bobView = mainPrompts.at(-1)!;
   assert(bobView.includes("USER_SECRET") && bobView.includes("REPLY_SECRET"), "the recipient keeps its whispers");
@@ -364,7 +361,7 @@ try {
     ),
     packageReply,
   );
-  // A failed persona read costs only the agent view: the messages and their public text still list.
+  // A failed persona (card) read costs only the agent view: the messages and their public text still list.
   const personaFailingDb = new Proxy(db, {
     get(target, property) {
       if (property === "select")
@@ -503,7 +500,7 @@ try {
   const toolConnection = await createConnectionsStorage(db).create({
     name: "Agent whisper tool fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "gemma",
     apiKey: "fixture",
     maxContext: 32768,
@@ -550,14 +547,14 @@ try {
 
   // Smart speaker selection reads whispers like every agent, since a whisper to Bob can make Bob the one who replies.
   // The Decision model's transcript and the chat-model selector's both mark each one as private to its recipient,
-  // and a whisper-only message reads as its whisper. Only a speaker comes back, so the responder still gets none.
+  // and a whisper-only message reads as its whisper. Only a speaker comes back, so the responder gets only the whisper it sent.
   await generate('Alice smiles. [whisper: character="Bob" text="SMART_REPLY_SECRET"] Then waits.', alice.id);
   const settings = createAppSettingsStorage(db);
   const decision = await createConnectionsStorage(db).create({
     name: "Agent whisper decision fixture",
     provider: "decision",
     decisionSource: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "jev-latest",
     maxStateTokens: 3500,
     defaultForAgents: true,
@@ -578,7 +575,8 @@ try {
     assert(smart.includes("[Private whisper to Bob: SMART_USER_SECRET]"), smart);
     assert(!smart.includes("[Private whisper]"), "a whisper-only message reads as its whisper, not a placeholder");
   }
-  assert(!/SMART_(REPLY|USER)_SECRET/u.test(mainPrompts.at(-1)!), "Alice, not a recipient, gets neither whisper");
+  assert(!mainPrompts.at(-1)!.includes("SMART_USER_SECRET"), "Alice, not a recipient, misses the user's whisper");
+  assert(mainPrompts.at(-1)!.includes("SMART_REPLY_SECRET"), "Alice keeps the whisper she sent");
   // The chat-model selector gives a turn's text and each whisper 900 characters apiece, so a long whisper, such as
   // a vision, does not crowd the question asked aloud out of the line.
   const vision = `LONG_VISION${"x".repeat(1_050)}`;
@@ -712,8 +710,6 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

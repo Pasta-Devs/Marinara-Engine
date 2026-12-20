@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Party Player Prompt Building
-// ──────────────────────────────────────────────
-
 import type { PartyArc } from "@marinara-engine/shared";
 import type { CharacterSpriteInfo } from "./sprite.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
@@ -9,7 +5,6 @@ import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
 export interface PartyPromptContext {
   /** Character cards for each party member, optionally enriched with game-specific class/ability info. */
   partyCards: Array<{ name: string; card: string }>;
-  /** The player's name */
   playerName: string;
   /** Current state (exploration, dialogue, etc.) */
   gameActiveState: string;

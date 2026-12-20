@@ -109,7 +109,7 @@ try {
 
   const characters = createCharactersStorage(db);
   const character = (await characters.create(characterDataSchema.parse({ name: "Folder proof" })))!;
-  const persona = (await characters.createPersona("Folder persona", ""))!;
+  const persona = (await characters.createPersona({ persona: { name: "Folder persona", description: "" } }))!;
   const lorebook = (await createLorebooksStorage(db).create(createLorebookSchema.parse({ name: "Folder lorebook" })))!;
   const chat = (await createChatsStorage(db).create(
     createChatSchema.parse({ name: "Folder chat", mode: "roleplay", characterIds: [character.id] }),

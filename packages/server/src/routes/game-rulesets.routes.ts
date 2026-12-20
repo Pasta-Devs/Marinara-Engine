@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Routes: community Game Mode rulesets
 //
 // Importing one `ruleset.json` the user picked, and removing an imported ruleset again. Both are
@@ -14,9 +13,8 @@
 // the one reader, its ruleset and catalog files kept, nothing in it ever run. A ruleset editor checks a
 // ruleset (or a package file) without saving it, opens an installed ruleset's files from its source, and builds its
 // forms from the ruleset schema the Engine publishes.
-// ──────────────────────────────────────────────
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readTextFile } from "../platform/files.js";
+import { join } from "../platform/host-path.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -36,9 +34,11 @@ import {
   rulesetTranslationLanguages,
   supportedCapabilityApi,
   type RulesetDefinition,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { getMonorepoRoot } from "../config/runtime-config.js";
 import { saveGamePartySheet } from "../services/game/game-party-sheet.service.js";
+import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import { moveGameRulesetVersion } from "../services/game/game-ruleset-version.service.js";
 import { pinRoleplayRuleset } from "../services/game/roleplay-ruleset.service.js";
 import { logger } from "../lib/logger.js";
@@ -121,7 +121,7 @@ function readPickedPacks(
         issue: `${pack.name} is not a language pack of ${manifest.id} ${manifest.version}: its ${locale} pack is ${expected}`,
       };
     }
-    if (Buffer.byteLength(JSON.stringify(pack.document)) > RULESET_LOCALE_MAX_BYTES)
+    if (utf8ByteLength(JSON.stringify(pack.document)) > RULESET_LOCALE_MAX_BYTES)
       return { ok: false, issue: `${pack.name} is over the ${RULESET_LOCALE_MAX_BYTES}-byte limit of a language pack` };
     const read = readRulesetLocaleFile(pack.document, locale, { name: pack.name, pack: true });
     if (!read.ok) return { ok: false, issue: read.issue };
@@ -178,9 +178,9 @@ function leastCapabilityApi(
     ),
   );
   const bytesOf = (path: string) => {
-    if (path === "ruleset.json") return Buffer.byteLength(rulesetText);
+    if (path === "ruleset.json") return utf8ByteLength(rulesetText);
     const text = catalogTexts.get(path);
-    return text === undefined ? 1 : Buffer.byteLength(text);
+    return text === undefined ? 1 : utf8ByteLength(text);
   };
   for (let minor = 0; minor <= supportedCapabilityApi.minor; minor++) {
     const manifest = {
@@ -260,6 +260,7 @@ const roleplayPinRequestSchema = z
   .strict();
 
 export async function gameRulesetsRoutes(app: FastifyInstance) {
+  app.addHook("preHandler", guardSoloGameWrite);
   // A game moved onto a newer stored version of its imported ruleset, from the Journal. The game's
   // own choice, as its other settings are: not an administrative gate.
   app.post("/game-version", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {
@@ -392,7 +393,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
       // Of the languages the file carries, only the Engine's is kept, and it replaces whatever language
       // was kept before; to read the ruleset in another, import the file again in it. A file carrying
       // none in the Engine's language leaves what was kept: importing French while playing in Spanish
-      // must not take the Spanish away (laptop 2026-10-27).
+      // must not take the Spanish away.
       const language = rulesetTranslationLanguages(locale ?? (await capabilityPackageManager.rulesetLanguage())).find(
         (each) => translations[each] !== undefined,
       );
@@ -478,7 +479,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
   app.get("/schema", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (_req, reply) => {
     let text: string;
     try {
-      text = await readFile(join(getMonorepoRoot(), "docs", "extending", "ruleset.schema.json"), "utf8");
+      text = await readTextFile(join(getMonorepoRoot(), "docs", "extending", "ruleset.schema.json"));
     } catch {
       return notFound(reply, "This install has no ruleset schema");
     }

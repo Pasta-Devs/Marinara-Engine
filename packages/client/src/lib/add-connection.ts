@@ -4,6 +4,8 @@ import type { DeviceItem } from "../hooks/use-device-setup";
 import { useUIStore } from "../stores/ui.store";
 import { queryClient } from "./query-client";
 import type { JobKey } from "./connection-jobs";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
+import { ttsKeys } from "./query-keys";
 
 /** An engine on this device, or the built-in decision model: opens its This device page or its job. */
 export type SetupItem = DeviceItem | "decision-builtin";
@@ -15,7 +17,7 @@ export type AddConnectionTarget =
 
 /** A job the Add window can start from ("For a job..."); the jobs live in `connection-jobs.ts`. */
 export type AddJob = JobKey;
-export type AddKind = "chat" | "image" | "video" | "voice" | "decision";
+export type AddKind = "chat" | "image" | "video" | "voice" | "decision" | "music";
 /**
  * Add for a job (a job picker's "Add a model for this…", a feature with no model yet): the window starts filtered
  * to the job's kind, and Done sets the new Model for it with an Undo toast. `assign` is the picker's own setter
@@ -24,7 +26,8 @@ export type AddKind = "chat" | "image" | "video" | "voice" | "decision";
 export type AddFor = {
   job?: AddJob;
   kind?: AddKind;
-  assign?: (connectionId: string | null) => void;
+  /** Voice saves asynchronously and resolves false when that failed (it reports the error itself). */
+  assign?: (connectionId: string | null) => void | Promise<boolean | void>;
   previous?: string | null;
 };
 
@@ -52,7 +55,7 @@ export function openAddConnection(target?: AddConnectionTarget) {
     if (target.item === "stt") return openModal("job-settings", { job: "stt" });
     if (target.item === "tts") {
       // With voice on, its settings; with voice off, the picker that turns it on.
-      const on = queryClient.getQueryData<{ enabled?: boolean }>(["tts", "config"])?.enabled;
+      const on = queryClient.getQueryData<{ enabled?: boolean }>(ttsKeys.config)?.enabled;
       return openModal(on ? "job-settings" : "job-picker", { job: "voice" });
     }
     return openModal("device-detail", { item: "local-model" });
@@ -79,6 +82,6 @@ export function flashConnectionCard(accountId: string, tries = 20) {
     if (tries > 0) window.setTimeout(() => flashConnectionCard(accountId, tries - 1), 100);
     return;
   }
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reduce = matchesMediaQuery(REDUCED_MOTION_QUERY);
   card.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
 }

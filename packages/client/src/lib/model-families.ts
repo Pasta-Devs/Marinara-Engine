@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Model families: which product line a model id belongs to (Claude, GPT, Qwen…), so a long
 // account list can be narrowed by family. Matched from the id alone, after the decorations
 // proxies add ("[SP] ", "anthropic/", ":free") are gone. An id no rule knows is "other".
-// ──────────────────────────────────────────────
 
 import { bareCapabilityModelId } from "@marinara-engine/shared";
 

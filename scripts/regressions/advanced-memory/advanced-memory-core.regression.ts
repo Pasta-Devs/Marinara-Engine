@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-advanced-memory-core-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("advanced-memory-core");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -16,10 +12,8 @@ const requests: Array<{ kind: string; text: string }> = [];
 let beforeSummary: (() => Promise<void>) | null = null;
 let beforeEmbedding: (() => Promise<void>) | null = null;
 let sceneFinishReason = "stop";
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as {
+const server = await startFakeProvider(async (request, response, raw) => {
+  const body = JSON.parse(raw) as {
     input?: string | string[];
     messages?: Array<{ content: string }>;
   };
@@ -83,13 +77,11 @@ const server = createServer(async (request, response) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert(address && typeof address === "object");
-const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+const baseUrl = `${server.origin}/v1`;
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { createConnectionSchema } = await import("../../../packages/shared/src/schemas/connection.schema.ts");
 const { DEFAULT_ADVANCED_MEMORY_SETTINGS } = await import("../../../packages/shared/src/types/advanced-memory.ts");
@@ -600,7 +592,8 @@ try {
     })),
   );
   const recallSource = await chats.listMessages(recallChat.id);
-  const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
+  const { createGameStateStorage } =
+    await import("../../../packages/server/src/services/storage/game-state.storage.js");
   const gameStates = createGameStateStorage(db);
   const { characterTrackerLockKey } = await import("../../../packages/shared/src/utils/tracker-field-locks.ts");
   const hiddenNpc = {
@@ -1032,7 +1025,7 @@ try {
       exportedDependency.record.dependencies.some((dependency) => dependency.id === "summary:required-manual-summary"),
   );
 
-  const sourceMetadata = JSON.parse((await chats.getById(dependencySource.id))!.metadata);
+  const sourceMetadata = { summaryEntries: await chats.getSummaryEntries(dependencySource.id) } as Record<string, any>;
   await chats.patchMetadata(dependencySource.id, {
     summaryEntries: sourceMetadata.summaryEntries.map((entry: Record<string, unknown>) => ({
       ...entry,
@@ -1087,7 +1080,10 @@ try {
   )!;
   assert(accessScene.dependencies.length > 0);
   await memory.updateSettings(accessCorrectionChat.id, { knowledgeStarts: { maukie: null, pantalone: null } });
-  const accessMetadata = JSON.parse((await chats.getById(accessCorrectionChat.id))!.metadata);
+  const accessMetadata = { summaryEntries: await chats.getSummaryEntries(accessCorrectionChat.id) } as Record<
+    string,
+    any
+  >;
   await chats.patchMetadata(accessCorrectionChat.id, {
     summaryEntries: accessMetadata.summaryEntries.map((entry: Record<string, unknown>) => ({
       ...entry,
@@ -2592,6 +2588,6 @@ try {
 } finally {
   beforeSummary = null;
   await db._fileStore.close();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  rmSync(directory, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }

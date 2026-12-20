@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Browser — Wyvern provider
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { fetchBotBrowserJson } from "../services/bot-browser/fetch-json.js";
@@ -11,7 +8,7 @@ const WYVERN_API_BASE = "https://api.wyvern.chat";
 const WYVERN_IMAGE_BASE = "https://imagedelivery.net";
 
 export async function botBrowserWyvernRoutes(app: FastifyInstance) {
-  // ── Search characters on Wyvern ──
+  // Search characters on Wyvern
   app.get<{
     Querystring: {
       q?: string;
@@ -29,7 +26,6 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     params.set("limit", limit);
     params.set("page", page);
 
-    // Include tags
     if (tags) params.set("tags", tags);
 
     // Search query — when searching, omit sort so results are global
@@ -50,7 +46,6 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     return data;
   });
 
-  // ── Get full character detail from Wyvern ──
   app.get<{ Params: { id: string } }>("/wyvern/character/:id", async (req) => {
     const { id } = req.params;
     if (!id) throw new Error("Missing character id");
@@ -62,7 +57,7 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     return data;
   });
 
-  // ── Search creators on Wyvern ──
+  // Search creators on Wyvern
   app.get<{
     Querystring: { q: string; page?: string; limit?: string };
   }>("/wyvern/search-users", async (req) => {
@@ -76,7 +71,7 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     return data;
   });
 
-  // ── Get characters by creator ──
+  // Get characters by creator
   app.get<{ Params: { uid: string } }>("/wyvern/characters/user/:uid", async (req) => {
     const { uid } = req.params;
     if (!uid) throw new Error("Missing user id");
@@ -87,7 +82,7 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     return data;
   });
 
-  // ── Proxy Wyvern avatar images ──
+  // Proxy Wyvern avatar images
   app.get<{ Params: { "*": string } }>("/wyvern/avatar/*", async (req, reply) => {
     const imgPath = (req.params as Record<string, string>)["*"];
     if (!imgPath) throw new Error("Missing image path");

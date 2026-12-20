@@ -92,9 +92,12 @@ An aggregator is a service where one key reaches models from many companies. Ope
 | Claude | The system prompt, the chat history up to **Cache depth**, and the newest message | 5 minutes, or 1 hour with **Extended token caching (1 hour)** |
 | Qwen | The system prompt and the chat history up to **Cache depth** | 5 minutes |
 | Gemini | The system prompt | 5 minutes |
-| GPT, DeepSeek, Grok, Kimi and others | The service caches on its own, with or without the switch | Set by the service |
+| GPT-5.6 and later | The system prompt, the chat history up to fixed points every 10 messages at least **Cache depth** back, and the newest message | 30 minutes |
+| Older GPT, DeepSeek, Grok, Kimi and others | The service caches on its own, with or without the switch | Set by the service |
 
 Marinara also asks OpenRouter to keep each chat on one backend, so the cache from your last message is still there. This works with the switch off too. A **Preferred provider** pins the backend instead.
+
+When OpenAI itself runs GPT-5.6 or later, the chat history stays cached. When Google Vertex runs it, a new message reads only the system prompt from the cache, and only an unchanged prompt sent again is read in full. Other services that OpenRouter sends GPT to, such as Azure and Amazon Bedrock, haven't been tested. To have OpenRouter try OpenAI first, set the model's **Preferred provider** to `openai`. When OpenAI can't take a request, OpenRouter may still send it to another service, and that message rereads the chat history without the cache.
 
 Caching saves the most when the start of the prompt stays the same between messages. See [Prompt caching](../prompts/conditional-prompts.md#prompt-caching).
 
@@ -164,7 +167,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **Add account** window it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
+**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **Add account** window it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address: the server's `/v1` address, or its full chat address ending in `/chat/completions`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
 
 ## Images and video
 
@@ -185,9 +188,11 @@ Under **Voice**, an audio service speaks character voices and narration. Pick an
 | Source | What it is |
 | --- | --- |
 | ElevenLabs | Character voices and narration. |
-| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. |
+| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. Its address can be the full speech URL ending in `/audio/speech`. |
 | PocketTTS | A free voice server you run on your own computer. |
 | xAI Voice | xAI's voice service. |
+
+The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own speech server**, **Built-in model (TTS)** when your computer can run it, and the chat services whose key also buys speech: OpenAI, xAI and NanoGPT. **Own speech server** is an OpenAI-compatible speech server you run, such as Kokoro or AllTalk, with a **Server address** and an optional key. See [Your own speech server](../media/tts-setup.md#your-own-speech-server).
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 
@@ -195,13 +200,13 @@ To choose the speech account Marinara uses by default, click **Voice** on the **
 
 ## Music & Sound Effects
 
-This account type makes instrumental music and sound effects, separately from speech. The **Add account** window has no tile for it. These accounts come from an upgrade (see below) or an import. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects account**, and its default choice is **Use the default Music & Sound Effects account**.
+This account type makes instrumental music and sound effects, separately from speech. To add one, click **Music** in **Add account**, then **ElevenLabs**, **SunoAPI** or **Own music server**. See [Adding a Music & Sound Effects account](connecting-to-a-provider.md#adding-a-music--sound-effects-account). An upgrade (see below) or an import can also create one. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects account**, and its default choice is **Use the default Music & Sound Effects account**.
 
 The services:
 
 - **ElevenLabs**: default address `https://api.elevenlabs.io`. Needs an ElevenLabs key. Music and sound effects have separate model fields.
 - **SunoAPI**: default address `https://apibox.erweima.ai`. Needs a key from [sunoapi.org](https://sunoapi.org/) and a public HTTPS **SunoAPI music callback URL** when music is on. This is SunoAPI's own service, not a Suno subscription sign-in.
-- **Custom compatible server**: your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
+- **Custom compatible server** (**Own music server** in **Add account**): your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 
 Notes:
 
@@ -220,6 +225,20 @@ Embeddings turn text into lists of numbers so Marinara can find related text. Th
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, and **Grok CLI (Subscription)** cannot make embeddings. For those, use the **Embedding provider** dropdown to borrow another account, such as an OpenAI-compatible one, **Google Gemini**, or the **Built-in model**.
 
 To use one embedding source for every account that has no embedding settings of its own, click **Embeddings** on the **Jobs** page. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
+
+### Built-in embedding model
+
+Marinara can run an embedding model on your own computer, with no account. Open **Connections**, go to the **Built-in** tab and open **Built-in model**. Scroll to **Built-in model (embeddings)**, pick a model in **Model** and download it. **Use for Embeddings** makes it the **Embeddings** job.
+
+| Model                                  | Download | Good for                         |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**Recommended**) | 0.64 GB  | Best text results, long texts    |
+| EmbeddingGemma-300M                    | 0.33 GB  | Smaller computers, shorter texts |
+| Nemotron-3.5-Embed-1B                  | 2.06 GB  | Text and pictures                |
+
+Nemotron-3.5-Embed-1B also reads pictures. With it as your **Embeddings** model, [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) finds PDF pages by what they show, [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) looks at background pictures, and [background reuse](../media/illustrator-agent.md#check-pictures-with-a-decision-model) looks at your library pictures. It needs more memory (about 3.6 GB while it works) and reads a picture in about 10 to 15 seconds on a processor, faster on a graphics card. Its download also brings the newer llama.cpp program the decision models use, when your computer does not have it yet. It does not cover Polish.
+
+Switching models is safe: Marinara never mixes vectors from two models. Vectorize your lorebooks and memories again after you switch. File pages, asset matching and background pictures are made again on their own.
 
 ## Timeouts
 

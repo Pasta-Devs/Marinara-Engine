@@ -24,9 +24,11 @@ import {
   type RulesetCatalogZone,
   type RulesetItemUse,
   type RulesetCombat,
+  type RulesetCombatDyingValue,
   type RulesetCombatAbilitySource,
   type RulesetCombatAttackSource,
   type RulesetCombatCondition,
+  type RulesetCombatContestDeclaration,
   type RulesetConditionAura,
   type RulesetCombatDistanceSource,
   type RulesetCreatureHideEntry,
@@ -38,6 +40,7 @@ import {
 } from "../../schemas/ruleset.schema.js";
 import type { TacticalGrid, TacticalGroundCell } from "../tactical-combat/types.js";
 import { elevationAt } from "../tactical-combat/math.js";
+import { recordOrEmpty } from "../../utils/json-record.js";
 import { TACTICAL_TERRAINS } from "../tactical-combat/environments.js";
 import {
   pickRulesetSymbolSpends,
@@ -54,7 +57,10 @@ import {
   applyRulesetSheetOp,
   evaluateRulesetSheetLive,
   readRulesetLive,
+  rulesetLiveConditionLasts,
+  rulesetLiveConditionPoints,
   rulesetLiveWornOff,
+  rulesetPointsHeld,
   rulesetItemNeedsMet,
   rulesetItemsMeetingNeeds,
   rulesetTrackHealth,
@@ -62,6 +68,7 @@ import {
   type RulesetSheetOp,
 } from "../rulesets/live-state.js";
 import {
+  rulesetConditionAt,
   rulesetSaveAgainstMatches,
   type RulesetSaveAgainst,
   rulesetItemGateCheck,
@@ -72,6 +79,7 @@ import {
 } from "../rulesets/check-effects.js";
 import { rulesetItemGateDifficulty, rulesetItemGateLabel } from "../rulesets/item-book.js";
 import { rulesetCatalogEntriesByRef } from "../rulesets/scaled-rows.js";
+import { rulesetKindsCounted } from "../rulesets/modifier-kinds.js";
 import { rulesetPlanMemo, withRulesetPlanMemo } from "../rulesets/plan-memo.js";
 import {
   lookupStepTable,
@@ -123,7 +131,22 @@ import {
 } from "./grid.js";
 import { rulesetCombatAdvantage, rulesetCombatIsPool, rulesetPoolDie, throwRulesetCombatPool } from "./pool.js";
 import { rulesetActionItemIndex, rulesetDroppedItems, rulesetHeldDrawPlan, rulesetHeldReady } from "./ammo.js";
-import { rulesetMountLoad, rulesetPaidLevel, rulesetReactionsAt, rulesetSheetWithin } from "./options.js";
+import {
+  rulesetMountLoad,
+  rulesetPaidLevel,
+  rulesetReactionsAt,
+  rulesetSavesMoved,
+  rulesetSheetWithin,
+  rulesetStartsAirborne,
+} from "./options.js";
+import {
+  rescueRulesetDying,
+  rulesetDiesAt,
+  rulesetDyingFrom,
+  rulesetDyingValue,
+  rulesetTrackValue,
+  writeRulesetDeath,
+} from "./dying-value.js";
 import { rulesetCanSee, rulesetHidingTraits, rulesetLightAt, rulesetStaysHidden } from "./sight.js";
 import { RULESET_MOVE_MODES } from "./types.js";
 import type {
@@ -137,6 +160,7 @@ import type {
   RulesetCombatAction,
   RulesetCombatAmount,
   RulesetCombatant,
+  RulesetCombatContestResult,
   RulesetCombatSequenceStep,
   RulesetEngulf,
   RulesetCombatantInput,
@@ -151,11 +175,13 @@ import type {
   RulesetCombatRoller,
   RulesetCombatSoak,
   RulesetCombatZone,
+  RulesetEncounterOutcome,
   RulesetEncounterState,
   RulesetHeldAttack,
   RulesetStatBlockAction,
   RulesetStatBlock,
   RulesetTeleport,
+  RulesetTrackedCondition,
 } from "./types.js";
 
 /** The dice of a catalog entry's `amount`, which the schema already holds to `<count>d<sides>`. */
@@ -170,7 +196,7 @@ function amountOf(amount: RulesetCatalogMechanics["amount"]): RulesetCombatAmoun
   };
 }
 
-// ── Reading a combatant ──
+// Reading a combatant
 
 /** A stat block as one fight has it (1.363): its Legendary Resistance and its health (a fixed number, its
  *  dice no longer thrown) in place of its own, and the type its writer said it is. */
@@ -311,6 +337,12 @@ function standsInZoneOf(combatant: RulesetCombatant, names: readonly string[]): 
 export function currentRulesetActor(state: RulesetEncounterState): RulesetCombatant | undefined {
   const id = state.order[state.turn];
   return id === undefined ? undefined : rulesetCombatant(state, id);
+}
+
+/** What names the turn being taken, for what is counted once in it: its round and its place in the order,
+ *  or its own number where whoever drops changes place. */
+export function rulesetTurnStamp(state: RulesetEncounterState): string {
+  return `${state.round}:${state.turnId ?? state.turn}`;
 }
 
 /** Whether it is this combatant's own turn, which is where a cap on attacks a turn counts. */
@@ -546,6 +578,85 @@ export function writeRulesetSheet(
   return true;
 }
 
+/** A tracked condition and what waits beneath it (1.860), the one that counts first. Read off a stored
+ *  fight, so anything beneath that is no entry of the same condition is passed over. */
+export function rulesetHeldEntries(entry: RulesetTrackedCondition): RulesetTrackedCondition[] {
+  if (!Array.isArray(entry.beneath)) return [entry];
+  return [entry, ...entry.beneath.filter((one) => one?.condition === entry.condition)];
+}
+
+/** Every entry on this combatant, each after what waits beneath it (1.860): taken off in this order, one
+ *  that ends with the entry above it never takes over first. */
+export function rulesetAllEntries(combatant: RulesetCombatant): RulesetTrackedCondition[] {
+  return combatant.tracked.flatMap((entry) => (entry.beneath ? rulesetHeldEntries(entry).reverse() : [entry]));
+}
+
+/** What is left of one condition once some of its entries are gone (1.860), highest first: the first of
+ *  them with the rest beneath it, as `tracked` holds it, or nothing where none is left. */
+export function rulesetRestacked(entries: readonly RulesetTrackedCondition[]): RulesetTrackedCondition[] {
+  const [top, ...beneath] = entries;
+  if (!top) return [];
+  for (const one of entries) delete one.beneath;
+  if (beneath.length) top.beneath = beneath;
+  return [top];
+}
+
+/** The number this combatant holds a condition at (1.860), 1 where none is stored. Undefined for a
+ *  condition that holds none. A sheet that holds the condition says it: the fight writes every change
+ *  there, and what an aura spreads over it never reaches the sheet. */
+export function rulesetConditionPoints(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  condition: string,
+  /** What the zones they stand in suppress (1.521), whose entries do not count. */
+  hush?: { catalogs: Set<string> } | null,
+): number | undefined {
+  const value = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+  if (!value) return undefined;
+  const entries = combatant.tracked.filter((one) => one.condition === condition).flatMap(rulesetHeldEntries);
+  const counts = entries.filter((one) => !(one.catalog && hush?.catalogs.has(one.catalog)));
+  const live = combatant.sheet?.live;
+  // What a zone suppresses is on the sheet as well, so beside it what is left to count says the number.
+  if (live?.conditions?.includes(condition) && (counts.length === entries.length || !counts.length))
+    return rulesetLiveConditionPoints(value, live, condition);
+  return rulesetPointsHeld(value, counts[0]?.points);
+}
+
+/** Of a condition held by `top` and what waits beneath it, the entry that counts: the top one, or where a
+ *  zone its holder stands in suppresses that (1.521), the highest left beneath it (1.860). Its source is
+ *  whose the condition is. */
+function countedEntry(
+  top: RulesetTrackedCondition,
+  hush: { catalogs: Set<string> } | null | undefined,
+): RulesetTrackedCondition {
+  return rulesetHeldEntries(top).find((one) => !(one.catalog && hush?.catalogs.has(one.catalog))) ?? top;
+}
+
+/** The source of the entry of a condition that counts on this combatant. */
+function countedSource(
+  combatant: RulesetCombatant,
+  condition: string,
+  hush: { catalogs: Set<string> } | null,
+): string | undefined {
+  const top = combatant.tracked.find((one) => one.condition === condition);
+  return top && countedEntry(top, hush).source;
+}
+
+/** The entry for a condition with a number that a sheet holds before the fight has put it on (1.860). */
+export function rulesetCarriedEntry(
+  value: { max: number },
+  live: RulesetLiveState,
+  condition: string,
+): RulesetTrackedCondition {
+  const clocked = rulesetLiveConditionLasts(live, condition) !== Infinity;
+  return {
+    condition,
+    rounds: null,
+    points: rulesetLiveConditionPoints(value, live, condition),
+    carried: clocked ? { clocked } : {},
+  };
+}
+
 /** Every condition on this combatant. A party member's are the sheet's own, so one they walked into
  *  the fight with counts from the first turn and one the fight applied is still there afterwards. */
 export function rulesetCombatConditions(
@@ -556,7 +667,7 @@ export function rulesetCombatConditions(
 ): string[] {
   // Put on only by entries of a catalog suppressed here (1.521): a spell's, in an antimagic field.
   const tracked = hush?.catalogs.size
-    ? combatant.tracked.filter(
+    ? rulesetAllEntries(combatant).filter(
         (entry) =>
           !(entry.catalog && hush.catalogs.has(entry.catalog)) ||
           combatant.tracked.some(
@@ -588,8 +699,9 @@ function sourceInSight(
   combatant: RulesetCombatant,
   condition: string,
   state: RulesetEncounterState | undefined,
+  hush: { catalogs: Set<string> } | null,
 ): boolean {
-  const sourceId = combatant.tracked.find((entry) => entry.condition === condition)?.source;
+  const sourceId = countedSource(combatant, condition, hush);
   const grid = state?.board?.grid;
   if (!sourceId || !state || !grid) return true;
   const source = rulesetCombatant(state, sourceId);
@@ -648,8 +760,9 @@ function sourceWithin(
   state: RulesetEncounterState | undefined,
   combat: RulesetCombat,
   distance: number,
+  hush: { catalogs: Set<string> } | null,
 ): boolean {
-  const sourceId = combatant.tracked.find((entry) => entry.condition === condition)?.source;
+  const sourceId = countedSource(combatant, condition, hush);
   if (!sourceId || !state?.board || !combat.distance) return true;
   const source = rulesetCombatant(state, sourceId);
   if (!source || !rulesetPositionOf(combatant) || !rulesetPositionOf(source)) return true;
@@ -893,8 +1006,10 @@ function activeConditions(
         ]
       : [];
   });
-  const conditions = (combat.conditions ?? []).flatMap((given): RulesetActiveCondition[] => {
-    if (!active.has(given.condition)) return [];
+  const conditions = (combat.conditions ?? []).flatMap((written): RulesetActiveCondition[] => {
+    if (!active.has(written.condition)) return [];
+    const points = rulesetConditionPoints(definition, combatant, written.condition, hush);
+    const given = points === undefined ? written : rulesetConditionAt(written, points);
     // Its commands being broken (1.644): it stops nothing.
     const entry =
       defying?.actorId === combatant.id && defying.conditions.has(given.condition) ? brokenCommand(given) : given;
@@ -919,11 +1034,11 @@ function activeConditions(
     )
       return [];
     const gate = entry.whileSourceInSight;
-    if (!gate || sourceInSight(definition, combatant, entry.condition, state)) return [entry];
+    if (!gate || sourceInSight(definition, combatant, entry.condition, state, hush)) return [entry];
     // Or near enough, seen or not (1.275): Antipathy's 60 feet.
     if (
       entry.orSourceWithin !== undefined &&
-      sourceWithin(combatant, entry.condition, state, combat, entry.orSourceWithin)
+      sourceWithin(combatant, entry.condition, state, combat, entry.orSourceWithin, hush)
     )
       return [entry];
     // Out of sight: `true` takes the whole condition off, and a list takes off only what it names,
@@ -969,7 +1084,7 @@ function activeConditions(
         conditions.splice(at, 1);
     }
   }
-  const levels = combat.levels?.length ? activeLevels(definition, combat, combatant, rawLevels) : [];
+  const levels = combat.levels?.length ? activeLevels(definition, combat, combatant, state, rawLevels) : [];
   // And what the fighter's items do, each named for the stack, as a level is named for its track.
   const items = held.map((source): RulesetActiveCondition => ({
     condition: source.name,
@@ -1527,6 +1642,8 @@ export type RulesetActiveCondition = RulesetCombatCondition & {
   defeats?: true;
   /** What standing in a zone does (1.179), named for the zone. */
   zone?: true;
+  /** The number it is held at (1.860), each `perValue` of it already turned into a `flat`. */
+  points?: number;
 };
 
 /** The levels of the holder's own tracks, and of their derived values, that are reached. A sheet has
@@ -1537,6 +1654,7 @@ function activeLevels(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   combatant: RulesetCombatant,
+  state?: RulesetEncounterState,
   rawLevels = false,
 ): RulesetActiveCondition[] {
   if (!combat.levels?.length) return [];
@@ -1557,7 +1675,7 @@ function activeLevels(
       level.track !== undefined &&
       (rawLevels
         ? baseImmunities.includes(level.track.trim().toLowerCase())
-        : rulesetImmuneToCondition(combatant, level.track, definition))
+        : rulesetImmuneToCondition(combatant, level.track, definition, state))
     )
       return [];
     const value =
@@ -1614,6 +1732,8 @@ export interface RulesetConditionModifier {
   level?: number;
   derived?: true;
   item?: true;
+  /** The number the condition is held at (1.860), where it holds one. */
+  points?: number;
   modifier: NonNullable<RulesetCombatCondition["modifiers"]>[number];
 }
 
@@ -1623,6 +1743,9 @@ export interface RulesetConditionModifier {
  * whatever the roll is for. A change to checks narrowed to some skills reaches a fight only on a check
  * that names one of them (an item's gate), since its contests roll the fight's own checks; a change
  * that only rolls twice adds nothing here.
+ *
+ * Every one of them, those of one kind (1.860) included: a caller narrows the list to its own roll first
+ * and then counts kinds with `rulesetKindsCounted`, so what the roll never reaches hides nothing.
  */
 export function rulesetConditionModifiers(
   definition: RulesetDefinition,
@@ -1679,6 +1802,7 @@ export function rulesetConditionModifiers(
         ...(entry.level !== undefined ? { level: entry.level } : {}),
         ...(entry.derived ? { derived: entry.derived } : {}),
         ...(entry.item ? { item: entry.item } : {}),
+        ...(entry.points !== undefined ? { points: entry.points } : {}),
         modifier,
       }));
   });
@@ -1894,7 +2018,7 @@ function gateAbility(target: RulesetCheckTarget | null | undefined): string | un
 
 /** How this combatant's own side of a contest is thrown: the check effects of their conditions and
  *  their changes to checks that roll twice, cancelling each other out as they do on an attack. What is
- *  narrowed to some skills stays out, since a contest rolls the fight's own checks. A ruleset that never
+ *  narrowed to some skills counts only where the check is read off one of them. A ruleset that never
  *  rolls twice keeps its single throw. */
 export function rulesetCheckMode(
   definition: RulesetDefinition,
@@ -2275,7 +2399,7 @@ export function rulesetSymbolSpendStanding(
   return { chosen, choices, engine };
 }
 
-// ── Building what a combatant can do ──
+// Building what a combatant can do
 
 const ABILITY_COLUMN_MISS = 0;
 
@@ -2690,7 +2814,7 @@ function attackActions(
     const dealtWith = columnValue(row, source.damage.ability?.column);
     // A row whose ability its ruleset cannot read (a card made on a later version: 5e's "finesse" in a
     // game pinned before it) is read the same to hit and to damage where both read that one column, so
-    // a rule's better ability adds to both (laptop playtest 2026-10-24: a monk's shortsword +7, 1d6).
+    // a rule's better ability adds to both (a monk's shortsword +7, 1d6).
     const unread =
       ability === undefined &&
       dealtWith !== undefined &&
@@ -2700,6 +2824,9 @@ function attackActions(
       dealtWith === ability ||
       (ability === undefined && ((dealtWith === undefined && !!source.damage.ability) || unread));
     if (action.ability !== undefined && adds(action.ability)) action.damageAddsAbility = true;
+    // A row its own column marks lighter takes the lighter steps of a penalty on later attacks (1.856).
+    const lighterColumn = combat.attackRoll?.multipleAttack?.lighter?.column;
+    if (lighterColumn !== undefined && columnValue(row, lighterColumn) === true) action.lighter = true;
     if (rules.length) applyAttackRowRules(definition, build, evaluated, dice, action, rules, pooled, adds);
     actions.push(action);
   });
@@ -3264,6 +3391,10 @@ export const RULESET_FAKE_EFFECT_KEYS = [
   "concentration",
   // What a scroll's spell leaves behind (1.174) is what it truly does too.
   "zone",
+  // And which steps of a penalty on later attacks it truly takes (1.856).
+  "lighter",
+  // And whether its healing spares somebody's wounds (1.876).
+  "sparesWounded",
 ] as const satisfies ReadonlyArray<keyof RulesetCombatAction>;
 
 /** The action a use resolves as: for a fake (1.79), the one offered with what it truly does in place
@@ -3468,7 +3599,7 @@ function bonusShiftActions(
 
 /** Pulling one's blows, or no longer (1.720), for nothing once a turn: `combat.dying.knockOut`. */
 function knockOutSwitchActions(combat: RulesetCombat): RulesetCombatAction[] {
-  const rule = combat.dying?.knockOut;
+  const rule = combat.dying?.kind === "saves" ? combat.dying.knockOut : undefined;
   const first = combat.economy.budgets[0]?.id;
   if (!rule || !first) return [];
   return [
@@ -3522,7 +3653,7 @@ function itemAttackActions(
   rules: readonly RulesetAttackRowRule[] = [],
 ): RulesetCombatAction[] {
   // A weapon drawn as it is used (1.808) is offered while only carried, where it could be drawn now
-  // (laptop v3 2026-10-26: a carried Longbow was never offered as an attack).
+  // (a carried Longbow was never offered as an attack).
   const ready = (held: RulesetSheetItem, index: number) =>
     held.worn || (held.drawOnUse === true && rulesetHeldReady(definition, items!, index));
   if (!items?.some((held, index) => held.item.attack && ready(held, index))) return [];
@@ -3779,6 +3910,7 @@ function itemAttackActions(
       budget: attack.budget,
       targets: { side: "enemy", count: 1 },
       ...(strikes !== undefined ? { strikes } : {}),
+      ...(attack.lighter ? { lighter: true as const } : {}),
       ...(reach !== undefined ? { reach } : {}),
       ...(normal !== undefined ? { range: { normal, ...(long !== undefined && long > normal ? { long } : {}) } } : {}),
       ...(aim.ability ? { ability: aim.ability } : {}),
@@ -4016,6 +4148,21 @@ function targetsOf(mechanics: RulesetCatalogMechanics): RulesetCombatAction["tar
   return { side, count: Math.max(1, mechanics.targetCount ?? 1) };
 }
 
+/** What a row of an ability list says one use of it spends of its budget (1.856): a whole number from 1
+ *  to 10 in the list's `actions` column. Anything else says nothing. */
+function rowPrice(
+  source: RulesetCombatAbilitySource | undefined,
+  row: Record<string, unknown> | undefined,
+): number | undefined {
+  const value = row && columnValue(row, source?.actions?.column);
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10 ? value : undefined;
+}
+
+/** The same for an entry used without a row of its user's, a creature's spell: the row it would write. */
+function entryRowPrice(source: RulesetCombatAbilitySource | undefined, entry: RulesetCatalogEntry): number | undefined {
+  return rowPrice(source, entry.rows?.find((row) => row.list === source?.list)?.values);
+}
+
 function abilityAction(
   definition: RulesetDefinition,
   source: RulesetCombatAbilitySource,
@@ -4039,6 +4186,7 @@ function abilityAction(
     kind: "ability",
     label: name,
     budget: mechanics.budget ?? source.budget,
+    price: rowPrice(source, row),
     // An entry that rolls to hit always rolls: a source that names no bonus adds nothing to the dice.
     toHit: values.toHit + fightAdjust(definition, build, evaluated, values.toHitRef),
     ...(values.saveDifficulty !== undefined ? { saveDifficulty: values.saveDifficulty } : {}),
@@ -4106,6 +4254,8 @@ function mechanicsAction(
     kind: RulesetCombatAction["kind"];
     label: string;
     budget: string;
+    /** What its row says one use spends (1.856), where the entry itself says nothing. */
+    price?: number;
     toHit: number;
     ability?: string;
     saveDifficulty?: number;
@@ -4267,6 +4417,8 @@ function mechanicsAction(
             ...(mechanics.perCostStepsMax ? { stepsMax: mechanics.perCostStepsMax } : {}),
             // Once for every this many steps (1.300): Flame Blade's two slot levels.
             ...(mechanics.perCostStepsEvery ? { stepsEvery: mechanics.perCostStepsEvery } : {}),
+            // The same for the extra targets (1.874).
+            ...(mechanics.targetsPerCostStepsEvery ? { targetsStepsEvery: mechanics.targetsPerCostStepsEvery } : {}),
             // More than one of them at once (1.245): Quivering Palm's 3 ki.
             ...(mechanics.usesSpent ? { count: mechanics.usesSpent } : {}),
           },
@@ -4562,6 +4714,7 @@ function mechanicsAction(
   if (mechanics.fellsKill) action.fellsKill = true;
   if (mechanics.dismissesIs) action.dismissesIs = structuredClone(mechanics.dismissesIs);
   if (mechanics.stabilizes) action.stabilizes = true;
+  if (mechanics.sparesWounded) action.sparesWounded = true;
   if (mechanics.tracks) action.tracks = mechanics.tracks.map((entry) => ({ ...entry }));
   if (mechanics.unseals) action.unseals = true;
   // A lowered maximum, a floor and whom it may be pointed at (1.235): 5e's Harm.
@@ -4701,6 +4854,11 @@ function mechanicsAction(
   // What the turn's own economy makes of it: free of a budget, handing budgets back, or letting
   // its holder buy a standard action with a budget other than the main one.
   if (mechanics.free) action.free = true;
+  // How much of its budget one use spends (1.856): the entry's own number, then its row's.
+  const price = mechanics.actions ?? from.price ?? 1;
+  if (price > 1 && !mechanics.free) action.price = price;
+  // Its attack takes the lighter steps of a penalty on later attacks (1.856).
+  if (mechanics.lighter) action.lighter = true;
   if (mechanics.gives?.length) action.gives = mechanics.gives.map((gift) => ({ ...gift }));
   if (mechanics.standard) {
     action.standard = { actions: [...mechanics.standard.actions], budget: mechanics.standard.budget };
@@ -5004,6 +5162,9 @@ function innateActions(
     const parent = byRef.get(spell.entry);
     if (!parent) return [];
     const catalogId = spell.entry.split("/")[0]!;
+    const parentSource = definition.combat?.abilities?.find((ability) =>
+      parent.rows?.some((row) => row.list === ability.list),
+    );
     // The spell, then each of its variants (1.769): Chromatic Orb's kinds, each cast by its own
     // label from the spell's own uses and slots.
     const ways = [
@@ -5020,6 +5181,9 @@ function innateActions(
         entry.rows?.some((row) => row.list === ability.list),
       );
       const resolve = (value: RulesetValueRef) => resolveRulesetValueRef(definition, build, value, evaluated);
+      // A variant that writes no row of its own is paid for as its spell is, as on a sheet (1.856).
+      const rowless = "variantOf" in way && !entry.rows?.length;
+      const payer = rowless ? parentSource : source;
       // A spell's own numbers before its trait's (1.642).
       const difficulty =
         spell.saveDifficulty ??
@@ -5029,7 +5193,8 @@ function innateActions(
         id: ref,
         kind: "ability",
         label: entry.label,
-        budget: entry.mechanics.budget ?? source?.budget ?? definition.combat!.economy.budgets[0]!.id,
+        budget: entry.mechanics.budget ?? payer?.budget ?? definition.combat!.economy.budgets[0]!.id,
+        price: entryRowPrice(payer, rowless ? parent : entry),
         toHit:
           spell.toHit ??
           casting.toHit ??
@@ -5086,16 +5251,21 @@ export function rulesetStoredAction(
   build: RulesetSheetBuild,
   evaluated: EvaluatedRulesetSheet,
   perCell: number | undefined,
+  byRef: ReturnType<typeof rulesetCatalogEntriesByRef>,
 ): RulesetCombatAction | null {
   if (!entry.mechanics || !definition.combat) return null;
   const catalogId = record.entry.slice(0, record.entry.indexOf("/"));
   const header = definition.catalogs?.find((catalog) => catalog.id === catalogId);
-  const source = definition.combat.abilities?.find((ability) => entry.rows?.some((row) => row.list === ability.list));
+  // A variant that writes no row of its own is paid for as its spell is (1.856).
+  const parent = !entry.rows?.length && entry.variantOf ? byRef.get(`${catalogId}/${entry.variantOf}`) : undefined;
+  const payer = parent ?? entry;
+  const source = definition.combat.abilities?.find((ability) => payer.rows?.some((row) => row.list === ability.list));
   const action = mechanicsAction(definition, entry.mechanics, {
     id,
     kind: "ability",
     label: `${by}: ${entry.label}`,
     budget: entry.mechanics.budget ?? source?.budget ?? definition.combat.economy.budgets[0]!.id,
+    price: entryRowPrice(source, payer),
     toHit: record.toHit ?? 0,
     ...(record.saveDifficulty !== undefined ? { saveDifficulty: record.saveDifficulty } : {}),
     build,
@@ -5139,6 +5309,7 @@ function storedItemActions(
                 build,
                 evaluated,
                 perCell,
+                byRef,
               )
             : null;
           return action ? [action] : [];
@@ -5166,7 +5337,18 @@ function storedBlockActions(
   return stored.slice(0, block.stores.count ?? 20).flatMap((record, n) => {
     const entry = byRef.get(record.entry);
     const action = entry
-      ? rulesetStoredAction(definition, entry, record, undefined, name, `stored:self:${n}`, build, evaluated, perCell)
+      ? rulesetStoredAction(
+          definition,
+          entry,
+          record,
+          undefined,
+          name,
+          `stored:self:${n}`,
+          build,
+          evaluated,
+          perCell,
+          byRef,
+        )
       : null;
     return action ? [action] : [];
   });
@@ -5200,9 +5382,13 @@ function conditionActions(
         if (!entry?.mechanics) return [];
         const catalogId = ref.slice(0, ref.indexOf("/"));
         const header = definition.catalogs?.find((catalog) => catalog.id === catalogId);
-        const source = definition.combat?.abilities?.find((ability) =>
-          entry.rows?.some((row) => row.list === ability.list),
-        );
+        const listOf = (one: RulesetCatalogEntry) =>
+          definition.combat?.abilities?.find((ability) => one.rows?.some((row) => row.list === ability.list));
+        const source = listOf(entry);
+        // A variant that writes no row of its own is paid for as its spell is (1.856).
+        const parent =
+          !entry.rows?.length && entry.variantOf ? byRef.get(`${catalogId}/${entry.variantOf}`) : undefined;
+        const payer = parent ? listOf(parent) : source;
         const difficulty =
           fixed?.saveDifficulty ??
           casting?.saveDifficulty ??
@@ -5211,7 +5397,8 @@ function conditionActions(
           id: `granted:${condition.condition}:${ref}`,
           kind: "ability",
           label: entry.label,
-          budget: entry.mechanics.budget ?? source?.budget ?? definition.combat!.economy.budgets[0]!.id,
+          budget: entry.mechanics.budget ?? payer?.budget ?? definition.combat!.economy.budgets[0]!.id,
+          price: entryRowPrice(payer, parent ?? entry),
           toHit:
             fixed?.toHit ??
             casting?.toHit ??
@@ -5359,6 +5546,10 @@ function blockActions(
     kind: "block" as const,
     label: action.name,
     budget: action.budget,
+    // A price (1.856) is of a budget: nothing for what is free, bought with points or the lair's.
+    ...(action.price !== undefined && action.price > 1 && !action.free && !action.signature && !action.lair
+      ? { price: action.price }
+      : {}),
     ...(action.onDeath ? { onDeath: true as const } : {}),
     // A sequence may be pointed at as many targets as all of its parts together, so a caller can
     // send each strike somewhere else. Fewer is legal too: every part takes the ones it was given.
@@ -5525,6 +5716,7 @@ function blockActions(
     ...(action.lair ? { lair: true as const } : {}),
     // Free, and only before its first attack of its own turn (1.606): a berserker's Reckless.
     ...(action.free ? { free: true as const } : {}),
+    ...(action.lighter ? { lighter: true as const } : {}),
     ...(action.beforeAttack ? { beforeAttack: true as const } : {}),
     ...(action.reaction
       ? {
@@ -5679,6 +5871,11 @@ function blockActions(
       pairedWith: [port.id, strike.id],
       followUp: port.id,
     };
+    // Paid for as the teleport is, whichever half comes first (1.856), though the strike alone be free.
+    if (port.price !== undefined) first.price = port.price;
+    else delete first.price;
+    if (port.free) first.free = true;
+    else delete first.free;
     delete first.uses;
     delete first.recharge;
     built.push(first);
@@ -5926,6 +6123,11 @@ function sheetCombatant(
       if (wish.use) action.use = { ...wish.use };
       else delete action.use;
       if (wish.itemUse) action.itemUse = structuredClone(wish.itemUse);
+      // Its price too (1.856), whether or not the entry it copies is free.
+      if (wish.price !== undefined) action.price = wish.price;
+      else delete action.price;
+      if (wish.free) action.free = true;
+      else delete action.free;
       delete action.components;
       action.duplicatedBy = wish.id;
       actions.push(action);
@@ -6341,6 +6543,7 @@ function contestActions(
       kind: "contest",
       label: contest.label,
       budget: contest.budget,
+      ...(contest.actions !== undefined && contest.actions > 1 ? { price: contest.actions } : {}),
       targets: { side: contest.targets ?? "enemy", count: 1 },
       ...(contest.reach !== undefined && perCell !== undefined
         ? { reach: rulesetInCells(contest.reach, perCell) }
@@ -6352,32 +6555,60 @@ function contestActions(
         attacker: [...contest.attacker.checks],
         defender: [...(contest.defender?.checks ?? [])],
         ...(contest.difficulty !== undefined ? { difficulty: contest.difficulty } : {}),
+        ...(contest.defenderDc ? { defenderDc: { ...contest.defenderDc } } : {}),
+        ...(contest.recoveryDc !== undefined ? { recoveryDc: contest.recoveryDc } : {}),
         ...(contest.targetHolds ? { targetHolds: contest.targetHolds } : {}),
         ...(contest.targetDying ? { targetDying: true as const } : {}),
         ...(contest.pulls ? { pulls: true as const } : {}),
-        ...(contest.onWin.stabilizes ? { stabilizes: true as const } : {}),
         ...(contest.targetHeldBySelf ? { targetHeldBySelf: true as const } : {}),
         ...(contest.actorHolds ? { actorHolds: [...contest.actorHolds] } : {}),
         ...(contest.advantageAtMostSize ? { advantageAtMostSize: contest.advantageAtMostSize } : {}),
-        ...(contest.onWin.pushRead !== undefined ? { pushRead: structuredClone(contest.onWin.pushRead) } : {}),
-        ...(contest.onWin.follows ? { follows: true as const } : {}),
-        ...(contest.onWin.both
-          ? {
-              both: { applies: [...contest.onWin.both.applies], whileTargetHolds: contest.onWin.both.whileTargetHolds },
-            }
-          : {}),
         ties: contest.ties,
         ...(contest.from ? { from: contest.from.holding } : {}),
         ...(contest.from?.escapable ? { escapable: true as const } : {}),
         ...(contest.maxSizeAbove !== undefined ? { maxSizeAbove: contest.maxSizeAbove } : {}),
-        ...(contest.onWin.applies ? { applies: contest.onWin.applies.map((entry) => ({ ...entry })) } : {}),
-        ...(contest.onWin.ends ? { ends: contest.onWin.ends.map((entry) => ({ ...entry })) } : {}),
-        ...(contest.onWin.push !== undefined && perCell !== undefined
-          ? { push: rulesetInCells(contest.onWin.push, perCell) }
+        ...contestResult(contest.onWin, perCell),
+        ...(contest.onCriticalWin ? { onCriticalWin: contestResult(contest.onCriticalWin, perCell) } : {}),
+        ...(contest.onCriticalLoss
+          ? {
+              onCriticalLoss: {
+                ...(contest.onCriticalLoss.appliesToActor
+                  ? { appliesToActor: contest.onCriticalLoss.appliesToActor.map((entry) => ({ ...entry })) }
+                  : {}),
+                ...(contest.onCriticalLoss.raisesDying !== undefined
+                  ? { raisesDying: contest.onCriticalLoss.raisesDying }
+                  : {}),
+              },
+            }
           : {}),
       },
     };
   });
+}
+
+/** What a contest's result does, as the fight reads it: a push in cells, and a pin's conditions each
+ *  with the number it goes on at, if any. */
+function contestResult(
+  result: RulesetCombatContestDeclaration["onWin"],
+  perCell: number | undefined,
+): RulesetCombatContestResult {
+  return {
+    ...(result.stabilizes ? { stabilizes: true as const } : {}),
+    ...(result.pushRead !== undefined ? { pushRead: structuredClone(result.pushRead) } : {}),
+    ...(result.follows ? { follows: true as const } : {}),
+    ...(result.both
+      ? {
+          both: {
+            applies: result.both.applies.map((entry) => (typeof entry === "string" ? entry : { ...entry })),
+            whileTargetHolds: result.both.whileTargetHolds,
+          },
+        }
+      : {}),
+    ...(result.applies ? { applies: result.applies.map((entry) => ({ ...entry })) } : {}),
+    ...(result.ends ? { ends: result.ends.map((entry) => ({ ...entry })) } : {}),
+    ...(result.push !== undefined && perCell !== undefined ? { push: rulesetInCells(result.push, perCell) } : {}),
+    ...(result.damage ? { damage: { ...result.damage } } : {}),
+  };
 }
 
 /** What an action still has left of itself, before anything is spent on it. */
@@ -6456,7 +6687,7 @@ function startingUses(actions: readonly RulesetCombatAction[]): Record<string, n
 type RulesetStatBlockLike = NonNullable<RulesetCombatant["block"]>;
 
 /** Full budgets, as a fresh turn and a fresh round hand them out: the declared count, and what the
- *  holder's conditions add or take away (combat C6d), never below none. */
+ *  holder's conditions add or take away, never below none. */
 export function refreshRulesetBudgets(
   combat: RulesetCombat,
   budgets: Record<string, number>,
@@ -6468,7 +6699,7 @@ export function refreshRulesetBudgets(
   }
 }
 
-/** What a combatant's conditions do to their action economy (combat C6d, as Haste and Slow do): turn
+/** What a combatant's conditions do to their action economy (as Haste and Slow do): turn
  *  budgets added or taken away, what other budgets may be spent on, budgets of which a turn may spend
  *  only one, and the fewest attacks a turn any of them allows. */
 export interface RulesetConditionEconomy {
@@ -6486,7 +6717,7 @@ export function rulesetConditionEconomy(
   const economy: RulesetConditionEconomy = { budgets: new Map(), grants: [], exclusive: [] };
   for (const entry of rulesetActiveConditions(definition, combat, combatant, state)) {
     for (const change of entry.budgets ?? []) {
-      economy.budgets.set(change.budget, (economy.budgets.get(change.budget) ?? 0) + change.flat);
+      economy.budgets.set(change.budget, (economy.budgets.get(change.budget) ?? 0) + (change.flat ?? 0));
     }
     if (entry.grants) economy.grants.push(entry.grants);
     if (entry.exclusive) economy.exclusive.push(entry.exclusive);
@@ -6542,7 +6773,8 @@ export function rulesetMovementAllowance(
       !ignoring?.has(condition) && !(kept.has(condition) && ((modifier.flat ?? 0) < 0 || (modifier.times ?? 1) < 1)),
   );
   let speed = base;
-  for (const { modifier } of changes) speed += modifier.flat ?? 0;
+  // Of one kind only the best and the worst count (1.860).
+  for (const { modifier } of rulesetKindsCounted(changes, (one) => one.modifier)) speed += modifier.flat ?? 0;
   for (const { modifier } of changes) speed *= modifier.times ?? 1;
   // Bearing more than it carries at its full pace (1.641): half speed, or the speed it keeps then
   // (1.660), a Broom of Flying's 30 feet.
@@ -6574,7 +6806,10 @@ function speedKeptOff(
   );
   if (!catalogs.size) return kept;
   const fromMagic = new Map<string, boolean>();
-  for (const entry of combatant.tracked) {
+  const hush = rulesetSuppressedOn(state, combatant);
+  for (const top of combatant.tracked) {
+    // Where a zone suppresses the one on top (1.860), the one that counts says whose it is.
+    const entry = countedEntry(top, hush);
     const magic = !!entry.catalog && catalogs.has(entry.catalog);
     fromMagic.set(entry.condition, (fromMagic.get(entry.condition) ?? true) && magic);
   }
@@ -6678,6 +6913,66 @@ export function spendRulesetMovement(combatant: RulesetCombatant, cells: number)
   }
 }
 
+/** The budget walking is paid from, when the ruleset prices walking in actions. */
+export function rulesetMovementCostBudget(combat: RulesetCombat): string | undefined {
+  return combat.economy?.movementCosts?.budget;
+}
+
+/**
+ * How many purchases of a full allowance it takes to cover `cost` cells, given what is `left` of the
+ * turn's walking and the `allowance` one purchase buys. 0 when what is left already covers it or
+ * walking is free; undefined when the holder cannot afford enough purchases.
+ */
+export function rulesetMovementPurchase(
+  combat: RulesetCombat,
+  actor: RulesetCombatant,
+  cost: number,
+  left: number = actor.movementLeft ?? 0,
+  allowance: number = actor.movement ?? 0,
+): number | undefined {
+  const budget = rulesetMovementCostBudget(combat);
+  if (!budget || cost <= left) return 0;
+  if (allowance < 1) return undefined;
+  const purchases = Math.ceil((cost - left) / allowance);
+  return (actor.budgets[budget] ?? 0) >= purchases ? purchases : undefined;
+}
+
+/** The most full allowances the holder can buy now: none when walking is free or the speed is under a cell. */
+export function rulesetMovementPurchasesAffordable(combat: RulesetCombat, actor: RulesetCombatant): number {
+  const budget = rulesetMovementCostBudget(combat);
+  if (!budget || (actor.movement ?? 0) < 1) return 0;
+  return Math.floor(actor.budgets[budget] ?? 0);
+}
+
+/** Whether the holder can take a step: some walking is left, or a purchase would buy more. */
+export function rulesetCanWalk(combat: RulesetCombat, actor: RulesetCombatant): boolean {
+  return (actor.movementLeft ?? 0) >= 1 || rulesetMovementPurchasesAffordable(combat, actor) > 0;
+}
+
+/** Runs `run` as though `purchases` of walking had been made (every affordable one when not said),
+ *  then puts the allowance back as it was. */
+export function rulesetWithPurchasedMovement<T>(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  actor: RulesetCombatant,
+  state: RulesetEncounterState | undefined,
+  run: () => T,
+  purchases: number = rulesetMovementPurchasesAffordable(combat, actor),
+): T {
+  if (!purchases) return run();
+  const movementLeft = actor.movementLeft;
+  const hadModes = "modeLeft" in actor;
+  const modeLeft = actor.modeLeft && { ...actor.modeLeft };
+  try {
+    for (let n = 0; n < purchases; n++) grantRulesetMovement(definition, combat, actor, state);
+    return run();
+  } finally {
+    actor.movementLeft = movementLeft;
+    if (hadModes) actor.modeLeft = modeLeft;
+    else delete actor.modeLeft;
+  }
+}
+
 /** The allowance back to full at the start of the holder's own turn. */
 export function refreshRulesetMovement(
   definition: RulesetDefinition,
@@ -6690,10 +6985,11 @@ export function refreshRulesetMovement(
   combatant.movement = allowance;
   combatant.movementLeft = 0;
   if (combatant.modeLeft) combatant.modeLeft = {};
-  grantRulesetMovement(definition, combat, combatant, state);
+  // Walking priced in actions starts the turn with none: it is bought as it is used.
+  if (!rulesetMovementCostBudget(combat)) grantRulesetMovement(definition, combat, combatant, state);
 }
 
-// ── Starting the fight ──
+// Starting the fight
 
 export interface RulesetEncounterInput {
   definition: RulesetDefinition;
@@ -6869,6 +7165,46 @@ export function rulesetCatalogMatches(catalogs: RulesetCatalogEntriesById, from:
   return [...refs];
 }
 
+/** A fight's bestiary takes precedence over the same ids in the ruleset's inline catalogs. */
+function callableCatalogs(
+  definition: RulesetDefinition,
+  bestiary?: RulesetCatalogEntriesById,
+): RulesetCatalogEntriesById {
+  const all: RulesetCatalogEntriesById = {};
+  for (const catalog of definition.catalogs ?? []) all[catalog.id] = catalog.entries ?? [];
+  for (const [catalogId, entries] of Object.entries(bestiary ?? {})) {
+    all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
+  }
+  return all;
+}
+
+function calledCreature(definition: RulesetDefinition, catalogs: RulesetCatalogEntriesById, ref: string) {
+  const [catalogId, entryId] = ref.split("/");
+  if (!catalogId || !entryId) return null;
+  const creature = { catalogId, entryId };
+  const entry = findRulesetCreatureEntry(catalogs, creature);
+  const block = rulesetCreatureBlock(definition, entry);
+  return entry && block ? { block, name: entry.label, creature } : null;
+}
+
+/** A missing fixed call drops out of the action. A required choice with no playable mode blocks it. */
+export function rulesetOpeningCall(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  calls: NonNullable<RulesetStatBlockAction["calls"]>,
+  allowed: (where?: RulesetCallWhere) => boolean,
+): "dropped" | "blocked" | "available" {
+  const catalogs = callableCatalogs(definition, bestiary);
+  if (!calls.options) {
+    if (!calls.creature || !calls.count || !calledCreature(definition, catalogs, calls.creature)) return "dropped";
+    return !calls.atCorpse && allowed(calls.onlyWhere) ? "available" : "blocked";
+  }
+  const action: Partial<RulesetCombatAction> = { callsOf: { options: calls.options } };
+  fillCatalogCallsAsWritten(definition, action, catalogs);
+  // A numeric block has no spell slot to pay for extra steps.
+  return action.modes?.some(({ call }) => call && !call.fromStep && allowed(call.onlyWhere)) ? "available" : "blocked";
+}
+
 function fillCatalogCalls(
   definition: RulesetDefinition,
   action: RulesetCombatAction,
@@ -6897,7 +7233,7 @@ function fillCatalogCalls(
 
 function fillCatalogCallsAsWritten(
   definition: RulesetDefinition,
-  action: RulesetCombatAction,
+  action: Partial<RulesetCombatAction>,
   catalogs: RulesetCatalogEntriesById,
 ): void {
   const calls = action.callsOf!;
@@ -6908,15 +7244,11 @@ function fillCatalogCallsAsWritten(
     /** More for each step paid, and the steps it needs (1.537). */
     stepped: { perStep?: number; fromStep?: number } = {},
   ): NonNullable<RulesetCombatAction["calls"]> | null => {
-    const [catalogId, entryId] = ref.split("/");
-    const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-    const block = rulesetCreatureBlock(definition, entry);
+    const creature = calledCreature(definition, catalogs, ref);
     const count = amountOf(written);
-    if (!entry || !block || !count) return null;
+    if (!creature || !count) return null;
     return {
-      block,
-      name: entry.label,
-      creature: { catalogId: catalogId!, entryId: entryId! },
+      ...creature,
       count,
       ...(calls.initiative === "after" ? { after: true as const } : {}),
       ...(calls.initiative === "none" ? { turnless: true as const } : {}),
@@ -7058,7 +7390,26 @@ function fillShapeForms(
   for (const [catalogId, entries] of Object.entries(combatant.sheet?.catalogs ?? {})) {
     catalogs[catalogId] = [...(catalogs[catalogId] ?? []), ...entries];
   }
-  const sheet = combatant.sheet;
+  action.modes = [...shapeModes(definition, catalogs, forms, combatant)];
+  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
+}
+
+/** A sheetless opponent needs at least one of the forms its menu would offer. */
+export function rulesetHasOpeningForm(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetStatBlockAction["forms"]>,
+): boolean {
+  return !shapeModes(definition, callableCatalogs(definition, bestiary), forms).next().done;
+}
+
+function* shapeModes(
+  definition: RulesetDefinition,
+  catalogs: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetCombatAction["formsOf"]>,
+  combatant?: RulesetCombatant,
+): Generator<RulesetCombatMode> {
+  const sheet = combatant?.sheet;
   let evaluated: ReturnType<typeof evaluateRulesetSheetLive> | undefined;
   const read = (ref: RulesetValueRef) =>
     sheet
@@ -7071,12 +7422,11 @@ function fillShapeForms(
             sheet.build,
             sheet.live,
             sheet.items,
-            combatant.abilityConditions,
+            combatant?.abilityConditions,
           )),
         )
       : 0;
   const cap = forms.upTo?.at && sheet ? read(forms.upTo.at) : undefined;
-  const modes: RulesetCombatMode[] = [];
   // Named ones first, then every match of the catalog `from` reads (1.401), each once.
   const refs = [...(forms.into ?? [])];
   for (const ref of forms.from ? rulesetCatalogMatches(catalogs, forms.from) : []) {
@@ -7093,7 +7443,7 @@ function fillShapeForms(
     // A way of moving it may not have yet: no flying before druid level 8.
     if (forms.without?.some((bar) => (block.speeds?.[bar.speed] ?? 0) > 0 && !(bar.unless && read(bar.unless) > 0)))
       continue;
-    modes.push({
+    yield {
       id: `form-${catalogId}-${entryId}`,
       label: entry.label,
       form: {
@@ -7102,10 +7452,8 @@ function fillShapeForms(
         block,
         ...(rank !== undefined ? { rank } : {}),
       },
-    });
+    };
   }
-  action.modes = modes;
-  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
 }
 
 /** Whether a catalog entry's filter reads as a `where` says (1.414): its word, its number, or one of
@@ -7119,6 +7467,129 @@ export function rulesetCatalogWhereReads(
   const reads = (one: unknown) =>
     (typeof one === "string" || typeof one === "number") && String(one).trim().toLowerCase() === wanted;
   return Array.isArray(value) ? value.some(reads) : reads(value);
+}
+
+/** What they hold, or what their block says, keeps its conditions on them through the fight (1.263): 5e's
+ *  paladin auras, Holy Nimbus. Held for the whole fight and never written back to a sheet. */
+function keepConditionsOn(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  held: RulesetCatalogEntry[],
+  state: RulesetEncounterState,
+): void {
+  const kept = [
+    // A line with a `when` (1.653) only while it reads above zero off their sheet.
+    ...held.flatMap((entry) =>
+      (entry.mechanics?.keepsOn ?? []).flatMap((kept) =>
+        typeof kept === "string"
+          ? [kept]
+          : combatant.sheet && resolveRulesetValueRef(definition, combatant.sheet.build, kept.when) > 0
+            ? [kept.condition]
+            : [],
+      ),
+    ),
+    ...(combatant.block?.keepsOn ?? []),
+  ];
+  for (const condition of new Set(kept)) {
+    if (combatant.tracked.some((entry) => entry.condition === condition)) continue;
+    if (rulesetImmuneToCondition(combatant, condition, definition, state)) continue;
+    combatant.tracked.push({ condition, rounds: null, kept: true });
+  }
+}
+
+/** Kept conditions can change who fits where and who can start in water. */
+function prepareForPlacement(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  heldEntries: (one: RulesetCombatant) => RulesetCatalogEntry[],
+): void {
+  for (const one of state.combatants) keepConditionsOn(definition, one, heldEntries(one), state);
+  rulesetSyncSizes(definition, state);
+  rulesetSyncSpeeds(definition, state);
+}
+
+/** Whether a level they are on kills somebody at 0 as the fight opens: the dying's own condition on them first,
+ *  as it will be, then what is kept on them, which it may hold off or bar. */
+function opensDefeated(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  heldEntries: (one: RulesetCombatant) => RulesetCatalogEntry[],
+  state: RulesetEncounterState,
+  board: RulesetEncounterInput["board"],
+): boolean {
+  const combat = definition.combat!;
+  if (!combat.levels?.some((level) => level.defeats)) return false;
+  const opened: RulesetCombatant = {
+    ...combatant,
+    tracked: [...combatant.tracked],
+    ...(combatant.sheet ? { sheet: { ...combatant.sheet } } : {}),
+  };
+  if (combat.dying?.condition)
+    writeRulesetSheet(definition, opened, { op: "condition", condition: combat.dying.condition, active: true });
+  // A ward may depend on the light or ground where they actually fit. Place copies so a refused
+  // rescue cannot change anybody's position or movement allowance in the real fight.
+  let opening = state;
+  if ((board && combat.distance) || combat.conditions?.some((condition) => condition.auras?.length)) {
+    opening = {
+      ...state,
+      combatants: state.combatants.map((one) =>
+        one.id === opened.id ? opened : { ...one, tracked: [...one.tracked] },
+      ),
+    };
+    prepareForPlacement(definition, opening, heldEntries);
+    placeRulesetCombatants(definition, combat, opening, board);
+    rulesetSyncAuras(definition, opening);
+  } else keepConditionsOn(definition, opened, heldEntries(opened), opening);
+  const changing = abilityConditionsOn(definition, combat, opened, opening);
+  if (changing.length) opened.abilityConditions = changing;
+  return rulesetActiveConditions(definition, combat, opened, opening).some((one) => one.defeats);
+}
+
+/** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
+ *  where it has them past dying and says so; else as if just dropped. At the number that kills, they are
+ *  dead: in `round` where they were not yet, so they may be raised as anybody who dies in it, unless what
+ *  would kill them now is bought off, which nothing is spent on where a level they are on kills them anyway.
+ *  What it changed, for the opening. */
+function walkInDying(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  dying: RulesetCombatDyingValue,
+  stable: boolean,
+  defeated: (candidate: RulesetCombatant) => boolean,
+  round: number,
+): RulesetCombatEvent[] {
+  const from = rulesetTrackValue(definition, combatant, dying.track);
+  if (from <= 0 && stable) {
+    combatant.stable = true;
+    return [];
+  }
+  const reached = from > 0 ? from : rulesetDyingFrom(definition, combatant, dying, false);
+  const diesAt = rulesetDiesAt(definition, combatant, reached);
+  const spent = rescueRulesetDying(definition, combatant, from, reached, defeated, diesAt);
+  if (spent)
+    return [
+      { type: "dyingValue", actorId: combatant.id, cause: "down", from, to: 0, diesAt, spent, result: "rescued" },
+    ];
+  const to = from > 0 ? from : Math.min(diesAt, reached);
+  const dead = to >= diesAt;
+  if (dead) {
+    combatant.dying = false;
+    combatant.defeated = true;
+    if (to !== from) combatant.diedRound ??= round;
+    writeRulesetDeath(definition, combatant);
+  } else if (to !== from) writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to });
+  if (to === from) return [];
+  return [
+    {
+      type: "dyingValue",
+      actorId: combatant.id,
+      cause: "down",
+      from,
+      to,
+      diesAt,
+      result: dead ? "dead" : "dying",
+    },
+  ];
 }
 
 export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEncounterState {
@@ -7136,6 +7607,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     opening: [],
   };
   if (!combat) return state;
+  const dyingValue = rulesetDyingValue(definition);
+  if (dyingValue) state.dyingIsValue = true;
+  const dyingAtStart: RulesetCombatEvent[] = [];
 
   let rolls = 0;
   const roller = input.roller ?? rulesetCombatRoller(seed, 0);
@@ -7146,6 +7620,51 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   // What every distance in this fight is measured in. Undefined is a ruleset that gives no size to
   // a cell, and then nothing about distance is read at all: the fight is exactly what it was before.
   const perCell = combat.distance?.perCell;
+
+  // Every catalog the fight was handed, by entry, read only when something needs it.
+  let handedByRef: ReturnType<typeof rulesetCatalogEntriesByRef> | undefined;
+  const handed = () => {
+    if (handedByRef) return handedByRef;
+    const all: Record<string, RulesetCatalogEntry[]> = {};
+    const hand = (catalogs: RulesetCatalogEntriesById | undefined) => {
+      for (const [catalogId, entries] of Object.entries(catalogs ?? {})) {
+        all[catalogId] = [...(all[catalogId] ?? []), ...entries];
+      }
+    };
+    for (const catalog of definition.catalogs ?? []) hand({ [catalog.id]: catalog.entries ?? [] });
+    hand(input.bestiary);
+    for (const entry of input.combatants) hand("catalogs" in entry ? entry.catalogs : undefined);
+    handedByRef = rulesetCatalogEntriesByRef(all);
+    return handedByRef;
+  };
+  // The catalog entries a combatant's sheet rows came from, each once.
+  const heldEntries = (combatant: RulesetCombatant): RulesetCatalogEntry[] => {
+    const rows = Object.values(combatant.sheet?.build.lists ?? {}).flatMap((list) => (Array.isArray(list) ? list : []));
+    const refs = new Set(
+      rows.flatMap((row) => {
+        const ref =
+          row && typeof row === "object"
+            ? columnValue(row as Record<string, unknown>, RULESET_CATALOG_ROW_KEY)
+            : undefined;
+        return typeof ref === "string" ? [ref] : [];
+      }),
+    );
+    return [...refs].flatMap((ref) => handed().get(ref) ?? []);
+  };
+
+  /** A member who walked in at zero is already down, which is the honest reading of their sheet. */
+  const downAtStart: { combatant: RulesetCombatant; stable: boolean }[] = [];
+  const walkIn = (combatant: RulesetCombatant, live: unknown) => {
+    const health = rulesetCombatHealth(definition, combat, combatant);
+    if (health.value <= 0 && health.max > 0) {
+      combatant.down = true;
+      combatant.dying = !!combat.dying;
+      downAtStart.push({ combatant, stable: readStoredLive(live).stable === true });
+    } else if (dyingValue && rulesetTrackValue(definition, combatant, dyingValue.track) > 0) {
+      // On their feet they are not dying, whatever an edited sheet was left at.
+      writeRulesetSheet(definition, combatant, { op: "track", track: dyingValue.track, to: 0 });
+    }
+  };
 
   const refused: RulesetCombatEvent[] = [];
   for (const entry of input.combatants) {
@@ -7221,6 +7740,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
           refused.push({ type: "refused", actorId: entry.id, reason: "no-health" });
           continue;
         }
+        // One on the party's side reads its card as any member does. Only where dying is a value: under
+        // death saves it has always walked in standing.
+        if (dyingValue && entry.side === "party") walkIn(combatant, "live" in entry ? entry.live : undefined);
         state.combatants.push(combatant);
         continue;
       }
@@ -7344,57 +7866,29 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
         ? { items: [...rulesetItemsMeetingNeeds(definition, entry.build, entry.live, entry.items)] }
         : {}),
     });
-    // A member who walked in at zero is already down, which is the honest reading of their sheet.
-    const health = rulesetCombatHealth(definition, combat, combatant);
-    if (health.value <= 0 && health.max > 0) {
-      combatant.down = true;
-      combatant.dying = !!combat.dying;
-      // Stable as the story or the last fight left them, they roll no saves until hurt again (cheap-GM
-      // playtest 2026-10-26: a hero stabilised in the story rolled death saves again in the next fight).
-      if (combat.dying && readStoredLive(entry.live).stable === true) combatant.stable = true;
-      if (combat.dying?.condition) {
-        writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
-      }
-    }
+    walkIn(combatant, entry.live);
     state.combatants.push(combatant);
   }
 
-  // Every catalog the fight was handed, by entry, read only when something needs it.
-  let handedByRef: ReturnType<typeof rulesetCatalogEntriesByRef> | undefined;
-  const handed = () => {
-    if (handedByRef) return handedByRef;
-    const all: Record<string, RulesetCatalogEntry[]> = {};
-    const hand = (catalogs: RulesetCatalogEntriesById | undefined) => {
-      for (const [catalogId, entries] of Object.entries(catalogs ?? {})) {
-        all[catalogId] = [...(all[catalogId] ?? []), ...entries];
-      }
-    };
-    for (const catalog of definition.catalogs ?? []) hand({ [catalog.id]: catalog.entries ?? [] });
-    hand(input.bestiary);
-    for (const entry of input.combatants) hand("catalogs" in entry ? entry.catalogs : undefined);
-    handedByRef = rulesetCatalogEntriesByRef(all);
-    return handedByRef;
-  };
+  // A condition that defeats them may depend on a standing ally. Check only once everyone is here
+  // and everyone who walked in at zero is already marked down.
+  const defeatedAtStart = (candidate: RulesetCombatant) =>
+    opensDefeated(definition, candidate, heldEntries, state, input.board);
+  for (const { combatant, stable } of downAtStart) {
+    if (dyingValue)
+      dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, defeatedAtStart, state.round));
+    else if (combat.dying && stable) combatant.stable = true;
+    if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
+      writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
+    }
+  }
+
   // What a condition lets its holder use (1.236).
   if (combat.conditions?.some((condition) => condition.actions?.length || condition.endable)) {
     for (const combatant of state.combatants) {
       combatant.actions = [...combatant.actions, ...conditionActions(definition, combatant, handed(), perCell)];
     }
   }
-  // The catalog entries a combatant's sheet rows came from, each once.
-  const heldEntries = (combatant: RulesetCombatant): RulesetCatalogEntry[] => {
-    const rows = Object.values(combatant.sheet?.build.lists ?? {}).flatMap((list) => (Array.isArray(list) ? list : []));
-    const refs = new Set(
-      rows.flatMap((row) => {
-        const ref =
-          row && typeof row === "object"
-            ? columnValue(row as Record<string, unknown>, RULESET_CATALOG_ROW_KEY)
-            : undefined;
-        return typeof ref === "string" ? [ref] : [];
-      }),
-    );
-    return [...refs].flatMap((ref) => handed().get(ref) ?? []);
-  };
   // Caught unaware (1.237), unless what they hold says they never are: 5e's Foresight. What shakes it
   // off is read off their own rows: Feral Instinct's rage.
   const surprised: string[] = [];
@@ -7421,14 +7915,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   }
   // Who a creature's action calls (1.325), found now in the ruleset's catalogs or the fight's
   // bestiary: one nobody can find calls nobody.
-  const callable = (): RulesetCatalogEntriesById => {
-    const all: RulesetCatalogEntriesById = {};
-    for (const catalog of definition.catalogs ?? []) all[catalog.id] = [...(catalog.entries ?? [])];
-    for (const [catalogId, entries] of Object.entries(input.bestiary ?? {})) {
-      all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
-    }
-    return all;
-  };
+  const callable = () => callableCatalogs(definition, input.bestiary);
   for (const combatant of state.combatants) {
     combatant.block?.actions.forEach((source, index) => {
       if (!source.calls) return;
@@ -7468,15 +7955,10 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
         return;
       }
       if (!source.calls.creature || !source.calls.count) return;
-      const [catalogId, entryId] = source.calls.creature.split("/");
-      const catalogs = callable();
-      const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-      const block = rulesetCreatureBlock(definition, entry);
-      if (!action || !entry || !block) return;
+      const creature = calledCreature(definition, callable(), source.calls.creature);
+      if (!action || !creature) return;
       action.calls = {
-        block,
-        name: entry.label,
-        creature: { catalogId: catalogId!, entryId: entryId! },
+        ...creature,
         count: { ...source.calls.count },
         ...(source.calls.initiative === "after" ? { after: true as const } : {}),
         ...(source.calls.initiative === "none" ? { turnless: true as const } : {}),
@@ -7576,6 +8058,8 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       delete copy.appliesSelf;
       delete copy.reaction;
       delete copy.free;
+      // Its own budget, so not the cast's price (1.856): one of it, as keeping a cast up is.
+      delete copy.price;
       // Paid for by the cast it repeats: no uses or recharge of its own, and an item's use (1.583)
       // spends nothing of the item again: a scroll of Telekinesis is spent once.
       delete copy.uses;
@@ -7624,33 +8108,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     if (sustaining.length) combatant.actions = [...combatant.actions, ...sustaining];
   }
 
-  // Kept on through the fight by what they hold or what their block says (1.263): 5e's paladin
-  // auras, Holy Nimbus. Held for the whole fight and never written back to a sheet.
-  for (const combatant of state.combatants) {
-    const kept = [
-      // A line with a `when` (1.653) only while it reads above zero off their sheet.
-      ...heldEntries(combatant).flatMap((entry) =>
-        (entry.mechanics?.keepsOn ?? []).flatMap((kept) =>
-          typeof kept === "string"
-            ? [kept]
-            : combatant.sheet && resolveRulesetValueRef(definition, combatant.sheet.build, kept.when) > 0
-              ? [kept.condition]
-              : [],
-        ),
-      ),
-      ...(combatant.block?.keepsOn ?? []),
-    ];
-    for (const condition of new Set(kept)) {
-      if (combatant.tracked.some((entry) => entry.condition === condition)) continue;
-      if (rulesetImmuneToCondition(combatant, condition, definition, state)) continue;
-      combatant.tracked.push({ condition, rounds: null, kept: true });
-    }
-  }
-
-  // Grown or shrunk by what they held as the fight began (1.195), before anybody is set down.
-  rulesetSyncSizes(definition, state);
-  // And the ways of moving they were given (1.395).
-  rulesetSyncSpeeds(definition, state);
+  prepareForPlacement(definition, state, heldEntries);
   // And the abilities the conditions they hold change (1.515).
   rulesetSyncAbilities(definition, state, true);
   placeRulesetCombatants(definition, combat, state, input.board);
@@ -7658,7 +8116,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   if (state.combatants.some((one) => one.riddenBy)) rulesetSyncSpeeds(definition, state);
   // A flier with no walk, or one that hovers, starts in the air (1.354).
   for (const combatant of state.combatants) {
-    if (combatant.speeds?.fly && (combatant.speed <= 0 || combatant.hover)) combatant.airborne = true;
+    if (rulesetStartsAirborne(combatant)) combatant.airborne = true;
   }
   // What auras spread from where everybody stands (1.263).
   rulesetSyncAuras(definition, state);
@@ -7677,7 +8135,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       if (traits.surprises) for (const id of from) surprise(id);
     }
   }
-  // A turn's budgets as conditions held from before the fight change them (combat C6d): the first
+  // A turn's budgets as conditions held from before the fight change them: the first
   // actor's turn begins now and never passes through the turn's own refill.
   for (const combatant of state.combatants) {
     const economy = rulesetConditionEconomy(definition, combat, combatant, state);
@@ -7722,6 +8180,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     0,
     state.order.findIndex((id) => !rulesetCombatant(state, id)?.defeated),
   );
+  if (dyingValue?.movesInitiative) state.turnId = state.turn;
   const crashed = openCrashes(definition, combat, state);
   state.opening = [
     ...refused,
@@ -7743,6 +8202,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       }),
     },
     ...leveled,
+    ...dyingAtStart,
     ...refilled,
     ...crashed,
     ...(surprised.length ? ([{ type: "surprised", actorIds: surprised }] as RulesetCombatEvent[]) : []),
@@ -7754,10 +8214,13 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       ? ([{ type: "turn", actorId: state.order[state.turn], round: 1 }] as RulesetCombatEvent[])
       : []),
   ];
+  // Once the board is as round 1 begins on it: its light may keep a regeneration off.
+  rulesetSyncRegrowing(definition, state);
   const first = currentRulesetActor(state);
   // Whose turn has begun this round (1.327): the first one's, as the fight begins.
   if (first) state.acted = [first.id];
-  if (first) {
+  // One dying by a value starts that turn with a roll first: `rulesetStartFirstTurn` asks after it.
+  if (first && !rulesetOwesFirstCheck(definition, state)) {
     const waiting = [...new Set(state.order)].filter((id) => {
       const holder = rulesetCombatant(state, id);
       return holder && rulesetReactionsAt(definition, combat, state, holder, "turn-start", first.id).length > 0;
@@ -7942,7 +8405,13 @@ function openCrashes(
       events.push({ type: "condition", targetId: combatant.id, condition, active: false, reason: "immune" });
       continue;
     }
-    combatant.tracked.push({ condition, rounds: null });
+    const value = combat.conditions?.find((one) => one.condition === condition)?.value;
+    const live = combatant.sheet?.live;
+    combatant.tracked.push(
+      value && live?.conditions?.includes(condition)
+        ? rulesetCarriedEntry(value, live, condition)
+        : { condition, rounds: null, ...(value ? { points: 1 } : {}) },
+    );
     if (combatant.sheet) writeRulesetSheet(definition, combatant, { op: "condition", condition, active: true });
     events.push({ type: "condition", targetId: combatant.id, condition, active: true, reason: "applied" });
   }
@@ -8232,7 +8701,11 @@ export function rulesetSyncAuras(
   if (!combat?.conditions?.some((entry) => entry.auras)) {
     // A ruleset that had auras and lost them leaves nothing spread behind.
     for (const target of state.combatants) {
-      if (target.tracked.some((entry) => entry.aura)) target.tracked = target.tracked.filter((entry) => !entry.aura);
+      if (target.tracked.some((entry) => entry.aura)) {
+        target.tracked = target.tracked.flatMap((entry) =>
+          entry.aura ? rulesetRestacked(rulesetHeldEntries(entry).slice(1)) : [entry],
+        );
+      }
     }
     return changes;
   }
@@ -8274,7 +8747,10 @@ export function rulesetSyncAuras(
         entry.clock = "turn-start";
         continue;
       }
-      target.tracked = target.tracked.filter((one) => one !== entry);
+      // What others put on beneath it (1.860) is no part of the aura, so it stays, and nothing came off.
+      const left = rulesetRestacked(rulesetHeldEntries(entry).slice(1));
+      target.tracked = target.tracked.flatMap((one) => (one === entry ? left : [one]));
+      if (left.length) continue;
       changes.push({ targetId: target.id, condition: entry.condition, active: false, sourceId: entry.aura });
     }
     for (const [condition, sourceId] of want) {
@@ -8310,6 +8786,107 @@ export function rulesetRegenerations(
   ];
 }
 
+/** Whether where they are keeps this regeneration off (1.555): sunlight, or running water. */
+export function rulesetRegenerationKeptOff(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  state: RulesetEncounterState,
+  { notIn }: RulesetRegeneration,
+): boolean {
+  const within = (rule: { light?: NonNullable<typeof notIn>["light"]; terrain?: string[] }) =>
+    rulesetModeRuleHolds(definition, combat, combatant, state, { mode: "advantage", ...rule });
+  return (
+    !!notIn &&
+    ((!!notIn.light && within({ light: notIn.light })) || (!!notIn.terrain && within({ terrain: notIn.terrain })))
+  );
+}
+
+/** Who won, if anybody has yet. A fight is over for a side when nobody on it is still standing;
+ *  victory is read first, so a last blow that takes both sides down is still a win. */
+export function rulesetEncounterOutcome(state: RulesetEncounterState): RulesetEncounterOutcome {
+  // An action may finish the other side while a fall it caused is still waiting for an answer.
+  if (state.window?.resume?.kind === "fall" || state.pendingFalls?.length) return "ongoing";
+  const enemies = state.combatants.filter((combatant) => combatant.side === "enemy");
+  const party = state.combatants.filter((combatant) => combatant.side === "party");
+  // Down at 0 while it may regenerate (1.396), a troll is not out of it yet.
+  // An object called to take no turns (1.479) keeps no side standing.
+  // Blinked away (1.506), back as their next turn starts, they are still in it.
+  // Set aside by a zone (1.533), it is still in it too.
+  // Nor one under nobody's control (1.615).
+  // Gone of its own accord and back when it likes (1.627), a Robe of Stars' wearer is still in it.
+  const out = (combatant: RulesetCombatant) =>
+    combatant.turnless ||
+    !!combatant.calledWild ||
+    (!rulesetCombatStanding(combatant) &&
+      !combatant.regrowing &&
+      !combatant.away?.blinked &&
+      !combatant.away?.setAside &&
+      !(combatant.away?.turns && combatant.away.by === combatant.id));
+  if (enemies.length > 0 && enemies.every(out)) return "victory";
+  // Nor a party member still rolling to live ("The party has fallen" as the
+  // last hero dropped, with no dying save thrown): a natural 20 gets them up, and a party all stable
+  // or dead has fallen. Where dying is a value (1.875) no check gets anybody up, and only those who may
+  // regenerate are still in it, by `regrowing`.
+  if (
+    party.length > 0 &&
+    party.every(out) &&
+    (state.dyingIsValue || !party.some((one) => one.dying && !one.stable && !one.defeated))
+  ) {
+    // Out of it with somebody gone alive (1.279): the party got away, it did not fall.
+    return party.some((combatant) => combatant.away?.left) ? "fled" : "defeat";
+  }
+  return "ongoing";
+}
+
+/** Whether whoever has the first turn starts it dying, where dying is a value, so is owed a recovery check. */
+export function rulesetOwesFirstCheck(definition: RulesetDefinition, state: RulesetEncounterState): boolean {
+  const first = currentRulesetActor(state);
+  if (!rulesetDyingValue(definition) || !first?.dying || first.stable || first.defeated) return false;
+  return rulesetEncounterOutcome(state) === "ongoing";
+}
+
+/** What a regeneration adds off its holder's own sheet, 0 where it cannot be worked out. */
+export function rulesetRegenerationAdd(
+  definition: RulesetDefinition,
+  { sheet, abilityConditions }: RulesetCombatant,
+  { add }: RulesetRegeneration,
+): number {
+  if (!add || !sheet) return 0;
+  const value = resolveRulesetValueRef(
+    definition,
+    sheet.build,
+    add,
+    evaluateRulesetSheetLive(definition, sheet.build, sheet.live, sheet.items, abilityConditions),
+  );
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Marks whoever is dying, where dying is a value (1.875), and may regenerate from 0 as their turn starts:
+ *  they are not out of the fight yet. Kept on them, as who has won is read off the state alone. Harm that
+ *  stops it stops it for one turn, so it still may. */
+export function rulesetSyncRegrowing(definition: RulesetDefinition, state: RulesetEncounterState): void {
+  const combat = definition.combat;
+  if (!combat || !state.dyingIsValue || "track" in combat.health) return;
+  for (const one of state.combatants) {
+    // Whoever is out at 0 has a mark of its own, set as it drops.
+    if (!one.sheet || one.side === "enemy") continue;
+    const regrows =
+      one.dying &&
+      !one.stable &&
+      !one.defeated &&
+      rulesetRegenerations(definition, combat, one, state).some((entry) => {
+        if (entry.notAtZero || rulesetRegenerationKeptOff(definition, combat, one, state, entry)) return false;
+        const dice = entry.dice ? parseRulesetCombatDice(entry.dice) : null;
+        const most = (dice ? dice.count * dice.sides + dice.flat : 0) + (entry.flat ?? 0);
+        return Math.floor(most + rulesetRegenerationAdd(definition, one, entry)) > 0;
+      });
+    const effects = regrows ? rulesetCombatEffects(definition, combat, one, state) : undefined;
+    if (effects && !effects.has("cannot-heal") && !effects.has("cannot-heal-nonmagical")) one.regrowing = true;
+    else delete one.regrowing;
+  }
+}
+
 /** Everything that may leave this combatant at 1 instead of 0 (1.320, 1.400), each with the name its
  *  count this fight is kept under: its own block's first, then its conditions' and levels'. */
 export function rulesetHangsOn(
@@ -8324,6 +8901,22 @@ export function rulesetHangsOn(
       entry.hangsOn ? [{ from: entry.condition, hangs: entry.hangsOn }] : [],
     ),
   ];
+}
+
+/** The conditions on somebody that change their abilities (1.515), in the order they are kept in. */
+function abilityConditionsOn(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  state: RulesetEncounterState,
+): string[] {
+  return [
+    ...new Set(
+      rulesetActiveConditions(definition, combat, combatant, state).flatMap((entry) =>
+        entry.abilities && !entry.item ? [entry.condition] : [],
+      ),
+    ),
+  ].sort();
 }
 
 /**
@@ -8346,13 +8939,7 @@ export function rulesetSyncAbilities(
   for (const combatant of state.combatants) {
     const sheet = combatant.sheet;
     if (!sheet && !combatant.block?.abilities) continue;
-    const ids = [
-      ...new Set(
-        rulesetActiveConditions(definition, combat, combatant, state).flatMap((entry) =>
-          entry.abilities && !entry.item ? [entry.condition] : [],
-        ),
-      ),
-    ].sort();
+    const ids = abilityConditionsOn(definition, combat, combatant, state);
     if (ids.join("|") === (combatant.abilityConditions ?? []).join("|")) continue;
     // A stat block with no sheet (1.515): its scores changed, and its saves and checks by what that
     // does to their modifiers. Feeblemind on a monster.
@@ -8394,10 +8981,12 @@ export function rulesetSyncAbilities(
     for (const action of combatant.actions) {
       const now = fresh.actions.find((one) => one.id === action.id);
       if (!now) continue;
+      // Read as written, and moved as the action is while a step of the fight is resolved (1.328).
+      const by = action.savesMoved ?? 0;
       if (now.toHit !== undefined) action.toHit = now.toHit;
-      if (now.damage) action.damage = now.damage;
+      if (now.damage) action.damage = rulesetSavesMoved(now.damage, by);
       if (now.heal) action.heal = now.heal;
-      if (now.save) action.save = now.save;
+      if (now.save) action.save = rulesetSavesMoved(now.save, by);
     }
     changed.push(combatant.id);
   }
@@ -8408,8 +8997,7 @@ export function rulesetSyncAbilities(
 const HELD_WEAPON_ACTION = /^(?:item|offhand|reload):(\d+)$/;
 
 /**
- * A sheet fighter's weapons read again as what they hold in hand changes on their turn (2026-10-26:
- * the fight screen's In hand row): each item worn as the fight left it (`drawn`), their weapons'
+ * A sheet fighter's weapons read again as what they hold in hand changes on their turn (the fight screen's In hand row): each item worn as the fight left it (`drawn`), their weapons'
  * blows and reloads built afresh from that, so one taken in hand is offered and one put away is not,
  * and their defense read again, as a shield taken up or put down changes it. Everything else they
  * fight with stays as it is, as `rulesetSyncAbilities` leaves it.
@@ -8651,6 +9239,8 @@ export function rulesetSyncSpeeds(definition: RulesetDefinition, state: RulesetE
     const left = combatant.movementLeft ?? 0;
     const walked = Math.max(0, fastBefore - left);
     combatant.movement = fastAfter;
+    // Walking bought with actions has nothing left to add to before it is bought.
+    if (rulesetMovementCostBudget(combat) && left <= 0) continue;
     combatant.movementLeft = Math.max(0, left + fastAfter - fastBefore);
     const modesAfter = rulesetModeAllowances(definition, combat, combatant, state);
     if (!modesAfter) {
@@ -8786,7 +9376,7 @@ function placeRulesetCombatants(
     const span = spans.get(entry)!;
     if (span > 1) {
       entry.combatant.span = span;
-      // A large swimmer asked to begin in water may (laptop 2026-10-30: Large crocodiles set in the
+      // A large swimmer asked to begin in water may (Large crocodiles set in the
       // lake were moved back onto the shore).
       entry.at = rulesetFitCell(grid, entry.at, span, taken, entry.combatant) ?? entry.at;
       for (const cell of rulesetFootprintAt(entry.at, span)) big.add(`${cell.x},${cell.y}`);
@@ -8800,7 +9390,7 @@ function placeRulesetCombatants(
     combatant.y = at.y;
     combatant.movement = rulesetMovementAllowance(definition, combat, combatant);
     combatant.movementLeft = 0;
-    grantRulesetMovement(definition, combat, combatant);
+    if (!rulesetMovementCostBudget(combat)) grantRulesetMovement(definition, combat, combatant);
   }
   const events = rulesetBoardEvents(grid, board.events);
   const words = (list: string[] | undefined, fallback: string[]) =>
@@ -8819,7 +9409,7 @@ function placeRulesetCombatants(
     ...(board.light ? { light: board.light } : {}),
     ...(board.environment ? { environment: board.environment } : {}),
     ...(typeof board.pack === "string" && board.pack.trim() ? { pack: board.pack.trim().slice(0, 80) } : {}),
-    // What a shot gains from higher ground, as the ruleset said at the start (combat C6b).
+    // What a shot gains from higher ground, as the ruleset said at the start.
     ...(combat.elevation?.rangeBonus ? { rangeBonus: combat.elevation.rangeBonus } : {}),
     // What one level is worth in cells, which is what a flier pays to rise one (1.114).
     ...(combat.elevation && combat.distance
@@ -8869,8 +9459,13 @@ function keepCardLive(combat: RulesetCombat, combatant: RulesetCombatant, stored
   const live = readStoredLive(stored);
   const conditions = [...new Set((live.conditions ?? []).filter((one) => typeof one === "string"))];
   for (const condition of conditions) {
-    if (!combatant.tracked.some((entry) => entry.condition === condition))
-      combatant.tracked.push({ condition, rounds: null });
+    if (combatant.tracked.some((entry) => entry.condition === condition)) continue;
+    const value = combat.conditions?.find((one) => one.condition === condition)?.value;
+    combatant.tracked.push({
+      condition,
+      rounds: null,
+      ...(value ? { points: rulesetLiveConditionPoints(value, live, condition) } : {}),
+    });
   }
   const pool = "pool" in combat.health ? combat.health.pool : undefined;
   const value = pool !== undefined ? live.pools?.[pool]?.value : undefined;
@@ -8880,7 +9475,7 @@ function keepCardLive(combat: RulesetCombat, combatant: RulesetCombatant, stored
 }
 
 function readStoredLive(stored: unknown): RulesetLiveState {
-  return stored && typeof stored === "object" && !Array.isArray(stored) ? (stored as RulesetLiveState) : {};
+  return recordOrEmpty(stored) as RulesetLiveState;
 }
 
 /** A copy of what disperses a fog (1.286, 1.289): at once, or after it stands in a wind a while. */

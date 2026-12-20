@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Choice Options Field
 // The options of one preset-style variable as the player sees them: radio
 // rows, checkbox rows, a dropdown/listbox, or a one-option on/off switch.
 // Shared by the preset choice modal and character onboarding.
-// ──────────────────────────────────────────────
 import { CheckCircle2, Circle, CheckSquare2, ListChecks, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
@@ -64,6 +62,39 @@ function OptionDetails({ option }: { option: ChoiceFieldOption }) {
         </span>
       )}
     </>
+  );
+}
+
+/**
+ * Two columns of question cards in a wide dialog (card-packing, flow order: a later question can name an earlier
+ * answer). Each `[data-question-grid]` is one list of cards; globals.css lays it out under `[data-question-columns]`.
+ */
+/** A question dialog with more than one question opens wide enough for two columns on a computer. */
+export const QUESTION_DIALOG_WIDE = "max-w-lg sm:max-w-[52rem]";
+
+export const QUESTION_CARD_PACKING = {
+  gridSelector: "[data-question-grid]",
+  isCard: () => true,
+  order: "flow",
+  packedAttribute: "data-cards-packed",
+} as const;
+
+/** Longer help text than this under an option (OptionDetails) needs a wide tile, or it wraps into a tall strip. */
+const SHORT_DETAILS_CHARS = 48;
+
+const detailsLength = (option: ChoiceFieldOption) =>
+  Math.max(option.description?.length ?? 0, Math.min(String(option.value ?? "").length, 150));
+
+/**
+ * Short options sit side by side when their card has room (Woman · Man · Non-binary); options with longer help text
+ * take a wider tile, so a narrow card keeps one per row. A phone's card has room for one, as before.
+ */
+function optionGridClass(options: readonly ChoiceFieldOption[]) {
+  return cn(
+    "grid gap-1.5",
+    options.some((option) => detailsLength(option) > SHORT_DETAILS_CHARS)
+      ? "grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]"
+      : "grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]",
   );
 }
 
@@ -139,34 +170,36 @@ export function ChoiceOptionsField({
           options={presentedOptions.map((opt) => ({ value: optionKey(opt), label: String(opt.label ?? "") }))}
         />
       ) : variable.multiSelect ? (
-        // ── Multi-select: checkboxes ──
-        presentedOptions.map((opt) => {
-          const isSelected = selectedKeys.includes(optionKey(opt));
-          return (
-            <button
-              type="button"
-              key={opt.id}
-              aria-pressed={isSelected}
-              onClick={() => toggle(optionKey(opt))}
-              className={cn(
-                "flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left transition-all",
-                isSelected ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30" : "hover:bg-[var(--accent)]",
-              )}
-            >
-              {isSelected ? (
-                <CheckSquare2 size="0.875rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
-              ) : (
-                <Square size="0.875rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
-              )}
-              <div className="min-w-0 flex-1">
-                <span className={cn("text-xs font-medium", isSelected && "text-[var(--primary)]")}>{opt.label}</span>
-                <OptionDetails option={opt} />
-              </div>
-            </button>
-          );
-        })
+        // Multi-select: checkboxes
+        <div className={optionGridClass(presentedOptions)}>
+          {presentedOptions.map((opt) => {
+            const isSelected = selectedKeys.includes(optionKey(opt));
+            return (
+              <button
+                type="button"
+                key={opt.id}
+                aria-pressed={isSelected}
+                onClick={() => toggle(optionKey(opt))}
+                className={cn(
+                  "flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left transition-all",
+                  isSelected ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30" : "hover:bg-[var(--accent)]",
+                )}
+              >
+                {isSelected ? (
+                  <CheckSquare2 size="0.875rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                ) : (
+                  <Square size="0.875rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <span className={cn("text-xs font-medium", isSelected && "text-[var(--primary)]")}>{opt.label}</span>
+                  <OptionDetails option={opt} />
+                </div>
+              </button>
+            );
+          })}
+        </div>
       ) : allowBooleanToggle && presentedOptions.length === 1 ? (
-        // ── Boolean toggle: single option ──
+        // Boolean toggle: single option
         (() => {
           const opt = presentedOptions[0];
           if (!opt) return null;
@@ -191,32 +224,34 @@ export function ChoiceOptionsField({
           );
         })()
       ) : (
-        // ── Single-select: radio-style ──
-        presentedOptions.map((opt) => {
-          const isSelected = selection === optionKey(opt);
-          return (
-            <button
-              type="button"
-              key={opt.id}
-              aria-pressed={isSelected}
-              onClick={() => onChange(optionKey(opt))}
-              className={cn(
-                "flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left transition-all",
-                isSelected ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30" : "hover:bg-[var(--accent)]",
-              )}
-            >
-              {isSelected ? (
-                <CheckCircle2 size="0.875rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
-              ) : (
-                <Circle size="0.875rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
-              )}
-              <div className="min-w-0 flex-1">
-                <span className={cn("text-xs font-medium", isSelected && "text-[var(--primary)]")}>{opt.label}</span>
-                <OptionDetails option={opt} />
-              </div>
-            </button>
-          );
-        })
+        // Single-select: radio-style
+        <div className={optionGridClass(presentedOptions)}>
+          {presentedOptions.map((opt) => {
+            const isSelected = selection === optionKey(opt);
+            return (
+              <button
+                type="button"
+                key={opt.id}
+                aria-pressed={isSelected}
+                onClick={() => onChange(optionKey(opt))}
+                className={cn(
+                  "flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left transition-all",
+                  isSelected ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30" : "hover:bg-[var(--accent)]",
+                )}
+              >
+                {isSelected ? (
+                  <CheckCircle2 size="0.875rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                ) : (
+                  <Circle size="0.875rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <span className={cn("text-xs font-medium", isSelected && "text-[var(--primary)]")}>{opt.label}</span>
+                  <OptionDetails option={opt} />
+                </div>
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );

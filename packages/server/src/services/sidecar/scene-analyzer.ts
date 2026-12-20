@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Sidecar — Scene Analyzer Prompt
 //
 // System prompt for the local Gemma model to
 // analyze a completed narration turn and produce
 // structured scene updates (backgrounds, music,
 // widgets, expressions, weather, etc.).
-// ──────────────────────────────────────────────
 
 import {
   LOCATION_KINDS,
@@ -25,7 +23,6 @@ export interface SceneAnalyzerContext {
   turnNumber?: number;
   /** Available background tags the model can select from. */
   availableBackgrounds: string[];
-  /** Available SFX tags. */
   availableSfx: string[];
   /** Current active widgets with their latest values. */
   activeWidgets: HudWidget[];
@@ -57,9 +54,7 @@ export interface SceneAnalyzerContext {
   currentLocation?: string | null;
   /** Encounter tier while in combat (#5161). Scoring-only — never sent to the analyzer LLM. */
   enemyTier?: string | null;
-  /** Current weather. */
   currentWeather: string | null;
-  /** Current time of day. */
   currentTimeOfDay: string | null;
   /** Game setup genre, e.g. fantasy, sci-fi, modern. */
   genre?: string | null;
@@ -258,7 +253,7 @@ export function buildSceneAnalyzerUserPrompt(
     new Set([ctx?.currentSpotifyTrack ?? null, ...(ctx?.recentSpotifyTracks ?? [])]),
   ).filter((uri): uri is string => typeof uri === "string" && uri.startsWith("spotify:track:"));
 
-  // ── 1. Narration (longest — furthest from generation) ──
+  // 1. Narration (longest — furthest from generation)
 
   if (playerAction) {
     parts.push(`<player_action>`, playerAction, `</player_action>`);
@@ -276,7 +271,7 @@ export function buildSceneAnalyzerUserPrompt(
   }
   parts.push(`</narration>`);
 
-  // ── 2. Current state ──
+  // 2. Current state
 
   if (ctx) {
     parts.push(
@@ -312,7 +307,7 @@ export function buildSceneAnalyzerUserPrompt(
     );
   }
 
-  // ── 3. Task description + JSON template ──
+  // 3. Task description + JSON template
 
   parts.push(
     ``,

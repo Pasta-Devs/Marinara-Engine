@@ -1,20 +1,19 @@
-import { createHash } from "node:crypto";
-import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { sha256Hex } from "../../utils/sha256.js";
+import { extname } from "../../utils/posix-path.js";
 import { spriteCatalogSchema, type SpriteCatalog, type CharacterSpriteCatalog } from "@marinara-engine/shared";
-import { DATA_DIR } from "../../utils/data-dir.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
 
 const IMAGE = /\.(png|jpg|jpeg|gif|webp|avif|svg)$/iu;
 const queues = new Map<string, Promise<unknown>>();
+const spriteStore = openMediaStore("sprites");
 
 export function spriteDirectory(ownerId: string): string {
   if (!ownerId || ownerId.includes("..") || /[/\\\u0000]/u.test(ownerId)) throw Error("Invalid sprite owner");
-  const directory = join(DATA_DIR, "sprites", ownerId);
-  if (existsSync(directory) && lstatSync(directory).isSymbolicLink()) throw Error("Linked sprite directory refused");
-  return directory;
+  if (spriteStore.existsSync(ownerId) && spriteStore.lstatSync(ownerId)?.kind === "link") {
+    throw Error("Linked sprite directory refused");
+  }
+  return spriteStore.pathOf(ownerId);
 }
 
 /** Upgrade legacy character-wide folders without changing or deleting image assets. */
@@ -26,9 +25,7 @@ function separateSpriteFolders(catalog: SpriteCatalog): SpriteCatalog {
     const hasExpressions = members.some(([handle]) => !handle.startsWith("full_"));
     folder.category = hasFullBody && !hasExpressions ? "full-body" : "expressions";
     if (hasFullBody && hasExpressions) {
-      const hex = createHash("sha256")
-        .update(folder.id + "/full-body")
-        .digest("hex");
+      const hex = sha256Hex(folder.id + "/full-body");
       const id =
         hex.slice(0, 8) +
         "-" +
@@ -48,10 +45,13 @@ function separateSpriteFolders(catalog: SpriteCatalog): SpriteCatalog {
 }
 
 export function readSpriteCatalog(ownerId: string): SpriteCatalog {
-  const file = join(spriteDirectory(ownerId), "catalog.json");
-  if (!existsSync(file)) return { version: 1, folders: [], sprites: {} };
-  if (!lstatSync(file).isFile() || lstatSync(file).isSymbolicLink()) throw Error("Invalid sprite catalog file");
-  const catalog = spriteCatalogSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+  spriteDirectory(ownerId);
+  const file = `${ownerId}/catalog.json`;
+  if (!spriteStore.existsSync(file)) return { version: 1, folders: [], sprites: {} };
+  if (spriteStore.lstatSync(file)?.kind !== "file") throw Error("Invalid sprite catalog file");
+  // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
+  const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(spriteStore.readSync(file));
+  const catalog = spriteCatalogSchema.parse(JSON.parse(text));
   const ids = new Set(catalog.folders.map((folder) => folder.id));
   if (ids.size !== catalog.folders.length) {
     throw Error("Invalid sprite folder references");
@@ -81,9 +81,8 @@ export function readOptionalSpriteCatalog(ownerId: string): SpriteCatalog {
 
 export async function writeSpriteCatalog(ownerId: string, value: SpriteCatalog): Promise<void> {
   const catalog = separateSpriteFolders(spriteCatalogSchema.parse(value));
-  const directory = spriteDirectory(ownerId);
-  await mkdir(directory, { recursive: true });
-  await writeFileAtomic(join(directory, "catalog.json"), JSON.stringify(catalog, null, 2) + "\n");
+  spriteDirectory(ownerId);
+  await spriteStore.write(`${ownerId}/catalog.json`, JSON.stringify(catalog, null, 2) + "\n");
 }
 
 export async function withSpriteCatalogLock<T>(ownerId: string, action: () => Promise<T>): Promise<T> {
@@ -100,21 +99,22 @@ export async function withSpriteCatalogLock<T>(ownerId: string, action: () => Pr
 
 export function listSpriteCatalog(ownerId: string): CharacterSpriteCatalog {
   try {
-    const directory = spriteDirectory(ownerId);
+    spriteDirectory(ownerId);
     const catalog = readOptionalSpriteCatalog(ownerId);
     const sprites: CharacterSpriteCatalog["sprites"] = [];
-    for (const filename of existsSync(directory)
-      ? readdirSync(directory)
+    for (const filename of spriteStore.existsSync(ownerId)
+      ? spriteStore
+          .listSync(ownerId)
           .filter((file) => IMAGE.test(file))
           .sort((a, b) => a.localeCompare(b))
       : []) {
       try {
-        const file = lstatSync(join(directory, filename));
-        if (file.isSymbolicLink()) {
+        const file = spriteStore.lstatSync(`${ownerId}/${filename}`);
+        if (file?.kind === "link") {
           logRateLimited("warn", `sprite-links:${ownerId}`, undefined, "Skipping linked sprite files for %s", ownerId);
           continue;
         }
-        if (!file.isFile()) continue;
+        if (file?.kind !== "file") continue;
         const expression = filename.slice(0, -extname(filename).length);
         const metadata = (Object.hasOwn(catalog.sprites, expression) ? catalog.sprites[expression] : undefined) ?? {
           label: expression.slice(0, 160),
@@ -124,7 +124,7 @@ export function listSpriteCatalog(ownerId: string): CharacterSpriteCatalog {
           ...metadata,
           expression,
           filename,
-          url: `/api/sprites/${encodeURIComponent(ownerId)}/file/${encodeURIComponent(filename)}?v=${Math.floor(file.mtimeMs)}`,
+          url: `/api/sprites/${encodeURIComponent(ownerId)}/file/${encodeURIComponent(filename)}?v=${file.lastModified}`,
           folderName: catalog.folders.find((folder) => folder.id === metadata.folderId)?.name ?? null,
         });
       } catch (err) {

@@ -3,11 +3,12 @@
  * the same query does not pay for another call, and a light markdown strip
  * for the screen-reader announcement of an answer.
  */
+import { readStoredText } from "./stored-settings";
 
 /**
  * Default idle delay before the aside calls a model.
  *
- * A knob, not a constant (R23): too short spends a call on an ordinary typing
+ * A knob, not a constant: too short spends a call on an ordinary typing
  * pause, too long makes the feature feel absent, and the right value depends on
  * how fast the user types and how slow their model is. The omnibar settings
  * offer these choices.
@@ -39,12 +40,12 @@ export class OmnibarAsideAnswerCache {
     private readonly ttlMs = DEFAULT_TTL_MS,
   ) {}
 
-  private key(connectionId: string | null | undefined, query: string): string {
-    return `${connectionId ?? ""}\u0000${query}`;
+  private key(connectionId: string | null | undefined, query: string, preset: string): string {
+    return `${connectionId ?? ""}\u0000${preset}\u0000${query}`;
   }
 
-  get(connectionId: string | null | undefined, query: string): OmnibarAsideCacheEntry | undefined {
-    const key = this.key(connectionId, query);
+  get(connectionId: string | null | undefined, query: string, preset = "basic"): OmnibarAsideCacheEntry | undefined {
+    const key = this.key(connectionId, query, preset);
     const entry = this.entries.get(key);
     if (!entry) return undefined;
     if (entry.expiresAt <= Date.now()) {
@@ -57,8 +58,8 @@ export class OmnibarAsideAnswerCache {
     return { answer: entry.answer, tier: entry.tier, ...(entry.sources ? { sources: entry.sources } : {}) };
   }
 
-  set(connectionId: string | null | undefined, query: string, value: OmnibarAsideCacheEntry): void {
-    const key = this.key(connectionId, query);
+  set(connectionId: string | null | undefined, query: string, value: OmnibarAsideCacheEntry, preset = "basic"): void {
+    const key = this.key(connectionId, query, preset);
     this.entries.delete(key);
     this.entries.set(key, { ...value, expiresAt: Date.now() + this.ttlMs });
     while (this.entries.size > this.maxEntries) {
@@ -89,11 +90,7 @@ export function stripStrayMarkdown(text: string): string {
 const LEGACY_MARI_CONNECTION_STORAGE_KEY = "marinara:home-professor-mari-connection-id";
 
 export function readLegacyMariConnectionId(): string | null {
-  try {
-    return localStorage.getItem(LEGACY_MARI_CONNECTION_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return readStoredText(LEGACY_MARI_CONNECTION_STORAGE_KEY);
 }
 
 /**

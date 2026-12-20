@@ -1,7 +1,7 @@
-import { stat } from "node:fs/promises";
-
 import { logger } from "../../lib/logger.js";
+import { fileInfo } from "../../platform/files.js";
 import { getSharp } from "../../utils/sharp.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 /**
  * One picture of several custom emojis or stickers, each in a numbered cell, so a model that reads images sees
@@ -124,7 +124,7 @@ async function cacheKey(kind: EmojiSheetKind, items: EmojiSheetItem[]): Promise<
   const parts = await Promise.all(
     items.map(async (item) => {
       try {
-        const info = await stat(item.path);
+        const info = await fileInfo(item.path);
         return `${item.number}\u0000${item.path}\u0000${info.mtimeMs}\u0000${info.size}`;
       } catch {
         return `${item.number}\u0000${item.path}\u0000missing`;
@@ -186,7 +186,7 @@ export async function renderEmojiSheet(kind: EmojiSheetKind, items: EmojiSheetIt
     .png({ compressionLevel: 9 })
     .toBuffer();
   const sheet: EmojiSheet = {
-    dataUrl: `data:image/png;base64,${png.toString("base64")}`,
+    dataUrl: `data:image/png;base64,${bytesToBase64(png)}`,
     numbers,
     width: geometry.width,
     height: geometry.height,

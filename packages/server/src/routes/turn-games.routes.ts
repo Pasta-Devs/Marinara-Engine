@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Turn-Games (UNO, Chess, Poker, Eight Ball, and future turn-based games)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { listTurnGames } from "@marinara-engine/shared";
@@ -58,7 +55,6 @@ export async function turnGamesRoutes(app: FastifyInstance) {
     return { view };
   });
 
-  // Start a game.
   app.post("/:chatId/start", async (req, reply) => {
     const { chatId } = req.params as { chatId: string };
     if (generationInProgress(app, chatId)) {
@@ -98,7 +94,7 @@ export async function turnGamesRoutes(app: FastifyInstance) {
   // Resign / end the game.
   app.post("/:chatId/resign", async (req) => {
     const { chatId } = req.params as { chatId: string };
-    await resignTurnGame(app.db, chatId);
-    return { ok: true };
+    const { resultMessage } = await resignTurnGame(app.db, chatId);
+    return { ok: true, ...(resultMessage ? { resultMessage } : {}) };
   });
 }

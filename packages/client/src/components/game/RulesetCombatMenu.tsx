@@ -14,16 +14,15 @@ import { ChevronDown } from "lucide-react";
 import { RULESET_CHARGE_STEP_PREFIX, RULESET_PASS_OPTION, rulesetItemSlotPayment } from "@marinara-engine/shared";
 import type { DirectedRulesetOption, DirectedRulesetView } from "@marinara-engine/shared";
 import { ArtIcon } from "./ArtIcon";
+import { RulesetActionButton } from "./RulesetActionButton";
 import { SearchInput } from "../ui/SearchInput";
 import { useRulesetKinds } from "./RulesetKindsContext";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { rulesetAimSoFar, rulesetAimTurning, type RulesetCellChoice } from "../../lib/ruleset-aim";
 import {
-  rulesetAimSoFar,
   rulesetDistanceText,
   rulesetBeyondText,
-  rulesetAimTurning,
-  type RulesetCellChoice,
   rulesetOptionHasAim,
   rulesetOptionNeedsAim,
   rulesetSelfAim,
@@ -39,6 +38,7 @@ import {
   rulesetMenuVariantName,
   rulesetMenuVariants,
   rulesetOptionCostText,
+  rulesetOptionPipProps,
   rulesetModeText,
   rulesetOptionForecastText,
   rulesetOptionUnaimable,
@@ -55,7 +55,7 @@ import {
 } from "../../lib/ruleset-combat-menu";
 import { cn } from "../../lib/utils";
 import { RulesetBudgetPip, type RulesetBudgetMark } from "./RulesetBudgetPip";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 /** How many ways to use one option it takes before the list can be searched. */
 const RULESET_MODE_SEARCH_FROM = 12;
@@ -91,7 +91,7 @@ export interface RulesetCombatMenuProps {
   /** Walking away. The ruleset's menu never carries it, because leaving is not a thing the rules
    *  resolve: it is the director ending the session, exactly as the other two styles end it. */
   onFlee: () => void;
-  /** Giving the party up to opponents who are all honourable (combat AI T6), offered only when the
+  /** Giving the party up to opponents who are all honourable, offered only when the
    *  view says they may. */
   onYield?: () => void;
   /** The half-made choice, when a board is holding it. Without both of these the menu keeps its
@@ -229,7 +229,7 @@ export function RulesetCombatMenu({
   const { t } = useTranslation();
   const pane = layout !== "strip";
   // A pointer that cannot hover is a finger: no keyboard hints for it.
-  const touch = useMatchMedia("(pointer: coarse)");
+  const touch = useMatchMedia(COARSE_POINTER_QUERY);
   const ink = pane ? PANE_INK : STRIP_INK;
   const [ownStep, setOwnStep] = useState<RulesetMenuStep | null>(null);
   // The number typed into the amount step (1.251), kept as text so a cleared box is not a zero.
@@ -240,7 +240,7 @@ export function RulesetCombatMenu({
   const [sparesPicked, setSparesPicked] = useState<string[]>([]);
   // The kinds ticked in the kinds step (1.753), handed up as it goes on.
   const [kindsPicked, setKindsPicked] = useState<string[]>([]);
-  // What a long list of ways to use it is narrowed to, typed (laptop 2026-10-25: Conjure Animals
+  // What a long list of ways to use it is narrowed to, typed (Conjure Animals
   // offered 291 beasts in a row).
   const [modeQuery, setModeQuery] = useState("");
   const nameKinds = useRulesetKinds();
@@ -598,7 +598,7 @@ export function RulesetCombatMenu({
   // Every step but the menu itself, drawn where the layout puts it: in place of the menu on the
   // stage's band, under the option's own row on the pane.
   const stepPanel = (() => {
-    // ── Letting go of a held spell for a new one ──
+    // Letting go of a held spell for a new one
     if (dropping) {
       const holding = view.combatants.find((one) => one.id === (view.window?.actorId ?? view.actorId))?.concentrating;
       return (
@@ -625,7 +625,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Casting it now, or storing it (1.524) ──
+    // Casting it now, or storing it (1.524)
     if (step?.stage === "store") {
       const option = step.option;
       return (
@@ -670,9 +670,11 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Which of a spell's variants (1.769): Magic Circle against fiends, or against undead ──
+    // Which of a spell's variants (1.769): Magic Circle against fiends, or against undead
     if (step?.stage === "variant") {
       const ways = rulesetMenuVariants(view.options, step.option);
+      // What each one spends, where any costs more than one (1.856): the row before said only its spell's.
+      const priced = ways.some((way) => (way.price ?? 1) > 1);
       return (
         <div className="flex flex-col gap-2 p-3">
           <p className={`text-xs ${ink.muted}`} id="ruleset-variant-prompt">
@@ -684,7 +686,11 @@ export function RulesetCombatMenu({
             {ways.map((way, index) => {
               const unaimable = rulesetOptionUnaimable(way);
               return (
-                <button
+                <RulesetActionButton
+                  option={way}
+                  budgetLabel={budgetLabel}
+                  distance={distance}
+                  strip={!pane}
                   ref={index === 0 ? first : undefined}
                   key={way.id}
                   type="button"
@@ -698,7 +704,12 @@ export function RulesetCombatMenu({
                   className={cn(buttonClass, `${ink.border} ${ink.fill} ${ink.body} ${ink.hover}`)}
                 >
                   {rulesetOptionLabel(way, t)}
-                </button>
+                  {priced && (
+                    <span className={`block text-[0.6875rem] ${ink.muted}`}>
+                      {rulesetOptionCostText(way, budgetLabel, t, distance)}
+                    </span>
+                  )}
+                </RulesetActionButton>
               );
             })}
           </div>
@@ -707,7 +718,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── The kinds its zone strikes (1.753) ──
+    // The kinds its zone strikes (1.753)
     if (step?.stage === "kinds" && step.option.kindsOf?.length) {
       const option = step.option;
       // Exactly one where it wards off one thing (1.758): Wish's.
@@ -769,7 +780,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Making an attack in one of the ruleset's initiative styles ──
+    // Making an attack in one of the ruleset's initiative styles
     const styles = step?.stage === "style" ? (step.option.styles ?? []) : [];
     if (step && styles.length > 0) {
       const option = step.option;
@@ -801,13 +812,12 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Using a weapon in one of its modes ──
+    // Using a weapon in one of its modes
     const modes = step?.stage === "mode" ? (step.option.modes ?? []) : [];
     if (step && modes.length > 0) {
       const option = step.option;
       const plain = rulesetOptionForecastText(option, t);
-      // One that puts on one of several (1.448) has no "as it is": one of them is picked (playtest
-      // 2026-10-31, Bestow Curse).
+      // One that puts on one of several (1.448) has no "as it is": one of them is picked (Bestow Curse).
       const pickOnly = modes.every((mode) => mode.appliesPick !== undefined);
       // A long list is searched, and the ones that hit hardest come first.
       const searchable = modes.length > RULESET_MODE_SEARCH_FROM;
@@ -874,7 +884,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Choosing what to use it with (1.253) ──
+    // Choosing what to use it with (1.253)
     if (step?.stage === "alter" && step.option.alters?.length) {
       const option = step.option;
       const offers = option.alters!;
@@ -964,7 +974,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Who of its user's side it spares (1.254): Careful Spell ──
+    // Who of its user's side it spares (1.254): Careful Spell
     if (step?.stage === "spare" && step.spare) {
       const { ids, most } = step.spare;
       const toggle = (id: string) =>
@@ -1024,7 +1034,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Who it gives disadvantage on their first save (1.255): Heightened Spell ──
+    // Who it gives disadvantage on their first save (1.255): Heightened Spell
     if (step?.stage === "heighten" && step.heighten) {
       return (
         <div className="flex flex-col gap-2 p-3">
@@ -1058,7 +1068,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Choosing how much of it to spend (1.251) ──
+    // Choosing how much of it to spend (1.251)
     if (step?.stage === "amount" && step.option.amount) {
       const option = step.option;
       const max = option.amount!.max;
@@ -1111,7 +1121,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Paying for it out of another pool of the family ──
+    // Paying for it out of another pool of the family
     const pools = step?.stage === "pay" ? (step.option.payWith ?? []) : [];
     if (step && pools.length > 0) {
       const option = step.option;
@@ -1175,7 +1185,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Picking it on the board ──
+    // Picking it on the board
     // The cells are the board's to draw and the board's to finish; this is the prompt and the way
     // out, in the place the option was chosen from, so a player who changed their mind is not
     // hunting for it on the grid.
@@ -1341,7 +1351,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Where its target is moved to (1.565): the board takes the cell, lifted as picked here ──
+    // Where its target is moved to (1.565): the board takes the cell, lifted as picked here
     if (step?.stage === "carry") {
       const option = step.option;
       const levels = option.movesTarget?.levels ?? 0;
@@ -1395,7 +1405,7 @@ export function RulesetCombatMenu({
       );
     }
 
-    // ── Pointing it at somebody ──
+    // Pointing it at somebody
     if (step?.stage === "target" && rulesetOptionNeedsTargets(step.option)) {
       const option = step.option;
       const many = option.targets.count > 1;
@@ -1476,7 +1486,7 @@ export function RulesetCombatMenu({
                       ` · ${t("game.combat.ruleset.option.forecastFailSave", {
                         percent: Math.round(option.saveChances[combatant.id]! * 100),
                       })}`}
-                    {/* How far, on a board (laptop 2026-10-25: the list said only the odds). */}
+                    {/* How far, on a board (the list said only the odds). */}
                     {option.distances?.[combatant.id] !== undefined &&
                       ` · ${t("game.combat.ruleset.target.distance", {
                         distance: rulesetDistanceText(
@@ -1641,7 +1651,7 @@ export function RulesetCombatMenu({
   if (stepPanel && !pane) return stepPanel;
   if (layout === "step") return stepPanel;
 
-  // ── The pane's option list ──
+  // The pane's option list
   if (pane) {
     const marksById = new Map(marks.map((mark) => [mark.id, mark]));
     const openId = step?.option.id ?? dropping?.id;
@@ -1676,14 +1686,17 @@ export function RulesetCombatMenu({
           : "";
       // A spell's variants sit under one row (1.769); one of them that can be aimed opens the pick.
       const ways = rulesetMenuVariants(view.options, option);
-      // The row stays open through the steps of the way picked (Polymorph's unwilling target and form,
-      // playtest 2026-10-27), as that way has no row of its own to open under.
+      // The row stays open through the steps of the way picked (Polymorph's unwilling target and form), as that way has no row of its own to open under.
       const open = openId !== undefined && ways.some((way) => way.id === openId);
       const unaimable = ways.every((way) => rulesetOptionUnaimable(way));
       return (
         <Fragment key={option.id}>
           <li>
-            <button
+            <RulesetActionButton
+              option={option}
+              budgetLabel={budgetLabel}
+              distance={distance}
+              variants={rulesetMenuVariantName(view.options, option, t)}
               ref={answer && index === 0 ? first : undefined}
               type="button"
               disabled={busy || unaimable}
@@ -1713,7 +1726,9 @@ export function RulesetCombatMenu({
                   <span className="truncate font-semibold text-[var(--foreground)]">
                     {label ?? rulesetMenuVariantName(view.options, option, t) ?? rulesetOptionLabel(option, t)}
                   </span>
-                  {mark && <RulesetBudgetPip mark={mark} size="sm" />}
+                  {mark && (
+                    <RulesetBudgetPip mark={mark} size="sm" {...rulesetOptionPipProps(option, budgetLabel, t)} />
+                  )}
                   {(cost || reach) && (
                     <span className="truncate text-xs text-[var(--muted-foreground)] md:text-[0.68rem]">
                       {[cost, reach].filter(Boolean).join(" · ")}
@@ -1770,7 +1785,7 @@ export function RulesetCombatMenu({
               <span className="text-right text-[0.68rem] tabular-nums text-[var(--muted-foreground)]">
                 {open ? t("game.combat.ruleset.screen.choosing") : forecast}
               </span>
-            </button>
+            </RulesetActionButton>
           </li>
           {open && stepPanel && (
             <li className="mb-1 ml-3 rounded-md border border-[var(--border)] bg-[var(--foreground)]/[0.03]">
@@ -1929,7 +1944,7 @@ export function RulesetCombatMenu({
             unreachable,
             unreachable
               .map((option) => {
-                // Its nearest one it cannot reach, and why (laptop 2026-10-25: "Nobody in reach" at
+                // Its nearest one it cannot reach, and why ("Nobody in reach" at
                 // 61 ft with a range of 60 said nothing of either).
                 const nearest = [...(option.beyond ?? [])].sort(
                   (a, b) => (a.cells ?? Infinity) - (b.cells ?? Infinity),
@@ -1973,7 +1988,7 @@ export function RulesetCombatMenu({
     );
   }
 
-  // ── The menu itself ──
+  // The menu itself
   // The shell's bottom panel takes whatever height its content asks for, so a menu stacked group
   // under group would take the stage's room and leave the two sides drawn over each other (or, on
   // a phone, leave no stage at all). The groups sit side by side, and a long list (a caster's)
@@ -2015,7 +2030,12 @@ export function RulesetCombatMenu({
                 // One way of the spell that can be aimed is enough to open the pick.
                 const unaimable = ways.every((way) => rulesetOptionUnaimable(way));
                 return (
-                  <button
+                  <RulesetActionButton
+                    option={option}
+                    budgetLabel={budgetLabel}
+                    distance={distance}
+                    variants={rulesetMenuVariantName(view.options, option, t)}
+                    strip
                     key={option.id}
                     type="button"
                     disabled={busy || unaimable}
@@ -2080,7 +2100,7 @@ export function RulesetCombatMenu({
                     )}
                     {cost && <span className={`mt-0.5 block text-[0.65rem] ${ink.faint}`}>{cost}</span>}
                     {forecast && <span className={`block text-[0.65rem] ${ink.faint}`}>{forecast}</span>}
-                  </button>
+                  </RulesetActionButton>
                 );
               })}
             </div>

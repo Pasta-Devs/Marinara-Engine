@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Avatar generation: a stored Tripo API key (lane: 3D generation)
-// ──────────────────────────────────────────────
-// One-click 3D models with Tripo were withdrawn (maintainer decision, 2026-10-19): Tripo models have no face
+// One-click 3D models with Tripo were withdrawn: Tripo models have no face
 // rig, so their mouth can't move. A key saved for that generator stays where it is, in one app setting
 // encrypted at rest: nothing shows it, uses it or sends it anywhere, it is never logged, profile exports leave
-// it out (backup.routes.ts), and only Clear data's Connections scope removes it (admin.routes.ts).
+// it out (services/backup/profile-rows.ts), and only Clear data's Connections scope removes it (admin.routes.ts).
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { decryptApiKey, encryptApiKey } from "../../../utils/crypto.js";

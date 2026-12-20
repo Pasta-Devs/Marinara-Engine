@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Held Ground let go (Capability API 1.369): the story's held ground stops holding (the Held Autumn's year
 // turns) and what it held comes due. In a ruleset fight still running on it, the fight director lets it go
 // there and then (1.330), in the very step that let it go: the hymn's last verse sung, the Year-Wheel
 // broken. Out of a fight, each of the party rolls the dying saves their marks of Owing cost, off their own
 // sheet, by the ruleset's own dying rule, as the fight would have. A turn that lets go of ground a fight
 // already let go of rolls nothing twice.
-// ──────────────────────────────────────────────
 import {
   gameStoryFromMetadata,
   normalizeCharacterLookupName,
@@ -29,7 +27,7 @@ import type { SkillCheckModifierContext } from "./skill-check-resolution.service
 import { storyPartyMembers } from "./story-exposure-saves.service.js";
 import { gameStorySpends } from "./story-item-uses.service.js";
 
-/** The fight director's saves, as combat-director.routes keeps them. */
+/** The fight director's saves, as combat-director-session.ts keeps them. */
 const COMBAT_DIRECTOR_SCOPE = "experience:marinara-engine.combat";
 
 /** What the game keeps of a release a fight made: which ground, and how many replies the game had then,
@@ -205,6 +203,29 @@ export async function dropHeldGroundPending(db: DB, chatId: string): Promise<voi
 const sheetValue = (value: string) => value.replace(/"/g, "'").replace(/[[\]]/g, "");
 
 /**
+ * A release left for a fight that ended before its next step, settled in the story instead. What the
+ * Engine could not roll stays owed, as its own tell says, so it is not said to be settled.
+ */
+export function settlePendingReleaseWith(
+  context: SkillCheckModifierContext | null,
+  meta: Record<string, unknown>,
+  turn: StoryTurn,
+  owed: NonNullable<StoryTurn["released"]>,
+  rollDie: DieRoller = rollDieSecurely,
+): StoryTurn {
+  const rolled = owed.owing ? rollStoryOwingWith(context, meta, { ...turn, released: owed }, rollDie) : turn;
+  const settled = !owed.owing || context?.ruleset?.definition.combat?.dying?.kind === "saves";
+  return {
+    ...rolled,
+    released: turn.released,
+    tells: [
+      ...rolled.tells,
+      `${owed.label ?? "Held Ground"} was let go as the fight on it ended${settled ? ", so what came due is settled now" : ""}.`,
+    ],
+  };
+}
+
+/**
  * What comes due as held ground lets go out of a fight (1.369): each of the party with marks on the Owing
  * track rolls one of the ruleset's dying saves a mark, the bonus added, until the marks run out or the
  * count is decided, exactly as `rulesetReleaseHeldGround` (1.330) rolls them in a fight. The marks are
@@ -221,7 +242,9 @@ export function rollStoryOwingWith(
   const released = turn.released;
   const track = released?.owing?.track;
   const ruleset = context?.ruleset;
-  const dying = ruleset?.definition.combat?.dying;
+  const dyingRule = ruleset?.definition.combat?.dying;
+  // Only death saves are rolled out here: a dying kept as a value has none, and is told like no dying rule.
+  const dying = dyingRule?.kind === "saves" ? dyingRule : undefined;
   if (!released || !track) return turn;
   const label = released.label ?? "Held Ground";
   if (!ruleset) {

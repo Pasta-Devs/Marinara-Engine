@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Chat control windows: the chat's top controls as minimizable windows
 //
 // Game's Session, Volume, Assets and Game controls, the connected chat, package
 // toolbars and Beholder each open in a small window that minimizes to a button (its
 // bubble). They start minimized, their bubbles in a row at the chat's top right where
 // the buttons (and a phone's menu button) used to be. On a phone each opens as a sheet.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightLeft, Undo2 } from "lucide-react";
@@ -20,7 +18,7 @@ import {
 import { Drawer } from "../ui/Drawer";
 import { useChatControlDockStore } from "../ui/drawer-host";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   WINDOW_BUBBLE_SIZE_PX,
   getBubbleRowSlot,
@@ -38,6 +36,7 @@ import {
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
 import { readChatWindowArea, readCssPixels } from "./chat-settings-window";
+import { ChatSettingsPinButton, useRegisterChatSettingsSection } from "../../features/chat-settings/ChatSettingsFind";
 
 const TRACKER_CLEARANCE_VARIABLE = "--tracker-panel-overlay-clearance";
 
@@ -130,13 +129,15 @@ export function ChatControlWindow({
   children,
 }: ChatControlWindowProps) {
   const { t } = useTranslation();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const savedLayout = useFloatingWindowStore((state) => state.layouts[id]);
   const dockHost = useChatControlDockStore((state) => state.element);
   const sectionOpen = useUIStore((state) => state.chatSettingsExpandedSections[id] !== false);
   const setSectionExpanded = useUIStore((state) => state.setChatSettingsSectionExpanded);
   const focusDockRef = useRef(false);
   const docked = savedLayout?.docked === true;
+  // Docked or in its own window, Chat Settings search and Quick Access can open it.
+  useRegisterChatSettingsSection(id, title);
 
   useEffect(() => {
     if (!docked || !dockHost || !focusDockRef.current) return;
@@ -194,6 +195,7 @@ export function ChatControlWindow({
             open={sectionOpen}
             onOpenChange={(open) => setSectionExpanded(id, open)}
             onPopOut={popOut}
+            actions={<ChatSettingsPinButton sectionId={id} title={title} />}
             bodyClassName={cn("pt-3", !scroll && "flex h-96 min-h-0 flex-col")}
             rootAttributes={{ "data-chat-settings-section": id, "data-docked-chat-control": id }}
           >
@@ -245,7 +247,12 @@ export function ChatControlWindow({
       className={cn("marinara-chat-popover", NEUTRAL_SURFACE_VARIABLES)}
       headerClassName="marinara-chat-popover__header"
       titleClassName="marinara-chat-popover__title text-xs font-semibold leading-tight"
-      rootAttributes={{ "data-chat-help": helpTarget, "data-chat-control-window": id }}
+      // The section attribute lets Chat Settings search and Quick Access find it in its own window too.
+      rootAttributes={{
+        "data-chat-help": helpTarget,
+        "data-chat-control-window": id,
+        "data-chat-settings-section": id,
+      }}
       ignoreOutsidePointer={ignoreControlWindowOutsidePointer}
       onDragMove={handleDragMove}
     >

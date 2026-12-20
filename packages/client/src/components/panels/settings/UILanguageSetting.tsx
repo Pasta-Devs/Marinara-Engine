@@ -7,7 +7,7 @@ import { APP_LANGUAGE_OPTIONS } from "../../../localization/locale-loader";
 import { useUIStore } from "../../../stores/ui.store";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { LanguagePicker } from "../../ui/LanguagePicker";
-import { SETTINGS_BUTTON_CLASS } from "./SettingControls";
+import { SettingsButton } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 
 export function UILanguageSetting({ anchorId }: { anchorId: string }) {
@@ -44,14 +44,8 @@ export function UILanguageSetting({ anchorId }: { anchorId: string }) {
         disabled={status.isLoading || download.isPending}
         options={APP_LANGUAGE_OPTIONS.map((option) => ({ code: option.id, label: option.label }))}
       />
-      <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("settings.application.language.fallback")}</p>
       {(language !== "en" || download.isPending) && (
-        <button
-          type="button"
-          onClick={() => void selectLanguage(language, true)}
-          disabled={download.isPending}
-          className={SETTINGS_BUTTON_CLASS}
-        >
+        <SettingsButton onClick={() => void selectLanguage(language, true)} disabled={download.isPending}>
           {download.isPending ? (
             <Spinner size="sm" />
           ) : status.data?.installed.includes(language) ? (
@@ -62,7 +56,7 @@ export function UILanguageSetting({ anchorId }: { anchorId: string }) {
           {t(
             download.isPending ? "settings.application.language.downloading" : "settings.application.language.refresh",
           )}
-        </button>
+        </SettingsButton>
       )}
     </div>
   );

@@ -95,13 +95,14 @@
       "checks": [
         "Conversation, roleplay, and game behavior stay with their owning mode. Conversation must not know about game dice, GM tags, QTE, maps, or game combat.",
         "Game mode must not depend on chat-mode UI except through shared primitives or explicitly shared feature components.",
-        "Shared generation or prompt changes (use-generate.ts, generate.routes.ts, services/prompt) must not silently alter the behavior of an unrelated mode."
+        "Shared generation or prompt changes (use-generate.ts, generate.routes.ts, services/generation/run-generation.ts, services/prompt) must not silently alter the behavior of an unrelated mode."
       ]
     },
     {
       "name": "Generation, prompt, and parser pipeline",
       "prefixes": [
         "packages/server/src/routes/generate.routes.ts",
+        "packages/server/src/services/generation/run-generation.ts",
         "packages/server/src/services/prompt/",
         "packages/server/src/services/llm/",
         "packages/client/src/hooks/use-generate.ts",
@@ -112,7 +113,7 @@
         "docs/prompts/generation-parameters.md"
       ],
       "checks": [
-        "SSE/streaming changes preserve the event contract on both ends: api.streamEvents on the client and the onToken/event emitters in generate.routes.ts on the server.",
+        "SSE/streaming changes preserve the event contract on both ends: api.streamEvents on the client and the onToken/event emitters in services/generation/run-generation.ts on the server.",
         "Prompt assembly changes are evaluated against every chat mode that shares the path, not only the mode being edited.",
         "Parser, tag-stripper, or JSON-extraction changes must not eat legitimate content. Prefer root-cause fixes over blanket trailing-character strips, and confirm a negative control (content that should pass through untouched)."
       ]
@@ -157,7 +158,6 @@
         "README",
         "docs/",
         "AGENTS.md",
-        "CLAUDE.md",
         "CHANGELOG.md",
         "CONTRIBUTING.md"
       ],

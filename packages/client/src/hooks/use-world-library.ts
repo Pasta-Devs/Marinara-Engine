@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 
-/** A world in the library (worldgen W9f), as the library lists it. */
+export const worldLibraryKeys = {
+  worlds: ["game", "world-library"] as const,
+  overworldEnabled: ["game", "overworld-enabled"] as const,
+};
+
+/** A world in the library, as the library lists it. */
 export interface LibraryWorld {
   id: string;
   name: string;
@@ -15,7 +20,7 @@ export interface LibraryWorld {
 /** The worlds made outside any game that this Engine can read, to start a new game from. */
 export function useWorldLibrary(enabled = true) {
   return useQuery({
-    queryKey: ["game", "world-library"],
+    queryKey: worldLibraryKeys.worlds,
     queryFn: async () =>
       (await api.get<{ worlds: LibraryWorld[] }>("/game-worlds")).worlds.filter((world) => world.reads),
     enabled,
@@ -26,7 +31,7 @@ export function useWorldLibrary(enabled = true) {
 /** Whether this server lets players make Overworld games (MARINARA_OVERWORLD_GAMES); locked until it says so. */
 export function useOverworldGamesEnabled() {
   const query = useQuery({
-    queryKey: ["game", "overworld-enabled"],
+    queryKey: worldLibraryKeys.overworldEnabled,
     queryFn: async () => (await api.get<{ enabled: boolean }>("/game/overworld")).enabled === true,
     staleTime: 60_000,
   });

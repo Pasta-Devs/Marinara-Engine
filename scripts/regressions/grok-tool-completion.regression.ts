@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
 import type { ChatMessage, LLMToolDefinition } from "../../packages/server/src/services/llm/base-provider.js";
 import { findKnownModel, resolveProviderReasoningEffort } from "../../packages/shared/src/constants/model-lists.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const requests: Array<{ path: string; body: Record<string, any> }> = [];
 const preamble = "I'll pull a live news snapshot. ";
@@ -15,9 +15,7 @@ const webSearch: LLMToolDefinition = {
     parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
   },
 };
-const server = createServer(async (req, res) => {
-  let raw = "";
-  for await (const chunk of req) raw += chunk;
+const server = await startFakeProvider((req, res, raw) => {
   const body = JSON.parse(raw);
   requests.push({ path: req.url!, body });
   const responses = req.url === "/v1/responses";
@@ -79,11 +77,8 @@ const server = createServer(async (req, res) => {
     res.end(JSON.stringify(result));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const addr = server.address();
-  assert.ok(addr && typeof addr === "object");
-  const baseUrl = `http://127.0.0.1:${addr.port}/v1`;
+  const baseUrl = `${server.origin}/v1`;
   const provider = new OpenAIProvider(baseUrl, "synthetic", undefined, undefined, undefined, "xai");
   for (const model of ["grok-4.6", "grok-4.7"]) {
     for (const captureReasoning of [false, true]) {
@@ -182,7 +177,6 @@ try {
     "high",
   );
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
 }
 console.info("Grok tool completion regression passed");

@@ -1,4 +1,4 @@
-// Tiered entity resolution for Professor Mari's [fetch:] (#4768 phase 2).
+// Tiered entity resolution for Professor Mari's [fetch:] (#4768).
 //
 // Conversation Mari used to resolve a fetch by EXACT normalized name only, so a
 // buried "Zander" (past the injected name-list cap) or a fuzzy reference ("the
@@ -13,7 +13,7 @@
 // user which one — never a silent wrong guess.
 import { normalizeTextForMatch } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { localEmbed } from "./local-embedder.js";
+import { localEmbed } from "../platform/local-models/local-embedder.js";
 import { calibrateLorebookSimilarity, cosineSimilarity, lorebookSimilarityBaseline } from "./lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "./memory-recall.js";
 
@@ -281,9 +281,3 @@ export async function tieredResolveEntity(
   if (substringMatches.length >= 1) return { kind: "candidates", candidates: substringMatches.slice(0, topK) };
   return { kind: "none" };
 }
-
-export const ENTITY_SEARCH_TUNING = {
-  AUTO_OPEN_MIN_SIMILARITY,
-  AUTO_OPEN_MIN_MARGIN,
-  DEFAULT_CANDIDATE_TOP_K,
-} as const;

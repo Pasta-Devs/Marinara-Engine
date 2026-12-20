@@ -76,19 +76,33 @@ assert.equal(
   "A missing selected character identity must not fall back to the global Persona",
 );
 
-const generateSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
-const dryRunSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate/dry-run-route.ts"), "utf8");
-const retrySource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/generate/retry-agents-route.ts"),
+const generateSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/run-generation.ts"),
   "utf8",
 );
+const dryRunSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/dry-run/prepare-dry-run.ts"),
+  "utf8",
+);
+// Retry Agents, which runs in services/generation/agent-retry.
+const retrySource = [
+  "run-agent-retry",
+  "retry-agent-resolution",
+  "retry-agent-context",
+  "retry-agent-execution",
+  "retry-agent-effects",
+]
+  .map((name) =>
+    readFileSync(join(repositoryRoot, `packages/server/src/services/generation/agent-retry/${name}.ts`), "utf8"),
+  )
+  .join("\n");
 const assemblerSource = readFileSync(join(repositoryRoot, "packages/server/src/services/prompt/assembler.ts"), "utf8");
 const markerExpanderSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/prompt/marker-expander.ts"),
   "utf8",
 );
 const extensionSource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/personal-extensions.routes.ts"),
+  join(repositoryRoot, "packages/server/src/services/extensions/personal-extension-sources.ts"),
   "utf8",
 );
 const chatAreaSource = readFileSync(join(repositoryRoot, "packages/client/src/components/chat/ChatArea.tsx"), "utf8");
@@ -96,7 +110,15 @@ const conversationMessageSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/chat/ConversationMessage.tsx"),
   "utf8",
 );
-const chatsRouteSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/chats.routes.ts"), "utf8");
+// Both routes save sprite expressions through the shared effect since #9508 step 4; they pass the active cast to it.
+const spriteEffectSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/agent-result-effects/sprite-expressions.ts"),
+  "utf8",
+);
+const peekPromptSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/prompt/peek-prompt.ts"),
+  "utf8",
+);
 
 assert.match(
   generateSource,
@@ -172,6 +194,19 @@ assert.equal(
   "User",
   'Retry agent context must retain valid identities whose display name is "User"',
 );
+// The chat's persona outfit reaches retried agents for {{personaOutfit}} (#10062); none worn stays absent.
+assert.equal(
+  buildRetryAgentPersona(
+    { identityId: "persona-1", name: "Ada", description: "", outfit: "Outfit (Coat): A long grey coat." },
+    (value) => value,
+  )?.outfit,
+  "Outfit (Coat): A long grey coat.",
+);
+assert.equal(
+  buildRetryAgentPersona({ identityId: "persona-1", name: "Ada", description: "", outfit: "" }, (value) => value)
+    ?.outfit,
+  undefined,
+);
 const retryToolScopes = resolveIdentityCharacterScopes(["assistant-character"], {
   id: "identity-character",
   source: "character",
@@ -190,17 +225,22 @@ assert.deepEqual(
   "Tool lorebook search must consume the dedicated identity-aware scope",
 );
 assert.match(
+  spriteEffectSource,
+  /entry\.characterId === userIdentityId && !characterIds\.includes\(entry\.characterId\)/u,
+  "Expression persistence must prefer assistant routing when an identity overlaps the active cast",
+);
+assert.match(
   generateSource,
-  /e\.characterId === userIdentityId && !characterIds\.includes\(e\.characterId\)/u,
-  "Live expression persistence must prefer assistant routing when an identity overlaps the active cast",
+  /sprites: \{\s*userIdentityId,\s*characterIds,/u,
+  "Live expression persistence must pass the active cast to the shared sprite effect",
 );
 assert.match(
   retrySource,
-  /e\.characterId === userIdentityId &&\s*!agentContext\.characters\.some\(\(character\) => character\.id === e\.characterId\)/u,
-  "Retry expression persistence must prefer assistant routing when an identity overlaps the active cast",
+  /characterIds: agentContext\.characters\.map\(\(character\) => character\.id\)/u,
+  "Retry expression persistence must pass the active cast to the shared sprite effect",
 );
 assert.match(
-  chatsRouteSource,
+  peekPromptSource,
   /personaDescription && !alreadyInPrompt\(personaDescription\)/u,
   "A preset that already contains only the identity description must still receive its other missing fields",
 );

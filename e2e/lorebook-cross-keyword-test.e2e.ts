@@ -2,7 +2,8 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import type { Lorebook, LorebookEntry } from "../packages/shared/src/types/lorebook.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { openEditorSection } from "./editor-sections.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const libraryUrl = /\/api\/lorebooks$/;
@@ -67,6 +68,7 @@ async function open(page: Page, book: Lorebook, theme: "dark" | "light") {
   await clickTopbarPanel(page, "lorebooks");
   await page.getByPlaceholder("Search lorebooks", { exact: true }).fill(book.name);
   await page.getByText(book.name, { exact: true }).click();
+  await openEditorSection(page, "Entries");
   const keyword = page.getByRole("button", { name: /^Keyword test(?:\s|$)/ });
   await expect(keyword).toBeVisible();
   const text = page.getByPlaceholder("Paste a paragraph or sample messages here…", { exact: true });
@@ -98,7 +100,7 @@ function gate() {
   return { promise, release };
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`foreign keyword matches are opt-in and preserve matching rules · ${theme}`, async ({ page, request }, info) => {
     const f = await fixture(request, `${info.project.name}-${theme}-${Date.now()}`);
     try {
@@ -181,7 +183,10 @@ for (const theme of ["dark", "light"] as const) {
     }
   });
 
-  test(`foreign keyword loading, retry and late responses stay honest · ${theme}`, async ({ page, request }, info) => {
+  test(`foreign keyword loading, retry and late responses stay honest · ${theme} @desktop-only`, async ({
+    page,
+    request,
+  }, info) => {
     const f = await fixture(request, `race-${info.project.name}-${theme}-${Date.now()}`);
     const library = gate();
     const retriedLibrary = gate();

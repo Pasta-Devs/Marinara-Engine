@@ -123,6 +123,70 @@ await withHandbook("builtin-lorebook", async ({ skill, commands, db, mari, run }
   assert.equal(gull.status, "activated", "preventRecursion:false on the triggering entry lets it trigger others");
   assert.deepEqual(gull.activationSources, ["recursive"]);
   assert.deepEqual(gull.triggeredBy, [idOf.Harbor], "triggeredBy names the entry whose content holds the key");
+
+  // #10852: context filters use the mode/list field pairs (not a `filters` key) with any|include|exclude.
+  const excludedCard = (await mari.executeAction({
+    action: "character.create",
+    characterId: "char-harbor-npc",
+    data: { name: "Harbor NPC" },
+  })) as Result;
+  assert.equal(excludedCard.ok, true, `character.create failed: ${excludedCard.error ?? ""}`);
+
+  const bogusFilter = (await mari.executeAction({
+    action: "lorebook.updateEntry",
+    entryId: idOf.Harbor,
+    patch: { filters: { exclude: ["char-harbor-npc"] } },
+    apply: true,
+  })) as Result;
+  assert.equal(bogusFilter.ok, false, "unknown `filters` key produces an empty-patch rejection");
+
+  const filtered = (await mari.executeAction({
+    action: "lorebook.updateEntry",
+    entryId: idOf.Harbor,
+    patch: { characterFilterMode: "exclude", characterFilterIds: ["char-harbor-npc"] },
+    apply: true,
+  })) as Result;
+  assert.equal(filtered.ok, true, `context filter update failed: ${filtered.error ?? ""}`);
+
+  const chatWithCard = await chats.create({
+    name: "Harbor with NPC card",
+    mode: "roleplay",
+    characterIds: ["char-harbor-npc"],
+  });
+  await chats.createMessage({
+    chatId: chatWithCard!.id,
+    role: "user",
+    content: "We walk down to the harbor at dusk.",
+  });
+
+  const scanWithCard = (
+    (await mari.executeAction({
+      action: "lorebook.testScan",
+      lorebookId: "harbor-town",
+      chatId: chatWithCard!.id,
+      entryId: idOf.Harbor,
+    })) as Result
+  ).output as { status?: string; reason?: string };
+  assert.equal(scanWithCard.status, "blocked", "excluding an active character blocks the entry in that chat");
+  assert.equal(scanWithCard.reason, "filters");
+  assert.equal(
+    (await scan(idOf.Harbor!)).status,
+    "activated",
+    "the same entry still activates in a chat without the excluded character",
+  );
+
+  for (const field of [
+    "characterFilterMode",
+    "characterFilterIds",
+    "characterTagFilterMode",
+    "characterTagFilters",
+    "generationTriggerFilterMode",
+    "generationTriggerFilters",
+  ]) {
+    assert.ok(skill.content.includes(`\`${field}\``), `the handbook documents ${field}`);
+  }
+  assert.ok(!skill.content.includes("`filters` (`exclude`, `and`)"), "the handbook no longer lists fake filters");
+  assert.ok(!skill.content.includes("(alias `sources`)"), "the handbook no longer lists the fake sources alias");
 });
 
 console.log("Professor Mari lorebook handbook regression passed.");

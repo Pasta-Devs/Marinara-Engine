@@ -14,10 +14,9 @@
  *   - Refused shapes; the install gates.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, of, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -28,30 +27,20 @@ import {
   rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
-  type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-shapes-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const store = makeTempStore("shapes");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 392);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const beast = (id: string, label: string, cr: number, extra: Record<string, unknown>) => ({
     id,
     label,
@@ -143,11 +132,6 @@ try {
     edit(doc);
     return doc;
   };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const refused = (doc: unknown, pattern: RegExp) => {
     const result = parseRulesetDefinition(doc);
     assert.equal(result.ok, false, `should be refused: ${pattern}`);
@@ -161,8 +145,6 @@ try {
   // Each die shows what is queued for it, then 10.
   let queued: number[] = [];
   const roll = (sides: number) => Math.min(sides, queued.shift() ?? 10);
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
 
   const fight = (
     definition: RulesetDefinition,
@@ -611,19 +593,6 @@ try {
     );
     const gate =
       "A ruleset whose conditions or levels keep actions in any shape (shapeKeeps) or waive components (waives) requires schemaVersion 2 and capabilityApi 1.435 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const withLevels = document([wolfOnly, spoken], archdruid);
     assert.equal(getCapabilityPackageInstallIssue(manifest(434) as never, withLevels), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(435) as never, withLevels), gate);
@@ -714,19 +683,6 @@ try {
     );
     refused(document([wildShape({ upTo: { filter: "cr", at: { const: 1 } } })]), /read "from" a catalog/);
     // Gated at 1.401; named forms alone stay 1.392's.
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with shape forms read from a catalog requires schemaVersion 2 and capabilityApi 1.401 or newer";
     const reading = document([wildShape({ from: { catalog: "creatures", filters: { kind: "Beast" } } })]);
@@ -735,7 +691,7 @@ try {
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(400) as never, document([wolfOnly])), gate);
   }
 
-  // ── Taken by the Engine once its slots are spent, or hurt (laptop pass 6 2026-10-26: a druid 4 with
+  // ── Taken by the Engine once its slots are spent, or hurt (a druid 4 with
   //    Wild Shape on offer every turn of six never took it) ──
   {
     const thunderClap = {
@@ -801,7 +757,7 @@ try {
     assert.match(scene(0) ?? "", /^Wild Shape/, "out of slots, it takes the form");
     assert.match(scene(2, 15) ?? "", /^Wild Shape/, "hurt, it takes the form's health before its own");
     // Where the foes are in water the walking body cannot cross, the form that swims is the one taken
-    // (laptop 2026-10-30: two water fights, the Warhorse every time); on dry ground, the wolf.
+    // (two water fights, the Warhorse every time); on dry ground, the wolf.
     const shark = beast("reef-shark", "Reef Shark", 1, { health: 22, speed: 20, speeds: { swim: 40 } });
     const sea = wildShape({
       into: ["creatures/dire-wolf", "creatures/reef-shark"],
@@ -825,7 +781,7 @@ try {
       "Wild Shape (Reef Shark)",
       "the one that swims to them",
     );
-    // A form that only swims is not taken on dry ground (laptop pass 6 2026-10-26: a Swarm of Quippers
+    // A form that only swims is not taken on dry ground (a Swarm of Quippers
     // on land).
     const swimmer = parsed(
       document([wolfOnly, thunderClap], (doc) => {
@@ -841,19 +797,6 @@ try {
   // ── The install gate ──
   {
     const gate = "A ruleset with shape changes requires schemaVersion 2 and capabilityApi 1.392 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const shaper = document([wolfOnly]);
     assert.equal(getCapabilityPackageInstallIssue(manifest(378) as never, shaper), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(392) as never, shaper), gate);
@@ -868,5 +811,5 @@ try {
     "Shapes: Wild Shape's wolf with the druid's own wisdom, the rest of a blow past it, the way back; Polymorph capped by the piper's own number and ended with concentration; Beast Spells keeps the spells in shape and Archdruid waives their words.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

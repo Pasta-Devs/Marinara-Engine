@@ -16,11 +16,11 @@ export function textRewriteDropsProtectedMarkup(original: string | null | undefi
   return (originalHasTags && !hasHtmlOrXmlTag(edited)) || (originalHasFences && !hasFencedBlock(edited));
 }
 
-/** World, place and story tags: the Engine's record of what a reply did (worldgen W4, W10). */
+/** World, place and story tags: the Engine's record of what a reply did. */
 const ENGINE_TAG = /\[(?:world|place|story):[^[\]]*\]/gi;
 const engineTags = (text: string) => (text.match(ENGINE_TAG) ?? []).sort().join("\n");
 
-/** The scenes a game reply shows as written (worldgen W10), as kept on the message. */
+/** The scenes a game reply shows as written, as kept on the message. */
 export function storyScenesOf(extra: unknown): string[] {
   const scenes = (parseStoredExtra(extra) as { worldShownScenes?: unknown }).worldShownScenes;
   return Array.isArray(scenes) ? scenes.filter((scene): scene is string => typeof scene === "string") : [];

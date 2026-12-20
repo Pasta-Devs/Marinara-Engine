@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // #6984: one built server file damaged after its build stopped every start, and rebuilds kept the damage.
 // A one-module copy of the server package runs through the real launcher, build and metadata scripts.
@@ -39,6 +39,7 @@ try {
     "scripts/read-launcher-env.mjs",
     "packages/server/scripts/build.mjs",
     "packages/server/scripts/write-build-meta.mjs",
+    "packages/client/scripts/build-heap.mjs",
   ]) {
     put(file, readFileSync(join(repo, file)));
   }
@@ -115,6 +116,45 @@ try {
   assert.doesNotMatch(result.stderr, /\[WARN\]/);
   assert.equal(JSON.parse(read("dist/config/build-meta.json")).commit, null);
 
+  // tsc needs about 2 GiB of heap to build the real server, about all Node gives it on a machine with less than
+  // 16 GiB of memory, so the build raises tsc's heap there. A preload makes this machine look like one, and a tsc
+  // that records its heap stands in for the compiler. A heap the user set in NODE_OPTIONS is kept.
+  put(
+    "small-machine.mjs",
+    `import { syncBuiltinESMExports } from "node:module";
+import os from "node:os";
+import v8 from "node:v8";
+os.totalmem = () => 8 * 1024 ** 3;
+const heapStatistics = v8.getHeapStatistics;
+v8.getHeapStatistics = () => ({ ...heapStatistics(), heap_size_limit: 2048 * 1024 ** 2 });
+process.constrainedMemory = () => 0;
+syncBuiltinESMExports();
+`,
+  );
+  const heapFile = join(root, "tsc.heap");
+  put("packages/server/node_modules/typescript/package.json", '{ "name": "typescript" }\n');
+  put(
+    "packages/server/node_modules/typescript/bin/tsc",
+    `require("node:fs").writeFileSync(${JSON.stringify(heapFile)}, String(require("node:v8").getHeapStatistics().heap_size_limit));\n`,
+  );
+  const heapLimitFor = (nodeOptions) =>
+    spawnSync(process.execPath, ["-p", 'require("node:v8").getHeapStatistics().heap_size_limit'], {
+      encoding: "utf8",
+      env: { ...process.env, NODE_OPTIONS: nodeOptions },
+    }).stdout.trim();
+  for (const [nodeOptions, tscOptions] of [
+    ["", "--max-old-space-size=3072"],
+    ["--max-old-space-size=1800", "--max-old-space-size=1800"],
+  ]) {
+    result = spawnSync(
+      process.execPath,
+      [`--import=${pathToFileURL(join(root, "small-machine.mjs")).href}`, "scripts/build.mjs"],
+      { cwd: server, encoding: "utf8", env: { ...process.env, NODE_OPTIONS: nodeOptions } },
+    );
+    assertBuilt(result);
+    assert.equal(readFileSync(heapFile, "utf8"), heapLimitFor(tscOptions), `NODE_OPTIONS="${nodeOptions}"`);
+  }
+
   // A stop sent only to the launcher during its repair build (as a supervisor sends it) ends the build and its
   // tsc right away, and the server does not start. A tsc that waits stands in for a slow build. Windows has no
   // such signal; console Ctrl+C reaches every process there.
@@ -140,13 +180,14 @@ try {
         return false;
       }
     };
+    // The file can exist before tsc has written its pid into it, and pid 0 would ask about this whole process group.
+    const writtenPid = () => (existsSync(tscPidFile) ? Number(readFileSync(tscPidFile, "utf8")) : 0);
     let tscPid;
     try {
-      for (let waited = 0; !existsSync(tscPidFile); waited += 50) {
+      for (let waited = 0; !(tscPid = writtenPid()); waited += 50) {
         assert.ok(waited < 30_000, `The repair build never started tsc.\n${output}`);
         await sleep(50);
       }
-      tscPid = Number(readFileSync(tscPidFile, "utf8"));
       launcher.kill("SIGTERM");
       const status = await Promise.race([exited, sleep(10_000, "still running", { ref: false })]);
       assert.equal(status, 130, output);

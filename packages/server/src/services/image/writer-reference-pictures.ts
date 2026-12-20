@@ -13,6 +13,7 @@ import {
   resolveImageBackend,
   resolveReferencePictureTarget,
   routeReferencePictures,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { avatarImageService } from "../avatars/generation/generation-context.js";
 import { imageConnectionTakesReferencePicture } from "./image-generation.js";
@@ -22,6 +23,7 @@ import {
   type IllustratorPersonaReference,
 } from "./illustrator-references.js";
 import { logger } from "../../lib/logger.js";
+import { readLorebookReferenceImages, type LorebookImageEntry } from "../generation/lorebook-image-prompt.js";
 import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";
 import { withLorebookImageCompatibility } from "../llm/lorebook-image-provider.js";
 import { getSharp } from "../../utils/sharp.js";
@@ -46,8 +48,14 @@ export interface WriterReferencePayload {
   pictures: WriterReferencePicture[];
 }
 
-export function readWriterReferencePayload(memory: Record<string, unknown>): WriterReferencePayload | null {
-  const value = memory[WRITER_REFERENCE_MEMORY_KEY] as Partial<WriterReferencePayload> | undefined;
+/** Knowledge Retrieval file pages whose text says too little, sent to the agent as pictures (same shape). */
+export const KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY = "_knowledgePagePictures";
+
+export function readWriterReferencePayload(
+  memory: Record<string, unknown>,
+  key: string = WRITER_REFERENCE_MEMORY_KEY,
+): WriterReferencePayload | null {
+  const value = memory[key] as Partial<WriterReferencePayload> | undefined;
   if (!value || !Array.isArray(value.pictures) || value.pictures.length === 0) return null;
   const pictures = value.pictures.filter(
     (picture): picture is WriterReferencePicture =>
@@ -80,7 +88,7 @@ export async function prepareWriterReferencePicture(input: string): Promise<stri
         })
         .jpeg({ quality: WRITER_REFERENCE_JPEG_QUALITY })
         .toBuffer();
-      return `data:image/jpeg;base64,${out.toString("base64")}`;
+      return `data:image/jpeg;base64,${bytesToBase64(out)}`;
     } catch (error) {
       logger.warn(error, "[writer-references] Could not shrink a reference picture; sending it as it is");
     }
@@ -148,6 +156,27 @@ export function withWriterReferenceFallback(
   });
 }
 
+/**
+ * Writer reference pictures (V-102 Fallback A) on one prompt writer call: when the memory carries
+ * pictures (the image connection drops them, so the writer sees them), attaches them, wraps the
+ * provider in the refusal fallback and logs the attach. Unchanged when there are none.
+ */
+export function withWriterReferencePictures(
+  messages: ChatMessage[],
+  provider: BaseLLMProvider,
+  memory: Record<string, unknown>,
+  visionKey: string,
+  logLabel: string,
+): { messages: ChatMessage[]; provider: BaseLLMProvider } {
+  const payload = readWriterReferencePayload(memory);
+  if (!payload) return { messages, provider };
+  logWriterReferenceAttach(logLabel, payload);
+  return {
+    messages: attachWriterReferencePictures(messages, payload),
+    provider: withWriterReferenceFallback(provider, payload, visionKey),
+  };
+}
+
 /** One line per request that carries pictures; a writer that refuses them logs its own line (withWriterReferenceFallback). */
 export function logWriterReferenceAttach(where: string, payload: WriterReferencePayload): void {
   const bytes = payload.pictures.reduce(
@@ -171,7 +200,7 @@ export type ImageConnectionLike = Pick<AvatarConnection, "model" | "baseUrl" | "
 type ImageConnectionFields = Partial<Record<keyof ImageConnectionLike, string | null>>;
 
 /** Whether the image connection sends reference pictures to its model at all. */
-function imageConnectionTakesReferences(imageConnection: ImageConnectionFields): boolean {
+export function imageConnectionTakesReferences(imageConnection: ImageConnectionFields): boolean {
   return imageConnectionTakesReferencePicture(avatarImageService(imageConnection as AvatarConnection));
 }
 
@@ -208,8 +237,13 @@ type CollectWriterReferenceArgs = {
   cast: { chatCharacters: IllustratorChatCharacterReference[]; persona: IllustratorPersonaReference | null };
   references: Pick<
     Parameters<typeof resolveIllustratorCharacterReferences>[0],
-    "charactersStore" | "chatScope" | "characterGallery" | "personaGallery"
+    "charactersStore" | "chatScope" | "chatProjection" | "characterGallery" | "personaGallery"
   >;
+  /**
+   * The activated lorebook entries with pictures (#10096). Their pictures fill what the cast leaves, so a target that
+   * holds them back from the image model ("Prompt writer", or "Automatic" without references) sends them here.
+   */
+  lorebookImageEntries?: () => Promise<readonly LorebookImageEntry[] | null | undefined>;
 };
 
 /** Never fails the run: pictures that can't be read leave the writer without them (a cancel still cancels). */
@@ -272,6 +306,14 @@ async function collectWriterReferencePicturesOrThrow(
     if (pictures.length >= WRITER_REFERENCE_MAX_PICTURES) break;
     const dataUrl = await prepareWriterReferencePicture(image);
     if (dataUrl) pictures.push({ label: resolution.referenceNames[index] ?? "reference", dataUrl });
+  }
+  const room = WRITER_REFERENCE_MAX_PICTURES - pictures.length;
+  if (room > 0 && args.lorebookImageEntries) {
+    const lorebook = await readLorebookReferenceImages((await args.lorebookImageEntries()) ?? [], room);
+    for (const [index, image] of lorebook.images.entries()) {
+      const dataUrl = await prepareWriterReferencePicture(image);
+      if (dataUrl) pictures.push({ label: lorebook.labels[index] ?? "lorebook reference", dataUrl });
+    }
   }
   if (pictures.length === 0) {
     logger.info("[writer-references] Skipped: no reference pictures for %s", requestedNames.join(", ") || "the cast");

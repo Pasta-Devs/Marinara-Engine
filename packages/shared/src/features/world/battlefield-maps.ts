@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Hand-made battlefields (worldgen W9g): tactical boards painted for a world's places, kept in its hand
+// Hand-made battlefields: tactical boards painted for a world's places, kept in its hand
 // edits so they travel wherever the world does (world files, map packs, the library, a new game's
 // setup). A fight that starts while the party is at a place, or at a place inside it, is fought on one
 // of that place's boards exactly as painted, instead of a generated one: the nearest place up that has
 // any, and of several, the one the fight's seed picks.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { promptSafeText } from "../../schemas/ruleset.schema.js";
 import { TACTICAL_ENVIRONMENTS, TACTICAL_TERRAINS } from "../tactical-combat/environments.js";
@@ -181,7 +179,7 @@ export const worldBattlefieldMapSchema = z
       .array(z.string().regex(/^[pfmrw#]{1,14}$/, "A battlefield row is p, f, m, r, w or # per tile"))
       .min(1)
       .max(10),
-    /** How high each tile stands (combat C6b), a row of digits 0 to 3 each, the same shape as `rows`.
+    /** How high each tile stands, a row of digits 0 to 3 each, the same shape as `rows`.
      *  Left out on level ground. A step of two levels or more is a cliff nobody walks. */
     heights: z
       .array(z.string().regex(/^[0-3]{1,14}$/, "A battlefield's height row is a digit from 0 to 3 per tile"))

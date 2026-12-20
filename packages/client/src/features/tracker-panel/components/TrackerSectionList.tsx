@@ -26,6 +26,7 @@ import { buildInventoryTrackerEditPatch } from "../lib/inventory-tracker-edit";
 import { TRACKER_SECTION_AGENT_TYPES, TRACKER_SECTION_RERUN_TITLES } from "../lib/tracker-panel.constants";
 import type { TrackerPanelSection, TrackerSpriteLookup } from "../tracker-panel.types";
 import { SectionIconButton } from "./controls/SectionControls";
+import { TrackerPicturePicker } from "./TrackerPicturePicker";
 import { CharacterTrackerPanel } from "./sections/CharacterTrackerPanel";
 import { CustomTrackerPanel } from "./sections/CustomTrackerPanel";
 import { PersonaInventoryPanel } from "./sections/PersonaInventoryPanel";
@@ -130,6 +131,7 @@ export function TrackerSectionList({
       ? currentGameState.playerStats
       : null;
   const personaStats = Array.isArray(currentGameState.personaStats) ? currentGameState.personaStats : [];
+  const personaPools = Array.isArray(currentGameState.personaPools) ? currentGameState.personaPools : [];
   const presentCharacters = Array.isArray(currentGameState.presentCharacters) ? currentGameState.presentCharacters : [];
   const quests = Array.isArray(playerStats?.activeQuests) ? playerStats.activeQuests : [];
   const customFields = Array.isArray(playerStats?.customTrackerFields) ? playerStats.customTrackerFields : [];
@@ -149,10 +151,9 @@ export function TrackerSectionList({
     addCharacter,
     addPersonaStat,
     addQuest,
-    avatarFileInputRef,
     generateAvatar,
-    handleAvatarFileInputChange,
-    openAvatarUpload,
+    openPicturePicker,
+    picturePicker,
     removeCharacter,
     removeQuest,
     revertScenePortrait,
@@ -160,11 +161,13 @@ export function TrackerSectionList({
     updateCharacter,
     updateCustomFields,
     updatePersonaStats,
+    updatePersonaPools,
     updateQuest,
   } = useTrackerMutations({
     activeChatId,
     customFields,
     personaStats,
+    personaPools,
     presentCharacters,
     quests,
     patchField,
@@ -249,6 +252,12 @@ export function TrackerSectionList({
                 : undefined
             }
             personaStats={personaStats}
+            personaPools={personaPools}
+            outfit={playerStats?.personaOutfit ?? ""}
+            customFields={playerStats?.personaCustomFields ?? []}
+            onSaveOutfit={(outfit) => patchPlayerStats("personaOutfit", outfit)}
+            onUpdateCustomFields={(fields) => patchPlayerStats("personaCustomFields", fields)}
+            onUpdatePersonaPools={updatePersonaPools}
             action={renderRerunAction("persona")}
             onSaveStatus={savePersonaStatus}
             onUpdatePersonaStats={updatePersonaStats}
@@ -283,7 +292,7 @@ export function TrackerSectionList({
             onUpdateCharacter={updateCharacter}
             onRemoveCharacter={removeCharacter}
             onAddCharacter={addCharacter}
-            onUploadAvatar={openAvatarUpload}
+            onUploadAvatar={openPicturePicker}
             onGeneratePortrait={canGeneratePortraits ? generateAvatar : undefined}
             onRevertScenePortrait={revertScenePortrait}
             isCardLookupPending={(character) => {
@@ -351,13 +360,7 @@ export function TrackerSectionList({
 
   return (
     <>
-      <input
-        ref={avatarFileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleAvatarFileInputChange}
-      />
+      {picturePicker && <TrackerPicturePicker {...picturePicker} />}
       {orderedTrackerSections.map((section) => (
         <div key={section} className="contents">
           {section === "custom" ? beforeCustomSections : null}

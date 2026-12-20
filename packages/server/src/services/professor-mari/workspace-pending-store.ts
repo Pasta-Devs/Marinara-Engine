@@ -1,61 +1,34 @@
-// ──────────────────────────────────────────────
 // Professor Mari: messages queued while she works
-// ──────────────────────────────────────────────
 // One JSON file per chat under DATA_DIR/storage/mari-pending. Attachments can be 20 MB each, so this stays out
 // of chat metadata (every chat load would pay for it) and out of a table. Her file tools and shell cannot reach
 // the folder: workspacePathAccessPolicy calls it forbidden. Nothing here is a "held" flag; a pending message
 // with no run going is held by definition, so a restart leaves them waiting and nothing auto-sends.
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rm, stat } from "node:fs/promises";
-import { resolve, sep } from "node:path";
-import {
-  isSubjectOnlyMariContext,
-  type MariPendingMessage,
-  type MariPendingMessageSummary,
-} from "@marinara-engine/shared";
-import { getFileStorageDir } from "../../config/runtime-config.js";
+// platform/mari-pending-files.ts reads and writes the files.
+import type { MariPendingMessage, MariPendingMessageSummary } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import {
+  pendingFilePath,
+  pendingFileSignature,
+  readPendingFile,
+  removePendingFile,
+  writePendingFile,
+} from "../../platform/mari-pending-files.js";
+import {
+  canSteer,
+  isPendingMessage,
+  MAX_PENDING_MESSAGES_PER_CHAT,
+  MariPendingStoreError,
+  summarizePending,
+} from "./workspace-pending-queue.js";
 
-/** How a prompt() run ended. Only "finished" lets the next queued message go. */
-export type MariPromptOutcome = "finished" | "stopped";
-
-export const MAX_PENDING_MESSAGES_PER_CHAT = 20;
-
-/** Chat ids go into a file path, so anything outside this shape is refused rather than cleaned. */
-const SAFE_CHAT_ID = /^[A-Za-z0-9_-]{1,128}$/;
-
-export class MariPendingStoreError extends Error {
-  constructor(
-    readonly code: "bad_chat_id" | "limit",
-    message: string,
-  ) {
-    super(message);
-    this.name = "MariPendingStoreError";
-  }
-}
-
-/** The folder the queued messages live in. The file tools' access policy refuses everything under it. */
-export function getMariPendingDir() {
-  return resolve(getFileStorageDir(), "mari-pending");
-}
-
-export function isSafePendingChatId(chatId: string) {
-  return SAFE_CHAT_ID.test(chatId);
-}
-
-function pendingFilePath(chatId: string) {
-  if (!isSafePendingChatId(chatId)) {
-    throw new MariPendingStoreError("bad_chat_id", "That chat id cannot be used for queued messages.");
-  }
-  // The id check already rules out a way out of the folder; this is the same rule in the shape scanners can follow.
-  const folder = resolve(getMariPendingDir());
-  const path = resolve(folder, `${chatId}.json`);
-  if (!path.startsWith(`${folder}${sep}`)) {
-    throw new MariPendingStoreError("bad_chat_id", "That chat id cannot be used for queued messages.");
-  }
-  return path;
-}
+export { getMariPendingDir } from "../../platform/mari-pending-files.js";
+export {
+  drainPendingMessages,
+  isSafePendingChatId,
+  MAX_PENDING_MESSAGES_PER_CHAT,
+  MariPendingStoreError,
+  type MariPromptOutcome,
+} from "./workspace-pending-queue.js";
 
 // Writes for one chat run one at a time, so two quick adds never read the same list and drop one.
 const chains = new Map<string, Promise<unknown>>();
@@ -70,27 +43,11 @@ function serialized<T>(chatId: string, task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-function isPendingMessage(value: unknown): value is MariPendingMessage {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.id === "string" &&
-    typeof record.text === "string" &&
-    typeof record.createdAt === "string" &&
-    Array.isArray(record.attachments) &&
-    Array.isArray(record.references)
-  );
-}
-
 async function readList(path: string): Promise<MariPendingMessage[]> {
-  let raw: string;
-  try {
-    raw = await readFile(path, "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
-    // Not "empty": the next write would replace messages that are only briefly unreadable.
-    throw err;
-  }
+  // An unreadable file throws rather than read as empty: the next write would replace messages that are only briefly
+  // unreadable.
+  const raw = await readPendingFile(path);
+  if (raw === null) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter(isPendingMessage) : [];
@@ -102,11 +59,10 @@ async function readList(path: string): Promise<MariPendingMessage[]> {
 
 async function writeList(path: string, list: MariPendingMessage[]) {
   if (list.length === 0) {
-    await rm(path, { force: true });
+    await removePendingFile(path);
     return;
   }
-  await mkdir(getMariPendingDir(), { recursive: true });
-  await writeFileAtomic(path, JSON.stringify(list), { mode: 0o600 });
+  await writePendingFile(path, JSON.stringify(list));
 }
 
 export async function listPending(chatId: string): Promise<MariPendingMessage[]> {
@@ -117,7 +73,7 @@ export async function listPending(chatId: string): Promise<MariPendingMessage[]>
 export async function addPending(
   chatId: string,
   input: Pick<MariPendingMessage, "text"> &
-    Partial<Pick<MariPendingMessage, "attachments" | "references" | "context" | "steer">>,
+    Partial<Pick<MariPendingMessage, "attachments" | "references" | "context" | "steer" | "mariPresetId">>,
 ): Promise<MariPendingMessage> {
   const path = pendingFilePath(chatId);
   return serialized(chatId, async () => {
@@ -129,12 +85,13 @@ export async function addPending(
       );
     }
     const message: MariPendingMessage = {
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       text: input.text,
       createdAt: new Date().toISOString(),
       attachments: input.attachments ?? [],
       references: input.references ?? [],
       ...(input.context ? { context: input.context } : {}),
+      ...(input.mariPresetId ? { mariPresetId: input.mariPresetId } : {}),
       ...(input.steer && canSteer(input) ? { steer: true } : {}),
     };
     await writeList(path, [...list, message]);
@@ -142,26 +99,21 @@ export async function addPending(
   });
 }
 
-/** Send now is your words alone: files, `@` links and a field's context wait for a full send, the only place they are read. */
-function canSteer(message: Partial<Pick<MariPendingMessage, "attachments" | "references" | "context">>) {
-  return (
-    (message.attachments?.length ?? 0) === 0 &&
-    (message.references?.length ?? 0) === 0 &&
-    (!message.context || isSubjectOnlyMariContext(message.context))
+/** Whether a Send now message is waiting for her next step. Asked every step, so it reads the file only once it changes. */
+type SteerFilter = (row: Pick<MariPendingMessage, "mariPresetId" | "context">) => boolean;
+
+export async function hasPendingSteers(chatId: string, eligible?: SteerFilter): Promise<boolean> {
+  return (await listPendingSummaries(chatId)).some(
+    (message) => message.steer && !message.held && (!eligible || eligible(message)),
   );
 }
 
-/** Whether a Send now message is waiting for her next step. Asked every step, so it reads the file only once it changes. */
-export async function hasPendingSteers(chatId: string): Promise<boolean> {
-  return (await listPendingSummaries(chatId)).some((message) => message.steer && !message.held);
-}
-
 /** Takes every Send now message that is not held, oldest first: they reach her together at one step. */
-export async function takePendingSteers(chatId: string): Promise<MariPendingMessage[]> {
+export async function takePendingSteers(chatId: string, eligible?: SteerFilter): Promise<MariPendingMessage[]> {
   const path = pendingFilePath(chatId);
   return serialized(chatId, async () => {
     const list = await readList(path);
-    const steers = list.filter((message) => message.steer && !message.held);
+    const steers = list.filter((message) => message.steer && !message.held && (!eligible || eligible(message)));
     if (steers.length === 0) return [];
     await writeList(
       path,
@@ -268,7 +220,7 @@ export async function listPendingSummaries(chatId: string): Promise<MariPendingM
   const path = pendingFilePath(chatId);
   let stats;
   try {
-    stats = await stat(path);
+    stats = await pendingFileSignature(path);
   } catch {
     summaryCache.delete(chatId);
     return [];
@@ -283,46 +235,5 @@ export async function listPendingSummaries(chatId: string): Promise<MariPendingM
 /** Deletes a chat's file. Best effort for the caller: a chat delete never fails on this. */
 export async function deletePendingForChat(chatId: string): Promise<void> {
   const path = pendingFilePath(chatId);
-  return serialized(chatId, () => rm(path, { force: true }));
-}
-
-/** The shape /status and the pending routes send: no attachment data (a poll must stay small). */
-export function summarizePending(message: MariPendingMessage): MariPendingMessageSummary {
-  return {
-    ...message,
-    attachments: message.attachments.map((attachment) => ({
-      name: attachment.name ?? attachment.filename ?? "attachment",
-      type: attachment.type,
-    })),
-  };
-}
-
-/**
- * After a run, sends queued messages one at a time on the same reply. It continues only while the last run
- * "finished" and nobody else holds the slot (Decision 18: a drain never aborts another run, in this chat or
- * another). A run that throws propagates to the caller; the message it took is already saved as a user row by
- * prompt(), so it stays in the transcript with the normal failure and Retry, and the later ones stay held.
- */
-export async function drainPendingMessages(args: {
-  chatId: string;
-  outcome: MariPromptOutcome;
-  isBusy: () => boolean;
-  takeNext: () => Promise<MariPendingMessage | null>;
-  runPrompt: (message: MariPendingMessage) => Promise<MariPromptOutcome>;
-  onNext: (message: MariPendingMessage) => void;
-  /** Called when a run took the slot while the next message was being read; it goes back to the front. */
-  putBack?: (message: MariPendingMessage) => Promise<void>;
-}) {
-  let outcome = args.outcome;
-  while (outcome === "finished") {
-    if (args.isBusy()) return;
-    const next = await args.takeNext();
-    if (!next) return;
-    if (args.isBusy()) {
-      await args.putBack?.(next);
-      return;
-    }
-    args.onNext(next);
-    outcome = await args.runPrompt(next);
-  }
+  return serialized(chatId, () => removePendingFile(path));
 }

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Hardware / gesture back → dismiss the topmost overlay
 //
 // The app has no URL router, so nothing ever creates a history entry and the
@@ -10,7 +9,6 @@
 // topmost layer, and re-arm if something is still open. Because it is plain
 // history, browser back, installed-PWA back and mouse-button-4 all get the same
 // behaviour without an APK change.
-// ──────────────────────────────────────────────
 
 export type BackLayer = {
   /** Diagnostic label; not used for matching. */

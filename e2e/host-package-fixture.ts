@@ -68,11 +68,11 @@ export async function waitForPackageClient(page: Page) {
     .toBe(1);
 }
 
-export interface StorageWrite {
+interface StorageWrite {
   area: "local" | "session";
   method: "setItem" | "removeItem";
   key: string;
-  /** The stack frame that called setItem or removeItem: the code that wrote the key itself. */
+  /** The code that wrote the key directly or through the shared storage helpers. */
   caller: string;
 }
 
@@ -88,7 +88,8 @@ export async function recordStorageWrites(page: Page) {
     const callerOf = (stack: string | undefined) => {
       const frames = (stack ?? "").split("\n").slice(1);
       const wrapper = frames.findIndex((frame) => frame.includes("__e2eRecordedStorage"));
-      return frames[wrapper + 1]?.trim() ?? "";
+      const caller = frames[wrapper + 1];
+      return (caller?.includes("/src/lib/stored-settings.ts") ? frames[wrapper + 2] : caller)?.trim() ?? "";
     };
     const { setItem, removeItem } = Storage.prototype;
     const areaOf = (storage: Storage) => (storage === globalThis.sessionStorage ? "session" : "local");

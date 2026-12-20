@@ -2,13 +2,23 @@
 // filter (shape, expiry, version range, link allowlist) and that only the owner
 // receives them, never an anonymous remote visitor.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
-import { noticesRoutes, parseMarinaraNotices, versionInRange } from "../../../packages/server/src/routes/notices.routes.js";
+import {
+  noticesRoutes,
+  parseMarinaraNotices,
+  versionInRange,
+} from "../../../packages/server/src/routes/notices.routes.js";
 import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
-const ENV_KEYS = ["ADMIN_SECRET", "BASIC_AUTH_USER", "BASIC_AUTH_PASS", "MARINARA_NOTICES_ENABLED", "MARINARA_NOTICES_URL", "IP_ALLOWLIST"];
+const ENV_KEYS = [
+  "ADMIN_SECRET",
+  "BASIC_AUTH_USER",
+  "BASIC_AUTH_PASS",
+  "MARINARA_NOTICES_ENABLED",
+  "MARINARA_NOTICES_URL",
+  "IP_ALLOWLIST",
+];
 const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 for (const key of ENV_KEYS) delete process.env[key];
 
@@ -69,9 +79,10 @@ assert.ok(versionInRange("2.5.1", ">2.5.0"));
 assert.ok(!versionInRange("2.5.1", ">2.5.1"));
 
 // ── Owner-only endpoint, fed by a local notices file ──
-const fileServer = createServer((_req, res) => res.end(JSON.stringify([{ ...valid, versions: `=${APP_VERSION}` }])));
-await new Promise<void>((resolve) => fileServer.listen(0, "127.0.0.1", resolve));
-process.env.MARINARA_NOTICES_URL = `http://127.0.0.1:${(fileServer.address() as AddressInfo).port}/notices.json`;
+const fileServer = await startFakeProvider((_req, res) =>
+  res.end(JSON.stringify([{ ...valid, versions: `=${APP_VERSION}` }])),
+);
+process.env.MARINARA_NOTICES_URL = `${fileServer.origin}/notices.json`;
 process.env.ADMIN_SECRET = "admin-secret";
 
 const app = Fastify();
@@ -103,7 +114,7 @@ try {
   console.info("Marinara notices regressions passed.");
 } finally {
   await app.close();
-  fileServer.close();
+  await fileServer.close();
   for (const key of ENV_KEYS) {
     if (originalEnv[key] === undefined) delete process.env[key];
     else process.env[key] = originalEnv[key];

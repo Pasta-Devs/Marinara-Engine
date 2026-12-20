@@ -1,5 +1,4 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-// ──────────────────────────────────────────────
 // Capability tool registry — gives the `tools` permission its mechanism.
 //
 // A package can already contribute TEXT to a turn's prompt. This is the return path: a tool the model
@@ -10,11 +9,11 @@ import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
 // Tool calling rather than a response format on purpose: a response format would swallow the whole
 // reply, and the prose has to keep streaming. A tool call arrives beside the prose and costs it
 // nothing.
-// ──────────────────────────────────────────────
 
 import { logger } from "../../lib/logger.js";
 import { createToolArgumentsValidator, type ToolArgumentsValidator } from "../tools/tool-arguments-validator.js";
 import { withDeadline } from "./capability-prompt-context.service.js";
+import { utf8ByteLength } from "@marinara-engine/shared";
 
 /** What the model is told it may call, and what happens when it does. */
 export interface CapabilityToolRegistration {
@@ -93,7 +92,7 @@ export function registerCapabilityTool(packageId: string, registration: Capabili
   if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) {
     throw new Error(`Capability tool ${name} parameters schema must be an object`);
   }
-  if (Buffer.byteLength(serializedSchema, "utf8") > MAX_SCHEMA_BYTES) {
+  if (utf8ByteLength(serializedSchema) > MAX_SCHEMA_BYTES) {
     throw new Error(`Capability tool ${name} parameters schema exceeds ${MAX_SCHEMA_BYTES} bytes`);
   }
   const qualifiedName = qualifyToolName(packageId, name);
@@ -205,7 +204,7 @@ export async function executeCapabilityTool(
     const normalized = result ?? { ok: true };
     const serialized = typeof normalized === "string" ? normalized : JSON.stringify(normalized);
     if (typeof serialized !== "string") throw new Error("Tool result is not serializable");
-    if (Buffer.byteLength(serialized, "utf8") > MAX_RESULT_BYTES) {
+    if (utf8ByteLength(serialized) > MAX_RESULT_BYTES) {
       return { error: `Tool ${tool.name} result exceeds ${MAX_RESULT_BYTES} bytes` };
     }
     // Return the same snapshot that was measured, without package-owned getters or toJSON hooks.

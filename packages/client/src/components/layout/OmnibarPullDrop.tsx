@@ -11,7 +11,7 @@ import type { OmnibarTranslate } from "../../lib/omnibar-entity-rows";
  * The pull-to-open sheet, its circle and small bar. Decorative only: the gesture
  * lives on the top bar and the opened dialog takes focus. The hook paints every
  * frame straight into these elements through `visuals.els`. `edgeGlow` is the top bar's
- * own edge state (R8), so the rim shares its colour.
+ * own edge state, so the rim shares its colour.
  */
 export function OmnibarPullDrop({ visuals, edgeGlow }: { visuals: PullDropVisuals; edgeGlow: MariEdgeGlow }) {
   const { t } = useTranslation();
@@ -90,6 +90,7 @@ export function OmnibarPullDrop({ visuals, edgeGlow }: { visuals: PullDropVisual
       data-armed={armed ? "true" : "false"}
       data-context={about ? "true" : "false"}
       data-mari-edge={edgeGlow ?? undefined}
+      data-retract={visuals.retract ?? undefined}
     >
       <div ref={(el) => void (els.shadow = el)} className="mari-pull-shadow" />
       <div ref={(el) => void (els.glass = el)} className="mari-pull-glass" />
@@ -143,7 +144,7 @@ export function OmnibarPullDrop({ visuals, edgeGlow }: { visuals: PullDropVisual
           style={{ "--mari-pull-heads": `url("${appearance.portraits.pullHeads}")` } as CSSProperties}
         />
       </div>
-      {/* M17: on landing her head grows into her sprite where she is in the pane (sized and moved by the hook). */}
+      {/* On landing her head grows into her sprite where she is in the pane (sized and moved by the hook). */}
       <div ref={(el) => void (els.morph = el)} className="mari-pull-lay mari-pull-morph">
         <span ref={(el) => void (els.morphSprite = el)} className="mari-pull-morph__sprite" />
         <span ref={(el) => void (els.morphPortrait = el)} className="mari-pull-morph__portrait">

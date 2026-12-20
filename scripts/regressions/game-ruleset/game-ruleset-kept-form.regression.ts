@@ -1,5 +1,5 @@
 /**
- * A shape kept on the sheet (1.801, laptop party B 2026-10-25: a druid's Wild Shape used in the story
+ * A shape kept on the sheet (1.801: a druid's Wild Shape used in the story
  * only added a condition, and the fight began with them in their own shape).
  *
  *   - Wild Shape used outside a fight names its form (`as=`), checked against the forms it offers:
@@ -13,7 +13,7 @@
  *   - The form's health carries into the next fight.
  *   - The `dismiss` sheet command ends it, and the condition holding them in it; the form's whole
  *     health is kept with what it has left, not rolled again; a story turn reads the forms' catalog.
- *   - Only the shape the sheet keeps starts a fight (laptop 2026-10-26: a druid came into a fight as a
+ *   - Only the shape the sheet keeps starts a fight (a druid came into a fight as a
  *     Swarm of Spiders with nothing in the story that turned him): the fight's own listing of a
  *     member's Wild Shape is not done, and the condition holding them in it taken off in the story
  *     ends it. Another form taken in a fight in its place and held as it ends is kept in its place.
@@ -21,10 +21,7 @@
  *     of spaces, without which its bite of no reach reached nobody.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applySheetCommandTags,
   liftRulesetFightEffects,
@@ -39,21 +36,16 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { rulesetLeaveShape, rulesetTakeShape } from "../../../packages/shared/src/features/ruleset-combat/shape.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-kept-form-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+const store = makeTempStore("kept-form");
 const { createRulesetFight, rulesetFightLiveStates } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { rulesetTurnCalledCatalogs } =
   await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const doc = JSON.parse(fiveEText);
   const beast = (id: string, label: string, cr: number, extra: Record<string, unknown> = {}) => ({
     id,
     label,
@@ -130,7 +122,7 @@ try {
   assert.match(unnamed.outcomes[0]!.reason ?? "", /name the form Wild Shape takes.*Wolf, Brown Bear/);
   assert.doesNotMatch(unnamed.outcomes[0]!.reason ?? "", /Giant Elk|Eagle/, "none above the cap, none that flies");
   assert.equal(unnamed.changed, false, "nothing is paid for a refused shape");
-  // A form it knows but may not take yet is refused with why (laptop 2026-10-26).
+  // A form it knows but may not take yet is refused with why.
   for (const [form, why] of [
     ["Giant Elk", /cannot take the form Giant Elk now: it is above the most it takes now/],
     ["Eagle", /cannot take the form Eagle now: it has a fly speed, which it cannot take yet/],
@@ -140,7 +132,7 @@ try {
     assert.equal(refused.outcomes[0]!.ok, false, `${form} is refused`);
     assert.match(refused.outcomes[0]!.reason ?? "", why);
   }
-  // Its kind said after its name is no part of it (laptop 2026-10-26: as="Reef Shark, Beast").
+  // Its kind said after its name is no part of it (as="Reef Shark, Beast").
   for (const form of ["Wolf, Beast", "wolf (Beast)"])
     assert.equal(say(`[sheet: op="use" name="Wild Shape" as="${form}"]`).outcomes[0]!.ok, true, form);
   // An unknown one names the nearest it takes, not the whole list.
@@ -329,7 +321,7 @@ try {
     assert.equal(rulesetKeptForm(rulesetFightLiveStates(swapped).rook)?.as, "Brown Bear");
   }
 
-  // ── A form keeps on what its creature keeps on (laptop 2026-10-26: a swarm that never bit) ──
+  // ── A form keeps on what its creature keeps on (a swarm that never bit) ──
   {
     const swarm = say(`[sheet: op="use" name="Wild Shape" as="Swarm of Spiders"]`);
     assert.equal(swarm.outcomes[0]!.ok, true, swarm.outcomes[0]!.reason);
@@ -348,5 +340,5 @@ try {
 
   console.log("game-ruleset-kept-form: ok");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

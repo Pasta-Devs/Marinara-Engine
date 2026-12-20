@@ -237,6 +237,8 @@ try {
         defaultForAgents: "true",
         fallbackForAgents: "true",
       }),
+      // A Model without a model ID, such as a music or speech container, still imports.
+      connectionFixture("model-less", { model: "", apiKeyEncrypted: "foreign-profile-ciphertext" }),
     ];
 
     const importedInstruction = {
@@ -328,7 +330,7 @@ try {
     assert.equal(previewResponse.statusCode, 200, previewResponse.body);
     const preview = previewResponse.json();
     assert.equal(typeof preview.previewToken, "string", "preview must retain one reusable server-side import input");
-    assert.equal(preview.imported.connections, 6);
+    assert.equal(preview.imported.connections, 7);
     assert.equal(preview.imported.presets, 2);
     assert.equal(preview.imported.customTools, 1);
     assert.equal(preview.imported.mariInstructions, 1);
@@ -336,7 +338,7 @@ try {
     const previewWarnings = new Map(
       (preview.warnings as Array<{ type: string; message: string }>).map((warning) => [warning.type, warning.message]),
     );
-    assert.match(previewWarnings.get("connection_credentials_quarantined") ?? "", /5 imported connections/u);
+    assert.match(previewWarnings.get("connection_credentials_quarantined") ?? "", /6 imported connections/u);
     assert.ok(previewWarnings.has("custom_tools_quarantined"));
     assert.ok(previewWarnings.has("mari_instructions_quarantined"));
     assert.ok(previewWarnings.has("personal_extensions_quarantined"));
@@ -351,6 +353,7 @@ try {
 
     const afterImport = (await db.select().from(schema.apiConnections)) as Array<Record<string, unknown>>;
     const afterById = new Map(afterImport.map((row) => [row.id, row]));
+    assert.equal(afterById.get("model-less")?.model, "", "a profile row without a model ID is saved as it is");
     const connections = connectionsModule.createConnectionsStorage(db);
     const importedPresets = await db.select().from(schema.promptPresets);
     assert.equal(

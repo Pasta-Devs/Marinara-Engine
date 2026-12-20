@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // JobRow — one job as one row. With a Model: the Model's own brand tile, the job as a small grey label,
 // the Model's name with its provider (and "via" upstream) in grey, and a quiet "If it fails" line.
 // Without one: the job tile, its name, and what still needs doing. The Defaults box and the Add
 // window's "For a job" list both draw it, so the status text lives only here.
-// ──────────────────────────────────────────────
 import { useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";

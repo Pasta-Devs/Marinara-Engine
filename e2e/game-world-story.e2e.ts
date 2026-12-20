@@ -13,7 +13,7 @@ import { openChatTool } from "./chat-settings-tools.js";
 import { openGame } from "./game-ruleset-fight-fixture.js";
 
 /**
- * A world's story (worldgen W10), on screen: a scene the Engine showed before a reply plays in the
+ * A world's story, on screen: a scene the Engine showed before a reply plays in the
  * narration as written, its speaker named and its tags never shown, and the journal's World tab lists
  * the objectives the story has shown.
  */
@@ -138,8 +138,9 @@ test("a story's scene plays as written before the reply, and the World tab lists
     // On to the harbourmaster's line: spoken by them, by name.
     const next = panel.getByRole("button", { name: "Next", exact: true });
     for (let step = 0; step < 6 && !(await panel.getByText("You came after all.").isVisible()); step++) {
+      const shown = await panel.innerText();
       await next.click();
-      await page.waitForTimeout(400);
+      await expect.poll(() => panel.innerText()).not.toBe(shown);
     }
     await expect(panel.getByText("You came after all.")).toBeVisible();
     await expect(panel.getByText(harbourmaster.name, { exact: true }).first()).toBeVisible();

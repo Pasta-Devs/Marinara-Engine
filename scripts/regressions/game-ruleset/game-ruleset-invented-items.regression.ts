@@ -12,15 +12,14 @@
  *     a name still held is that item, one this book made is found again, one nobody holds is an item
  *     of its own under a new id (an older telling may hold the first), and ids never collide. The player's book cannot invent. Saved invented items are read back only while the
  *     ruleset can still read them.
+ *   - An invented item with a basic save (1.855) is read back only where the attack roll reads the bands.
  *   - The inventory tag reads a proposal's parts, the answer says what was changed, and a game
  *     without a ruleset adds the name as it always did.
  *   - The Game Master is shown the proposal form and the ruleset's words only when it may invent, and
  *     never a stat it is not shown: not in the words, not in the caps, not in what was changed.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -38,17 +37,14 @@ import {
   type RulesetDefinition,
   type RulesetInventedItem,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-invented-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-invented");
 
 try {
-  const [{ buildGmFormatReminder }, { getCapabilityPackageInstallIssue }] = await Promise.all([
-    import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-  ]);
+  const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
 
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const emberText = read("../../../docs/examples/rulesets/ember-roads.json");
@@ -466,6 +462,53 @@ try {
     assert.match(rulesetInventedItemId("Меч"), /^item-[a-z0-9]+$/);
   }
 
+  // ── A basic save (Capability API 1.855) on an invented item needs the switch, as in a catalog ──
+  {
+    const fiveE = (switched: boolean) =>
+      parsedOrThrow(
+        variant(fiveEText, (doc) => {
+          doc.items = { categories: [{ id: "potion", label: "Potion" }] };
+          if (!switched) return;
+          doc.resolution.outcomes = {
+            by: "margin",
+            tiers: [
+              { id: "crit_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+              { id: "success", label: "Success", atLeast: 0, success: true },
+              { id: "failure", label: "Failure", atLeast: -9 },
+              { id: "crit_failure", label: "Critical failure", critical: true },
+            ],
+          };
+          Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+        }),
+        switched ? "5e with the bands read" : "5e",
+      );
+    const saved = [
+      {
+        id: "basic-poison",
+        name: "Basic Poison",
+        item: {
+          category: "potion",
+          use: {
+            kind: "attack",
+            budget: "action",
+            range: 0,
+            targets: "self",
+            amount: { dice: "3d6" },
+            save: { save: "con_save", onSuccess: "basic" },
+            saveDifficulty: 13,
+            consumes: true,
+          },
+        },
+      },
+    ];
+    assert.deepEqual(readRulesetInventedItems(fiveE(false), saved), [], "refused without the switch");
+    assert.deepEqual(
+      readRulesetInventedItems(fiveE(true), saved).map((one) => one.id),
+      ["basic-poison"],
+      "kept under the switch",
+    );
+  }
+
   // ── The inventory tag ──
   {
     const request = parseInventoryTagBody(
@@ -609,7 +652,5 @@ try {
 
   console.info("game ruleset invented item regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

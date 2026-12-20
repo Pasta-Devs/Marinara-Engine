@@ -1,19 +1,19 @@
-// ──────────────────────────────────────────────
 // Agent activity: the actions every Agent activity surface shares
 //
 // The Roleplay HUD menu, the Tracker window and the Tracker Panel all clear and
 // re-run trackers the same way. Everything here works from the chat id alone,
 // so a surface outside the chat (the Tracker Panel) needs nothing else.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { hashKey, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { normalizeManualTrackerAgentTypes, type GameState, type Message } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { toastError } from "../lib/error-text";
 import { illustratorRetryTargetsForFailures } from "../lib/agent-failures";
 import { isBuiltInTrackerAgentType, resolveTrackerRerunTypes } from "../lib/tracker-agents";
 import { useAgentStore, EMPTY_AGENT_FAILURES, EMPTY_AGENT_TYPES } from "../stores/agent.store";
 import { useChatStore } from "../stores/chat.store";
 import { useGameStateStore } from "../stores/game-state.store";
+import { translate } from "../localization/i18n";
 import { chatKeys, useChat, useUpdateMessageExtra } from "./use-chats";
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { useGenerate } from "./use-generate";
@@ -93,11 +93,11 @@ export function useClearTrackers(chatId: string) {
         ...CLEARED_TRACKER_STATE,
       } as GameState);
     }
-    api
-      .patch(`/chats/${chatId}/game-state`, { ...CLEARED_TRACKER_STATE, manual: true, clearOverrides: true })
-      .catch(() => {});
-    // Clear committed agent runs & memory from DB + reset client state
-    api.delete(`/agents/runs/${chatId}`).catch(() => {});
+    // The saved trackers and agent runs go too; the agent store resets below.
+    void Promise.all([
+      api.patch(`/chats/${chatId}/game-state`, { ...CLEARED_TRACKER_STATE, manual: true, clearOverrides: true }),
+      api.delete(`/agents/runs/${chatId}`),
+    ]).catch((error) => toastError(error, translate("agents.activity.clearTrackersFailed")));
     const messages = readCachedMessages(queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId)));
     const latestAssistantMessage = [...messages].reverse().find((message) => message.role === "assistant");
     if (latestAssistantMessage) {

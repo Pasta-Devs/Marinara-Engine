@@ -1,12 +1,9 @@
-// ──────────────────────────────────────────────
 // Sticker selector (Conversation mode). Pick a sticker to send; an Edit toggle
 // reveals upload / rename / delete so users don't delete one while reaching to
 // use it. Shows the global pool plus the active persona's and chat bots' gallery
 // stickers (read-only here). Renders as a popover beside the sticker button, or
 // inline (embedded) inside the mobile composer sheet.
-// ──────────────────────────────────────────────
-import { useState, useRef, useCallback, useLayoutEffect, type ChangeEvent } from "react";
-import { createPortal } from "react-dom";
+import { useState, useRef, useCallback } from "react";
 import { ImagePlus, Settings, Trash2 } from "lucide-react";
 import {
   useCustomStickers,
@@ -22,12 +19,13 @@ import {
 import { readImageDimensions, validateDimensionsForKind, slugifyCustomName } from "../../lib/custom-emoji";
 import { showPromptDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
+import { pickFiles } from "../../lib/pick-files";
 import { api } from "../../lib/api-client";
 import { CustomEmojiSelectionSettings } from "./CustomEmojiSelectionSettings";
 import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
 import { PoolDescriptionButton } from "../ui/PoolDescriptionButton";
 import { cn } from "../../lib/utils";
-import { useDismiss } from "../../hooks/use-dismiss";
+import { Popover } from "../ui/Popover";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
 
@@ -54,80 +52,16 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
   const rename = useRenameCustomSticker();
   const remove = useDeleteCustomSticker();
   const importStickers = useImportCustomStickers();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const importFileRef = useRef<HTMLInputElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left?: number; right?: number; maxHeight?: number }>({ top: 0 });
   const recentStickers = useRecentMedia("sticker");
 
-  const updatePosition = useCallback(() => {
-    if (!anchorRef?.current) return;
-    const btnRect = anchorRef.current.getBoundingClientRect();
-    const barRect = containerRef?.current?.getBoundingClientRect();
-    const pad = 8;
-    const pickerWidth = 336;
-    const pickerHeight = 352;
-    const viewport = window.visualViewport;
-    const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const vw = viewport?.width ?? window.innerWidth;
-    const visibleLeft = viewportLeft;
-    const visibleTop = viewportTop;
-    const visibleRight = viewportLeft + vw;
-    const panelWidth = Math.min(pickerWidth, Math.max(0, vw - 2 * pad));
-    const refTop = barRect ? barRect.top : btnRect.top;
-    const anchorTop = refTop + viewportTop;
-    const maxHeight = Math.min(pickerHeight, Math.max(0, anchorTop - visibleTop - 2 * pad));
-    const top = Math.max(visibleTop + pad, anchorTop - maxHeight - pad);
-    if (vw < 480) {
-      const left = visibleLeft + Math.max(pad, (vw - panelWidth) / 2);
-      setPos({ top, left, maxHeight });
-    } else {
-      const btnRight = btnRect.right + viewportLeft;
-      const alignedLeft = btnRight - panelWidth;
-      if (alignedLeft < visibleLeft + pad) {
-        setPos({ top, left: visibleLeft + pad, maxHeight });
-      } else {
-        setPos({ top, right: Math.max(pad, visibleRight - btnRight), maxHeight });
-      }
-    }
-  }, [anchorRef, containerRef]);
-
-  // Position the popover above the input bar (skipped when embedded).
-  useLayoutEffect(() => {
-    if (!open || embedded) return;
-    updatePosition();
-    let frame = 0;
-    const scheduleUpdate = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        updatePosition();
-      });
-    };
-    window.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("scroll", scheduleUpdate);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("scroll", scheduleUpdate);
-    };
-  }, [embedded, open, updatePosition]);
-
-  // Close on outside click / Escape (popover only; embedded dismissal is owned by the sheet).
-  useDismiss(panelRef, open && !embedded, onClose, { openerRef: anchorRef });
-
   const handleFiles = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files ?? []);
-      event.target.value = "";
-      if (files.length === 0) return;
+    async (picked: FileList) => {
+      const files = Array.from(picked);
       setError(null);
 
       for (const file of files) {
@@ -210,9 +144,8 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
   }, []);
 
   const handleImportFile = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
+    async (picked: FileList) => {
+      const file = picked[0];
       if (!file) return;
       setError(null);
       try {
@@ -269,12 +202,12 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       {(globalList.length > 0 || sourceGroups.length > 0) && (
         <div className="border-b border-foreground/10 px-3 py-2">
           <input
+            ref={searchRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={localizeUi("ui.chat.stickerpicker.searchStickers")}
             className="w-full rounded-md bg-foreground/5 px-2.5 py-1.5 text-xs outline-none ring-1 ring-foreground/10 transition-shadow placeholder:text-foreground/35 focus:ring-foreground/20"
-            autoFocus={!embedded}
           />
         </div>
       )}
@@ -283,7 +216,9 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => fileRef.current?.click()}
+            onClick={() =>
+              pickFiles({ accept: "image/*", multiple: true, onSelect: (files) => void handleFiles(files) })
+            }
             className="inline-flex items-center gap-1.5 rounded-md bg-foreground/5 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10 transition-colors hover:bg-foreground/10 hover:text-foreground/90"
           >
             <ImagePlus size="0.875rem" /> {localizeUi("ui.characters.characterclipcard.upload")}
@@ -292,7 +227,9 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
             <>
               <button
                 type="button"
-                onClick={() => importFileRef.current?.click()}
+                onClick={() =>
+                  pickFiles({ accept: ".json,application/json", onSelect: (files) => void handleImportFile(files) })
+                }
                 className="rounded-md bg-foreground/5 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10 transition-colors hover:bg-foreground/10 hover:text-foreground/90"
               >
                 {localizeUi("ui.chat.chatbranchselector.import")}
@@ -317,14 +254,6 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
             </>
           )}
         </div>
-        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
-        <input
-          ref={importFileRef}
-          type="file"
-          accept=".json,application/json"
-          className="hidden"
-          onChange={handleImportFile}
-        />
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -477,20 +406,25 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
     return <div className="flex h-full min-h-0 flex-col overflow-hidden">{content}</div>;
   }
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      data-chat-floating-panel
-      className="fixed z-[9999] flex h-[22rem] w-[21rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl"
-      style={{
-        top: pos.top,
-        ...(pos.left != null ? { left: pos.left } : {}),
-        ...(pos.right != null ? { right: pos.right } : {}),
-        ...(pos.maxHeight != null ? { maxHeight: pos.maxHeight } : {}),
-      }}
+  if (!anchorRef) return null;
+  return (
+    <Popover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      // Above the input bar when there is one, else above its button; lined up with the button's right edge.
+      verticalAnchorRef={containerRef}
+      side="top"
+      align="end"
+      gap={8}
+      // Below a modal (z 10000), as before.
+      zIndex="var(--mari-layer-popup)"
+      initialFocusRef={searchRef}
+      panelAttributes={{ "data-chat-floating-panel": true }}
+      // Without the shared fade-in, as before.
+      className="flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden animate-none!"
     >
       {content}
-    </div>,
-    anchorRef?.current?.ownerDocument.body ?? document.body,
+    </Popover>
   );
 }

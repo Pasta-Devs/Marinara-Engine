@@ -1,20 +1,25 @@
 // ToAPIs asynchronous media for the existing OpenAI-image and Seedance connections.
 // Contract reference: https://docs.toapis.com/docs/cn/api-reference/tasks/video-status
 // Adapted from ToAPIs-2025/lower-cost-marinara-media-toapis (AGPL-3.0).
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import {
+  base64ToBytes,
+  bytesToBase64,
   isToAPIsMediaUrl,
   type ImageGenRequest,
   type ImageGenResult,
   type VideoGenerationRequest,
   type VideoGenerationResult,
 } from "@marinara-engine/shared";
-import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { safeFetch, resolveValidatedImage, validateOutboundUrl } from "../../utils/security.js";
+import { getToApisPollIntervalMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { createToAPIsTaskReceiptFolder, writeToAPIsTaskReceipt } from "../../platform/toapis-task-receipts.js";
+import {
+  PUBLIC_HTTPS_ONLY,
+  publicHttpsFetch,
+  safeFetch,
+  resolveValidatedImage,
+  validateOutboundUrl,
+} from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
 import { logger, logDebugOverride, privateErrorLogFields } from "../../lib/logger.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { sanitizeApiError } from "../llm/base-provider.js";
@@ -27,7 +32,6 @@ function apiUrl(base: string, path: string): string {
   return `${new URL(base).origin}/v1/${path}`;
 }
 
-const policy = { allowLocal: false, allowLoopback: false, allowMdns: false, allowedProtocols: ["https:"] };
 type Task = { id?: string; status?: string; result?: { data?: Array<{ url?: string }> }; data?: { url?: string } };
 export class ToAPIsHttpError extends Error {
   readonly [privateErrorLogFields]: { type: string; status: number; messageLength: number };
@@ -78,7 +82,7 @@ async function api(
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
     signal,
     // Never replay a paid POST on redirect, or send provider credentials to another origin.
-    policy: { ...policy, allowedOrigins: [new URL(base).origin], maxRedirects: 0 },
+    policy: { ...PUBLIC_HTTPS_ONLY, allowedOrigins: [new URL(base).origin], maxRedirects: 0 },
     maxResponseBytes: 2 * 1024 * 1024,
     decodeCompressedResponse: true,
   });
@@ -113,11 +117,11 @@ async function api(
   return result as Task;
 }
 
-function referenceBytes(base64: string, declaredType: string): Buffer {
+function referenceBytes(base64: string, declaredType: string): Uint8Array {
   const encoded = base64.replace(/^data:[^,]+,/, "").replace(/\s/g, "");
   if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 === 1)
     throw new Error("Invalid reference image base64");
-  const bytes = Buffer.from(encoded, "base64");
+  const bytes = base64ToBytes(encoded);
   const info = resolveValidatedImage(bytes);
   if (
     !info ||
@@ -133,7 +137,7 @@ function referenceBytes(base64: string, declaredType: string): Buffer {
 async function upload(
   base: string,
   key: string,
-  bytes: Buffer,
+  bytes: Uint8Array,
   mimeType: string,
   signal?: AbortSignal,
 ): Promise<string> {
@@ -146,7 +150,7 @@ async function upload(
   const result = await api(base, key, "uploads/images", form, signal);
   const url = result.data?.url;
   if (typeof url !== "string") throw new Error("ToAPIs upload did not return an HTTPS URL");
-  return (await validateOutboundUrl(url, policy)).toString();
+  return (await validateOutboundUrl(url, PUBLIC_HTTPS_ONLY)).toString();
 }
 
 async function runTask(
@@ -157,9 +161,8 @@ async function runTask(
   signal?: AbortSignal,
   onSubmissionStart?: () => void,
 ): Promise<string> {
-  const localId = randomUUID();
-  const dir = join(DATA_DIR, "toapis-tasks");
-  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const localId = crypto.randomUUID();
+  await createToAPIsTaskReceiptFolder();
   // Keep the receipt across UI timeouts. Never automatically repeat a task POST.
   const receipt = {
     localId,
@@ -170,8 +173,7 @@ async function runTask(
     status: "submitting",
     createdAt: new Date().toISOString(),
   };
-  const path = join(dir, `${localId}.json`);
-  const save = () => writeFile(path, JSON.stringify(receipt, null, 2), { mode: 0o600 });
+  const save = () => writeToAPIsTaskReceipt(localId, receipt);
   // After a request might have reached the provider, a receipt I/O error must not hide its task ID.
   const saveAfterSubmission = () =>
     save().catch((error: unknown) => {
@@ -223,12 +225,11 @@ async function runTask(
       if (task.status === "completed") {
         const url = task.result?.data?.[0]?.url;
         if (typeof url !== "string") throw new Error("ToAPIs completed without an HTTPS media URL");
-        return (await validateOutboundUrl(url, policy)).toString();
+        return (await validateOutboundUrl(url, PUBLIC_HTTPS_ONLY)).toString();
       }
       if (["failed", "cancelled", "canceled", "expired"].includes(task.status || ""))
         throw new Error(`ToAPIs task ${task.status}; no replacement task submitted`);
-      const interval = Number(process.env.TOAPIS_POLL_INTERVAL_MS || 5000);
-      await delay(Number.isFinite(interval) && interval > 0 ? interval : 5000, undefined, { signal });
+      await sleep(getToApisPollIntervalMs(), signal);
       try {
         task = await api(base, key, `${kind}/generations/${encodeURIComponent(receipt.taskId)}`, undefined, signal);
         transientPollFailures = 0;
@@ -264,12 +265,7 @@ async function runTask(
 }
 
 async function download(url: string, maxResponseBytes: number, signal?: AbortSignal): Promise<Buffer> {
-  const response = await safeFetch(url, {
-    signal,
-    policy,
-    maxResponseBytes,
-    decodeCompressedResponse: true,
-  });
+  const response = await publicHttpsFetch(url, { signal }, maxResponseBytes);
   // Provider credentials are deliberately never forwarded to media storage.
   if (!response.ok) {
     await response.body?.cancel();
@@ -331,7 +327,7 @@ export async function generateToAPIsImage(
     const info = resolveValidatedImage(raw);
     if (!info) throw new Error("ToAPIs returned an invalid image payload");
     const ext = info.mimeType === "image/jpeg" ? "jpg" : info.mimeType.split("/")[1]!;
-    return { base64: raw.toString("base64"), mimeType: info.mimeType, ext };
+    return { base64: bytesToBase64(raw), mimeType: info.mimeType, ext };
   } catch (error) {
     throw new ToAPIsSubmittedTaskError(error);
   }
@@ -376,7 +372,7 @@ export async function generateToAPIsVideo(
     const raw = await download(outputUrl, maxResponseBytes, request.signal);
     if (raw.length < 12 || raw.subarray(4, 8).toString("ascii") !== "ftyp")
       throw new Error("ToAPIs returned a non-MP4 payload");
-    return { base64: raw.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+    return { base64: bytesToBase64(raw), mimeType: "video/mp4", ext: "mp4" };
   } catch (error) {
     throw new ToAPIsSubmittedTaskError(error);
   }

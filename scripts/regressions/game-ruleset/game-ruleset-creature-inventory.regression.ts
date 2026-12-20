@@ -1,5 +1,5 @@
 /**
- * What a creature has on it as a fight begins (Capability API 1.795, Alyssa 2026-10-24).
+ * What a creature has on it as a fight begins (Capability API 1.795).
  *
  *   - A bestiary creature's `inventory` lines, each rolled for once: an item of the ruleset's or a
  *     loot table's picks, `chance` in a hundred and `count` of it.
@@ -11,9 +11,7 @@
  *   - Refused for an unknown table, and gated at 1.795.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -26,14 +24,11 @@ import {
   rulesetItemBook,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-inventory-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("creature-inventory");
 const { createCombatDirector } = await import("../../../packages/server/src/services/game/combat-director.service.js");
 const {
   commandRulesetCombatDirector,
@@ -57,11 +52,6 @@ try {
     doc.catalogs
       .find((catalog: { holds?: string }) => catalog.holds === "creatures")
       .entries.find((entry: { id: string }) => entry.id === id).creature;
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const doc = ember((one) => {
     creatureOf(one, "rust-jackal").inventory = [{ item: "outfitter/poultice", count: 2 }];
     creatureOf(one, "toll-warden").inventory = [{ item: "outfitter/poultice" }];
@@ -159,7 +149,7 @@ try {
       `a name it has no item of is told: ${fight.adjustments.join(" | ")}`,
     );
     assert.equal(rulesetCombatant(fight.encounter, "bare")!.carried, undefined, "an empty list is nothing at all");
-    // Counted after its name, many of it, and in other words (laptop playtest 2026-10-25: "Heavy
+    // Counted after its name, many of it, and in other words ("Heavy
     // Crossbow" given for 5e's "Crossbow, heavy" was no item).
     for (const line of ["Poultices (2)", "poultice x2", "2 Poultices"]) {
       const given = begin([{ id: "jackal", creature: `${bestiaryId}/rust-jackal`, items: [line] }]);
@@ -171,7 +161,7 @@ try {
     }
   }
 
-  // ── Coins the Game Master gives it, with how many (laptop playtest 2026-10-25: a thief's stolen 9 gp,
+  // ── Coins the Game Master gives it, with how many (a thief's stolen 9 gp,
   //    "no item called gold pieces") ──
   {
     const fight = begin([
@@ -306,5 +296,5 @@ try {
     "Creature inventory: rolled from its lines or given by the Game Master, used by a plain block and a sheet-backed one, what is left drops, gated at 1.795.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

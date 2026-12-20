@@ -11,15 +11,11 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../lib/file-download";
+import { readStoredJson, writeStoredJson } from "../lib/stored-settings";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
-import { chatKeys } from "./use-chats";
-
-export const advancedMemoryKeys = {
-  status: (chatId: string) => ["advanced-memory", chatId] as const,
-  sources: (chatId: string, recordId: string) => ["advanced-memory-sources", chatId, recordId] as const,
-};
+import { advancedMemoryKeys, chatKeys } from "../lib/chat-keys";
 
 export const ADVANCED_MEMORY_SETTINGS_EVENT = "marinara:advanced-memory-settings";
 const notifiedFailures = new Map<string, string>();
@@ -72,12 +68,8 @@ export function advancedMemorySceneNumbers(status: AdvancedMemoryStatus | undefi
 // 50 chats; a forgotten chat is announced once more. Server-side seen state would follow the user across devices.
 const NOTIFIED_KEY = "marinara:advanced-memory-notified";
 function readNotified(): Record<string, string[]> {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(NOTIFIED_KEY) ?? "{}");
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string[]>) : {};
-  } catch {
-    return {};
-  }
+  const value = readStoredJson(NOTIFIED_KEY);
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string[]>) : {};
 }
 
 /** Remembers that these problem scenes (or `fix:<jobId>` results) were shown, so no notice repeats them. */
@@ -88,11 +80,8 @@ export function markAdvancedMemoryNotified(chatId: string, ids: string[]) {
   delete all[chatId];
   all[chatId] = [...new Set([...known, ...ids])].slice(-500);
   for (const id of Object.keys(all).slice(0, -50)) delete all[id];
-  try {
-    localStorage.setItem(NOTIFIED_KEY, JSON.stringify(all));
-  } catch {
-    /* Private windows may refuse storage; the notice may then show again. */
-  }
+  // A browser that keeps nothing may show the notice again.
+  writeStoredJson(NOTIFIED_KEY, all);
 }
 
 function notified(chatId: string, id: string) {
@@ -248,7 +237,7 @@ export function useAdvancedMemoryAction(chatId: string) {
       // Record edits change neither chat metadata nor their source messages.
       if (request.action === "record" || request.action === "delete-record") return;
       void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
-      void qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+      void qc.invalidateQueries({ queryKey: advancedMemoryKeys.sourcesRoot(chatId) });
     },
     onError: (error) => toast.error(t("chat.advancedMemory.failed", { message: error.message })),
   });
@@ -266,7 +255,7 @@ export function useAdvancedMemorySources(chatId: string, recordId: string | null
 
 export function useAdvancedMemoryKnowledgeMessages(chatId: string, enabled: boolean, before?: string) {
   return useQuery({
-    queryKey: ["advanced-memory-knowledge-messages", chatId, before],
+    queryKey: advancedMemoryKeys.knowledgeMessages(chatId, before),
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ limit: "50" });
       if (before) params.set("before", before);

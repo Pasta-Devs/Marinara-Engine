@@ -34,6 +34,7 @@ import {
   withSpriteAvatar,
   type AvatarDrawClock,
 } from "../../../packages/client/src/features/avatars/stage/avatar-stage-logic.ts";
+import { wardrobeSpriteList } from "../../../packages/client/src/components/chat/wardrobe-sprite-list.ts";
 import { avatarAgentKinds } from "../../../packages/client/src/features/avatars/setup/avatar-setup-logic.ts";
 import { buildPngtuberLayersFromSprites } from "../../../packages/client/src/features/avatars/renderers/pngtuber/pngtuber-layers.ts";
 
@@ -217,6 +218,62 @@ assert.equal(
   "an SVG sprite shows as it is",
 );
 assert.equal(resolveAvatarImage(owner, { updatedAt: "x" }, sprites, { source: "sprite", label: "sad" }), null);
+// #10097: a list narrowed to a worn outfit's folder has `happy_white`, not the saved `happy`: the same face stands in,
+// and a talk frame stays a talk frame.
+const outfitSprites = [
+  { expression: "happy_white", url: "/happy_white.png" },
+  { expression: "happy_white_talk", url: "/happy_white_talk.png" },
+  { expression: "sad_2", url: "/sad_2.png" },
+  { expression: "full_wave_white", url: "/full_wave_white.png" },
+  { expression: "full_idle_white", url: "/full_idle_white.png" },
+];
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "full_idle" }),
+  "/full_idle_white.png",
+  "a full-body pose stands in only for the same pose",
+);
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "full_sit" }),
+  null,
+  "no other pose stands in",
+);
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "happy" }),
+  "/happy_white.png",
+);
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "happy_talk" }),
+  "/happy_white_talk.png",
+);
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "sad" }),
+  "/sad_2.png",
+  "a numbered variant is the same face",
+);
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "angry" }),
+  null,
+  "no face of that name, no picture",
+);
+{
+  // The overlay and the 2D avatar wait for the wardrobe, then narrow the same way (#10076, #10097).
+  const all = [
+    { expression: "happy", label: "happy", folderId: null },
+    { expression: "happy_white", label: "happy", folderId: "white" },
+    { expression: "angry", label: "angry", folderId: null },
+  ];
+  const folders = [{ id: "white", name: "White Raven", category: "expressions" as const }];
+  const link = { folderId: "white", locked: false };
+  const none = { pending: false, catalogFailed: false };
+  assert.equal(wardrobeSpriteList(all, undefined, null, none), all, "nothing worn: the very same list");
+  assert.equal(wardrobeSpriteList(all, undefined, link, { ...none, pending: true }), undefined, "card loading: wait");
+  assert.equal(wardrobeSpriteList(all, undefined, link, none), undefined, "catalog loading: wait");
+  assert.equal(wardrobeSpriteList(all, undefined, link, { ...none, catalogFailed: true }), all, "catalog failed: all");
+  assert.deepEqual(
+    wardrobeSpriteList(all, { folders }, link, none)?.map((sprite) => sprite.expression),
+    ["happy_white", "angry"],
+  );
+}
 assert.equal(
   resolveAvatarImage(owner, { updatedAt: "2026-10-13T00:00:00.000Z" }, undefined, {
     source: "file",
@@ -268,6 +325,23 @@ assert.equal(
   chatAvatarParticipants([], characterMap, { id: "c9", source: "character", name: "Card" })[0]?.owner.ownerType,
   "character",
   "playing as a character card uses that character's avatar",
+);
+assert.deepEqual(
+  chatAvatarParticipants(["moved-cast"], new Map([["moved-cast", { name: "Ava", library: "persona" as const }]]), {
+    id: "moved-player",
+    name: "Bo",
+    source: "persona",
+    library: "character",
+  }).map((participant) => participant.owner),
+  [
+    { ownerType: "persona", ownerId: "moved-cast" },
+    { ownerType: "character", ownerId: "moved-player" },
+  ],
+);
+assert.equal(
+  chatAvatarParticipants([], characterMap, { id: "c9", source: "character", library: "persona", name: "Card" })[0]
+    ?.owner.ownerType,
+  "persona",
 );
 assert.deepEqual(chatAvatarAgentIds({ enableAgents: true, activeAgentIds: ["expression", "3d-avatars"] }), [
   "3d-avatars",

@@ -26,7 +26,7 @@ export function parseChatCharacterIdsForDm(value: unknown): string[] {
   }
 }
 
-function readCharacterNameFromRow(row: { data?: unknown }): string {
+export function readCharacterNameFromRow(row: { data?: unknown }): string {
   try {
     const data = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
     if (!data || typeof data !== "object" || Array.isArray(data)) return "";
@@ -78,7 +78,8 @@ export function replaceRoleplayDmCommandText(
   replacement: string,
 ): string {
   if (command.raw && source.includes(command.raw)) {
-    return source.replace(command.raw, replacement);
+    // A function, so a "$&" in the message stays text instead of a replace pattern.
+    return source.replace(command.raw, () => replacement);
   }
   return source;
 }

@@ -11,6 +11,7 @@ import { countBlockingReviews } from "../lib/professor-mari-presentation";
 import { useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import { useProfessorMariWorkspaceStatus } from "./use-professor-mari-workspace-status";
+import { professorMariKeys } from "../lib/query-keys";
 
 /**
  * Heartbeat for Professor Mari's presence outside the omnibar dialog.
@@ -34,7 +35,7 @@ export interface MariPresence {
 
 export function useMariPresence(): MariPresence {
   const status = useProfessorMariWorkspaceStatus({ intervalMs: PRESENCE_INTERVAL_MS });
-  // F10: a failure before the server ever saw the run (404/network) has no server-side error to read.
+  // A failure before the server ever saw the run (404/network) has no server-side error to read.
   const clientRunFailed = useChatStore((state) => state.mariClientRunFailed);
   return {
     working: status.data?.active === true,
@@ -47,7 +48,7 @@ export function useMariPresence(): MariPresence {
 /** The id of the newest run the user has seen in her window on this thread; undefined while it loads. */
 export function useMariRunSeenId(chatId: string | null | undefined): string | null | undefined {
   const query = useQuery({
-    queryKey: ["app-settings", professorMariSeenRunSettingsKey(chatId ?? "")],
+    queryKey: professorMariKeys.seenRun(chatId ?? ""),
     queryFn: async () =>
       (await api.get<AppSettingsResponse>(`/app-settings/${professorMariSeenRunSettingsKey(chatId ?? "")}`)).value,
     enabled: !!chatId,
@@ -69,7 +70,7 @@ export function useMarkMariRunSeen(chatId: string | null, latestRun: MariWorkspa
     mutationFn: (runId: string) =>
       api.put(`/app-settings/${professorMariSeenRunSettingsKey(chatId ?? "")}`, { value: runId }),
     onSuccess: (_result, runId) => {
-      queryClient.setQueryData(["app-settings", professorMariSeenRunSettingsKey(chatId ?? "")], runId);
+      queryClient.setQueryData(professorMariKeys.seenRun(chatId ?? ""), runId);
     },
   });
   const runId =

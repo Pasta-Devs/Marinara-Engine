@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { seedUIState } from "./ui-state-fixture";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies";
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`NanoGPT meter keeps unknown usage refreshable and reports the real allowance in ${theme}`, async ({
     page,
   }, info) => {

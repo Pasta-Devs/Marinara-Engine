@@ -11,6 +11,7 @@ import {
   setCharacterVoiceAssignment,
   TTS_API_KEY_MASK,
   ttsConfigSchema,
+  type TTSConfig,
 } from "../../../packages/shared/src/types/tts.js";
 import {
   buildTTSVoiceRequests,
@@ -20,6 +21,7 @@ import {
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getCharacterNameVoice,
+  withTTSVoiceRequestCacheKeys,
   getCharacterVoiceAssignment,
   getTTSPersonaVoice,
   resolveTTSMessagePersona,
@@ -31,16 +33,20 @@ import { normalizeTTSPlaybackDelayMs, ttsService } from "../../../packages/clien
 import {
   buildOfficialPocketTtsForm,
   buildElevenLabsTextInput,
-  buildRoleplaySpeakerExtractorPrompt,
-  buildRoleplaySpeakerExtractorUserPrompt,
-  maskTTSConfigForResponse,
   fetchAllElevenLabsVoiceOptions,
   fetchElevenLabsVoiceOptions,
   parseElevenLabsModelOptions,
-  parseRoleplaySpeakerExtractorOutput,
-  prepareTTSConfigForStorage,
   resolvePocketTtsApiMode,
-} from "../../../packages/server/src/routes/tts.routes.ts";
+} from "../../../packages/server/src/services/audio/tts-provider.ts";
+import {
+  buildRoleplaySpeakerExtractorPrompt,
+  buildRoleplaySpeakerExtractorUserPrompt,
+  parseRoleplaySpeakerExtractorOutput,
+} from "../../../packages/server/src/services/audio/tts-speaker-extractor.ts";
+import {
+  maskTTSConfigForResponse,
+  prepareTTSConfigForStorage,
+} from "../../../packages/server/src/services/audio/tts-settings.ts";
 
 const encryptForTest = (value: string) => (value ? `encrypted:${value}` : "");
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -51,7 +57,9 @@ assert.deepEqual(Object.fromEntries(buildOfficialPocketTtsForm("Hello from Marin
   text: "Hello from Marinara.",
   voice_url: "alba",
 });
-const ttsRouteSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/tts.routes.ts"), "utf8");
+const ttsRouteSource = ["tts-provider.ts", "tts-settings.ts", "tts-speaker-extractor.ts"]
+  .map((file) => readFileSync(join(repositoryRoot, "packages/server/src/services/audio", file), "utf8"))
+  .join("\n");
 assert.match(
   ttsRouteSource,
   /if \(!response\.ok\) \{[\s\S]{0,120}pocketTtsApiModeCache\.delete\(base\)[\s\S]{0,180}catch \{[\s\S]{0,120}pocketTtsApiModeCache\.delete\(base\)/u,
@@ -338,6 +346,83 @@ assert.deepEqual(
 assert.ok(
   !filterTTSText("Visible <simulation>secret thought</simulation>", filteredConfig).includes("secret"),
   "Speaker extraction must receive filtered text",
+);
+
+// #10798: a chat character's "Name:" line prefix picks the voice and is never read, as the Conversation bubble hides
+// it, and spoken lines skip emojis, shortcodes and stickers (on by default).
+assert.equal(legacyConfigWithoutDialoguePause.skipEmojis, true);
+const prefixCast = [
+  ["mira-id", { name: "Mira" }],
+  ["lilya-id", { name: "Lilya" }],
+  ["kai-id", { name: "Kai Okada", convoDisplayName: "Kai" }],
+] as const;
+const prefixConfig = ttsConfigSchema.parse({
+  voice: "shared-voice",
+  voiceMode: "per-character",
+  voiceAssignments: [
+    { characterId: "mira-id", characterName: "Mira", voice: "mira-voice" },
+    { characterId: "lilya-id", characterName: "Lilya", voice: "lilya-voice" },
+    { characterId: "kai-id", characterName: "Kai Okada", voice: "kai-voice" },
+  ],
+});
+const prefixLines = (text: string, config: TTSConfig = prefixConfig) =>
+  buildTTSVoiceRequests(text, config, "Mira", "mira-id", (speaker) =>
+    findTTSCharacterIdBySpeakerName(speaker, prefixCast),
+  ).map((request) => [request.text, request.voice]);
+assert.deepEqual(prefixLines("Hello! How are you doing today?\n\nLilya: I was hoping you'd stop by!"), [
+  ["Hello! How are you doing today?", "mira-voice"],
+  ["I was hoping you'd stop by!", "lilya-voice"],
+]);
+assert.deepEqual(
+  prefixLines("Kai: Morning.\nStill here.\nNote: keep this."),
+  [["Morning. Still here. Note: keep this.", "kai-voice"]],
+  "a Conversation display name is a prefix; a word that names nobody stays in the line",
+);
+assert.deepEqual(
+  prefixLines('Lilya: "Stay," she said.', ttsConfigSchema.parse({ ...prefixConfig, dialogueOnly: true })),
+  [["Stay,", "lilya-voice"]],
+);
+const emojiDefaults = ttsConfigSchema.parse({});
+assert.equal(
+  cleanTTSInputText("Hi 👋🏽 there :wave: sticker:party_cat: 🇺🇸 👨‍👩‍👧 :fire::fire: 1️⃣ ok!", emojiDefaults),
+  "Hi there ok!",
+);
+assert.equal(
+  cleanTTSInputText("Meet at 10:30:45, std::vector:: too.", emojiDefaults),
+  "Meet at 10:30:45, std::vector:: too.",
+);
+assert.deepEqual(buildTTSVoiceRequests("😂👍!!\n\nsticker:kekw:", emojiDefaults), [], "nothing to synthesize");
+assert.equal(cleanTTSInputText("😂 `hidden` !!", emojiDefaults), "", "what is left once code goes is no speech");
+assert.deepEqual(
+  prefixLines("<code>\nLilya: do not read this\n</code>\nVisible."),
+  [["Visible.", "mira-voice"]],
+  "a name line inside a non-speech block does not split the block open",
+);
+assert.equal(
+  cleanTTSInputText("Hi 👋 sticker:cat: there", { ...emojiDefaults, skipEmojis: false }),
+  "Hi 👋 sticker:cat: there",
+);
+assert.equal(cleanTTSInputText("[sighs] Fine 🙄", emotionalConfig), "[sighs] Fine", "emotion cues stay");
+assert.deepEqual(
+  buildExtractedRoleplayTTSVoiceRequests([{ kind: "dialogue", speaker: "Lilya", text: "[Happy] 😂" }], emotionalConfig),
+  [],
+  "a cue left alone once the emoji goes is no speech",
+);
+assert.equal(cleanTTSInputText("[Happy] 😂", { ...emotionalConfig, skipEmojis: false }), "[Happy] 😂");
+assert.deepEqual(
+  prefixLines('<div title="\nLilya: hidden\n">Visible.</div>'),
+  [["Visible.", "mira-voice"]],
+  "a name line inside a tag does not split the tag open",
+);
+assert.deepEqual(
+  prefixLines('<p title="\nLilya: hidden\n"><speaker="Lilya">Hi.</speaker></p>'),
+  [["Hi.", "lilya-voice"]],
+  "speaker tags survive the markup that goes before the split",
+);
+assert.deepEqual(
+  prefixLines("`Lilya: do not read`\nVisible."),
+  [["Visible.", "mira-voice"]],
+  "a name line inside inline code does not split the code open",
 );
 
 const legacySubSecondPause = ttsConfigSchema.parse({ dialoguePauseMs: 300 });
@@ -716,6 +801,53 @@ assert.deepEqual(
     { speaker: "Narrator", voice: "narrator-voice", text: "he says. A pause follows." },
     { speaker: "Mari", voice: "mari-voice", text: '[chuckle] "Skill issue,"' },
     { speaker: "Narrator", voice: "narrator-voice", text: "Mari chuckles." },
+  ],
+);
+// #9970: with a narrator source of its own, narration is marked for it and its clips are keyed by it.
+const narratorIdentity = { source: "openai" as const, baseUrl: "http://narrator/v1", model: "kokoro", voice: "" };
+const narratorSourceKeys = (
+  narratorSource: string,
+  narratorSourceIdentity: typeof narratorIdentity | null = narratorIdentity,
+  main: Partial<TTSConfig> = {},
+) => {
+  const config = { ...extractedVoiceConfig, ...main, narratorSource, narratorSourceIdentity };
+  const requests = buildExtractedRoleplayTTSVoiceRequests(
+    extractedSegments,
+    config,
+    "Dottore",
+    "dottore-id",
+    (speaker) => extractedCharacterIds[speaker ?? ""],
+  );
+  return withTTSVoiceRequestCacheKeys(requests, config, "message-id").map(({ narrator, cacheKey, speaker }) => ({
+    narrator,
+    cacheKey,
+    speaker,
+  }));
+};
+const [narratorOnA, narratorOnB] = [narratorSourceKeys("connection-a"), narratorSourceKeys("connection-b")];
+assert.deepEqual(
+  narratorOnA.map(({ narrator }) => narrator),
+  [true, undefined, true, undefined, true],
+);
+assert.notEqual(narratorOnA[0]!.cacheKey, narratorOnB[0]!.cacheKey, "narration from two sources never shares a clip");
+assert.equal(narratorOnA[1]!.cacheKey, narratorOnB[1]!.cacheKey, "dialogue keeps its clip");
+// A new model or address on the narrator's source makes new narration clips; dialogue keeps its clips.
+const narratorOnNewModel = narratorSourceKeys("connection-a", { ...narratorIdentity, model: "eleven_v4" });
+assert.notEqual(narratorOnA[0]!.cacheKey, narratorOnNewModel[0]!.cacheKey, "a new model never replays the old clip");
+assert.equal(narratorOnA[1]!.cacheKey, narratorOnNewModel[1]!.cacheKey);
+assert.ok(
+  narratorSourceKeys("").every(({ narrator }) => narrator === undefined),
+  "without a narrator source no line is marked",
+);
+// A source the server no longer reports (gone, or ElevenLabs with no voice) leaves narration to the main source, so
+// ElevenLabs with no narrator voice skips the narration and still reads the dialogue.
+assert.deepEqual(
+  narratorSourceKeys("connection-a", null, { source: "elevenlabs", voice: "", narratorVoice: "" }).map(
+    ({ narrator, speaker }) => ({ narrator, speaker }),
+  ),
+  [
+    { narrator: undefined, speaker: "Dottore" },
+    { narrator: undefined, speaker: "Mari" },
   ],
 );
 const extractedGlobalNarrationRequests = buildExtractedRoleplayTTSVoiceRequests(

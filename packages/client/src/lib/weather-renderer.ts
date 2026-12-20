@@ -1,5 +1,5 @@
 import { sceneWeatherCategory, type SceneShelter, type SceneWeatherCategory } from "@marinara-engine/shared";
-// ── Particle types ──
+// Particle types
 export interface WeatherParticle {
   x: number;
   y: number;
@@ -47,7 +47,7 @@ export interface WeatherRenderConfig {
   category: SceneWeatherCategory | "";
 }
 
-// ── Map weather string → effect config ──
+// Map weather string → effect config
 function parseWeather(weather?: string | null): {
   type: WeatherParticle["type"];
   count: number;
@@ -96,7 +96,7 @@ function parseWeather(weather?: string | null): {
   if (w.includes("aurora") || w.includes("northern light") || w.includes("polar light")) {
     return { type: "aurora", count: 6, overlay: "rgba(20,60,40,0.08)", lightning: false };
   }
-  if (w.includes("rain") || w.includes("storm") || w.includes("downpour")) {
+  if (w.includes("rain") || w.includes("drizzl") || w.includes("storm") || w.includes("downpour")) {
     const isHeavy = w.includes("heavy") || w.includes("storm") || w.includes("downpour");
     return {
       type: "rain",
@@ -115,7 +115,7 @@ function parseWeather(weather?: string | null): {
   return { type: "dust", count: 8, overlay: "", lightning: false };
 }
 
-// ── Map time of day → tint + fireflies ──
+// Map time of day → tint + fireflies
 type CelestialBody = "sun" | "moon" | "none";
 
 function parseTime(
@@ -263,7 +263,7 @@ export function resolveWeatherRenderConfig(weather?: string | null, timeOfDay?: 
   const isClearSky =
     !weather ||
     /clear|sunny|bright/i.test(weather) ||
-    !/(rain|storm|snow|blizzard|fog|mist|haze|hail|sand|ash|smoke|overcast|cloud|grey|gray)/i.test(weather);
+    !/(rain|drizzl|storm|snow|blizzard|fog|mist|haze|hail|sand|ash|smoke|overcast|cloud|grey|gray)/i.test(weather);
   return { ...weatherConfig, ...timeConfig, isClearSky, category: sceneWeatherCategory(weather) };
 }
 
@@ -310,7 +310,7 @@ export function paintedWeatherRenderConfig(config: WeatherRenderConfig, shelter:
   return { ...config, ...sky, count: Math.round(config.count / 3) };
 }
 
-// ── Create particle ──
+// Create particle
 export function createWeatherParticle(
   type: WeatherParticle["type"],
   w: number,
@@ -434,7 +434,7 @@ export function createWeatherParticle(
   return base;
 }
 
-// ── Draw helpers ──
+// Draw helpers
 export function drawWeatherParticle(ctx: WeatherCanvasContext, p: WeatherParticle) {
   const fadeIn = Math.min(p.life / 60, 1);
   const fadeOut = Math.max(1 - p.life / p.maxLife, 0);
@@ -593,7 +593,7 @@ export function drawWeatherParticle(ctx: WeatherCanvasContext, p: WeatherParticl
   ctx.globalAlpha = 1;
 }
 
-// ── Celestial drawing helpers ──
+// Celestial drawing helpers
 
 /** Get sun/moon X position based on hour. Maps 6:00→left edge, 12:00→center, 18:00→right edge. */
 export function weatherCelestialX(hour: number, w: number): number {
@@ -639,7 +639,6 @@ export function drawWeatherSun(
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Outer glow
   const outerGlow = ctx.createRadialGradient(x, y, radius * 0.5, x, y, radius * 4);
   outerGlow.addColorStop(0, sunsetGlow ? "rgba(255,120,40,0.15)" : "rgba(255,240,180,0.12)");
   outerGlow.addColorStop(0.5, sunsetGlow ? "rgba(255,80,20,0.05)" : "rgba(255,240,180,0.04)");

@@ -1,7 +1,8 @@
 import {
   getMessageConversationStartCharacterIds,
   isMessageHiddenFromAIForCharacter,
-} from "../../routes/generate/generate-route-utils.js";
+} from "../generation/message-history.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export interface SceneVideoPromptLimits {
   narrationSummary: number;
@@ -231,23 +232,12 @@ function dedupeInOrder(values: string[]): string[] {
 }
 
 function extraReferencesGalleryImage(extra: unknown, galleryImageId: string): boolean {
-  const record = parseExtraRecord(extra);
+  const record = parseJsonRecord(extra);
   const attachments = Array.isArray(record.attachments) ? record.attachments : [];
   return attachments.some((attachment) => {
     if (!attachment || typeof attachment !== "object") return false;
     return (attachment as Record<string, unknown>).galleryId === galleryImageId;
   });
-}
-
-function parseExtraRecord(extra: unknown): Record<string, unknown> {
-  if (extra && typeof extra === "object" && !Array.isArray(extra)) return extra as Record<string, unknown>;
-  if (typeof extra !== "string" || !extra.trim()) return {};
-  try {
-    const parsed = JSON.parse(extra) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
 }
 
 /**
@@ -274,7 +264,7 @@ export function formatRecentVideoContext(
   for (let index = upTo.length - 1; index >= 0; index--) {
     const message = upTo[index]!;
     if (
-      parseExtraRecord(message.extra).isConversationStart === true ||
+      parseJsonRecord(message.extra).isConversationStart === true ||
       (!!options.characterId && getMessageConversationStartCharacterIds(message).includes(options.characterId))
     ) {
       start = index;

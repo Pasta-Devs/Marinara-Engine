@@ -6,9 +6,10 @@ import { openGame } from "./game-ruleset-fight-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chooseOption } from "./select-field.js";
 import { downloadExport } from "./export-save.js";
+import { chooseFiles } from "./file-chooser.js";
 
 /**
- * Tile packs (worldgen W9a), on screen: a pack file is imported into the library in the Agents panel,
+ * Tile packs, on screen: a pack file is imported into the library in the Agents panel,
  * chosen for a setting family, drawn on that family's overworld, exported, and removed, which sends the
  * family back to its own tiles.
  */
@@ -41,10 +42,9 @@ test("a tile pack is imported, chosen for its family, drawn on the overworld, ex
     });
 
     // Import.
-    await expect(page.getByRole("button", { name: "Import a tile pack", exact: true })).toBeVisible({
-      timeout: 30_000,
-    });
-    await page.locator('input[type="file"][accept=".json,application/json"]').setInputFiles({
+    const importPack = page.getByRole("button", { name: "Import a tile pack", exact: true });
+    await expect(importPack).toBeVisible({ timeout: 30_000 });
+    await chooseFiles(importPack, {
       name: "night-meadows.tilepack.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(file)),

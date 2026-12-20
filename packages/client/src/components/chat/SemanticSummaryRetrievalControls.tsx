@@ -1,3 +1,5 @@
+import { Slider } from "../ui/Slider";
+
 export type SemanticSummaryRetrievalControlField =
   "semanticSummaryRecentCount" | "semanticSummaryOlderCount" | "semanticSummaryMinSimilarity";
 
@@ -52,31 +54,33 @@ export function SemanticSummaryRetrievalControls({
   ] as const;
 
   return (
-    // Lays out by the Chat Settings window's width, not the screen's.
-    <div className="grid gap-2 @lg:grid-cols-3">
-      {controls.map((control) => (
-        <label
-          key={control.field}
-          className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-[var(--secondary)]/50 px-2.5 py-2 text-[0.625rem] text-[var(--muted-foreground)]"
-        >
-          <span className="flex items-center justify-between gap-2">
-            <span className="font-medium text-[var(--foreground)]">{control.label}</span>
-            <span className="tabular-nums">
-              {control.field === "semanticSummaryMinSimilarity" ? control.value.toFixed(2) : control.value}
+    // Scope the container query to this controls block so a narrow half-width card stacks cleanly
+    // while wide containers (like Chat Settings) still use three columns without overflowing values.
+    <div className="@container">
+      <div className="grid gap-2 @lg:grid-cols-3">
+        {controls.map((control) => (
+          <label
+            key={control.field}
+            className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-[var(--secondary)]/50 px-2.5 py-2 text-[0.625rem] text-[var(--muted-foreground)]"
+          >
+            <span className="flex min-w-0 items-center justify-between gap-2">
+              <span className="min-w-0 font-medium text-[var(--foreground)]">{control.label}</span>
+              <span className="shrink-0 tabular-nums">
+                {control.field === "semanticSummaryMinSimilarity" ? control.value.toFixed(2) : control.value}
+              </span>
             </span>
-          </span>
-          <input
-            type="range"
-            min={control.min}
-            max={control.max}
-            step={control.step}
-            value={control.value}
-            aria-label={control.label}
-            onChange={(event) => onChange(control.field, Number(event.target.value))}
-            className="h-8 w-full cursor-pointer accent-[var(--primary)]"
-          />
-        </label>
-      ))}
+            <Slider
+              min={control.min}
+              max={control.max}
+              step={control.step}
+              value={control.value}
+              aria-label={control.label}
+              onChange={(value) => onChange(control.field, value)}
+              className="h-8 w-full cursor-pointer"
+            />
+          </label>
+        ))}
+      </div>
     </div>
   );
 }

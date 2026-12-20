@@ -1,31 +1,8 @@
-// ──────────────────────────────────────────────
-// Personal Extension Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { PERSONAL_EXTENSION_CAPABILITIES, PERSONAL_EXTENSION_UI_LIMITS } from "../types/personal-extension.js";
 import { cssByteLimit, cssByteMessage } from "./css-size.js";
-
-function utf8ByteLength(value: string): number {
-  let bytes = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    if (code < 0x80) bytes += 1;
-    else if (code < 0x800) bytes += 2;
-    else if (code >= 0xd800 && code < 0xdc00) {
-      const next = value.charCodeAt(index + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        bytes += 4;
-        index += 1;
-      } else {
-        bytes += 3;
-      }
-    } else {
-      bytes += 3;
-    }
-  }
-  return bytes;
-}
+import { utf8ByteLength } from "../utils/bytes.js";
 
 const extensionRuntimeSchema = z.enum(["client", "server"]);
 const extensionCapabilitySchema = z.enum(PERSONAL_EXTENSION_CAPABILITIES);

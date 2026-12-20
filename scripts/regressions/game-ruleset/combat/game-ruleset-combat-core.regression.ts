@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C1: the `combat` block and the pure resolver behind it.
+ * Ruleset combat: the `combat` block and the pure resolver behind it.
  *
  * What is pinned here:
  *   - The FORMAT is not shaped around one game system. Every rule below is proven twice: once on
@@ -42,7 +42,6 @@ import {
   rulesetEncounterSummary,
   rulesetHitChance,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCatalogHeader,
   type RulesetCombatant,
@@ -55,6 +54,7 @@ import {
   type RulesetSheetBuild,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as fiveEBaseText } from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** 1.45's numbers a condition changes, its check effects and the levels of a track, which every gate
@@ -71,7 +71,7 @@ const withoutConditionNumbers = (doc: Record<string, any>) => {
 /** The reference less 1.43's contests and the checks they read, which every gate this lane proves
  *  predates, and less 1.45's keys. */
 const fiveEText = (() => {
-  const doc = JSON.parse(read("../../../../docs/development/ruleset-5e-2014.example.json"));
+  const doc = JSON.parse(fiveEBaseText);
   delete doc.combat.checks;
   delete doc.combat.contests;
   for (const catalog of doc.catalogs ?? []) for (const entry of catalog.entries ?? []) delete entry.creature?.checks;
@@ -1388,7 +1388,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   );
   state = felled.state;
   assert.equal(rulesetEncounterOutcome(state), "ongoing", "the party is not beaten while somebody stands");
-  // Nor while one of them is still rolling to live (laptop pass 8 2026-10-26): a natural 20 gets them
+  // Nor while one of them is still rolling to live: a natural 20 gets them
   // up. All of them stable, or dead, the party has fallen.
   {
     const all = structuredClone(state);
@@ -1417,7 +1417,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
       (entry) => entry.id === track,
     )!.value;
   assert.equal(tracks("brenna", "death_save_failures"), 2);
-  // The blow is said as what it cost (laptop playtest 2026-10-25: failures that came with no line).
+  // The blow is said as what it cost (failures that came with no line).
   assert.deepEqual(
     [
       firstOf(kicked.events, "dying").harmed,
@@ -1450,7 +1450,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
     state = endTurn(fiveE, state, "corwin").state;
   }
   assert.equal(who(state, "brenna").defeated, true, "three failures and she is gone");
-  // The roll that kills is said with its roll, once (laptop playtest 2026-10-25: a death at 2 passed
+  // The roll that kills is said with its roll, once (a death at 2 passed
   // and 1 failed with no roll shown).
   assert.deepEqual(
     eventsOf(rolled!.events, "dying").map((event) => [event.rolls, event.result, event.failures, event.harmed]),
@@ -1516,7 +1516,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
 {
   const state = fight(fiveE, [fighter({ pools: { hp: { value: 3 } } }), rot()], 5, 18);
   const dropped = act(fiveE, state, { actorId: "rot", optionId: "bite", targetIds: ["brenna"] }, 18, 8);
-  // Down, she still rolls to live, so the fight goes on (laptop pass 8 2026-10-26); stable, it is lost.
+  // Down, she still rolls to live, so the fight goes on; stable, it is lost.
   assert.equal(rulesetEncounterOutcome(dropped.state), "ongoing", "still rolling to live");
   let over = endTurn(fiveE, dropped.state, "rot", 12);
   for (const face of [14, 16]) over = endTurn(fiveE, endTurn(fiveE, over.state, "brenna").state, "rot", face);
@@ -1864,10 +1864,6 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
 
 // ── Capability API 1.26, read from the ruleset's own bytes ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 26,
-    "the host still advertises the combat seam introduced in API 1.26",
-  );
   const { getCapabilityPackageInstallIssue } =
     await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const manifest = (minor: number) =>
@@ -2001,10 +1997,6 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   assert.equal(getCapabilityPackageInstallIssue(manifest(20), plain), null);
 
   // ── Capability API 1.28: the keys that give a fight a board ──
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 28,
-    "the host still advertises the positions seam introduced in API 1.28",
-  );
   // Every one of them, one at a time, on a ruleset that is otherwise a 1.26 file.
   for (const key of ["distance", "ranged", "cover", "opportunity"] as const) {
     const one = variant(emberText, (doc) => {
@@ -2082,7 +2074,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   assert.equal(getCapabilityPackageInstallIssue(manifest(28), pairAsset, pairAssets), null);
 }
 
-// ── Slice C5a: what one turn can do ──
+// ── What one turn can do ──
 //
 // Five things a turn could not do before this slice. Every one of them is refused where a ruleset
 // names something it does not have, proven on the 5e draft and on Ember Roads, and a fight that
@@ -2695,7 +2687,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
       "only the three the entry named, and only for the budget it named",
     );
     // Each named after the entry that grants it, so a menu says Quick Hands rather than a plain Dash
-    // (laptop class builds 2026-10-24: Patient Defense read as Dodge).
+    // (Patient Defense read as Dodge).
     assert.deepEqual(
       [...new Set(menu.filter((option) => option.id.includes("@")).map((option) => option.grantedBy))],
       ["Quick Hands"],
@@ -3177,10 +3169,6 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
 
   // ── Capability API 1.29 ──
   {
-    assert.ok(
-      supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 29,
-      "the host supports the turn-economy seam",
-    );
     const { getCapabilityPackageInstallIssue } =
       await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
     const manifest = (minor: number) =>

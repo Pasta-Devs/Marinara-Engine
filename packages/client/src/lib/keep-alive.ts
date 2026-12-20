@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Keep-Alive: Prevent Chrome/Edge tab sleeping
-// ──────────────────────────────────────────────
 // Chrome and Edge aggressively throttle/freeze background tabs
 // ("Sleeping Tabs" / Tab Discarding). This kills timers, stales
 // React Query data, and makes the app feel laggy when returning.
@@ -13,9 +11,9 @@
 // 3. On Android localhost only, a visible-page health request keeps the
 //    Termux-hosted server responsive on devices that freeze an otherwise idle
 //    background host. Hidden pages and remote clients remain quiet.
-// ──────────────────────────────────────────────
 
 import { api } from "./api-client";
+import { TOUCH_ONLY_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
 
 export const ANDROID_HOST_HEARTBEAT_INTERVAL_MS = 10_000;
 const IPV4_LOOPBACK_HOSTNAME_RE = /^127(?:\.(?:0|[1-9]\d?|1\d{2}|2[0-4]\d|25[0-5])){3}$/u;
@@ -63,7 +61,9 @@ export function createAndroidHostHeartbeat(input: {
     requestPending = true;
     void input
       .request()
-      .catch(() => {})
+      .catch(() => {
+        // The next tick sends another heartbeat.
+      })
       .finally(() => {
         requestPending = false;
       });
@@ -90,10 +90,10 @@ export function startKeepAlive() {
 
   // Mobile browsers need to suspend idle pages to protect battery and thermal
   // headroom. Only the loopback Android host path above gets a heartbeat.
-  if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) {
+  if (matchesMediaQuery(TOUCH_ONLY_QUERY)) {
     return;
   }
-  // ── Web Lock (primary defense) ──
+  // Web Lock (primary defense)
   // navigator.locks.request() holds a lock for as long as the returned
   // promise is pending. We never resolve it → lock held forever → tab
   // won't be discarded while the page is open.
@@ -101,7 +101,7 @@ export function startKeepAlive() {
     navigator.locks.request("marinara-engine-keep-alive", () => new Promise(() => {}));
   }
 
-  // ── Periodic activity (fallback for older Edge) ──
+  // Periodic activity (fallback for older Edge)
   // A tiny BroadcastChannel message every 20s counts as "tab activity"
   // and resets the idle timer that triggers tab sleeping.
   try {

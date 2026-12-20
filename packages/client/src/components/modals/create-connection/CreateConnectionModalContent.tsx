@@ -12,6 +12,7 @@ import {
   AUDIO_SOURCE_OPTIONS,
   type DecisionSource,
   type ChatMode,
+  type GenerativeAudioSource,
 } from "@marinara-engine/shared";
 import { Modal } from "../../ui/Modal";
 import {
@@ -47,6 +48,7 @@ import { UseForStep } from "./UseForStep";
 import { ServiceListStep } from "./ServiceListStep";
 import { starAnchorOf } from "../../../hooks/use-model-star";
 import { isConnectionFlagTrue } from "../../../lib/connection-filters";
+import { musicRowFields } from "../../../lib/connection-add-adaptive";
 import { cn } from "../../../lib/utils";
 import {
   DECISION_BUILTIN,
@@ -54,13 +56,14 @@ import {
   KEY_TAIL,
   hostedServiceOf,
   NO_RECOMMENDED,
+  OWN_SPEECH_SERVER,
   PRIMARY_CLASS,
   SECONDARY_CLASS,
-  SELF_HOSTED,
   errorText,
   failureReason,
   hostOf,
   isDevice,
+  isSelfHosted,
   jobSourceOf,
   NETWORK_ERROR,
   kindsOf,
@@ -77,6 +80,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 export interface CreateConnectionModalProps {
   open: boolean;
@@ -201,7 +205,11 @@ export function CreateConnectionModalContent({
   const def = provider ? PROVIDERS[provider] : null;
   const keyless = !!provider && (isLocalAuthProvider(provider) || (!!selectedMedia && !selectedMedia.requiresApiKey));
   // LinkAPI, AI Horde and BeaverNet ride the custom provider, but they are online services with a key, not a local server.
-  const isLocal = (provider === "custom" && !hostedServiceOf(service)) || service === "decision:custom";
+  const isLocal =
+    (provider === "custom" && !hostedServiceOf(service)) ||
+    service === "decision:custom" ||
+    service === "music:custom" ||
+    service === OWN_SPEECH_SERVER;
   const isMedia = !!provider && !isChatProvider(provider);
   // Mirrors savingRef so the buttons stay disabled until a failed check has also cleaned up.
   const [saving, setSaving] = useState(false);
@@ -246,7 +254,7 @@ export function CreateConnectionModalContent({
       firstStep.current = false;
       return;
     }
-    const fine = window.matchMedia?.("(pointer: fine)").matches;
+    const fine = matchesMediaQuery(FINE_POINTER_QUERY);
     if (step === 2 && fine && keyRef.current) keyRef.current.focus();
     else if (step !== 3 || !fine) headingRef.current?.focus();
   }, [step, provider, job]);
@@ -255,7 +263,14 @@ export function CreateConnectionModalContent({
     const media = mediaBackendOf(key);
     const hosted = hostedServiceOf(key);
     return media
-      ? media.name || t("connections.add.decisionServer")
+      ? media.name ||
+          t(
+            media.job === "voice"
+              ? "connections.add.speechServer"
+              : media.job === "music"
+                ? "connections.add.musicServer"
+                : "connections.add.decisionServer",
+          )
       : isDevice(key)
         ? t(`connections.add.device.${key}`)
         : hosted
@@ -286,9 +301,10 @@ export function CreateConnectionModalContent({
   // Adding for Main sets Main on Done, so the box would say the same thing twice.
   const offerMain = !hasMain && !alreadyMain && !modelsFor?.chat && job !== "main";
   // The picker that opened Add waits for its job to be set; Undo restores the job's previous model.
-  const assignJob = (connectionId: string, model: string) => {
+  const assignJob = async (connectionId: string, model: string) => {
     if (!jobFor?.assign) return;
-    jobFor.assign(connectionId);
+    // A failed save (Voice) has shown its error; "now uses" would be wrong. Add still closes: the account is saved (#10474).
+    if ((await jobFor.assign(connectionId)) === false) return;
     toast.success(
       t("connections.picker.nowUses", {
         job: job ? t(jobLabelKey(JOB[job])) : t("connections.picker.model"),
@@ -316,7 +332,7 @@ export function CreateConnectionModalContent({
                   ? "video"
                   : "chat"),
       );
-    if (jobPick) assignJob(jobPick.connectionId, modelName(jobPick.modelId));
+    if (jobPick) await assignJob(jobPick.connectionId, modelName(jobPick.modelId));
     // Added for the Decision job ("Use this key for decisions", a feature with no Decision model): the model that
     // passed its test becomes the Decision model, with Undo, as a pick in "Model for Decision" does.
     const decisionPick = job === "decision" ? picks.find((pick) => pick.kind === "decision") : undefined;
@@ -474,7 +490,7 @@ export function CreateConnectionModalContent({
             : (key as APIProvider),
     );
     // A server you run starts with its usual address filled in, like Ollama.
-    if (media && SELF_HOSTED.has(media.source)) setBaseUrl(media.defaultBaseUrl ?? "");
+    if (media && isSelfHosted(media)) setBaseUrl(media.defaultBaseUrl ?? "");
     if (hosted) {
       setBaseUrl(hosted.baseUrl);
       setName(hosted.name);
@@ -518,11 +534,11 @@ export function CreateConnectionModalContent({
     maxRequestsPerMinute: maxRpm ? Math.min(600, Math.max(1, Math.trunc(Number(maxRpm)))) : null,
     maxParallelJobs: maxJobs ? Math.min(16, Math.max(1, Math.trunc(Number(maxJobs)))) : null,
   });
-
   /** The window closes on the place the user came from; the toast says what arrived. */
   const finishAdded = async (account: Target) => {
     setFinishing(true);
-    const count = await countModels(account.connectionId);
+    // A Music & Sound Effects account has no model list to count.
+    const count = selectedMedia?.job === "music" ? null : await countModels(account.connectionId);
     const label = name.trim() || presetName || serviceName(service ?? provider!);
     toast.success(
       count === null
@@ -564,6 +580,10 @@ export function CreateConnectionModalContent({
   const saveAndTestOnce = async (continueAnyway: boolean) => {
     if (!provider) return;
     let current = target;
+    // A Music & Sound Effects Model whose service changes leaves its account (the key is the old service's), so a
+    // music account's first Model starts on its service.
+    const firstRowSource =
+      selectedMedia?.job === "music" ? { audioGenerationSource: selectedMedia.source as GenerativeAudioSource } : {};
     const discardFreshAccount = async () => {
       if (!current?.fresh) return;
       let rowDeleted = false;
@@ -610,6 +630,7 @@ export function CreateConnectionModalContent({
             apiKey: "",
             baseUrl: current.accountBaseUrl || withHttpScheme(baseUrl.trim()),
             accountId: current.accountId,
+            ...firstRowSource,
           })) as { id?: string };
           if (!recreated.id) throw new Error("Could not restore the account model");
           current = {
@@ -633,6 +654,7 @@ export function CreateConnectionModalContent({
         const created = await createAccount.mutateAsync({
           provider,
           ...accountFields(),
+          ...firstRowSource,
           // The Claude plan test sends one real request, so it needs a model; the first pick replaces it.
           ...(provider === "claude_subscription" ? { model: MODEL_LISTS.claude_subscription[0]?.id } : {}),
         });
@@ -657,23 +679,28 @@ export function CreateConnectionModalContent({
           baseUrl: current.accountBaseUrl || selectedMedia.defaultBaseUrl,
           ...(job === "decision"
             ? { provider: JOB_PROVIDER.decision, decisionSource: source as DecisionSource }
-            : job === "voice"
-              ? {
-                  provider: JOB_PROVIDER.voice,
-                  audioSource: source,
-                  ...(preset
-                    ? {
-                        model: preset.defaultModel,
-                        ...(preset.defaultVoice ? { audioVoice: preset.defaultVoice } : {}),
-                      }
-                    : {}),
-                }
-              : selectedMedia.image
-                ? { provider: "image_generation", imageGenerationSource: source, imageService: source }
-                : { provider: "video_generation", videoGenerationSource: source, videoService: source }),
+            : job === "music"
+              ? musicRowFields(source as GenerativeAudioSource, allRows)
+              : job === "voice"
+                ? {
+                    provider: JOB_PROVIDER.voice,
+                    audioSource: source,
+                    ...(preset
+                      ? {
+                          model: preset.defaultModel,
+                          ...(preset.defaultVoice ? { audioVoice: preset.defaultVoice } : {}),
+                        }
+                      : {}),
+                  }
+                : selectedMedia.image
+                  ? { provider: "image_generation", imageGenerationSource: source, imageService: source }
+                  : { provider: "video_generation", videoGenerationSource: source, videoService: source }),
         });
+        // ElevenLabs needs only its key. SunoAPI's music callback URL and a server's endpoint paths are set in its editor.
+        if (job === "music")
+          return source === "elevenlabs" ? finishAdded(current) : editInstead(current.accountId, current.connectionId);
         if (!forJob?.assign && !newChatMode) return openUseFor(current);
-        assignJob(current.connectionId, selectedMedia.name);
+        await assignJob(current.connectionId, selectedMedia.name);
         await finishAdded(current);
         return;
       }
@@ -738,7 +765,7 @@ export function CreateConnectionModalContent({
       }
       const mediaBaseUrl = chatProvider
         ? chatBaseUrl
-        : media && SELF_HOSTED.has(media.source)
+        : media && isSelfHosted(media)
           ? account.baseUrl || media.defaultBaseUrl
           : media?.defaultBaseUrl;
       const rowProvider: APIProvider = media
@@ -849,7 +876,7 @@ export function CreateConnectionModalContent({
   };
 
   // ── Step 1: the service list ──
-  // ── Step 2: access for the chosen service ──
+  // Step 2: access for the chosen service
   // Already connected: the user picks one of those connections or makes a new one before any field shows.
   const failure =
     tested && !tested.success && provider ? failureReason(provider, tested.message ?? "", tested.errorCode) : null;
@@ -858,7 +885,7 @@ export function CreateConnectionModalContent({
   const canContinueAnyway = !!failure && (!requiresAccessKey || !!apiKey.trim()) && (!isLocal || !!baseUrl.trim());
   const resetTest = () => setTested(null);
 
-  // ── Step 3: star models ──
+  // Step 3: star models
   const accountRows = (accountId: string) => allRows.filter((row) => row.accountId === accountId);
   const chat = modelsFor?.chat;
   const targetRows = target ? accountRows(target.accountId) : [];

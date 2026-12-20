@@ -4,6 +4,7 @@ import { AlertCircle, Check } from "lucide-react";
 import type { ComponentProps } from "react";
 import {
   AUDIO_SOURCE_OPTIONS,
+  chatRequestBaseUrl,
   IMAGE_GENERATION_SOURCES,
   PROVIDERS,
   VIDEO_GENERATION_SOURCES,
@@ -144,8 +145,10 @@ export function ModelsStep(props: ModelsStepProps) {
     const preserveAccountEndpoint =
       SELF_HOSTED.has(source) || props.service === "linkapi" || props.service === "custom";
     const siblingEndpoint = linked.find((row) => rowUsesMediaSource(row, source))?.baseUrl;
+    // A full "/chat/completions" chat address is not the image or video address: the part before it is (#10193).
+    const accountEndpoint = chatRequestBaseUrl(props.provider, target.accountBaseUrl ?? "");
     const endpoint = preserveAccountEndpoint
-      ? siblingEndpoint || target.accountBaseUrl || sourceDef?.defaultBaseUrl || ""
+      ? siblingEndpoint || accountEndpoint || sourceDef?.defaultBaseUrl || ""
       : sourceDef?.defaultBaseUrl || "";
     props.setMediaCreating(true);
     try {
@@ -252,7 +255,7 @@ export function ModelsStep(props: ModelsStepProps) {
           name: account.name,
           provider: rowProvider,
           apiKey: "",
-          baseUrl: account.baseUrl || PROVIDERS[vendor]?.defaultBaseUrl || "",
+          baseUrl: chatRequestBaseUrl(vendor, account.baseUrl || PROVIDERS[vendor]?.defaultBaseUrl || ""),
           accountId: account.id,
           ...fields,
         })) as { id?: string };

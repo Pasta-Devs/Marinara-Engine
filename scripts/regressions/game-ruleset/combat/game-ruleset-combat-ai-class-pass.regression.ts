@@ -1,6 +1,6 @@
 /**
- * What the class pass found the AI never did (cloud class pass 2026-10-24), and the set-ups it calls
- * out for its side (Alyssa 2026-10-24: "keep combos in mind ... Hold Person ... a Paladin ... smite").
+ * What the class pass found the AI never did, and the set-ups it calls
+ * out for its side ("keep combos in mind ... Hold Person ... a Paladin ... smite").
  *
  *   - A hold that makes every blow from beside its target a critical is cast for the ally beside it,
  *     and the companion that cast it calls it out: in the fight's log, and on the player's own turn
@@ -14,10 +14,9 @@
  *   - A thing set up before the fight is named by the creature it calls, without its count.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -35,18 +34,13 @@ import {
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ai-class-pass-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const store = makeTempStore("ai-class-pass");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, directedRulesetView, pickRulesetChoice, rankRulesetChoices } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const smite = {
     id: "divine-smite",
     label: "Divine Smite",
@@ -451,5 +445,5 @@ try {
     "AI class pass: a hold cast for the ally beside its target and called out; packs called; burning and nets weighed; a steed ridden from afar; a finishing smite at its lowest slot and a stun; set-ups named by creature.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

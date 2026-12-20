@@ -9,12 +9,12 @@
  * https://api.nano-gpt.com/api/v1/image-models?detailed=true
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import {
   IMAGE_EDIT_UNSUPPORTED_MESSAGE,
   generateImage,
   type ImageGenRequest,
 } from "../../packages/server/src/services/image/image-generation.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const modelList = {
@@ -178,9 +178,7 @@ const requests: Array<{ path: string; authorization?: string; body: Record<strin
 const listReads: string[] = [];
 let releaseSlowList = () => {};
 const slowList = new Promise<void>((resolve) => (releaseSlowList = resolve));
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+const server = await startFakeProvider(async (request, response, raw) => {
   response.setHeader("content-type", "application/json");
   const path = request.url ?? "";
   if (request.method === "GET" && /\/v1\/image-models\?detailed=true$/.test(path)) {
@@ -191,7 +189,7 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(/^\/(?:nano|slow)\//.test(path) ? modelList : { error: "unavailable" }));
     return;
   }
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
+  const body = JSON.parse(raw) as Record<string, unknown>;
   requests.push({ path, authorization: request.headers.authorization, body });
   const refused = path.startsWith("/nano/") ? rejection(body) : null;
   if (
@@ -208,15 +206,12 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(refused));
   } else response.end(JSON.stringify({ data: [{ b64_json: png }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
   const generate = async (overrides: Partial<ImageGenRequest> = {}, backend = "nanogpt") => {
     requests.length = 0;
     const result = await generateImage(
       backend,
-      `http://127.0.0.1:${address.port}/${backend === "nanogpt" ? "nano" : "other"}/v1`,
+      `${server.origin}/${backend === "nanogpt" ? "nano" : "other"}/v1`,
       "fixture-key",
       backend,
       {
@@ -287,14 +282,14 @@ try {
 
   for (const [model, expected] of [
     // Models whose list entry has pixel sizes or only `auto`, or that the list doesn't name, keep their sizes.
-    ["nano-banana", "768x1344"],
-    ["nano-banana-2.10", "768x1344"],
+    ["nano-banana", "1024x1536"],
+    ["nano-banana-2.10", "1024x1536"],
     ["flux-2-pro", "1024x1536"],
     ["gpt-image-1", "1024x1536"],
   ]) {
     const body = await generate({ model, width: 1024, height: 1536 });
     assert.equal(body.size, expected, `${model}: existing NanoGPT dimensions are preserved`);
-    assert.equal(body.aspect_ratio, undefined, `${model}: no Nano Banana 2.1-specific field`);
+    assert.equal(body.aspect_ratio, model === "nano-banana" ? "2:3" : undefined, `${model}: uses the listed fields`);
   }
   // Nano Banana 2 lists `1k`/`2k`/`4k` and aspect ratios, as 2.1 does.
   const nanoBanana2 = await generate({ model: "nano-banana-2", width: 1024, height: 1536 });
@@ -327,7 +322,7 @@ try {
   assert.equal(animagine.size, "1344x768", "Matching is by the whole model ID, so Animagine keeps pixel sizes");
   assert.ok(animagine.imageDataUrl);
 
-  const nano = `http://127.0.0.1:${address.port}/nano/v1`;
+  const nano = `${server.origin}/nano/v1`;
   const posted = async (overrides: Partial<ImageGenRequest>, baseUrl = nano) => {
     requests.length = 0;
     const result = await generateImage("nanogpt", baseUrl, "fixture-key", "nanogpt", {
@@ -384,7 +379,7 @@ try {
         negativePrompt,
         imageDefaults: { version: 1, service: "api", seed: -1, customParameters: { negative_prompt: "smudges" } },
       },
-      `http://127.0.0.1:${address.port}/nano/custom/v1`,
+      `${server.origin}/nano/custom/v1`,
     );
   const [chromaCustom, chromaCustomRetry, ...chromaCustomExtra] = await customNegative("chroma", "letters");
   assert.equal(chromaCustomExtra.length, 0, "Chroma with a custom negative prompt: one retry");
@@ -403,7 +398,7 @@ try {
 
   // A cancelled request stops waiting for a model list that another request still waits on.
   const slowRequest = (signal?: AbortSignal) =>
-    generateImage("nanogpt", `http://127.0.0.1:${address.port}/slow/v1`, "fixture-key", "nanogpt", {
+    generateImage("nanogpt", `${server.origin}/slow/v1`, "fixture-key", "nanogpt", {
       model: "anima/text-to-image",
       prompt: "a moonlit laboratory",
       width: 1344,
@@ -438,7 +433,7 @@ try {
   );
 
   // A list that can't be read keeps today's requests, and Nano Banana 2.1's known contract.
-  const nolist = `http://127.0.0.1:${address.port}/nolist/v1`;
+  const nolist = `${server.origin}/nolist/v1`;
   const [fallback] = await posted({ model: "nano-banana-2.1", width: 1536, height: 1024 }, nolist);
   assert.equal(fallback!.size, "2k");
   assert.equal(fallback!.aspect_ratio, "3:2");
@@ -448,7 +443,7 @@ try {
   assert.equal((unlisted!.imageDataUrls as unknown[]).length, 2);
 } finally {
   releaseSlowList();
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 console.info(
   "NanoGPT image requests follow each model's list entry, and keep their old shape when the list can't be read.",

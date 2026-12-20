@@ -98,6 +98,7 @@ try {
     model: "fixture",
     apiKey: "fixture",
     maxContext: 8192,
+    maxContextSource: "server",
   });
   const refresh = () => app.inject({ method: "POST", url: "/api/connections/refresh-local-context" });
   assert.deepEqual((await refresh()).json().updated, [connection.id]);
@@ -127,13 +128,13 @@ try {
   }
   metadata = { parameters: { max_seq_len: 32768 } };
   metadataHook = async () => {
-    await connections.update(connection.id, { maxContext: 12288 });
+    await connections.update(connection.id, { maxContext: 12288, maxContextSource: "server" });
   };
   assert.deepEqual((await refresh()).json().updated, [], "a concurrent settings edit wins");
   assert.equal((await connections.getById(connection.id))?.maxContext, 12288);
   metadataHook = undefined;
   const staleConnection = (await connections.getById(connection.id))!;
-  await connections.update(connection.id, { maxContext: 14336 });
+  await connections.update(connection.id, { maxContext: 14336, maxContextSource: "server" });
   const editedConnection = (await connections.getById(connection.id))!;
   assert.equal(
     await connections.updateContextIfUnchanged({ ...staleConnection, updatedAt: editedConnection.updatedAt }, 4096),
@@ -156,6 +157,7 @@ try {
         apiKey: "fixture",
         model: "fixture",
         maxContext: 8192,
+        maxContextSource: "server",
       }))!.id,
     );
   }
@@ -170,7 +172,7 @@ try {
   assert.ok(peakInFlight > 1 && peakInFlight <= 3, "at most three connections probe metadata concurrently");
   metadataHook = undefined;
   for (const id of extraConnections) await connections.remove(id);
-  await connections.update(connection.id, { maxContext: 12288 });
+  await connections.update(connection.id, { maxContext: 12288, maxContextSource: "server" });
 
   let redirectedRequests = 0;
   const otherOrigin = createServer((_request, response) => {

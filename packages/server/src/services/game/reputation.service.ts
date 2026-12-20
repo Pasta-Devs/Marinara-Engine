@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game: NPC Reputation Math Service
 //
 // Deterministic reputation adjustments from tagged
 // player actions. No LLM needed for the math.
-// ──────────────────────────────────────────────
 
 import type { GameNpc } from "@marinara-engine/shared";
 
@@ -42,7 +40,6 @@ const ACTION_MODIFIERS: Record<string, number> = {
 
 export type ReputationTier = "devoted" | "allied" | "friendly" | "neutral" | "unfriendly" | "hostile" | "enemy";
 
-/** Map reputation number to a named tier. */
 export function getReputationTier(reputation: number): ReputationTier {
   if (reputation >= 80) return "devoted";
   if (reputation >= 50) return "allied";
@@ -53,7 +50,7 @@ export function getReputationTier(reputation: number): ReputationTier {
   return "enemy";
 }
 
-// ── Relationship milestones ──
+// Relationship milestones
 
 export interface RelationshipMilestone {
   npcName: string;
@@ -184,16 +181,4 @@ export function processReputationActions(
     changes,
     milestones,
   };
-}
-
-/** Get a summary of NPC relationships for prompt injection. */
-export function buildNpcRelationshipSummary(npcs: GameNpc[]): string {
-  if (npcs.length === 0) return "";
-
-  const lines = npcs.map((n) => {
-    const tier = getReputationTier(n.reputation);
-    return `- ${n.emoji} ${n.name}: ${tier} (${n.reputation}/100)`;
-  });
-
-  return lines.join("\n");
 }

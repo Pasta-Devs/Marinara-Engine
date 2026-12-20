@@ -75,7 +75,7 @@ test("a file that hangs, or leaves the process running, sends the whole batch to
   assert.deepEqual(stalled, { passed: [], alone: [fixture("passes"), fixture("checks-env")] });
 });
 
-test("only listed files without node:test, process.exit, process.exitCode or process.argv are batched", () => {
+test("only listed files without node:test, process.exit, process.exitCode, process.argv or a mark are batched", () => {
   const combat = `${BATCHED_REGRESSION_PREFIXES[0]}example.regression.ts`;
   assert.equal(batchable(combat, 'import assert from "node:assert/strict";'), true);
   for (const text of [
@@ -83,6 +83,7 @@ test("only listed files without node:test, process.exit, process.exitCode or pro
     "process.exit(1);",
     "main().catch(() => { process.exitCode = 1; });",
     "if (process.argv[2]) run();",
+    "// regression-batch: alone. Server modules read DATA_DIR as they load.",
   ]) {
     assert.equal(batchable(combat, text), false, text);
   }

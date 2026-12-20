@@ -56,7 +56,8 @@ test("the Presets tabs mark built-ins and let profiles and prompts move into fol
     const editablePrompt = prompts.and(page.locator(`[data-drag-id="${userPreset.id}"]`));
     await expect(editablePrompt.getByText("Built-in", { exact: true })).toHaveCount(0);
     await expect(editablePrompt.getByRole("button", { name: "Delete preset", includeHidden: true })).toHaveCount(1);
-    await expect(stockPrompt.getByRole("button", { name: "Delete preset", includeHidden: true })).toHaveCount(0);
+    // Deleting the built-in preset restores its defaults, so it offers Delete too.
+    await expect(stockPrompt.getByRole("button", { name: "Delete preset", includeHidden: true })).toHaveCount(1);
     await panel.screenshot({ path: info.outputPath("built-in-prompts.png"), animations: "disabled", scale: "css" });
 
     const promptFolderRow = panel.locator(`[data-preset-folder-id="${promptFolder.id}"]`);
@@ -104,12 +105,12 @@ test("the Presets tabs mark built-ins and let profiles and prompts move into fol
     const profileSearch = panel.getByPlaceholder("Search profiles");
     await conversationFilter.click();
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
-    const rename = page.getByRole("textbox", { name: "Rename folder" });
-    await rename.fill("Filed profiles");
+    const folderPrompt = page.getByRole("dialog", { name: "New folder", exact: true });
+    await folderPrompt.getByRole("textbox").fill("Filed profiles");
+    await folderPrompt.getByRole("button", { name: "Create", exact: true }).click();
     const profileFolder = page.locator("[data-profile-folder]");
     const profileFolderId = (await profileFolder.getAttribute("data-profile-folder"))!;
     cleanup.push(`/api/library-folders/profiles/${profileFolderId}`);
-    await rename.press("Enter");
     const profileFolderToggle = profileFolder.getByRole("button", { name: "Filed profiles", exact: true });
     await expect(profileFolderToggle).toBeVisible();
     if (!isMobile) await profile.hover();

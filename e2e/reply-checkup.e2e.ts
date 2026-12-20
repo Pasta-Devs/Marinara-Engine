@@ -1,9 +1,10 @@
-// Slice 61 (R2): a trimmed or cut-off reply gets a quiet line ("… · Check") that opens the reply
+// A trimmed or cut-off reply gets a quiet line ("… · Check") that opens the reply
 // checkup, links to the exact setting, and leads the Peek header. Facts are seeded, no model runs.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const shots = fileURLToPath(new URL("../.tmp/omnibar-ux/round9/slice-61/", import.meta.url));
@@ -91,7 +92,7 @@ test("a trimmed reply shows how many older messages were not sent, and Peek lead
     const line = page.locator("[data-reply-checkup]");
     await expect(line).toContainText("42 older messages not sent");
     await line.getByRole("button", { name: "Check", exact: true }).click();
-    // F11: slice 62d's v5 panel shows the finding as a title + why row, not the Peek's full sentence.
+    // The v5 panel shows the finding as a title + why row, not the Peek's full sentence.
     await expect(line).toContainText("42 older messages not sent");
     await expect(line).toContainText("Needed 9,100 tokens, budget 7,000");
     await page.screenshot({ path: `${shots}${info.project.name}-trimmed.png` });
@@ -100,7 +101,8 @@ test("a trimmed reply shows how many older messages were not sent, and Peek lead
     const header = page.locator("[data-peek-checkup]");
     await expect(header).toContainText("Reply checkup");
     await expect(header).toContainText("42 older messages were not sent.");
-    await page.waitForTimeout(400); // the modal fades in; the screenshot is proof for a reviewer
+    // The modal fades in; the screenshot is proof for a reviewer.
+    await settled(header);
     await page.screenshot({ path: `${shots}${info.project.name}-trimmed-peek.png` });
 
     if (info.project.name.includes("mobile")) {
@@ -155,7 +157,7 @@ test("a cut-off reply says so, links to Max output tokens, and the omnibar Fix r
     } else {
       await line.getByRole("button", { name: "Check", exact: true }).click();
     }
-    // F11: slice 62d's v5 panel shows the finding as a title + why row, not the Peek's full sentence.
+    // The v5 panel shows the finding as a title + why row, not the Peek's full sentence.
     await expect(line).toContainText("Cut off at 512 tokens");
     await expect(line).toContainText("Stopped mid-sentence");
     await page.screenshot({ path: `${shots}${info.project.name}-cut-off.png` });

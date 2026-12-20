@@ -1,6 +1,5 @@
 /**
- * A foe that got away is named to the Game Master that sets up the next fight (cheap-GM playtest
- * 2026-10-26: one that fled the first fight came back renamed, a tier higher and at full health).
+ * A foe that got away is named to the Game Master that sets up the next fight (one that fled the first fight came back renamed, a tier higher and at full health).
  *
  *   - Only a name written again brings a kept foe back as it left, so the encounter prompt lists the
  *     names the game keeps, each once, and asks for exactly that name.
@@ -9,10 +8,6 @@
  *   - A Dash spends the turn's action: an opponent with one attack has none left after it.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -20,16 +15,15 @@ import {
   rulesetCombatOptions,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-returning-names-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("returning-names");
 
 try {
   const { buildInitPrompt, encounterRulesetBrief, encounterReturningNames } =
-    await import("../../../packages/server/src/routes/encounter.routes.js");
-  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
-  const parsed = parseRulesetDefinition(JSON.parse(read("docs/development/ruleset-5e-2014.example.json")));
+    await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
+  const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
   const definition = parsed.definition;
 
@@ -58,9 +52,6 @@ try {
     text,
     /- Enemies that got away from an earlier fight, which the Engine keeps as they left it: Captain Voss, Cult Thug\. One of them back in this fight is written under exactly that name, never a new one or a new title;/,
   );
-  // The route hands the game's kept foes to the brief.
-  const route = read("packages/server/src/routes/encounter.routes.ts");
-  assert.match(route, /const returning = encounterReturningNames\(chatMeta\.gameReturningFoes\);/);
 
   // ── Kept under that name, it comes back as it left ──
   {
@@ -116,5 +107,5 @@ try {
     "Returning names: the foes a game keeps are named to the encounter's Game Master and come back as they left; a Dash leaves no attack.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

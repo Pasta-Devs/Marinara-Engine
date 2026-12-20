@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: blink and talk pictures change only the eyes or the mouth (lane: generation)
-// ──────────────────────────────────────────────
 // Image models never give a picture back exactly where it went in: they pad it, move it a few pixels or scale
 // it a little, add noise, and redraw lines everywhere. Pasting their whole picture back onto a face showed as
 // white bars along a bust cut at the canvas bottom and slightly wrong pixels all over. So a blink or talk
@@ -68,7 +66,7 @@ export class AvatarPictureUnusableError extends Error {
   }
 }
 
-// ── Luminance and Lab planes ──
+// Luminance and Lab planes
 
 /** An sRGB channel value in linear light. */
 const LINEAR = Float32Array.from({ length: 256 }, (_, value) => {
@@ -136,7 +134,7 @@ function shrinkPlane(values: Float32Array, width: number, height: number, factor
   return { values: out, width: w, height: h, factor };
 }
 
-// ── Fitting the model's picture onto the face ──
+// Fitting the model's picture onto the face
 
 /** Face pixel (continuous coordinates) to model picture coordinates: the frame, scaled by `scale` around its
  *  middle and moved by `shiftX`, `shiftY` (model picture pixels). */
@@ -357,7 +355,7 @@ export function alignAvatarPicture(
   return { data: out, width, height };
 }
 
-// ── Keeping only the eyes or the mouth ──
+// Keeping only the eyes or the mouth
 
 /** Grows a mask by `radius` pixels (square neighbourhood), in two separable passes. */
 function dilate(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {

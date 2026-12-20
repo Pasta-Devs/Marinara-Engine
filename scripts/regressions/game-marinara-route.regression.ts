@@ -1,5 +1,5 @@
 /**
- * Classic Marinara through the fight routes (2026-11-01): a game with the Classic Marinara classes
+ * Classic Marinara through the fight routes: a game with the Classic Marinara classes
  * toggle starts a Classic fight with progressions made from the party's cards and written back, plays
  * it out through the command route, and once it is won writes XP onto the cards and the summary.
  */
@@ -101,7 +101,8 @@ try {
   {
     const { createGameEngineStateStorage } =
       await import("../../packages/server/src/services/storage/game-engine-state.storage.js");
-    const { COMBAT_DIRECTOR_NAMESPACE } = await import("../../packages/server/src/routes/combat-director.routes.js");
+    const { COMBAT_DIRECTOR_NAMESPACE } =
+      await import("../../packages/server/src/services/game/combat-director-session.js");
     const store = createGameEngineStateStorage(db);
     const row = (await store.getByChatAndMessage(chat.id, anchor.id, 0, COMBAT_DIRECTOR_NAMESPACE))!;
     const saved = JSON.parse(row.state);
@@ -128,7 +129,7 @@ try {
   const stored = JSON.parse((await chats.getById(chat.id))!.metadata || "{}").gameCharacterCards;
   assert.equal(stored.find((card: { name: string }) => card.name === "Corin").marinara.activeClass, other!.id);
 
-  // Before their first fight the player picks a member's main tree and row (Classic UI review 2026-11-01);
+  // Before their first fight the player picks a member's main tree and row;
   // the tree stays once they have gained experience, and the row reaches the fight.
   {
     const pickChat = await chats.create({ name: "Tree and row pick proof", mode: "game", characterIds: [] });

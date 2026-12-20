@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Roleplay played by a ruleset: the member's sheet on screen
 //
 // Game Mode's own character sheet for the member Chat Settings or the tracker panel opened. It pulls in
 // Game Mode's sheet, inventory and editor, so the chat's overlays load this file only while a sheet is
 // open, and the Chat Settings side of the ruleset stays in RoleplayRuleset.tsx.
-// ──────────────────────────────────────────────
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -90,7 +88,7 @@ export function RoleplayRulesetSheet({ chatId, metadata }: { chatId: string; met
   // In a portal on the modal layer, as the app's dialogs are: Chat Settings and its popped-out
   // sections are floating windows, and the sheet is opened from them, so it has to stand above them.
   return createPortal(
-    <div className="relative z-[10000]">
+    <div className="relative z-(--mari-layer-dialog)">
       <GameCharacterSheet
         key={`${chatId}:${key}`}
         card={{ title: name }}

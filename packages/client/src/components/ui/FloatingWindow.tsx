@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Shared floating window: move, resize, pin, lock, close
 //
 // Every chat window (Chat Settings, popped-out drawers, the Trackers window, the
@@ -8,7 +7,6 @@
 // place anywhere; on a phone it shows as its bubble and opens as a sheet. Custom
 // themes style the stable `mari-window…` classes, the data attributes and the
 // `--mari-window-*` variables documented in globals.css.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -25,7 +23,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Lock, PictureInPicture2, Pin, Unlock, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { toast } from "sonner";
 import { cn } from "../../lib/utils";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
@@ -49,7 +47,7 @@ import {
   type WindowGeometry,
   type WindowLayout,
 } from "../../lib/floating-window-layout";
-import { isModalOverlayOpen } from "../../lib/layer-stack";
+import { isInsideOpenLayer, isModalOverlayOpen } from "../../lib/layer-stack";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { CHAT_VISUAL_VIEWPORT_CHANGE_EVENT } from "../../hooks/use-visual-viewport-chat-bottom";
 import { BUBBLE_SNAP_GAP_PX } from "../../lib/window-bubble-snap";
@@ -129,6 +127,11 @@ export interface FloatingWindowProps {
     bubbleBadge?: ReactNode;
     /** Collect this phone launcher in Chat tools; the window and its contents stay here. */
     phoneMenu?: boolean;
+    /**
+     * Phones: show the launcher in this top bar slot (TopBarDock) instead of as a floating bubble. It stays
+     * there while the sheet is open, and a tap closes it. It is the same pill as the floating one, without dragging.
+     */
+    dock?: { host: HTMLElement | null; name: string };
   };
   className?: string;
   sheetClassName?: string;
@@ -213,7 +216,7 @@ const KEEPS_ESCAPE_SELECTOR =
 
 const CENTER_CONTENT_SELECTOR = '[data-component="CenterContent"]';
 // A shared room's header sits above the host's Game screen, outside its chat mode, and keeps its
-// buttons clear of the bubbles too (room playtest 2026-10-27).
+// buttons clear of the bubbles too.
 const CHAT_WINDOW_TOP_OBSTACLE_SELECTOR =
   "[data-chat-mode] [data-chat-window-top-obstacle], [data-multiplayer-room-header][data-chat-window-top-obstacle]";
 
@@ -484,8 +487,9 @@ export function FloatingWindow({
   onDragMove,
   children,
 }: FloatingWindowProps) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const titleId = `mari-window-title-${useId().replace(/:/gu, "")}`;
+  const dockBannerId = `mari-window-dock-banner-${useId().replace(/:/gu, "")}`;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [poppedOut, setPoppedOut] = useState<{ target: DetachedWindowTarget; host: HTMLElement } | null>(null);
   const poppedOutRef = useRef(poppedOut);
@@ -758,8 +762,11 @@ export function FloatingWindow({
   useEffect(() => {
     if ((!canMinimize && !phoneBubble) || hidden) return;
     if (!minimized) {
-      if (canMinimize && !useFloatingWindowStore.getState().stack.includes(id)) {
-        useFloatingWindowStore.getState().openWindow(id, null, { focus: false });
+      const windows = useFloatingWindowStore.getState();
+      // Read the store, not this render: a window that mounts as its chat opens rendered from its default before
+      // the chat's saved layout loaded (in a parent's layout effect), and a window that layout closed stays closed.
+      if (canMinimize && !windows.stack.includes(id) && windows.layouts[id]?.minimized !== true) {
+        windows.openWindow(id, null, { focus: false });
       }
       return;
     }
@@ -781,6 +788,8 @@ export function FloatingWindow({
       // The window's own toggle closes it on click; closing here too would let that click reopen it.
       if (target.closest(`[data-window-opener="${id}"]`)) return;
       if (target.closest(".mari-window, [data-chat-help-overlay], [role='dialog'][aria-modal='true']")) return;
+      // A menu or popover it opened renders in a portal; a press there (or on its backdrop) is not elsewhere.
+      if (isInsideOpenLayer(target)) return;
       if (ignoreOutsidePointerRef.current?.(target)) return;
       requestClose("outside-pointer");
     };
@@ -930,7 +939,46 @@ export function FloatingWindow({
         </WindowBubble>
       )
     ) : null;
-  if (minimized && minimizable && !hidden && !drawerHost) return minimizedBubble;
+  const dockHost = phoneBubble && !phoneMenu && !hidden ? minimizable?.dock?.host : null;
+  const dockedLauncher =
+    dockHost && minimizable?.dock
+      ? createPortal(
+          // WindowBubble's markup and classes, so the bar shows the exact floating pill (theme and all).
+          <button
+            ref={bubbleRef}
+            type="button"
+            data-topbar-dock={minimizable.dock.name}
+            // Its press is a tap; a drag that starts here is still the top bar's pull.
+            data-topbar-pull-control=""
+            // The outside-press check skips a window's own opener, so a tap here closes it once.
+            data-window-opener={id}
+            data-presentation="sheet"
+            data-banner={minimizable.banner ? "true" : undefined}
+            className="mari-window-bubble mari-window-bubble--docked relative isolate"
+            aria-label={minimizable.label}
+            aria-expanded={!minimized}
+            aria-describedby={minimizable.banner ? dockBannerId : undefined}
+            title={minimizable.label}
+            onClick={(event) =>
+              minimized
+                ? useFloatingWindowStore.getState().openWindow(id, event.currentTarget)
+                : requestClose("close-button")
+            }
+          >
+            <span className="mari-window-bubble__paint pointer-events-none" aria-hidden="true" />
+            {minimizable.banner ? (
+              <span id={dockBannerId} className="mari-window-bubble__banner">
+                {minimizable.banner}
+              </span>
+            ) : (
+              <span className="mari-window-bubble__icon">{minimizable.icon}</span>
+            )}
+            {minimizable.bubbleBadge}
+          </button>,
+          dockHost,
+        )
+      : null;
+  if (minimized && minimizable && !hidden && !drawerHost) return dockedLauncher ?? minimizedBubble;
 
   const rootStyle: CSSProperties | undefined = poppedOut
     ? undefined
@@ -1101,7 +1149,7 @@ export function FloatingWindow({
 
   return (
     <>
-      {minimizedBubble}
+      {dockedLauncher ?? minimizedBubble}
       {windowElement}
     </>
   );

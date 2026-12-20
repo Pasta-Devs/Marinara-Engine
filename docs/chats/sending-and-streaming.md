@@ -27,13 +27,84 @@ Roleplay is off by default because roleplay messages are often long and need lin
 
 ## Attach images and files
 
-1. Tap the paperclip in the input bar.
-2. Pick a file. It shows as a small chip above the input.
+1. Tap the plus button in the input bar. Its menu opens: above the button on a computer, as a sheet from the bottom of the screen on a phone.
+2. Choose **Attach files or photos** and pick a file. It shows as a small chip above the input.
 3. Send as usual.
+
+You can also paste a picture or a file into the message box, or drop one on it, without opening the menu.
 
 Marinara accepts images, PDF files, and plain text files (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Each file must be 20 MB or smaller. Marinara rejects a larger file or an unsupported type with a note.
 
+To make a picture to send instead, see [Generate a picture](#generate-a-picture).
+
 A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat Settings → Advanced Parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
+
+## Generate a picture
+
+**Generate a picture**, in the plus menu's **Attach** section, makes a picture with your image connection and attaches it to your next message. Typing `/photo` opens it too, with anything after the command as the description.
+
+1. Under **What it shows**, describe the picture. It goes to the image model as written, with the chat's style profile and art style.
+2. Optional: under **Who's in it**, tick the characters in the picture, and **Me** for your persona. Their looks are added to the description.
+3. Optional: turn on **Write the prompt for me**. The chat's Prompt Model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. The switch is remembered for every chat. If the chat has no Prompt Model, or the model fails, the form shows why and nothing is drawn.
+4. Choose a **Shape**: **Square**, **Wide** or **Tall**. They use the **Portraits**, **Backgrounds** and **Illustrations** sizes in **Settings → Images & Video → Canvases**, kept to that shape.
+5. Choose **Generate**. A picture can take a minute. With **Expose media prompts before sending** on in Settings, you first see the prompt and can edit it.
+6. Under **How it's sent**, choose how the model reads the picture: **Sent in the chat** (the model reads that you sent it) or **Reference for the narrator** (the model reads it as a reference picture from you, not part of the story). Conversation starts on **Sent in the chat**, Roleplay on **Reference for the narrator**, every time the form opens. Your description is what the model reads about the picture.
+7. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
+
+Before attaching, **Edit** opens the picture in the full image viewer, where you can regenerate it with a changed prompt or, if your connection supports it, edit it by painting over an area. The picture the viewer ends on is the one **Attach** uses. **Change description** goes back to the first step.
+
+Every picture you don't attach is deleted when the form closes, also when you switch chats or reload the page, so tries don't fill up the chat's gallery. The attached picture stays in the gallery.
+
+With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the Prompt Model writes those captions too. The review shows them, and they go back with the prompt you confirm.
+
+Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game Game's own. When they were, a line under the picture says so.
+
+An attached picture keeps its link to the gallery. Click it in the sent message to open it in the image viewer, where **Regenerate** is offered and the prompt is shown. A new version replaces the picture in the message, and deleting it from the gallery removes it from the message.
+
+Conversation uses the chat's image connection, as selfies do. Roleplay uses the Illustrator agent's image connection. Without one, Marinara uses the default image connection.
+
+## The plus menu
+
+Besides **Attach files or photos** and **Generate a picture**, the plus menu offers the most-used [slash commands](slash-commands.md) as rows, so you don't have to remember them.
+
+| Section | Conversation | Roleplay |
+| --- | --- | --- |
+| **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
+| **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event**, **HTML panel** |
+| **Reference** | **Link with @** | none |
+| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
+
+- **Games**, **Random event**, **Peek prompt** and **Help** run at once, as if you had typed `/games`, `/random`, `/prompt` or `/help`. Whatever you typed stays in the box. **Peek prompt** opens the [prompt preview](peek-prompt.md).
+- The other command rows open a form: a window on a computer, a sheet from the bottom of the screen on a phone. The form asks for the details and shows, under **Same as typing**, the command it will run. Its main button runs that command as if you had typed it, and whatever you typed stays in the box.
+  - **Video message** asks who. **Selfie** asks who is in it: pick any number of the chat's characters and **Me**, your persona. The first one you pick sends the selfie, and the others are in it. It also asks what the picture should show.
+  - **Guide the reply** asks who replies, or **Anyone**, and which way the story should go.
+  - **Status** asks for the status, and for the character when the chat has more than one.
+  - **Roll dice** starts at `1d20`, with buttons from d4 to d100. You can type any dice, such as `2d6+3`.
+  - **Remind me** asks how long to wait, in hours and minutes or with a button such as **15 min**, and what to remind you about.
+  - **Impersonate** (Roleplay) is a submenu, see [Submenus](#submenus-and-more). **Write it as a draft** puts the reply in your message box to edit first. **Post it** writes it and sends it at once. Both take an optional direction. **Impersonate prompt** shows the instruction impersonating uses in this chat, to change or to put back with **Reset to default**. See [Guided Generation and Impersonate](guided-and-impersonate.md).
+  - **Speak as** (Roleplay) asks who speaks, and a message. Files attached in the box go with that character's message, as with `/as`. Leave the message empty, with nothing attached, to have that character write their own reply.
+  - **Text a character** (Roleplay) asks who you text, the text, and, with a linked Conversation, whether it goes to the linked chat or a private chat. See [Text a character from the story](connected-chats.md#text-a-character-from-the-story).
+  - **New scene** asks what happens, or nothing to follow on from the conversation so far. It branches a Roleplay scene off the chat, as `/scene` does.
+  - **HTML panel** (Roleplay) asks what the panel should show, with four starters: **Map**, **Letter**, **Notice board** and **Character sheet**. The panel is drawn without scripts, so it is a picture, not a board you move pieces on.
+  - **Messages** is a submenu with **Hide messages**, **Unhide messages** and **Go to message**. The first two ask for a message or a first and last, counted from the first message in the chat. In Roleplay, **Hide messages** can hide them from one character only. **Go to message** asks for one number and scrolls to it.
+  - **Illustrate** can take a range of messages to draw from, such as 4 to 9, who is in it (the chat's characters and **Me**, any number, or nobody to let the scene decide), and what to show. Leave the range empty for the latest messages.
+  - A form says at the field what is missing, such as a reminder with no message, before it runs anything.
+  - Closing a form keeps what you entered in it for that chat, until you run it.
+  - While a reply is still coming, the form's button waits until the reply has finished.
+  - Two characters with the same name can't be picked, because the command can't tell them apart. The same goes for a character whose name the command would read as someone else, such as one called Me in **Selfie**. **Illustrate** writes the people as a list, so there it also goes for a name with a comma or a quote mark in it, and for **Me** when a character has your persona's name. **Selfie** can send a selfie as a character whose name has a comma or a quote mark, but can't add that character to the list of others: the form says so and asks you to pick it first. **Illustrate** also refuses a name longer than 100 characters.
+- **Link with @** types `@` and opens the list of characters in the chat, as typing `@` does.
+
+### Submenus and More
+
+A row with an arrow, such as **Impersonate** or **Messages**, opens its choices in place. The menu stays open, with a back row on top that names where you are. Press <kbd>Right arrow</kbd> to open a submenu, and <kbd>Left arrow</kbd> or <kbd>Escape</kbd> to go back. <kbd>Escape</kbd> closes the menu from the top level.
+
+The last row, **More**, opens a list of every command row, with a pin on each. Every row starts pinned, which means it sits on the top level. Press a row's pin (**Move … to More**) to take it off the top level. It stays in **More**, and **Keep … in the menu** pins it again. To order the pinned rows, drag a row by its grip, or focus the grip and press <kbd>Alt</kbd> + <kbd>Up</kbd> or <kbd>Down</kbd>.
+
+Roleplay and Conversation each keep their own pins. They are saved with your settings, so every device you use shows the same menu.
+
+A row shows only when the chat can use its command: **Generate a picture**, **Selfie**, **Video message**, **Illustrate** and **Video clip** need the Illustrator agent.
+
+Use the arrow keys to move through the menu and <kbd>Enter</kbd> to choose. <kbd>Escape</kbd> closes it. On a phone, pull the sheet down or tap outside it to close it.
 
 ## Show a gallery image inside a message
 

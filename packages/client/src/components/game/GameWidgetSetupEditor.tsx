@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Game: HUD Widget Setup Editor
-// ──────────────────────────────────────────────
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Copy, Download, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   normalizeTextForMatch,
   type HudWidget,
@@ -19,6 +17,7 @@ import { ColorPicker } from "../ui/ColorPicker";
 import { AgentSettingsActionButton } from "../chat/AgentSettingsControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
+import { pickFiles } from "../../lib/pick-files";
 
 export const MAX_GAME_SETUP_WIDGETS = 4;
 const GAME_WIDGET_EXPORT_KIND = "marinara-game-hud-widgets";
@@ -361,7 +360,6 @@ export function GameWidgetFileControls({
   importSuccessMessage,
 }: GameWidgetFileControlsProps) {
   const { t: localizeUi } = useUiTranslation();
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const normalizedWidgets = useMemo(() => normalizeGameHudWidgets(widgets, { mode: "draft" }), [widgets]);
   const canExport = normalizedWidgets.length > 0 && !disabled;
 
@@ -377,26 +375,17 @@ export function GameWidgetFileControls({
           }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.game.gamewidgetfilecontrols.failedToImportGameWidgets"),
-      );
-    } finally {
-      if (inputRef.current) inputRef.current.value = "";
+      toastError(error, localizeUi("ui.game.gamewidgetfilecontrols.failedToImportGameWidgets"));
     }
   };
 
   return (
     <div className={cn("flex flex-wrap items-center justify-end gap-2", className)}>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="application/json,.json"
-        className="hidden"
-        onChange={(event) => void handleImport(event.target.files?.[0])}
-      />
       <button
         type="button"
-        onClick={() => inputRef.current?.click()}
+        onClick={() =>
+          pickFiles({ accept: "application/json,.json", onSelect: (files) => void handleImport(files[0]) })
+        }
         disabled={disabled}
         className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
       >

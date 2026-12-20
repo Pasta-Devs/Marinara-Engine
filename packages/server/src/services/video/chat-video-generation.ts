@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   VIDEO_GENERATION_SETTINGS_KEY,
   normalizeVideoFirstFrame,
@@ -6,6 +5,8 @@ import {
   normalizeVideoGenerationUserSettings,
   type GeneratedSceneVideo,
   type VideoReferenceImage,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -18,6 +19,8 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGameSceneVideosStorage } from "../storage/game-scene-videos.storage.js";
 import { getSharp } from "../../utils/sharp.js";
+import { readFileBytesSync } from "../../platform/files.js";
+import { readWornFormReferenceImage } from "../lorebook/wardrobe-images.js";
 import { resolveSceneVideoConnectionId, serializeSceneVideo } from "./chat-video-messages.js";
 import { resolveGameVideoRuntime } from "./game-video-runtime.js";
 import { resolveSceneVideoPrompt } from "./scene-video-prompt-review.js";
@@ -144,11 +147,25 @@ export async function generateAndSaveChatVideo(
  * an image provider returns (WebP from Venice, AVIF, ...) is converted to PNG with sharp. Throws a ChatVideoError
  * when the picture can't be read or sharp is unavailable.
  */
+/**
+ * A worn Form's picture as a clip's first frame (#10239), already in a format video accepts, or null when the card wears
+ * no Form with a readable picture or the picture can't be converted. Null lets the caller fall back to the avatar, so a
+ * Form picture that won't convert never makes a clip fail that the avatar would have started.
+ */
+export async function readWornFormVideoFrame(data: unknown): Promise<{ base64: string } | null> {
+  const worn = await readWornFormReferenceImage(data);
+  if (!worn) return null;
+  return toVideoReferenceImage(worn.base64).then(
+    (frame) => ({ base64: frame.base64 }),
+    () => null,
+  );
+}
+
 export async function toVideoReferenceImage(base64: string, url?: string | null): Promise<VideoReferenceImage> {
   const raw = base64.replace(/^data:[^,]+,/u, "");
-  const head = Buffer.from(raw.slice(0, 16), "base64");
+  const head = base64ToBytes(raw.slice(0, 16));
   const withUrl = url ? { url } : {};
-  if (head[0] === 0x89 && head.subarray(1, 4).toString("ascii") === "PNG") {
+  if (head[0] === 0x89 && String.fromCharCode(...head.subarray(1, 4)) === "PNG") {
     return { base64: raw, mimeType: "image/png", ...withUrl };
   }
   if (head[0] === 0xff && head[1] === 0xd8) return { base64: raw, mimeType: "image/jpeg", ...withUrl };
@@ -160,9 +177,9 @@ export async function toVideoReferenceImage(base64: string, url?: string | null)
     );
   }
   try {
-    const png = await sharp(Buffer.from(raw, "base64")).png().toBuffer();
+    const png = await sharp(base64ToBytes(raw)).png().toBuffer();
     // A converted copy has no public link of its own, so a provider that fetches by URL gets the PNG data instead.
-    return { base64: png.toString("base64"), mimeType: "image/png" };
+    return { base64: bytesToBase64(png), mimeType: "image/png" };
   } catch {
     throw new ChatVideoError(400, "This picture can't be read as a video first frame.");
   }
@@ -191,7 +208,7 @@ export async function animateGalleryImage(
   const image = await createGalleryStorage(db).getById(args.galleryImageId, args.chatId);
   const path = image ? resolveGalleryImagePath(image) : null;
   if (!image || !path) throw new ChatVideoError(404, "Gallery image not found");
-  const referenceImage = await toVideoReferenceImage(readFileSync(path).toString("base64"));
+  const referenceImage = await toVideoReferenceImage(bytesToBase64(readFileBytesSync(path)));
   // A sentence of the connection's instructions the writer copied word for word is not video-model text.
   let prompt = removeCopiedPromptGuidance(args.motionPrompt.trim(), [setup.videoConn.videoPromptInstructions]);
   // Instructions that speak to appearance had the writer build it in; otherwise the lines go after the prompt.

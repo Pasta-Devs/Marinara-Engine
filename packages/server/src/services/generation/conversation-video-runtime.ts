@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   extractLeadingThinkingBlocks,
   mergeBuiltInAgentSettings,
@@ -6,10 +5,13 @@ import {
   parseAgentSettingsRecord,
   type GeneratedSceneVideo,
   type VideoReferenceImage,
+  bytesToBase64,
+  sliceTextToLength,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
+import { readFileBytesSync } from "../../platform/files.js";
 import { removeCopiedPromptGuidance } from "../image/image-prompt-compiler.js";
 import { resolveGalleryImagePath } from "../image/gallery-image-path.js";
 import {
@@ -30,6 +32,7 @@ import {
   ChatVideoError,
   generateAndSaveChatVideo,
   resolveChatVideoSetup,
+  readWornFormVideoFrame,
   toVideoReferenceImage,
 } from "../video/chat-video-generation.js";
 import { excerptIllustrationPromptForVideo, formatRecentVideoContext } from "../video/prompt-context.js";
@@ -45,6 +48,9 @@ import {
 } from "./conversation-selfie-command-runtime.js";
 import { appendGoverningVideoPromptInstructions, withGoverningVideoFormat } from "./image-prompt-instructions.js";
 import { resolveIllustratorPromptRuntime, type IllustratorPromptConnection } from "./illustrator-prompt-runtime.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
+import { resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 
 export interface ConversationVideoPreview {
   prompt: string;
@@ -86,14 +92,13 @@ type FirstFramePlan =
  * Whether this chat takes selfies: Generated Selfies on and a Selfie Connection set, the same test as the
  * Chat Settings drawer. With selfies off, the Selfie Connection is hidden there, so it must not be used here.
  */
-export function conversationSelfiesAvailable(chatMeta: Record<string, unknown>): boolean {
-  const toggles = parseRecord(chatMeta.conversationCommandToggles);
-  return (
-    chatMeta.characterCommands !== false &&
-    toggles.selfie !== false &&
-    typeof chatMeta.imageGenConnectionId === "string" &&
-    chatMeta.imageGenConnectionId.trim().length > 0
-  );
+export async function conversationSelfiesAvailable(
+  chatMeta: Record<string, unknown>,
+  connections: Parameters<typeof resolveConversationSelfieConnectionId>[1],
+): Promise<boolean> {
+  const toggles = parseJsonRecord(chatMeta.conversationCommandToggles);
+  if (chatMeta.characterCommands === false || toggles.selfie === false) return false;
+  return !!(await resolveConversationSelfieConnectionId(chatMeta, connections));
 }
 
 export async function generateConversationVideo(args: {
@@ -131,8 +136,8 @@ export async function generateConversationVideo(args: {
 
   const characterRow = await characters.getById(args.characterId, args.chatId);
   if (!characterRow) throw new ChatVideoError(404, "Character not found");
-  const charData = parseRecord(characterRow.data);
-  const extensions = parseRecord(charData.extensions);
+  const charData = parseJsonRecord(characterRow.data);
+  const extensions = parseJsonRecord(charData.extensions);
   const characterName = typeof charData.name === "string" && charData.name.trim() ? charData.name.trim() : "character";
 
   // Settings and pictures are checked first, so a request that can't work fails before any paid call.
@@ -157,14 +162,19 @@ export async function generateConversationVideo(args: {
   // The selfie writer takes a short context; the end of the conversation is the moment the clip shows.
   const selfieContext =
     args.context?.trim() ||
-    (recent ? `The latest moment of this conversation:\n${recent.slice(-SELFIE_CONTEXT_MAX_CHARS)}` : "");
+    (recent
+      ? `The latest moment of this conversation:\n${sliceTextToLength(recent, SELFIE_CONTEXT_MAX_CHARS, true)}`
+      : "");
 
   let prompt = args.promptOverride?.trim() ?? "";
   if (!prompt) {
     const promptRuntime = await resolveIllustratorPromptRuntime({
       chatMetadata: args.chatMeta,
       defaultConnection: args.promptConnection,
-      defaultConnectionId: args.promptConnectionId,
+      defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+        db: args.db,
+        chatConnectionId: args.promptConnectionId,
+      }),
       connections,
       resolveBaseUrl,
     });
@@ -334,7 +344,10 @@ async function fitVideoContext(
     const promptRuntime = await resolveIllustratorPromptRuntime({
       chatMetadata: args.chatMeta,
       defaultConnection: args.promptConnection,
-      defaultConnectionId: args.promptConnectionId,
+      defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+        db: args.db,
+        chatConnectionId: args.promptConnectionId,
+      }),
       connections,
       resolveBaseUrl,
     });
@@ -398,7 +411,7 @@ async function planFirstFrame(
     if (!image || !path) throw new ChatVideoError(404, "Gallery image not found");
     return {
       kind: "gallery",
-      image: await toVideoReferenceImage(readFileSync(path).toString("base64")),
+      image: await toVideoReferenceImage(bytesToBase64(readFileBytesSync(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
       picturePrompt: excerptIllustrationPromptForVideo(image.prompt, PICTURE_PROMPT_MAX_CHARS),
@@ -413,7 +426,7 @@ async function planFirstFrame(
     // readable one it stays a prompt-only clip.
     return readAvatarFrame(args).catch(() => ({ kind: "none" as const, image: undefined, tag: null, path: null }));
   }
-  const selfiesOn = conversationSelfiesAvailable(args.chatMeta);
+  const selfiesOn = await conversationSelfiesAvailable(args.chatMeta, createConnectionsStorage(args.db));
   // Selfies off or no Selfie Connection is a setting to fix, not a failed request.
   if (mode === "picture" && !selfiesOn) {
     throw new ChatVideoError(
@@ -430,11 +443,18 @@ async function planFirstFrame(
 async function readAvatarFrame(
   args: Parameters<typeof generateConversationVideo>[0] & { characterName: string; avatarPath: string | null },
 ): Promise<ReadyFrame & { kind: "avatar" }> {
-  const avatar = await readPreferredCharacterReferenceImage({
-    characterId: args.characterId,
-    avatarPath: args.avatarPath,
-    characterGallery: createCharacterGalleryStorage(args.db),
-  });
+  // A worn Form's picture starts the clip instead of the avatar (#10239); one that won't convert falls back to it.
+  const worn = await createCharactersStorage(args.db)
+    .getById(args.characterId, args.chatId)
+    .then((row) => readWornFormVideoFrame(row?.data))
+    .catch(() => null);
+  const avatar =
+    worn ??
+    (await readPreferredCharacterReferenceImage({
+      characterId: args.characterId,
+      avatarPath: args.avatarPath,
+      characterGallery: createCharacterGalleryStorage(args.db),
+    }));
   const reference = avatar ? await toVideoReferenceImage(avatar.base64).catch(() => null) : null;
   if (!reference) {
     throw new ChatVideoError(
@@ -566,7 +586,7 @@ async function takeSelfieFrame(
     if (!image || !path) throw new ChatVideoError(502, "The selfie for this video could not be saved.");
     return {
       kind: "selfie",
-      image: await toVideoReferenceImage(readFileSync(path).toString("base64")),
+      image: await toVideoReferenceImage(bytesToBase64(readFileBytesSync(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
     };
@@ -620,7 +640,7 @@ async function runSelfie(
     promptOverride: args.selfiePromptOverride,
     negativePromptOverride: args.selfieNegativePromptOverride,
     sendEvent: (event) => {
-      const data = parseRecord(event.data);
+      const data = parseJsonRecord(event.data);
       if (event.type === "selfie" && typeof data.galleryId === "string") galleryId ??= data.galleryId;
       if (event.type === "selfie_error") error = typeof data.error === "string" ? data.error : "Selfie failed";
     },
@@ -628,18 +648,6 @@ async function runSelfie(
   if (error) throw new ChatVideoError(502, error);
   if (!previewOnly && !galleryId) throw new ChatVideoError(502, "The selfie for this video could not be made.");
   return galleryId;
-}
-
-function parseRecord(value: unknown): Record<string, any> {
-  if (!value) return {};
-  if (typeof value === "object" && !Array.isArray(value)) return value as Record<string, any>;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, any>) : {};
-  } catch {
-    return {};
-  }
 }
 
 /** How many recent messages Illustrator reads for a picture (its Agent Budget context size); videos read as many. */

@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
-// Regex Scripts — Prompt Application
-// ──────────────────────────────────────────────
 import {
   applyRegexScriptReplacement,
   isPatternSafe,
   resolveRegexPatternLiteralMacros,
   type RegexApplyMode,
+  finiteNumberOrNull,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { vmRegexReplaceGuard } from "../lorebook/regex-timeout.js";
@@ -48,18 +47,10 @@ type ApplyRegexScriptOptions = {
   targetedOnly?: boolean;
 };
 
-function isEnabled(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
-function isPromptOnly(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 function getApplyMode(script: RegexScriptLike): RegexApplyMode {
   return script.applyMode === "prompt" || script.applyMode === "display" || script.applyMode === "both"
     ? script.applyMode
-    : isPromptOnly(script.promptOnly)
+    : isTrueFlag(script.promptOnly)
       ? "prompt"
       : "display";
 }
@@ -99,10 +90,6 @@ function parseStringArray(value: unknown): string[] {
   }
 }
 
-function depthValue(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 function resolveScriptString(value: string, options: ApplyRegexScriptOptions | undefined): string {
   return options?.resolveMacros ? options.resolveMacros(value, options.randomSeed) : value;
 }
@@ -139,7 +126,7 @@ export function applyRegexScriptsToPromptText(
 ): string {
   let result = text;
   for (const script of scripts) {
-    if (!isEnabled(script.enabled)) continue;
+    if (!isTrueFlag(script.enabled)) continue;
     const applyMode = getApplyMode(script);
     if (applyMode !== "prompt" && applyMode !== "both") continue;
     const placements = parsePlacement(script.placement);
@@ -162,8 +149,8 @@ export function applyRegexScriptsToPromptText(
       if (!targetPromptPresetId || !targetPromptPresetIds.includes(targetPromptPresetId)) continue;
     }
 
-    const minDepth = depthValue(script.minDepth);
-    const maxDepth = depthValue(script.maxDepth);
+    const minDepth = finiteNumberOrNull(script.minDepth);
+    const maxDepth = finiteNumberOrNull(script.maxDepth);
     if (minDepth != null && depth < minDepth) continue;
     if (maxDepth != null && depth > maxDepth) continue;
 

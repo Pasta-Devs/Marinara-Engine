@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  CODEX_IMAGE_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
   MODEL_LISTS,
   speaksOpenAIChat,
@@ -46,6 +47,13 @@ const JOB_OF: Partial<Record<UseKind, JobKey>> = {
   decision: "decision",
 };
 type Use = { kind: UseKind; job: JobKey; model: string; name?: string; rowId?: string; typed?: true };
+/**
+ * The image model of a sign-in service whose model list names only text models: ChatGPT's Codex login draws with
+ * GPT Image 2 (the docs say Marinara fills in gpt-image-2), so its Images row starts on it.
+ */
+const SIGN_IN_IMAGE_MODEL: Partial<Record<string, { id: string; name: string }>> = {
+  openai_chatgpt: { id: CODEX_IMAGE_MODEL, name: "GPT Image 2" },
+};
 
 /**
  * What a new account can do, one row per model type it offers: a saved row of that type, else the
@@ -87,6 +95,10 @@ export function usesOf(
         ? logprobs
         : models.filter((model) => catalogMatchesKind(model.id, model, kind));
     const best = (asText && fits.find((model) => recommended.includes(model.id))) || fits[0];
+    if (!best && kind === "image" && SIGN_IN_IMAGE_MODEL[provider]) {
+      const model = SIGN_IN_IMAGE_MODEL[provider]!;
+      return [{ kind, job, model: model.id, name: model.name }];
+    }
     return best ? [{ kind, job, model: best.id, name: best.name }] : [];
   });
 }
@@ -210,6 +222,47 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
     );
   };
 
+  /**
+   * A model ID typed into a row left unticked is still saved to the connection, without a job: typing it and
+   * pressing Done kept only the empty "Default" model. Decision is left out: its row is kept only after a test,
+   * and that test belongs to ticking it.
+   */
+  const typedUnticked = () =>
+    uses.filter((use) => use.typed && !!use.model && use.kind !== "decision" && !isTicked(use));
+
+  /** Saves typed model IDs that have no job; returns the failures by job. */
+  const keepTyped = async (keep: Use[]) => {
+    const failures: Partial<Record<JobKey, string>> = {};
+    let madeMedia = false;
+    for (const use of keep) {
+      try {
+        const id = await rowFor(use);
+        if (id && (use.kind === "image" || use.kind === "video")) madeMedia = true;
+      } catch (error) {
+        failures[use.job] = errorText(error);
+      }
+    }
+    return { failures, madeMedia };
+  };
+
+  /** The empty row this Add flow made only held the place; a media row replaces it. Older empty rows stay. */
+  const dropPlaceholderFor = async (madeMedia: boolean) => {
+    const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
+    if (madeMedia && placeholder && !placeholder.model?.trim())
+      await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
+  };
+
+  const skip = async () => {
+    const keep = typedUnticked();
+    if (!keep.length) return onFinish(false);
+    setBusy(true);
+    const { failures, madeMedia } = await keepTyped(keep);
+    await dropPlaceholderFor(madeMedia);
+    setErrors(failures);
+    setBusy(false);
+    if (!Object.keys(failures).length) onFinish(false);
+  };
+
   const done = async () => {
     setBusy(true);
     const undo: Array<() => void> = [];
@@ -242,10 +295,9 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
         failures[use.job] = errorText(error);
       }
     }
-    // The empty row this Add flow made only held the place; a media row replaces it. Older empty rows stay.
-    const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
-    if (madeMedia && placeholder && !placeholder.model?.trim())
-      await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
+    const kept = await keepTyped(typedUnticked());
+    Object.assign(failures, kept.failures);
+    await dropPlaceholderFor(madeMedia || kept.madeMedia);
     setErrors(failures);
     setBusy(false);
     if (jobs.length)
@@ -296,6 +348,8 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
                   checked={isTicked(use)}
                   onChange={() => toggle(use)}
                   disabled={busy}
+                  // The label also holds the model field and its notes: name the box for its job alone.
+                  aria-label={t(jobLabelKey(JOB[use.job]))}
                   className="h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--primary)]"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -328,7 +382,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
         )}
       </div>
       <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] px-3 py-3">
-        <button type="button" className={SECONDARY_CLASS} disabled={busy} onClick={() => onFinish(false)}>
+        <button type="button" className={SECONDARY_CLASS} disabled={busy} onClick={() => void skip()}>
           {t("connections.add.skip")}
         </button>
         <button

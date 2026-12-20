@@ -1,9 +1,12 @@
+import { withChatPersona, mergeCardsById } from "../../../lib/chat-cards";
+import { useCardsByIds } from "../../../hooks/use-chat-cards";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Palette, RotateCcw, Save, TriangleAlert } from "lucide-react";
 import type { Persona, PresentCharacter, TrackerCardColorConfig } from "@marinara-engine/shared";
 import {
   useCharacters,
   usePersonas,
+  usePersona,
   useUpdateCharacter,
   useUpdatePersonaTrackerCard,
 } from "../../../hooks/use-characters";
@@ -27,10 +30,11 @@ import {
   normalizeMaybeJsonStringArray,
 } from "../../../features/tracker-panel/lib/tracker-metadata";
 import { TrackerCardColorControls, type TrackerCardColorEntityLabel } from "../../ui/TrackerCardColorControls";
-import { SETTINGS_BUTTON_CLASS, SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS } from "./SettingControls";
+import { SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Select } from "../../ui/Select";
 import { Spinner } from "../../ui/Spinner";
+import { isJsonRecord, stringOrEmpty } from "@marinara-engine/shared";
 
 type TrackerCardColorSaveState = "idle" | "saving" | "saved" | "error";
 
@@ -57,33 +61,25 @@ interface SavedTrackerCardColorConfig {
   serializedConfig: string;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function parseCharacterData(raw: unknown): Record<string, unknown> | null {
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return isRecord(parsed) ? parsed : null;
+    return isJsonRecord(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
 
-function getStringValue(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
 function getCharacterExtensions(data: Record<string, unknown>) {
-  return isRecord(data.extensions) ? data.extensions : {};
+  return isJsonRecord(data.extensions) ? data.extensions : {};
 }
 
 function getCharacterChatColors(data: Record<string, unknown>): TrackerCardPaintColors {
   const extensions = getCharacterExtensions(data);
   return {
-    nameColor: getStringValue(extensions.nameColor),
-    dialogueColor: getStringValue(extensions.dialogueColor),
-    boxColor: getStringValue(extensions.boxColor),
+    nameColor: stringOrEmpty(extensions.nameColor),
+    dialogueColor: stringOrEmpty(extensions.dialogueColor),
+    boxColor: stringOrEmpty(extensions.boxColor),
   };
 }
 
@@ -124,6 +120,8 @@ export function TrackerCardColorSettings() {
   const { currentGameState, gameStateLoadStatus, retryGameState } = useTrackerGameState(activeChatId);
   const { data: personasData } = usePersonas(!!activeChatId);
   const { data: charactersData } = useCharacters(!!activeChatId);
+  const { data: chatPersona } = usePersona(activeChat?.personaId ?? null, { inChat: true });
+  const chatCards = useCardsByIds(normalizeMaybeJsonStringArray(activeChat?.characterIds), !!activeChatId);
   const updatePersonaTrackerCard = useUpdatePersonaTrackerCard();
   const updateCharacter = useUpdateCharacter();
   const [selectedTargetKey, setSelectedTargetKey] = useState("");
@@ -156,12 +154,15 @@ export function TrackerCardColorSettings() {
   }, [restorePreviewSnapshot, settingsTab]);
 
   const targets = useMemo<TrackerCardColorTarget[]>(() => {
-    const personas = Array.isArray(personasData) ? (personasData as Persona[]) : [];
-    const characterRows = Array.isArray(charactersData)
-      ? (charactersData as unknown as CharacterRow[]).filter(
-          (character) => typeof character.id === "string" && character.id,
-        )
-      : [];
+    const personas = withChatPersona(personasData as Persona[] | undefined, chatPersona);
+    const characterRows = mergeCardsById(
+      Array.isArray(charactersData)
+        ? (charactersData as unknown as CharacterRow[]).filter(
+            (character) => typeof character.id === "string" && character.id,
+          )
+        : [],
+      chatCards as unknown as CharacterRow[],
+    );
     const charactersById = new Map(characterRows.map((character) => [character.id, character]));
     const activeChatCharacterIds = normalizeMaybeJsonStringArray(
       (activeChat as { characterIds?: unknown } | null | undefined)?.characterIds,
@@ -224,7 +225,7 @@ export function TrackerCardColorSettings() {
     }
 
     return nextTargets;
-  }, [activeChat, charactersData, currentGameState?.presentCharacters, personasData]);
+  }, [activeChat, charactersData, currentGameState?.presentCharacters, personasData, chatPersona, chatCards]);
 
   const selectedTarget = targets.find((target) => target.key === selectedTargetKey) ?? null;
   const getSavedConfigForTarget = useCallback((target: TrackerCardColorTarget): SavedTrackerCardColorConfig => {
@@ -309,7 +310,7 @@ export function TrackerCardColorSettings() {
         id: target.id,
         trackerCardPaint: config,
       });
-      const updatedCharacterData = isRecord(updatedCharacter) ? parseCharacterData(updatedCharacter.data) : null;
+      const updatedCharacterData = isJsonRecord(updatedCharacter) ? parseCharacterData(updatedCharacter.data) : null;
       if (!updatedCharacterData) return config;
       const extensions = getCharacterExtensions(updatedCharacterData);
       return parseTrackerCardColorConfig(extensions.trackerCardColors);
@@ -426,9 +427,7 @@ export function TrackerCardColorSettings() {
       ) : gameStateLoadStatus === "error" ? (
         <div className="flex flex-wrap items-center justify-center gap-2 rounded-md bg-[var(--secondary)]/42 px-2 py-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
           <span>{localizeUi("ui.chat.agentsuitemodal.couldNotLoadTrackerData")}</span>
-          <button type="button" onClick={retryGameState} className={SETTINGS_BUTTON_CLASS}>
-            {localizeUi("capabilities.actions.tryAgain")}
-          </button>
+          <SettingsButton onClick={retryGameState}>{localizeUi("capabilities.actions.tryAgain")}</SettingsButton>
         </div>
       ) : gameStateLoadStatus === "loading" ? (
         <p className="mari-chrome-text-muted rounded-md bg-[var(--secondary)]/42 px-2 py-2 text-[0.625rem] leading-relaxed">
@@ -463,25 +462,22 @@ export function TrackerCardColorSettings() {
 
           {selectedTarget && (
             <div className="flex min-w-0 items-center justify-end gap-1 px-0.5">
-              <button
-                type="button"
+              <SettingsButton
                 onClick={handleRevert}
                 disabled={!hasUnsavedChanges || saveState === "saving"}
                 title={localizeUi("ui.panels.trackercardcolorsettings.revertToPreviousSave")}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 <RotateCcw size="0.75rem" />
                 <span>{localizeUi("ui.panels.trackercardcolorsettings.revert")}</span>
-              </button>
-              <button
-                type="button"
+              </SettingsButton>
+              <SettingsButton
                 onClick={() => void handleSave()}
                 disabled={!hasUnsavedChanges || saveState === "saving"}
-                className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
+                variant="primary"
               >
                 {saveState === "saving" ? <Spinner size="sm" /> : <Save size="0.75rem" />}
                 <span>{localizeUi("ui.noodle.noodlehome.save")}</span>
-              </button>
+              </SettingsButton>
             </div>
           )}
 

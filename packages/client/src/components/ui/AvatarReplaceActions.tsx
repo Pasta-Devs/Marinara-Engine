@@ -1,6 +1,7 @@
 import { Download, Paintbrush, Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
+import { Button } from "./Button";
 
 interface AvatarReplaceActionsProps {
   hasAvatar: boolean;
@@ -13,6 +14,8 @@ interface AvatarReplaceActionsProps {
   onOpenGallery?: () => void;
   /** "cover" words the buttons for a lorebook picture instead of an avatar. */
   kind?: "avatar" | "cover";
+  /** An extra line under the help text (the character editor's note about character-card PNGs). */
+  hint?: string;
 }
 
 export function AvatarReplaceActions({
@@ -25,6 +28,7 @@ export function AvatarReplaceActions({
   editing = false,
   onOpenGallery,
   kind = "avatar",
+  hint,
 }: AvatarReplaceActionsProps) {
   const { t } = useTranslation();
   const isCover = kind === "cover";
@@ -44,6 +48,7 @@ export function AvatarReplaceActions({
         <p className="mt-0.5 text-[0.6875rem] leading-5 text-[var(--muted-foreground)]">
           {t("editor.avatar.actions.help")}
         </p>
+        {hint && <p className="mt-1 text-[0.6875rem] leading-5 text-[var(--muted-foreground)]">{hint}</p>}
       </div>
       {onOpenGallery && (
         <p className="text-[0.6875rem] leading-5 text-[var(--muted-foreground)]">
@@ -58,12 +63,12 @@ export function AvatarReplaceActions({
         </p>
       )}
       <div className="grid grid-cols-2 gap-2 max-[360px]:grid-cols-1">
-        <button
-          type="button"
+        <Button
           onClick={onUpload}
           disabled={uploading}
           aria-busy={uploading}
-          className="mari-chrome-control mari-chrome-control--small flex min-h-10 items-center justify-center gap-1.5 text-xs disabled:cursor-wait disabled:opacity-60"
+          size="small"
+          className="flex min-h-10 items-center justify-center gap-1.5 text-xs disabled:cursor-wait disabled:opacity-60"
         >
           {uploading ? <Spinner size="sm" /> : <Download size="0.875rem" />}
           <span>
@@ -75,9 +80,8 @@ export function AvatarReplaceActions({
                 ? t("editor.cover.upload")
                 : t("editor.avatar.upload")}
           </span>
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={onGenerate}
           disabled={!generationAvailable || uploading}
           title={
@@ -87,22 +91,23 @@ export function AvatarReplaceActions({
                 : t("editor.avatar.generate.unavailable")
               : undefined
           }
-          className="mari-chrome-control mari-chrome-control--small flex min-h-10 items-center justify-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-45"
+          size="small"
+          className="flex min-h-10 items-center justify-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Wand2 size="0.875rem" />
           <span>{t("editor.avatar.generate")}</span>
-        </button>
+        </Button>
       </div>
       {hasAvatar && onEdit && (
-        <button
-          type="button"
+        <Button
           onClick={onEdit}
           disabled={uploading || editing}
-          className="mari-chrome-control mari-chrome-control--small flex min-h-11 w-full items-center justify-center gap-1.5 text-xs disabled:opacity-60"
+          size="small"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 text-xs disabled:opacity-60"
         >
           {editing ? <Spinner size="sm" /> : <Paintbrush size="0.875rem" />}
           {t("images.entity.editAvatar")}
-        </button>
+        </Button>
       )}
     </section>
   );

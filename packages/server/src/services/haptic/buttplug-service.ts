@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Service: Buttplug.io Device Manager
-// ──────────────────────────────────────────────
 import { logger } from "../../lib/logger.js";
 // Singleton service that connects to an Intiface Central server
 // and manages haptic device discovery, tracking, and command execution.
@@ -110,7 +107,6 @@ function prepareIntensityOutput(
   };
 }
 
-/** Helper: get all devices from the client Map as an array. */
 function devicesArray(client: ButtplugClient): ButtplugClientDevice[] {
   return [...client.devices.values()];
 }
@@ -198,26 +194,22 @@ class ButtplugService {
     logger.info("[haptic] Disconnected");
   }
 
-  /** Start scanning for devices. */
   async startScanning(): Promise<void> {
     if (!this.client.connected) throw new Error("Not connected to Intiface Central");
     await this.client.startScanning();
   }
 
-  /** Stop scanning for devices. */
   async stopScanning(): Promise<void> {
     if (!this.client.connected) return;
     await this.client.stopScanning();
   }
 
-  /** Stop all devices. */
   async stopAll(): Promise<void> {
     if (!this.client.connected) return;
     this.clearAllTimers();
     await this.client.stopAllDevices();
   }
 
-  /** Execute a haptic command. */
   async executeCommand(cmd: HapticDeviceCommand): Promise<void> {
     await this.executeCommandInternal(cmd, { clearExistingTimers: true });
   }
@@ -296,13 +288,6 @@ class ButtplugService {
     // Schedule auto-stop if duration is specified and action isn't position
     if (duration > 0 && action !== "position" && successfulTargets > 0) {
       this.setStopTimer(cmd.deviceIndex, duration, targets);
-    }
-  }
-
-  /** Execute multiple commands in sequence (e.g. from agent output). */
-  async executeCommands(commands: HapticDeviceCommand[]): Promise<void> {
-    for (const cmd of commands) {
-      await this.executeCommand(cmd);
     }
   }
 

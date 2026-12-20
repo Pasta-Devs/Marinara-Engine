@@ -1,8 +1,5 @@
-// ──────────────────────────────────────────────
-// Macro Engine — {{user}}, {{char}}, {{date}}, etc.
-// ──────────────────────────────────────────────
-
 import { rollParsedDice } from "./dice-notation.js";
+import { escapeRegExp } from "./escape-regexp.js";
 import { MAX_DECISION_CLIPS, MAX_DECISION_MEDIA_WITHIN, MAX_DECISION_PICTURES } from "../constants/agent-activation.js";
 
 export interface MacroContext {
@@ -22,6 +19,7 @@ export interface MacroContext {
     personality?: string;
     backstory?: string;
     appearance?: string;
+    outfit?: string;
     publicFace?: string;
     scenario?: string;
     example?: string;
@@ -91,6 +89,7 @@ export interface MacroContext {
     personality?: string;
     backstory?: string;
     appearance?: string;
+    outfit?: string;
     publicFace?: string;
     scenario?: string;
     example?: string;
@@ -105,8 +104,16 @@ export interface MacroContext {
     personality?: string;
     backstory?: string;
     appearance?: string;
+    outfit?: string;
     publicFace?: string;
     scenario?: string;
+    /** The persona's `<current_wardrobe>` lines (#10097), injected after the chat history; not a macro. */
+    currentWardrobe?: string;
+    /**
+     * The persona's outfits with keyword tags (#10176) as JSON (`WardrobeTriggerCandidate[]`), matched against recent
+     * messages for `<current_wardrobe>`; a string like every persona field. Not a macro.
+     */
+    wardrobeTriggers?: string;
   };
   /** Conversation-mode-only fields for {{convo_display}}/{{char_about}}/{{persona_about}}/{{convo_behavior}}.
    *  Populated ONLY by the conversation prompt branch, so these macros resolve to ""
@@ -147,6 +154,8 @@ export interface MacroDecisionAnswers {
 
 export interface ResolveMacroOptions {
   trimResult?: boolean;
+  /** Agent XML templates interpolate escaped fields but store and compare raw chat variables. */
+  interpolatedValues?: { encode: (text: string) => string; decode: (text: string) => string };
   /** Observe resolved Persona example leaves without changing macro evaluation. */
   onPersonaExampleResolved?: (text: string) => void;
   /**
@@ -221,6 +230,7 @@ export function parseReferenceSelector(selector: string | undefined): ReferenceS
 
 const CHARACTER_MACRO_NAMES = new Set([
   "appearance",
+  "outfit",
   "backstory",
   "char",
   "char_about",
@@ -276,6 +286,7 @@ const DEFERRED_CHARACTER_MACRO_TOKENS = {
   personality: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}PERSONALITY\x1f`,
   backstory: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}BACKSTORY\x1f`,
   appearance: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}APPEARANCE\x1f`,
+  outfit: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}OUTFIT\x1f`,
   publicFace: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}PUBLIC_FACE\x1f`,
   scenario: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}SCENARIO\x1f`,
   example: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}EXAMPLE\x1f`,
@@ -365,6 +376,10 @@ function nestedMacroOptions(options: ResolveMacroOptions): ResolveMacroOptions {
     macroBudget: getMacroBudget(options),
     macroDepth: (options.macroDepth ?? 0) + 1,
   };
+}
+
+function macroOperandOptions(options: ResolveMacroOptions): ResolveMacroOptions {
+  return { ...nestedMacroOptions(options), trimResult: false };
 }
 
 /**
@@ -466,6 +481,11 @@ export function hasDeferredCharacterMacros(template: string): boolean {
   );
 }
 
+/** True if a character condition is left for the responder, so the text may still resolve empty. */
+export function hasDeferredCharacterConditionals(template: string): boolean {
+  return template.includes(DEFERRED_CHARACTER_CONDITIONAL_TOKEN_PREFIX);
+}
+
 /** True if any deferred relocation conditional token is still unresolved. */
 export function hasDeferredRelocationConditionals(template: string): boolean {
   return template.includes(DEFERRED_RELOCATION_CONDITIONAL_TOKEN_PREFIX);
@@ -515,6 +535,11 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   { category: "Identity", syntax: "{{personaPersonality}}", description: "Active persona personality" },
   { category: "Identity", syntax: "{{personaBackstory}}", description: "Active persona backstory" },
   { category: "Identity", syntax: "{{personaAppearance}}", description: "Active persona appearance" },
+  {
+    category: "Identity",
+    syntax: "{{personaOutfit}}",
+    description: "Active persona's outfit from the chat's wardrobe",
+  },
   {
     category: "Identity",
     syntax: "{{personaPublicFace}}",
@@ -591,6 +616,11 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   { category: "Character", syntax: "{{personality}}", description: "Current character personality" },
   { category: "Character", syntax: "{{backstory}}", description: "Current character backstory" },
   { category: "Character", syntax: "{{appearance}}", description: "Current character appearance" },
+  {
+    category: "Character",
+    syntax: "{{outfit}}",
+    description: "Current character's outfit from the chat's wardrobe",
+  },
   {
     category: "Character",
     syntax: "{{publicFace}}",
@@ -824,6 +854,23 @@ function resolveGroupCharacters(ctx: Pick<MacroContext, "characters" | "groupCha
     .join(", ");
 }
 
+/**
+ * Put a list macro's value in, and when it is empty take one list comma with it, so "the other players, {{group}},
+ * and {{user}}" in a one-on-one chat reads "the other players, and User" rather than "the other players, , and User".
+ */
+function replaceListMacro(text: string, pattern: RegExp, resolveValue: () => string): string {
+  // Resolve only when the macro is there: some callers pass a context without the character lists.
+  if (text.search(pattern) < 0) return text;
+  const value = resolveValue();
+  if (value) return text.replace(pattern, () => value);
+  const source = pattern.source;
+  return text
+    .replace(new RegExp(`,[ \\t]*(?:${source})(?=[ \\t]*,)`, "gi"), "")
+    .replace(new RegExp(`(?:${source})[ \\t]*,[ \\t]*`, "gi"), "")
+    .replace(new RegExp(`,[ \\t]*(?:${source})`, "gi"), "")
+    .replace(new RegExp(source, "gi"), "");
+}
+
 function getCharacterFieldValue(profile: CharacterMacroProfile, field: CharacterFieldMacroName): string {
   return stripMacroComments(profile[field] ?? "");
 }
@@ -833,11 +880,12 @@ function resolveCharacterFieldValue(
   field: CharacterFieldMacroName,
   depth: number,
   baseContext?: MacroContext,
+  options: ResolveMacroOptions = {},
 ): string {
   const value = getCharacterFieldValue(profile, field);
   if (!value) return "";
   if (depth >= MAX_CHARACTER_FIELD_RESOLUTION_DEPTH) return "";
-  return resolveCharacterScopedMacros(value, profile, depth + 1, baseContext);
+  return resolveCharacterScopedMacros(value, profile, depth + 1, baseContext, options);
 }
 
 function macroContextForCharacterProfile(profile: CharacterMacroProfile, base?: MacroContext): MacroContext {
@@ -870,6 +918,7 @@ function macroContextForCharacterProfile(profile: CharacterMacroProfile, base?: 
       personality: profile.personality ?? "",
       backstory: profile.backstory ?? "",
       appearance: profile.appearance ?? "",
+      outfit: profile.outfit ?? "",
       publicFace: profile.publicFace ?? "",
       scenario: profile.scenario ?? "",
       example: profile.example ?? "",
@@ -884,31 +933,29 @@ export function resolveCharacterScopedMacros(
   profile: CharacterMacroProfile,
   depth = 0,
   baseContext?: MacroContext,
+  options: ResolveMacroOptions = {},
 ): string {
   const scopedContext = macroContextForCharacterProfile(profile, baseContext);
-  const scoped = resolveConditionalBlocks(stripMacroComments(template), scopedContext, {});
+  // This block already belongs to one profile, even when the surrounding prompt awaits a speaker.
+  const scopedOptions = options.deferCharacterMacros ? { ...options, deferCharacterMacros: undefined } : options;
+  const scoped = resolveConditionalBlocks(stripMacroComments(template), scopedContext, scopedOptions);
+  const field = (name: CharacterFieldMacroName) =>
+    resolveCharacterFieldValue(profile, name, depth, baseContext, scopedOptions);
   return scoped
     .replace(/\{\{\s*original\s*\}\}/gi, "")
     .replace(/\{\{\s*char(?:Name)?\s*\}\}/gi, () => profile.name)
     .replace(/\{\{\s*char(?:Name)?Phonetic\s*\}\}/gi, () => profile.phoneticName ?? profile.name)
     .replace(/\{\{\s*group\s*\}\}/gi, () => resolveGroupCharacters(scopedContext))
-    .replace(/\{\{\s*description\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "description", depth, baseContext),
-    )
-    .replace(/\{\{\s*personality\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "personality", depth, baseContext),
-    )
-    .replace(/\{\{\s*backstory\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "backstory", depth, baseContext))
-    .replace(/\{\{\s*appearance\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "appearance", depth, baseContext))
-    .replace(/\{\{\s*publicFace\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "publicFace", depth, baseContext))
-    .replace(/\{\{\s*scenario\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "scenario", depth, baseContext))
-    .replace(/\{\{\s*example\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "example", depth, baseContext))
-    .replace(/\{\{\s*charSysInfo\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "systemPrompt", depth, baseContext),
-    )
-    .replace(/\{\{\s*charPostHistory\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "postHistoryInstructions", depth, baseContext),
-    );
+    .replace(/\{\{\s*description\s*\}\}/gi, () => field("description"))
+    .replace(/\{\{\s*personality\s*\}\}/gi, () => field("personality"))
+    .replace(/\{\{\s*backstory\s*\}\}/gi, () => field("backstory"))
+    .replace(/\{\{\s*appearance\s*\}\}/gi, () => field("appearance"))
+    .replace(/\{\{\s*outfit\s*\}\}/gi, () => field("outfit"))
+    .replace(/\{\{\s*publicFace\s*\}\}/gi, () => field("publicFace"))
+    .replace(/\{\{\s*scenario\s*\}\}/gi, () => field("scenario"))
+    .replace(/\{\{\s*example\s*\}\}/gi, () => field("example"))
+    .replace(/\{\{\s*charSysInfo\s*\}\}/gi, () => field("systemPrompt"))
+    .replace(/\{\{\s*charPostHistory\s*\}\}/gi, () => field("postHistoryInstructions"));
 }
 
 export function resolveDeferredCharacterMacros(
@@ -921,12 +968,15 @@ export function resolveDeferredCharacterMacros(
   let result = resolveDeferredCharacterConditionals(template, scopedContext);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.char).join(profile.name);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.charPhonetic).join(profile.phoneticName ?? profile.name);
-  result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.group).join(resolveGroupCharacters(scopedContext));
+  result = replaceListMacro(result, new RegExp(escapeRegExp(DEFERRED_CHARACTER_MACRO_TOKENS.group), "g"), () =>
+    resolveGroupCharacters(scopedContext),
+  );
   for (const field of [
     "description",
     "personality",
     "backstory",
     "appearance",
+    "outfit",
     "publicFace",
     "scenario",
     "example",
@@ -1074,7 +1124,7 @@ function hasCharacterMacro(template: string): boolean {
   return false;
 }
 
-function expandBracketedCharacterBlocks(template: string, ctx: MacroContext): string {
+function expandBracketedCharacterBlocks(template: string, ctx: MacroContext, options: ResolveMacroOptions): string {
   const profiles = ctx.characterProfiles ?? [];
   if (profiles.length <= 1 || !hasCharacterMacro(template)) {
     return template;
@@ -1111,7 +1161,7 @@ function expandBracketedCharacterBlocks(template: string, ctx: MacroContext): st
     changed = true;
     expandedLines.push(
       ...profiles
-        .map((profile) => resolveCharacterScopedMacros(block, profile, 0, ctx))
+        .map((profile) => resolveCharacterScopedMacros(block, profile, 0, ctx, options))
         .join("\n")
         .split("\n"),
     );
@@ -1397,8 +1447,14 @@ export function normalizeDecisionQuestion(text: string): string {
  * stored and looked up under. Collection and evaluation both go through here, so the
  * two can never disagree about what was asked.
  */
-export function resolveDecisionQuestionText(question: string, ctx: MacroContext): string {
-  return normalizeDecisionQuestion(resolveMacros(question, { ...ctx, decisions: undefined }, { trimResult: true }));
+export function resolveDecisionQuestionText(
+  question: string,
+  ctx: MacroContext,
+  options?: ResolveMacroOptions,
+): string {
+  const resolved = resolveMacros(question, { ...ctx, decisions: undefined }, { trimResult: true });
+  // Answers are keyed by the original question even when an XML template interpolated some of it.
+  return normalizeDecisionQuestion(options?.interpolatedValues?.decode(resolved) ?? resolved);
 }
 
 export interface CollectedDecisionQuestion extends DecisionStatementModifiers {
@@ -1532,7 +1588,7 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
   // true on every turn.
   const decisionQuestion = decisionQuestionFromOperand(raw);
   if (decisionQuestion !== null) {
-    const key = resolveDecisionQuestionText(decisionQuestion, ctx);
+    const key = resolveDecisionQuestionText(decisionQuestion, ctx, options);
     const answer = ctx.decisions?.answers?.get(key);
     if (answer === undefined && key) ctx.decisions?.unanswered?.add(key);
     return answer === true ? "true" : "";
@@ -1541,7 +1597,7 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
   // nothing an author would write, so every branch that names an option is false.
   const choiceQuestion = decisionChoiceQuestionFromOperand(raw);
   if (choiceQuestion !== null) {
-    const key = resolveDecisionQuestionText(choiceQuestion, ctx);
+    const key = resolveDecisionQuestionText(choiceQuestion, ctx, options);
     const choice = ctx.decisions?.choices?.get(key);
     if (choice === undefined && key) ctx.decisions?.unanswered?.add(key);
     return choice ?? "";
@@ -1576,6 +1632,8 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
       return ctx.personaFields?.backstory ?? "";
     case "personaappearance":
       return ctx.personaFields?.appearance ?? "";
+    case "personaoutfit":
+      return ctx.personaFields?.outfit ?? "";
     case "personapublicface":
       return ctx.personaFields?.publicFace ?? "";
     case "personascenario":
@@ -1604,6 +1662,8 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
       return ctx.characterFields?.backstory ?? "";
     case "appearance":
       return ctx.characterFields?.appearance ?? "";
+    case "outfit":
+      return ctx.characterFields?.outfit ?? "";
     case "publicface":
       return ctx.characterFields?.publicFace ?? "";
     case "scenario":
@@ -1632,8 +1692,7 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
       if (!/^(setvar|addvar|addnumvar|incvar|decvar)\b/i.test(token)) {
         const braced = `{{${token}}}`;
         const resolved = resolveMacros(braced, ctx, {
-          ...nestedMacroOptions(options),
-          trimResult: false,
+          ...macroOperandOptions(options),
           deferCharacterMacros: undefined,
         });
         if (resolved !== braced) return resolved;
@@ -1979,10 +2038,7 @@ function compareConditionValues(left: string, operator: string, right: string): 
 
 function resolveConditionMacros(condition: string, ctx: MacroContext, options: ResolveMacroOptions): string {
   if (!condition.includes("{{")) return condition;
-  return resolveMacros(condition, ctx, {
-    ...nestedMacroOptions(options),
-    trimResult: false,
-  });
+  return resolveMacros(condition, ctx, macroOperandOptions(options));
 }
 
 function evaluateParsedCondition(
@@ -1991,24 +2047,32 @@ function evaluateParsedCondition(
   options: ResolveMacroOptions,
 ): boolean {
   const parsed = withoutChoiceCriteria(written);
-  const left = resolveConditionalOperand(parsed.left, ctx, options);
+  const operand = (raw: string) => {
+    const value = resolveConditionalOperand(raw, ctx, options);
+    return options.interpolatedValues?.decode(value) ?? value;
+  };
+  const left = operand(parsed.left);
   if (parsed.operator === "truthy") return left.trim().length > 0 && !/^(false|0|no|off|null|undefined)$/i.test(left);
-  const right = resolveConditionalOperand(parsed.right ?? "", ctx, options);
+  const right = operand(parsed.right ?? "");
   // No answer means no, whatever the comparison: without this, `decision_choice:"mood"
   // != "calm"` would compare "" with "calm" and read as true on every turn for a user
   // with no Decision model. Checked after both sides resolve, so both are recorded.
-  if (isUnansweredDecisionOperand(parsed.left, ctx) || isUnansweredDecisionOperand(parsed.right ?? "", ctx))
+  if (
+    isUnansweredDecisionOperand(parsed.left, ctx, options) ||
+    isUnansweredDecisionOperand(parsed.right ?? "", ctx, options)
+  )
     return false;
   return compareConditionValues(left, parsed.operator, right);
 }
 
 /** A `decision:` or `decision_choice:` operand that has no answer this turn. */
-function isUnansweredDecisionOperand(raw: string, ctx: MacroContext): boolean {
+function isUnansweredDecisionOperand(raw: string, ctx: MacroContext, options: ResolveMacroOptions): boolean {
   const question = decisionQuestionFromOperand(raw);
-  if (question !== null) return ctx.decisions?.answers?.get(resolveDecisionQuestionText(question, ctx)) === undefined;
+  if (question !== null)
+    return ctx.decisions?.answers?.get(resolveDecisionQuestionText(question, ctx, options)) === undefined;
   const choiceQuestion = decisionChoiceQuestionFromOperand(raw);
   if (choiceQuestion !== null)
-    return ctx.decisions?.choices?.get(resolveDecisionQuestionText(choiceQuestion, ctx)) === undefined;
+    return ctx.decisions?.choices?.get(resolveDecisionQuestionText(choiceQuestion, ctx, options)) === undefined;
   return false;
 }
 
@@ -2368,7 +2432,7 @@ export function selectConditionalPayloadBranch(
   return "";
 }
 
-// ── Planning which decision statements a turn can reach ──────────────────────
+// Planning which decision statements a turn can reach
 //
 // A normal pass reads a decision with no answer as false, and stops an `&&` at the
 // first false, so it cannot tell which statements matter before they are answered.
@@ -2399,6 +2463,7 @@ const PLAN_FIXED_OPERAND_NAMES = new Set([
   "personapersonality",
   "personabackstory",
   "personaappearance",
+  "personaoutfit",
   "personapublicface",
   "personascenario",
   "characters",
@@ -2411,6 +2476,7 @@ const PLAN_FIXED_OPERAND_NAMES = new Set([
   "personality",
   "backstory",
   "appearance",
+  "outfit",
   "publicface",
   "scenario",
   "example",
@@ -2425,6 +2491,7 @@ const PLAN_PER_CHARACTER_OPERAND_NAMES = new Set([
   "personality",
   "backstory",
   "appearance",
+  "outfit",
   "publicface",
   "scenario",
   "example",
@@ -2448,7 +2515,7 @@ function planConditionOperand(
     // is kept, and as resolved, for a pass that resolved the macro before this point.
     const written = normalizeDecisionQuestion(question);
     if (written) statements.push(written);
-    const resolved = resolveDecisionQuestionText(question, ctx);
+    const resolved = resolveDecisionQuestionText(question, ctx, options);
     if (resolved && resolved !== written) statements.push(resolved);
     // An answer this turn already has settles the operand; anything else is unknown.
     if (noulQuestion !== null) {
@@ -2609,23 +2676,23 @@ function resolveVariableOperationMacros(input: string, ctx: MacroContext, option
       return value;
     };
 
+    const writeOperand = () => {
+      // A write can mix character fields, settings and chat values. Store their original text.
+      const text = resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options));
+      return options.interpolatedValues?.decode(text) ?? text;
+    };
+
     switch (op) {
-      case "getvar":
-        return readLocalVariable() ?? "";
+      case "getvar": {
+        const value = readLocalVariable() ?? "";
+        return options.interpolatedValues?.encode(value) ?? value;
+      }
       case "setvar":
-        writeLocalVariable(
-          resolveMacros(writeMatch?.[3] ?? "", ctx, {
-            ...nestedMacroOptions(options),
-            trimResult: false,
-          }),
-        );
+        writeLocalVariable(writeOperand());
         return "";
       case "addvar": {
         const current = readLocalVariable() ?? "";
-        const added = resolveMacros(writeMatch?.[3] ?? "", ctx, {
-          ...nestedMacroOptions(options),
-          trimResult: false,
-        });
+        const added = writeOperand();
         const currentNumber = Number(current);
         const addedNumber = Number(added);
         writeLocalVariable(
@@ -2637,9 +2704,7 @@ function resolveVariableOperationMacros(input: string, ctx: MacroContext, option
       }
       case "addnumvar": {
         const currentValue = Number(readLocalVariable() ?? "0");
-        const addedValue = Number(
-          resolveMacros(writeMatch?.[3] ?? "", ctx, { ...nestedMacroOptions(options), trimResult: false }),
-        );
+        const addedValue = Number(writeOperand());
         const currentNumber = Number.isFinite(currentValue) ? currentValue : 0;
         const addedNumber = Number.isFinite(addedValue) ? addedValue : 0;
         const sum = currentNumber + addedNumber;
@@ -2882,6 +2947,40 @@ export function flattenCharacterConditions(input: string, nameReaders = true, de
     if (!characterOnly) {
       result += input.slice(tag, block.endEnd);
       joined = false;
+    }
+    cursor = block.endEnd;
+  }
+  return result;
+}
+
+/**
+ * `input` without the parts of character-only conditions, at any depth, for text every reader may see, such as
+ * a summary's embedding. A condition on anything else keeps its tags, its branches stripped the same way.
+ */
+export function stripCharacterConditions(input: string, depth = 0): string {
+  // Past the limit, nothing: this text is for everyone, so what can't be checked stays out.
+  if (depth >= MAX_MACRO_RESOLUTION_DEPTH) return "";
+  let result = "";
+  let cursor = 0;
+  while (cursor < input.length) {
+    const start = findConditionalStart(input, cursor);
+    const block = start && findConditionalBranches(input, start.end, start.condition);
+    if (!start || !block) return result + input.slice(cursor);
+    result += input.slice(cursor, start.start);
+    if (!block.branches.every(({ condition }) => characterOnlyCondition(condition))) {
+      // In a chain that also asks about the character, its character branches (an `else` after one included)
+      // lose their text; the other branches keep theirs.
+      const asksCharacter = block.branches.some(
+        ({ condition }) => condition !== null && characterOnlyCondition(condition),
+      );
+      let tag = start.start;
+      for (const branch of block.branches) {
+        result += input.slice(tag, branch.contentStart);
+        if (!asksCharacter || !characterOnlyCondition(branch.condition))
+          result += stripCharacterConditions(input.slice(branch.contentStart, branch.contentEnd), depth + 1);
+        tag = branch.contentEnd;
+      }
+      result += input.slice(tag, block.endEnd);
     }
     cursor = block.endEnd;
   }
@@ -3486,10 +3585,10 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     value: string | undefined,
   ): string => (deferCharacterMacros === "all" ? DEFERRED_CHARACTER_MACRO_TOKENS[field] : (value ?? ""));
 
-  // ── Comments — strip first so they don't interfere ──
+  // Comments — strip first so they don't interfere
   result = stripMacroComments(result);
 
-  // ── Lorebook includes — before everything else, so included text goes through every pass below. ──
+  // Lorebook includes — before everything else, so included text goes through every pass below.
   if (ctx.lorebookIncludes) result = expandLorebookIncludes(result, ctx.lorebookIncludes, {}, options);
 
   // #3104: resolve the persona fields lazily — only when {{persona}} can appear
@@ -3513,18 +3612,18 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   };
   if (/\{\{persona\}\}/i.test(result)) personaText = buildPersonaText();
 
-  // ── Multi-character bracket blocks — expand before global substitutions ──
-  result = expandBracketedCharacterBlocks(result, ctx);
+  // Multi-character bracket blocks — expand before global substitutions
+  result = expandBracketedCharacterBlocks(result, ctx, options);
 
-  // ── Conditional blocks — choose a branch before resolving branch-local macros. ──
+  // Conditional blocks — choose a branch before resolving branch-local macros.
   result = resolveConditionalBlocks(result, ctx, options);
 
-  // ── No-op & banned ──
+  // No-op & banned
   // SillyTavern's original instruction has no counterpart in preset-owned prompts.
   result = result.replace(/\{\{\s*(?:noop|original)\s*\}\}/gi, "");
   result = replaceBalancedMacros(result, (body) => (/^banned(?:\s+[\s\S]*)?$/i.test(body.trim()) ? "" : undefined));
 
-  // ── Static substitutions ──
+  // Static substitutions
   result = result.replace(/\{\{user(?:Name)?\}\}/gi, ctx.user);
   result = result.replace(
     /\{\{user(?:Name)?Phonetic\}\}/gi,
@@ -3549,6 +3648,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{personaAppearance\}\}/gi, () =>
     resolveNestedFieldMacros(ctx.personaFields?.appearance ?? ""),
   );
+  result = result.replace(/\{\{personaOutfit\}\}/gi, () => resolveNestedFieldMacros(ctx.personaFields?.outfit ?? ""));
   result = result.replace(/\{\{personaPublicFace\}\}/gi, () =>
     resolveNestedFieldMacros(ctx.personaFields?.publicFace ?? ""),
   );
@@ -3558,11 +3658,12 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{char(?:Name)?\}\}/gi, () => characterReplacement("char"));
   result = result.replace(/\{\{char(?:Name)?Phonetic\}\}/gi, () => characterReplacement("charPhonetic"));
   result = result.replace(/\{\{characters\}\}/gi, () => ctx.characters.join(", "));
-  result = result.replace(/\{\{group\}\}/gi, () => characterReplacement("group"));
+  result = replaceListMacro(result, /\{\{group\}\}/gi, () => characterReplacement("group"));
   result = result.replace(/\{\{description\}\}/gi, () => characterReplacement("description"));
   result = result.replace(/\{\{personality\}\}/gi, () => characterReplacement("personality"));
   result = result.replace(/\{\{backstory\}\}/gi, () => characterReplacement("backstory"));
   result = result.replace(/\{\{appearance\}\}/gi, () => characterReplacement("appearance"));
+  result = result.replace(/\{\{outfit\}\}/gi, () => characterReplacement("outfit"));
   result = result.replace(/\{\{publicFace\}\}/gi, () => characterReplacement("publicFace"));
   result = result.replace(/\{\{scenario\}\}/gi, () => characterReplacement("scenario"));
   result = result.replace(/\{\{example\}\}/gi, () => characterReplacement("example"));
@@ -3640,7 +3741,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return match;
   });
 
-  // ── Date/time ──
+  // Date/time
   // #3164: formatting the date/time parts constructs Intl.DateTimeFormat — a
   // large share of the pipeline's fixed cost — so build them only when a
   // date/time macro is actually present. `now` is still captured once per
@@ -3656,7 +3757,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{weekday\}\}/gi, () => getMacroDateTime().weekday);
   result = result.replace(/\{\{timezone\}\}/gi, () => getMacroDateTime().timeZone);
 
-  // ── Random values ──
+  // Random values
   result = result.replace(/\{\{random\}\}/gi, (original) => {
     if (!consumeMacroExpansion(options)) return original;
     return String(randomInteger(options, original, 0, 100));
@@ -3682,7 +3783,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return String(randomInteger(options, original, lo, hi));
   });
 
-  // ── Dice rolls: {{roll:2d6}}, {{roll:d20}}, {{roll:1d8+3}}: the shared NdM grammar, the macro's own (looser) limits ──
+  // Dice rolls: {{roll:2d6}}, {{roll:d20}}, {{roll:1d8+3}}: the shared NdM grammar, the macro's own (looser) limits
   result = result.replace(/\{\{roll:(\d*)d(\d+)([+-]\d+)?\}\}/gi, (original, count, sides, modifierText) => {
     if (!consumeMacroExpansion(options)) return original;
     const n = Math.min(parseInt(count || "1", 10), MAX_DICE_COUNT);
@@ -3698,10 +3799,10 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return String(rollParsedDice({ notation: original, dice: `${n}d${s}`, count: n, sides: s, modifier }, roll).total);
   });
 
-  // ── Variable operations — resolve left-to-right so lorebook entries can set values for later entries. ──
+  // Variable operations — resolve left-to-right so lorebook entries can set values for later entries.
   result = resolveVariableOperationMacros(result, ctx, options);
 
-  // ── Case transforms ──
+  // Case transforms
   result = result.replace(/\{\{uppercase\}\}([\s\S]*?)\{\{\/uppercase\}\}/gi, (_, inner) =>
     (inner as string).toUpperCase(),
   );
@@ -3709,11 +3810,11 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     (inner as string).toLowerCase(),
   );
 
-  // ── Newlines ──
+  // Newlines
   result = result.replace(/\{\{newline\}\}/gi, "\n");
   result = result.replace(/\{\{\\n\}\}/g, "\n");
 
-  // ── Trim markers (processed last) ──
+  // Trim markers (processed last)
   result = result.replace(/\{\{trimStart\}\}/gi, "\x00TRIM_START\x00");
   result = result.replace(/\{\{trimEnd\}\}/gi, "\x00TRIM_END\x00");
   result = result.replace(/\{\{trim\}\}/gi, "");
@@ -3726,7 +3827,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     result = result.replace(/\s*\x00TRIM_END\x00/g, "");
   }
 
-  // ── Catch-all: resolve any remaining {{name}} from variables ──
+  // Catch-all: resolve any remaining {{name}} from variables
   // Preset variables like {{POV}} resolve directly, then the chat's own
   // variables, so a name defined in Chat Settings works anywhere macros do —
   // including a message the user typed. Preset values win on a name clash,
@@ -3739,10 +3840,11 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     // tag for the later pass rather than letting the chat value win the race.
     if (ctx.deferredPresetVariableNames?.has(name)) return match;
     const chatValue = readMacroVariable(ctx.localVariables, name);
-    return chatValue !== undefined ? chatValue : match; // leave unknown macros as-is
+    if (chatValue === undefined) return match;
+    return options.interpolatedValues?.encode(chatValue) ?? chatValue;
   });
 
-  // ── Agent data ──
+  // Agent data
   // Agent/tracker output is model-generated text. Insert it only after every
   // executable macro pass has finished so `{{agent::TYPE}}` cannot smuggle
   // dice rolls, variable writes, or other macros back into this resolution.
@@ -3760,7 +3862,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return name && ctx.outlets && Object.prototype.hasOwnProperty.call(ctx.outlets, name) ? ctx.outlets[name]! : "";
   });
 
-  // ── Lorebook entry count ──
+  // Lorebook entry count
   // Resolves {{lorebooksize::ID}} to the total number of entries in the
   // referenced lorebook. Unknown IDs resolve to 0.
   result = result.replace(/\{\{lorebooksize::([\w-]+)\}\}/gi, (_, id) => {

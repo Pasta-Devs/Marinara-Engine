@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Tool argument validation — shared by built-in, custom, and package-contributed tools.
 //
 // Lives apart from the executor so the capability tool registry can compile a package's schema at
 // registration time without importing the executor back.
-// ──────────────────────────────────────────────
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
 

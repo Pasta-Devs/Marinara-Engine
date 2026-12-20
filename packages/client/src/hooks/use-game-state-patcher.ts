@@ -1,7 +1,9 @@
 import { useCallback, useEffect } from "react";
 import type { GameState, PlayerStats } from "@marinara-engine/shared";
 import { ApiError, api } from "../lib/api-client";
+import { readStoredJson, removeStoredValue, writeStoredJson } from "../lib/stored-settings";
 import { useGameStateStore } from "../stores/game-state.store";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 export type GameStatePatchField =
   | "date"
@@ -13,8 +15,11 @@ export type GameStatePatchField =
   | "presentCharacters"
   | "playerStats"
   | "personaStats"
+  | "personaPools"
   | "fieldLocks"
   | "hiddenTrackerFields"
+  /** NPC portraits picked in this edit, name to avatar path. Only sent, never part of the shown state. */
+  | "npcPortraitPicks"
   /** Whole live ruleset sheet state for the game, keyed by normalized card name. */
   | "rulesetLive";
 
@@ -45,6 +50,7 @@ const inFlightPatches = new Map<string, InFlightGameStatePatch>();
 let beforeUnloadListeners = 0;
 let restoredStoredPatches = false;
 let nextPatchRevision = 1;
+let editCount = 0;
 
 function createEmptyPlayerStats(): PlayerStats {
   return {
@@ -114,18 +120,14 @@ function cloneQueuedPatch(queued: QueuedGameStatePatch): QueuedGameStatePatch {
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function validateStoredPatchEntry(value: unknown): [string, QueuedGameStatePatch] | null {
-  if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || !isRecord(value[1])) {
+  if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || !isJsonRecord(value[1])) {
     return null;
   }
 
   const queued = value[1];
-  if (typeof queued.chatId !== "string" || !isRecord(queued.fields)) return null;
-  const target = isRecord(queued.target) ? queued.target : {};
+  if (typeof queued.chatId !== "string" || !isJsonRecord(queued.fields)) return null;
+  const target = isJsonRecord(queued.target) ? queued.target : {};
   const messageId = typeof target.messageId === "string" ? target.messageId : undefined;
   const swipeIndex =
     typeof target.swipeIndex === "number" && Number.isInteger(target.swipeIndex) && target.swipeIndex >= 0
@@ -145,31 +147,17 @@ function validateStoredPatchEntry(value: unknown): [string, QueuedGameStatePatch
 
 function persistPendingPatches() {
   if (typeof window === "undefined") return;
-  try {
-    const entries = Array.from(durablePatches.entries()).filter(([, queued]) => Object.keys(queued.fields).length > 0);
-    if (entries.length === 0) {
-      window.localStorage.removeItem(PATCH_QUEUE_STORAGE_KEY);
-      return;
-    }
-    window.localStorage.setItem(PATCH_QUEUE_STORAGE_KEY, JSON.stringify(entries));
-  } catch {
-    // Best effort only. The active in-memory queue remains authoritative.
-  }
+  // Best effort only. The active in-memory queue remains authoritative.
+  const entries = Array.from(durablePatches.entries()).filter(([, queued]) => Object.keys(queued.fields).length > 0);
+  if (entries.length === 0) removeStoredValue(PATCH_QUEUE_STORAGE_KEY);
+  else writeStoredJson(PATCH_QUEUE_STORAGE_KEY, entries);
 }
 
 function restorePendingPatchesFromStorage() {
   if (restoredStoredPatches || typeof window === "undefined") return;
   restoredStoredPatches = true;
 
-  let parsed: unknown;
-  try {
-    const raw = window.localStorage.getItem(PATCH_QUEUE_STORAGE_KEY);
-    if (!raw) return;
-    parsed = JSON.parse(raw);
-  } catch {
-    return;
-  }
-
+  const parsed = readStoredJson(PATCH_QUEUE_STORAGE_KEY);
   if (!Array.isArray(parsed)) return;
   for (const rawEntry of parsed) {
     const entry = validateStoredPatchEntry(rawEntry);
@@ -191,15 +179,21 @@ function restorePendingPatchesFromStorage() {
   persistPendingPatches();
 }
 
+/** Later fields win; portrait picks merge by name, so a pick of one NPC does not drop another's. */
+function mergePatchFields(earlier: GameStatePatch, later: GameStatePatch): GameStatePatch {
+  const merged = { ...earlier, ...later };
+  if (isJsonRecord(earlier.npcPortraitPicks) && isJsonRecord(later.npcPortraitPicks)) {
+    merged.npcPortraitPicks = { ...earlier.npcPortraitPicks, ...later.npcPortraitPicks };
+  }
+  return merged;
+}
+
 function requeuePatch(key: string, queued: QueuedGameStatePatch) {
   const existing = pendingPatches.get(key);
   const next = {
     chatId: queued.chatId,
     target: queued.target,
-    fields: {
-      ...queued.fields,
-      ...(existing?.fields ?? {}),
-    },
+    fields: mergePatchFields(queued.fields, existing?.fields ?? {}),
     revision: getNextPatchRevision(),
   };
   pendingPatches.set(key, next);
@@ -215,11 +209,19 @@ function buildPayload(queued: QueuedGameStatePatch) {
   if (queued.target.swipeIndex !== undefined) {
     payload.swipeIndex = queued.target.swipeIndex;
   }
+  // Pairs, as the server refuses a whole request with a key such as "__proto__", and names can be anything.
+  if (isJsonRecord(payload.npcPortraitPicks)) payload.npcPortraitPicks = Object.entries(payload.npcPortraitPicks);
 
   return payload;
 }
 
+/** Goes up with every tracker edit, so a read can tell that one was made while it was under way. */
+export function trackerEditCount() {
+  return editCount;
+}
+
 function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) {
+  editCount += 1;
   const target = getPatchTarget(getCurrentGameStateForChat(chatId));
   const key = getPatchKey(chatId, target);
   const existingDurable = durablePatches.get(key);
@@ -229,7 +231,7 @@ function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) 
     fields: { ...(existingDurable?.fields ?? {}) },
     revision: getNextPatchRevision(),
   };
-  queued.fields[field] = value;
+  queued.fields = mergePatchFields(queued.fields, { [field]: value });
   queued.revision = getNextPatchRevision();
   pendingPatches.set(key, queued);
   durablePatches.set(key, cloneQueuedPatch(queued));
@@ -242,7 +244,7 @@ function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) 
     key,
     setTimeout(() => {
       void flushGameStatePatch(chatId).catch((error) => {
-        console.warn("Failed to flush game-state patch", error);
+        console.warn("[game-state] Failed to flush game-state patch", error);
       });
     }, PATCH_DEBOUNCE_MS),
   );
@@ -268,7 +270,6 @@ export async function flushGameStatePatch(chatId?: string) {
     durablePatches.set(key, cloneQueuedPatch(queuedSnapshot));
     persistPendingPatches();
 
-    const payload = buildPayload(queuedSnapshot);
     const previousInFlight = inFlightPatches.get(key);
     if (previousInFlight) {
       try {
@@ -291,7 +292,11 @@ export async function flushGameStatePatch(chatId?: string) {
       canceled: false,
     };
     const request: Promise<void> = api
-      .patch(`/chats/${queuedSnapshot.chatId}/game-state`, { ...payload, manual: true }, { signal: controller.signal })
+      .patch(
+        `/chats/${queuedSnapshot.chatId}/game-state`,
+        { ...buildPayload(queuedSnapshot), manual: true },
+        { signal: controller.signal },
+      )
       .then(() => undefined)
       .catch((error) => {
         const staleExplicitTarget =
@@ -400,7 +405,9 @@ function flushGameStatePatchOnUnload() {
           persistPendingPatches();
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // The patch stays in durablePatches, so the next load sends it again.
+      });
   }
   persistPendingPatches();
 }
@@ -409,7 +416,7 @@ function retainBeforeUnloadFlush() {
   restorePendingPatchesFromStorage();
   if (pendingPatches.size > 0) {
     void flushGameStatePatch().catch((error) => {
-      console.warn("Failed to flush restored game-state patches", error);
+      console.warn("[game-state] Failed to flush restored game-state patches", error);
     });
   }
 
@@ -433,6 +440,15 @@ export function patchGameStateField(chatId: string, field: GameStatePatchField, 
   const nextState = { ...(prev ?? createEmptyGameState(chatId)), [field]: value } as GameState;
   store.setGameState(nextState);
   queuePatch(chatId, field, value);
+}
+
+/**
+ * Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return.
+ */
+export function patchNpcPortrait(chatId: string, presentCharacters: unknown, name: string, avatarPath: string) {
+  if (useGameStateStore.getState().isRefreshing) return;
+  patchGameStateField(chatId, "presentCharacters", presentCharacters);
+  queuePatch(chatId, "npcPortraitPicks", { [name]: avatarPath });
 }
 
 export function patchPlayerStatsField(chatId: string, field: keyof PlayerStats, value: unknown) {
@@ -502,7 +518,7 @@ export function useGameStatePatcher(chatId: string | null, registrationId?: stri
     return () => {
       unregister();
       void flushPatch().catch((error) => {
-        console.warn("Failed to flush game-state patch on cleanup", error);
+        console.warn("[game-state] Failed to flush game-state patch on cleanup", error);
       });
     };
   }, [flushPatch, registerFlushPatch, registrationId]);

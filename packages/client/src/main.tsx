@@ -15,6 +15,8 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import { formatRuntimeBuild, runningBuildIsServed } from "./lib/runtime-build";
 import { recordClientReload, registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import "./styles/globals.css";
+import { TOUCH_ONLY_QUERY, matchesMediaQuery } from "./hooks/use-match-media";
+import { BUILD_COMMIT } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -22,7 +24,7 @@ import "./styles/globals.css";
 // client is imported.
 Object.assign(globalThis, { React, ReactDOM });
 
-registerClientRuntimeDiagnostics(formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__));
+registerClientRuntimeDiagnostics(formatRuntimeBuild(APP_VERSION, BUILD_COMMIT));
 // Prevent Chrome/Edge from sleeping this tab
 startKeepAlive();
 installCsrfFetchShim();
@@ -30,7 +32,7 @@ installCsrfFetchShim();
 // 404s after an update) instead of surfacing "Failed to fetch dynamically
 // imported module" to the user.
 registerPreloadErrorRecovery();
-// M16 tier 1: Home's first-paint Mari sprites start with the page instead of after the lazy Home
+// Home's first-paint Mari sprites start with the page instead of after the lazy Home
 // chunk renders. Selected pack only. Kept referenced, so the <img> tags reuse these images instead of
 // fetching (or revalidating) them again.
 const firstPaintMariImages = mariAssetUrls(shownMariAppearancePack(useUIStore.getState()), 1).map((url) =>
@@ -66,25 +68,23 @@ function registerServiceWorker() {
           onNeedRefresh() {
             // The page already runs what the server serves (loaded after a restart): the new worker
             // takes over quietly, with nothing to refresh.
-            void runningBuildIsServed(APP_VERSION, formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__)).then(
-              (served) => {
-                if (served) {
-                  void updateSW(false);
-                  return;
-                }
-                showAppUpdatePrompt(() => {
-                  recordClientReload("service-worker-update");
-                  return updateSW(true);
-                });
-              },
-            );
+            void runningBuildIsServed(APP_VERSION, formatRuntimeBuild(APP_VERSION, BUILD_COMMIT)).then((served) => {
+              if (served) {
+                void updateSW(false);
+                return;
+              }
+              showAppUpdatePrompt(() => {
+                recordClientReload("service-worker-update");
+                return updateSW(true);
+              });
+            });
           },
           onRegisteredSW(_swUrl: string, registration?: ServiceWorkerRegistration) {
             if (!registration) {
               return;
             }
 
-            const isMobile = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+            const isMobile = matchesMediaQuery(TOUCH_ONLY_QUERY);
             const updateIntervalMs = isMobile ? 6 * 60 * 60_000 : 60 * 60_000;
             window.setInterval(() => {
               if (document.visibilityState === "visible") void registration.update();

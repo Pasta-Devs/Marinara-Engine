@@ -1,13 +1,13 @@
-// ──────────────────────────────────────────────
 // Hook: Regenerate a chat gallery image (#7767)
-// ──────────────────────────────────────────────
 // Kept out of use-gallery.ts on purpose: that file is reachable from the e2e type graph
 // (slash-commands -> gallery.store), and importing use-chats there pulls in half the client.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { chatKeys } from "./use-chats";
+import { invalidateChatMessages } from "../lib/chat-keys";
 import { galleryKeys, type ChatImage, type RegenerateChatImageInput } from "./use-gallery";
 import { gameStoryboardKeys } from "./use-game-storyboards";
+import { cardGalleryKeys } from "../lib/query-keys";
 
 export function useChatImageEditConnection(chatId: string, imageId: string, enabled: boolean) {
   return useQuery({
@@ -62,10 +62,12 @@ export function useSelectChatImageVersion(chatId: string) {
   return useMutation({
     mutationFn: (image: Pick<ChatImage, "id" | "chatId">) =>
       api.post<{ image: ChatImage }>(`/gallery/${image.chatId}/images/${encodeURIComponent(image.id)}/select`),
-    onSuccess: () =>
+    // The picture's own chat: its messages and swipes point at the version that is shown.
+    onSuccess: (_result, image) =>
       Promise.all([
         qc.invalidateQueries({ queryKey: galleryKeys.all }),
-        qc.invalidateQueries({ queryKey: chatKeys.all }),
+        invalidateChatMessages(qc, image.chatId),
+        qc.invalidateQueries({ queryKey: chatKeys.swipeLists() }),
         qc.invalidateQueries({ queryKey: gameStoryboardKeys.chat(chatId) }),
       ]),
   });
@@ -89,10 +91,11 @@ export function useDeleteChatImageVersions() {
       ),
     onSuccess: (_result, { image }) => {
       qc.invalidateQueries({ queryKey: galleryKeys.all });
-      qc.invalidateQueries({ queryKey: chatKeys.all });
+      invalidateChatMessages(qc, image.chatId);
+      qc.invalidateQueries({ queryKey: chatKeys.swipeLists() });
       qc.invalidateQueries({ queryKey: gameStoryboardKeys.chat(image.chatId) });
-      qc.invalidateQueries({ queryKey: ["characters", "gallery"] });
-      qc.invalidateQueries({ queryKey: ["persona-gallery"] });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.characterRoot });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.personaRoot });
     },
     onError: () => qc.invalidateQueries({ queryKey: galleryKeys.all }),
   });

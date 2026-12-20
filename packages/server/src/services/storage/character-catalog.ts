@@ -2,12 +2,15 @@ import {
   cardHasInteractiveOnboarding,
   compareTokenEstimates,
   estimateCharacterCardTokens,
+  folderAncestorIds,
+  folderParents,
   isTokenSort,
   matchesAllCardSearchTags,
   normalizeNameAliases,
   normalizeTextForMatch,
   parseCardTagSearchTerms,
   PROFESSOR_MARI_ID,
+  type CardLibrary,
   type CharacterData,
   type CharacterCatalogEntry,
   type CharacterCatalogPage,
@@ -17,20 +20,28 @@ import type { DB } from "../../db/connection.js";
 import { characterGroups, characters } from "../../db/schema/index.js";
 
 type CachedCharacterCatalogEntry = CharacterCatalogEntry & {
+  library: CardLibrary;
   searchText: string;
   cardSpec: string;
   cardSpecVersion: string;
 };
 
 type CatalogOptions = {
+  /** Which card library to list; defaults to "character". */
+  library?: CardLibrary;
   includeBuiltIn?: boolean;
   search?: string;
   sort?: string;
   favoriteFilter?: string;
-  /** Any of these tags (case-insensitive); more matches rank first. */
+  /** Included tags (case-insensitive); matches all (AND) or any (OR) based on `tagMode`. */
   tags?: string[];
+  /** How multiple `tags` combine: "all" (AND) or "any" (OR, default for API compatibility). */
+  tagMode?: "all" | "any";
   excludeTags?: string[];
-  /** A folder id, "none" for cards in no folder, or "any" for cards in some folder. */
+  /**
+   * A folder id or several comma-separated (their direct members, #10402), "none" for cards in no folder, or "any"
+   * for cards in some folder.
+   */
   folder?: string;
   limit: number;
   offset: number;
@@ -112,6 +123,7 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
     ) ?? "";
   return {
     id: row.id,
+    library: row.library === "persona" ? "persona" : "character",
     name: typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Unknown",
     nameAliases,
     comment: row.comment ?? "",
@@ -142,6 +154,7 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
 /** Preserve list metadata while excluding the large prose fields from the all-rows response. */
 export function toCharacterCatalogSummary(item: CachedCharacterCatalogEntry): CharacterCatalogSummaryEntry {
   const {
+    library: _library,
     searchText: _searchText,
     explicitSummary: _explicitSummary,
     description: _description,
@@ -181,6 +194,7 @@ export function createCharacterCatalog(db: DB) {
     if (cached?.generation === generation) return { entries: cached.entries, generation };
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const before = db._fileStore.getTableWriteGeneration("characters");
+      // Both card libraries share the table since storage format 12 (#10015); list() and tags() pick one.
       const rows = await db.select().from(characters);
       const after = db._fileStore.getTableWriteGeneration("characters");
       if (before === after) {
@@ -199,7 +213,8 @@ export function createCharacterCatalog(db: DB) {
       Omit<CharacterCatalogPage, "items"> & { items: CharacterCatalogEntry[] | CharacterCatalogSummaryEntry[] }
     > {
       const catalog = await getEntries();
-      let entries = catalog.entries;
+      const library = options.library ?? "character";
+      let entries = catalog.entries.filter((item) => item.library === library);
       if (!options.includeBuiltIn) entries = entries.filter((item) => item.id !== PROFESSOR_MARI_ID);
       const query = normalizeTextForMatch(options.search);
       if (query) {
@@ -214,10 +229,19 @@ export function createCharacterCatalog(db: DB) {
       const excluded = new Set((options.excludeTags ?? []).map(normalizeTextForMatch));
       if (excluded.size > 0) entries = entries.filter((item) => !lowerTags(item).some((tag) => excluded.has(tag)));
       const included = new Set((options.tags ?? []).map(normalizeTextForMatch));
+      const tagMode = options.tagMode === "all" ? "all" : "any";
       const matchCount = new Map<string, number>();
       if (included.size > 0) {
-        for (const item of entries) matchCount.set(item.id, lowerTags(item).filter((tag) => included.has(tag)).length);
-        entries = entries.filter((item) => matchCount.get(item.id)! > 0);
+        for (const item of entries) {
+          const itemTags = new Set(lowerTags(item));
+          let count = 0;
+          for (const tag of included) if (itemTags.has(tag)) count += 1;
+          matchCount.set(item.id, count);
+        }
+        entries = entries.filter((item) => {
+          const count = matchCount.get(item.id)!;
+          return tagMode === "all" ? count === included.size : count > 0;
+        });
       }
       entries = sortEntries(entries, options.sort ?? "");
       // Same order as the panel: favourites first when sorted by favourite, then most matching tags.
@@ -229,22 +253,30 @@ export function createCharacterCatalog(db: DB) {
         );
 
       const folderOf = new Map<string, string[]>();
-      for (const group of await db.select().from(characterGroups)) {
+      const groups = (await db.select().from(characterGroups)).filter(
+        (group) => (group.library === "persona" ? "persona" : "character") === library,
+      );
+      for (const group of groups) {
         for (const id of parseIdList(group.characterIds)) folderOf.set(id, [...(folderOf.get(id) ?? []), group.id]);
       }
+      // A card counts for its folders and the folders those sit inside (#10402), once each.
+      const parents = folderParents(groups);
+      const holders = (cardId: string) =>
+        new Set((folderOf.get(cardId) ?? []).flatMap((id) => [id, ...folderAncestorIds(parents, id)]));
       // Favourite sort lifts folders that hold a favourite, also when their members are not loaded.
       const favoriteFolderIds = new Set<string>();
-      for (const item of entries)
-        if (item.favorite) for (const id of folderOf.get(item.id) ?? []) favoriteFolderIds.add(id);
+      for (const item of entries) if (item.favorite) for (const id of holders(item.id)) favoriteFolderIds.add(id);
       // Size sort orders folders by their matching members' total, also when those members are not loaded.
       const folderTokenTotals: Record<string, number> = {};
       if (isTokenSort(options.sort))
         for (const item of entries)
-          for (const id of folderOf.get(item.id) ?? [])
-            folderTokenTotals[id] = (folderTokenTotals[id] ?? 0) + item.tokenEstimate;
+          for (const id of holders(item.id)) folderTokenTotals[id] = (folderTokenTotals[id] ?? 0) + item.tokenEstimate;
       if (options.folder === "none") entries = entries.filter((item) => !folderOf.has(item.id));
       else if (options.folder === "any") entries = entries.filter((item) => folderOf.has(item.id));
-      else if (options.folder) entries = entries.filter((item) => folderOf.get(item.id)?.includes(options.folder!));
+      else if (options.folder) {
+        const ids = new Set(options.folder.split(","));
+        entries = entries.filter((item) => folderOf.get(item.id)?.some((id) => ids.has(id)));
+      }
 
       const limit = options.view === "summary" ? entries.length : options.limit;
       const offset = options.view === "summary" ? 0 : options.offset;
@@ -255,7 +287,13 @@ export function createCharacterCatalog(db: DB) {
           : page
               .slice(0, limit)
               .map(
-                ({ searchText: _searchText, cardSpec: _cardSpec, cardSpecVersion: _cardSpecVersion, ...full }) => full,
+                ({
+                  library: _library,
+                  searchText: _searchText,
+                  cardSpec: _cardSpec,
+                  cardSpecVersion: _cardSpecVersion,
+                  ...full
+                }) => full,
               );
       return {
         items,
@@ -269,11 +307,12 @@ export function createCharacterCatalog(db: DB) {
       };
     },
     /** Every tag in the library, for filter chips that must not depend on loaded pages. */
-    async tags(includeBuiltIn: boolean): Promise<string[]> {
+    async tags(includeBuiltIn: boolean, library: CardLibrary = "character"): Promise<string[]> {
       const { entries } = await getEntries();
       const tags = new Set<string>();
       for (const item of entries)
-        if (includeBuiltIn || item.id !== PROFESSOR_MARI_ID) for (const tag of item.tags) tags.add(tag);
+        if (item.library === library && (includeBuiltIn || item.id !== PROFESSOR_MARI_ID))
+          for (const tag of item.tags) tags.add(tag);
       return [...tags].sort((a, b) => a.localeCompare(b));
     },
   };

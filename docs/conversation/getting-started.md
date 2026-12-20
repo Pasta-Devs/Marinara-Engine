@@ -9,7 +9,7 @@ Before you start: add an account in **Connections** (see [Connecting to an AI Pr
 1. Click **Chats** in the top bar, open the **CONVO** tab and click **New Conversation**. A setup wizard with four pages opens.
 2. On the first page, **Name & Connection**, name the chat and pick the account that writes the replies.
 3. On the second page, **Prompt Preset**, pick the preset for the Conversation prompt, or keep the default.
-4. On the third page, **Persona & Characters**, pick your persona and one or more characters.
+4. On the third page, **Persona & Characters**, pick your persona and one or more characters. A card with questions for you can offer **Create your persona** here, and **Next** opens its questions. See [Player Setup](../characters/interactive-onboarding.md).
 5. On the last page, **Automation**, choose how much the characters do on their own (see the table below).
 6. Click **Start Chatting**.
 
@@ -33,7 +33,7 @@ Change these later in **Chat Settings → Autonomous Messaging**. If characters 
 
 Commands are actions the character decides to do by itself. You do not type them. After setup, open **Chat Settings → Agents → Commands**. The master **Commands** switch gates all families: when it is off, no family works.
 
-Each family has its own switch. All start on except **Videos**, which you must turn on yourself. Families that belong to an optional agent show only when you install that agent from **Agents → Agent Organizer**.
+Each family has its own switch. All start on except **Videos** and **Gallery Pictures**, which you must turn on yourself. Families that belong to an optional agent show only when you install that agent from **Agents → Agent Organizer**.
 
 | Family | What a character can do | Needs an agent |
 | --- | --- | --- |
@@ -44,6 +44,7 @@ Each family has its own switch. All start on except **Videos**, which you must t
 | **Influence** | Influence a connected chat. | No |
 | **Notes** | Save durable notes for a connected chat. | No |
 | **Reactions** | React to messages with emoji badges. | No |
+| **Gallery Pictures** | Send a picture from its own Gallery. | No |
 | **Selfies** | Request a generated selfie. | Illustrator |
 | **Videos** | Send short video messages. | Illustrator |
 | **Music** | Play songs through the active Music Player. | Music DJ |
@@ -58,6 +59,8 @@ Each family has its own switch. All start on except **Videos**, which you must t
 | Other games, named after the game | Start or accept that game. | That game, such as Blackjack or Wordle |
 
 For **Influence** and **Notes**, see [Connected Chats](../chats/connected-chats.md). The last column names the agent to install from **Agent Organizer**.
+
+**Gallery Pictures** shows each character up to 20 of the newest pictures in its own Gallery, by their descriptions, and the character picks one when it fits. Pictures without a description, and pictures tagged as emojis or stickers, are not offered. To add descriptions, see [Describe pictures](../characters/galleries.md#describe-pictures).
 
 ## Your presence status
 

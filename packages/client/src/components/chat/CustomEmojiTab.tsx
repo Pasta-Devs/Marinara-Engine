@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Custom Emoji tab — the EmojiPicker's "Custom" panel (Conversation mode).
 // Lists global custom emojis (click → insert :name:), uploads new ones, and
 // (in edit mode) renames/deletes them. Rendered into EmojiPicker via its
 // optional `customTab` slot so the picker itself stays generic.
-// ──────────────────────────────────────────────
-import { useCallback, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useState } from "react";
 import { ImagePlus, Settings, Trash2 } from "lucide-react";
 import {
   useCustomEmojis,
@@ -25,6 +23,7 @@ import {
 } from "../../lib/custom-emoji";
 import { showPromptDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
+import { pickFiles } from "../../lib/pick-files";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -45,8 +44,6 @@ export function CustomEmojiTab({
   const remove = useDeleteCustomEmoji();
   const importEmojis = useImportCustomEmojis();
   const { list: conversationEmojis } = useConversationCustomEmojis();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const importFileRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,10 +74,8 @@ export function CustomEmojiTab({
     : sourceGroups;
 
   const handleFiles = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files ?? []);
-      event.target.value = "";
-      if (files.length === 0) return;
+    async (picked: FileList) => {
+      const files = Array.from(picked);
       setError(null);
 
       // Name and upload each file one at a time, previewing the image in the name dialog.
@@ -162,9 +157,8 @@ export function CustomEmojiTab({
   }, []);
 
   const handleImportFile = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
+    async (picked: FileList) => {
+      const file = picked[0];
       if (!file) return;
       setError(null);
       try {
@@ -186,7 +180,9 @@ export function CustomEmojiTab({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => fileRef.current?.click()}
+              onClick={() =>
+                pickFiles({ accept: "image/*", multiple: true, onSelect: (files) => void handleFiles(files) })
+              }
               className="inline-flex items-center gap-1.5 rounded-md bg-foreground/5 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10 transition-colors hover:bg-foreground/10 hover:text-foreground/90"
             >
               <ImagePlus size="0.875rem" /> {localizeUi("ui.characters.characterclipcard.upload")}
@@ -195,7 +191,9 @@ export function CustomEmojiTab({
               <>
                 <button
                   type="button"
-                  onClick={() => importFileRef.current?.click()}
+                  onClick={() =>
+                    pickFiles({ accept: ".json,application/json", onSelect: (files) => void handleImportFile(files) })
+                  }
                   className="rounded-md bg-foreground/5 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10 transition-colors hover:bg-foreground/10 hover:text-foreground/90"
                 >
                   {localizeUi("ui.chat.chatbranchselector.import")}
@@ -220,14 +218,6 @@ export function CustomEmojiTab({
               </>
             )}
           </div>
-          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
-          <input
-            ref={importFileRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={handleImportFile}
-          />
           <div className="flex items-center gap-1">
             <button
               type="button"

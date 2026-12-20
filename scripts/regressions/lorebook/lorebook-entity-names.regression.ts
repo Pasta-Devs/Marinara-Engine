@@ -8,6 +8,12 @@ import {
 const writes: Array<Record<string, unknown>> = [];
 const content = "Keep user-authored &apos; and <markup> verbatim.";
 const store = {
+  async withActiveSwipes<T>(entries: T[]) {
+    return entries;
+  },
+  async readAgentLoreSwipeStates() {
+    return new Map();
+  },
   async listEntries() {
     return [
       { id: "existing", name: "Mari's beach", content: "", locked: false },

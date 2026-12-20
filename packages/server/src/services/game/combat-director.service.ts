@@ -98,8 +98,7 @@ type Task =
   | { kind: "effect"; pendingId: string };
 type Source = "gm" | "ai" | "manual" | "fallback";
 /** An action the AI chose (its own turn, or a by-hand unit's auto or fallback turn) is played as the AI
- *  plays it: a Channeler-tree caster channels and a Marksman loads ammunition for it (Sonnet panel r4:
- *  a companion the AI ran never channeled, because the by-hand setting came back before the action
+ *  plays it: a Channeler-tree caster channels and a Marksman loads ammunition for it (a companion the AI ran never channeled, because the by-hand setting came back before the action
  *  resolved; every harness Tactical caster struck raw arcane). */
 function aiPlays(s: CombatDirectorState, unitId: string, source: Source | undefined): void {
   if (source !== "ai" && source !== "fallback") return;
@@ -118,22 +117,22 @@ export interface CombatDirectorState extends DirectedCombatView {
   loot?: Array<{ name: string; quantity: number; left?: number }>;
   anchor: string;
   gm: boolean;
-  /** The Game Master plays the named and the brilliant opponents as well as the bosses (combat AI P9). */
+  /** The Game Master plays the named and the brilliant opponents as well as the bosses. */
   gmNamed?: boolean;
   /** The Game Master plays every opponent (1.774): the game's ruleset gives it the opposition. */
   gmAll?: boolean;
-  /** The game lets a cruel opponent strike those already down (combat AI T3). */
+  /** The game lets a cruel opponent strike those already down. */
   cruel?: boolean;
-  /** The party gave itself up to honourable opponents (combat AI T6): a defeat nobody died of. */
+  /** The party gave itself up to honourable opponents: a defeat nobody died of. */
   yielded?: true;
-  /** Called off with both sides standing, after rounds in which nothing changed (K8). */
+  /** Called off with both sides standing, after rounds in which nothing changed. */
   stalled?: true;
   /** Classic Marinara on a board: allies commanded to an extra action, and whether each had already
    *  taken its own turn this round (one that hadn't keeps it). */
   marinaraOwed?: Record<string, boolean>;
   difficulty: string;
   weather?: CombatWeather;
-  /** The game's elements (worldgen W6c); the classic six when absent. */
+  /** The game's elements; the classic six when absent. */
   elements?: WorldElementSet;
   seed: number;
   serial: number;
@@ -159,7 +158,7 @@ export interface CombatDirectorState extends DirectedCombatView {
   /** The `ruleset` style's whole fight. Present exactly when the style is `ruleset`; everything
    *  that reads or changes it lives in `ruleset-combat-director.service.ts`. */
   rulesetFight?: RulesetFightState;
-  /** How each opponent takes a fight turning against it (combat AI E1), read as the fight starts: its
+  /** How each opponent takes a fight turning against it, read as the fight starts: its
    *  morale score (none for a boss or the mindless, which never break), whether its side follows it,
    *  whether it was caught unaware, what has shaken it already, and whether it is running. Absent on
    *  fights saved before morale, which nobody breaks in. */
@@ -177,13 +176,13 @@ export interface CombatDirectorState extends DirectedCombatView {
       runsOnly?: true;
     }
   >;
-  /** Opponents out of the fight alive (combat AI E1): run off the board, or given up to the party. */
+  /** Opponents out of the fight alive: run off the board, or given up to the party. */
   gone?: Array<{ id: string; name: string; hp: number; maxHp: number; left: "fled" | "surrendered" | "tamed" }>;
   /** A game on Marinara's own classes (Classic Marinara): every fighter, its timeline and its credit
    *  for XP. Its turns come off the timeline, and its math is the shared Classic Marinara math. */
   marinara?: MarinaraDirectorState;
 }
-/** What shakes an opponent (combat AI E1), each checked once, in this order, as one of its turns
+/** What shakes an opponent, each checked once, in this order, as one of its turns
  *  starts: being caught unaware, its leader falling, half its side down, the first of its side down,
  *  and being hurt below half its health. */
 const MORALE_TRIGGERS = ["surprised", "leader-down", "half-down", "first-fall", "hurt"] as const;
@@ -208,7 +207,7 @@ const ready = (s: CombatDirectorState, u: Unit, k: CombatSkill) =>
       (k.slotLevel ? (u.spellSlots?.[String(k.slotLevel)] ?? 0) > 0 : (u.mp ?? 0) >= k.mpCost);
 const canAct = (u: Unit) => canCombatantAct(u);
 /** Whether the Game Master plays this opponent's turns: a boss, and in a game that asks for it a named
- *  or a brilliant one (combat AI P9), or every one where the ruleset gives it the opposition (1.774). */
+ *  or a brilliant one, or every one where the ruleset gives it the opposition (1.774). */
 const gmPlays = (s: CombatDirectorState, u: Unit) =>
   s.gm &&
   (!!u.boss ||
@@ -278,7 +277,7 @@ export function marinaraBoardTurn(
   const board = decideTacticalAction(t, tu) as Extract<TacticalAction, { unitId: string }>;
   const boardTo = board.type === "move" ? board.to : "to" in board ? board.to : undefined;
   // A foe that has yielded or is running can't be targeted (marinaraTargetsFor): walking at it or
-  // standing beside it is no approach (playtest r39: Quill held beside a fleeing Scavenger while the
+  // standing beside it is no approach (Quill held beside a fleeing Scavenger while the
   // Hold Guard that challenged it stood two tiles off).
   const targetable = (one: TacticalUnit) => one.hp > 0 && !s.marinara?.fighters.find((f) => f.id === one.id)?.yielded;
   const foes = t.units.filter((one) => one.side !== tu.side && targetable(one));
@@ -287,7 +286,7 @@ export function marinaraBoardTurn(
     return other ? Math.abs(other.x - at.x) + Math.abs(other.y - at.y) : Infinity;
   };
   // Provoked or challenged: bound to the one who drew it, which it walks toward and strikes, and no other
-  // foe (the skill's text; Sonnet panel r5: six testers called Provoke "a lie" when foes out of the
+  // foe (the skill's text: six testers called Provoke "a lie" when foes out of the
   // tank's reach struck the back line instead).
   const me = s.marinara?.fighters.find((one) => one.id === tu.id);
   const boundIds = !me
@@ -300,8 +299,7 @@ export function marinaraBoardTurn(
   const bound = foes.filter((one) => boundIds.includes(one.id)).sort((a, b) => from(tu)(a.id) - from(tu)(b.id))[0];
   const goals = bound ? [bound] : foes;
   // Steps the unit would walk from a tile to stand beside its nearest foe, round walls and terrain (a
-  // breadth-first fill from the foes): closer by the board's own paths, not as the crow flies (playtest
-  // r38: 0.8% of party turns walked away from, or no nearer to, a foe out of reach).
+  // breadth-first fill from the foes): closer by the board's own paths, not as the crow flies (0.8% of party turns walked away from, or no nearer to, a foe out of reach).
   const walk = (() => {
     const steps = new Map<string, number>();
     const queue: TacticalCoord[] = [];
@@ -405,7 +403,7 @@ export function marinaraBoardTurn(
       // can move to this turn; otherwise it strikes what it can reach, and with nothing to strike still
       // walks toward the provoker.
       !!bound && hitsBound(),
-      // A readied blow lands only if its target is still in reach when it goes off (Alyssa 2026-11-06):
+      // A readied blow lands only if its target is still in reach when it goes off:
       // the chance a target stays is the reach it would have to clear over its move, more if it can't
       // move (asleep, stunned) or is a melee fighter already locked in beside the unit.
       // An area blow goes off at the tile it was aimed at and hits every foe still within a tile of it
@@ -442,7 +440,7 @@ export function marinaraBoardTurn(
   let to = boardTo;
   let picked = decide(to ?? { x: tu.x, y: tu.y });
   // Bound, and a blow on the provoker lands from a tile it can reach this turn but not from the board's
-  // pick: strike from that tile rather than brace and walk off (slice s11 2026-11-06: Ironbristle B left
+  // pick: strike from that tile rather than brace and walk off (Ironbristle B left
   // two targets beside it to "close in" on a provoker it could have struck).
   if (picked?.type === "defend" && bound && hitsBound() && boundTile && !tu.hasMoved) {
     const kept = reasons;
@@ -453,7 +451,7 @@ export function marinaraBoardTurn(
     } else reasons = kept;
   }
   // A Guard weighs covering each friend from a tile beside that friend, not only from where the board's
-  // walk puts it (r53: Rook covered the evasive scout from turn 1, "no other choice", while two foes
+  // walk puts it (Rook covered the evasive scout from turn 1, "no other choice", while two foes
   // tore into the caster two tiles out of its reach; 91% of Tactical deaths with a Guard covering
   // someone else were of a friend taking more than the one covered).
   const covers = me
@@ -480,7 +478,7 @@ export function marinaraBoardTurn(
   }
   // A blow that barely scratches its foe (armour, a resisted element) while another foe it could do real
   // harm to is a move away: look from the tile nearest each other foe too, and strike there when that is
-  // clearly worth more (slice tester s2 2026-11-06: a Headsman hit a Siege Walker for 1 a turn, regen 7,
+  // clearly worth more (a Headsman hit a Siege Walker for 1 a turn, regen 7,
   // four rounds running, with the caster boss a few tiles off).
   const scratch = 0.03;
   const pickedScore = () => reasons?.ranking[0]?.score ?? -Infinity;
@@ -519,7 +517,7 @@ export function marinaraBoardTurn(
   }
   // A self skill worth nothing (a mindless golem's Harden, an ooze's Regenerate: their kind weighs only
   // blows) is no reason to stand still: it is treated as nothing to do, so the unit looks for a tile to
-  // strike from and otherwise walks in (r65 2026-11-06: 2.5% of Tactical foe turns were "Harden (0.00); no
+  // strike from and otherwise walks in (2.5% of Tactical foe turns were "Harden (0.00); no
   // other choice").
   let idle = false;
   if (
@@ -546,7 +544,7 @@ export function marinaraBoardTurn(
     const step = tiles.reduce((best, at) => (score(at) > score(best) ? at : best));
     // Where it stands, then the tiles nearest a foe in reach (the farthest first for a ranged unit), until
     // one has something to do: one look from the farthest tile alone missed a foe right beside it behind
-    // a wall or out of sight, and the board's walk led away (reasons audit r37: 6.5% of party turns after
+    // a wall or out of sight, and the board's walk led away (6.5% of party turns after
     // contact were "advances" with a foe next to the unit).
     const key = (at: TacticalCoord) => `${at.x},${at.y}`;
     const looked = new Set([key(to ?? { x: tu.x, y: tu.y })]);
@@ -573,14 +571,14 @@ export function marinaraBoardTurn(
       picked = again;
       to = at.x === tu.x && at.y === tu.y ? undefined : at;
       // Nothing in reach from anywhere it can stand: the board's own walk, which paths round walls
-      // (a straight-line step stopped both sides at a wall for 60 rounds, playtest 2026-11-01) - unless
+      // (a straight-line step stopped both sides at a wall for 60 rounds) - unless
       // that walk doesn't close in and the straight step does: the board's walk for a self buff or a
-      // kite drifted both sides of a duel round the edges for 60 rounds (stall logs 2026-11-03).
+      // kite drifted both sides of a duel round the edges for 60 rounds.
     } else {
       reasons = firstReasons;
       // Nothing to do from anywhere it can stand: the tile its walk brings nearest a foe, or stay put
       // rather than drift. A tile in reach is no better when nothing lands from it (a wall or cover in
-      // the way): the farthest one led ranged units away from the foe (ai-audit 2026-11-03).
+      // the way): the farthest one led ranged units away from the foe.
       const here = { x: tu.x, y: tu.y };
       const walkIn = tiles.reduce((best, at) => (walk(at) < walk(best) ? at : best), here);
       const goal = walk(walkIn) < walk(here) ? walkIn : here;
@@ -589,9 +587,9 @@ export function marinaraBoardTurn(
   }
   if (!picked) return board;
   // A pick on the unit itself (a self or party buff) with every foe out of reach: walk in as Defend
-  // does, rather than the board's drift (stall logs 2026-11-03: a boss cast Rally and wandered the
+  // does, rather than the board's drift (a boss cast Rally and wandered the
   // edges while the last party member did the same).
-  // Reach counts only its blows (Alyssa 2026-11-04: foes play to win; one that buffed or healed in place
+  // Reach counts only its blows (foes play to win; one that buffed or healed in place
   // because a support skill's range reached a foe never closed in to strike it).
   const strikeRange = Math.max(
     tu.attackRange.max,
@@ -610,7 +608,7 @@ export function marinaraBoardTurn(
     }
   }
   // Bracing where it stands with nothing in reach to strike: foes play to win, so it closes in and
-  // braces there (Alyssa 2026-11-04: out-of-range foes looped Defend, Harden and Self-Repair in place).
+  // braces there (out-of-range foes looped Defend, Harden and Self-Repair in place).
   if (
     picked.type === "defend" &&
     !bound &&
@@ -627,20 +625,20 @@ export function marinaraBoardTurn(
   }
   const where = to ? { to } : {};
   let action: Extract<TacticalAction, { unitId: string }> | undefined;
-  // Defend only to brace against real blows (Alyssa 2026-11-03); a Defend the AI fell back on with
+  // Defend only to brace against real blows; a Defend the AI fell back on with
   // nothing to strike and nothing to brace against is a walk: the unit moves in and waits.
   const braces = !idle && (reasons?.ranking[0]?.candidate.support ?? 0) > 0;
   // Bound to a provoker or challenger it can't strike, from here or with any ranged blow: it closes in
-  // as far as it can and defends (Alyssa 2026-11-03).
+  // as far as it can and defends.
   if (picked.type === "defend" && bound) {
     const text = `AI: ${tu.name} is drawn to ${bound.name} but can't strike it yet: it closes in and defends.`;
     const m = s.marinara!;
     m.aiReasons = [...(m.aiReasons ?? []), { unitId: tu.id, round: s.round, text }].slice(-MARINARA_AI_REASONS_KEPT);
     log(s, text, MARINARA_REASONING_KIND, tu.id, "ai");
-    // Closer by path if it can still step (r50: a fast foe's second action came here without the walk-in
+    // Closer by path if it can still step (a fast foe's second action came here without the walk-in
     // and defended where it stood).
     // With no board path to it (its own side boxes it in), as near as it can stand by the crow's flight:
-    // the pull never lets go (Alyssa 2026-11-04: a provoked foe works toward its provoker even when it
+    // the pull never lets go (a provoked foe works toward its provoker even when it
     // can't reach it this turn, and does its best to be ready; it doesn't act freely).
     const here = { x: tu.x, y: tu.y };
     const step = to
@@ -701,7 +699,7 @@ export function marinaraBoardTurn(
  * A unit that fights from range (a Marksman, a caster, a back-row Herald) shoots from the tile in its
  * move that keeps its target in reach and stands farthest from every foe. On a board nothing else
  * shields the back line: a party with no Guard lost its back-liners and won only 62% of Normal fights
- * at level 25+ (playtest 2026-11-01).
+ * at level 25+.
  */
 function keepingDistance(
   s: CombatDirectorState,
@@ -739,7 +737,7 @@ function rulesetBoardSummary(board: RulesetCombatBoard | undefined, seed: number
 }
 function sync(s: CombatDirectorState) {
   if (s.marinara) {
-    // A beast a Tracker tamed leaves the fight at once, the keeper's companion now (Alyssa 2026-11-01).
+    // A beast a Tracker tamed leaves the fight at once, the keeper's companion now.
     for (const fighter of s.marinara.fighters.filter((one) => one.tamedBy && one.hp > 0)) {
       const u = get(s, fighter.id);
       if (u) leaveFight(s, u, "tamed", true);
@@ -770,10 +768,10 @@ function sync(s: CombatDirectorState) {
     }));
   }
   // A ruleset fight's outcome is the ruleset's own (syncRulesetCombatants): a hero at 0 who is still
-  // rolling to live keeps it going, though no unit has hit points left (cloud re-test 2026-10-26).
+  // rolling to live keeps it going, though no unit has hit points left.
   if (s.style !== "ruleset") {
     // Foes who yielded are spared once no one fights on: they leave as surrendered and pay as the beaten.
-    // The party chooses (Alyssa 2026-11-01): the fight waits on its `mercy` command, spare or finish.
+    // The party chooses: the fight waits on its `mercy` command, spare or finish.
     const yielded = (u: Unit) => !!s.morale?.[u.id]?.yielded;
     const enemiesLeft = living(s).filter((u) => side(u) === "enemy");
     if (!s.outcome && enemiesLeft.length && enemiesLeft.every(yielded) && living(s).some((u) => side(u) === "party")) {
@@ -812,7 +810,7 @@ function sync(s: CombatDirectorState) {
       })),
       enemies: [
         ...s.enemies.map((u) => ({ name: u.name, hp: u.hp, maxHp: u.maxHp, defeated: u.hp <= 0 })),
-        // Out of it alive (combat AI E1): neither beaten nor still standing.
+        // Out of it alive: neither beaten nor still standing.
         ...(s.gone ?? []).map((u) => ({ name: u.name, hp: u.hp, maxHp: u.maxHp, defeated: false, left: u.left })),
       ],
       // Once a won fight has dropped its loot, even none, the summary says so: nothing drops it again.
@@ -847,6 +845,7 @@ export function combatDirectorView(s: CombatDirectorState): DirectedCombatView {
   return {
     id,
     instanceId,
+    ...(s.roomTurn && { roomTurn: s.roomTurn }),
     revision,
     style,
     round,
@@ -882,9 +881,9 @@ export function createCombatDirector(input: {
   environment?: string;
   formation?: string;
   battlefield?: TacticalBattlefieldBrief;
-  /** A board painted for the fight's place (worldgen W9g), fought on as painted. */
+  /** A board painted for the fight's place, fought on as painted. */
   made?: TacticalMadeBattlefield;
-  /** One unit at a time in a rolled order (combat C6c); by side when absent. */
+  /** One unit at a time in a rolled order; by side when absent. */
   turnOrder?: TacticalTurnOrder;
   itemEffects?: CombatItemEffect[];
   mechanics?: CombatMechanic[];
@@ -942,7 +941,7 @@ export function createCombatDirector(input: {
     for (const u of enemies) {
       const mind = marinaraMind(input.marinara, u.id);
       const base = mind === "none" ? undefined : moraleScore(u);
-      // An elite is a hardened fighter: harder to shake (playtest 2026-11-01: elites gave up at half HP).
+      // An elite is a hardened fighter: harder to shake (elites gave up at half HP).
       const score = base === undefined ? undefined : Math.min(12, base + (mind === "elite" ? 2 : 0));
       s.morale[u.id] = {
         ...(score !== undefined ? { score } : {}),
@@ -963,25 +962,25 @@ export function createCombatDirector(input: {
       battlefield: input.battlefield,
       ...(input.made ? { made: input.made } : {}),
       ...(input.turnOrder ? { turnOrder: input.turnOrder } : {}),
-      // Classic Marinara fights a narrower board (overnight playtest 2026-11-06: less walking up).
+      // Classic Marinara fights a narrower board (less walking up).
       ...(input.marinara?.length ? { narrow: MARINARA_BOARD_NARROWING } : {}),
     });
   if (input.marinara?.length && s.style !== "ruleset") {
     s.marinara = createMarinaraDirectorState(input.marinara, s.seed);
     if (input.marinaraPlace) {
       s.marinara.place = input.marinaraPlace;
-      // The seed the fight's loot rolls with (combat-director.routes.ts), so a steal named now is what it pays.
+      // The seed the fight's loot rolls with (combat-director-session.ts), so a steal named now is what it pays.
       s.marinara.lootSeed = `${s.id}:${s.seed}:loot`;
     }
     // Bosses act on the timeline like everyone else; extra actions come from their own skills.
     for (const u of directorUnits(s)) if (u.boss) u.boss = { ...u.boss, points: 0 };
     // Each party member's passives are named as the fight starts: the always-on ones (Fleet, Tailwind,
-    // Deep Well) have no moment of their own in the log (Sonnet panel r6: testers never saw them work).
+    // Deep Well) have no moment of their own in the log (testers never saw them work).
     for (const fighter of s.marinara.fighters.filter((one) => one.side === "party")) {
       const passives = fighter.skills.filter((one) => one.kind === "passive").map((one) => one.label);
       if (passives.length) log(s, `${fighter.name}'s passives in play: ${passives.join(", ")}.`, "status", fighter.id);
     }
-    // Tamed companions say what they lend, as the fight starts (Sonnet panel r6: the bonus went unseen).
+    // Tamed companions say what they lend, as the fight starts (the bonus went unseen).
     for (const fighter of s.marinara.fighters) {
       const beast = fighter.companion;
       if (!beast?.lends) continue;
@@ -1003,12 +1002,12 @@ export function createCombatDirector(input: {
   return s;
 }
 /**
- * An opponent's morale score (combat AI E1), on the old games' 2 to 12 scale: the story's, else read
+ * An opponent's morale score, on the old games' 2 to 12 scale: the story's, else read
  * off its mind (an animal's nerve is its nature, a planner's is steadier) and its temperament, one
  * more for a leader. None for a boss, whose story decides when it gives up, nor for the mindless.
  */
 /**
- * Who in a Classic Marinara fight may lose heart (Alyssa 2026-11-01): only foes who would realistically
+ * Who in a Classic Marinara fight may lose heart: only foes who would realistically
  * run or give up. People and giants may do both; dragons and fiends may run but never give up; beasts,
  * the dead, oozes, constructs and the like never break, and a treasure foe leaves only by its own flight.
  */
@@ -1025,7 +1024,7 @@ function marinaraMind(
   return fighter.tier === "elite" ? "elite" : "person";
 }
 function moraleScore(u: Combatant): number | undefined {
-  // Nor for a fanatic (combat AI T2), who never breaks.
+  // Nor for a fanatic, who never breaks.
   if (u.boss || u.tactics?.mind === "mindless" || u.tactics?.adjective === "fanatical") return undefined;
   if (u.aiHints?.morale !== undefined) return u.aiHints.morale;
   const mind = u.tactics?.mind ?? "tactical";
@@ -1050,7 +1049,7 @@ function atBoardEdge(s: CombatDirectorState, u: Unit): boolean {
   const { width, height } = s.tactical.grid;
   return t.x <= 0 || t.y <= 0 || t.x >= width - 1 || t.y >= height - 1;
 }
-/** Out of the fight alive (combat AI E1): kept for the story, gone from the board and the turn order. */
+/** Out of the fight alive: kept for the story, gone from the board and the turn order. */
 function leaveFight(s: CombatDirectorState, u: Unit, left: "fled" | "surrendered" | "tamed", quiet = false) {
   (s.gone ??= []).push({ id: u.id, name: u.name, hp: u.hp, maxHp: u.maxHp, left });
   // Off the Classic Marinara timeline too, kept aside for the XP it pays when the fight is won.
@@ -1139,13 +1138,13 @@ function runForTheEdge(s: CombatDirectorState, u: Unit) {
   }
 }
 /**
- * Whether an opponent loses heart as its turn starts (combat AI E1), as the old games' morale rule
+ * Whether an opponent loses heart as its turn starts, as the old games' morale rule
  * has it: each trigger it has not yet been checked for and that has happened is checked now with two
  * dice, and a roll over its score breaks it. One that thinks at all gives up where it cannot get away
  * (an opponent beside it, or no board to run across); an animal, or one with room to run, runs, off
  * the board once a turn of its starts at the edge. True when its turn went on that.
  */
-/** Turns its temperament as the story's `shifts` say (combat AI T7), as a turn of its starts. */
+/** Turns its temperament as the story's `shifts` say, as a turn of its starts. */
 function shiftTurn(s: CombatDirectorState, u: Unit): void {
   // A board's units carry no story hints: those stay on the party and the opponents as given.
   const hintsOf = (one: Unit) => [...s.party, ...s.enemies].find((given) => given.id === one.id)?.aiHints;
@@ -1220,10 +1219,10 @@ function moraleTurn(s: CombatDirectorState, u: Unit): boolean {
           Math.abs((one as TacticalUnit).x - at.x) + Math.abs((one as TacticalUnit).y - at.y) <= 1,
       );
     if ((u.tactics?.mind ?? "tactical") !== "instinct" && pinned && !mine.runsOnly) {
-      // Classic Marinara (Alyssa 2026-11-01): it throws down its arms and waits on the party, who may spare
+      // Classic Marinara: it throws down its arms and waits on the party, who may spare
       // it (it pays as beaten when the fight is won) or finish it off.
       if (s.marinara) {
-        // Not while it is still mostly whole (Sonnet panel 2026-11-02: a Bastion at 315/315 yielded when a
+        // Not while it is still mostly whole (a Bastion at 315/315 yielded when a
         // partner fell). The broken nerve waits: the same roll lands once it drops under half HP.
         if (u.hp >= u.maxHp * MARINARA_YIELD_BELOW_HP) {
           mine.checked = mine.checked.filter((one) => one !== trigger);
@@ -1242,10 +1241,9 @@ function moraleTurn(s: CombatDirectorState, u: Unit): boolean {
       leaveFight(s, u, "surrendered");
       return true;
     }
-    // Nor does a Classic Marinara foe run while still mostly whole, as it doesn't yield (Sonnet panel r5:
-    // a Reflex Champion at 230/230 ran): it is most sure of winning then (Alyssa 2026-11-04). A coward, and
+    // Nor does a Classic Marinara foe run while still mostly whole, as it doesn't yield (a Reflex Champion at 230/230 ran): it is most sure of winning then. A coward, and
     // a treasure foe that only ever runs, still may. A dragon or fiend, which runs rather than yields, holds
-    // too (Sonnet panel r6: a Crater Wyrm ran at 89% HP); a treasure foe never reaches this check.
+    // too (a Crater Wyrm ran at 89% HP); a treasure foe never reaches this check.
     if (s.marinara && u.tactics?.adjective !== "cowardly" && u.hp >= u.maxHp * MARINARA_YIELD_BELOW_HP) {
       mine.checked = mine.checked.filter((one) => one !== trigger);
       continue;
@@ -1301,7 +1299,7 @@ function validate(s: CombatDirectorState, a: Action): void {
     let board = a.tactical;
     // The board can't aim at the fallen, so a Marinara revive aimed at a downed ally is checked by its
     // own rules plus support range, and the rest of the board's checks run as if aimed at the user
-    // (Sonnet panel r6: hand play got "Invalid skill target." for Revive).
+    // (hand play got "Invalid skill target." for Revive).
     if (s.marinara && board.type === "skill" && board.targetId) {
       const fallen = get(s, board.targetId);
       if (fallen && fallen.hp <= 0 && side(fallen) === side(u)) {
@@ -1319,7 +1317,7 @@ function validate(s: CombatDirectorState, a: Action): void {
       }
     }
     // An attack its rules refuse (a provoker drawing the blows) is refused with the reason, not played
-    // as a Defend (slice tester s8).
+    // as a Defend.
     // Only when the provoker can be struck from where it will stand: one out of reach lets the blow go to
     // a foe in reach (performMarinaraTacticalAction).
     if (s.marinara && board.type === "attack") {
@@ -1336,7 +1334,7 @@ function validate(s: CombatDirectorState, a: Action): void {
       if (problem && reachable) throw new Error(problem);
     }
     // A Marinara skill that isn't usable now (cooling down, its cost unpaid, used up) is refused, not
-    // played as a basic attack (slice tester s1, 2026-11-06: Vanish on cooldown came out as a hit).
+    // played as a basic attack (Vanish on cooldown came out as a hit).
     if (s.marinara && board.type === "skill") {
       const skillName = board.skillName;
       const skillId = u.skills?.find((k) => k.name === skillName)?.id;
@@ -1344,7 +1342,7 @@ function validate(s: CombatDirectorState, a: Action): void {
       if (!skillId || !fighter || !marinaraUsable(fighter, s.marinara.fighters).some((one) => one.id === skillId))
         throw new Error(`${skillName} can't be used now.`);
       // Its target by Marinara's rules too (Tame below 30% HP, a challenge), so it can't come out as a
-      // Defend (slice tester s5). Aimed at the user, it's a self, party or area skill, or the AI's revive.
+      // Defend. Aimed at the user, it's a self, party or area skill, or the AI's revive.
       if (board.targetId && board.targetId !== u.id) {
         // Provoke variant (b), test only: on the board a provoke or challenge doesn't refuse a blow on
         // another foe; resolution sends it to the one who drew it when that one is in reach.
@@ -1410,6 +1408,111 @@ function validate(s: CombatDirectorState, a: Action): void {
       throw new Error("Invalid item target.");
   }
 }
+/** The choices a seated player may make in a Classic or Tactical fight. Only the
+ * labels and legal targets travel to the room. The same menu is rebuilt under
+ * the command lock before looking up the selected action. */
+export function roomDirectorMenu(s: CombatDirectorState, yours: readonly string[]) {
+  type Option = NonNullable<DirectedCombatView["roomControls"]>["options"][number];
+  const maxRows = 60;
+  const rows: Array<{ option: Option; commands: DirectedCommand[] }> = [];
+  const add = (
+    action: NonNullable<Option["action"]>,
+    label: string,
+    commands: DirectedCommand[],
+    targetIds: string[] = [],
+    cells: TacticalCoord[] = [],
+  ) => {
+    if (!commands.length || rows.length >= maxRows) return;
+    rows.push({
+      option: {
+        id: String(rows.length),
+        action,
+        label: label.trim().slice(0, 120) || action,
+        pick: cells.length ? "cell" : targetIds.length ? "targets" : "none",
+        count: targetIds.length ? 1 : 0,
+        targetIds,
+        cells,
+        moves: !!cells.length,
+      },
+      commands,
+    });
+  };
+  if (!yours.length || s.outcome || s.mercy || s.style === "ruleset") return rows;
+  if (s.window) {
+    if (s.window.controller === "manual" && yours.includes(s.window.actorId)) {
+      // The director appends Pass after every reaction. Reserve its row before
+      // assigning the indexes used to resolve the guest's choice.
+      const options = s.window.options;
+      const last = options.at(-1);
+      const offered =
+        options.length > maxRows && last?.kind === "pass" ? [...options.slice(0, maxRows - 1), last] : options;
+      for (const choice of offered) {
+        const target = choice.targetId && get(s, choice.targetId);
+        const label = [choice.skillName, target && target.name].filter(Boolean).join(" · ");
+        add(choice.kind, label, [{ type: "choose", candidateId: choice.id }]);
+      }
+    }
+    return rows;
+  }
+  if (s.tactical && s.stage === "select") {
+    for (const u of s.tactical.units) {
+      if (yours.includes(u.id) && !u.hasActed && u.hp > 0 && canAct(u))
+        add("begin", u.name, [{ type: "begin", unitId: u.id }]);
+    }
+    return rows;
+  }
+  if (s.stage !== "action" || !s.actorId || !yours.includes(s.actorId)) return rows;
+  const u = get(s, s.actorId);
+  if (!u || u.hp <= 0 || !canAct(u)) return rows;
+  const legal = (action: Action) => {
+    try {
+      validate(s, action);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const command = (action: Action): DirectedCommand =>
+    action.classic ? { type: "classic", action: action.classic } : { type: "tactical", action: action.tactical! };
+  if (s.tactical) {
+    const cells = (u as TacticalUnit).hasMoved
+      ? []
+      : getMovementRange(s.tactical, u.id)
+          .filter((to) => to.x !== (u as TacticalUnit).x || to.y !== (u as TacticalUnit).y)
+          .slice(0, 400)
+          .map(({ x, y }) => ({ x, y }));
+    add(
+      "move",
+      "",
+      cells.map((to) => command(asAction(s, u, "move", undefined, undefined, to))),
+      [],
+      cells,
+    );
+    add("wait", "", [command(asAction(s, u, "wait"))]);
+  }
+  add("defend", "", [command(asAction(s, u, "defend"))]);
+  const view = s.party.find((one) => one.id === u.id)?.marinara;
+  for (const ammo of view?.ammo?.choices ?? []) {
+    if (ammo !== view?.ammo?.loaded) add("ammo", ammo, [{ type: "loadAmmo", unitId: u.id, ammo }]);
+  }
+  if (view?.channel?.ready) {
+    for (const element of view.channel.choices)
+      if (element !== view.channel.element)
+        add("channel", element, [{ type: "channelElement", unitId: u.id, element }]);
+  }
+  for (const skill of [undefined, ...(u.skills ?? []).filter((k) => !k.reaction && ready(s, u, k))]) {
+    const kind = skill ? "skill" : "attack";
+    const targets = directorUnits(s).filter((target) => legal(asAction(s, u, kind, target.id, skill)));
+    add(
+      kind,
+      skill?.name ?? "",
+      targets.map((target) => command(asAction(s, u, kind, target.id, skill))),
+      targets.map((target) => target.id),
+    );
+  }
+  return rows;
+}
+
 function options(s: CombatDirectorState, u: Unit, legendary = false): Candidate[] {
   if (s.marinara && !s.tactical) {
     if (legendary) return [];
@@ -1785,7 +1888,7 @@ function reactionOptions(s: CombatDirectorState, u: Unit, p: Pending): Candidate
         const a = u as TacticalUnit,
           b = target as TacticalUnit;
         if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > (k.range ?? 2)) continue;
-        // A reaction needs sight of its target, by the Engine's one sight test (combat C6).
+        // A reaction needs sight of its target, by the Engine's one sight test.
         if (!hasLineOfSight(s.tactical.grid, a, b)) continue;
       }
       choices.push({
@@ -2204,7 +2307,7 @@ export function advanceCombatDirector(s: CombatDirectorState) {
     if (!task) {
       s.actorId = undefined;
       if (s.tactical) {
-        // By initiative (combat C6c) the next unit is the order's, whoever commands it; by side the
+        // By initiative the next unit is the order's, whoever commands it; by side the
         // party chooses among its own first, then everybody else goes by speed.
         const remaining = living(s).filter((u) => !(u as TacticalUnit).hasActed);
         const party = remaining.filter((u) => side(u) === "party");
@@ -2352,7 +2455,7 @@ export function advanceCombatDirector(s: CombatDirectorState) {
     if (!u || (!canAct(u) && !boardTurn)) {
       if (task.kind === "activate" && u && s.tactical) {
         (u as TacticalUnit).hasActed = true;
-        // Its turn came and went: a guard lasts until its holder's own turn, taken or not (combat C6c).
+        // Its turn came and went: a guard lasts until its holder's own turn, taken or not.
         (u as TacticalUnit).defending = false;
         s.defending = s.defending.filter((id) => id !== u.id);
       }
@@ -2406,9 +2509,9 @@ export function advanceCombatDirector(s: CombatDirectorState) {
       s.actorId = undefined;
       s.tasks.unshift(...legendaryTasks(s, u, "legendary"));
     } else if (task.kind === "act") {
-      // Its temperament turned by what has happened (combat AI T7), before it decides anything.
+      // Its temperament turned by what has happened, before it decides anything.
       shiftTurn(s, u);
-      // Losing heart comes first (combat AI E1): a broken opponent runs or gives up instead of fighting.
+      // Losing heart comes first: a broken opponent runs or gives up instead of fighting.
       if (moraleTurn(s, u)) continue;
       if (manual(s, u) && !s.skipParty) {
         s.stage = "action";
@@ -2483,7 +2586,7 @@ export function commandCombatDirector(s: CombatDirectorState, command: DirectedC
     return;
   }
   if (command.type === "yield") throw new Error("Only a ruleset fight's party may yield.");
-  // A Marksman's ammunition is switched by hand at any time, as a free action (Alyssa 2026-11-01).
+  // A Marksman's ammunition is switched by hand at any time, as a free action.
   if (command.type === "loadAmmo") {
     const u = get(s, command.unitId);
     const fighter = s.marinara ? marinaraFighter(s.marinara, command.unitId) : undefined;
@@ -2494,7 +2597,7 @@ export function commandCombatDirector(s: CombatDirectorState, command: DirectedC
     sync(s);
     return;
   }
-  // Channel Element: a bonus action, once between the caster's turns (Alyssa 2026-11-02).
+  // Channel Element: a bonus action, once between the caster's turns.
   if (command.type === "channelElement") {
     const u = get(s, command.unitId);
     const fighter = s.marinara ? marinaraFighter(s.marinara, command.unitId) : undefined;

@@ -107,7 +107,7 @@ Both items are off by default. With them off, the prompt and the stored data are
 
 **What exists today.** Every generated message stores the full text of each activated lorebook entry in `extra.lorebookScan`, on the message row and again on each swipe. This is what lets Active Context show exactly what built a reply, which is a good feature. In long chats with large lorebooks it also makes the message tables much bigger than the chat itself.
 
-**What this adds.** With the setting on, the newest assistant or narrator message in a chat (the one Active Context and agent retries read) keeps the full text on its row and all its swipes, so swiping back still shows the text that built that swipe. A scan saved on an impersonated user turn is compacted and never takes that place. Older messages keep entry ids, names, keys and scores only. Compaction never runs on the generation save path: a background task compacts the previous message, one message queue at a time, and failures are logged with `logRateLimited` and retried on the next save. If newer messages are deleted, Active Context (`lorebooks.routes.ts`) and agent retries (`retry-agents-route.ts`, through `storedContentForTextlessScanEntries`) fall back to the entry's current stored text. `scripts/compact-lorebook-scans.mjs` applies the same rule to older chats: dry run by default, refuses to run while the server holds the writer lease, and backs up both tables before `--apply`.
+**What this adds.** With the setting on, the newest assistant or narrator message in a chat (the one Active Context and agent retries read) keeps the full text on its row and all its swipes, so swiping back still shows the text that built that swipe. A scan saved on an impersonated user turn is compacted and never takes that place. Older messages keep entry ids, names, keys and scores only. Compaction never runs on the generation save path: a background task compacts the previous message, one message queue at a time, and failures are logged with `logRateLimited` and retried on the next save. If newer messages are deleted, Active Context (`lorebook-chat-scan.ts`) and agent retries (`retry-agents-route.ts`, through `storedContentForTextlessScanEntries`) fall back to the entry's current stored text. `scripts/compact-lorebook-scans.mjs` applies the same rule to older chats: dry run by default, refuses to run while the server holds the writer lease, and backs up both tables before `--apply`.
 
 **What stays exactly the same.** With the setting off, nothing new is written and the stored shape is identical to today's. The scan format, the Active Context route and the retry route keep their responses; the fallback only runs when a scan has no text. Two small changes reach the default path, and only for old scans stored without entry text: Active Context shows the entry's stored text where it showed an empty string, and agent retries include such entries with their stored text instead of dropping them.
 
@@ -119,7 +119,7 @@ Both items are off by default. With them off, the prompt and the stored data are
 
 ## A4. Robustness
 
-Every behaviour change here is an environment setting that defaults to off, documented in a Robustness table in `docs/CONFIGURATION.md` and in `.env.example`. The areas touch separate files, so each can be reviewed, split out or reverted alone. New parameters and fields are optional, and `isRateLimitError` and `base-provider.ts` are untouched by this commit.
+Every behaviour change here is an environment setting that defaults to off (except `STORAGE_YIELDING_SERIALIZE`, on since #10574), documented in a Robustness table in `docs/CONFIGURATION.md` and in `.env.example`. The areas touch separate files, so each can be reviewed, split out or reverted alone. New parameters and fields are optional, and `isRateLimitError` and `base-provider.ts` are untouched by this commit.
 
 ### A4a. Storage writes
 
@@ -128,21 +128,21 @@ Every behaviour change here is an environment setting that defaults to off, docu
 **What this adds.**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES`: a flush skips a write when the content equals this process's last durable write and the file on disk still has that write's size and mtime. A file recovered from `.bak` is always rewritten.
-- `STORAGE_YIELDING_SERIALIZE`: large shards are serialized in 12 ms slices that yield to the event loop, so a save of a very long chat does not stall other requests. The output is byte-identical to `serializeTableRows`.
+- `STORAGE_YIELDING_SERIALIZE`: large shards are serialized in 12 ms slices that yield to the event loop, so a save of a very long chat does not stall other requests. The output is byte-identical to `serializeTableRows`. **On by default since #10574**, which also writes text over 2M characters in slices (`textWriteSlices`, never splitting a surrogate pair): encoding a 100 MB shard in one `writeFile` call blocked for about 240 ms. `STORAGE_YIELDING_SERIALIZE=false` restores the single-call serializer and write.
 
-**What stays exactly the same.** With both off: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`, as before. Every real write still goes through `atomicWriteFile`.
+**What stays exactly the same.** With `STORAGE_SKIP_UNCHANGED_WRITES` off and `STORAGE_YIELDING_SERIALIZE=false`: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`, as before. Every real write still goes through `atomicWriteFile`.
 
 **How to check it yourself.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**How to turn it off / revert.** Leave both settings unset.
+**How to turn it off / revert.** Leave `STORAGE_SKIP_UNCHANGED_WRITES` unset and set `STORAGE_YIELDING_SERIALIZE=false`.
 
 ### A4b. Windows boot
 
-**What exists today.** The writer lease identifies the OS boot with `readBootId()` in `file-backed-store.ts`, which runs PowerShell on every start (about 1.5 to 2 s on Windows), plus a `reg.exe` identity probe.
+**What exists today.** The writer lease identifies the OS boot with `readBootId()` in `platform/writer-lease.ts`, which runs PowerShell on every start (about 1.5 to 2 s on Windows), plus a `reg.exe` identity probe.
 
 **What this adds.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID`: the probe result is cached per OS boot, with its exact output, in `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Nothing is written under `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID`: the probe result is cached per OS boot, with its exact output, in `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Nothing is written under `LOCALAPPDATA`.
 - Always on: the `reg.exe` and PowerShell probes pass `windowsHide`, so a server started without a console no longer flashes a window. This has no other effect.
 
 **What stays exactly the same.** The lease logic and the probe itself; with the setting off the probe runs every start as today.
@@ -155,7 +155,7 @@ Every behaviour change here is an environment setting that defaults to off, docu
 
 **What exists today.** `packages/server/src/index.ts` handles SIGINT and SIGTERM (plus SIGHUP off Windows) with one `shutdown(signal)`, ignores repeats with a warn line, arms the 8 s `armShutdownDeadline`, and awaits every runtime stop before `closeDB()`. This careful ordering is kept.
 
-**What this adds.** `lib/shutdown-signals.ts` and `lib/shutdown-steps.ts`, used by `index.ts` and `app.ts`:
+**What this adds.** `platform/shutdown-signals.ts` and `lib/shutdown-steps.ts`, used by `index.ts` and `app.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break and closing the console run the same graceful shutdown, with deadlines that fit the roughly 5 s Windows allows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: a second Ctrl+C more than 1.5 s after the first forces exit.

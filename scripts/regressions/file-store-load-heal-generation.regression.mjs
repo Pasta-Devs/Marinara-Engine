@@ -2,7 +2,6 @@
 // including repairs that do not pass through an ordinary insert/update/delete.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import fsPromises from "node:fs/promises";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -85,40 +84,41 @@ try {
       fs.writeFileSync(protectedFile, "protected");
       const before = generation(db);
       const initialLeases = [...db._fileStore.getFullyResidentLazyTables()].sort();
-      const originalRead = fsPromises.readFile;
-      const originalReaddir = fsPromises.readdir;
+      const peekShardFiles = db._fileStore.peekShardFiles;
       let sampledC;
       let sampledA;
       let relocated = false;
-      fsPromises.readdir = async function (path, ...args) {
-        const entries = await originalReaddir.call(this, path, ...args);
-        if (String(path) === join(storage, "tables", "messages")) {
-          entries.sort((a, b) => Number(b === "c.json") - Number(a === "c.json"));
-        }
-        return entries;
+      // Cold history is read through the store: list C first, and pause inside C's read.
+      db._fileStore.peekShardFiles = async (table, options) => {
+        const files = await peekShardFiles(table, options);
+        if (table !== "messages") return files;
+        files.sort((a, b) => Number(b.name === "c") - Number(a.name === "c"));
+        // The scanner may use either read; both pause the same way.
+        const pausing = (file, readRows) => async () => {
+          const rows = await readRows();
+          if (file.name === "c" && sampledC === undefined) {
+            sampledC = JSON.stringify(rows);
+            // The scanner has C's old rows. A real lazy read now moves the
+            // only avatar reference from A into C, then flush rewrites A.
+            await load(db, "a");
+            await db._fileStore.flush();
+            relocated = true;
+          } else if (file.name === "a" && relocated) {
+            sampledA = JSON.stringify(rows);
+          }
+          return rows;
+        };
+        return files.map((file) => ({
+          ...file,
+          read: pausing(file, file.read),
+          readInBackground: pausing(file, file.readInBackground),
+        }));
       };
-      fsPromises.readFile = async function (path, ...args) {
-        const contents = await originalRead.call(this, path, ...args);
-        if (String(path) === shard("messages", "c") && sampledC === undefined) {
-          sampledC = String(contents);
-          // The scanner has C's old bytes. A real lazy read now moves the
-          // only avatar reference from A into C, then flush rewrites A.
-          await load(db, "a");
-          await db._fileStore.flush();
-          relocated = true;
-        } else if (String(path) === shard("messages", "a") && relocated) {
-          sampledA = String(contents);
-        }
-        return contents;
-      };
-      syncBuiltinESMExports();
       let deleted;
       try {
         deleted = await unlinkAvatarFilesIfUnreferenced({ db, avatarRoot, avatarPaths: [avatar] });
       } finally {
-        fsPromises.readFile = originalRead;
-        fsPromises.readdir = originalReaddir;
-        syncBuiltinESMExports();
+        db._fileStore.peekShardFiles = peekShardFiles;
       }
       assert.equal(relocated, true, "the real load and flush must complete inside the cold-read pause");
       assert.equal(typeof sampledC, "string");

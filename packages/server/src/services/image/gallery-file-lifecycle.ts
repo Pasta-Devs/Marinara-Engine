@@ -1,15 +1,19 @@
-import { existsSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "../../platform/host-path.js";
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
-import { decodeShardKey, encodeShardKey, isLazyUnitTable, isShardDataFileName } from "../../db/file-backed-store.js";
-import { characterImages, chatImages, chats, globalImages, personaImages } from "../../db/schema/index.js";
+import { encodeShardKey, isLazyUnitTable } from "../../db/file-backed-store.js";
+import { characterImages, chatImages, chats, globalImages } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { MediaFolderEscapeError, openMediaStore } from "../../platform/media-store.js";
+import { readImageDimensionsFromFile } from "../../utils/image-metadata.js";
 import { resolveInside } from "../../utils/security.js";
 
 export type StoredGalleryFile = {
+  /** Relative to the gallery folder, with "/" between folders: the path its media store takes. */
+  path: string;
   absolutePath: string;
   directory: string;
   filename: string;
@@ -40,7 +44,7 @@ export function decodeSafePathSegment(value: string | undefined): string | null 
 }
 
 function galleryFileLifecycleKey(filePath: string, galleryRoot?: string): string {
-  return `${resolve(galleryRoot ?? join(DATA_DIR, "gallery"))}\0${normalizedGalleryPath(filePath)}`;
+  return `${resolve(galleryRoot ?? dataPath(DATA_DIR, "gallery"))}\0${normalizedGalleryPath(filePath)}`;
 }
 
 /** Return the filename portion of a platform-neutral stored gallery path. */
@@ -51,16 +55,30 @@ export function storedGalleryFilename(filePath: string): string {
 /** Resolve a stored gallery-relative path without permitting root escape. */
 export function resolveStoredGalleryFile(
   filePath: string,
-  galleryRoot = join(DATA_DIR, "gallery"),
+  galleryRoot = dataPath(DATA_DIR, "gallery"),
 ): StoredGalleryFile | null {
   if (!filePath || filePath.includes("\0")) return null;
   try {
-    const absolutePath = resolveInside(galleryRoot, normalizedGalleryPath(filePath));
+    const path = normalizedGalleryPath(filePath);
+    const absolutePath = resolveInside(galleryRoot, path);
     return {
+      path,
       absolutePath,
       directory: dirname(absolutePath),
       filename: basename(absolutePath),
     };
+  } catch {
+    return null;
+  }
+}
+
+/** Read image dimensions through a path held inside the real gallery folder. */
+export async function readStoredGalleryImageDimensions(
+  file: StoredGalleryFile,
+  galleryRoot = dataPath(DATA_DIR, "gallery"),
+) {
+  try {
+    return await readImageDimensionsFromFile(realPathInAppFolder(galleryRoot, file.absolutePath));
   } catch {
     return null;
   }
@@ -71,11 +89,12 @@ export function resolveStoredGalleryFile(
  * referenced by owner-scoped URLs.
  */
 export function resolveOwnedGalleryPath(galleryRoot: string, ownerRoot: string, filename: string): string {
+  const gallery = openMediaStore("gallery", galleryRoot);
   const ownedPath = resolveInside(ownerRoot, filename);
-  if (existsSync(ownedPath)) return ownedPath;
+  if (gallery.existsSync(relative(galleryRoot, ownedPath))) return ownedPath;
   const sharedRoot = resolveInside(galleryRoot, "shared");
   const sharedPath = resolveInside(sharedRoot, filename);
-  return existsSync(sharedPath) ? sharedPath : ownedPath;
+  return gallery.existsSync(relative(galleryRoot, sharedPath)) ? sharedPath : ownedPath;
 }
 
 /** Find the metadata row represented by an owner-scoped filename URL. */
@@ -94,9 +113,9 @@ export function findGalleryRowByFilename<T extends { filePath: string }>(
  * are checked before giving up on a row). Target-independent so results are
  * cacheable across calls.
  */
-function peekShardFilePaths(shardFilePath: string): ReadonlySet<string> | null {
+async function peekShardFilePaths(readShard: () => Promise<unknown>): Promise<ReadonlySet<string> | null> {
   try {
-    const parsed = JSON.parse(readFileSync(shardFilePath, "utf8")) as unknown;
+    const parsed = await readShard();
     if (!Array.isArray(parsed)) return null;
     const paths = new Set<string>();
     for (const row of parsed) {
@@ -226,61 +245,46 @@ async function sweepChatImagesOnce(db: DB, filePath: string, excludedChatId?: st
   // Disk pass first, so any loader handoff below happens before the memory
   // scan reads the final resident state (a handoff can pull misfiled stray
   // rows into their owning units, which the memory scan must then see).
-  const residentShardNames = new Set([...startResident].map((unitKey) => `${encodeShardKey(unitKey)}.json`));
   const handoffKeys = new Set<string>();
   let unattributableShard: string | null = null;
   let chatIdsByShardName: Map<string, string> | null = null;
-  const shardDir = join(store.rootDir, "tables", "chat_images");
-  if (existsSync(shardDir)) {
-    // Sorted so scan order — and therefore which unit a handoff touches first
-    // — is deterministic across filesystems.
-    for (const entry of readdirSync(shardDir).sort()) {
-      let shardName = entry;
-      let peeked: ReadonlySet<string> | null;
-      if (entry.endsWith(".json.bak")) {
-        // A lone .bak is an interrupted flush; only the loader can arbitrate
-        // what the rows are. A .bak whose main file exists is ignorable —
-        // the main file is canonical whenever it is readable.
-        shardName = entry.slice(0, -".bak".length);
-        if (!isShardDataFileName(shardName) || existsSync(join(shardDir, shardName))) continue;
-        peeked = null;
-      } else if (!isShardDataFileName(entry)) {
-        // Dotfiles, .tmp, .corrupt and other artifacts are invisible to the
-        // store's own discovery and must be invisible here too.
-        continue;
-      } else {
-        if (residentShardNames.has(shardName)) continue; // the memory scan answers for these
-        const cached = byShard.get(shardName);
-        peeked = cached !== undefined ? cached : peekShardFilePaths(join(shardDir, entry));
-        if (cached === undefined) byShard.set(shardName, peeked);
-      }
-      if (peeked !== null) {
-        if (peeked.has(filePath)) return true;
-        continue;
-      }
-      if (residentShardNames.has(shardName)) continue;
-      // Untrusted shard: find its unit so the real loader can arbitrate. The
-      // filename decode must round-trip — a non-canonical percent form would
-      // otherwise hand the loader a key whose canonical file is a DIFFERENT
-      // shard, silently skipping the untrusted one.
-      const decoded = decodeShardKey(shardName.slice(0, -".json".length));
-      if (decoded !== null && `${encodeShardKey(decoded)}.json` === shardName) {
-        handoffKeys.add(decoded);
-        continue;
-      }
-      // Hash-form or non-canonical name: the filename cannot name the unit,
-      // but the eager chats table can — match the encoding over known ids.
-      if (chatIdsByShardName === null) {
-        const chatRows = await db.select({ id: chats.id }).from(chats);
-        chatIdsByShardName = new Map(chatRows.map((row) => [`${encodeShardKey(row.id)}.json`, row.id]));
-      }
-      const matched = chatIdsByShardName.get(shardName);
-      if (matched !== undefined) {
-        handoffKeys.add(matched);
-        continue;
-      }
-      unattributableShard = entry;
+  // Sorted, so scan order — and therefore which unit a handoff touches first —
+  // is deterministic across filesystems. Resident units are left out: the
+  // memory scan answers for them.
+  for (const shard of await store.peekShardFiles("chat_images", { skip: startResident })) {
+    let peeked: ReadonlySet<string> | null;
+    if (shard.backupOnly) {
+      // A lone .bak is an interrupted flush; only the loader can arbitrate
+      // what the rows are.
+      peeked = null;
+    } else {
+      const cached = byShard.get(shard.name);
+      peeked = cached !== undefined ? cached : await peekShardFilePaths(shard.read);
+      if (cached === undefined) byShard.set(shard.name, peeked);
     }
+    if (peeked !== null) {
+      if (peeked.has(filePath)) return true;
+      continue;
+    }
+    // Untrusted shard: find its unit so the real loader can arbitrate. The
+    // store names the chat only when the file name round-trips, so the loader
+    // is never handed a key whose canonical file is a DIFFERENT shard.
+    if (shard.chatId !== null) {
+      handoffKeys.add(shard.chatId);
+      continue;
+    }
+    // Hash-form or non-canonical name: the filename cannot name the unit,
+    // but the eager chats table can — match the encoding over known ids.
+    if (chatIdsByShardName === null) {
+      const chatRows = await db.select({ id: chats.id }).from(chats);
+      chatIdsByShardName = new Map(chatRows.map((row) => [encodeShardKey(row.id), row.id]));
+    }
+    const matched = chatIdsByShardName.get(shard.name);
+    if (matched !== undefined) {
+      handoffKeys.add(matched);
+      continue;
+    }
+    unattributableShard = shard.name;
   }
 
   // Loader handoffs: load exactly the untrusted units through the full
@@ -341,13 +345,8 @@ export async function galleryFileHasReferences(db: DB, filePath: string): Promis
     .select({ id: characterImages.id })
     .from(characterImages)
     .where(eq(characterImages.filePath, filePath));
+  // Persona gallery rows are in character_images too since storage format 12 (#10015).
   if (characterReference.length > 0) return true;
-
-  const personaReference = await db
-    .select({ id: personaImages.id })
-    .from(personaImages)
-    .where(eq(personaImages.filePath, filePath));
-  if (personaReference.length > 0) return true;
 
   const globalReference = await db
     .select({ id: globalImages.id })
@@ -456,25 +455,16 @@ export async function unlinkGalleryFileIfUnreferenced(input: {
 
       // The name is removed in its folder's real path, held to the real gallery folder: a link at the name is removed,
       // never followed, and a folder that is a link (or sits behind one) keeps its file, an orphan at worst.
-      let target: string;
       try {
-        target = join(
-          realPathInAppFolder(input.galleryRoot ?? join(DATA_DIR, "gallery"), storedFile.directory),
-          storedFile.filename,
-        );
-      } catch {
-        logger.warn(
-          "[image-gallery] Skipped cleanup for gallery path %s outside the real gallery folder",
-          input.filePath,
-        );
-        return false;
-      }
-
-      try {
-        unlinkSync(target);
-        return true;
+        return await openMediaStore("gallery", input.galleryRoot).removeName(storedFile.path);
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+        if (error instanceof MediaFolderEscapeError) {
+          logger.warn(
+            "[image-gallery] Skipped cleanup for gallery path %s outside the real gallery folder",
+            input.filePath,
+          );
+          return false;
+        }
         logger.warn(error, "[image-gallery] Could not remove unreferenced gallery file %s", input.filePath);
         return false;
       }

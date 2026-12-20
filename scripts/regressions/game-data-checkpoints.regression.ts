@@ -1,4 +1,4 @@
-// #7743 slice 6 regression: the State Editor's checkpoint.
+// #7743 regression: the State Editor's checkpoint.
 //
 // A game with no snapshot has nothing to checkpoint: the route says so (and the editor carries on
 // with the save). Once the game has a snapshot, a State Editor checkpoint is taken as an automatic

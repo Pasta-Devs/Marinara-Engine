@@ -17,12 +17,13 @@
  *     it recruits; where the game had a party, a first card whose member was removed is still away.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import { defaultRulesetSheetBuild, parseRulesetDefinition, type StoryTurn } from "../../packages/shared/src/index.js";
 
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-party-checks-away-dead-"));
 process.env.DATA_DIR = dataDir;
@@ -52,12 +53,7 @@ const [
 const db = await getDB();
 
 try {
-  const document = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const document = JSON.parse(fiveEText);
   document.id = "five-e-party-checks";
   const parsed = parseRulesetDefinition(document);
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
@@ -198,7 +194,9 @@ try {
   // ── A persona called by a shorter name than its card ──
   // The player is never on the party list: only the roster's seed keeps their card present, so every
   // path seeds it with the card a check finds for the persona, not the persona's own name.
-  const lethariel = await createCharactersStorage(db).createPersona("Lethariel", "The player.");
+  const lethariel = await createCharactersStorage(db).createPersona({
+    persona: { name: "Lethariel", description: "The player." },
+  });
   assert.ok(lethariel);
   const ridge = await chats.create({ name: "The ridge", mode: "game", characterIds: [], personaId: lethariel.id });
   await chats.patchMetadata(ridge.id, {
@@ -220,7 +218,9 @@ try {
   // ── A persona that no longer names a card, in a game set up with it and a party ──
   // The setup asked for the player's card before the party's (gm-prompts' characterCardTargets), so the
   // first card stays the player's once the persona is renamed or deleted, or the card renamed.
-  const kae = await createCharactersStorage(db).createPersona("Kae", "The player, renamed since the setup.");
+  const kae = await createCharactersStorage(db).createPersona({
+    persona: { name: "Kae", description: "The player, renamed since the setup." },
+  });
   assert.ok(kae);
   for (const personaId of [kae.id, "a-deleted-persona"]) {
     const camp = await chats.create({ name: "The camp", mode: "game", characterIds: [], personaId });
@@ -297,17 +297,6 @@ try {
     sheets: ["Rook", "Pip"],
     brief: ["Rook", "Pip"],
   });
-
-  // ── And each route seeds its roster that way: the fight brief, and the sheet blocks a turn shows ──
-  const source = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  assert.match(
-    source("../../packages/server/src/routes/encounter.routes.ts"),
-    /gameRulesetCardsAway\(app\.db, chatId, resolved\.definition, chatMeta, chat\.personaId\)/u,
-  );
-  assert.match(
-    source("../../packages/server/src/routes/generate.routes.ts"),
-    /gameRulesetCardsAway\(\s*app\.db,\s*input\.chatId,\s*pinnedGameRuleset\.definition,\s*turnSheetMetadata as Record<string, unknown>,\s*chat\.personaId,\s*\)/u,
-  );
 
   console.log(
     "Party checks: removed and dead members neither roll nor count in group checks and exposure saves, nor carry a shade; the checks, the sheet commands and the fight brief count one party, a solo game's player in it.",

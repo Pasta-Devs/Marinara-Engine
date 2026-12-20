@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api, ApiError, getPrivilegedActionErrorMessage, requestTimeoutSignal } from "../lib/api-client";
 import { dismissAppUpdatePrompt } from "../lib/app-update-prompt";
 import { useUIStore } from "../stores/ui.store";
+import { healthKeys } from "../lib/query-keys";
 
 /** One /api/health probe for the restart sheet; a frozen server counts as down after 5 s. */
 export async function probeServerHealth(): Promise<boolean> {
@@ -38,7 +39,7 @@ export function useRestartSheetFromOtherTabs() {
 export function useCanRestartServer(enabled = true): boolean {
   const { data } = useQuery({
     enabled,
-    queryKey: ["health"],
+    queryKey: healthKeys.all,
     queryFn: ({ signal }) =>
       api.get<{ canRestart?: boolean }>("/health", { signal: requestTimeoutSignal(10_000, signal) }),
     staleTime: 60_000,
@@ -56,7 +57,12 @@ export function useRestartServer() {
       const logo = new Image();
       logo.src = "/logo.png";
       // A stalled logo request must not hold back the restart.
-      await Promise.race([logo.decode().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 1_500))]);
+      await Promise.race([
+        logo.decode().catch(() => {
+          // No logo: the sheet still opens.
+        }),
+        new Promise((resolve) => setTimeout(resolve, 1_500)),
+      ]);
       const { bootId } = await api.post<{ status: "restarting"; bootId: string }>("/admin/restart", { confirm: true });
       return bootId;
     },

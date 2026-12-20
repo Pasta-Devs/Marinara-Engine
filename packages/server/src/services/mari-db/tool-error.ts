@@ -7,14 +7,14 @@
 //
 // Text only: nothing here validates, dispatches or changes what is accepted.
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../../platform/async-context.js";
 
 const MAX_ECHO = 80;
 
 // #7999: an argument the tool used differently than sent (a limit lowered to its maximum,
 // an offset past the end) is still answered, but the result has to say so, or a cut-off
 // page reads as a whole one. One tool call collects its notes; the caller prints them.
-const argumentNotes = new AsyncLocalStorage<string[]>();
+const argumentNotes = createAsyncContext<string[]>();
 
 export function collectArgumentNotes<T>(notes: string[], run: () => Promise<T>): Promise<T> {
   return argumentNotes.run(notes, run);
@@ -104,10 +104,6 @@ export function unknownActionMessage(scope: string, received: string, valid: rea
   const suggestion = received.length > MAX_ECHO ? null : nearest(received, valid);
   const hint = suggestion ? ` Did you mean "${suggestion}"?` : "";
   return `Unknown ${scope} action "${shown}".${hint} Valid actions: ${valid.join(", ")}.`;
-}
-
-export function unknownAction(scope: string, received: string, valid: readonly string[]): never {
-  throw new Error(unknownActionMessage(scope, received, valid));
 }
 
 /** An enum value is outside its set: it already names the field and the received value. */

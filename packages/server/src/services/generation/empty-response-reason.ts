@@ -1,9 +1,5 @@
 // The reason text is shared so the client-side reply checkup (diagnoseReply) can reuse it.
-export {
-  GENERIC_EMPTY_RESPONSE_MESSAGE,
-  describeEmptyModelResponse,
-  type EmptyResponseContext,
-} from "@marinara-engine/shared";
+export { GENERIC_EMPTY_RESPONSE_MESSAGE, describeEmptyModelResponse } from "@marinara-engine/shared";
 
 /** Endings that mean a reply was cut off, stopped, blocked or handed to a tool before it was finished. */
 const UNFINISHED_FINISH_REASONS = new Set(["length", "abort", "error", "content_filter", "refusal", "tool_calls"]);

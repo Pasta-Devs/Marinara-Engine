@@ -226,7 +226,7 @@ for (const row of rows) {
 
 // A trim is announced, never silent (#8643): the route sends reply_trimmed and the chat shows a notice.
 const routeSource = readFileSync(
-  new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(

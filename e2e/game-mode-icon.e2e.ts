@@ -1,20 +1,14 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture";
+import { openEditorSection } from "./editor-sections.js";
+import { isolateSyncedUISettings, prepareApp } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
+import { chooseFiles } from "./file-chooser.js";
 
 // The Game Mode Icon on the character and persona Stats tabs: what a card's fight token
 // shows. The avatar by default, a gallery picture, or the initials.
 const pixel = readFileSync(new URL("../packages/client/public/icon-512.png", import.meta.url));
 const avatar = `data:image/png;base64,${pixel.toString("base64")}`;
-
-async function prepareFreshClient(page: Page) {
-  const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
-  await page.addInitScript((appVersion) => {
-    localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-  }, version);
-  await seedUIState(page, { hasCompletedOnboarding: true, rightPanelOpen: false, sidebarOpen: false });
-}
 
 function decoded(value: unknown): Record<string, unknown> {
   return (typeof value === "string" ? JSON.parse(value) : value) as Record<string, unknown>;
@@ -34,7 +28,7 @@ test("A character picks its Game Mode Icon: initials, then an uploaded picture",
     expect(
       (await request.post(`/api/characters/${character.id}/avatar`, { data: { avatar, filename: "a.png" } })).ok(),
     ).toBeTruthy();
-    await prepareFreshClient(page);
+    await prepareApp(page);
     await page.goto("/");
     await expect(page.getByRole("main", { name: "Main content" })).toBeVisible();
     await page.evaluate(async (id) => {
@@ -42,6 +36,7 @@ test("A character picks its Game Mode Icon: initials, then an uploaded picture",
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
     const editor = page.locator(".mari-editor-shell");
+    await openEditorSection(page, "Game stats");
     const section = editor.getByTestId("game-mode-icon");
     await section.scrollIntoViewIfNeeded();
     const token = section.getByRole("img", { name: `${name}'s combat token` });
@@ -61,9 +56,11 @@ test("A character picks its Game Mode Icon: initials, then an uploaded picture",
         response.url().endsWith(`/api/characters/${character.id}/gallery/upload`) &&
         response.request().method() === "POST",
     );
-    await section
-      .locator('input[type="file"]')
-      .setInputFiles({ name: "token.png", mimeType: "image/png", buffer: pixel });
+    await chooseFiles(section.getByRole("button", { name: "Upload an image", exact: true }), {
+      name: "token.png",
+      mimeType: "image/png",
+      buffer: pixel,
+    });
     const image = (await (await upload).json()) as { id: string; url: string };
     await expect(section.getByRole("option", { name: "Use this picture" })).toHaveAttribute("aria-selected", "true");
     await expect(token.locator("img")).toHaveAttribute("src", image.url);
@@ -87,7 +84,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
   expect(created.ok()).toBeTruthy();
   const persona = (await created.json()) as { id: string };
   try {
-    await prepareFreshClient(page);
+    await prepareApp(page);
     await page.goto("/");
     await expect(page.getByRole("main", { name: "Main content" })).toBeVisible();
     await page.evaluate(async (id) => {
@@ -95,6 +92,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
       useUIStore.getState().openPersonaDetail(id);
     }, persona.id);
     const editor = page.locator(".mari-editor-shell");
+    await openEditorSection(page, "Game stats");
     const section = editor.getByTestId("game-mode-icon");
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByText("There is no avatar yet, so the token shows the initials.")).toBeVisible();
@@ -110,7 +108,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
   }
 });
 
-test("Gallery uploads refuse a file that is not the image it claims", async ({ request }) => {
+test("Gallery uploads refuse a file that is not the image it claims @desktop-only", async ({ request }) => {
   const character = (await (
     await request.post("/api/characters", { data: { data: { name: "Fake picture owner" } } })
   ).json()) as { id: string };
@@ -135,6 +133,7 @@ test("Gallery uploads refuse a file that is not the image it claims", async ({ r
 });
 
 test("A party token draws the card's Game Mode Icon over its avatar", async ({ page }) => {
+  await isolateSyncedUISettings(page);
   await page.goto("/");
   const sprites = await page.evaluate(async () => {
     const module = (await import("/src/components/game/GameSurface.tsx" as string)) as unknown as {
@@ -177,6 +176,7 @@ test("A party token draws the card's Game Mode Icon over its avatar", async ({ p
 });
 
 test("A token whose picture no longer loads shows its fallback instead of a broken image", async ({ page }) => {
+  await isolateSyncedUISettings(page);
   await page.goto("/");
   await prepareViteFixtureDependencies(page);
   await page.evaluate(async () => {

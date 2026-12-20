@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Board packs (fight-board art slots, Capability API 1.333): the art a fight's board is drawn with, made
 // in Pixelforge or imported from a file and kept in the library (`game_board_packs`), as creature packs
 // are. A pack is PNG sheets on a grid of cells `tileSize` pixels across (48 for the RPG Maker look), and
@@ -21,7 +20,6 @@
 // A board names its pack with `pack`; with none, the library's pack for its environment, then the built-in
 // `board/<environment>`, then today's drawing. Props also read a shared props pack. A tile a pack lacks
 // is drawn as today.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { TACTICAL_ENVIRONMENTS, TACTICAL_TERRAINS, type TacticalTerrain } from "../tactical-combat/environments.js";
 import { sheetPngSize } from "./creature-pack.js";
@@ -58,7 +56,7 @@ export const BOARD_ZONE_ART = /^bz_[a-z0-9]+(?:_[a-z0-9]+)*$/;
 export const ART_ICON = /^ic_[a-z0-9]+(?:_[a-z0-9]+)*$/;
 /** A portrait (1.338): `pt_` then lowercase words joined by _, and its expression after @ when it has one. */
 export const ART_PORTRAIT = /^pt_[a-z0-9]+(?:_[a-z0-9]+)*(?:@[a-z]+(?:_[a-z]+)*)?$/;
-/** The expressions a portrait is drawn with, the first five the core set (W5); any other word is allowed. */
+/** The expressions a portrait is drawn with, the first five the core set; any other word is allowed. */
 export const ART_PORTRAIT_EXPRESSIONS = Object.freeze([
   "neutral",
   "happy",
@@ -220,6 +218,11 @@ export const boardPackSchema = z
 export type BoardPack = z.infer<typeof boardPackSchema>;
 export type BoardPackTile = BoardPack["tiles"][string][number];
 export type BoardPackRead = { ok: true; pack: BoardPack; notes: string[] } | { ok: false; issues: string[] };
+
+/** Board packs can also carry other kinds of tiles. Count only usable icons in the library and preview. */
+export function boardIconIds(pack: BoardPack): string[] {
+  return pack.environment === "icons" ? Object.keys(pack.tiles).filter((id) => ART_ICON.test(id)) : [];
+}
 
 /**
  * A board pack read and checked before it is kept: its shape; one id per sheet; every sheet a PNG of the

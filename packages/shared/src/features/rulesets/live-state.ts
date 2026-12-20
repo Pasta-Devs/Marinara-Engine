@@ -48,6 +48,7 @@ import {
   type RulesetSheetItem,
   type EvaluatedRulesetSheet,
 } from "./sheet-math.js";
+import { clamp } from "../../utils/clamp.js";
 
 export interface RulesetLivePoolValue {
   value: number;
@@ -83,6 +84,9 @@ export interface RulesetLiveState {
   wounds?: Record<string, RulesetLiveWounds>;
   text?: Record<string, string>;
   conditions?: string[];
+  /** The number each held condition that holds one is at (1.860), keyed by condition id, where it is
+   *  above 1: one that is held and not here is at 1. Dropped once the condition is. */
+  conditionPoints?: Record<string, number>;
   /** Live states away from their default, keyed by state id: the value they are at. */
   states?: Record<string, string>;
   /** What each condition's rests took off health's maximum for good (1.261), keyed by condition
@@ -121,11 +125,10 @@ export interface RulesetLiveState {
    *  in it until it ends: a druid's Wild Shape. */
   shaped?: RulesetLiveShaped;
   /** Down at no health and stable, by the ruleset's dying rule: stabilised in a fight, or in the story
-   *  by its dying successes. The next fight starts them stable rather than dying again (cheap-GM
-   *  playtest 2026-10-26: a hero stabilised in the story rolled death saves again in the next fight).
+   *  by its dying successes. The next fight starts them stable rather than dying again (a hero stabilised in the story rolled death saves again in the next fight).
    *  Read only while their health is at none. */
   stable?: true;
-  /** When each rest was last taken, by rest id (laptop playtest 2026-10-26: two long rests written in
+  /** When each rest was last taken, by rest id (two long rests written in
    *  back-to-back turns both gave everything back). A second of one kind is refused in that reply and
    *  the next, and with no time passed on the game's clock since. */
   rested?: Record<string, RulesetLiveRested>;
@@ -191,7 +194,7 @@ const liveUsedOnNames = z.array(z.string().max(MAX_LIVE_KEY_LENGTH)).max(MAX_LIV
 /** Every stored number is an integer in this range, so no arithmetic here can reach an unsafe one. */
 const MAX_LIVE_NUMBER = 1_000_000;
 /** What one command may move at once. A bigger number is a typo or a model inventing damage. */
-const MAX_OP_AMOUNT = 100_000;
+export const RULESET_OP_AMOUNT_MAX = 100_000;
 
 const liveNumber = z.number().int().min(-MAX_LIVE_NUMBER).max(MAX_LIVE_NUMBER);
 // Built once: reading a stored live state runs for every combatant on every read.
@@ -238,6 +241,8 @@ const liveAbilityRaiseSchema = z
   .object({ score: z.number().int().min(0).max(1000), max: z.number().int().min(0).max(1000) })
   .strict();
 
+/** The number a condition is at (1.860). The most it goes to is the ruleset's, which a read holds it to. */
+const liveConditionPoints = z.number().int().min(1).max(MAX_LIVE_NUMBER);
 const liveDayClock = z.number().int().min(1).max(3650);
 const liveDayRest = z.number().int().min(2).max(7);
 const liveStackId = z.string().min(1).max(MAX_LIVE_KEY_LENGTH);
@@ -292,6 +297,7 @@ export const rulesetLiveStateSchema = z
     wounds: boundedRecord(rulesetLiveWoundsSchema, MAX_LIVE_TRACKS, "wound tracks").optional(),
     text: boundedRecord(liveTextValue, MAX_LIVE_TEXTS, "text fields").optional(),
     conditions: z.array(z.string().max(MAX_LIVE_CONDITION_LENGTH)).max(MAX_LIVE_CONDITIONS).optional(),
+    conditionPoints: boundedRecord(liveConditionPoints, MAX_LIVE_CONDITIONS, "conditions' numbers").optional(),
     states: boundedRecord(liveStateValue, MAX_LIVE_STATES, "states").optional(),
     lowered: boundedRecord(liveNumber, MAX_LIVE_CONDITIONS, "lowered maximums").optional(),
     raised: boundedRecord(liveNumber.min(0), MAX_LIVE_CONDITIONS, "raised maximums").optional(),
@@ -335,7 +341,7 @@ export const rulesetLiveStatesSchema = boundedRecord(
   }
 });
 
-// ── What a sheet's live pools are ──
+// What a sheet's live pools are
 
 export interface RulesetLivePoolSpec {
   key: string;
@@ -355,10 +361,6 @@ export interface RulesetLivePoolSpec {
 
 /** A sheet id can never contain ":", so a list row's pool key can never collide with a declared one. */
 const LIST_POOL_SEPARATOR = ":";
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 function own<T>(record: Record<string, T> | undefined, key: string): T | undefined {
   return record && Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
@@ -442,7 +444,7 @@ export function listRulesetLivePools(
   return pools;
 }
 
-// ── Reading stored state ──
+// Reading stored state
 
 /** A wound track as it stands. Present on a resolved track only when the definition gave it
  *  `levels` or `boxes`; a plain track has none of this and behaves exactly as it always has. */
@@ -483,7 +485,9 @@ export interface ResolvedRulesetLive {
     wound?: ResolvedRulesetWounds;
   }>;
   text: Array<{ id: string; label: string; maxLength: number; value: string }>;
-  conditions: Array<{ id: string; label: string; active: boolean }>;
+  /** One that holds a number (1.860) carries the most it goes to as `max`, and as `points` what it is at
+   *  while it is active. */
+  conditions: Array<{ id: string; label: string; active: boolean; points?: number; max?: number }>;
   /** Every state the sheet shows, at its value: what is stored when the state still offers it, else
    *  its default. A state the sheet hides is left out. */
   states: Array<{
@@ -501,7 +505,7 @@ export interface ResolvedRulesetLive {
   progress?: Readonly<Record<string, number>>;
 }
 
-// ── Wound tracks ──
+// Wound tracks
 //
 // The rules, written down here because a vague implementation produces the wrong track:
 //
@@ -808,7 +812,84 @@ function readStoredLiveState(
   build: RulesetSheetBuild,
   stored: unknown,
 ): RulesetLiveState {
-  return migrateLiveState(definition, build, readStoredLiveStateAsIs(stored));
+  const state = readStoredLiveStateAsIs(stored);
+  if (state.conditionPoints) {
+    // Only what a condition of this ruleset can be at (1.860).
+    state.conditionPoints = Object.fromEntries(
+      Object.keys(state.conditionPoints).flatMap((id) => {
+        const value = conditionValue(definition, id);
+        return value ? [[id, rulesetLiveConditionPoints(value, state, id)]] : [];
+      }),
+    );
+  }
+  return migrateLiveState(definition, build, state);
+}
+
+function conditionValue(definition: RulesetDefinition, condition: string): { max: number } | undefined {
+  return definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+}
+
+/** Whether the condition a command names, by its id or its label, holds a number (1.860). */
+export function rulesetConditionHoldsNumber(definition: RulesetDefinition, named: string): boolean {
+  const condition = definition.sheet.live.conditions.find(
+    (entry) => sameName(entry.id, named) || sameName(entry.label, named),
+  );
+  return !!condition && !!conditionValue(definition, condition.id);
+}
+
+/** How long what keeps a condition on outside a fight lasts, to compare two at one number (1.860): first
+ *  the whole days it lasts if every one is spent resting, where a resting day counts as `rests` (days pass
+ *  whole, so a clock is over on the first resting day that reaches it), then on a tie its days, as the sheet
+ *  keeps only one clock; more than any days for one that ends with no count, as the item it came from is
+ *  taken off or a save is made; and nothing longer than one with neither. */
+export function rulesetClockLasts(days: number | undefined, ends: boolean, rests?: number): number {
+  // Days stay far below 4096, so they only break a tie of resting days.
+  if (days !== undefined) return Math.ceil(days / Math.max(1, rests ?? 1)) * 4096 + days;
+  return ends ? Number.MAX_SAFE_INTEGER : Infinity;
+}
+
+/** The same, of a condition as a live state holds it. */
+export function rulesetLiveConditionLasts(stored: unknown, condition: string): number {
+  const live = readStoredLiveStateAsIs(stored);
+  return rulesetClockLasts(
+    own(live.dayClocks, condition),
+    own(live.wornFrom, condition) !== undefined || own(live.daySaves, condition) !== undefined,
+    own(live.dayRests, condition),
+  );
+}
+
+/** A live state whose `condition` nothing takes off by itself: what that went by was for a number it is
+ *  no longer at (1.860). */
+// ponytail: a sheet holds one number and one clock of a condition, so a lower one that would have
+// outlasted a higher, timed one is forgotten. Keeping it needs a list of entries here, as a fight has.
+export function rulesetLiveWithoutClocks(stored: unknown, condition: string): RulesetLiveState {
+  const state = readStoredLiveStateAsIs(stored);
+  for (const key of ["dayClocks", "dayRests", "daySaves", "wornFrom"] as const) {
+    if (!state[key]) continue;
+    delete state[key]![condition];
+    if (Object.keys(state[key]!).length === 0) delete state[key];
+  }
+  return state;
+}
+
+/** A condition's number as it may be held (1.860): whole, and from 1 to the most it goes to. Anything
+ *  that is no number is the 1 a condition is put on at when nothing says more. */
+export function rulesetPointsHeld(value: { max: number }, points: unknown): number {
+  return typeof points === "number" && Number.isFinite(points)
+    ? Math.max(1, Math.min(value.max, Math.trunc(points)))
+    : 1;
+}
+
+/** The number a live state holds a condition at (1.860), as stored: the fight reads a sheet it has not
+ *  written yet, which nothing has cleaned. What no sheet writes reads as none, which is 1. */
+export function rulesetLiveConditionPoints(value: { max: number }, live: RulesetLiveState, condition: string): number {
+  const stored = liveConditionPoints.safeParse(own(live.conditionPoints, condition));
+  return rulesetPointsHeld(value, stored.data);
+}
+
+/** A condition as everything names it: with its number, where it holds one (1.860). */
+export function rulesetConditionSaid(condition: { label: string; points?: number }): string {
+  return condition.points === undefined ? condition.label : `${condition.label} ${condition.points}`;
 }
 
 /**
@@ -900,6 +981,8 @@ function readStoredLiveStateAsIs(stored: unknown): RulesetLiveState {
     ].slice(0, MAX_LIVE_CONDITIONS);
     if (conditions.length > 0) state.conditions = conditions;
   }
+  const conditionPoints = keepValid(source.conditionPoints, liveConditionPoints, MAX_LIVE_CONDITIONS);
+  if (conditionPoints) state.conditionPoints = conditionPoints;
   const states = keepValid(source.states, liveStateValue, MAX_LIVE_STATES);
   if (states) state.states = states;
   const lowered = keepValid(source.lowered, liveNumber, MAX_LIVE_CONDITIONS);
@@ -948,6 +1031,9 @@ function normalizeLiveState(state: RulesetLiveState): RulesetLiveState {
   const held = new Set(state.conditions ?? []);
   const raised = Object.entries(state.raised ?? {}).filter(([condition, amount]) => held.has(condition) && amount > 0);
   if (raised.length > 0) normalized.raised = Object.fromEntries(raised);
+  // So does a condition's number (1.860), kept where it is not the 1 one is at anyway.
+  const points = Object.entries(state.conditionPoints ?? {}).filter(([condition, at]) => held.has(condition) && at > 1);
+  if (points.length > 0) normalized.conditionPoints = Object.fromEntries(points);
   // Raised for good (1.516): kept through every other change to the sheet.
   if (state.abilities && Object.keys(state.abilities).length > 0) normalized.abilities = state.abilities;
   if (state.usedOn && Object.keys(state.usedOn).length > 0) normalized.usedOn = state.usedOn;
@@ -988,6 +1074,9 @@ function resolveLive(
   items?: ReadonlyArray<RulesetSheetItem>,
 ): ResolvedRulesetLive {
   const active = new Set(state.conditions ?? []);
+  const numbered = new Map(
+    definition.combat?.conditions?.flatMap((one) => (one.value ? [[one.condition, one.value] as const] : [])),
+  );
   // Health's maximum raised by what its conditions raise it by (1.473): Aid.
   const health = definition.combat?.health;
   const healthKey = health && "pool" in health ? health.pool : undefined;
@@ -1069,11 +1158,17 @@ function resolveLive(
     })),
     // A condition the definition no longer declares is not shown; its id stays stored in case it
     // comes back, exactly like a hidden pool's value.
-    conditions: definition.sheet.live.conditions.map((condition) => ({
-      id: condition.id,
-      label: condition.label,
-      active: active.has(condition.id),
-    })),
+    conditions: definition.sheet.live.conditions.map((condition) => {
+      const on = active.has(condition.id);
+      const value = numbered.get(condition.id);
+      return {
+        id: condition.id,
+        label: condition.label,
+        active: on,
+        ...(value && on ? { points: rulesetLiveConditionPoints(value, state, condition.id) } : {}),
+        ...(value ? { max: value.max } : {}),
+      };
+    }),
     // A stored value the state no longer offers reads as its default, as an enum field's does; it
     // stays stored, like a hidden pool's value, in case the value comes back.
     states: definition.sheet.live.states.flatMap((entry) => {
@@ -1156,6 +1251,11 @@ export function rulesetLiveWithWornFrom(stored: unknown, condition: string, stac
   return { ...state, wornFrom: { ...state.wornFrom, [condition]: stackId } };
 }
 
+/** The inventory stack that alone keeps each condition on (1.664), by condition. */
+export function rulesetLiveWornLinks(stored: unknown): Readonly<Record<string, string>> {
+  return readStoredLiveStateAsIs(stored).wornFrom ?? {};
+}
+
 /** A live state without what only a worn item kept on (1.664) once that item is not worn: `worn` is
  *  the inventory stacks worn now. Says which conditions came off; the state as it was when none did. */
 export function rulesetLiveWornOff(
@@ -1170,6 +1270,11 @@ export function rulesetLiveWornOff(
   const { wornFrom: _wornFrom, ...rest } = state;
   const wornFrom = { ...state.wornFrom };
   for (const condition of off) delete wornFrom[condition];
+  if (rest.conditionPoints) {
+    const kept = Object.entries(rest.conditionPoints).filter(([condition]) => !off.includes(condition));
+    if (kept.length > 0) rest.conditionPoints = Object.fromEntries(kept);
+    else delete rest.conditionPoints;
+  }
   return {
     live: {
       ...rest,
@@ -1357,7 +1462,7 @@ function evaluateSheetLive(
   });
 }
 
-// ── Commands ──
+// Commands
 
 export type RulesetAdvanceOp =
   | { op: "advance"; field: string; to?: string | number; by?: number }
@@ -1401,7 +1506,9 @@ export type RulesetSheetOp =
   | { op: "track"; track: string; to?: number; by?: number; upTo?: number }
   /** Practice toward a skill's next rank (1.829): `by` adds, `to` sets, held to 0..99. */
   | { op: "practice"; skill: string; to?: number; by?: number }
-  | { op: "condition"; condition: string; active: boolean }
+  /** `value` sets the number of one that holds a number (1.860), exactly: no higher than its most, and
+   *  off at 0. Without it one already on keeps its number, and any other goes on at 1. */
+  | { op: "condition"; condition: string; active: boolean; value?: number }
   /** Health's maximum raised by `amount` while `condition` is held, and health with it (1.473), in
    *  place of what it raised it by before. */
   | { op: "raise"; condition: string; amount: number }
@@ -1492,7 +1599,7 @@ export type RulesetSheetRefusal =
   /** A heal its holder's conditions keep off (1.261): a diseased giant rat's bite. */
   | "cannot-heal"
   /** A pool only a rest gives back, restored by a bare command with no rest that gives it back
-   *  (laptop 2026-10-26: a cleric's spell slots back on a short rest that restores none). */
+   *  (a cleric's spell slots back on a short rest that restores none). */
   | "rest-only"
   /** A use as a ritual (1.807) of a row its list's `ritual` column does not tick. */
   | "not-ritual"
@@ -1500,16 +1607,27 @@ export type RulesetSheetRefusal =
   | `not-prepared: ${string}`
   /** A prepare past what the sheet's builder lets it hold prepared, and how many that is. */
   | `too-many-prepared: ${string}`
-  /** Dying failures written up by hand outside a fight: only a roll or a blow while down marks them
-   *  (cheap-GM playtest 2026-10-26). */
+  /** Dying failures written up by hand outside a fight: only a roll or a blow while down marks them. */
   | "dying-saves-rolled"
   /** A rest of a kind taken again in the reply that took it or the next, or with no time passed on
-   *  the game's clock since (laptop playtest 2026-10-26: two long rests in back-to-back turns). */
+   *  the game's clock since (two long rests in back-to-back turns). */
   | "rested-already"
   | "malformed";
 
 export type RulesetSheetOpResult =
-  | { ok: true; live: RulesetLiveState; now: string; build?: RulesetSheetBuild }
+  /** `harmed`: how many times it dealt their health damage by itself, as a day passing may, that left
+   *  them at none. */
+  /** `setsWounded`: it was a rest whose own steps set wounded, where dying is a value. */
+  /** `sparesWounded`: it healed them in a way that adds nothing to wounded, where dying is a value. */
+  | {
+      ok: true;
+      live: RulesetLiveState;
+      now: string;
+      build?: RulesetSheetBuild;
+      harmed?: number;
+      setsWounded?: true;
+      sparesWounded?: true;
+    }
   | { ok: false; reason: RulesetSheetRefusal };
 
 /** The op names a tag may spell. `heal` is an alias the tag layer folds into `restore`, and `cast`
@@ -1538,6 +1656,36 @@ const MAX_NOW_LENGTH = 120;
 
 function sameName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/** The track a written name means: the one whose id it is, or else the first whose label it is. */
+export function rulesetTrackNamed<T extends { id: string; label: string }>(
+  tracks: readonly T[],
+  name: string,
+): T | undefined {
+  return tracks.find((entry) => sameName(entry.id, name)) ?? tracks.find((entry) => sameName(entry.label, name));
+}
+
+/** Where a track command leaves a plain track, or why it moves nothing. */
+export function rulesetTrackMoved(
+  track: { value: number; min: number; max: number },
+  op: { to?: number; by?: number; upTo?: number },
+): { ok: true; value: number } | { ok: false; reason: "malformed" | "bad-amount" } {
+  if ((op.to === undefined) === (op.by === undefined)) return { ok: false, reason: "malformed" };
+  const moved = op.to ?? track.value + op.by!;
+  if (!Number.isInteger(op.to ?? op.by) || Math.abs(op.to ?? op.by!) > MAX_LIVE_NUMBER) {
+    return { ok: false, reason: "bad-amount" };
+  }
+  if (op.upTo !== undefined && (!Number.isInteger(op.upTo) || Math.abs(op.upTo) > MAX_LIVE_NUMBER)) {
+    return { ok: false, reason: "bad-amount" };
+  }
+  const stopped =
+    op.upTo === undefined || op.by === undefined
+      ? moved
+      : op.by >= 0
+        ? Math.max(track.value, Math.min(moved, op.upTo))
+        : Math.min(track.value, Math.max(moved, op.upTo));
+  return { ok: true, value: clamp(stopped, track.min, track.max) };
 }
 
 type PoolMatch = { pool: ResolvedRulesetLive["pools"][number] } | { refusal: "unknown-pool" | "ambiguous-pool" };
@@ -1606,7 +1754,7 @@ function poolLevelName(text: string): { level: number; words: string[]; saysLeve
 
 /**
  * A numbered pool named by its number and a word of its family, however the words around them are
- * written (cheap-GM playtest 2026-10-26: `pool="spell_slots_2"` for the pool "2nd-level slots" was
+ * written (`pool="spell_slots_2"` for the pool "2nd-level slots" was
  * refused, so Invisibility and Pass without Trace cost nothing). A name that only says its level
  * ("level 2") finds it too. Used only where one pool alone fits.
  */
@@ -1638,7 +1786,7 @@ function poolNow(pool: { max: number }, value: number, temp: number): string {
 }
 
 function isAmount(amount: number, allowZero = false): boolean {
-  return Number.isInteger(amount) && amount >= (allowZero ? 0 : 1) && amount <= MAX_OP_AMOUNT;
+  return Number.isInteger(amount) && amount >= (allowZero ? 0 : 1) && amount <= RULESET_OP_AMOUNT_MAX;
 }
 
 /** Permanent advancement uses the editor's bounds, refusing rather than clamping a request. */
@@ -1870,9 +2018,16 @@ export function applyRulesetSheetOp(
     );
     return `, ${pool.label}'s maximum back up by ${back}`;
   };
-  /** Damage a condition deals its holder's health as days pass (1.750), and what of it the condition
-   *  keeps off healing while it holds. Says how much it took. */
-  const dayHarm = (condition: string, harm: { dice?: string; flat?: number; type?: string }, keeps: boolean) => {
+  const harms: Array<{ day: number; amount: number }> = [];
+  let setsWounded: true | undefined;
+  /** Damage a condition deals its holder's health as days pass (1.750), on which of those days, and what
+   *  of it the condition keeps off healing while it holds. Says how much it took. */
+  const dayHarm = (
+    condition: string,
+    harm: { dice?: string; flat?: number; type?: string },
+    keeps: boolean,
+    day: number,
+  ) => {
     const rule = definition.combat?.health;
     const pool = rule && "pool" in rule ? resolved.pools.find((entry) => entry.key === rule.pool) : undefined;
     if (!pool) return 0;
@@ -1884,6 +2039,7 @@ export function applyRulesetSheetOp(
       amount += dice.flat;
     }
     if (amount <= 0) return 0;
+    harms.push({ day, amount });
     const stored = own(next.pools, pool.key);
     const value = stored?.value ?? pool.value;
     const temp = stored?.temp ?? 0;
@@ -1900,7 +2056,7 @@ export function applyRulesetSheetOp(
   /** What a condition deals as it ends this way as days pass (1.245, 1.751), its save for half rolled
    *  off the sheet: Midnight tears at midnight. Spared by holding what its `unless` names. Says what
    *  happened as ", …". */
-  const endHarm = (condition: string, how: "expired" | "save"): string => {
+  const endHarm = (condition: string, how: "expired" | "save", day: number): string => {
     const ending = definition.combat?.conditions?.find((one) => one.condition === condition)?.onEnd;
     const harm = ending?.harm;
     if (!harm || (ending.when && !ending.when.includes(how))) return "";
@@ -1935,27 +2091,38 @@ export function applyRulesetSheetOp(
       rolled += dice.flat;
     }
     const amount = half ? Math.floor(rolled / 2) : rolled;
-    const took = amount > 0 ? dayHarm(condition, { flat: amount }, false) : 0;
+    const took = amount > 0 ? dayHarm(condition, { flat: amount }, false, day) : 0;
     const now = own(next.pools, pool.key)?.value ?? pool.value;
     return `${saidSave}, took ${took}${harm.type ? ` ${harm.type}` : ""} (${pool.label} ${now}/${pool.max})`;
   };
-  const done = (now: string): RulesetSheetOpResult => ({
-    ok: true,
-    live: normalizeLiveState(next),
-    now: now.slice(0, MAX_NOW_LENGTH),
-  });
+  /** How many of those left them at no health, taken in the order of their days. */
+  const harmedDown = (): number => {
+    const rule = definition.combat?.health;
+    const pool = rule && "pool" in rule ? resolved.pools.find((entry) => entry.key === rule.pool) : undefined;
+    if (!pool) return 0;
+    let left = pool.value > 0 ? pool.value + pool.temp : 0;
+    return harms.sort((a, b) => a.day - b.day).filter(({ amount }) => (left -= amount) <= 0).length;
+  };
+  const done = (now: string): RulesetSheetOpResult => {
+    const harmed = harmedDown();
+    return {
+      ok: true,
+      live: normalizeLiveState(next),
+      now: now.slice(0, MAX_NOW_LENGTH),
+      ...(harmed > 0 ? { harmed } : {}),
+      ...(setsWounded ? { setsWounded } : {}),
+    };
+  };
 
   // Marking a wound track. Its own shape of the damage op, told apart by naming a track rather
   // than a pool, so one verb still means "this hurt" whichever shape the ruleset's health takes.
   if (op.op === "damage" && "track" in op) {
-    const resolvedTrack = resolved.tracks.find(
-      (entry) => sameName(entry.id, op.track) || sameName(entry.label, op.track),
-    );
+    const resolvedTrack = rulesetTrackNamed(resolved.tracks, op.track);
     if (!resolvedTrack) return { ok: false, reason: "unknown-track" };
     const declared = definition.sheet.live.tracks.find((entry) => entry.id === resolvedTrack.id);
     if (!declared || !resolvedTrack.wound) return { ok: false, reason: "wrong-track" };
     // Never floored at zero and never refused for being too big: overflow is what carries the rest.
-    if (!Number.isInteger(op.amount) || op.amount === 0 || Math.abs(op.amount) > MAX_OP_AMOUNT) {
+    if (!Number.isInteger(op.amount) || op.amount === 0 || Math.abs(op.amount) > RULESET_OP_AMOUNT_MAX) {
       return { ok: false, reason: "bad-amount" };
     }
     const kind = resolvedTrack.wound.kinds.find(
@@ -2074,28 +2241,15 @@ export function applyRulesetSheetOp(
   }
 
   if (op.op === "track") {
-    const track = resolved.tracks.find((entry) => sameName(entry.id, op.track) || sameName(entry.label, op.track));
+    const track = rulesetTrackNamed(resolved.tracks, op.track);
     if (!track) return { ok: false, reason: "unknown-track" };
     // A wound track is marked with kinds, not set to a number, so a bare number could not say what
     // the new marks are. Told apart here rather than guessed at with the lightest kind.
     if (track.wound) return { ok: false, reason: "wrong-track" };
-    if ((op.to === undefined) === (op.by === undefined)) return { ok: false, reason: "malformed" };
-    const moved = op.to ?? track.value + op.by!;
-    if (!Number.isInteger(op.to ?? op.by) || Math.abs(op.to ?? op.by!) > MAX_LIVE_NUMBER) {
-      return { ok: false, reason: "bad-amount" };
-    }
-    if (op.upTo !== undefined && (!Number.isInteger(op.upTo) || Math.abs(op.upTo) > MAX_LIVE_NUMBER)) {
-      return { ok: false, reason: "bad-amount" };
-    }
-    const stopped =
-      op.upTo === undefined || op.by === undefined
-        ? moved
-        : op.by >= 0
-          ? Math.max(track.value, Math.min(moved, op.upTo))
-          : Math.min(track.value, Math.max(moved, op.upTo));
-    const value = clamp(stopped, track.min, track.max);
-    setTrack(track, value);
-    return done(`${track.label} ${value}`);
+    const landed = rulesetTrackMoved(track, op);
+    if (!landed.ok) return landed;
+    setTrack(track, landed.value);
+    return done(`${track.label} ${landed.value}`);
   }
 
   if (op.op === "condition") {
@@ -2105,20 +2259,28 @@ export function applyRulesetSheetOp(
     if (!condition) return { ok: false, reason: "unknown-condition" };
     const active = new Set(next.conditions ?? []);
     const was = active.has(condition.id);
-    if (op.active) active.add(condition.id);
+    // Only one that holds a number (1.860) is set to one.
+    const value = op.active ? conditionValue(definition, condition.id) : undefined;
+    const set = value && op.value;
+    if (set !== undefined && !isAmount(set, true)) return { ok: false, reason: "bad-amount" };
+    const on = op.active && set !== 0;
+    if (on) active.add(condition.id);
     else active.delete(condition.id);
+    const points = value && rulesetPointsHeld(value, set ?? condition.points);
+    if (points !== undefined) next.conditionPoints = { ...next.conditionPoints, [condition.id]: points };
     next.conditions = [...active].slice(0, MAX_LIVE_CONDITIONS);
-    const restored = !op.active && was ? giveBackLowered(condition.id) : "";
+    const restored = !on && was ? giveBackLowered(condition.id) : "";
     // A shape's condition taken off ends the shape it held them in (1.801), as `dismiss` does, so
     // the next fight does not start them in a form the story already ended.
     const ended =
-      !op.active &&
+      !on &&
       next.shaped &&
       definition.combat?.conditions?.some((entry) => entry.shape && entry.condition === condition.id)
         ? next.shaped.as
         : undefined;
     if (ended) delete next.shaped;
-    return done(`${condition.label} ${op.active ? "on" : "off"}${restored}${ended ? `, ${ended} shape ended` : ""}`);
+    const said = on ? `${rulesetConditionSaid({ label: condition.label, points })} on` : `${condition.label} off`;
+    return done(`${said}${restored}${ended ? `, ${ended} shape ended` : ""}`);
   }
 
   if (op.op === "raise") {
@@ -2157,8 +2319,7 @@ export function applyRulesetSheetOp(
     const shape = next.shaped;
     if (wanted && shape && (sameName(shape.entry, wanted) || sameName(shape.as, wanted))) {
       delete next.shaped;
-      // And what held them in it: a condition that is a shape, as a fight ends it (cloud probes
-      // 2026-10-25: Wild Shape stayed on the sheet after it was dismissed).
+      // And what held them in it: a condition that is a shape, as a fight ends it (Wild Shape stayed on the sheet after it was dismissed).
       const shapes = new Set(
         (definition.combat?.conditions ?? []).flatMap((entry) => (entry.shape ? [entry.condition] : [])),
       );
@@ -2214,6 +2375,7 @@ export function applyRulesetSheetOp(
         continue;
       }
       let counted = (owed.waited ?? 0) + op.days;
+      let day = 0;
       const label = definition.sheet.live.conditions.find((one) => one.id === condition)?.label ?? condition;
       const save = definition.sheet.saves.find((one) => one.id === owed.save);
       const modifier = save
@@ -2233,6 +2395,7 @@ export function applyRulesetSheetOp(
       let took = 0;
       while (counted >= owed.every && !ended) {
         counted -= owed.every;
+        day = op.days - counted;
         let total = modifier;
         if (roll) for (let index = 0; index < dice.count; index += 1) total += roll(dice.sides);
         else total += Math.floor((dice.count * (dice.sides + 1)) / 2);
@@ -2241,7 +2404,7 @@ export function applyRulesetSheetOp(
         ended = made >= needs;
         rolled.push({ total, success });
         // What a failed day's save deals (1.750), kept off healing while it holds when it `keeps`.
-        if (!success && owed.harm) took += dayHarm(condition, owed.harm, owed.keeps === true);
+        if (!success && owed.harm) took += dayHarm(condition, owed.harm, owed.keeps === true, day);
       }
       const named = `${label}: ${save?.label ?? owed.save}`;
       const health = definition.combat?.health;
@@ -2269,7 +2432,7 @@ export function applyRulesetSheetOp(
         const restored = giveBackLowered(condition);
         if (restored) back.push(restored.slice(2));
         // What it leaves as a save ends it (1.751).
-        const left = endHarm(condition, "save");
+        const left = endHarm(condition, "save", day);
         if (left) back.push(`${label} ends${left}`);
       } else daySaves[condition] = { ...owed, waited: counted, ...(made > 0 ? { made } : {}) };
     }
@@ -2284,16 +2447,18 @@ export function applyRulesetSheetOp(
         continue;
       }
       // Days spent resting count more where it says so (1.756): Wish's stress, two a day.
-      const counted = op.resting && dayRests[condition] ? op.days * dayRests[condition] : op.days;
+      const rate = op.resting && dayRests[condition] ? dayRests[condition] : 1;
+      const counted = op.days * rate;
       if (left > counted) {
         dayClocks[condition] = left - counted;
         continue;
       }
+      const expires = Math.ceil(left / rate);
       delete dayClocks[condition];
       delete dayRests[condition];
       next.conditions = (next.conditions ?? []).filter((id) => id !== condition);
       const label = definition.sheet.live.conditions.find((one) => one.id === condition)?.label ?? condition;
-      back.push(`${label} ended${giveBackLowered(condition)}${endHarm(condition, "expired")}`);
+      back.push(`${label} ended${giveBackLowered(condition)}${endHarm(condition, "expired", expires)}`);
     }
     next.dayClocks = dayClocks;
     if (Object.keys(dayRests).length > 0) next.dayRests = dayRests;
@@ -2411,6 +2576,8 @@ export function applyRulesetSheetOp(
     if (step.track !== undefined) {
       const entry = trackValues.get(step.track);
       if (!entry) continue;
+      const dying = definition.combat?.dying;
+      if (dying?.kind === "value" && step.track === dying.wounded) setsWounded = true;
       const value = clamp(moved(entry.value, entry.track.max, entry.track.min), entry.track.min, entry.track.max);
       // A rest can only HEAL a wound track: a step that would raise the count does nothing rather
       // than guessing at a kind. `to` clears down to that many marks, overflow and all; `by` clears
@@ -2594,8 +2761,11 @@ export function applyRulesetSheetOp(
         if (put.when.atMost !== undefined && value > put.when.atMost) continue;
       }
       next.conditions = [...(next.conditions ?? []), put.condition];
+      // Put on anew, whatever number this rest took off (1.860).
+      delete next.conditionPoints?.[put.condition];
       const label = definition.sheet.live.conditions.find((one) => one.id === put.condition)?.label ?? put.condition;
-      changes.push(`${label} on`);
+      const points = conditionValue(definition, put.condition) && 1;
+      changes.push(`${rulesetConditionSaid({ label, points })} on`);
     }
   }
 
@@ -2606,7 +2776,7 @@ function definitionTrackDefault(definition: RulesetDefinition, id: string): numb
   return definition.sheet.live.tracks.find((track) => track.id === id)?.default;
 }
 
-// ── The `use` command ──
+// The `use` command
 //
 // What a character uses is a row they picked from a catalog, so what it costs is that entry's own
 // `mechanics.cost` plus one from every list-row pool the same entry wrote (a trick's uses, a class
@@ -2726,7 +2896,8 @@ export function rulesetUseHealOutsideFight(
   }
   const total = Math.max(0, Math.floor(amount));
   if (total === 0) return null;
-  return applyRulesetSheetOp(definition, build, stored, { op: "restore", pool, amount: total }, roll, items);
+  const healed = applyRulesetSheetOp(definition, build, stored, { op: "restore", pool, amount: total }, roll, items);
+  return healed.ok && mechanics.sparesWounded ? { ...healed, sparesWounded: true } : healed;
 }
 
 /** How many creature names a refusal lists, so its reason stays a line long. */
@@ -2912,7 +3083,7 @@ export function rulesetUseKeptForm(
       : "";
     return { ok: false, reason: `bad-amount: name the form ${entry} takes, as as="Name"${listed}` };
   }
-  // Its kind said after it is not part of its name (laptop 2026-10-26: as="Reef Shark, Beast").
+  // Its kind said after it is not part of its name (as="Reef Shark, Beast").
   const bare = withoutTrailingKind(wanted);
   const match = (name: string) => sameName(name, wanted) || (!!bare && sameName(name, bare));
   const named = offered.find(match) ?? (known ? undefined : wanted);
@@ -2981,8 +3152,7 @@ export function rulesetRowIsRitual(definition: RulesetDefinition, build: Ruleset
  * A pool only a rest gives back, as one sheet holds it: its key and label, and the rests that give it
  * back. Null for health, which heals many ways, for a pool no rest gives back, and for one a rest
  * gives back only a fixed few of, which the story hands out too (a point of luck). A Game Master's
- * bare restore of such a pool is a rest or a feature's use told without its command (laptop
- * 2026-10-26: a cleric's spell slots back on a short rest that restores none of them, and a slot
+ * bare restore of such a pool is a rest or a feature's use told without its command (a cleric's spell slots back on a short rest that restores none of them, and a slot
  * Arcane Recovery gave back with its use left unspent).
  */
 export function rulesetRestOnlyPool(
@@ -3075,7 +3245,7 @@ export function planRulesetUse(
   if (!found.ok) return found;
   const { ref, entry } = found;
   // As a ritual (1.807): only a row its list's `ritual` column ticks, and then it pays none of its
-  // pools, slots or counters; a priced material it still needs (laptop 2026-10-26: a ritual Detect
+  // pools, slots or counters; a priced material it still needs (a ritual Detect
   // Magic spent a slot).
   if (op.ritual && !rulesetRowIsRitual(definition, build, ref)) return { ok: false, reason: "not-ritual" };
 
@@ -3100,7 +3270,7 @@ export function planRulesetUse(
   const terms = op.ritual ? [] : borrowed ? borrowed.cost : (entry.mechanics?.cost ?? []);
   let costs: Array<{ pool: string; amount: number }> = [...terms];
   // The entry's own counter named as its pool asks for nothing different: it is spent as it always is
-  // (laptop 2026-10-25: a Game Master's Wild Shape refused for naming its uses).
+  // (a Game Master's Wild Shape refused for naming its uses).
   const paidAnyway = (named: string) =>
     resolved.pools.some((pool) => !!pool.listId && sameName(pool.label, named) && sameName(pool.label, entry.label));
   if (op.pool !== undefined && !paidAnyway(op.pool.trim())) {
@@ -3495,7 +3665,7 @@ function rulesetSpendRestDice(
     left -= taken;
   }
   // What each healed pool lacks of its maximum: dice spent only while there is some, and no more of
-  // them than it takes to fill it (cheap-GM playtest 2026-10-26: a party short rest with two dice
+  // them than it takes to fill it (a party short rest with two dice
   // spent them on characters already at full health).
   const lacking = new Map<string, number>();
   for (const entry of entries) {
@@ -3593,4 +3763,34 @@ function rulesetSpendRestDice(
   }
   if (healed.length === 0) return { ...last!, now: `${counted}, no healing` };
   return { ...last!, now: `${counted}${extraSaid}: ${healed.join("; ")}` };
+}
+
+/** A pool emptied, its buffer with it, however much they come to: one command takes only so much. Nothing
+ *  where there is nothing left in either. */
+export function emptyRulesetSheetPool(
+  definition: RulesetDefinition,
+  build: RulesetSheetBuild,
+  stored: unknown,
+  pool: string,
+  items?: ReadonlyArray<RulesetSheetItem>,
+): { live: RulesetLiveState; now: string } | undefined {
+  const at = (live: unknown) =>
+    readRulesetLive(definition, build, live, items).pools.find((entry) => !entry.listId && entry.key === pool);
+  let left = at(stored);
+  let emptied: { live: RulesetLiveState; now: string } | undefined;
+  while (left && left.value + left.temp > 0) {
+    const amount = Math.min(left.value + left.temp, RULESET_OP_AMOUNT_MAX);
+    const done = applyRulesetSheetOp(
+      definition,
+      build,
+      emptied?.live ?? stored,
+      { op: "damage", pool, amount },
+      undefined,
+      items,
+    );
+    if (!done.ok) break;
+    emptied = done;
+    left = at(done.live);
+  }
+  return emptied;
 }

@@ -17,10 +17,11 @@ import { openGame } from "./game-ruleset-fight-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { chooseOption, pickerLabels } from "./select-field.js";
+import { chooseFiles } from "./file-chooser.js";
 
 /**
- * Kit and world share files (worldgen W9d), on screen: a world file is imported into a new game's setup
- * with its setting kit, hand edits and story (W10), the edits and story stay while they fit and are left out once the seed
+ * Kit and world share files, on screen: a world file is imported into a new game's setup
+ * with its setting kit, hand edits and story, the edits and story stay while they fit and are left out once the seed
  * changes, the world and the kit download again, a file that does not read is refused, and a game's
  * world downloads from its World tab.
  */
@@ -43,7 +44,7 @@ const world = {
 };
 const ashford = compileGameWorld({ kit, ...world }).places.find((place) => place.name === "Ashford")!;
 const edits = { editsVersion: 1 as const, places: [{ id: ashford.id, name: "Newhaven" }] };
-// Its story (worldgen W10): it names Ashford by id, so it is the world's own.
+// Its story: it names Ashford by id, so it is the world's own.
 const checkedStory = checkStoryScript(
   { kit, ...world, edits, world: compileGameWorld({ kit, ...world, edits }) },
   {
@@ -139,13 +140,17 @@ test("a world file comes into a new game's setup with its kit and hand edits, an
   await expect(kitLabel).toBeVisible();
 
   // A file that is not one is refused with the reason.
-  await wizard.getByLabel("Import a world file", { exact: true }).setInputFiles(file(worldKitFile(kit), "kit.json"));
+  await chooseFiles(
+    wizard.getByRole("button", { name: "Import a world file", exact: true }),
+    file(worldKitFile(kit), "kit.json"),
+  );
   await expect(wizard.getByRole("alert")).toContainText("setting kit file, not a world file");
 
   // The world file: its kit chosen, its world made, its hand edits kept.
-  await wizard
-    .getByLabel("Import a world file", { exact: true })
-    .setInputFiles(file(worldFile("Riverlands", kit, { ...world, edits }, story), "riverlands.world.json"));
+  await chooseFiles(
+    wizard.getByRole("button", { name: "Import a world file", exact: true }),
+    file(worldFile("Riverlands", kit, { ...world, edits }, story), "riverlands.world.json"),
+  );
   await expect(wizard.getByText("Imported the world Riverlands with its setting kit.")).toBeVisible();
   await expect(wizard.getByText("Your world", { exact: true })).toBeVisible();
   // The imported world is the one the game will have: its kit chosen and its seed in the field.
@@ -197,9 +202,10 @@ test("a world file comes into a new game's setup with its kit and hand edits, an
   ]);
 
   // A kit file on its own.
-  await wizard
-    .getByLabel("Import a kit file", { exact: true })
-    .setInputFiles(file(worldKitFile({ ...kit, label: "River kit" }), "river.worldkit.json"));
+  await chooseFiles(
+    wizard.getByRole("button", { name: "Import a kit file", exact: true }),
+    file(worldKitFile({ ...kit, label: "River kit" }), "river.worldkit.json"),
+  );
   await expect(wizard.getByText("Imported the setting kit River kit.")).toBeVisible();
 });
 
@@ -208,7 +214,7 @@ test("a world from the library comes into a new game's setup with its kit, hand 
   request,
 }, testInfo) => {
   test.setTimeout(120_000);
-  // A world kept outside any game (worldgen W9f).
+  // A world kept outside any game.
   const kept = await request.post("/api/game-worlds/import", {
     data: { text: JSON.stringify(worldFile("Library Riverlands", kit, { ...world, edits }, story)) },
   });

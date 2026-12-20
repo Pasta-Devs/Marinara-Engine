@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Prompt Presets, Groups, Sections & Choices
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const promptPresets = fileTable("prompt_presets", {
@@ -32,7 +29,6 @@ export const promptPresets = fileTable("prompt_presets", {
   defaultChoices: text("default_choices").notNull().default("{}"),
   /** Whether this is the built-in default preset */
   isDefault: text("is_default").notNull().default("false"),
-  /** Author of this preset */
   author: text("author").notNull().default(""),
   /** Reserved identifier for Engine-owned presets; never accepted from user input. */
   systemKey: text("system_key").notNull().default(""),
@@ -68,7 +64,6 @@ export const promptSections = fileTable("prompt_sections", {
     .default("system"),
   enabled: text("enabled").notNull().default("true"),
   isMarker: text("is_marker").notNull().default("false"),
-  /** Group this section belongs to */
   groupId: text("group_id"),
   /** JSON MarkerConfig for marker sections */
   markerConfig: text("marker_config"),

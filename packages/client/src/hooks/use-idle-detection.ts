@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: Idle Detection
-// ──────────────────────────────────────────────
 // Detects user inactivity (mouse, keyboard, touch) and
 // auto-sets status to "idle" after 10 minutes, reverting
 // to "active" when the user returns.

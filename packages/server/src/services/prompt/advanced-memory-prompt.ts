@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { MarkerType, PromptRole, WrapFormat } from "@marinara-engine/shared";
 import { pruneEmptyPromptWrappers } from "../generation/runtime-agent-sections.js";
 import { wrapContent } from "./format-engine.js";
@@ -90,7 +89,7 @@ export function createAdvancedMemoryPlacement(
         : (section?.name ?? component.name),
     role: (section?.role ?? "system") as PromptRole,
     format,
-    token: `__MARINARA_ADVANCED_MEMORY_${randomUUID()}__`,
+    token: `__MARINARA_ADVANCED_MEMORY_${crypto.randomUUID()}__`,
   };
 }
 
@@ -112,7 +111,7 @@ export function guardAdvancedMemoryGroup<T extends { content: string }>(
   return messages.map((message) => {
     const members = placements.filter((placement) => message.content.includes(placement.token));
     if (members.length === 0) return message;
-    const nonce = randomUUID();
+    const nonce = crypto.randomUUID();
     const groupTokens = {
       start: `__MARINARA_ADVANCED_MEMORY_GROUP_${nonce}_START__`,
       end: `__MARINARA_ADVANCED_MEMORY_GROUP_${nonce}_END__`,

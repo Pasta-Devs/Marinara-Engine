@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // A story's set-piece fight (Capability API 1.343): the fight the latest reply's story started, who is
 // fought in it as the game's ruleset names them, and the board it is fought on.
-// ──────────────────────────────────────────────
 import {
   gameStoryFromMetadata,
   readStoryLedger,
@@ -186,7 +184,7 @@ export function storyFightBlueprintEnemies(
 /**
  * A fight the model called a boss fight (`visuals.encounterTier: "boss"`, or `isBossFight` whatever its tier:
  * laptop 0706 Party B, Captain Mordek Vane at "miniboss") with no enemy marked boss
- * (laptop pass 8 2026-10-26: Lich Seraphon, named, a leader and the strongest there, was weighed at a
+ * (Lich Seraphon, named, a leader and the strongest there, was weighed at a
  * Moderate budget with no legendary block): its strongest enemy, a named or leading one first, is the
  * boss. Returns the enemies unchanged when one is marked already, or the fight is no boss fight.
  */

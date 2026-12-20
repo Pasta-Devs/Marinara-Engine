@@ -3,15 +3,13 @@
 // none), the writer gets the video connection's instructions, a new clip arrives as a message from the
 // character, animating a gallery picture joins the newest reply, and later replies see a note.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-convo-video-command-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("convo-video-command");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
@@ -19,7 +17,7 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
 const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
 const { agentsRoutes } = await import("../../packages/server/src/routes/agents.routes.js");
@@ -29,8 +27,13 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { formatRecentVideoContext } = await import("../../packages/server/src/services/video/prompt-context.js");
-const { appendSentMediaNotes, formatSentVideoNotes } =
-  await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+const {
+  appendSentMediaNotes,
+  appendSentSelfieNotes,
+  appendUserMediaNotes,
+  formatSentPictureNotes,
+  formatSentVideoNotes,
+} = await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
 const { characterDataSchema, LOCAL_SIDECAR_CONNECTION_ID } = await import("../../packages/shared/dist/index.js");
 const sharp = requireServer("sharp") as typeof import("sharp").default;
 
@@ -56,10 +59,7 @@ const comfyPrompts: string[] = [];
 // What the image service returns for a selfie (Venice always returns WebP), and what it was asked to draw.
 let selfieImage: Buffer | null = null;
 const imageRequests: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = Buffer.concat(chunks).toString();
+const provider = await startFakeProvider((request, response, body) => {
   const url = request.url ?? "";
   const json = (value: unknown) => {
     response.setHeader("content-type", "application/json");
@@ -121,10 +121,7 @@ await app.register(agentsRoutes, { prefix: "/api/agents" });
 await app.register(generateRoutes, { prefix: "/api/generate" });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = provider.origin;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text",
@@ -154,8 +151,8 @@ try {
     videoPromptInstructions: INSTRUCTIONS,
   });
 
-  mkdirSync(join(fixtureDir, "avatars"), { recursive: true });
-  writeFileSync(join(fixtureDir, "avatars", "aster.png"), avatarPng);
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "aster.png"), avatarPng);
   const aster = await createCharactersStorage(db).create(
     characterDataSchema.parse({ name: "Aster", description: "silver hair" }),
     "/api/avatars/file/aster.png",
@@ -348,8 +345,8 @@ try {
   assert.match(imageRequests.at(-1) ?? "", /REVIEWED_SELFIE_PROMPT/u);
 
   // Animating a gallery picture joins the newest reply, even when an earlier one shows it; no new message is made.
-  mkdirSync(join(fixtureDir, "gallery", convo.id), { recursive: true });
-  writeFileSync(join(fixtureDir, "gallery", convo.id, "pic.png"), avatarPng);
+  mkdirSync(join(store.dir, "gallery", convo.id), { recursive: true });
+  writeFileSync(join(store.dir, "gallery", convo.id, "pic.png"), avatarPng);
   const picture = await gallery.create({
     chatId: convo.id,
     filePath: `${convo.id}/pic.png`,
@@ -591,7 +588,7 @@ try {
   const { resolveChatSpeakerNames } = await import("../../packages/server/src/routes/generate/generate-route-utils.js");
   const speakerStore = createCharactersStorage(db);
   const alice = await speakerStore.create(characterDataSchema.parse({ name: "Alice" }));
-  const speakerPersona = await speakerStore.createPersona("Bram", "");
+  const speakerPersona = await speakerStore.createPersona({ persona: { name: "Bram", description: "" } });
   assert.ok(alice && speakerPersona);
   const speakerChat = await chats.create({
     name: "Speakers",
@@ -669,6 +666,67 @@ try {
     appendSentMediaNotes("Look!", [{ type: "image", filename: "selfie_aster_1.png", prompt: "Aster grins" }]),
     "Look!\n[Sent a selfie: Aster grins]",
   );
+  // A selfie posted as a message of its own (#10507) starts the turn with its note. In the user's message, only a
+  // selfie gets one: an uploaded photo is read by vision or captions instead.
+  assert.equal(
+    appendSentMediaNotes("", [
+      { type: "image", filename: "selfie_aster_1.png", prompt: "Aster grins", characterName: "Aster" },
+    ]),
+    "[Aster sent a selfie: Aster grins]",
+  );
+  assert.equal(
+    appendSentSelfieNotes("", [
+      { type: "image/png", filename: "beach.png", data: "data:image/png;base64,AAAA" },
+      { type: "image", filename: "selfie_fel_1.png", prompt: "Fel in the rain", characterName: "Fel" },
+    ]),
+    "[Fel sent a selfie: Fel in the rain]",
+  );
+
+  // Generate a picture: the note follows the user's choice, and {{user}} stays literal for the history macro pass.
+  const pictureBase = { type: "image/png", data: "data:image/png;base64,AAAA", galleryId: "g1" };
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "sent", description: "a cat on a sill" }]),
+    "\n[{{user}} sent a picture: a cat on a sill]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "reference", description: "a cat on a sill" }]),
+    "\n[Reference picture from {{user}}, not part of the story: a cat on a sill]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "sent", prompt: "First paragraph.\n\nAppearance notes." }]),
+    "\n[{{user}} sent a picture: First paragraph.]",
+    "no description: the prompt's first paragraph",
+  );
+  assert.equal(formatSentPictureNotes([{ ...pictureBase, description: "a cat" }]), "", "no pictureUse, no note");
+  assert.equal(
+    formatSentPictureNotes([{ type: "image/png", pictureUse: "sent", description: "a cat" }]),
+    "",
+    "no galleryId, no note",
+  );
+  assert.equal(
+    appendUserMediaNotes("Look", [{ ...pictureBase, pictureUse: "sent", description: "a cat" }]),
+    "Look\n[{{user}} sent a picture: a cat]",
+  );
+  assert.equal(
+    appendUserMediaNotes("", [{ ...pictureBase, pictureUse: "reference", description: "a cat" }]),
+    "[Reference picture from {{user}}, not part of the story: a cat]",
+    "a picture-only message starts the turn with its note",
+  );
+
+  // A message sent as another persona names that persona, not whoever {{user}} is now.
+  assert.equal(
+    appendUserMediaNotes("Look", [{ ...pictureBase, pictureUse: "sent", description: "a cat" }], " Fel "),
+    "Look\n[Fel sent a picture: a cat]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "reference", description: "a cat" }], "Fel"),
+    "\n[Reference picture from Fel, not part of the story: a cat]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "sent", description: "a cat" }], null),
+    "\n[{{user}} sent a picture: a cat]",
+    "no snapshot name, the macro still resolves it",
+  );
 
   // Attaching reports whether the clip landed: a message deleted meanwhile gets nothing and reports false.
   const { attachVideoToMessage, buildChatVideoAttachment } =
@@ -740,7 +798,6 @@ try {
   console.log("convo-video-command regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

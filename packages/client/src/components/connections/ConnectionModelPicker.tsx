@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Connection Model Picker — search, type, star and pick a connection's
 // model. Shared by the input-box Connections menu (desktop and phone),
 // Chat Settings → Connection (a pick applies to the chat only), the panel's
 // Add model and the setup flow (a pick saves a Model).
-// ──────────────────────────────────────────────
 import {
   Fragment,
   useCallback,
@@ -59,6 +57,8 @@ import { useUIStore } from "../../stores/ui.store";
 import { ApiError } from "../../lib/api-client";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
+import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { IconButton } from "../ui/Button";
 
 /** The connection row fields the picker reads. */
 export type ModelPickerConnection = {
@@ -253,7 +253,7 @@ export function ConnectionModelPicker({
   }, [connection.id]);
 
   useEffect(() => {
-    if (!autoFocusSearch || !window.matchMedia?.("(pointer: fine)").matches) return;
+    if (!autoFocusSearch || !matchesMediaQuery(FINE_POINTER_QUERY)) return;
     const frame = window.requestAnimationFrame(() => searchRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusSearch, connection.id]);
@@ -733,8 +733,7 @@ export function ConnectionModelPicker({
                   autoCapitalize="off"
                   autoCorrect="off"
                 />
-                <button
-                  type="button"
+                <IconButton
                   data-model-refresh
                   onClick={() =>
                     refresh.mutate(connection.id, {
@@ -743,16 +742,15 @@ export function ConnectionModelPicker({
                     })
                   }
                   disabled={refresh.isPending || modelList.isFetching}
-                  aria-label={t("connections.modelPicker.refresh")}
-                  title={t("connections.modelPicker.refresh")}
-                  className="mari-chrome-control mari-chrome-control--icon"
+                  label={t("connections.modelPicker.refresh")}
+                  className="mari-chrome-control--icon"
                 >
                   <RefreshCw
                     size="0.875rem"
                     className={cn((refresh.isPending || modelList.isFetching) && "animate-spin")}
                     aria-hidden
                   />
-                </button>
+                </IconButton>
               </div>
             }
             header={

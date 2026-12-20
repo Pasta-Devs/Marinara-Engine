@@ -66,7 +66,7 @@ assert.equal(view.match(/view="surface"/gu)?.length, 3, "turn games, Calls and t
 // #4940-#4942: a normal Conversation send resumes the turn-game bots, stops quietly when cancelled, and logs their final prompts in debug mode or with DEBUG_AGENTS.
 {
   const generateRouteSource = readFileSync(
-    new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+    new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
     "utf8",
   );
   const turnGameBotRunnerSource = readFileSync(

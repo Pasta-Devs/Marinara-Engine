@@ -19,6 +19,7 @@ const SERVER_SWITCHES: ReadonlyArray<FeatureSwitchName> = [
   "usageAndActivationStats",
   "messageTrash",
   "newLorebookVectors",
+  "weightedShuffle",
 ];
 
 /**

@@ -1,7 +1,6 @@
-// ──────────────────────────────────────────────
-// Character Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
+import { wardrobeSchema } from "./wardrobe.schema.js";
+import { normalizeWardrobeItems } from "../utils/wardrobe.js";
 import { partialInput } from "../utils/zod-input.js";
 import { cardFieldAlternativesSchema } from "./card-field-alternative.schema.js";
 import { choiceDisplayModeSchema, choiceOptionSchema, choiceOptionSortSchema } from "./prompt.schema.js";
@@ -96,6 +95,7 @@ export const characterExtensionsSchema = z
     world: z.string().default(""),
     depth_prompt: depthPromptSchema.prefault({}),
     cardFieldAlternatives: cardFieldAlternativesSchema.optional(),
+    wardrobe: z.preprocess((value) => ({ items: normalizeWardrobeItems(value) }), wardrobeSchema).optional(),
     backstory: z.string().default(""),
     appearance: z.string().default(""),
     /** Marinara Engine: the card minus its private parts. Optional, so existing cards gain no key. */
@@ -104,6 +104,8 @@ export const characterExtensionsSchema = z
     imageAppearanceEnabled: z.boolean().optional(),
     /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
     imageAppearance: z.string().optional(),
+    /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+    imageNegativeTags: z.string().optional(),
     /** Marinara Engine: retain card revisions and advance the visible version on edits. */
     versioningEnabled: z.boolean().default(true),
     // Conversation-mode-only fields (optional — absent on non-convo cards).
@@ -188,7 +190,14 @@ export const createCharacterSchema = z.object({
 const updateCharacterExtensionsSchema = partialInput(characterExtensionsSchema).extend({
   // Keep nested updates sparse, while supplied fields still validate normally.
   depth_prompt: partialInput(depthPromptSchema).optional(),
-  convoBehavior: partialInput(convoBehaviorConfigSchema).optional(),
+  // null clears it (a persona's conversation behavior could always be cleared this way).
+  convoBehavior: partialInput(convoBehaviorConfigSchema).nullable().optional(),
+  // null clears every sheet: the setting is replaced whole (WHOLE_VALUE_CARD_EXTENSIONS in the card storage).
+  rulesetSheets: storedRulesetSheetsSchema.nullable().optional(),
+  // The persona route also took the strings "true" / "false"; stored as a boolean.
+  useCharacterSheetAsReference: z
+    .union([z.boolean(), z.enum(["true", "false"]).transform((value) => value === "true")])
+    .optional(),
 });
 
 export const updateCharacterSchema = z.object({
@@ -203,6 +212,8 @@ export const createGroupSchema = z.object({
   description: z.string().default(""),
   avatarPath: z.string().nullable().optional(),
   characterIds: z.array(z.string()).default([]),
+  /** The folder it goes inside (#10402); null or absent: the top level. */
+  parentId: z.string().min(1).nullable().optional(),
 });
 
 export const updateGroupSchema = partialInput(createGroupSchema);
@@ -211,6 +222,8 @@ export const createPersonaGroupSchema = z.object({
   name: z.string().min(1),
   description: z.string().default(""),
   personaIds: z.array(z.string()).default([]),
+  /** The folder it goes inside (#10402); null or absent: the top level. */
+  parentId: z.string().min(1).nullable().optional(),
 });
 
 export const updatePersonaGroupSchema = partialInput(createPersonaGroupSchema);

@@ -20,9 +20,11 @@ import { useTestConnection } from "../../hooks/use-connections";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
 import { openAddConnection } from "../../lib/add-connection";
 import { useUIStore } from "../../stores/ui.store";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { Button } from "../ui/Button";
 
 /** Why an entry cannot serve, in the user's language, with the detail the server gave. */
 export function decisionUnavailableReason(t: TFunction, entry: DecisionModelOption) {
@@ -32,18 +34,6 @@ export function decisionUnavailableReason(t: TFunction, entry: DecisionModelOpti
         detail: entry.detail ?? "",
       })
     : "";
-}
-
-/**
- * One row of a Decision model Select, also used by Advanced Memory's own choice: an unavailable
- * entry is greyed out with its reason as the second line.
- */
-export function decisionModelOption(t: TFunction, entry: DecisionModelOption) {
-  return {
-    value: entry.id,
-    label: entry.label,
-    disabledReason: entry.unavailable ? decisionUnavailableReason(t, entry) : undefined,
-  };
 }
 
 /**
@@ -64,6 +54,11 @@ export function DecisionDefaultControl({
   onOpenChange?: (open: boolean) => void;
   settings?: boolean;
 }) {
+  // Relink opens the model from the Connections window's Jobs page: the window steps aside for it (#10124).
+  const openConnectionDetail = useAsideOpener(
+    "connections",
+    useUIStore((s) => s.openConnectionDetail),
+  );
   const { t } = useTranslation();
   const options = useDecisionOptions();
   const select = useSelectDecisionModel();
@@ -191,14 +186,10 @@ export function DecisionDefaultControl({
         )}
       </div>
       {needsBuiltIn && (
-        <button
-          type="button"
-          onClick={() => openAddConnection({ category: "device", item: "local-model" })}
-          className="mari-chrome-control self-start"
-        >
+        <Button onClick={() => openAddConnection({ category: "device", item: "local-model" })} className="self-start">
           <Download size="0.75rem" aria-hidden />
           {t("connections.builtin.setUp")}
-        </button>
+        </Button>
       )}
 
       {/* Only with a model chosen: with None there is nothing to ask, and the chat
@@ -258,7 +249,7 @@ export function DecisionDefaultControl({
         <button
           type="button"
           className="text-xs text-[var(--primary)] underline"
-          onClick={() => useUIStore.getState().openConnectionDetail(selected.id)}
+          onClick={() => openConnectionDetail(selected.id)}
         >
           {t("connections.decision.relink")}
         </button>

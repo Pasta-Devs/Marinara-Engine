@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: dice-pool row storage
 //
 // One row per (chat, message, swipe), holding the queue a turn was PROMPTED with and
@@ -6,10 +5,9 @@
 // crosses a chat even when a message id is reused by an import.
 //
 // The row's id IS the triple. The lazy tier cannot declare a `uniqueBy` constraint
-// (`file-backed-store.ts` refuses to boot a lazy table that does), so the primary key
+// (`platform/file-table-disk.ts` refuses to boot a lazy table that does), so the primary key
 // is what makes the triple unique: a save is an upsert on the id, and two saves for the
 // same turn can never leave two rows for `getForTurn` to choose between.
-// ──────────────────────────────────────────────
 
 import { and, desc, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";

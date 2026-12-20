@@ -531,6 +531,26 @@ const cases: RegressionCase[] = [
         "Pantalone sees Powers That Be, Maukie",
       );
 
+      // An empty {{group}} (a one-on-one chat) takes one list comma with it: the default
+      // preset's role line read "the other players, , and User".
+      const solo = { user: "User", char: "Dottore", characters: ["Dottore"], variables: {} };
+      const roleLine = "together with the other players, {{group}}, and {{user}}. Have fun";
+      assert.equal(resolveMacros(roleLine, solo), "together with the other players, and User. Have fun");
+      assert.equal(resolveMacros("{{group}}, and {{user}}", solo), "and User");
+      assert.equal(resolveMacros("with {{user}}, {{group}}", solo), "with User");
+      assert.equal(
+        resolveDeferredCharacterMacros(
+          resolveMacros(roleLine, solo, { deferCharacterMacros: "names" }),
+          { name: "Dottore" },
+          solo,
+        ),
+        "together with the other players, and User. Have fun",
+      );
+      assert.equal(
+        resolveMacros(roleLine, context),
+        "together with the other players, Powers That Be, Maukie, and Powers That Be. Have fun",
+      );
+
       const conditional = resolveMacros('{{#if group contains "Maukie"}}together{{else}}apart{{/if}}', context, {
         deferCharacterMacros: "names",
       });
@@ -543,11 +563,11 @@ const cases: RegressionCase[] = [
         "utf8",
       );
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const dryRunRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/dry-run-route.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/dry-run/prepare-dry-run.ts", import.meta.url),
         "utf8",
       );
       assert.match(assemblerSource, /groupCharacterIds: input\.groupCharacterIds/);
@@ -801,11 +821,11 @@ const cases: RegressionCase[] = [
       );
 
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const dryRunRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/dry-run-route.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/dry-run/prepare-dry-run.ts", import.meta.url),
         "utf8",
       );
       assert.match(generateRouteSource, /const preparedMessagesForGen = resolvePromptMessageMacros\(/);
@@ -887,6 +907,133 @@ const cases: RegressionCase[] = [
       assert.equal(
         rendered,
         "Do NOT include the player's Mari. Track Dottore with care. Latest: Track the current party.",
+      );
+    },
+  },
+  {
+    name: "XML agent templates escape copied macro values once and compare the raw copy",
+    run() {
+      const context = makeRegressionAgentContext({
+        characters: [{ id: "a", name: "A&B", description: "" }],
+        persona: { name: "C<D", description: "" },
+        recentMessages: [{ role: "user", content: "E>F" }],
+        chatMacroVariables: { routeLabel: "G&H" },
+      });
+      const settings = { tone: "I &amp; J" };
+      const template =
+        "{{setvar::copy::{{char}}}}{{setvar::speaker::{{user}}}}{{setvar::line::{{input}}}}" +
+        "{{setvar::route::{{getvar::routeLabel}}}}{{setvar::style::{{tone}}}}" +
+        '{{#if var:copy == "A&B"}}match{{else}}miss{{/if}} ' +
+        "<cast>{{getvar::copy}}|{{speaker}}|{{line}}|{{route}}|{{style}}</cast>";
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context),
+        "match <cast>A&B|C<D|E>F|G&H|I &amp; J</cast>",
+      );
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context, { escapeValues: true }),
+        "match <cast>A&amp;B|C&lt;D|E&gt;F|G&amp;H|I &amp;amp; J</cast>",
+      );
+      assert.deepEqual(context.chatMacroVariables, { routeLabel: "G&H" });
+    },
+  },
+  {
+    name: "XML agent conditions compare variables with fields and settings without decoding literal entities",
+    run() {
+      const context = makeRegressionAgentContext({
+        characters: [{ id: "a", name: "A&B", description: "" }],
+        chatMacroVariables: { label: "A&B", literal: "A&amp;B" },
+      });
+      const template =
+        "{{setvar::copy::A&amp;B}}" +
+        "{{#if var:label == char}}character {{/if}}" +
+        '{{#if var:label == "{{tone}}"}}setting {{/if}}' +
+        "{{#if var:copy == var:literal}}literal {{/if}}<name>{{getvar::copy}}</name>";
+      const settings = { tone: "A&B" };
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context),
+        "character setting literal <name>A&amp;B</name>",
+      );
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context, { escapeValues: true }),
+        "character setting literal <name>A&amp;amp;B</name>",
+      );
+    },
+  },
+  {
+    name: "XML agent templates uppercase variable text before escaping it and preserve authored tags",
+    run() {
+      const context = makeRegressionAgentContext({ chatMacroVariables: { routeLabel: "a&b <c>" } });
+      const template = "<route>{{uppercase}}{{getvar::routeLabel}}{{/uppercase}}|{{routeLabel}}</route>";
+      assert.equal(renderAgentPromptTemplate(template, {}, context), "<route>A&B <C>|a&b <c></route>");
+      assert.equal(
+        renderAgentPromptTemplate(template, {}, context, { escapeValues: true }),
+        "<route>A&amp;B &lt;C&gt;|a&amp;b &lt;c&gt;</route>",
+      );
+    },
+  },
+  {
+    name: "each bracketed profile settles its own conditions before the responder is chosen",
+    run() {
+      const context = {
+        user: "User",
+        char: "Alice",
+        characters: ["Alice", "Bob"],
+        variables: {},
+        characterProfiles: [{ name: "Alice" }, { name: "Bob" }],
+      };
+      for (const deferCharacterMacros of ["names", "all"] as const) {
+        const rendered = resolveMacros(
+          '[\n{{char}}: {{#if char == "Alice"}}open{{else}}quiet{{/if}}\n]\nSpeaker: {{char}}',
+          context,
+          { deferCharacterMacros },
+        );
+        for (const name of context.characters)
+          assert.equal(
+            resolveDeferredCharacterMacros(rendered, { name }, context),
+            `[\nAlice: open\n]\n[\nBob: quiet\n]\nSpeaker: ${name}`,
+          );
+      }
+    },
+  },
+  {
+    name: "XML agent prompts use the original Decision question for answers, choices and missing answers",
+    run() {
+      const unanswered = new Set<string>();
+      const context = makeRegressionAgentContext({
+        chatMacroVariables: { place: "A&B" },
+        decisions: {
+          answers: new Map([["Visit A&B?", true]]),
+          choices: new Map([["Route to A&B?", "north"]]),
+          unanswered,
+        },
+      });
+      const template =
+        '{{#if decision:"Visit {{getvar::place}}?"}}yes{{else}}no{{/if}} ' +
+        '{{#if decision_choice:"Route to {{getvar::place}}?" == "north"}}north{{else}}other{{/if}} ' +
+        '{{#if decision_choice:"Unknown {{getvar::place}}?" != "south"}}wrong{{/if}}' +
+        "<place>{{place}}</place>";
+      assert.equal(
+        renderAgentPromptTemplate(template, {}, context, { escapeValues: true }),
+        "yes north <place>A&amp;B</place>",
+      );
+      assert.deepEqual([...unanswered], ["Unknown A&B?"]);
+    },
+  },
+  {
+    name: "XML agent templates escape chat variables in each character block",
+    run() {
+      const context = makeRegressionAgentContext({
+        characters: [
+          { id: "a", name: "A", description: "" },
+          { id: "b", name: "B", description: "" },
+        ],
+        chatMacroVariables: { routeLabel: "C&D" },
+      });
+      const template = '[\n{{char}}: {{#if var:routeLabel == "C&D"}}{{getvar::routeLabel}}{{/if}}\n]';
+      assert.equal(renderAgentPromptTemplate(template, {}, context), "[\nA: C&D\n]\n[\nB: C&D\n]");
+      assert.equal(
+        renderAgentPromptTemplate(template, {}, context, { escapeValues: true }),
+        "[\nA: C&amp;D\n]\n[\nB: C&amp;D\n]",
       );
     },
   },

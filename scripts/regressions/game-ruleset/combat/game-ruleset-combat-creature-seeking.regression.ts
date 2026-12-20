@@ -10,10 +10,9 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -23,29 +22,18 @@ import {
   rulesetCombatOptions,
   rulesetLightMatches,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetBoardLight,
   type RulesetCombatChoice,
   type RulesetCombatStep,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-seeking-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("creature-seeking");
 const { createRulesetFight, rulesetBoardLightFor } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 286);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const claw = { id: "claw", name: "Claw", budget: "action", toHit: 4, damage: { dice: "1d4", flat: 0 }, reach: 5 };
   const creature = (id: string, extra: Record<string, unknown>, actions: unknown[] = []) => ({
     id,
@@ -94,11 +82,6 @@ try {
     doc.catalogs.find((catalog: { id: string }) => catalog.id === "creatures").entries.push(...structuredClone(beasts));
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refusedDoc = (document: unknown, pattern: RegExp) => {
     const result = parseRulesetDefinition(document);
@@ -350,19 +333,6 @@ try {
 
   // ── The gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with a creature that has its own modes on checks, a printed passive Perception, or standard actions with its own budget requires schemaVersion 2 and capabilityApi 1.291 or newer";
     const only = (beast: unknown) => {
@@ -381,5 +351,5 @@ try {
     "Creature seeking: Nimble Escape and Shadow Stealth hide with the bonus action, the latter only out of the light; keen sight, sunlight sensitivity and camouflage roll twice where they hold; a printed passive; the light off the scene's time; refusals; gated at 1.291.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

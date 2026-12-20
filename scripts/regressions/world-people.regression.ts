@@ -1,5 +1,5 @@
 /**
- * World people (worldgen W2): who lives in a world's places, drawn by the seed.
+ * World people: who lives in a world's places, drawn by the seed.
  *
  *   - Every starter kit has people words whose roles name only its own place tags; a kit without them
  *     draws from setting-neutral defaults.
@@ -394,7 +394,7 @@ const thornmere = placeNamed("Thornmere");
 {
   const { worldOverviewPromptText } = await import("../../packages/shared/src/index.js");
   const overview = worldOverviewPromptText(game);
-  // Each group line also names its head now (worldgen W3).
+  // Each group line also names its head now.
   assert.match(
     overview,
     /- The River Guild \(guild, at Thornmere, led by [^)]+\): Wants the tolls\. Rivals: House Vane\./,

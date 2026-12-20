@@ -1,6 +1,5 @@
-import { existsSync, statSync } from "fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "path";
-import { fileURLToPath } from "url";
+import { dirname, fileURLToPath, isAbsolute, join, relative, resolve, sep } from "../../platform/host-path.js";
+import { fileInfoSync, pathExists } from "../../platform/files.js";
 import { GAME_ASSETS_DIR } from "./asset-manifest.service.js";
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));
@@ -27,9 +26,9 @@ function bundledEntry(relativePath: string, expectedType: "file" | "directory"):
   const safePath = safeRelativeAssetPath(relativePath);
   if (!safePath) return false;
   const candidate = join(BUNDLED_GAME_ASSETS_DIR, safePath);
-  if (!existsSync(candidate)) return false;
-  const stat = statSync(candidate);
-  return expectedType === "file" ? stat.isFile() : stat.isDirectory();
+  if (!pathExists(candidate)) return false;
+  const stat = fileInfoSync(candidate);
+  return expectedType === "file" ? stat.isFile : stat.isDirectory;
 }
 
 /** True only when this exact runtime file corresponds to a shipped asset. */

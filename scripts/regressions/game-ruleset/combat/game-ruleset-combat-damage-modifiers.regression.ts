@@ -1,9 +1,5 @@
 /** Damage dealt and taken on attack hits (Capability API 1.133): 5e's Favor, Rage, Ray and Mark. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -15,25 +11,23 @@ import {
   rulesetItemEffectText,
   rulesetSheetBuildSchema,
   renderRulesetSheetBlock,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetCombatRoller,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetSheetItem,
 } from "../../../../packages/shared/src/index.js";
+import {
+  fiveEText as fiveE,
+  getCapabilityPackageInstallIssue,
+  parsed as parse,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-damage-modifiers-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("damage-modifiers");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 128);
-  const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  const fiveE = read("../../../../docs/development/ruleset-5e-2014.example.json");
   const modifiers: Record<string, any> = {
     favor: { to: "damage", attacks: "weapon", dice: "1d4", damageType: "radiant" },
     rage: { to: "damage", attacks: "weapon", blow: "melee", ability: "str", flat: 2 },
@@ -67,11 +61,6 @@ try {
     doc.items = { categories: [{ id: "gear", label: "Gear" }] };
     edit(doc);
     return doc;
-  };
-  const parse = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parse(document());
   const build = rulesetSheetBuildSchema.parse({
@@ -355,7 +344,7 @@ try {
       false,
     );
   }
-  const editor = JSON.parse(read("../../../../docs/extending/ruleset.schema.json"));
+  const editor = readPublishedRulesetSchema();
   let nodes = 0;
   const walk = (node: any): void => {
     if (!node || typeof node !== "object") return;
@@ -471,5 +460,5 @@ try {
     "Damage modifiers: hit filters, source-bound marks, criticals, typed resistance, once per hit, forecasts, summaries and 1.133 gate.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

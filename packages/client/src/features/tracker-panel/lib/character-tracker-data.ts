@@ -1,8 +1,27 @@
-import type { PresentCharacter } from "@marinara-engine/shared";
+import {
+  CHARACTER_TRACKER_FIELDS,
+  resolveCharacterTrackerFieldSettings,
+  type CharacterTrackerField,
+  type PresentCharacter,
+} from "@marinara-engine/shared";
 import { visibleText } from "./tracker-display";
 
-export function getCharacterPortraitFallback(character: PresentCharacter) {
-  const emoji = character.emoji?.trim();
+const ALL_CHARACTER_TRACKER_FIELDS: ReadonlySet<CharacterTrackerField> = new Set(CHARACTER_TRACKER_FIELDS);
+
+/**
+ * Switched-off Character Tracker fields from `/agents`. Before configs load (or if the initial fetch fails),
+ * every toggleable field is treated as off so disabled fields do not flash or stay visible on error (#10266).
+ */
+export function resolveLoadedCharacterTrackerFieldsOff(
+  agentConfigs: ReadonlyArray<{ type: string; settings?: unknown }> | undefined,
+): ReadonlySet<CharacterTrackerField> {
+  if (!Array.isArray(agentConfigs)) return ALL_CHARACTER_TRACKER_FIELDS;
+  const settings = agentConfigs.find((agent) => agent.type === "character-tracker")?.settings;
+  return new Set(resolveCharacterTrackerFieldSettings(settings).fieldsOff);
+}
+
+export function getCharacterPortraitFallback(character: PresentCharacter, options?: { allowEmoji?: boolean }) {
+  const emoji = options?.allowEmoji === false ? "" : character.emoji?.trim();
   if (emoji && emoji !== "?") return emoji;
   const initial = visibleText(character.name, "C").slice(0, 1).toUpperCase();
   return initial === "?" ? "C" : initial;

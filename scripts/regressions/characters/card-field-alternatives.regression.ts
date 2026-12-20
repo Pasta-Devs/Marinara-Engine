@@ -6,6 +6,7 @@ import {
   cardEntityBelongsToChat,
   cardFieldAlternativesSchema,
   readImageAppearanceOverride,
+  readImageNegativeTags,
 } from "../../../packages/shared/src/index.js";
 
 const alternative = { id: "alt-1", field: "description" as const, value: "A CHAT DESCRIPTION", chatIds: ["chat-a"] };
@@ -64,6 +65,7 @@ const taggedAlternatives = [
     field: "appearance" as const,
     value: "ALTER PROSE",
     imageAppearance: " alter, tags ",
+    imageNegativeTags: " alter, negatives ",
     imageAppearanceEnabled: true,
     chatIds: ["chat-a"],
   },
@@ -83,6 +85,7 @@ const taggedCard = {
   extensions: {
     appearance: "MAIN PROSE",
     imageAppearance: "main, tags",
+    imageNegativeTags: "main, negatives",
     imageAppearanceEnabled: true,
     cardFieldAlternatives: taggedAlternatives,
   },
@@ -96,21 +99,34 @@ assert.equal(imageAppearanceIn("chat-a"), "alter, tags");
 assert.equal(imageAppearanceIn("chat-b"), "PLAIN PROSE");
 assert.equal(imageAppearanceIn("chat-d"), "UNTICKED PROSE");
 assert.equal(imageAppearanceIn("chat-c"), "main, tags");
+const negativeTagsIn = (chatId: string) =>
+  readImageNegativeTags(applyCharacterCardFieldAlternatives(taggedCard, chatId).extensions);
+assert.equal(negativeTagsIn("chat-a"), "alter, negatives");
+assert.equal(negativeTagsIn("chat-b"), null, "an alternative without negatives never inherits the card's");
+assert.equal(negativeTagsIn("chat-d"), null);
+assert.equal(negativeTagsIn("chat-c"), "main, negatives");
+assert.equal(readImageNegativeTags({ imageAppearanceEnabled: false, imageNegativeTags: "x" }), null);
+assert.equal(readImageNegativeTags({ imageAppearanceEnabled: true, imageNegativeTags: "   " }), null);
+assert.equal(readImageNegativeTags({ imageAppearanceEnabled: true }), null);
+assert.equal(readImageNegativeTags(null), null);
 assert.equal(JSON.stringify(taggedCard), taggedBefore);
 // Stored persona rows keep the flag as a string and the alternatives serialized.
 const personaRow = {
   appearance: "MAIN PROSE",
   imageAppearance: "main, tags",
+  imageNegativeTags: "main, negatives",
   imageAppearanceEnabled: "true",
   cardFieldAlternatives: JSON.stringify(taggedAlternatives),
 };
 const alterRow = applyPersonaCardFieldAlternatives(personaRow, "chat-a");
 assert.equal(alterRow.imageAppearance, " alter, tags ");
 assert.equal(alterRow.imageAppearanceEnabled, "true");
+assert.equal(alterRow.imageNegativeTags, " alter, negatives ");
 const plainRow = applyPersonaCardFieldAlternatives(personaRow, "chat-b");
 assert.equal(plainRow.appearance, "PLAIN PROSE");
 assert.equal(plainRow.imageAppearanceEnabled, "false");
 assert.equal(plainRow.imageAppearance, "");
+assert.equal(plainRow.imageNegativeTags, "");
 assert.equal(applyPersonaCardFieldAlternatives(personaRow, "chat-c"), personaRow);
 // A projected persona object keeps a boolean flag.
 assert.equal(
@@ -161,7 +177,8 @@ assert.equal(
 // additive schema is registered. The runner supplies a disposable data root.
 const { buildApp } = await import("../../../packages/server/src/app.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
-const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createCharactersStorage, flatPersonaRow } =
+  await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/src/index.js");
 const app = await buildApp();
 await app.ready();
@@ -247,9 +264,9 @@ try {
     "second, tags",
   );
   assert.equal(JSON.parse((await storage.getById(character.id))!.data).extensions.imageAppearance, undefined);
-  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.description, "CHAT PERSONA");
-  assert.equal((await storage.getPersona(persona.id, secondChat.id))!.description, "BASE PERSONA");
-  assert.equal((await storage.getPersona(persona.id))!.description, "BASE PERSONA");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "CHAT PERSONA");
+  assert.equal((await storage.getPersona(persona.id, secondChat.id))!.data.description, "BASE PERSONA");
+  assert.equal((await storage.getPersona(persona.id))!.data.description, "BASE PERSONA");
   assert.equal(JSON.parse((await storage.getById(character.id))!.data).description, "BASE DESCRIPTION");
   const duplicated = await request("POST", `/api/characters/${character.id}/duplicate`);
   assert.equal(
@@ -269,7 +286,10 @@ try {
     JSON.parse((await storage.getById(duplicated.id))!.data).extensions.cardFieldAlternatives[0].label,
     "After the war",
   );
-  assert.equal(JSON.parse((await storage.getPersona(persona.id))!.cardFieldAlternatives)[0].label, "Disguised");
+  assert.equal(
+    JSON.parse(flatPersonaRow((await storage.getPersona(persona.id))!).cardFieldAlternatives)[0].label,
+    "Disguised",
+  );
   assert.equal(duplicatePersona.cardFieldAlternatives[0].label, "Disguised");
   // The picker's save: move this chat to another alternative without a version snapshot.
   const personaVersionsBefore = (await request("GET", `/api/characters/personas/${persona.id}/versions`)).length;
@@ -290,12 +310,52 @@ try {
     ),
     skipVersionSnapshot: true,
   });
-  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.description, "SECOND PERSONA");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "SECOND PERSONA");
   assert.equal(
     (await request("GET", `/api/characters/personas/${persona.id}/versions`)).length,
     personaVersionsBefore,
     "picker saves must not snapshot a persona version",
   );
+  // A branch keeps its source chat's picks, on the character and the persona alike, and leaves the source's alone.
+  type StoredCard = { extensions: { cardFieldAlternatives: Array<{ chatIds: string[] }> } };
+  const storedCharacter = async (): Promise<StoredCard> => JSON.parse((await storage.getById(character.id))!.data);
+  const storedPersona = async () => (await storage.getPersona(persona.id))!.data as unknown as StoredCard;
+  const characterBeforeBranch = await storedCharacter();
+  const personaBeforeBranch = await storedPersona();
+  const branch = await request("POST", `/api/chats/${firstChat.id}/branch`, {});
+  // Only the branch id is added, next to the source chat's: other alternatives, other chats' picks and the
+  // card's other settings stay exactly as they were.
+  const withBranchPicks = (card: StoredCard) => ({
+    ...card,
+    extensions: {
+      ...card.extensions,
+      cardFieldAlternatives: card.extensions.cardFieldAlternatives.map((entry) =>
+        entry.chatIds.includes(firstChat.id) ? { ...entry, chatIds: [...entry.chatIds, branch.id] } : entry,
+      ),
+    },
+  });
+  assert.deepEqual(await storedCharacter(), withBranchPicks(characterBeforeBranch));
+  assert.deepEqual(await storedPersona(), withBranchPicks(personaBeforeBranch));
+  assert.equal(JSON.parse((await storage.getById(character.id, branch.id))!.data).description, "A CHAT DESCRIPTION");
+  assert.equal((await storage.getPersona(persona.id, branch.id))!.data.description, "SECOND PERSONA");
+  assert.equal(JSON.parse((await storage.getById(character.id, firstChat.id))!.data).description, "A CHAT DESCRIPTION");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "SECOND PERSONA");
+  assert.equal(
+    (await request("GET", `/api/characters/personas/${persona.id}/versions`)).length,
+    personaVersionsBefore,
+    "copying picks to a branch must not snapshot a persona version",
+  );
+  // A save that skips the card queue and lands between the copy's read and its write keeps its change.
+  const racing = createCharactersStorage(await getDB());
+  const realUpdate = racing.update.bind(racing);
+  racing.update = async (...args: Parameters<typeof realUpdate>) => {
+    if (args[0] === character.id) await realUpdate(character.id, { extensions: { talkativeness: 0.123 } });
+    return realUpdate(...args);
+  };
+  await racing.copyCardFieldAlternativePicks(firstChat.id, "racing-chat");
+  const afterRace = await storedCharacter();
+  assert.equal((afterRace.extensions as Record<string, unknown>).talkativeness, 0.123);
+  assert.ok(afterRace.extensions.cardFieldAlternatives.some((entry) => entry.chatIds.includes("racing-chat")));
   // The real assembler reads the same scoped cards for normal markers,
   // custom macros, and referenced cards. Summary stays library metadata.
   const { CARD_FIELD_KEYS } = await import("../../../packages/shared/src/index.js");
@@ -447,13 +507,13 @@ try {
     JSON.parse((await storage.getById(importedCharacter.id))!.data).extensions.publicFace,
     "BASE CHARACTER PUBLIC FACE",
   );
-  assert.equal((await storage.getPersona(importedPersona.id))!.publicFace, "BASE PERSONA PUBLIC FACE");
+  assert.equal((await storage.getPersona(importedPersona.id))!.data.extensions.publicFace, "BASE PERSONA PUBLIC FACE");
   assert.deepEqual(
     JSON.parse((await storage.getById(importedCharacter.id))!.data).extensions.cardFieldAlternatives,
     allCharacterAlternatives.map((entry) => ({ ...entry, chatIds: [] })),
   );
   assert.deepEqual(
-    JSON.parse((await storage.getPersona(importedPersona.id))!.cardFieldAlternatives),
+    JSON.parse(flatPersonaRow((await storage.getPersona(importedPersona.id))!).cardFieldAlternatives),
     allPersonaAlternatives.map((entry) => ({ ...entry, chatIds: [] })),
   );
   const versions = await request("GET", `/api/characters/personas/${persona.id}/versions`);
@@ -470,7 +530,10 @@ try {
   );
   assert.ok(previousAlternatives, "editing alternatives must retain the prior version");
   await request("POST", `/api/characters/personas/${persona.id}/versions/${previousAlternatives.id}/restore`);
-  assert.deepEqual(JSON.parse((await storage.getPersona(persona.id))!.cardFieldAlternatives), allPersonaAlternatives);
+  assert.deepEqual(
+    JSON.parse(flatPersonaRow((await storage.getPersona(persona.id))!).cardFieldAlternatives),
+    allPersonaAlternatives,
+  );
   await request("PATCH", `/api/chats/${firstChat.id}`, { personaCharacterId: character.id });
   const asUser = await resolveChatUserIdentity(storage, {
     ...firstChat,
@@ -482,7 +545,7 @@ try {
   assert.equal(JSON.parse((await storage.getById(character.id))!.data).description, "BASE DESCRIPTION");
   await request("PATCH", `/api/chats/${firstChat.id}`, { characterIds: [], personaId: null });
   assert.equal(JSON.parse((await storage.getById(character.id, firstChat.id))!.data).description, "BASE DESCRIPTION");
-  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.description, "BASE PERSONA");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "BASE PERSONA");
   await request("PATCH", `/api/characters/${character.id}`, { data: { extensions: { cardFieldAlternatives: [] } } });
   assert.deepEqual(JSON.parse((await storage.getById(character.id))!.data).extensions.cardFieldAlternatives, []);
   console.info("Card field alternatives API and immutable storage projection passed.");

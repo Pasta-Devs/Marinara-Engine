@@ -5,7 +5,7 @@ import {
   readGuestParentMessage,
   type MultiplayerGuestPresentation,
 } from "./multiplayer-guest-channel";
-import { MULTIPLAYER_LIMITS, type MultiplayerAction } from "@marinara-engine/shared";
+import { multiplayerActionLimit, type MultiplayerAction } from "@marinara-engine/shared";
 import { generateClientId } from "../../lib/utils";
 import "./multiplayer-guest.css";
 
@@ -41,7 +41,7 @@ if (rootElement && window.parent !== window && !("MarinaraAndroidNative" in wind
     if (!port || closed || pending.size >= 4) return Promise.resolve(false);
     const id = generateClientId();
     const wire = JSON.stringify({ type: "action", id, action });
-    if (new TextEncoder().encode(wire).byteLength > MULTIPLAYER_LIMITS.actionBytes) return Promise.resolve(false);
+    if (new TextEncoder().encode(wire).byteLength > multiplayerActionLimit(action)) return Promise.resolve(false);
     return new Promise((settle) => {
       const timeout = setTimeout(() => {
         pending.delete(id);
@@ -97,7 +97,7 @@ if (rootElement && window.parent !== window && !("MarinaraAndroidNative" in wind
 
   window.addEventListener("message", bootstrap);
   // A closing tab takes this view with it. That is no fault: the port just closes, and the player keeps
-  // their seat (room playtest 2026-10-27: the fault it sent read as a broken view, which leaves the room).
+  // their seat (the fault it sent read as a broken view, which leaves the room).
   window.addEventListener(
     "pagehide",
     () => {

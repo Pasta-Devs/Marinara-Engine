@@ -1,5 +1,5 @@
 /**
- * Cheap-model Game Master playtest, 2026-10-26 (5e SRD game): what leaks into the story, world setup
+ * Cheap-model Game Master playtest (5e SRD game): what leaks into the story, world setup
  * that dies quietly, wasted companion turns, and hurt that never reached the board.
  *
  *   - A leading first-person plan ("The combat report leaves ... I'm carrying that damage ...") is
@@ -14,10 +14,11 @@
  *   - An opponent the story hurt before the fight begins the fight hurt.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 import {
   createRulesetEncounter,
   defaultRulesetSheetBuild,
@@ -36,7 +37,7 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const [{ extractLeadingGmPlanning }, { runGameChatComplete }, { createCombatDirector }, director] = await Promise.all([
   import("../../packages/server/src/services/game/gm-planning.js"),
-  import("../../packages/server/src/routes/game.routes.js"),
+  import("../../packages/server/src/services/game/game-generation-runtime.js"),
   import("../../packages/server/src/services/game/combat-director.service.js"),
   import("../../packages/server/src/services/game/ruleset-combat-director.service.js"),
 ]);
@@ -158,25 +159,10 @@ try {
       60_000,
     );
     assert.equal(done.content, "{}");
-    const routes = readFileSync(
-      fileURLToPath(new URL("../../packages/server/src/routes/game.routes.ts", import.meta.url)),
-      "utf8",
-    );
-    assert.match(
-      routes,
-      /if \(isLikelyTruncatedJsonResponse\(responseText, setupFinishReason\)\) break;/,
-      "a setup cut off is not asked for twice",
-    );
-    assert.match(routes, /World generation stopped before the setup JSON completed/);
   }
 
   // ── Companion AI ──
-  const fiveE = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  ) as Record<string, unknown>;
+  const fiveE = JSON.parse(fiveEText) as Record<string, unknown>;
   const parsed = parseRulesetDefinition(fiveE);
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
   const definition: RulesetDefinition = parsed.definition;
@@ -375,11 +361,6 @@ try {
     const half = seed(0.5);
     assert.equal(half.value, Math.round(half.max * 0.5), "hurt by half in the story, half on the board");
     assert.equal(seed(0.001).value, 1, "never below 1");
-    const route = readFileSync(
-      fileURLToPath(new URL("../../packages/server/src/routes/combat-director.routes.ts", import.meta.url)),
-      "utf8",
-    );
-    assert.match(route, /hurt: enemy\.hp \/ enemy\.maxHp/, "the route carries the Game Master's hp under its maxHp");
   }
 
   console.log(

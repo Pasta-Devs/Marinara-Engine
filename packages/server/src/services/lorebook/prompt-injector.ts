@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
 // Lorebook: Prompt Injector
 // Takes activated lorebook entries and injects
 // them into the prompt at the correct positions
 // (WORLD_INFO_BEFORE / WORLD_INFO_AFTER / depth).
-// ──────────────────────────────────────────────
-import { estimateTextTokens, type LorebookRole } from "@marinara-engine/shared";
+import { estimateTextTokens, nameToXmlTag, type LorebookRole, type WrapFormat } from "@marinara-engine/shared";
+import { wrapContent } from "../prompt/format-engine.js";
 import type { LorebookImageEntry } from "../generation/lorebook-image-prompt.js";
 import type { ActivatedEntry } from "./keyword-scanner.js";
 
@@ -58,36 +57,61 @@ export interface InjectAtDepthOptions {
   minIndex?: number;
   /** Index considered "after the last message" for depth 0. Defaults to the full prompt length. */
   anchorIndex?: number;
+  /**
+   * Indexes of the chat messages, oldest first, when other blocks sit between them (a history split by Recent
+   * History). Depth then counts these messages only: depth N goes right before the Nth newest one.
+   */
+  historyIndexes?: readonly number[];
 }
 
 /**
- * Build the World Info content blocks from activated entries.
- * Position 0 = WORLD_INFO_BEFORE (before character defs)
- * Position 1 = WORLD_INFO_AFTER (after character defs)
+ * Join visible entries in placement order, wrapping adjacent entries with the same group tag.
  */
-export function buildWorldInfoBlocks(activatedEntries: ActivatedEntry[]): {
+export function joinGroupedLorebookEntries(
+  entries: ActivatedEntry[],
+  separator: string,
+  wrapFormat: WrapFormat = "xml",
+): string {
+  const visible = entries.filter(({ entry }) => entry.content.trim());
+  const blocks: string[] = [];
+  for (let i = 0; i < visible.length; i++) {
+    const current = visible[i]!;
+    const tag = current.groupTag?.trim();
+    if (!tag || wrapFormat === "none") {
+      blocks.push(current.entry.content);
+      continue;
+    }
+    const parts = [current.entry.content];
+    while (visible[i + 1]?.groupTag?.trim() === tag) parts.push(visible[++i]!.entry.content);
+    // Reuse preset wrapping, but ensure XML names cannot be empty or start with a digit/combining mark.
+    const slug = nameToXmlTag(tag);
+    const safeTag = /^[\p{L}_]/u.test(slug) ? slug : `group_${slug}`;
+    blocks.push(wrapContent(parts.join(separator), wrapFormat === "xml" ? safeTag : tag, wrapFormat));
+  }
+  return blocks.join(separator);
+}
+
+/** Position 0 = WORLD_INFO_BEFORE; position 1 = WORLD_INFO_AFTER. */
+export function buildWorldInfoBlocks(
+  activatedEntries: ActivatedEntry[],
+  wrapFormat?: WrapFormat,
+): {
   before: string;
   after: string;
 } {
-  const beforeParts: string[] = [];
-  const afterParts: string[] = [];
-
-  // Sort by order
   const sorted = [...activatedEntries].sort((a, b) => a.entry.order - b.entry.order);
 
-  for (const { entry } of sorted) {
-    if (entry.position <= 0) {
-      beforeParts.push(entry.content);
-    } else if (entry.position === 1) {
-      afterParts.push(entry.content);
-    }
-    // Position 2 entries are handled by getDepthInjectedEntries.
-    // Position 7 entries are named Outlets and are never injected automatically.
-  }
-
   return {
-    before: beforeParts.join("\n\n"),
-    after: afterParts.join("\n\n"),
+    before: joinGroupedLorebookEntries(
+      sorted.filter(({ entry }) => entry.position <= 0),
+      "\n\n",
+      wrapFormat,
+    ),
+    after: joinGroupedLorebookEntries(
+      sorted.filter(({ entry }) => entry.position === 1),
+      "\n\n",
+      wrapFormat,
+    ),
   };
 }
 
@@ -96,25 +120,40 @@ export function buildWorldInfoBlocks(activatedEntries: ActivatedEntry[]): {
  * Only entries with position 2 (depth injection mode) are included.
  * Position 0/1 entries always go to worldInfoBefore/After via buildWorldInfoBlocks.
  */
-export function getDepthInjectedEntries(activatedEntries: ActivatedEntry[]): Array<{
+export function getDepthInjectedEntries(
+  activatedEntries: ActivatedEntry[],
+  wrapFormat?: WrapFormat,
+): Array<{
   content: string;
   role: LorebookRole;
   depth: number;
   order: number;
 }> {
-  return activatedEntries
-    .filter((a) => a.entry.position === 2 && a.entry.depth >= 0)
-    .map((a) => ({
-      content: a.entry.content,
-      role: a.entry.role,
-      depth: a.entry.depth,
-      order: a.entry.order,
-    }))
-    .sort((a, b) => {
-      // Same depth: sort by order
-      if (a.depth === b.depth) return a.order - b.order;
-      return a.depth - b.depth;
+  const sorted = activatedEntries
+    .filter(({ entry }) => entry.position === 2 && entry.depth >= 0 && entry.content.trim())
+    .sort((a, b) => a.entry.depth - b.entry.depth || a.entry.order - b.entry.order);
+  const result: Array<{ content: string; role: LorebookRole; depth: number; order: number }> = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const current = sorted[i]!;
+    const group = [current];
+    // "none" has no wrapper to share, so each entry stays its own message.
+    const tag = wrapFormat === "none" ? undefined : current.groupTag?.trim();
+    while (
+      tag &&
+      sorted[i + 1]?.groupTag?.trim() === tag &&
+      sorted[i + 1]!.entry.depth === current.entry.depth &&
+      sorted[i + 1]!.entry.role === current.entry.role
+    ) {
+      group.push(sorted[++i]!);
+    }
+    result.push({
+      content: joinGroupedLorebookEntries(group, "\n\n", wrapFormat),
+      role: current.entry.role,
+      depth: current.entry.depth,
+      order: current.entry.order,
     });
+  }
+  return result;
 }
 
 /**
@@ -132,6 +171,12 @@ export function injectAtDepth(
   const baseLength = messages.length;
   const minIndex = Math.min(Math.max(0, options.minIndex ?? 0), baseLength);
   const anchorIndex = Math.min(Math.max(minIndex, options.anchorIndex ?? baseLength), baseLength);
+  // Without placement options, a depth of 1 or more counts chat messages (tagged "history") when the prompt has
+  // them, so a depth-0 preset section or a block after the history does not push the entry one message too late.
+  const historyIndexes =
+    options.minIndex === undefined && options.anchorIndex === undefined
+      ? messages.flatMap((message, index) => (message.contextKind === "history" ? [index] : []))
+      : [];
 
   // Group entries by the final original-array insertion index. Computing
   // all targets before splicing keeps depth 0 anchored after the original
@@ -139,7 +184,16 @@ export function injectAtDepth(
   const byIndex = new Map<number, Array<{ content: string; role: LorebookRole; depth: number; order: number }>>();
   for (const [order, entry] of depthEntries.entries()) {
     const depth = Number.isFinite(entry.depth) ? Math.max(0, Math.floor(entry.depth)) : 0;
-    const insertionIndex = Math.max(minIndex, anchorIndex - depth);
+    // A split history (Recent History) passes its chat message indexes: depth 0 stays at the anchor.
+    const splitHistory = options.historyIndexes;
+    const insertionIndex =
+      splitHistory && splitHistory.length > 0
+        ? depth === 0
+          ? anchorIndex
+          : splitHistory[Math.max(0, splitHistory.length - depth)]!
+        : historyIndexes.length > 0 && depth > 0
+          ? historyIndexes[Math.max(0, historyIndexes.length - depth)]!
+          : Math.max(minIndex, anchorIndex - depth);
     const list = byIndex.get(insertionIndex) ?? [];
     list.push({ content: entry.content, role: entry.role, depth, order });
     byIndex.set(insertionIndex, list);
@@ -220,6 +274,7 @@ export function applyTokenBudget(activatedEntries: ActivatedEntry[], tokenBudget
 export function processActivatedEntries(
   activatedEntries: ActivatedEntry[],
   tokenBudget: number = 0,
+  wrapFormat?: WrapFormat,
 ): {
   worldInfoBefore: string;
   worldInfoAfter: string;
@@ -236,25 +291,25 @@ export function processActivatedEntries(
     tokenBudget,
   );
 
-  // Build blocks
-  const { before, after } = buildWorldInfoBlocks(budgeted);
+  const { before, after } = buildWorldInfoBlocks(budgeted, wrapFormat);
 
-  // Get depth entries
-  const depthEntries = getDepthInjectedEntries(budgeted);
+  const depthEntries = getDepthInjectedEntries(budgeted, wrapFormat);
 
   // Outlet names are deliberately exact and case-sensitive. Activated entries
   // with the same name are joined in insertion order, but are not injected at
   // any automatic lorebook position.
-  const outletParts = new Map<string, string[]>();
-  for (const { entry } of [...budgeted].sort((a, b) => a.entry.order - b.entry.order)) {
+  const outletParts = new Map<string, ActivatedEntry[]>();
+  for (const activated of [...budgeted].sort((a, b) => a.entry.order - b.entry.order)) {
+    const { entry } = activated;
     if (entry.position !== 7 || !entry.outletName) continue;
     const parts = outletParts.get(entry.outletName) ?? [];
-    parts.push(entry.content);
+    parts.push(activated);
     outletParts.set(entry.outletName, parts);
   }
-  const outlets = Object.fromEntries(Array.from(outletParts, ([name, parts]) => [name, parts.join("\n")]));
+  const outlets = Object.fromEntries(
+    Array.from(outletParts, ([name, parts]) => [name, joinGroupedLorebookEntries(parts, "\n", wrapFormat)]),
+  );
 
-  // Estimate tokens
   const totalTokensEstimate =
     estimateTextTokens(budgeted.map((a) => a.entry.content).join("")) +
     budgeted.reduce((tokens, a) => tokens + estimateLorebookImageTokens(a.entry.images), 0);

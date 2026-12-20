@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Conversation message reactions — add-reaction toolbar button.
 // A hover-toolbar button that opens the emoji picker; picking an emoji toggles the
 // user's reaction on the message. Standard emojis come from the picker; the global
 // custom emojis are shown in a pick-only "Custom" grid. Conversation mode only.
-// ──────────────────────────────────────────────
 import { useRef, useState, type RefObject } from "react";
 import { SmilePlus } from "lucide-react";
 import { filterCustomEmojisByName } from "../../lib/custom-emoji";
@@ -35,6 +33,7 @@ export function ReactionAddButton({ onPick, className, tabIndex }: ReactionAddBu
         tabIndex={tabIndex}
         className={className}
         stopPropagation
+        hasPopup
       />
       {/* Mounted only while open: this button renders once per speaker segment
           across the whole transcript, so a closed instance must cost nothing —

@@ -1,5 +1,6 @@
 import type { ChatMLMessage } from "@marinara-engine/shared";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
+import { lorebookReferenceLine } from "../image/reference-budget.js";
 
 export interface LorebookImageEntry {
   id: string;
@@ -49,9 +50,7 @@ export async function readLorebookReferenceImages(
     images,
     paths,
     labels,
-    referenceLine: labels.length
-      ? `Attached are reference images for ${labels.join("; ")}. Use them to match how those look; the written scene prompt is authoritative.`
-      : null,
+    referenceLine: lorebookReferenceLine(labels),
   };
 }
 

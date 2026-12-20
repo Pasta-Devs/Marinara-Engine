@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Window bubble: a small button the user places anywhere
 //
 // A minimized window shows as one on a computer; on a phone every control window,
@@ -6,7 +5,6 @@
 // press opens it instead), snaps into line with the other bubbles but never onto
 // one, moves with the arrow keys and stays inside its bounds. A bubble with a banner (a
 // tracker's live summary) is as wide as that summary. Themes style `.mari-window-bubble`.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useId,
@@ -21,7 +19,7 @@ import {
   type RefObject,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import {
   WINDOW_BUBBLE_SIZE_PX,
   WINDOW_KEYBOARD_LARGE_STEP_PX,
@@ -136,7 +134,7 @@ export function WindowBubble({
   onOpen,
   children,
 }: WindowBubbleProps) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const buttonLayout = useFloatingWindowStore((state) => state.buttonLayout);
   const arranged = !isPhoneWindowLayout() && !!buttonLayout;
   locked = locked || arranged;

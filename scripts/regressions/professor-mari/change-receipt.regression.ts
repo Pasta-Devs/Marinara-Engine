@@ -1,4 +1,4 @@
-// Slice 74: the change receipt. A change Mari applies leaves a small record on her message - excerpts per
+// The change receipt. A change Mari applies leaves a small record on her message - excerpts per
 // field, list names, her reason, the undo deadline - so the card stays full after Keep / Undo / reload. This
 // pins record building, the size cap, the merge of one run's commands, the old-message fallback state and
 // the Keep / Undo outcome write-back.
@@ -106,6 +106,36 @@ assert.deepEqual(book.added, ["Onion field"], "a lorebook entry is named, never 
 assert.deepEqual(book.edited, ["Swamp"]);
 assert.ok(!JSON.stringify(shrek.changes).includes('"content"'), "no row JSON in the record");
 
+// A Card Field Alternative is named by its label, else its text.
+const rainy = { id: "alt-1", field: "description", label: "Rainy", value: "Wet.", chatIds: [] };
+const alternatives = buildMariWorkspaceActionResult(
+  "character.alternatives.update",
+  applied([
+    {
+      table: "characters",
+      id: "shrek",
+      action: "update",
+      before: { id: "shrek", data: { name: "Shrek", extensions: { cardFieldAlternatives: [rainy] } } },
+      after: {
+        id: "shrek",
+        data: {
+          name: "Shrek",
+          extensions: {
+            cardFieldAlternatives: [
+              { ...rainy, value: "Soaked." },
+              { id: "alt-2", field: "appearance", value: "Red parka, scarf.", chatIds: [] },
+            ],
+          },
+        },
+      },
+    },
+  ]),
+);
+const alternativesChange = alternatives?.changes?.find((change) => change.kind === "list");
+assert.ok(alternativesChange?.kind === "list", JSON.stringify(alternatives?.changes));
+assert.deepEqual(alternativesChange.edited, ["Rainy"], "a labelled alternative is named by its label");
+assert.deepEqual(alternativesChange.added, ["Red parka, scarf."], "an unlabelled one by its text, never raw JSON");
+
 // A change with no restore copy (no review on the result) is saved and has no undo.
 const unreviewed = buildMariWorkspaceActionResult(
   "character.update",
@@ -116,7 +146,7 @@ assert.equal(unreviewed?.reviewIds, undefined);
 assert.equal(unreviewed?.undoUntil, undefined);
 assert.equal(mariReceiptState(unreviewed!, new Set()), "saved");
 
-// Slice 87: a created character keeps the name and all 14 fields, text and lists first, and no Keep / expiry is shown.
+// A created character keeps the name and all 14 fields, text and lists first, and no Keep / expiry is shown.
 const fourteen = Object.fromEntries(
   Array.from({ length: 14 }, (_, index) => [`field${index}`, index % 2 ? `Value ${index}` : index]),
 );
@@ -145,7 +175,7 @@ assert.ok(
   "switches and numbers come after text on a created record",
 );
 
-// Slice 87: a new lorebook shows its entries with keys and text; its switches come last.
+// A new lorebook shows its entries with keys and text; its switches come last.
 const lorebook = buildMariWorkspaceActionResult(
   "lorebook.create",
   applied(
@@ -189,7 +219,7 @@ assert.ok(
   "a switch is still shown",
 );
 
-// Slice 87: a preset's changed setting (parameters.maxTokens) is shown, not hidden in the field count.
+// A preset's changed setting (parameters.maxTokens) is shown, not hidden in the field count.
 const preset = buildMariWorkspaceActionResult(
   "preset.update",
   applied([
@@ -440,11 +470,11 @@ const stopStrings = deeperList?.changes?.find((change) => change.field === "para
 assert.ok(stopStrings?.kind === "list");
 assert.deepEqual(stopStrings.added, ["User:"], "names are flattened and clipped like every list name");
 
-// The head line names the nested thing ("onboarding"), not the container ("extensions").
+// The head line names the nested thing (Player Setup, the onboarding block), not the container ("extensions").
 {
   const t = (key: string, options?: Record<string, unknown>) => `${key}${options ? JSON.stringify(options) : ""}`;
   const summary = receiptSummary(onboarded!, t, "en");
-  assert.match(summary, /onboarding/u, "the summary says what changed");
+  assert.match(summary, /player setup/u, "the summary names the feature as players and authors see it");
   assert.doesNotMatch(summary, /extensions/u);
 }
 
@@ -592,7 +622,7 @@ function gandalfResult(): MariWorkspaceActionResult {
   };
 }
 
-// Slice 87: an apply that did not save leaves a "Not saved" result with the reason; a dry run leaves none.
+// An apply that did not save leaves a "Not saved" result with the reason; a dry run leaves none.
 const failed = buildMariFailedActionResult(
   "character.update",
   { apply: true, id: "shrek", data: { name: "Shrek" } },
@@ -623,7 +653,7 @@ assert.equal(
   "a create that failed has no id yet",
 );
 
-// Slice 87: the card has no Keep (an applied change is saved; Undo is the only answer), and every changed
+// The card has no Keep (an applied change is saved; Undo is the only answer), and every changed
 // field stays reachable behind "Show all".
 const card = readFileSync(
   new URL("../../../packages/client/src/components/chat/MariChangeReceipt.tsx", import.meta.url),

@@ -1,22 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Agent and package calls send the generation parameters saved on their connection, resolved like the main chat's
 // (#7131). Every provider points at a local stub that records the exact request bodies and headers.
-const dir = mkdtempSync(join(tmpdir(), "marinara-agent-params-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
-process.env.CODEX_HOME = dir;
+const store = makeTempStore("agent-params");
+process.env.CODEX_HOME = store.dir;
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 process.env.LOG_FILE_LEVEL = "silent";
 writeFileSync(
-  join(dir, "auth.json"),
+  join(store.dir, "auth.json"),
   JSON.stringify({
     auth_mode: "chatgpt",
     last_refresh: new Date().toISOString(),
@@ -67,10 +65,8 @@ const anthropicSse = (blocks: Array<Record<string, unknown>>) =>
   ]
     .map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
     .join("");
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+const server = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw || "{}");
   const path = request.url ?? "";
   requests.push({ path, headers: request.headers, body });
   const prompt = JSON.stringify(body);
@@ -141,7 +137,7 @@ const server = createServer(async (request, response) => {
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
@@ -162,7 +158,8 @@ const { ConnectionFallbackProvider } =
   await import("../../../packages/server/src/services/llm/connection-fallback-provider.js");
 const { writeManualIllustratorPromptPlan } =
   await import("../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js");
-const retryRoute = await import("../../../packages/server/src/routes/generate/retry-agents-route.js");
+const retryRoute =
+  await import("../../../packages/server/src/services/generation/agent-retry/retry-agent-resolution.js");
 const { CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY } = await import("../../../packages/shared/dist/index.js");
 type AgentContext = import("../../../packages/shared/src/types/agent.js").AgentContext;
 type ResolvedAgent = import("../../../packages/server/src/services/agents/agent-pipeline.js").ResolvedAgent;
@@ -228,7 +225,7 @@ const agentConfig = (type: string, resultType: string, connectionId: string | nu
   enabled: "true",
 });
 
-let base = "";
+const base = server.origin;
 const resolveAgents = async (args: {
   provider: string;
   model: string;
@@ -306,9 +303,6 @@ const assertTunedSamplers = (before: number, label: string) => {
 
 let db: Awaited<ReturnType<typeof getDB>> | null = null;
 try {
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-
   await runNamedCases([
     {
       name: "NanoGPT sends MiniMax M3.1 Flash reasoning effort and respects its Send switch",
@@ -1001,7 +995,7 @@ try {
     assert.equal(tunedCall.body.top_p, 0.8);
     // The saved level replaced the package's none; this endpoint's model takes no level, as in the main chat.
     assert.equal("reasoning_effort" in tunedCall.body, false, "the user's saved level wins over the package's none");
-    // 1000 plus thinking room is 3000; the connection's switched-on 8192 is larger, so it is the limit (2026-11-16).
+    // 1000 plus thinking room is 3000; the connection's switched-on 8192 is larger, so it is the limit.
     assert.equal(tunedCall.body.max_tokens, 8192, "a larger saved Max Tokens raises the package's limit");
 
     const reasoningConnection = await connections.create({
@@ -1129,7 +1123,7 @@ try {
     );
     assert.equal(nearLimitBody.max_completion_tokens, 100_000, "thinking room is capped at o4-mini's 100000 limit");
 
-    // The maintainer's (2026-11-16): the connection's switched-on Max Tokens is the limit whenever it is larger than
+    // The connection's switched-on Max Tokens is the limit whenever it is larger than
     // the package's request, as a story package's chapter plan asking 34192 on a connection set to 65536.
     const raisedBody = await packageCall(
       { name: "Package raised", provider: "custom", model: "fixture-model" },
@@ -1287,7 +1281,6 @@ try {
 
   console.log("agent-connection-parameters regression passed");
 } finally {
-  server.close();
-  if (db) await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }

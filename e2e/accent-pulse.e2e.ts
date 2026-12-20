@@ -10,6 +10,7 @@ const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 async function openAppearance(page: Page) {
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
 }
 
 async function readAccentPreferences(page: Page) {
@@ -67,7 +68,7 @@ test.describe("Marinara accent defaults", () => {
         .toBe(MARINARA_GRADIENT_PRESET);
       await expect(root).toHaveAttribute("data-marinara-chat-chrome-accent-mode", "gradient");
       await openAppearance(page);
-      const pulse = page.getByLabel("Accent Pulse", { exact: true });
+      const pulse = page.getByLabel("Pulse accent colors", { exact: true });
       await expect(pulse).toBeChecked({ checked: false });
       const picker = page.locator("#settings-control-app-accent-color");
       await picker.scrollIntoViewIfNeeded();
@@ -90,7 +91,7 @@ test.describe("Marinara accent defaults", () => {
       await picker.getByRole("button", { name: "Solid", exact: true }).click();
       await showPalette();
       await picker.getByRole("button", { name: "#1e90ff", exact: true }).click();
-      await page.getByText("Accent Pulse", { exact: true }).click();
+      await page.getByText("Pulse accent colors", { exact: true }).click();
       await page.reload();
       await expect
         .poll(() => readAccentPreferences(page))
@@ -305,7 +306,8 @@ for (const color of ["#a78bfa", "linear-gradient(90deg, #a78bfa, #ec4899, #22d3e
       await page.goto("/");
       await clickTopbarPanel(page, "settings", "tap");
       await page.getByRole("tab", { name: "Appearance", exact: true }).tap();
-      await expect(page.getByLabel("Accent Pulse", { exact: true })).toBeChecked();
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
+      await expect(page.getByLabel("Pulse accent colors", { exact: true })).toBeChecked();
       const root = page.locator("html");
       await expect(root).toHaveAttribute("data-marinara-accent-animation");
       const firstAccent = await root.evaluate((element) => element.style.getPropertyValue("--primary"));
@@ -401,14 +403,17 @@ for (const theme of ["dark", "light"] as const) {
       }
       await clickTopbarPanel(page, "settings");
       await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
       await expect(page.locator(".mari-right-panel:visible")).toHaveCSS(
         "background-color",
         await renderedColor("var(--sidebar)"),
       );
       await expect(page.locator(".mari-right-panel-header:visible")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(page.locator("#settings-section-app-style")).toHaveCSS(
+      // A section draws its surface on its group of rows, like Mari's side panels (#10553), not on itself.
+      await expect(page.locator("#settings-section-app-style")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(page.locator("#settings-section-app-style > .mari-settings-section__content")).toHaveCSS(
         "background-color",
-        await renderedColor("color-mix(in oklab, var(--sidebar) 35%, transparent)"),
+        await renderedColor("var(--sidebar)"),
       );
       await expect(page.locator('#settings-control-theme-mode [role="combobox"]')).toHaveCSS(
         "background-color",
@@ -419,20 +424,9 @@ for (const theme of ["dark", "light"] as const) {
         "background-color",
         await renderedColor(`color-mix(in oklab, ${border} 30%, transparent)`),
       );
-      const modes = page.getByRole("group", { name: "Appearance by chat mode", exact: true });
-      await expect(modes).toHaveCSS("border-top-color", await renderedColor(border));
-      await expect(modes.getByRole("button", { name: "App", exact: true })).toHaveCSS(
-        "border-right-color",
-        await renderedColor(border),
-      );
-      // The shared Tabs (#9455) draw Settings' categories as one segmented bar, edged in the accent.
-      await expect(page.getByRole("tablist", { name: "Settings categories", exact: true })).toHaveCSS(
-        "border-top-color",
-        await renderedColor(`color-mix(in srgb, ${color} 12%, transparent)`),
-      );
-      await expect(page.getByRole("button", { name: /^Quick Access/u }).locator("../..")).toHaveCSS(
-        "border-top-color",
-        await renderedColor(`color-mix(in oklab, ${border} 60%, transparent)`),
+      await expect(page.getByRole("tablist", { name: "Settings categories" }).locator("..")).toHaveCSS(
+        "border-bottom-color",
+        await renderedColor(`color-mix(in oklab, ${border} 70%, transparent)`),
       );
       if (!info.project.name.includes("mobile")) {
         const edgeColor = await renderedColor(`color-mix(in srgb, ${color} 14%, var(--background) 86%)`);
@@ -576,6 +570,37 @@ test("fresh installs and Appearance reset keep accent animation off", async ({ p
   await expect(page.locator("html")).not.toHaveAttribute("data-marinara-accent-animation");
 });
 
+// Let startup timers run normally. The pause target stays ahead of the entire 60 s test,
+// even when WebKit takes more than a second between reading the clock and pausing it.
+async function installAccentClock(page: Page) {
+  const pauseAt = Date.now();
+  // At 90 s the rainbow is changing. At 120 s its last and first stops are both red.
+  await page.clock.install({ time: pauseAt - 90_000 });
+  return pauseAt;
+}
+
+async function waitForSidebarMotion(page: Page) {
+  // The clock is fake, but the slide is a real 220 ms CSS transition and a tick skips while it runs. Advance the
+  // clock only once the slide has ended, or every tick can still land inside it (run 46557669960).
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.transitionProperty === "width" &&
+              (animation.effect as KeyframeEffect | null)?.target instanceof Element &&
+              ((animation.effect as KeyframeEffect).target as Element).matches(
+                ".mari-shell-panel-slot, .mari-dock-space",
+              ),
+          ),
+      ),
+    )
+    .toBe(false);
+}
+
 for (const panel of ["chats", "resources", "tracker"] as const) {
   for (const opening of [true, false]) {
     test(`accent ticks wait for ${panel} sidebar ${opening ? "opening" : "closing"} and resume afterward`, async ({
@@ -585,7 +610,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
         width: panel === "resources" ? 1440 : panel === "tracker" ? 768 : 390,
         height: 844,
       });
-      await page.clock.install();
+      const pauseAt = await installAccentClock(page);
       await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
       await page.addInitScript((appVersion) => {
         localStorage.setItem("marinara:whats-new:seen-version", appVersion);
@@ -601,7 +626,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
       });
       await page.goto("/");
       await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-      await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+      await page.clock.pauseAt(pauseAt);
       await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setAppAccentRgbMode(true);
@@ -625,6 +650,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
       // The next 500 ms accent tick lands 100 ms into the slide. A root-token write here restyles the app.
       await page.clock.runFor(100);
       expect(await liveAccent()).toBe(before);
+      await waitForSidebarMotion(page);
       await page.clock.runFor(1100);
       expect(await liveAccent()).not.toBe(before);
       await page.clock.resume();
@@ -651,7 +677,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
 
 test("accent ticks wait throughout a sidebar resize drag and resume after release", async ({ page }, info) => {
   test.skip(!info.project.name.includes("desktop"), "Desktop sidebar resize handle.");
-  await page.clock.install();
+  const pauseAt = await installAccentClock(page);
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
   await page.addInitScript(
     (appVersion) => localStorage.setItem("marinara:whats-new:seen-version", appVersion),
@@ -670,7 +696,7 @@ test("accent ticks wait throughout a sidebar resize drag and resume after releas
   const handle = page.getByRole("separator", { name: "Resize sidebar", exact: true });
   await expect(handle).toBeVisible();
   await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+  await page.clock.pauseAt(pauseAt);
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().setAppAccentRgbMode(true);
@@ -695,6 +721,7 @@ test("accent ticks wait throughout a sidebar resize drag and resume after releas
     await page.mouse.up();
   }
   await expect(page.locator("html")).not.toHaveAttribute("data-marinara-resizing", "col");
+  await waitForSidebarMotion(page);
   await page.clock.runFor(1100);
   expect(await liveAccent()).not.toBe(before);
   await page.clock.resume();

@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — seeded procedural grid + spawn placement
-// ──────────────────────────────────────────────
 // Deterministic given the rng stream: terrain clusters (forest/mountain/ruin/
 // water/wall blobs) over a plains base, spawn columns kept clear, and a
 // guaranteed-connected corridor carved between the party (left) and enemy
 // (right) spawn strips so a battle can never generate an unwinnable no-path map.
 //
-// Round 2: terrain-blob WEIGHTS are themed by `environment`, and spawn placement
+// Terrain-blob WEIGHTS are themed by `environment`, and spawn placement
 // is arranged by `formation` (line/ambush/surrounded/skirmish/defense). Whatever
 // the formation, placement guarantees (see placeSpawns): every unit lands on a
 // passable tile, no two units share a tile, and every enemy is BFS-reachable
@@ -34,12 +32,12 @@ import type {
   TacticalUnit,
 } from "./types.js";
 
-/** Increment when a generated brief's resolved-grid semantics intentionally change. Version 2 (combat C6b)
+/** Increment when a generated brief's resolved-grid semantics intentionally change. Version 2
  *  adds foothills: the same tiles as version 1 for the same seed, with height read off them. */
 export const TACTICAL_BATTLEFIELD_GENERATOR_VERSION = 3 as const;
 
 /**
- * Foothills (combat C6b): a mountain stands two levels high, ground beside one (any of its eight
+ * Foothills: a mountain stands two levels high, ground beside one (any of its eight
  * neighbours) one level, and everything else is level ground. A generated board so only ever slopes one
  * level a step, even diagonally, and has no cliff; cliffs are for boards painted by hand. Read from the
  * tiles alone, with no dice, so a seed still lays out the tiles it always did. None on a board with no
@@ -69,14 +67,14 @@ export function foothillElevation(grid: TacticalGrid): number[][] | undefined {
 export interface TacticalPlaceable {
   side: TacticalUnit["side"];
   isBoss?: boolean;
-  /** How far it keeps from the rest of its side, where it can (combat AI S1a): past the size of a
+  /** How far it keeps from the rest of its side, where it can: past the size of a
    *  blast the other side holds, for one that thinks ahead about it. */
   spread?: number;
   x: number;
   y: number;
 }
 
-/** The larger three (2026-10-24, Alyssa): a great hall or a big blast's room to spread out, a lair
+/** The larger three: a great hall or a big blast's room to spread out, a lair
  *  (a dragon's castle ruins), a war's battlefield. 64 across is the most a board may be. */
 const BATTLEFIELD_SIZES: Record<TacticalBattlefieldSize, { width: number; height: number }> = {
   small: { width: 12, height: 8 },
@@ -89,10 +87,6 @@ const BATTLEFIELD_SIZES: Record<TacticalBattlefieldSize, { width: number; height
 
 const FEATURE_PLACEMENTS = ["center", "north", "south", "east", "west"] as const;
 const FEATURE_SHAPES = ["patch", "barrier"] as const;
-
-function hasOwnKey(object: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(object, key);
-}
 
 export type TacticalBattlefieldBriefValidation =
   { ok: true; brief?: TacticalBattlefieldBrief } | { ok: false; error: string };
@@ -117,7 +111,10 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
     (typeof source.exposure !== "string" || !["exposed", "sheltered", "unknown"].includes(source.exposure))
   )
     return { ok: false, error: "Unknown battlefield exposure." };
-  if (source.size !== undefined && (typeof source.size !== "string" || !hasOwnKey(BATTLEFIELD_SIZES, source.size))) {
+  if (
+    source.size !== undefined &&
+    (typeof source.size !== "string" || !Object.hasOwn(BATTLEFIELD_SIZES, source.size))
+  ) {
     return { ok: false, error: "Unknown battlefield size." };
   }
   if (
@@ -133,7 +130,7 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
       typeof scatter !== "object" ||
       typeof scatter.terrain !== "string" ||
       scatter.terrain === "plains" ||
-      !hasOwnKey(TERRAIN_DATA, scatter.terrain) ||
+      !Object.hasOwn(TERRAIN_DATA, scatter.terrain) ||
       typeof scatter.share !== "number" ||
       !(scatter.share >= 0.05 && scatter.share <= 0.6))
   ) {
@@ -150,7 +147,7 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
     if (!rawFeature || typeof rawFeature !== "object" || Array.isArray(rawFeature))
       return { ok: false, error: "Invalid battlefield feature." };
     const feature = rawFeature as { terrain?: unknown; placement?: unknown; shape?: unknown };
-    if (!(typeof feature.terrain === "string" && hasOwnKey(TERRAIN_DATA, feature.terrain))) {
+    if (!(typeof feature.terrain === "string" && Object.hasOwn(TERRAIN_DATA, feature.terrain))) {
       return { ok: false, error: "Unknown battlefield terrain." };
     }
     if (!(
@@ -197,7 +194,7 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
 }
 
 /**
- * What can be kept of a brief that does not validate (laptop interim 2026-10-26: one barrier of
+ * What can be kept of a brief that does not validate (one barrier of
  * passable terrain threw away a whole defense board's brief): each of its size, outline and exposure
  * that is good on its own, and each good feature, a barrier of terrain that does not block made a
  * wall. Undefined when nothing of it is good.
@@ -224,7 +221,7 @@ export function salvageTacticalBattlefieldBrief(value: unknown): TacticalBattlef
       typeof raw === "object" &&
       (raw as { shape?: unknown }).shape === "barrier" &&
       typeof (raw as { terrain?: unknown }).terrain === "string" &&
-      hasOwnKey(TERRAIN_DATA, (raw as { terrain: string }).terrain) &&
+      Object.hasOwn(TERRAIN_DATA, (raw as { terrain: string }).terrain) &&
       !TERRAIN_DATA[(raw as { terrain: TacticalTerrain }).terrain].impassable
         ? { ...(raw as object), terrain: "wall" }
         : raw;
@@ -235,7 +232,7 @@ export function salvageTacticalBattlefieldBrief(value: unknown): TacticalBattlef
   return checked.ok && checked.brief && Object.keys(checked.brief).length > 0 ? checked.brief : undefined;
 }
 
-// ── Environment theming ──
+// Environment theming
 // Blob weights over the five non-plains terrains, plus a density factor that
 // scales the number of blobs (sparse deserts/plains vs. dense caves/swamps).
 // Same 6 TacticalTerrain values everywhere — theming is purely weights here and
@@ -293,7 +290,7 @@ export function defaultBattlefieldSize(unitCount: number): TacticalBattlefieldSi
 }
 
 /** Classic Marinara boards are this many columns narrower than the shared small/medium/large sizes
- *  (overnight playtest 2026-11-06: foes spent rounds walking up; 2 narrower cut the walk-up about 40%
+ *  (foes spent rounds walking up; 2 narrower cut the walk-up about 40%
  *  with wins flat over the A/B). Only the Marinara director asks for it; 5e and the rest keep the
  *  shared sizes. Its own commit so it can be reverted alone. */
 export const MARINARA_BOARD_NARROWING = 2;
@@ -313,7 +310,7 @@ export function gridDimensions(
 
 const SPAWN_COLS = 2;
 
-/** A cell off the map (2026-10-24): outside the board's outline. Nothing is ever painted on it. */
+/** A cell off the map: outside the board's outline. Nothing is ever painted on it. */
 function offMap(grid: TacticalGrid, x: number, y: number): boolean {
   return grid.outside?.[y]?.[x] === true;
 }
@@ -329,7 +326,7 @@ function inBounds(grid: TacticalGrid, x: number, y: number): boolean {
 }
 
 /**
- * Where the fighting starts on a board (2026-10-24): all of a board up to the huge one's 24 by 16; on
+ * Where the fighting starts on a board: all of a board up to the huge one's 24 by 16; on
  * a larger one, the middle of it, half of it each way and never less than that, so the sides do not
  * start a whole battlefield apart and there is ground behind each to fall back on or come round by.
  */
@@ -345,7 +342,7 @@ export function tacticalArena(grid: Pick<TacticalGrid, "width" | "height">): {
 }
 
 /**
- * Where the sides line up on the arena (re-test B1, 2026-10-24): as far apart across as on a large
+ * Where the sides line up on the arena: as far apart across as on a large
  * board, 14 wide, in its middle, however wide the board. On a vast one they had started 21 squares
  * apart, and casters fired freely the three rounds a sword took to reach them; a board taken for a
  * blast's room gives that room along the sides and round them, not between them.
@@ -456,7 +453,7 @@ export function generateGrid(
   const profile = envProfile(environment);
 
   // Terrain clusters over the contested middle band, themed + densitied by environment.
-  // On a big board fewer, larger clusters, the same share of it covered (2026-10-24).
+  // On a big board fewer, larger clusters, the same share of it covered.
   const scale = boardScale(grid);
   const blobCount = Math.round((profile.density * (width * height)) / 14 / scale ** 2) + Math.floor(rng() * 3);
   for (let i = 0; i < blobCount; i++) {
@@ -552,7 +549,7 @@ function featureTiles(grid: TacticalGrid, feature: TacticalBattlefieldFeature): 
   );
 }
 
-/** How many times a standard board's size a board is, each way (2026-10-24): 1 up to the huge one,
+/** How many times a standard board's size a board is, each way: 1 up to the huge one,
  *  2 on the vast, 4 on the colossal. Terrain grows with it, so a big board is not speckled. */
 function boardScale(grid: Pick<TacticalGrid, "width" | "height">): number {
   return Math.max(1, Math.floor(Math.sqrt((grid.width * grid.height) / 140)));
@@ -613,7 +610,7 @@ export function generateTacticalBattlefield(
   const size = brief?.size ?? defaultBattlefieldSize(unitCount);
   const grid = generateGrid(unitCount, rng, environment, size, narrow);
   const protectedTiles = new Set<string>();
-  // Cut to the place's outline (2026-10-24): what is off the map is a wall nobody sees, keeping the
+  // Cut to the place's outline: what is off the map is a wall nobody sees, keeping the
   // strips the sides line up on and the middle on it.
   const outline = brief?.outline ?? tacticalOutlineFor(environment);
   const middle = { x: Math.floor(grid.width / 2), y: Math.floor(grid.height / 2) };
@@ -647,7 +644,7 @@ export function generateTacticalBattlefield(
 
   // Scattered over the open ground the features left, never in a deployment strip; a route the
   // scatter closes is carved open again below. The share is of the whole board as a player counts it
-  // (laptop 2026-10-30: "every other cell" came out a third, the strips and features dry), so the open
+  // ("every other cell" came out a third, the strips and features dry), so the open
   // ground it may fall on takes more of it, all of it at the most.
   if (brief?.scatter) {
     const open: Array<{ x: number; y: number }> = [];
@@ -690,7 +687,7 @@ export function generateTacticalBattlefield(
   };
 }
 
-// ── Hand-made boards (worldgen W9g) ──
+// Hand-made boards
 
 /**
  * Why a board painted by hand cannot be fought on, or nothing: it is one of the standard sizes, its
@@ -712,7 +709,7 @@ export function tacticalMadeBoardIssues(size: TacticalBattlefieldSize, grid: Tac
   if (grid.tiles.some((row) => row.some((terrain) => !Object.prototype.hasOwnProperty.call(TERRAIN_DATA, terrain)))) {
     return ["The battlefield has a tile that is none of the six kinds."];
   }
-  // Heights (combat C6b), when painted: one a tile, each a whole number from 0 to 3.
+  // Heights, when painted: one a tile, each a whole number from 0 to 3.
   if (
     grid.elevation &&
     (grid.elevation.length !== height ||
@@ -732,7 +729,7 @@ export function tacticalMadeBoardIssues(size: TacticalBattlefieldSize, grid: Tac
     );
   }
   // Every open tile, flooded from ONE open tile of the first column: the column's tiles must reach each
-  // other too, which a cliff round some of them would prevent (combat C6b).
+  // other too, which a cliff round some of them would prevent.
   const seen = new Set<string>();
   const queue: TacticalCoord[] = [];
   for (let y = 0; y < height; y++) {
@@ -753,7 +750,7 @@ export function tacticalMadeBoardIssues(size: TacticalBattlefieldSize, grid: Tac
       const next = { x: current.x + dx, y: current.y + dy };
       const key = tileKey(next.x, next.y);
       if (!inBounds(grid, next.x, next.y) || seen.has(key) || isImpassable(grid, next.x, next.y)) continue;
-      // A cliff (a step of two levels or more) is no way across on foot (combat C6b), so a tile behind
+      // A cliff (a step of two levels or more) is no way across on foot, so a tile behind
       // one is cut off unless another way leads round. Walking connects both ways, so the flood is fair.
       if (climbCost(grid, current, next) === null) continue;
       seen.add(key);
@@ -799,7 +796,7 @@ export function madeTacticalBattlefield(made: TacticalMadeBattlefield): Generate
   };
 }
 
-// ── Spawn placement (formation-aware) ──
+// Spawn placement (formation-aware)
 
 /**
  * Claim the free tile nearest `target` (BFS outward, fixed neighbor order so it's
@@ -927,7 +924,7 @@ function formationTargets(
   rng: () => number,
   partyTogether = false,
 ): FormationTargets {
-  // On a board wider than a large one, the formations are laid on where the sides engage (B1).
+  // On a board wider than a large one, the formations are laid on where the sides engage.
   const arena = tacticalEngagement(grid);
   if (arena.width < grid.width || arena.height < grid.height) {
     const view: TacticalGrid = {
@@ -1010,7 +1007,7 @@ function formationTargets(
       const party = Array.from({ length: partyCount }, (_, i) => quadrant[i]?.c ?? home);
       // Enemies fan out along the far halves of the two edges meeting at the opposite corner: never
       // along the party's own half, where a fan to the board's far ends set them two steps from it
-      // (laptop pass 6 2026-10-26: "start far apart" in a huge cavern).
+      // ("start far apart" in a huge cavern).
       const midX = (W - 1) / 2;
       const midY = (H - 1) / 2;
       const enemies: TacticalCoord[] = [];
@@ -1110,7 +1107,7 @@ function ensureConnectivity(
 }
 
 /**
- * Targets moved apart where they can (combat AI S1a): each one's `gaps` entry is how far it keeps from
+ * Targets moved apart where they can: each one's `gaps` entry is how far it keeps from
  * the rest of its side, so a pair stands at least the larger of their two gaps apart and a pair that
  * keeps none stays together (a zombie beside a zombie, while the cultist among them keeps clear of
  * both). A target too close to one kept before it moves to the nearest open cell clear of all of
@@ -1122,8 +1119,7 @@ function spreadTargets(
   targets: readonly TacticalCoord[],
   gaps: readonly number[],
   others: readonly TacticalCoord[],
-  /** A little give in where each one moved settles, so a spaced side is no exact lattice (laptop
-   *  playtest 2026-10-24: every foe on x 20/25/30/35). */
+  /** A little give in where each one moved settles, so a spaced side is no exact lattice (every foe on x 20/25/30/35). */
   rng: () => number = () => 0,
 ): TacticalCoord[] {
   const gap = Math.max(0, ...gaps);
@@ -1193,7 +1189,7 @@ export function placeSpawns(
   rng: () => number = () => 0,
   protectedTiles: ReadonlySet<string> = new Set(),
   /** The party starts together around its strip's middle, not spread to its corners (a ruleset
-   *  fight's, re-test 2026-10-23: a rogue's first turn spent dashing nine squares to the leader). */
+   *  fight's: a rogue's first turn spent dashing nine squares to the leader). */
   partyTogether = false,
 ): boolean {
   const occupied = new Set<string>();

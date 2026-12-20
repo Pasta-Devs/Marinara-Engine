@@ -32,10 +32,11 @@ import {
 } from "./decision-thinking-cache.js";
 import { whenDecisionServerFree } from "./decision-server-queue.js";
 import { runOnMainModel } from "../sidecar/main-model-turns.js";
-import { localModelManager } from "../sidecar/local-model-manager.js";
+import { localModels } from "../sidecar/local-models.js";
 import { type ResolvedDecisionSlot } from "./decision-slots.js";
 import { isDirectAnswer, readLogprobAnswer, readWordAnswer, type TopLogprob } from "./logprob-answer.js";
 import { isRefusedFetch, postDecisionRequest, type NoulQuestion } from "./system-one.client.js";
+import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 
 const SYSTEM_PROMPT =
   "You answer one question about the conversation below. Reply with exactly one word: yes or no. Do not explain, and do not write anything else.";
@@ -103,7 +104,7 @@ export function connectionChatTarget(id: string, label: string, connection: Deci
 function onLocalSlot<T>(slot: ChatDecisionTarget, signal: AbortSignal | undefined, work: () => Promise<T>): Promise<T> {
   if (slot.connection) return work();
   if (slot.modelIdentity.startsWith("primary:")) return runOnMainModel(undefined, signal, work);
-  if (slot.modelIdentity.startsWith("utility:")) return localModelManager.track("utility", work);
+  if (slot.modelIdentity.startsWith("utility:")) return localModels.manager.track("utility", work);
   return work();
 }
 
@@ -162,7 +163,7 @@ async function askOnce(
     diagnostics.inspection.requests.push(trace);
     if (diagnostics.inspection.mode === "inspect") return null;
   }
-  const debug = diagnostics.debugMode === true || process.env.DEBUG_AGENTS === "true";
+  const debug = diagnostics.debugMode === true || isDebugAgentsEnabled();
   const source = connection ? "Chat connection" : "Local";
   logDebugOverride(debug, "[decision] %s request:\n%s", source, debugJson(body));
   const finish = (answer: SidecarAnswer | null, error?: string) => {

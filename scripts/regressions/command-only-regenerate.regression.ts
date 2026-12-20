@@ -1,27 +1,21 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-command-swipe-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("command-swipe");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 let content = '[react: emoji="😂"]';
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_req, res, raw) => {
+  const body = JSON.parse(raw);
   if (body.stream) {
     res.writeHead(200, { "content-type": "text/event-stream" });
     res.end(
@@ -40,13 +34,10 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Local fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
   });
@@ -133,11 +124,38 @@ try {
     "Explicitly hidden ordinary messages keep their visibility on regeneration",
   );
   assert.equal(hiddenExtra.hiddenFromAI, true);
+
+  // A hidden command carries encrypted reasoning across the next command-only reroll.
+  await chats.patchMetadata(chat.id, { excludePastReasoning: false });
+  const reasoning = [{ type: "reasoning", id: "rs_anchor", encrypted_content: "opaque", summary: [] }];
+  const previous = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "" });
+  assert.ok(previous);
+  await chats.updateMessageExtra(previous.id, {
+    hiddenFromAI: true,
+    hiddenFromUser: true,
+    commandOnly: true,
+    encryptedReasoning: reasoning,
+  });
+  await chats.createMessage({ chatId: chat.id, role: "user", content: "Again." });
+  const target = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Try again." });
+  assert.ok(target);
+  content = '[react: emoji="😂"]';
+  await generate(target.id);
+  const anchor = JSON.parse((await chats.getMessage(target.id))!.extra);
+  assert.equal(anchor.commandOnly, true);
+  assert.deepEqual(anchor.encryptedReasoning, reasoning);
+  const rerolled = await chats.getSwipes(target.id);
+  assert.deepEqual(JSON.parse(rerolled[1]!.extra).encryptedReasoning, reasoning);
+
+  await chats.patchMetadata(chat.id, { excludePastReasoning: true });
+  await generate(target.id);
+  assert.equal(JSON.parse((await chats.getMessage(target.id))!.extra).encryptedReasoning, null);
+  const history = await chats.getSwipes(target.id);
+  assert.deepEqual(JSON.parse(history[1]!.extra).encryptedReasoning, reasoning);
+  assert.equal(JSON.parse(history[2]!.extra).encryptedReasoning, null);
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 console.log("Command-only regeneration preserves message identity, swipe history, and visibility.");

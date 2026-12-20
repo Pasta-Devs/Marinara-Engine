@@ -1,12 +1,9 @@
 import { getCharacterLookupAliases, type CharacterDisplayInfo } from "../../../lib/character-display";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 interface CharacterLookupDisplayRow {
   character: { id: string };
   display: CharacterDisplayInfo;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 export function parseRecord(raw: unknown): Record<string, unknown> {
@@ -14,12 +11,12 @@ export function parseRecord(raw: unknown): Record<string, unknown> {
   if (typeof raw === "string") {
     try {
       const parsed = JSON.parse(raw);
-      return isRecord(parsed) ? parsed : {};
+      return isJsonRecord(parsed) ? parsed : {};
     } catch {
       return {};
     }
   }
-  return isRecord(raw) ? raw : {};
+  return isJsonRecord(raw) ? raw : {};
 }
 
 export function normalizeStringArray(value: unknown): string[] {

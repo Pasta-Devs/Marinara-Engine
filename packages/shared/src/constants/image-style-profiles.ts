@@ -5,6 +5,7 @@ import type {
   ImageStyleProfileRules,
   ImageStyleProfileSettings,
 } from "../types/image-style-profile.js";
+import { isJsonRecord } from "../utils/json-record.js";
 
 export const IMAGE_STYLE_PROFILES_STORAGE_KEY = "imageStyleProfiles";
 export const DEFAULT_IMAGE_STYLE_PROFILE_ID = "auto";
@@ -217,7 +218,7 @@ export function createDefaultImageStyleProfileSettings(): ImageStyleProfileSetti
 
 export function normalizeImageStyleProfileSettings(raw: unknown): ImageStyleProfileSettings {
   const defaults = createDefaultImageStyleProfileSettings();
-  if (!isRecord(raw)) return defaults;
+  if (!isJsonRecord(raw)) return defaults;
 
   const rawProfiles = Array.isArray(raw.profiles) ? raw.profiles : [];
   const customProfiles = rawProfiles
@@ -252,12 +253,12 @@ export function createImageStyleProfileId(sourceId: string, profiles: readonly I
 }
 
 export function normalizeImageStyleProfile(raw: unknown): ImageStyleProfile | null {
-  if (!isRecord(raw)) return null;
+  if (!isJsonRecord(raw)) return null;
   const id = slugId(readString(raw.id, ""));
   if (!id) return null;
 
   const fallback = DEFAULT_IMAGE_STYLE_PROFILES.find((profile) => profile.id === id);
-  const subjectTags = isRecord(raw.subjectTags) ? raw.subjectTags : {};
+  const subjectTags = isJsonRecord(raw.subjectTags) ? raw.subjectTags : {};
 
   return {
     id,
@@ -337,7 +338,7 @@ function normalizeSubjectTags(
 }
 
 function normalizeRules(raw: unknown, fallback: ImageStyleProfileRules): ImageStyleProfileRules {
-  const record = isRecord(raw) ? raw : {};
+  const record = isJsonRecord(raw) ? raw : {};
   return {
     dedupeStrength: readEnum(
       record.dedupeStrength,
@@ -373,10 +374,6 @@ function slugId(value: string): string {
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(/(^-|-$)/g, "")
     .slice(0, 80);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function readString(value: unknown, fallback: string): string {

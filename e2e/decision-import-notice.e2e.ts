@@ -1,11 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
-
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+import { prepareApp } from "./ui-state-fixture.js";
+import { openLibraryImport } from "./library-toolbar.js";
+import { chooseFiles } from "./file-chooser.js";
 
 async function prepare(page: Page, selected: string | null | undefined) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await page.route("**/api/decision/options", (route) =>
     selected === undefined
       ? route.fulfill({ status: 503, json: { error: "Fixture options unavailable" } })
@@ -14,8 +12,7 @@ async function prepare(page: Page, selected: string | null | undefined) {
   await page.route("**/api/agents/import-policy", (route) => route.fulfill({ json: { enabled: true } }));
   await page.route("**/api/agents", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/capability-packages/agents", (route) => route.fulfill({ json: [] }));
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme: "dark" });
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await prepareApp(page, { ui: { theme: "dark" } });
 }
 
 for (const selected of [null, "fixture-decision", undefined]) {
@@ -34,8 +31,9 @@ for (const selected of [null, "fixture-decision", undefined]) {
       useUIStore.getState().openRightPanel("agents");
     });
     const upload = async (agents: unknown[]) => {
-      await expect(page.getByRole("button", { name: "Import agents", exact: true })).toBeEnabled();
-      await page.locator('input[type="file"][accept="application/json,application/zip,.json,.zip"]').setInputFiles({
+      // Import / Export → Import opens the Agents import dialog once the policy is read (#10442).
+      const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
+      await chooseFiles(importDialog.getByRole("button", { name: /^Drop an agent package/u }), {
         name: "agents.json",
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(agents)),
@@ -112,7 +110,7 @@ for (const selected of [null, "fixture-decision", undefined]) {
 }
 
 for (const bulk of [false, true]) {
-  test(`catalog ${bulk ? "bulk" : "single"} install forwards the installed package's decision notice`, async ({
+  test(`catalog ${bulk ? "bulk" : "single"} install forwards the installed package's decision notice @desktop-only`, async ({
     page,
   }) => {
     await prepare(page, null);
@@ -181,18 +179,23 @@ test("existing lorebook imports warn once for successfully imported decision con
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openModal("import-lorebook");
   });
-  await page.locator('input[type="file"][accept=".json"]').setInputFiles([
-    {
-      name: "decision.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({
-          entries: { 0: { decisionMode: "require", decisionStatement: "It rains.", content: "Rain." } },
-        }),
-      ),
-    },
-    { name: "plain.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ entries: {} })) },
-  ]);
+  await chooseFiles(
+    page
+      .getByRole("dialog", { name: "Import lorebook", exact: true })
+      .getByRole("button", { name: /^Drop one or more lorebook files/u }),
+    [
+      {
+        name: "decision.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({
+            entries: { 0: { decisionMode: "require", decisionStatement: "It rains.", content: "Rain." } },
+          }),
+        ),
+      },
+      { name: "plain.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ entries: {} })) },
+    ],
+  );
   await expect(page.getByRole("button", { name: "Open guide", exact: true })).toHaveCount(1);
   await expect(page.locator('[data-sonner-toast][data-type="warning"]')).toContainText(
     "you haven't picked a Decision model",

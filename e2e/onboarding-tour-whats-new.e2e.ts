@@ -7,7 +7,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Round 9 UX-34: the tour ends straight into What's New. A new user who finishes the tour has just met this
+ * The tour ends straight into What's New. A new user who finishes the tour has just met this
  * release, so the release notes must not open right after it.
  */
 const SHOT_DIR = new URL("../.tmp/omnibar-ux/round10/shots/", import.meta.url);
@@ -21,6 +21,8 @@ test("UX-34: finishing the tour does not open What's New straight after", async 
 
   const tour = page.locator('[data-component="OnboardingTutorial.Card"]');
   await expect(tour).toBeVisible();
+  // The tour takes focus a frame after it mounts; an Escape before that goes to the page, not the tour.
+  await expect.poll(() => tour.evaluate((card) => card.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(tour).toHaveCount(0);
 

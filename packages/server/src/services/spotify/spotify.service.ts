@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Spotify Service — stored OAuth credentials + Web API helpers
-// ──────────────────────────────────────────────
 import { logger } from "../../lib/logger.js";
 import { decryptApiKey, encryptApiKey } from "../../utils/crypto.js";
 import type { createAgentsStorage } from "../storage/agents.storage.js";

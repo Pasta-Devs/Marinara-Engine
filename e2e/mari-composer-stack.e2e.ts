@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 83 (item 3): the transcript's last content must end above the composer stack, in every state
+ * The transcript's last content must end above the composer stack, in every state
  * that changes the stack's height. Each case scrolls the transcript to its end and compares the lowest
  * transcript content with the top of the stack. A positive gap means content sits under the composer.
  */
@@ -289,6 +289,8 @@ async function openWindowAndSend(page: Page, text: string) {
   const pane = page.locator('[data-component="GlobalOmnibar.Mari"]:not([aria-hidden="true"])');
   const composer = pane.locator("textarea:visible");
   await expect(composer).toBeVisible();
+  // Submitting before Mari loads the connection opens the provider picker and leaves the draft unsent.
+  await expect(pane.getByRole("button", { name: /^Provider: Composer stack fixture / })).toBeVisible();
   await composer.fill(text);
   await page.keyboard.press("Control+Enter");
   return pane;
@@ -343,22 +345,25 @@ test("a change card ends above the composer", async ({ page, request }) => {
     {
       delayMs: 0,
       action: {
-        say: "Created it.",
+        say: "",
         // She reads the characters skill before her first character write, as the skill gate (#7949) requires.
         commands: [
           tool("skill.get", { id: "builtin-characters" }),
           tool("character.create", { apply: true, data: { name: `Stack Probe ${Date.now().toString(36)}` } }),
         ],
-        stop: true,
+        stop: false,
       },
     },
+    // #10518: the finished pane shows the saved reply, which is her last round's words.
+    { delayMs: 0, action: { say: "Created it.", commands: [], stop: true } },
   ]);
   const { connectionId, chatId } = await openMariFixture(page, request, model.baseUrl);
   void chatId;
   try {
     await seedAnswers(request, chatId, 1);
-    await openWindowAndSend(page, "Make a character");
-    await expect(page.getByText("Created it.")).toBeVisible({ timeout: 60_000 });
+    const pane = await openWindowAndSend(page, "Make a character");
+    await expect(pane.getByText("Created it.")).toBeVisible({ timeout: 60_000 });
+    await expect(pane.getByRole("region", { name: /^Changed Stack Probe / })).toBeVisible();
     await expect.poll(() => contentUnderStack(page), { message: "change card" }).toBeLessThanOrEqual(1);
   } finally {
     model.provider.close();

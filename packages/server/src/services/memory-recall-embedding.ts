@@ -3,21 +3,26 @@ import {
   DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY,
   generationParametersSchema,
   LOCAL_SIDECAR_CONNECTION_ID,
-  PROVIDERS,
-  localAuthProviderBaseUrl,
 } from "@marinara-engine/shared";
+import { resolveBaseUrl } from "./generation/connection-base-url.js";
 import { decryptCustomHeaders } from "../utils/stored-secrets.js";
 import { createHash } from "node:crypto";
 import type { DB } from "../db/connection.js";
 import { logger } from "../lib/logger.js";
-import { isLocalEmbedderAvailable } from "./local-embedder.js";
+import { isLocalEmbedderAvailable } from "../platform/local-models/local-embedder.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "./llm/local-sidecar.js";
 import { createLLMProvider } from "./llm/provider-registry.js";
-import type { MemoryRecallEmbeddingInputType, MemoryRecallEmbeddingSource } from "./memory-recall.js";
-import { builtinEmbeddingService } from "./sidecar/builtin-embedding.service.js";
-import { sidecarModelService } from "./sidecar/sidecar-model.service.js";
+import { LLMHttpError } from "./llm/base-provider.js";
+import type {
+  EmbeddingPictureDocument,
+  MemoryRecallEmbeddingInputType,
+  MemoryRecallEmbeddingSource,
+} from "./memory-recall.js";
+import { pictureEmbeddingContent } from "../platform/local-models/builtin-embedding.service.js";
+import { localModels } from "./sidecar/local-models.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 
 type ConnectionStorage = ReturnType<typeof createConnectionsStorage>;
 type ConnectionWithKey = NonNullable<Awaited<ReturnType<ConnectionStorage["getWithKey"]>>>;
@@ -44,31 +49,6 @@ type EmbeddingConnectionLike = Omit<
 const VECTOR_VERDICT_TTL_MS = 60_000;
 
 let cachedVectorizerVerdict: { key: string; available: boolean; at: number } | null = null;
-
-function parseMetadata(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-}
-
-function resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string {
-  if (connection.baseUrl) return connection.baseUrl.replace(/\/+$/, "");
-  const localAuthBaseUrl = localAuthProviderBaseUrl(connection.provider);
-  if (localAuthBaseUrl) return localAuthBaseUrl;
-  const providerDef = PROVIDERS[connection.provider as keyof typeof PROVIDERS];
-  return providerDef?.defaultBaseUrl ?? "";
-}
-
-function nonEmptyString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 function canonicalCustomHeaders(defaultParameters: unknown): string {
   let parsed = defaultParameters;
@@ -134,11 +114,29 @@ export function resolveMemoryRecallEmbeddingInputProfile(model: string): MemoryR
       documentPrefix: "title: none | text: ",
     };
   }
+  if (/nemotron[-_.]?3\.5[-_.]?embed/u.test(normalized)) {
+    // NVIDIA's model card: "query:" before a search, "passage:" before a document (text, picture or both).
+    return { id: "nemotron-embed", queryPrefix: "query: ", documentPrefix: "passage: " };
+  }
   if (normalized.includes("nomic-embed-text")) {
     return { id: "nomic-embed-text", queryPrefix: "search_query: ", documentPrefix: "search_document: " };
   }
   return DEFAULT_EMBEDDING_INPUT_PROFILE;
 }
+
+/**
+ * Embedding models known to read pictures through an OpenAI-style /embeddings request whose input items carry
+ * `content` parts (llama.cpp b12503 and later serves them this way). Others are only ever sent text.
+ */
+export function embeddingModelReadsPictures(model: string): boolean {
+  return resolveMemoryRecallEmbeddingInputProfile(model).id === "nemotron-embed";
+}
+
+/** Text sent with a picture to a server of one's own (see embedPictures below). */
+const REMOTE_PICTURE_TEXT_CHARS = 2_400;
+
+/** Servers that turned pictures down, by vector space, until the Engine restarts; they get text only. */
+const picturesRefused = new Set<string>();
 
 export function formatMemoryRecallEmbeddingTexts(
   texts: string[],
@@ -168,16 +166,16 @@ function buildVectorizerCacheKey(options: {
   activeConnection?: EmbeddingConnectionLike | null;
   activeBaseUrl?: string | null;
 }): string {
-  const chatMeta = parseMetadata(options.chatMetadata);
+  const chatMeta = parseJsonRecord(options.chatMetadata);
   const active = options.activeConnection ?? null;
   return JSON.stringify({
     connectionId: options.connectionId ?? active?.id ?? "default",
     activeBaseUrl: options.activeBaseUrl ?? "",
     provider: active?.provider ?? "",
     embeddingConnectionId:
-      nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(active?.embeddingConnectionId) ?? "",
-    embeddingBaseUrl: nonEmptyString(active?.embeddingBaseUrl) ?? "",
-    embeddingModel: nonEmptyString(active?.embeddingModel) ?? "",
+      trimmedStringOrNull(chatMeta.embeddingConnectionId) ?? trimmedStringOrNull(active?.embeddingConnectionId) ?? "",
+    embeddingBaseUrl: trimmedStringOrNull(active?.embeddingBaseUrl) ?? "",
+    embeddingModel: trimmedStringOrNull(active?.embeddingModel) ?? "",
   });
 }
 
@@ -187,9 +185,9 @@ export function resetMemoryRecallVectorizerCache(): void {
 
 function isLocalSidecarEmbeddingSupported(): boolean {
   return (
-    sidecarModelService.getResolvedBackend() === "llama_cpp" &&
-    sidecarModelService.isEnabled() &&
-    sidecarModelService.getConfiguredModelRef() !== null
+    localModels.chat.getResolvedBackend() === "llama_cpp" &&
+    localModels.chat.isEnabled() &&
+    localModels.chat.getConfiguredModelRef() !== null
   );
 }
 
@@ -203,13 +201,9 @@ function createLocalSidecarEmbeddingSource(throwErrors = false): MemoryRecallEmb
 
   const provider = getLocalSidecarProvider();
   const label = "Local Model sidecar";
-  const configuredModelRef = sidecarModelService.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
+  const configuredModelRef = localModels.chat.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
   return {
-    spaceId: createMemoryRecallEmbeddingSpaceId(
-      "sidecar",
-      configuredModelRef,
-      sidecarModelService.getResolvedBackend(),
-    ),
+    spaceId: createMemoryRecallEmbeddingSpaceId("sidecar", configuredModelRef, localModels.chat.getResolvedBackend()),
     label,
     model: configuredModelRef,
     async embed(texts: string[], signal?: AbortSignal, inputType: MemoryRecallEmbeddingInputType = "document") {
@@ -230,19 +224,41 @@ function createLocalSidecarEmbeddingSource(throwErrors = false): MemoryRecallEmb
 
 /** The built-in embedding model (its own llama-server); null until a model is downloaded. */
 function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddingSource | null {
-  const model = builtinEmbeddingService.getActiveModel();
+  const model = localModels.embedding.getActiveModel();
   if (!model) {
     logger.warn("[memory-recall] The built-in embedding model was selected, but no model is downloaded");
     return null;
   }
   const label = `Built-in embedding model (${model.label})`;
+  const documentPrefix = resolveMemoryRecallEmbeddingInputProfile(model.label).documentPrefix;
   return {
     spaceId: createMemoryRecallEmbeddingSpaceId("builtin-embedding", model.label, model.repo, model.file),
     label,
     model: model.label,
+    ...(localModels.embedding.readsPictures()
+      ? {
+          async embedPictures(documents: EmbeddingPictureDocument[], signal?: AbortSignal) {
+            try {
+              return await localModels.embedding.embedPictures(
+                documents.map((document) => ({
+                  prefix: documentPrefix,
+                  picture: document.picture,
+                  text: document.text,
+                })),
+                signal,
+                model.id,
+              );
+            } catch (err) {
+              if (signal?.aborted) throw err;
+              logger.warn(err, "[memory-recall] %s could not embed pictures", label);
+              return null;
+            }
+          },
+        }
+      : {}),
     async embed(texts: string[], signal?: AbortSignal, inputType: MemoryRecallEmbeddingInputType = "document") {
       try {
-        return await builtinEmbeddingService.embed(
+        return await localModels.embedding.embed(
           formatMemoryRecallEmbeddingTexts(texts, model.label, inputType),
           signal,
           model.id,
@@ -279,36 +295,44 @@ type EmbeddingSourceOptions = {
 };
 
 export async function readDefaultEmbeddingConnectionId(db: DB): Promise<string | null> {
-  return nonEmptyString(await createAppSettingsStorage(db).get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY));
+  return trimmedStringOrNull(await createAppSettingsStorage(db).get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY));
 }
 
 /** The app-wide default (Connection defaults > Embeddings), resolved like an ordinary connection. */
-export async function resolveDefaultEmbeddingSource(db: DB): Promise<MemoryRecallEmbeddingSource | null> {
+export async function resolveDefaultEmbeddingSource(
+  db: DB,
+  throwErrors = false,
+): Promise<MemoryRecallEmbeddingSource | null> {
   const defaultId = await readDefaultEmbeddingConnectionId(db);
   if (!defaultId) return null;
-  if (isPseudoEmbeddingConnectionId(defaultId)) return resolvePseudoEmbeddingSource(defaultId) ?? null;
-  return resolveEmbeddingSource(db, { connectionId: defaultId }, false);
+  if (isPseudoEmbeddingConnectionId(defaultId)) return resolvePseudoEmbeddingSource(defaultId, throwErrors) ?? null;
+  return resolveEmbeddingSource(db, { connectionId: defaultId }, false, throwErrors);
 }
 
 /** No usable chat connection: a chat's own embedding override still comes before the app-wide default. */
 async function resolveFallbackEmbeddingSource(
   db: DB,
   chatMetadata: unknown,
+  throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
-  const chatOverride = nonEmptyString(parseMetadata(chatMetadata).embeddingConnectionId);
-  if (isPseudoEmbeddingConnectionId(chatOverride)) return resolvePseudoEmbeddingSource(chatOverride) ?? null;
+  const chatOverride = trimmedStringOrNull(parseJsonRecord(chatMetadata).embeddingConnectionId);
+  if (isPseudoEmbeddingConnectionId(chatOverride)) {
+    return resolvePseudoEmbeddingSource(chatOverride, throwErrors) ?? null;
+  }
   if (chatOverride) {
-    const source = await resolveEmbeddingSource(db, { connectionId: chatOverride }, false);
+    const source = await resolveEmbeddingSource(db, { connectionId: chatOverride }, false, throwErrors);
     if (source) return source;
   }
-  return resolveDefaultEmbeddingSource(db);
+  return resolveDefaultEmbeddingSource(db, throwErrors);
 }
 
+/** `throwErrors`: the provider error is thrown rather than logged and resolved null (Vectorize shows it, #9960). */
 export async function resolveMemoryRecallEmbeddingSource(
   db: DB,
   options: EmbeddingSourceOptions,
+  throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
-  return resolveEmbeddingSource(db, options, true);
+  return resolveEmbeddingSource(db, options, true, throwErrors);
 }
 
 /**
@@ -349,11 +373,12 @@ async function resolveEmbeddingSource(
           activeBaseUrl: resolveBaseUrl(connection),
         },
         false,
+        throwErrors,
       );
       if (source) return source;
     }
     // Only when no pool member has embeddings of its own, so one member cannot shadow another.
-    return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata) : null;
+    return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata, throwErrors) : null;
   }
 
   let activeConnection =
@@ -362,14 +387,16 @@ async function resolveEmbeddingSource(
     const defaultConnection = await connections.getDefault();
     activeConnection = defaultConnection ? await connections.getWithKey(defaultConnection.id) : null;
   }
-  if (!activeConnection) return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata) : null;
+  if (!activeConnection) {
+    return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata, throwErrors) : null;
+  }
 
-  const chatMeta = parseMetadata(options.chatMetadata);
+  const chatMeta = parseJsonRecord(options.chatMetadata);
   const embeddingConnId =
-    nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(activeConnection.embeddingConnectionId);
+    trimmedStringOrNull(chatMeta.embeddingConnectionId) ?? trimmedStringOrNull(activeConnection.embeddingConnectionId);
   // Embedding settings on the chat or connection win; the app-wide default only fills the gap.
-  if (useDefault && !embeddingConnId && !nonEmptyString(activeConnection.embeddingModel)) {
-    return resolveDefaultEmbeddingSource(db);
+  if (useDefault && !embeddingConnId && !trimmedStringOrNull(activeConnection.embeddingModel)) {
+    return resolveDefaultEmbeddingSource(db, throwErrors);
   }
 
   if (isPseudoEmbeddingConnectionId(embeddingConnId))
@@ -387,11 +414,13 @@ async function resolveEmbeddingSource(
   }
 
   embeddingBaseUrl =
-    nonEmptyString(embeddingConnection.embeddingBaseUrl) ?? embeddingBaseUrl ?? resolveBaseUrl(embeddingConnection);
+    trimmedStringOrNull(embeddingConnection.embeddingBaseUrl) ??
+    embeddingBaseUrl ??
+    resolveBaseUrl(embeddingConnection);
   // Dedicated embedding connections may provide credentials/base URL while the
   // active chat connection remains the source of the selected embedding model.
   const embeddingModel =
-    nonEmptyString(embeddingConnection.embeddingModel) ?? nonEmptyString(activeConnection.embeddingModel);
+    trimmedStringOrNull(embeddingConnection.embeddingModel) ?? trimmedStringOrNull(activeConnection.embeddingModel);
 
   if (!embeddingModel || !embeddingBaseUrl) return null;
 
@@ -408,14 +437,16 @@ async function resolveEmbeddingSource(
     embeddingConnection.id,
   );
   const label = `${embeddingConnection.name || embeddingConnection.provider} (${embeddingModel})`;
+  const spaceId = createMemoryRecallEmbeddingSpaceId(
+    "remote",
+    embeddingModel,
+    embeddingConnection.provider,
+    embeddingBaseUrl,
+  );
+  const documentPrefix = resolveMemoryRecallEmbeddingInputProfile(embeddingModel).documentPrefix;
 
   return {
-    spaceId: createMemoryRecallEmbeddingSpaceId(
-      "remote",
-      embeddingModel,
-      embeddingConnection.provider,
-      embeddingBaseUrl,
-    ),
+    spaceId,
     cacheIdentity: createMemoryRecallEmbeddingSpaceId(
       "remote-cache",
       embeddingModel,
@@ -441,7 +472,54 @@ async function resolveEmbeddingSource(
         return null;
       }
     },
+    // A server of the person's own running a model that reads pictures (llama.cpp's llama-server, b12503 or later).
+    // One that turns them down is remembered and gets text from then on.
+    ...(embeddingModelReadsPictures(embeddingModel) && !picturesRefused.has(spaceId)
+      ? {
+          async embedPictures(documents: EmbeddingPictureDocument[], signal?: AbortSignal) {
+            if (picturesRefused.has(spaceId)) return null;
+            try {
+              const vectors: number[][] = [];
+              for (const document of documents) {
+                // Its context size is unknown: a picture takes about 1,600 tokens, so its text is kept short enough
+                // for a 4,096-token context even in a script that spends a token on every character.
+                const text = document.text?.slice(0, REMOTE_PICTURE_TEXT_CHARS);
+                const [vector] = await provider.embedContent(
+                  [pictureEmbeddingContent(documentPrefix, document.picture, text)],
+                  embeddingModel,
+                  signal,
+                );
+                if (!vector) return null;
+                vectors.push(vector);
+              }
+              return vectors;
+            } catch (err) {
+              if (signal?.aborted) throw err;
+              // Only the server's own "no" (a 4xx answer) is remembered. A timeout, a busy server or a dropped
+              // connection gives text this time and pictures again next time.
+              if (refusesPictures(err)) {
+                picturesRefused.add(spaceId);
+                logger.warn(err, "[memory-recall] %s did not take pictures; it gets text only from now on", label);
+              } else {
+                logger.warn(err, "[memory-recall] %s could not embed pictures this time", label);
+              }
+              return null;
+            }
+          },
+        }
+      : {}),
   };
+}
+
+/**
+ * A server's answer that it does not take pictures. Others (a sign-in, a picture too large, a busy server) give text
+ * for this request only. A 400 or 422 counts only when it says so, as llama.cpp's "image input is not supported"
+ * does: one for one request (too long for the context, say) must not stop pictures for good.
+ */
+function refusesPictures(error: unknown): boolean {
+  if (!(error instanceof LLMHttpError)) return false;
+  if ([415, 501].includes(error.status)) return true;
+  return [400, 422].includes(error.status) && /not supported|unsupported/iu.test(error.message);
 }
 
 export async function isMemoryRecallVectorizerAvailable(

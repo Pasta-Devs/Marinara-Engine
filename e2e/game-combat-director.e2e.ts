@@ -1,4 +1,4 @@
-import { getMovementRange } from "../packages/shared/src/index.js";
+import { getMovementRange, type RulesetDefinition } from "../packages/shared/src/index.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -73,7 +73,7 @@ for (const mode of ["classic", "tactical"] as const) {
     });
     expect(created.ok(), await created.text()).toBeTruthy();
     const chatId = (await created.json()).sessionChat.id;
-    // A game made before MRPG plays Legacy fights (every new game is MRPG, owner 2026-11-06).
+    // A game made before MRPG plays Legacy fights (every new game is MRPG).
     const legacy = await request.patch(`/api/chats/${chatId}/metadata`, {
       data: {
         gameSetupConfig: {
@@ -403,6 +403,11 @@ test("Combat director ruleset: the ruleset's own menu resolves the fight and wri
     // The screen plays every turn nobody holds on its own, so the menu arrives when it is Juno's.
     const axe = page.getByRole("button", { name: /Road axe/ });
     await expect(axe).toBeVisible({ timeout: 60000 });
+    const axeDetails = page.getByRole("tooltip", { name: "Road axe" });
+    await axe.focus();
+    await expect(axeDetails).toContainText("1d6");
+    await page.keyboard.press("Escape");
+    await expect(axeDetails).toHaveCount(0);
     // The ruleset's contests sit in a group of their own, and breaking free is not there while
     // nothing holds on. A phone hides the group names to leave the stage its room (71bccc1de), so the
     // group is found by its name and the heading is only looked for where it is shown.
@@ -668,7 +673,14 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
   test.setTimeout(240000);
   // Ember Roads again, and this time positioned: it says a cell is two paces and a turn walks
   // eight of them, so four squares a turn. Nothing about this board is 5e shaped.
-  const emberRoads = readFileSync(new URL("../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8");
+  const emberRoads = JSON.parse(
+    readFileSync(new URL("../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8"),
+  ) as RulesetDefinition;
+  // This version of the jar also deals rust damage and burns through one restraint.
+  const knacks = emberRoads.catalogs!.find((catalog) => catalog.id === "knacks")!.entries!;
+  const jar = knacks.find((entry) => entry.id === "coldfire-toss")!.mechanics!;
+  jar.plus = [{ flat: 1, type: "rust" }];
+  jar.ends = { conditions: ["held", "pinned"], count: 1 };
   // The import policy lives in the server's shared settings, so it is read first and put back
   // afterwards, whatever happens in between: another spec on this server must find it as it was.
   const policyBefore = await request.get("/api/agents/import-policy");
@@ -680,7 +692,9 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
   try {
     const policy = await request.patch("/api/agents/import-policy", { data: { enabled: true } });
     expect(policy.ok(), await policy.text()).toBeTruthy();
-    const imported = await request.post("/api/game-rulesets/import", { data: { definition: emberRoads } });
+    const imported = await request.post("/api/game-rulesets/import", {
+      data: { definition: JSON.stringify(emberRoads) },
+    });
     expect(imported.ok(), await imported.text()).toBeTruthy();
     const rulesetId = (await imported.json()).rulesetId as string;
     importedRulesetId = rulesetId;
@@ -717,7 +731,14 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
               build: {
                 abilities: { brawn: 3, wits: 0, heart: 0 },
                 fields: { toughness: 6 },
-                lists: { gear: [{ name: "Road axe", swing: "brawn", damage: "1d6", harm: "cut" }] },
+                lists: {
+                  gear: [{ name: "Road axe", swing: "brawn", damage: "1d6", harm: "cut" }],
+                  knacks: [
+                    { name: "Coldfire Toss", _catalog: "knacks/coldfire-toss" },
+                    { name: "Second Breath", _catalog: "knacks/second-breath" },
+                  ],
+                  tricks: [{ name: "Second Breath", uses: 1, recharge: "scene", _catalog: "knacks/second-breath" }],
+                },
               },
             },
           },
@@ -789,7 +810,7 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
       expect(result.ok(), await result.text()).toBeTruthy();
       s = (await result.json()).session;
     };
-    // The party is set down before the first turn (2026-10-24); this fight begins where it was laid.
+    // The party is set down before the first turn; this fight begins where it was laid.
     expect(s.stage).toBe("deploy");
     await command({ type: "deployed" });
 
@@ -839,6 +860,46 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
       if (await tab.isVisible()) await tab.click();
     };
 
+    // If the moth goes first, the start of Juno's turn switches a phone back to Actions.
+    // Wait for her turn before opening Board so it stays mounted while we read her starting cell.
+    const move = page.getByRole("button", { name: /^Move/ });
+    await showTab("Actions");
+    await expect(move).toBeVisible({ timeout: 45000 });
+    await expect(move).toBeEnabled();
+
+    // #11117: inspecting even an immediate self action must never submit a choice.
+    const choices: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().endsWith("/api/game/combat/director/command") && req.postDataJSON()?.command?.type === "ruleset")
+        choices.push(req.postDataJSON().command.optionId);
+    });
+    const toss = page.getByRole("button", { name: /^Coldfire Toss/ });
+    const inspectAction = (name: string) =>
+      page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Inspect action" });
+    if (testInfo.project.use.hasTouch) {
+      await inspectAction("Coldfire Toss").tap();
+    } else {
+      await toss.hover();
+    }
+    const details = page.getByRole("tooltip", { name: "Coldfire Toss" });
+    await expect(details).toContainText("A jar of blue fire that burns cold and spreads.");
+    await expect(details).toContainText("2d6 coldfire + 1 rust base damage");
+    await expect(details).toContainText("ends 1 of Held, Pinned");
+    await expect(details).toContainText("Shaken (2 rounds)");
+    await expect(toss).toHaveAccessibleDescription(/A jar of blue fire/);
+    await page.screenshot({ path: testInfo.outputPath("combat-inspection.png"), animations: "disabled" });
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+    const inspect = inspectAction("Second Breath");
+    if (testInfo.project.use.hasTouch) await inspect.tap();
+    else await inspect.click();
+    const breath = page.getByRole("tooltip", { name: "Second Breath" });
+    await expect(breath).toContainText("Once a scene, find one more thing to do before the moment passes.");
+    if (testInfo.project.use.hasTouch) await page.getByRole("button", { name: /^Second Breath/ }).tap();
+    else await page.keyboard.press("Escape");
+    await expect(breath).toHaveCount(0);
+    expect(choices).toEqual([]);
+
     // The board itself, one focusable square per cell, with the ruleset's own allowance beside it.
     const board = page.getByRole("group", { name: "Battlefield" });
     await showTab("Board");
@@ -849,7 +910,6 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
     expect(from).toMatch(/^\d+,\d+$/u);
 
     // Walking: the menu offers it, the squares carry their cost in paces, and one of them is taken.
-    const move = page.getByRole("button", { name: /^Move/ });
     // A phone's "Turn and options" tab is "Actions", beside Board, Turn order and Log, since #8138.
     await showTab("Actions");
     await expect(move).toBeVisible({ timeout: 45000 });

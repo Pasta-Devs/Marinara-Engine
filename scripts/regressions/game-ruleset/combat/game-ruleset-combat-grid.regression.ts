@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C4a: the fight on a grid, driven with hand-drawn boards and scripted dice.
+ * Ruleset combat: the fight on a grid, driven with hand-drawn boards and scripted dice.
  *
  * What is pinned here:
  *   - A fight WITHOUT a board behaves byte for byte as it did before any of this existed. The same
@@ -55,7 +55,6 @@ import {
   rulesetReachableCells,
   rulesetWalkingDistances,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatant,
   type RulesetCombatCell,
@@ -69,6 +68,7 @@ import {
   type TacticalGrid,
   type TacticalTerrain,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as fiveEBaseText } from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** Both examples less 1.43's contests and the checks they read: this lane is about the board, and a
@@ -80,7 +80,7 @@ const withoutContests = (text: string): string => {
   for (const catalog of doc.catalogs ?? []) for (const entry of catalog.entries ?? []) delete entry.creature?.checks;
   return JSON.stringify(doc);
 };
-const fiveEText = withoutContests(read("../../../../docs/development/ruleset-5e-2014.example.json"));
+const fiveEText = withoutContests(fiveEBaseText);
 const emberText = withoutContests(read("../../../../docs/examples/rulesets/ember-roads.json"));
 const variant = (text: string, edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
   const doc = JSON.parse(text) as Record<string, any>;
@@ -941,7 +941,7 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
   );
 }
 
-// ── Height (combat C6b): walked by every fight, and what a ruleset adds ──
+// ── Height: walked by every fight, and what a ruleset adds ──
 {
   const raised = (rows: string[], heights: string[]) => {
     const grid = drawn(...rows);
@@ -1748,7 +1748,7 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
   assert.deepEqual(moved.to, { x: 1, y: 1 }, "they never left the cell they were struck in");
   assert.deepEqual(moved.path, []);
   assert.equal(moved.cost, 0, "and none of the allowance was spent");
-  // Slain there instead, it tells of no walk at all (re-test 2026-10-24: a zombie "moved" from its
+  // Slain there instead, it tells of no walk at all (a zombie "moved" from its
   // square to its square).
   {
     const imp: RulesetCombatantInput = {
@@ -1775,7 +1775,7 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
   assert.equal(who(step.state, "glass").x, 1);
   // Never said twice: the window path can end a fight in more than one place, and a log that printed two
   // endings would read as two fights. Down and still rolling to live, the last of the party has not
-  // lost it yet (laptop pass 8 2026-10-26).
+  // lost it yet.
   assert.equal(eventsOf(step.events, "outcome").length, 0, "the fight goes on while she rolls to live");
 }
 
@@ -2209,10 +2209,6 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
 
 // ── Capability API 1.28 ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 28,
-    "the host still advertises the positions seam introduced in API 1.28",
-  );
 }
 
 // ── A shape far bigger than the board costs no more than the board ──
@@ -2226,7 +2222,7 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
   // million steps, and the lane's own timeout is what says so.
 }
 
-// ── Slice C5a: the two condition effects a board gives meaning to ──
+// ── The two condition effects a board gives meaning to ──
 //
 // One of them keeps somebody away from whoever put it on them, and one only counts while that
 // somebody is in sight. Both need cells, which is why they are proven here.

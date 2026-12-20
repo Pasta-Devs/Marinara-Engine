@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { PresentCharacter } from "@marinara-engine/shared";
+import { chatWardrobeAvatar, type PresentCharacter } from "@marinara-engine/shared";
 import { useAgentConfigs, type AgentConfigRow } from "../../../hooks/use-agents";
 import { usePersona } from "../../../hooks/use-characters";
 import {
@@ -70,7 +70,7 @@ export function useTrackerPanelModel({
   const personaDataLookupEnabled = !!activeChatId && personaTrackerEnabled;
   const { data: messageData } = useChatMessagePeek(activeChatId, 20, spriteExpressionLookupEnabled);
   const { data: agentConfigs } = useAgentConfigs(characterTrackerLookupEnabled);
-  const { data: activePersonaData } = usePersona(personaDataLookupEnabled ? chatPersonaId : null);
+  const { data: activePersonaData } = usePersona(personaDataLookupEnabled ? chatPersonaId : null, { inChat: true });
   const previewValues = useTrackerCardColorPreviews();
   const {
     characterSpriteLookup,
@@ -83,6 +83,7 @@ export function useTrackerPanelModel({
     enabled: characterTrackerLookupEnabled,
     chatCharacterIds,
     presentCharacters,
+    chatMetadata: chatMeta,
   });
   const characterTrackerConfig = useMemo(() => {
     if (!Array.isArray(agentConfigs)) return null;
@@ -108,17 +109,20 @@ export function useTrackerPanelModel({
   );
   const activePersona = useMemo(() => {
     if (!activePersonaData) return null;
-    const preview = previewValues.get(`persona:${activePersonaData.id}`);
+    // A worn item's avatar picture (#10274) stands in for the portrait, display only; an expression sprite still wins.
+    const worn = chatWardrobeAvatar(chatMeta, "persona", activePersonaData.id, activePersonaData.wardrobe);
+    const persona = worn ? { ...activePersonaData, avatarPath: worn.path } : activePersonaData;
+    const preview = previewValues.get(`persona:${persona.id}`);
     return preview
       ? {
-          ...activePersonaData,
+          ...persona,
           trackerCardColors: mergeTrackerCardPortraitFields(
             parseTrackerCardColorConfig(preview),
-            parseTrackerCardColorConfig(activePersonaData.trackerCardColors),
+            parseTrackerCardColorConfig(persona.trackerCardColors),
           ),
         }
-      : activePersonaData;
-  }, [activePersonaData, previewValues]);
+      : persona;
+  }, [activePersonaData, previewValues, chatMeta]);
   const expressionSpritesEnabled = trackerPanelUseExpressionSprites && expressionAgentEnabled;
   const resolveCardCharacterStatus = useCallback(
     (

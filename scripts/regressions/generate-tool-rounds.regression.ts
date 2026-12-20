@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { logger } from "../../packages/server/src/lib/logger.js";
 import { GenerationStreamOutput } from "../../packages/server/src/routes/generate/generation-stream-output.js";
 import { createGenerationEventSink } from "../../packages/server/src/routes/generate/sse.js";
 import { runToolRounds, type ToolRoundsContext } from "../../packages/server/src/routes/generate/tool-rounds.js";
@@ -6,6 +7,9 @@ import { stripTrailingToolAnnouncement } from "../../packages/server/src/service
 import type { ChatMessage, ChatOptions } from "../../packages/server/src/services/llm/base-provider.js";
 
 // Pins the tool-call rounds moved out of generate.routes.ts (#7573).
+
+// The dropped-stream cases log a warning each; a passing run should not print stack traces.
+logger.level = "silent";
 
 type Step = (
   messages: ChatMessage[],
@@ -34,6 +38,7 @@ function setup(steps: Step[], overrides: Partial<ToolRoundsContext> = {}) {
     stream: new GenerationStreamOutput(sink, false, null, null),
     output: sink,
     chatMode: "conversation",
+    customThinkingTags: [],
     impersonate: false,
     roleplayRollEnabled: false,
     gameToolPlan: null,
@@ -117,6 +122,154 @@ const lookupCall = { id: "c1", type: "function" as const, function: { name: "loo
   ]);
   const outcome = await runToolRounds(ctx, "Start ");
   assert.deepEqual(outcome, { aborted: true, fullResponse: "Start Partial" });
+}
+
+// (b2) A provider that drops the connection after some text keeps that text, outside game mode (#10312).
+{
+  const dropped = () => new TypeError("terminated", { cause: new Error("other side closed") });
+  const dropAfter =
+    (token: string): Step =>
+    async (_messages, options) => {
+      if (token) await options.onToken!(token);
+      throw dropped();
+    };
+  let recorded = 0;
+  const { ctx, events } = setup([dropAfter("Half a reply")], {
+    recordLongTermMemoryPrompt: async () => {
+      recorded++;
+    },
+  });
+  const outcome = await runToolRounds(ctx, "Start ");
+  assert.equal(outcome.aborted, false);
+  assert.equal(outcome.fullResponse, "Start Half a reply");
+  if (!outcome.aborted) assert.equal(outcome.finishReason, "error");
+  assert.deepEqual(
+    events.filter((event) => event.type === "reply_interrupted"),
+    [{ type: "reply_interrupted", data: "terminated: other side closed" }],
+  );
+  assert.equal(recorded, 1, "the kept reply's prompt counts as used, for Long-Term Memory's status");
+  // Each of these still fails:
+  for (const [chatMode, token, prefill] of [
+    // half a Game Master turn would end up in the story;
+    ["game", "Half a turn", ""],
+    // a round that streamed nothing has nothing to keep, and the prefill before it is not the provider's;
+    ["conversation", "", "Start "],
+    // a model cut off while still thinking inline has written no reply yet, closed thinking or not;
+    ["conversation", "<think>The user wants the cellar. I should", ""],
+    ["conversation", "<think>Plan the cellar.</think>\n\n", ""],
+    // and a prefill that opens the thinking makes the rest of it thinking too.
+    ["conversation", "The user wants the cellar.", "<think>"],
+    // A scrap that may still become a thinking tag is not reply text yet.
+    ["conversation", "<", ""],
+  ] as const) {
+    const { ctx: failing } = setup([dropAfter(token)], { chatMode });
+    await assert.rejects(runToolRounds(failing, prefill), /terminated/, `${chatMode} with "${prefill}${token}"`);
+  }
+  // The preset's own thinking tags count as thinking too.
+  const { ctx: customThinking } = setup([dropAfter("<reasoning>The user wants the cellar.")], {
+    customThinkingTags: [{ open: "<reasoning>", close: "</reasoning>" }],
+  });
+  await assert.rejects(runToolRounds(customThinking, ""), /terminated/, "custom thinking tags");
+  // Text after the model's thinking is a reply, also when a prefill opened the thinking, or only began its tag.
+  for (const [prefill, token] of [
+    ["<think>", "Plan.</think>Brannoc stops"],
+    ["<think", ">Plan.</think>Hi"],
+  ] as const) {
+    const { ctx: thought } = setup([dropAfter(token)]);
+    const thoughtOutcome = await runToolRounds(thought, prefill);
+    assert.equal(thoughtOutcome.fullResponse, prefill + token, `"${prefill}" + "${token}"`);
+  }
+  // A drop in the final request, made without tools once the rounds are used up, keeps every round's text.
+  const { ctx: lastRound } = setup(
+    [
+      async (_messages, options) => {
+        await options.onToken!("Looking it up. ");
+        return { content: "Looking it up. ", toolCalls: [lookupCall], finishReason: "tool_calls" };
+      },
+      dropAfter("Found it, and"),
+    ],
+    { maxToolRounds: 1 },
+  );
+  const lastOutcome = await runToolRounds(lastRound, "");
+  assert.equal(lastOutcome.aborted, false);
+  assert.match(lastOutcome.fullResponse, /^Looking it up\. \s*Found it, and$/u);
+  if (!lastOutcome.aborted) assert.equal(lastOutcome.finishReason, "error");
+  // A Stop during the final request is a Stop, not a cut-off reply.
+  const { ctx: lastStopped, controller: lastController } = setup(
+    [
+      async (_messages, options) => {
+        await options.onToken!("Looking it up. ");
+        return { content: "Looking it up. ", toolCalls: [lookupCall], finishReason: "tool_calls" };
+      },
+      async (_messages, options) => {
+        await options.onToken!("Found it, and");
+        lastController.abort();
+        throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      },
+    ],
+    { maxToolRounds: 1 },
+  );
+  await assert.rejects(runToolRounds(lastStopped, ""), { name: "AbortError" });
+  // The final request cut off while thinking still fails.
+  const { ctx: lastThinking } = setup(
+    [
+      async () => ({ content: "", toolCalls: [lookupCall], finishReason: "tool_calls" }),
+      dropAfter("<think>Now I answer"),
+    ],
+    { maxToolRounds: 1 },
+  );
+  await assert.rejects(runToolRounds(lastThinking, ""), /terminated/);
+  // A follow-up round whose prompt no longer fits fails before it is sent, even though the first round streamed text.
+  const { ctx: overflowing } = setup(
+    [
+      async (_messages, options) => {
+        await options.onToken!("Hi ");
+        return { content: "Hi ", toolCalls: [lookupCall], finishReason: "tool_calls" };
+      },
+    ],
+    {
+      fit: async (messages, options) => {
+        if (options) throw new Error("This tool follow-up exceeds the model's context window.");
+        return messages;
+      },
+    },
+  );
+  await assert.rejects(runToolRounds(overflowing, ""), /context window/);
+  // Only the provider request's own failure keeps text. Recording the prompt does not throw today; this pins that a
+  // failure outside the request is never taken for a dropped stream if that changes.
+  const { ctx: unrecorded } = setup(
+    [
+      async (_messages, options) => {
+        await options.onToken!("A whole reply.");
+        return { content: "A whole reply.", toolCalls: [], finishReason: "stop" };
+      },
+    ],
+    {
+      recordLongTermMemoryPrompt: async () => {
+        throw new Error("memory write failed");
+      },
+    },
+  );
+  await assert.rejects(runToolRounds(unrecorded, ""), /memory write failed/);
+  // Google replays saved parts in place of the text. Parts from the first round lack the cut-off second round's text,
+  // so the kept reply saves none.
+  const signedPart = { text: "Looking it up. ", thoughtSignature: "sig" };
+  const { ctx: signed } = setup([
+    async (_messages, options) => {
+      await options.onToken!("Looking it up. ");
+      return {
+        content: "Looking it up. ",
+        toolCalls: [lookupCall],
+        finishReason: "tool_calls",
+        providerMetadata: { geminiParts: [signedPart] },
+      };
+    },
+    dropAfter("Found it, and"),
+  ]);
+  const signedOutcome = await runToolRounds(signed, "");
+  assert.equal(signedOutcome.aborted, false);
+  assert.equal(signedOutcome.fullResponse, "Looking it up. Found it, and");
+  if (!signedOutcome.aborted) assert.equal(signedOutcome.geminiResponseParts, null);
 }
 
 // (c) A roleplay [roll:] cuts the stream: the round's signal aborts and a roll_dice call is made from the text.

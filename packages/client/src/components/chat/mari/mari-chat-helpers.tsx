@@ -1,9 +1,10 @@
 // Professor Mari's chat: constants, stored connection, attachments, message extras and failure kinds.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Sparkles, ClipboardList, FastForward, Hand, ShieldOff, type LucideIcon } from "lucide-react";
 import {
   type Chat,
+  type MariReplyReplacement,
   type MariWorkspaceSkillDetail,
   type MariWorkspaceStatus,
   type Message,
@@ -15,6 +16,8 @@ import { type LorebookPreviewModel } from "../../../lib/lorebook-preview";
 import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { isPersistentProfessorMariContext } from "../../../lib/professor-mari-presentation";
 import { type MariComposerReference, type MariPermissionsMode } from "@marinara-engine/shared";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
+import { uiLocale } from "../../../lib/format";
 
 export const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 export const PROFESSOR_MARI_ERROR_TOAST_DURATION_MS = 120_000;
@@ -84,7 +87,7 @@ export const MARI_PERMISSIONS_MODE_ICONS: Record<MariPermissionsMode, LucideIcon
   bypass: ShieldOff,
 };
 
-/** R11: the short fact under each mode in the composer's mode menu (Settings keeps the long text). */
+/** The short fact under each mode in the composer's mode menu (Settings keeps the long text). */
 export const MARI_PERMISSIONS_MODE_FACT_KEYS: Record<MariPermissionsMode, string> = {
   auto: "ui.chat.homeprofessormarichat.modeFact.auto",
   manual: "ui.chat.homeprofessormarichat.modeFact.manual",
@@ -93,8 +96,6 @@ export const MARI_PERMISSIONS_MODE_FACT_KEYS: Record<MariPermissionsMode, string
   bypass: "ui.chat.homeprofessormarichat.modeFact.bypass",
 };
 
-export const MARI_WELCOME =
-  "Howdy, welcome to Marinara Engine!\n\nFeeling a little lost? It is not a skill issue yet, I am here to help! Ask me about the app, your setup, or what to do next.\n\nNeed something made or changed? I can create character cards, personas, lorebooks, chats, and presets, and I can make reversible local workspace changes with a Keep/Restore review. Select a connection via the link icon beside the paperclip first and then ask away!";
 export const NEW_SKILL_CONTENT = `# Custom Professor Mari Skill
 
 Use this skill when the request matches a workflow you want Professor Mari to follow.
@@ -130,14 +131,14 @@ const PROFESSOR_MARI_TEXT_ATTACHMENT_EXTENSIONS = new Set([
 ]);
 const PROFESSOR_MARI_PDF_ATTACHMENT_MIME_TYPE = "application/pdf";
 /**
- * R50: the panel slot. Beside the stream once there is room for both, and over
+ * The panel slot. Beside the stream once there is room for both, and over
  * it below that - the same component either way, so there is no second layout to
  * keep in step.
  */
 export const MARI_PANEL_SLOT_CLASS =
   "mari-workspace-canvas absolute inset-0 z-10 flex h-full min-h-0 min-w-0 flex-col sm:relative sm:inset-auto sm:z-auto sm:h-full sm:w-[24rem] sm:min-w-[24rem] sm:shrink-0 sm:border-l sm:border-[var(--mari-hairline)]";
 
-/** M7: the "Aware of" panel's group labels and rows, on the direction A `.mari-edit` group. */
+/** The "Aware of" panel's group labels and rows, on the direction A `.mari-edit` group. */
 export const SEES_KICKER_CLASS =
   "px-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]";
 
@@ -160,24 +161,12 @@ export type ProfessorMariChatSummary = Chat & {
   messageCount?: number;
 };
 
-// R7: "Continue here" picks per context, so the same door does not ask again.
+// "Continue here" picks per context, so the same door does not ask again.
 // ponytail: page-session memory only; a reload asks once more. Persist it on the thread if that annoys.
 export const continuedThereByContext = new Map<string, string>();
 
-function isProfessorMariDesktopViewport() {
-  return typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches;
-}
-
 export function ProfessorMariMobilePortal({ children, disabled = false }: { children: ReactNode; disabled?: boolean }) {
-  const [mobile, setMobile] = useState(() => !isProfessorMariDesktopViewport());
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 639px)");
-    const sync = () => setMobile(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
+  const mobile = useMatchMedia(NARROW_PHONE_QUERY);
 
   if (disabled) return children;
   return mobile ? createPortal(children, document.body) : children;
@@ -215,15 +204,6 @@ export function isSupportedProfessorMariAttachment(file: File): boolean {
     return true;
   }
   return PROFESSOR_MARI_TEXT_ATTACHMENT_EXTENSIONS.has(getProfessorMariFileExtension(file.name));
-}
-
-export function readProfessorMariFileAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
 }
 
 export function isProfessorMariImageAttachment(attachment: ProfessorMariAttachment): boolean {
@@ -342,13 +322,18 @@ export function getProfessorMariMessageContext(message: Message): ProfessorMariA
   return extra.professorMariContext ?? null;
 }
 
-// One formatter for every row: building it per message per render cost ~1 ms each on a long chat.
-const mariMessageTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+// One formatter for every row, rebuilt when the UI language changes: building it per message per render cost
+// ~1 ms each on a long chat.
+let mariMessageTimeFormat: { locale: string | undefined; format: Intl.DateTimeFormat } | undefined;
 
 export function formatMariMessageTime(value: string): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return mariMessageTimeFormat.format(date);
+  const locale = uiLocale();
+  if (!mariMessageTimeFormat || mariMessageTimeFormat.locale !== locale) {
+    mariMessageTimeFormat = { locale, format: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }) };
+  }
+  return mariMessageTimeFormat.format.format(date);
 }
 
 // #9340: one stand-in per context resource, so a memoized row (or the header) that shows a missing record
@@ -474,6 +459,9 @@ export function getMessageThinking(message: Message): string | null {
 
 export type ProfessorMariRecovery = {
   text: string;
+  replacement?: MariReplyReplacement & { userMessageId: string };
+  /** Kept locally even when the server failed before it could save the submitted turn. */
+  mariPresetId?: string;
   attachments: ProfessorMariAttachment[];
   context: ProfessorMariAskContext | null;
   /** What the message linked with `@`; a retry links it again. */
@@ -487,6 +475,8 @@ export type ProfessorMariRecovery = {
   inComposer?: boolean;
   /** The server put this queued message back in the queue, so a retry takes it from there. */
   pendingMessageId?: string;
+  /** A checkpoint or a queued request that the server confirmed is already in the transcript. */
+  savedUserMessageId?: string;
 };
 
 export function classifyProfessorMariFailure(error: unknown): ProfessorMariRecovery["kind"] {

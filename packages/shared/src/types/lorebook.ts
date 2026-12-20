@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Lorebook / World Info Types
-// ──────────────────────────────────────────────
 import type { AvatarCrop } from "./avatar-crop.js";
 
 /** Top-level lorebook categories. */
@@ -148,6 +145,14 @@ export interface LorebookFolder {
 export interface LorebookEntryImage {
   path: string;
   caption: string;
+  /** Wardrobe Outfit pictures (#10229): someone else wears the clothes, so NovelAI V5 gets only the outfit. */
+  outfitOnly?: true;
+  /** Wardrobe pictures (#10274): stands in for the wearer's avatar in a chat that wears this item. */
+  asAvatar?: true;
+  /** The avatar crop of an `asAvatar` picture (#10274). */
+  avatarCrop?: AvatarCrop;
+  /** Wardrobe pictures (#10274): not sent to image generation as a reference. */
+  notReference?: true;
 }
 
 /**
@@ -176,7 +181,7 @@ export interface LorebookEntry {
   /** Secondary / optional keywords */
   secondaryKeys: string[];
 
-  // ── Activation settings ──
+  // Activation settings
   enabled: boolean;
   constant: boolean;
   selective: boolean;
@@ -203,7 +208,7 @@ export interface LorebookEntry {
   /** Additional non-chat sources to include when matching entry keywords. */
   additionalMatchingSources: LorebookMatchingSource[];
 
-  // ── Injection settings ──
+  // Injection settings
   /** 0 = before character, 1 = after character, 2 = inject at message depth, 7 = named Outlet */
   position: LorebookEntryPosition;
   /** Exact, case-sensitive name used by {{outlet::name}} when position is 7 */
@@ -214,7 +219,7 @@ export interface LorebookEntry {
   order: number;
   role: LorebookRole;
 
-  // ── Timing ──
+  // Timing
   /** Keep active for N messages after trigger */
   sticky: number | null;
   /** Wait N messages between activations */
@@ -224,7 +229,7 @@ export interface LorebookEntry {
   /** Activations remaining before auto-disable (null = unlimited) */
   ephemeral: number | null;
 
-  // ── Grouping ──
+  // Grouping
   group: string;
   groupWeight: number | null;
   /**
@@ -236,7 +241,7 @@ export interface LorebookEntry {
    */
   folderId: string | null;
 
-  // ── Engine extensions (beyond ST) ──
+  // Engine extensions (beyond ST)
   /** When true, the Lorebook Keeper agent cannot modify or overwrite this entry */
   locked: boolean;
   /** When true, this entry's content won't trigger further entries during recursive scanning */
@@ -273,7 +278,7 @@ export interface LorebookEntry {
   /** Stable provider/model/profile identity used to reject incompatible query vectors. */
   embeddingSpaceId?: string | null;
 
-  // ── Message provenance (agent-authored entries only) ──
+  // Message provenance (agent-authored entries only)
   /**
    * Agent that wrote the entry's current content (e.g. "lorebook-keeper"), or
    * null when the entry is human-authored. Set on every agent write; a human

@@ -46,10 +46,31 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/game-ruleset/game-ruleset-caps.regression.ts', 120_000],
   // Every language's ruleset strings read and drawn against the whole 5e ruleset: about 60 s alone.
   ['scripts/regressions/game-ruleset/game-ruleset-locales.regression.ts', 120_000],
+  // A TypeScript program over the client's persona hooks proves the mutation types: about 25 s alone, past 30 s busy.
+  ['scripts/regressions/characters/persona-client-contract.regression.ts', 60_000],
+  // Every /video first-frame, provider and failure path through a real chat and gallery: about 30 s alone.
+  ['scripts/regressions/roleplay/roleplay-video-command.regression.ts', 90_000],
+  // Three hundred random sets of conditions rolled on the die's faces: about 16 s alone, 26 s in a busy batch.
+  ['scripts/regressions/game-ruleset/combat/game-ruleset-combat-condition-values.regression.ts', 120_000],
+  // A 12 s model silence, then a 15 s wait for the long Game routes' stream keepalive (#10917): about 30 s alone.
+  ['scripts/regressions/game-generation-timeout.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {
   return REGRESSION_TIMEOUTS_MS.get(relativePath) ?? FILE_TIMEOUT_MS;
+}
+
+// Seconds each file took in CI's node shards, by path from the repository root (scripts/update-regression-timings.mjs
+// writes it from the latest staging runs). Shards are dealt by it and the slowest files start first; a file it does not
+// list yet counts as the median file.
+// ponytail: a shared process's start-up is counted in its first file's time, not per batch. Ceiling: a shard can get
+// one batch's start-up (a few seconds) more than its share. Upgrade path: time each batch's start-up on its own.
+export const TIMINGS_FILE = path.join(regressionsRoot, 'timings.json');
+const timings = new Map(Object.entries(JSON.parse(fs.readFileSync(TIMINGS_FILE, 'utf8'))));
+const medianFileSeconds = [...timings.values()].sort((a, b) => a - b)[timings.size >> 1] ?? 0;
+
+export function regressionMs(relativePath) {
+  return Math.round((timings.get(relativePath) ?? medianFileSeconds) * 1000);
 }
 
 // Files that only call engine code run BATCH_SIZE at a time in one shared process (scripts/run-regression-batch.mjs):
@@ -57,13 +78,13 @@ export function regressionTimeoutMs(relativePath) {
 // batch that crashes, hangs or sets an exit code, runs alone as usual, so batching never fails a file. Modules load once
 // per batch (a setting read at load, such as DATA_DIR, keeps the first file's value), so add a prefix only for a folder
 // whose files mostly call engine code: one that depends on saved data, servers or child processes usually fails there
-// and runs again alone, which costs its time twice (a few of game-ruleset's files do). --isolated (or
-// REGRESSION_ISOLATED=1) turns batching off; full runs use it, so a file that passes only because of what an earlier
-// file left behind still shows up.
+// and runs again alone, which costs its time twice. A file in such a folder that fails there says
+// "regression-batch: alone" and runs alone from the start. --isolated (or REGRESSION_ISOLATED=1) turns batching off;
+// full runs use it, so a file that passes only because of what an earlier file left behind still shows up.
 export const BATCHED_REGRESSION_PREFIXES = ['scripts/regressions/game-ruleset/'];
 const BATCH_SIZE = 20;
-// A shared process cannot tell these files' results apart or would skip their checks.
-const NOT_BATCHABLE = /node:test|process\.exit\(|process\.exitCode|process\.argv/u;
+// A shared process cannot tell these files' results apart, would skip their checks, or (marked) fails them.
+const NOT_BATCHABLE = /node:test|process\.exit\(|process\.exitCode|process\.argv|regression-batch: alone/u;
 
 export function batchable(relativePath, text) {
   return BATCHED_REGRESSION_PREFIXES.some((prefix) => relativePath.startsWith(prefix)) && !NOT_BATCHABLE.test(text);
@@ -136,13 +157,23 @@ function parseArguments(args) {
   return { concurrency, filters, isolated, list, shard };
 }
 
-// Deal the slow-first order round-robin so every shard gets its share of the known slow files.
+// Deal the files longest first, each to the shard with the least time so far (the first of them on a tie), so the
+// shards end close together. Equal times go in path order, so every shard job deals the same way whatever order the
+// files were found in.
 export function shardOf(files, { index, total }) {
-  return [...files].sort(slowFirst).filter((_, position) => position % total === index - 1).sort();
+  const loads = Array(total).fill(0);
+  const shard = [];
+  for (const file of [...files].sort(longestFirst)) {
+    const lightest = loads.indexOf(Math.min(...loads));
+    // A file measured at 0 ms still adds a little, or every such file would land on the same shard.
+    loads[lightest] += Math.max(1, regressionMs(file));
+    if (lightest === index - 1) shard.push(file);
+  }
+  return shard.sort();
 }
 
-function slowFirst(a, b) {
-  return regressionTimeoutMs(b) - regressionTimeoutMs(a);
+function longestFirst(a, b) {
+  return regressionMs(b) - regressionMs(a) || (a > b) - (a < b);
 }
 
 function pipeWithContext(stream, relativePath, label, destination) {
@@ -400,7 +431,7 @@ export function queueItems(files, isolated) {
   return [...batches, ...alone];
 }
 
-const itemWeight = (item) => (Array.isArray(item) ? item.reduce((sum, file) => sum + regressionTimeoutMs(file), 0) : regressionTimeoutMs(item));
+const itemWeight = (item) => (Array.isArray(item) ? item.reduce((sum, file) => sum + regressionMs(file), 0) : regressionMs(item));
 
 async function main() {
   for (const signal of process.platform === 'win32' ? ['SIGINT', 'SIGTERM', 'SIGBREAK'] : ['SIGINT', 'SIGTERM']) {
@@ -423,7 +454,7 @@ async function main() {
   const items = queueItems(selected, isolated);
   const workers = Math.min(concurrency, items.length);
   const pooled = workers > 1;
-  // A longer timeout marks a known slow file; in a pool those start first so they do not finish last.
+  // In a pool the slowest files start first, so they do not finish last.
   const queue = pooled ? items.sort((a, b) => itemWeight(b) - itemWeight(a)) : items;
   let results = [];
   const worker = async (buffered) => {

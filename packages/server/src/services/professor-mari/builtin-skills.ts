@@ -1,21 +1,20 @@
-// ──────────────────────────────────────────────
 // Professor Mari: shipped (built-in) skills.
 //
 // A built-in skill is a Markdown file under `src/assets/mari-skills/` that ships
 // with the app: the task procedures Mari reads on demand instead of carrying in
-// her permanent prompt. The assets folder is copied to `dist/assets` by
-// `packages/server/scripts/build.mjs`, so this resolves the same way when the
-// server runs from source (tsx) and from a build.
+// her permanent prompt. platform/mari-skill-files.ts lists and reads the files.
 //
 // These are read straight from disk on every list, exactly like the user's
 // skills. That keeps a dev edit visible without restarting the server, and an
 // app update replaces the text because nothing is ever copied into DATA_DIR.
 // (Gunterlie's #7822 example skill is the opposite case: a user-space skill the
 // user owns and may edit, so it must not be shipped this way.)
-// ──────────────────────────────────────────────
-import { readdir, readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { logger } from "../../lib/logger.js";
+import {
+  builtinSkillFilePath,
+  listBuiltinSkillFileNames,
+  readBuiltinSkillFile,
+} from "../../platform/mari-skill-files.js";
 import { parseSkillFrontmatter, skillInstructions } from "./skill-frontmatter.js";
 
 /** Built-in ids never collide with a user id: user ids are normalized to `[a-z0-9-]` without this prefix. */
@@ -24,7 +23,6 @@ export const BUILTIN_SKILL_ID_PREFIX = "builtin-";
 // Stable so a shipped skill never looks freshly edited in the panel's "updated" sort.
 const BUILTIN_SKILL_TIMESTAMP = "2026-01-01T00:00:00.000Z";
 
-const BUILTIN_SKILLS_DIR = new URL("../../assets/mari-skills/", import.meta.url);
 const SAFE_SKILL_ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 export interface MariBuiltinSkill {
@@ -50,10 +48,8 @@ export async function loadBuiltinSkills(): Promise<{ skills: MariBuiltinSkill[];
 
   let files: string[];
   try {
-    const entries = await readdir(BUILTIN_SKILLS_DIR, { withFileTypes: true });
-    files = entries
-      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".md"))
-      .map((entry) => entry.name)
+    files = (await listBuiltinSkillFileNames())
+      .filter((name) => name.toLowerCase().endsWith(".md"))
       .sort((a, b) => a.localeCompare(b));
   } catch (err) {
     // A missing folder is a packaging bug, not a reason to fail her turn: she
@@ -71,10 +67,9 @@ export async function loadBuiltinSkills(): Promise<{ skills: MariBuiltinSkill[];
       continue;
     }
     const id = `${BUILTIN_SKILL_ID_PREFIX}${base}`;
-    const fileUrl = new URL(file, BUILTIN_SKILLS_DIR);
-    const filePath = fileURLToPath(fileUrl);
+    const filePath = builtinSkillFilePath(file);
     try {
-      const raw = await readFile(fileUrl, "utf8");
+      const raw = await readBuiltinSkillFile(file);
       const frontmatter = parseSkillFrontmatter(raw);
       const content = skillInstructions(raw);
       if (!content) {

@@ -3,11 +3,11 @@ import { createServer } from "node:http";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
+import { discoverQuietly } from "../../packages/server/src/services/connections/model-discovery.js";
 import { createFileNativeDB } from "../../packages/server/src/db/file-backed-store.js";
 
 const provider = createServer((request, response) => {
-  const valid =
-    request.headers.authorization === "Bearer valid-key" || request.headers["xi-api-key"] === "valid-key";
+  const valid = request.headers.authorization === "Bearer valid-key" || request.headers["xi-api-key"] === "valid-key";
   response.writeHead(valid ? 200 : 401, { "content-type": "application/json" });
   response.end(JSON.stringify(valid ? { data: [{ id: "fixture-model" }] } : { error: "Invalid API key" }));
 });
@@ -51,6 +51,34 @@ try {
   const result = await app.inject({ method: "GET", url: `/api/connections/${row.id}/models` });
   assert.equal(result.statusCode, 502, result.body);
   assert.match(result.json().error, /ECONNREFUSED/);
+
+  // A provider that answers with its own failure keeps that status as data for the background readers, and the
+  // route body stays as it was: no internal field leaks to the client.
+  const rateLimited = createServer((_request, response) => {
+    response.writeHead(429, { "content-type": "application/json" });
+    response.end(JSON.stringify({ error: "slow down" }));
+  });
+  await new Promise<void>((resolve) => rateLimited.listen(0, "127.0.0.1", resolve));
+  try {
+    const limitedAddress = rateLimited.address();
+    assert.ok(limitedAddress && typeof limitedAddress !== "string");
+    const limitedRow = await storage.create({
+      name: "Rate limited",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${limitedAddress.port}/v1`,
+      apiKey: "key",
+      model: "",
+    });
+    const quiet = await discoverQuietly((await storage.getWithKey(limitedRow.id))!);
+    if (quiet.ok) throw new Error("a 429 must read as a failure");
+    assert.equal(quiet.status, 429);
+    assert.equal(quiet.transient, true);
+    const limited = await app.inject({ method: "GET", url: `/api/connections/${limitedRow.id}/models` });
+    assert.equal(limited.statusCode, 502, limited.body);
+    assert.equal("providerStatus" in limited.json(), false, "the provider status stays inside the server");
+  } finally {
+    await new Promise<void>((resolve) => rateLimited.close(() => resolve()));
+  }
 } finally {
   await app.close();
   await new Promise<void>((resolve) => provider.close(() => resolve()));

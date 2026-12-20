@@ -1,241 +1,57 @@
-// ──────────────────────────────────────────────
-// Routes: Game Asset serving, upload, manifest
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
+import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
-import {
-  constants,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  createReadStream,
-  createWriteStream,
-  readdirSync,
-  statSync,
-  rmdirSync,
-  renameSync,
-  copyFileSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  unlinkSync,
-} from "fs";
-import { open, realpath, stat } from "fs/promises";
-import { join, extname, basename, dirname, relative, resolve, sep } from "path";
-import { execFile } from "child_process";
-import { platform } from "os";
+import { join, extname, basename, dirname, relative, resolve, sep } from "../platform/host-path.js";
 import { z } from "zod";
-import { pipeline } from "stream/promises";
-import { MUSIC_GENRES, MUSIC_INTENSITIES, listMusicDjFolders } from "@marinara-engine/shared";
-import type { DB } from "../db/connection.js";
-import { chats } from "../db/schema/index.js";
+import { assetTagNeedsMatch, base64ToBytes, utf8ByteLength } from "@marinara-engine/shared";
 import {
   GAME_ASSETS_DIR,
   buildAssetManifest,
-  gameAssetEntry,
   getAssetManifest,
-  listGameAssetFolder,
-  realGameAssetPath,
-  tempWritePath,
+  openRealGameAssets,
+  readGameAssetMeta,
   writeGameAssetFile,
+  writeGameAssetMeta,
+  type RealGameAssets,
 } from "../services/game/asset-manifest.service.js";
 import { folderContainsBundledGameAssets, isBundledGameAsset } from "../services/game/native-game-assets.js";
-import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
-import { createAgentsStorage } from "../services/storage/agents.storage.js";
-import { getSharp } from "../utils/sharp.js";
-import { openFolderInFileManager } from "../lib/open-folder-in-file-manager.js";
-import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import {
-  isCanonicalMediaPathInsideRoot,
-  sendValidatedMediaFile,
-  validateImageAssetFile,
-} from "../utils/media-file-security.js";
+  isAssetMeaningMatchEnabled,
+  rankAssetsByMeaning,
+  setAssetMeaningMatchEnabled,
+  warmAssetMeaningVectorsLater,
+} from "../services/game/asset-meaning-match.service.js";
+import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
+import { getSharp } from "../utils/sharp.js";
+import { openFolderInFileManager } from "../platform/open-folder-in-file-manager.js";
+import { fileInfoSync, makeFolderSync, openFileForReading, realPathSync } from "../platform/files.js";
+import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
+import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { notFound } from "../utils/not-found.js";
-
-const META_PATH = join(GAME_ASSETS_DIR, "meta.json");
-
-interface FolderMeta {
-  description?: string;
-}
-
-/**
- * Load folder metadata from `data/game-assets/meta.json`.
- * @returns Map of folder paths to their metadata
- */
-function loadMeta(): Record<string, FolderMeta> {
-  try {
-    // Only a plain file at the name is read, as getAssetManifest reads manifest.json: a link or a FIFO there reads as
-    // empty (a FIFO would block the server), and saveMeta refuses a link.
-    const path = gameAssetEntry(META_PATH);
-    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return {};
-    return JSON.parse(readFileSync(path, "utf-8"));
-  } catch {
-    return {};
-  }
-}
-
-/**
- * Persist folder metadata back to `data/game-assets/meta.json`.
- * @param meta - Map of folder paths to metadata
- */
-function saveMeta(meta: Record<string, FolderMeta>) {
-  writeGameAssetFile(META_PATH, JSON.stringify(meta, null, 2));
-}
-
-const MIME_MAP: Record<string, string> = {
-  // Audio
-  ".mp3": "audio/mpeg",
-  ".ogg": "audio/ogg",
-  ".wav": "audio/wav",
-  ".flac": "audio/flac",
-  ".m4a": "audio/mp4",
-  ".aac": "audio/aac",
-  ".webm": "audio/webm",
-  // Images
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
-  ".svg": "image/svg+xml",
-};
-
-const MUSIC_FILE_EXTENSIONS = new Set([".mp3", ".ogg", ".wav", ".flac", ".m4a", ".aac", ".webm"]);
-const CATEGORY_EXTENSIONS: Record<string, Set<string>> = {
-  music: MUSIC_FILE_EXTENSIONS,
-  sfx: MUSIC_FILE_EXTENSIONS,
-  ambient: MUSIC_FILE_EXTENSIONS,
-  sprites: new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"]),
-  backgrounds: new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"]),
-};
-const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"]);
-const TEXT_EXTS = new Set([".txt", ".md", ".json", ".yaml", ".yml", ".js", ".ts", ".tsx", ".css", ".html"]);
-const VALID_CATEGORIES = new Set(Object.keys(CATEGORY_EXTENSIONS));
-const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-const MAX_TEXT_BYTES = 10 * 1024 * 1024;
-const GENERATED_BACKGROUND_WIDTH = 1280;
-const GENERATED_BACKGROUND_HEIGHT = 720;
-const GENERATED_BACKGROUND_MAX_INPUT_PIXELS = 32_000_000;
-const PICK_FOLDER_TIMEOUT_MS = 60_000;
-const MUSIC_STATES = ["exploration", "dialogue", "combat", "travel_rest"] as const;
-const MUSIC_STATE_SET = new Set<string>(MUSIC_STATES);
-const MUSIC_GENRE_SET = new Set<string>(MUSIC_GENRES);
-/** A setting's art family (worldgen W6f), whose music a game of that setting plays, may stand where a
- *  genre does: `combat/wuxia/intense`. */
-const MUSIC_FAMILY = /^[a-z][a-z0-9_]{0,39}$/;
-const MUSIC_INTENSITY_SET = new Set<string>(MUSIC_INTENSITIES);
-
-/**
- * Reject path-traversal attempts in a URL segment.
- * @param segment - URL path segment to validate
- * @returns true if the segment contains no `..`, backslashes, or leading slashes
- */
-function isSafePath(segment: string): boolean {
-  return !segment.includes("..") && !segment.includes("\\") && !/^\//.test(segment);
-}
-
-/**
- * The real path of `filePath` when it lies inside a folder the Music DJ plays from: its default folder, a
- * character's or a chat's (#8901). Links and `..` are resolved on both sides first, so neither can reach a file
- * outside those folders (#8915).
- */
-async function musicDjFolderFile(db: DB, filePath: string): Promise<string | null> {
-  let canonicalPath: string;
-  try {
-    canonicalPath = await realpath(resolve(filePath));
-  } catch {
-    return null;
-  }
-  const [musicDj, chatRows] = await Promise.all([
-    createAgentsStorage(db).getByType("spotify"),
-    db.select({ metadata: chats.metadata }).from(chats),
-  ]);
-  const folders = listMusicDjFolders(
-    musicDj?.settings,
-    chatRows.map((row) => row.metadata),
-  );
-  for (const folder of folders) {
-    try {
-      if (isCanonicalMediaPathInsideRoot(canonicalPath, await realpath(resolve(folder)))) return canonicalPath;
-    } catch {
-      // A folder that no longer exists holds no files.
-    }
-  }
-  return null;
-}
-
-function pickMusicFolder(): Promise<string | null> {
-  return new Promise((resolve) => {
-    let resolved = false;
-    const done = (val: string | null) => {
-      if (resolved) return;
-      resolved = true;
-      resolve(val);
-    };
-
-    const timer = setTimeout(() => done(null), PICK_FOLDER_TIMEOUT_MS);
-    const cleanup = () => clearTimeout(timer);
-    const os = platform();
-
-    if (os === "darwin") {
-      execFile(
-        "osascript",
-        ["-e", 'POSIX path of (choose folder with prompt "Select your music folder")'],
-        (err, stdout) => {
-          cleanup();
-          if (err) return done(null);
-          const p = stdout.trim().replace(/\/$/, "");
-          done(p || null);
-        },
-      );
-    } else if (os === "win32") {
-      const ps = [
-        "-STA",
-        "-NoProfile",
-        "-Command",
-        `Add-Type -AssemblyName System.Windows.Forms;` +
-          `$f = New-Object System.Windows.Forms.Form;` +
-          `$f.TopMost = $true;` +
-          `$f.WindowState = 'Minimized';` +
-          `$f.ShowInTaskbar = $false;` +
-          `$f.Show();` +
-          `$f.Hide();` +
-          `$d = New-Object System.Windows.Forms.FolderBrowserDialog;` +
-          `$d.Description = 'Select your music folder';` +
-          `if ($d.ShowDialog($f) -eq 'OK') { $d.SelectedPath } else { '' };` +
-          `$f.Dispose()`,
-      ];
-      execFile("powershell.exe", ps, (err, stdout) => {
-        cleanup();
-        if (err) return done(null);
-        const p = stdout.trim();
-        done(p || null);
-      });
-    } else {
-      execFile("zenity", ["--file-selection", "--directory", "--title=Select your music folder"], (err, stdout) => {
-        if (!err && stdout.trim()) {
-          cleanup();
-          return done(stdout.trim());
-        }
-        execFile("kdialog", ["--getexistingdirectory", ".", "--title", "Select your music folder"], (err2, stdout2) => {
-          cleanup();
-          if (err2) return done(null);
-          const p = stdout2.trim();
-          done(p || null);
-        });
-      });
-    }
-  });
-}
-
-function cleanupFile(filePath: string): void {
-  try {
-    if (existsSync(filePath)) unlinkSync(filePath);
-  } catch {
-    /* best-effort cleanup */
-  }
-}
+import { openUnchangedMusicFile, pickMusicFolder } from "../platform/local-music-folder.js";
+import {
+  MIME_MAP,
+  MUSIC_FILE_EXTENSIONS,
+  IMAGE_EXTS,
+  TEXT_EXTS,
+  VALID_CATEGORIES,
+  MAX_UPLOAD_BYTES,
+  MAX_TEXT_BYTES,
+  isSafePath,
+  musicDjFolderFile,
+  cleanupFile,
+  sanitizeAssetFilename,
+  uniqueFilename,
+  prepareAssetTarget,
+  finishAssetUpload,
+  shouldNormalizeGeneratedBackground,
+  normalizeGeneratedBackgroundBuffer,
+  normalizeGeneratedBackgroundFile,
+  buildTree,
+  moveGameAssetFiles,
+  copyGameAssetFiles,
+  deleteGameAssetFiles,
+} from "../services/game/game-asset-files.js";
 
 const uploadSchema = z.object({
   /** Category: music, ambient, sfx, sprites, backgrounds */
@@ -254,242 +70,14 @@ function fieldValue(fields: unknown, name: string): string | undefined {
 }
 
 /**
- * Sanitize an uploaded filename for safe filesystem storage.
- * Normalizes Unicode, removes special chars, collapses spaces to hyphens.
- * @param filename - Raw filename from upload
- * @returns Clean filename safe to write to disk
- */
-function sanitizeAssetFilename(filename: string): string {
-  const original = basename(filename).trim();
-  const ext = extname(original).toLowerCase();
-  const stem = basename(original, ext)
-    .normalize("NFKD")
-    .replace(/[^\w .-]+/g, "_")
-    .replace(/\s+/g, "-")
-    .replace(/_+/g, "_")
-    .replace(/^[.-]+|[.-]+$/g, "");
-  return `${stem || "asset"}${ext}`;
-}
-
-/**
- * Generate a unique filename inside a directory by appending a counter
- * if the base name already exists.
- * @param dir - Target directory path
- * @param filename - Desired filename
- * @returns Unique filename (e.g. "asset.png" or "asset-1.png")
- */
-function uniqueFilename(dir: string, filename: string): string {
-  const ext = extname(filename);
-  const stem = basename(filename, ext);
-  let candidate = filename;
-  let counter = 1;
-  // lstat, not exists: a dangling link counts as taken, so a new file never lands on a link.
-  while (lstatSync(join(dir, candidate), { throwIfNoEntry: false })) {
-    candidate = `${stem}-${counter}${ext}`;
-    counter += 1;
-  }
-  return candidate;
-}
-
-/**
- * Validate upload parameters and compute the safe target path on disk.
- *
- * Checks:
- * - Path safety (no traversal)
- * - Music folder structure (state/genre/intensity)
- * - Extension matches category rules (or is a text file)
- *
- * @param category - Top-level category (music, sfx, sprites, etc.)
- * @param subcategory - Subfolder path inside the category
- * @param filename - Original uploaded filename
- * @returns Object with safeName, targetPath, and targetDir
- * @throws Error if validation fails
- */
-function prepareAssetTarget(category: string, subcategory: string, filename: string) {
-  if (!isSafePath(subcategory)) {
-    throw new Error("Invalid subcategory");
-  }
-
-  const ext = extname(filename).toLowerCase();
-  const isTextFile = TEXT_EXTS.has(ext);
-  const allowedExts = CATEGORY_EXTENSIONS[category];
-  if (!isTextFile && !allowedExts?.has(ext)) {
-    const typeLabel =
-      category === "music" || category === "sfx" || category === "ambient"
-        ? "audio files"
-        : category === "sprites" || category === "backgrounds"
-          ? "images"
-          : "files";
-    const extList = allowedExts ? Array.from(allowedExts).join(", ") : "";
-    throw new Error(`Can't upload ${ext} to ${category}. This folder only accepts ${typeLabel} (${extList})`);
-  }
-
-  if (category === "music") {
-    const parts = subcategory.split("/").filter(Boolean);
-    const [state, genre, intensity] = parts;
-    if (
-      parts.length !== 3 ||
-      !state ||
-      !genre ||
-      !intensity ||
-      !MUSIC_STATE_SET.has(state) ||
-      !(MUSIC_GENRE_SET.has(genre) || MUSIC_FAMILY.test(genre)) ||
-      !MUSIC_INTENSITY_SET.has(intensity)
-    ) {
-      throw new Error(
-        "Music folder must be state/genre/intensity, e.g. exploration/fantasy/calm, or a setting's family in place of the genre, e.g. combat/wuxia/intense",
-      );
-    }
-  }
-
-  // The target folder is created and written in its checked real path, never through a link that leads out.
-  let targetDir: string;
-  try {
-    targetDir = realGameAssetPath(join(GAME_ASSETS_DIR, category, subcategory));
-  } catch {
-    throw new Error("Path escapes game assets directory");
-  }
-  if (!existsSync(targetDir)) mkdirSync(targetDir, { recursive: true });
-
-  const safeName = uniqueFilename(targetDir, sanitizeAssetFilename(filename));
-  const targetPath = join(targetDir, safeName);
-  return { safeName, targetPath, targetDir };
-}
-
-/**
- * Finalize an upload by rebuilding the asset manifest.
- * @param category - Top-level category
- * @param subcategory - Subfolder path
- * @param filename - Safe filename on disk
- * @returns Object with tag, path, and manifest count
- */
-function finishAssetUpload(category: string, subcategory: string, filename: string) {
-  const manifest = buildAssetManifest();
-  const rel = `${category}/${subcategory}/${filename}`;
-  const tag = rel.replace(/\.[^.]+$/, "").replace(/\//g, ":");
-  return { tag, path: rel, manifestCount: manifest.count };
-}
-
-function shouldNormalizeGeneratedBackground(category: string, subcategory: string, ext: string) {
-  if (category !== "backgrounds") return false;
-  if (!subcategory.split("/").includes("generated")) return false;
-  return ext === ".png" || ext === ".jpg" || ext === ".jpeg" || ext === ".webp";
-}
-
-async function normalizeGeneratedBackgroundBuffer(buffer: Buffer, ext: string) {
-  const sharp = await getSharp();
-  if (!sharp) return buffer;
-
-  try {
-    const pipeline = sharp(buffer, {
-      limitInputPixels: GENERATED_BACKGROUND_MAX_INPUT_PIXELS,
-      failOn: "warning",
-    })
-      .rotate()
-      .resize(GENERATED_BACKGROUND_WIDTH, GENERATED_BACKGROUND_HEIGHT, { fit: "cover" });
-
-    if (ext === ".jpg" || ext === ".jpeg") {
-      return await pipeline.jpeg({ quality: 92 }).toBuffer();
-    }
-    if (ext === ".webp") {
-      return await pipeline.webp({ quality: 92 }).toBuffer();
-    }
-    return await pipeline.png().toBuffer();
-  } catch (error) {
-    logger.warn(error, "[game-assets] Failed to normalize generated background upload");
-    return buffer;
-  }
-}
-
-async function normalizeGeneratedBackgroundFile(category: string, subcategory: string, filePath: string, ext: string) {
-  if (!shouldNormalizeGeneratedBackground(category, subcategory, ext)) return;
-  const normalized = await normalizeGeneratedBackgroundBuffer(readFileSync(filePath), ext);
-  writeGameAssetFile(filePath, normalized);
-}
-
-// ════════════════════════════════════════════════
-// Tree helpers
-// ════════════════════════════════════════════════
-
-interface TreeNode {
-  name: string;
-  path: string;
-  type: "folder" | "file";
-  children?: TreeNode[];
-  ext?: string;
-  description?: string;
-  size?: number;
-  modified?: string;
-  native?: boolean;
-}
-
-/**
- * Recursively build a tree of folders and files under a directory.
- *
- * Skips hidden files, `manifest.json`, and `meta.json` at root.
- * Sorts folders first, then alphabetically.
- *
- * @param dir - Absolute directory to scan
- * @param relPrefix - Relative prefix for building node paths
- * @param meta - Loaded folder metadata
- * @param linked - Identities of the folders this walk entered through a link (see listGameAssetFolder)
- * @returns Array of TreeNode objects
- */
-function buildTree(
-  dir: string,
-  relPrefix: string,
-  meta: Record<string, FolderMeta>,
-  linked = new Set<string>(),
-): TreeNode[] {
-  const nodes: TreeNode[] = [];
-
-  // Listed like the manifest scan: a link is followed only while it leads inside game-assets, and a link cycle ends.
-  for (const { name: entry, stat } of listGameAssetFolder(dir, linked)) {
-    if (entry === "manifest.json" && relPrefix === "") continue;
-    if (entry === "meta.json" && relPrefix === "") continue;
-
-    const full = join(dir, entry);
-    const rel = relPrefix ? `${relPrefix}/${entry}` : entry;
-
-    if (stat.isDirectory()) {
-      const children = buildTree(full, rel, meta, linked);
-      nodes.push({
-        name: entry,
-        path: rel,
-        type: "folder",
-        children,
-        description: meta[rel]?.description,
-        native: folderContainsBundledGameAssets(full),
-      });
-    } else if (stat.isFile()) {
-      const ext = extname(entry).toLowerCase();
-      nodes.push({
-        name: entry,
-        path: rel,
-        type: "file",
-        ext,
-        size: stat.size,
-        modified: stat.mtime.toISOString(),
-        native: isBundledGameAsset(full),
-      });
-    }
-  }
-
-  // Sort: folders first, then alphabetically
-  nodes.sort((a, b) => {
-    if (a.type === b.type) return a.name.localeCompare(b.name);
-    return a.type === "folder" ? -1 : 1;
-  });
-
-  return nodes;
-}
-
-/**
  * Register all game-asset routes on the given Fastify instance.
  *
  * Endpoints:
  * - GET  /manifest
  * - POST /rescan
+ * - GET  /meaning-match
+ * - PUT  /meaning-match
+ * - POST /resolve
  * - GET  /file/*
  * - POST /upload
  * - DELETE /file/*
@@ -511,18 +99,56 @@ function buildTree(
  * @param app - Fastify instance
  */
 export async function gameAssetsRoutes(app: FastifyInstance) {
-  // ── GET /game-assets/manifest ──
-  app.get("/manifest", async () => {
+  app.get("/manifest", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     return getAssetManifest();
   });
 
-  // ── POST /game-assets/rescan ──
   app.post("/rescan", async () => {
     const manifest = buildAssetManifest();
+    warmAssetMeaningVectorsLater(app.db);
     return { scannedAt: manifest.scannedAt, count: manifest.count };
   });
 
-  // ── GET /game-assets/file/* ──
+  // GET/PUT /game-assets/meaning-match
+  // "Match assets by meaning": off by default, since the first run vectorizes the whole library.
+  app.get("/meaning-match", async () => ({ enabled: await isAssetMeaningMatchEnabled(app.db) }));
+
+  app.put("/meaning-match", async (req) => {
+    const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
+    await setAssetMeaningMatchEnabled(app.db, enabled);
+    if (enabled) warmAssetMeaningVectorsLater(app.db);
+    return { enabled };
+  });
+
+  // POST /game-assets/resolve
+  // Game Mode's requests matched by meaning, best first, for the client's shared resolver to try before keywords.
+  app.post("/resolve", async (req) => {
+    const { requests } = z
+      .object({
+        requests: z
+          .array(
+            z.object({
+              tag: z.string().trim().min(1).max(1_000),
+              category: z.enum(["music", "sfx", "ambient", "backgrounds"]),
+            }),
+          )
+          .max(50),
+      })
+      .parse(req.body);
+    if (!(await isAssetMeaningMatchEnabled(app.db))) return { enabled: false, matches: requests.map(() => []) };
+    const manifest = getAssetManifest();
+    const matches: string[][] = [];
+    for (const request of requests) {
+      matches.push(
+        assetTagNeedsMatch(request.tag, request.category, manifest.assets)
+          ? await rankAssetsByMeaning(app.db, request.tag, request.category, { manifest })
+          : [],
+      );
+    }
+    return { enabled: true, matches };
+  });
+
+  // GET /game-assets/file/*
   // Serves any file under game-assets/ by relative path
   app.get("/file/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
@@ -537,11 +163,12 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (safeRelativePath !== wildcard) {
       return reply.status(400).send({ error: "Invalid path" });
     }
+    let assets: RealGameAssets;
     let filePath: string;
     try {
-      const canonicalRoot = realpathSync(resolve(GAME_ASSETS_DIR));
-      filePath = realpathSync(resolve(GAME_ASSETS_DIR, safeRelativePath));
-      const rootPrefix = canonicalRoot.endsWith(sep) ? canonicalRoot : `${canonicalRoot}${sep}`;
+      assets = openRealGameAssets();
+      filePath = realPathSync(resolve(GAME_ASSETS_DIR, safeRelativePath));
+      const rootPrefix = assets.root.endsWith(sep) ? assets.root : `${assets.root}${sep}`;
       if (!filePath.startsWith(rootPrefix)) throw new Error("Asset path escapes the game-assets directory");
     } catch {
       return notFound(reply, "Asset not found");
@@ -555,13 +182,14 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       if (!image) return notFound(reply, "Asset not found");
       // A generated WebP is passive even if the source path is swapped after validation.
       const width = parseThumbnailWidth((req.query as { w?: string }).w);
-      const thumbPath = width ? await resolveThumbPath(filePath, width) : null;
+      // The store at the folder's real place, so the preview is keyed by the file's real path.
+      const thumbPath = width ? await resolveThumbPath(assets, relative(assets.root, filePath), width, image) : null;
       if (thumbPath) {
         await image.handle.close().catch(() => undefined);
         return reply
           .header("Content-Type", "image/webp")
           .header("Cache-Control", "public, max-age=604800")
-          .send(createReadStream(thumbPath));
+          .send((await openFileForReading(thumbPath)).createReadStream());
       }
       if (image.isSvg) reply.header("Content-Security-Policy", "sandbox; default-src 'none'");
       return sendValidatedMediaFile(reply, image, {
@@ -580,10 +208,10 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       .header("Content-Type", "application/octet-stream")
       .header("Content-Disposition", `attachment; filename="${basename(safeRelativePath).replace(/["\\]/g, "_")}"`)
       .header("Cache-Control", "no-store")
-      .send(createReadStream(filePath));
+      .send((await openFileForReading(filePath)).createReadStream());
   });
 
-  // ── GET /game-assets/local-music-file?path=:encoded ──
+  // GET /game-assets/local-music-file?path=:encoded
   // Serves an audio file selected through the local music folder picker.
   app.get("/local-music-file", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom music folder picker" })) return;
@@ -595,7 +223,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
     let filePath = "";
     try {
-      filePath = Buffer.from(encoded, "base64url").toString("utf8");
+      filePath = new TextDecoder("utf-8", { ignoreBOM: true }).decode(base64ToBytes(encoded));
     } catch {
       return reply.status(400).send({ error: "Invalid music file" });
     }
@@ -609,7 +237,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     const canonicalPath = await musicDjFolderFile(app.db, filePath);
     let isFile = false;
     try {
-      isFile = !!canonicalPath && statSync(canonicalPath).isFile();
+      isFile = !!canonicalPath && fileInfoSync(canonicalPath).isFile;
     } catch {
       isFile = false;
     }
@@ -619,40 +247,15 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return notFound(reply, "Music file not found");
     }
 
-    // Bind the check to the file actually opened: a link swapped in after the check would make the open follow it,
-    // so the opened file must still be the one at a path inside the folders (same device and inode) (#8915).
-    let handle: Awaited<ReturnType<typeof open>>;
-    try {
-      handle = await open(canonicalPath, "r");
-    } catch {
-      return notFound(reply, "Music file not found");
-    }
-    let sameFile = false;
-    try {
-      // A failure reading the folders is a server error, as at the first check; only the filesystem answers 404.
-      const recheck = await musicDjFolderFile(app.db, canonicalPath);
-      try {
-        const [opened, current] = await Promise.all([handle.stat(), recheck ? stat(recheck) : null]);
-        sameFile = !!current && opened.isFile() && current.dev === opened.dev && current.ino === opened.ino;
-      } catch {
-        sameFile = false;
-      }
-    } catch (err) {
-      await handle.close().catch(() => undefined);
-      logger.error(err, "Music file recheck failed");
-      throw err;
-    }
-    if (!sameFile) {
-      await handle.close().catch(() => undefined);
-      return notFound(reply, "Music file not found");
-    }
+    // Bind the check to the file actually opened (#8915): see openUnchangedMusicFile.
+    const handle = await openUnchangedMusicFile(canonicalPath, (path) => musicDjFolderFile(app.db, path));
+    if (!handle) return notFound(reply, "Music file not found");
 
     const mime = MIME_MAP[realExt] ?? "application/octet-stream";
     const stream = handle.createReadStream();
     return reply.header("Content-Type", mime).header("Cache-Control", "private, max-age=60").send(stream);
   });
 
-  // ── POST /game-assets/upload ──
   app.post("/upload", async (req, reply) => {
     const contentType = req.headers["content-type"] ?? "";
     if (contentType.includes("multipart/form-data")) {
@@ -674,11 +277,13 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: error instanceof Error ? error.message : "Invalid upload" });
       }
 
-      const tempPath = tempWritePath(target.targetPath);
+      const { assets } = target;
+      // A short hidden name beside the target: the store's write streams to a temporary name of its own first.
+      const tempPath = join(dirname(target.targetPath), `.upload-${crypto.randomUUID()}.tmp`);
       try {
-        await pipeline(file.file, createWriteStream(tempPath, { flags: "wx" }));
+        await assets.write(tempPath, file.file);
       } catch (error) {
-        cleanupFile(tempPath);
+        cleanupFile(assets, tempPath);
         const truncated = (file.file as typeof file.file & { truncated?: boolean }).truncated === true;
         return reply.status(truncated ? 400 : 500).send({
           error: truncated
@@ -688,36 +293,42 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
         });
       }
 
-      const writtenSize = statSync(tempPath).size;
+      const writtenSize = assets.statSync(tempPath)?.size ?? 0;
       const ext = extname(file.filename).toLowerCase();
       const isTextFile = TEXT_EXTS.has(ext);
       const maxBytes = isTextFile ? MAX_TEXT_BYTES : MAX_UPLOAD_BYTES;
       const maxLabel = isTextFile ? "10MB" : "50MB";
 
       if (writtenSize > maxBytes || (file.file as typeof file.file & { truncated?: boolean }).truncated === true) {
-        cleanupFile(tempPath);
+        cleanupFile(assets, tempPath);
         return reply.status(400).send({
           error: `File too large: ${file.filename} is ${(writtenSize / 1024 / 1024).toFixed(1)} MB. Max size: ${maxLabel}.`,
         });
       }
 
       try {
-        await normalizeGeneratedBackgroundFile(category, subcategory, tempPath, extname(target.safeName).toLowerCase());
-        const processedSize = statSync(tempPath).size;
+        await normalizeGeneratedBackgroundFile(
+          category,
+          subcategory,
+          assets,
+          tempPath,
+          extname(target.safeName).toLowerCase(),
+        );
+        const processedSize = assets.statSync(tempPath)?.size ?? 0;
         if (processedSize > maxBytes) {
-          cleanupFile(tempPath);
+          cleanupFile(assets, tempPath);
           return reply.status(400).send({
             error: `File too large after processing: ${file.filename} is ${(processedSize / 1024 / 1024).toFixed(1)} MB. Max size: ${maxLabel}.`,
           });
         }
 
-        if (lstatSync(target.targetPath, { throwIfNoEntry: false })) {
-          cleanupFile(tempPath);
+        if (assets.lstatSync(target.targetPath)) {
+          cleanupFile(assets, tempPath);
           return reply.status(409).send({ error: "A file with that name already exists" });
         }
-        renameSync(tempPath, target.targetPath);
+        assets.moveSync(tempPath, target.targetPath);
       } catch (error) {
-        cleanupFile(tempPath);
+        cleanupFile(assets, tempPath);
         return reply.status(500).send({ error: "Failed to process uploaded file", detail: String(error) });
       }
       return finishAssetUpload(category, subcategory, target.safeName);
@@ -739,8 +350,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     // Strip data URL prefix if present
     const base64Match = data.match(/^data:[^;]+;base64,(.+)$/);
     const rawBase64 = base64Match ? base64Match[1]! : data;
-    // Widened on purpose: sharp's toBuffer() below returns Buffer<ArrayBufferLike>.
-    let buffer: Buffer = Buffer.from(rawBase64, "base64");
+    let buffer: Uint8Array = Buffer.from(rawBase64, "base64");
 
     const ext = extname(filename).toLowerCase();
     const isTextFile = TEXT_EXTS.has(ext);
@@ -762,12 +372,11 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       });
     }
 
-    writeGameAssetFile(target.targetPath, buffer);
+    writeGameAssetFile(target.assets.pathOf(target.targetPath), buffer);
 
     return finishAssetUpload(category, subcategory, target.safeName);
   });
 
-  // ── DELETE /game-assets/file/* ──
   app.delete("/file/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
@@ -775,44 +384,44 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     }
 
     const filePath = join(GAME_ASSETS_DIR, wildcard);
+    let assets: RealGameAssets;
     let entry: string;
     try {
-      entry = gameAssetEntry(filePath);
+      assets = openRealGameAssets();
+      entry = assets.entry(wildcard);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
-    if (!existsSync(entry)) {
+    if (!assets.existsSync(entry)) {
       return notFound(reply, "Asset not found");
     }
     if (isBundledGameAsset(filePath)) {
       return reply.status(403).send({ error: "Cannot delete native assets" });
     }
 
-    unlinkSync(entry);
+    assets.removeSync(entry);
 
-    // Rebuild manifest after deletion
     buildAssetManifest();
 
     return { deleted: wildcard };
   });
 
-  // ── POST /game-assets/open-folder ──
   app.post("/open-folder", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { loopbackOnly: true, feature: "Game assets folder opening" })) return;
     const { subfolder } = (req.body as { subfolder?: string }) ?? {};
-    let target = GAME_ASSETS_DIR;
-    if (subfolder && isSafePath(subfolder)) {
-      target = join(GAME_ASSETS_DIR, subfolder);
-    }
+    const folder = subfolder && isSafePath(subfolder) ? subfolder : "";
+    const target = join(GAME_ASSETS_DIR, folder);
+    let assets: RealGameAssets;
     let realTarget: string;
     try {
-      realTarget = realGameAssetPath(target);
+      assets = openRealGameAssets();
+      realTarget = assets.folder(folder);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
-    if (!existsSync(realTarget)) mkdirSync(realTarget, { recursive: true });
+    if (!assets.existsSync(realTarget)) makeFolderSync(assets.pathOf(realTarget));
     try {
-      await openFolderInFileManager(realTarget);
+      await openFolderInFileManager(assets.pathOf(realTarget));
     } catch (err) {
       logger.warn(err, "Could not open game assets folder");
       return reply.status(500).send({ error: "Could not open game assets folder" });
@@ -820,7 +429,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return reply.send({ ok: true, path: target });
   });
 
-  // ── POST /game-assets/pick-local-music-folder ──
   app.post("/pick-local-music-folder", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom music folder picker" })) return;
     const selected = await pickMusicFolder();
@@ -828,14 +436,12 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { success: true, path: selected };
   });
 
-  // ── GET /game-assets/tree ──
   app.get("/tree", async () => {
-    const meta = loadMeta();
+    const meta = readGameAssetMeta();
     const children = buildTree(GAME_ASSETS_DIR, "", meta);
     return { name: "game-assets", path: "", type: "folder" as const, children, description: meta[""]?.description };
   });
 
-  // ── PATCH /game-assets/folders/description ──
   app.patch("/folders/description", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(300),
@@ -847,18 +453,20 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid folder path" });
     }
 
+    let assets: RealGameAssets;
     let target: string;
     try {
-      target = realGameAssetPath(join(GAME_ASSETS_DIR, folderPath));
+      assets = openRealGameAssets();
+      target = assets.folder(folderPath);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (!existsSync(target) || !statSync(target).isDirectory()) {
+    if (!assets.existsSync(target) || !fileInfoSync(assets.pathOf(target)).isDirectory) {
       return notFound(reply, "Folder not found");
     }
 
-    const meta = loadMeta();
+    const meta = readGameAssetMeta();
     if (description.trim()) {
       meta[folderPath] = { ...meta[folderPath], description: description.trim() };
     } else {
@@ -867,11 +475,10 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
         delete meta[folderPath];
       }
     }
-    saveMeta(meta);
+    writeGameAssetMeta(meta);
     return { path: folderPath, description: description.trim() || null };
   });
 
-  // ── POST /game-assets/folders ──
   app.post("/folders", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(300),
@@ -882,23 +489,24 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid folder path" });
     }
 
+    let assets: RealGameAssets;
     let target: string;
     try {
-      target = realGameAssetPath(join(GAME_ASSETS_DIR, folderPath));
+      assets = openRealGameAssets();
+      target = assets.folder(folderPath);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (existsSync(target)) {
+    if (assets.existsSync(target)) {
       return reply.status(409).send({ error: "Folder already exists" });
     }
 
-    mkdirSync(target, { recursive: true });
+    makeFolderSync(assets.pathOf(target));
     buildAssetManifest();
     return { created: folderPath };
   });
 
-  // ── DELETE /game-assets/folders/* ──
   app.delete("/folders/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
@@ -912,19 +520,20 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (!folderName || VALID_CATEGORIES.has(folderName)) {
       return reply.status(403).send({ error: "Cannot delete root category folders" });
     }
+    let assets: RealGameAssets;
     let target: string;
     try {
-      target = gameAssetEntry(folderPath);
+      assets = openRealGameAssets();
+      target = assets.entry(wildcard);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (!existsSync(target)) {
+    if (!assets.existsSync(target)) {
       return notFound(reply, "Folder not found");
     }
 
-    const stat = statSync(target);
-    if (!stat.isDirectory()) {
+    if (!fileInfoSync(assets.pathOf(target)).isDirectory) {
       return reply.status(400).send({ error: "Not a directory" });
     }
 
@@ -932,7 +541,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return reply.status(403).send({ error: "Cannot delete folders containing native assets" });
     }
 
-    const entries = readdirSync(target);
+    const entries = assets.listSync(target);
     const visibleEntries = entries.filter((e) => !e.startsWith("."));
     const recursive = (req.query as { recursive?: string }).recursive === "true";
 
@@ -942,9 +551,9 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
     try {
       if (recursive && visibleEntries.length > 0) {
-        rmSync(target, { recursive: true, force: true });
+        await assets.remove(target);
       } else {
-        rmdirSync(target);
+        assets.removeEmptyFolderSync(target);
       }
     } catch (err) {
       return reply.status(500).send({ error: "Failed to delete folder", detail: String(err) });
@@ -954,7 +563,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { deleted: wildcard, recursive };
   });
 
-  // ── POST /game-assets/rename ──
   app.post("/rename", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(500),
@@ -966,32 +574,33 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path or name" });
     }
 
+    let assets: RealGameAssets;
     let oldFull: string;
     try {
-      oldFull = gameAssetEntry(join(GAME_ASSETS_DIR, filePath));
+      assets = openRealGameAssets();
+      oldFull = assets.entry(filePath);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (!existsSync(oldFull)) {
+    if (!assets.existsSync(oldFull)) {
       return notFound(reply, "File not found");
     }
 
     // The new name goes in the same checked real folder.
     const newFull = join(dirname(oldFull), sanitizeAssetFilename(newName));
 
-    if (lstatSync(newFull, { throwIfNoEntry: false })) {
+    if (assets.lstatSync(newFull)) {
       return reply.status(409).send({ error: "A file with that name already exists" });
     }
 
-    renameSync(oldFull, newFull);
+    assets.moveSync(oldFull, newFull);
     buildAssetManifest();
     const rel = filePath.replace(/\/[^/]+$/, "");
     const newRel = rel ? `${rel}/${basename(newFull)}` : basename(newFull);
     return { oldPath: filePath, newPath: newRel };
   });
 
-  // ── POST /game-assets/move ──
   app.post("/move", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(500),
@@ -1003,19 +612,20 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path or target folder" });
     }
 
+    let assets: RealGameAssets;
     let oldFull: string;
     try {
-      oldFull = gameAssetEntry(join(GAME_ASSETS_DIR, filePath));
+      assets = openRealGameAssets();
+      oldFull = assets.entry(filePath);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (!existsSync(oldFull)) {
+    if (!assets.existsSync(oldFull)) {
       return notFound(reply, "File not found");
     }
 
-    const oldStat = statSync(oldFull);
-    if (!oldStat.isFile()) {
+    if (!fileInfoSync(assets.pathOf(oldFull)).isFile) {
       return reply.status(400).send({ error: "Not a file" });
     }
     if (isBundledGameAsset(join(GAME_ASSETS_DIR, filePath))) {
@@ -1024,23 +634,22 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
     let destDir: string;
     try {
-      destDir = realGameAssetPath(join(GAME_ASSETS_DIR, targetFolder));
+      destDir = assets.folder(targetFolder);
     } catch {
       return reply.status(400).send({ error: "Target escapes game assets directory" });
     }
 
-    if (!existsSync(destDir)) mkdirSync(destDir, { recursive: true });
+    if (!assets.existsSync(destDir)) makeFolderSync(assets.pathOf(destDir));
 
-    const safeName = uniqueFilename(destDir, basename(filePath));
+    const safeName = uniqueFilename(assets, destDir, basename(filePath));
     const newFull = join(destDir, safeName);
-    renameSync(oldFull, newFull);
+    assets.moveSync(oldFull, newFull);
     buildAssetManifest();
 
     const newRel = `${targetFolder}/${safeName}`;
     return { oldPath: filePath, newPath: newRel };
   });
 
-  // ── POST /game-assets/copy ──
   app.post("/copy", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(500),
@@ -1052,36 +661,37 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path or target folder" });
     }
 
+    let assets: RealGameAssets;
     let oldFull: string;
     try {
-      oldFull = gameAssetEntry(join(GAME_ASSETS_DIR, filePath));
+      assets = openRealGameAssets();
+      oldFull = assets.entry(filePath);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (!existsSync(oldFull)) {
+    if (!assets.existsSync(oldFull)) {
       return notFound(reply, "File not found");
     }
 
     let destDir: string;
     try {
-      destDir = realGameAssetPath(join(GAME_ASSETS_DIR, targetFolder));
+      destDir = assets.folder(targetFolder);
     } catch {
       return reply.status(400).send({ error: "Target escapes game assets directory" });
     }
 
-    if (!existsSync(destDir)) mkdirSync(destDir, { recursive: true });
+    if (!assets.existsSync(destDir)) makeFolderSync(assets.pathOf(destDir));
 
-    const safeName = uniqueFilename(destDir, basename(filePath));
+    const safeName = uniqueFilename(assets, destDir, basename(filePath));
     const newFull = join(destDir, safeName);
-    copyFileSync(oldFull, newFull, constants.COPYFILE_EXCL);
+    assets.copySync(oldFull, newFull);
     buildAssetManifest();
 
     const newRel = `${targetFolder}/${safeName}`;
     return { sourcePath: filePath, newPath: newRel };
   });
 
-  // ── POST /game-assets/move-bulk ──
   app.post("/move-bulk", async (req, reply) => {
     const schema = z.object({
       paths: z.array(z.string().min(1).max(500)).min(1).max(100),
@@ -1092,53 +702,20 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (!isSafePath(targetFolder)) {
       return reply.status(400).send({ error: "Invalid target folder" });
     }
+    let assets: RealGameAssets;
     let destDir: string;
     try {
-      destDir = realGameAssetPath(join(GAME_ASSETS_DIR, targetFolder));
+      assets = openRealGameAssets();
+      destDir = assets.folder(targetFolder);
     } catch {
       return reply.status(400).send({ error: "Target escapes game assets directory" });
     }
-    if (!existsSync(destDir)) mkdirSync(destDir, { recursive: true });
+    if (!assets.existsSync(destDir)) makeFolderSync(assets.pathOf(destDir));
 
-    const succeeded: string[] = [];
-    const failed: { path: string; error: string }[] = [];
-
-    for (const filePath of paths) {
-      if (!isSafePath(filePath)) {
-        failed.push({ path: filePath, error: "Invalid path" });
-        continue;
-      }
-      let oldFull: string;
-      try {
-        oldFull = gameAssetEntry(join(GAME_ASSETS_DIR, filePath));
-      } catch {
-        failed.push({ path: filePath, error: "Path escapes game assets directory" });
-        continue;
-      }
-      if (!existsSync(oldFull)) {
-        failed.push({ path: filePath, error: "File not found" });
-        continue;
-      }
-      const stat = statSync(oldFull);
-      if (!stat.isFile()) {
-        failed.push({ path: filePath, error: "Not a file" });
-        continue;
-      }
-      if (isBundledGameAsset(join(GAME_ASSETS_DIR, filePath))) {
-        failed.push({ path: filePath, error: "Cannot move native assets" });
-        continue;
-      }
-      const safeName = uniqueFilename(destDir, basename(filePath));
-      const newFull = join(destDir, safeName);
-      renameSync(oldFull, newFull);
-      succeeded.push(filePath);
-    }
-
-    if (succeeded.length > 0) buildAssetManifest();
+    const { succeeded, failed } = moveGameAssetFiles(assets, destDir, paths);
     return { succeeded, failed, targetFolder };
   });
 
-  // ── POST /game-assets/copy-bulk ──
   app.post("/copy-bulk", async (req, reply) => {
     const schema = z.object({
       paths: z.array(z.string().min(1).max(500)).min(1).max(100),
@@ -1149,111 +726,49 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (!isSafePath(targetFolder)) {
       return reply.status(400).send({ error: "Invalid target folder" });
     }
+    let assets: RealGameAssets;
     let destDir: string;
     try {
-      destDir = realGameAssetPath(join(GAME_ASSETS_DIR, targetFolder));
+      assets = openRealGameAssets();
+      destDir = assets.folder(targetFolder);
     } catch {
       return reply.status(400).send({ error: "Target escapes game assets directory" });
     }
-    if (!existsSync(destDir)) mkdirSync(destDir, { recursive: true });
+    if (!assets.existsSync(destDir)) makeFolderSync(assets.pathOf(destDir));
 
-    const succeeded: string[] = [];
-    const failed: { path: string; error: string }[] = [];
-
-    for (const filePath of paths) {
-      if (!isSafePath(filePath)) {
-        failed.push({ path: filePath, error: "Invalid path" });
-        continue;
-      }
-      let oldFull: string;
-      try {
-        oldFull = gameAssetEntry(join(GAME_ASSETS_DIR, filePath));
-      } catch {
-        failed.push({ path: filePath, error: "Path escapes game assets directory" });
-        continue;
-      }
-      if (!existsSync(oldFull)) {
-        failed.push({ path: filePath, error: "File not found" });
-        continue;
-      }
-      const stat = statSync(oldFull);
-      if (!stat.isFile()) {
-        failed.push({ path: filePath, error: "Not a file" });
-        continue;
-      }
-      const safeName = uniqueFilename(destDir, basename(filePath));
-      const newFull = join(destDir, safeName);
-      copyFileSync(oldFull, newFull, constants.COPYFILE_EXCL);
-      succeeded.push(filePath);
-    }
-
-    if (succeeded.length > 0) buildAssetManifest();
+    const { succeeded, failed } = copyGameAssetFiles(assets, destDir, paths);
     return { succeeded, failed, targetFolder };
   });
 
-  // ── POST /game-assets/delete-bulk ──
   app.post("/delete-bulk", async (req) => {
     const schema = z.object({
       paths: z.array(z.string().min(1).max(500)).min(1).max(100),
     });
     const { paths } = schema.parse(req.body);
 
-    const succeeded: string[] = [];
-    const failed: { path: string; error: string }[] = [];
-
-    for (const filePath of paths) {
-      if (!isSafePath(filePath)) {
-        failed.push({ path: filePath, error: "Invalid path" });
-        continue;
-      }
-      let full: string;
-      try {
-        full = gameAssetEntry(join(GAME_ASSETS_DIR, filePath));
-      } catch {
-        failed.push({ path: filePath, error: "Path escapes game assets directory" });
-        continue;
-      }
-      if (!existsSync(full)) {
-        failed.push({ path: filePath, error: "File not found" });
-        continue;
-      }
-      const stat = statSync(full);
-      if (!stat.isFile()) {
-        failed.push({ path: filePath, error: "Not a file" });
-        continue;
-      }
-      if (isBundledGameAsset(join(GAME_ASSETS_DIR, filePath))) {
-        failed.push({ path: filePath, error: "Cannot delete native assets" });
-        continue;
-      }
-      unlinkSync(full);
-      succeeded.push(filePath);
-    }
-
-    if (succeeded.length > 0) buildAssetManifest();
-    return { succeeded, failed };
+    return deleteGameAssetFiles(paths);
   });
 
-  // ── GET /game-assets/file-content/* ──
   app.get("/file-content/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
+    let assets: RealGameAssets;
     let filePath: string;
     try {
-      filePath = gameAssetEntry(join(GAME_ASSETS_DIR, wildcard));
+      assets = openRealGameAssets();
+      filePath = assets.entry(wildcard);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (!existsSync(filePath)) {
+    if (!assets.existsSync(filePath)) {
       return notFound(reply, "File not found");
     }
 
-    const stat = statSync(filePath);
-    if (!stat.isFile()) {
+    if (!fileInfoSync(assets.pathOf(filePath)).isFile) {
       return reply.status(400).send({ error: "Not a file" });
     }
 
@@ -1262,20 +777,22 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Not a text file" });
     }
 
-    const content = readFileSync(filePath, "utf-8");
+    // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
+    const content = new TextDecoder("utf-8", { ignoreBOM: true }).decode(assets.readSync(filePath));
     return { content };
   });
 
-  // ── PUT /game-assets/file-content/* ──
   app.put("/file-content/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
+    let assets: RealGameAssets;
     let filePath: string;
     try {
-      filePath = gameAssetEntry(join(GAME_ASSETS_DIR, wildcard));
+      assets = openRealGameAssets();
+      filePath = assets.entry(wildcard);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
@@ -1284,7 +801,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (typeof body.content !== "string") {
       return reply.status(400).send({ error: "Missing content" });
     }
-    if (Buffer.byteLength(body.content, "utf-8") > MAX_TEXT_BYTES) {
+    if (utf8ByteLength(body.content) > MAX_TEXT_BYTES) {
       return reply.status(413).send({ error: `File too large (max ${MAX_TEXT_BYTES} bytes)` });
     }
 
@@ -1294,46 +811,48 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     }
 
     // Saved as a new file renamed into place in the checked real folder, never through a link at the name.
-    if (lstatSync(filePath, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    if (assets.lstatSync(filePath)?.kind === "link") {
       return reply.status(400).send({ error: "Cannot save over a linked file" });
     }
-    writeGameAssetFile(filePath, body.content);
+    writeGameAssetFile(assets.pathOf(filePath), body.content);
     return { saved: wildcard };
   });
 
-  // ── GET /game-assets/file-info/* ──
   app.get("/file-info/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
+    let assets: RealGameAssets;
     let filePath: string;
     try {
-      filePath = gameAssetEntry(join(GAME_ASSETS_DIR, wildcard));
+      assets = openRealGameAssets();
+      filePath = assets.entry(wildcard);
     } catch {
       return reply.status(400).send({ error: "Path escapes game assets directory" });
     }
 
-    if (!existsSync(filePath)) {
+    if (!assets.existsSync(filePath)) {
       return notFound(reply, "File not found");
     }
 
-    const stat = statSync(filePath);
+    const stat = fileInfoSync(assets.pathOf(filePath));
     const info: Record<string, unknown> = {
       name: basename(filePath),
       size: stat.size,
-      modified: stat.mtime.toISOString(),
-      created: stat.birthtime.toISOString(),
+      // Rounded to the millisecond as Node's stat dates are, so it matches the tree's `modified`.
+      modified: new Date(Math.round(stat.mtimeMs)).toISOString(),
+      created: assets.createdSync(filePath).toISOString(),
     };
 
-    if (stat.isFile()) {
+    if (stat.isFile) {
       const ext = extname(wildcard).toLowerCase();
       if (IMAGE_EXTS.has(ext)) {
         const sharp = await getSharp();
         if (sharp) {
           try {
-            const metadata = await sharp(filePath).metadata();
+            const metadata = await sharp(assets.pathOf(filePath)).metadata();
             info.width = metadata.width;
             info.height = metadata.height;
             info.format = metadata.format;

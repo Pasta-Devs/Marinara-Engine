@@ -9,11 +9,11 @@ import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { STATUS_POLL_RATE_LIMIT, UTILITY_SIDECAR_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { localModelManager } from "../services/sidecar/local-model-manager.js";
 import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../services/sidecar/sidecar-process.service.js";
+import { sidecarProcessService } from "../platform/local-models/sidecar-process.service.js";
 // Imported for their registration with the manager, so every slot shows even before first use.
-import "../services/sidecar/builtin-embedding.service.js";
-import "../services/sidecar/decision-process.service.js";
-import "../services/utility-sidecar/utility-sidecar.service.js";
+import "../platform/local-models/builtin-embedding.service.js";
+import "../platform/local-models/decision-process.service.js";
+import "../platform/local-models/utility-sidecar.service.js";
 
 const settingsBody = z.object({
   idleUnloadMinutes: z

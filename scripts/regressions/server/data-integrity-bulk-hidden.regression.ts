@@ -46,7 +46,21 @@ try {
     const originalUpdate = db.update;
     let writes = 0;
     db.update = ((table: any) => {
-      if (table === schema.messageSwipes && ++writes === failAt) throw new Error("injected swipe update failure");
+      if (table === schema.messageSwipes) {
+        if (failAt === 1) throw new Error("injected swipe update failure");
+        const builder = originalUpdate(table);
+        return {
+          set: (patch: any) =>
+            builder.set(
+              typeof patch === "function"
+                ? (row: any) => {
+                    if (++writes === failAt) throw new Error("injected swipe update failure");
+                    return patch(row);
+                  }
+                : patch,
+            ),
+        };
+      }
       return originalUpdate(table);
     }) as typeof db.update;
     try {
@@ -83,6 +97,17 @@ try {
   const concurrent = JSON.parse((await storage.getMessage(ids[0]!))!.extra);
   assert.equal(concurrent.concurrent, "kept");
   assert.equal(concurrent.hiddenFromAI, false);
+  // A summary save hiding older messages leaves one the user showed by hand, read under the write lock.
+  await storage.bulkSetHiddenFromAI(chat.id, [ids[0]!], false, { visibilityManual: true });
+  await storage.bulkSetHiddenFromAI(chat.id, ids.slice(1), false, { visibilityManual: undefined });
+  assert.deepEqual(
+    await storage.bulkSetHiddenFromAI(chat.id, ids, true, {}, { respectManualIds: new Set(ids) }),
+    ids.slice(1),
+    "only the messages nobody showed by hand are hidden",
+  );
+  const kept = JSON.parse((await storage.getMessage(ids[0]!))!.extra);
+  assert.equal(kept.hiddenFromAI, false, "the manually shown message stays visible");
+  assert.equal(kept.visibilityManual, true);
 } finally {
   await closeDB();
   rmSync(dir, { recursive: true, force: true });

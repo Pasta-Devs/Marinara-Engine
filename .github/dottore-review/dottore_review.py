@@ -172,8 +172,12 @@ FIRST_CALL_TIMEOUT = 180
 # Limits time without thinking, text or tool-input progress; pings do not keep an attempt alive. An attempt stopped
 # for that is a failed call, not resent: its silence has already spent the role's time box.
 MODEL_STREAM_LIMIT = 900
-# Reasoning efforts from least to most. A role offered no tools whose reply hits its output cap is retried once at the
-# next lower effort: the cap is a symptom of thinking, and effort is the lever that reduces it.
+# Reasoning efforts from least to most. A role offered no tools whose reply hits its output cap is retried at the next
+# lower effort, then at the lowest: the cap is a symptom of thinking, and effort is the only lever on it that Claude 4.7
+# and later accept, since they reject a thinking budget (budget_tokens). The OpenAI formats offer only effort too.
+# ponytail: effort is guidance, not a limit, so a reply can still think to its cap at low; a finder then reviews its
+# packet in two parts instead (find_packet). Claude's task budget (output_config.task_budget, beta
+# task-budgets-2026-03-13) shows the model its budget; add it once the gateway is shown to pass it.
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 MODEL_MAX_RETRIES = 1
 # Waits before resending a call that hit a transient gateway error (unavailable, overloaded, cut stream).
@@ -1901,7 +1905,16 @@ def call_arguments(call):
     return arguments if isinstance(arguments, dict) else None
 
 
-def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", budget=None, output_budget=None, keep=None):
+class OutputCapped(Exception):
+    """A reply thought to its output cap at the last effort its ladder tries on the whole request (run_agent's
+    split), so the caller sends the request in parts (find_packet)."""
+
+    def __init__(self, effort):
+        super().__init__(effort)
+        self.effort = effort
+
+
+def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", budget=None, output_budget=None, keep=None, split=False, effort=None):
     """Let one agent read with the tools until it calls its submit tool; return the submitted arguments.
 
     The role's reads count read-tool calls and its chars their characters (budget and output_budget override them);
@@ -1915,10 +1928,12 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     items, and the first turn that makes no read, or the turn after a limit, ends it with every item kept. No final
     call restates them, and a limit loses only the reads not yet kept.
 
-    A reply cut off at its output cap without a tool call is sent once more at the next lower effort. A cap that
-    cannot be retried, or a call that fails, raises, or ends a keep run that has kept items with them.
+    A reply cut off at its output cap without a tool call is sent again at the next lower effort, and a second one at
+    the lowest; with split, a cap whose resend would run at the lowest effort, or that has no lower effort, raises
+    OutputCapped instead. A cap that cannot be retried, or a call that fails, raises, or ends a keep run that has kept
+    items with them. With effort, the run starts at that effort instead of the role's.
     """
-    settings = ctx.models[role]
+    settings = ctx.models[role] if effort is None else {**ctx.models[role], "effort": effort}
     budget = settings["reads"] if budget is None else budget
     output_budget = settings["chars"] if output_budget is None else output_budget
     submit = submit_tool["function"]["name"]
@@ -1934,7 +1949,10 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     deadline = deadline or ctx.deadline
     box = time.monotonic() + settings["minutes"] * 60 if settings.get("minutes") else deadline
     lowered = False
-    for turn in range(budget + MAX_SUBMIT_ATTEMPTS):
+    # A capped reply's resend takes no turn: the effort ladder ends it within two, and a malformed submission before
+    # them would otherwise leave no turn for the resend at low that the log announces.
+    turn = 0
+    while turn < budget + MAX_SUBMIT_ATTEMPTS:
         limits = [
             name
             for name, hit in (
@@ -1973,21 +1991,30 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
         calls = list(message.tool_calls or [])
         # Ahead of the keep return, which would take a capped reply's missing call for an empty submission.
         if not calls and getattr(message, "capped", False):
-            lower = lower_effort(settings["effort"])
-            if lowered or not lower or time.monotonic() > min(deadline, box):
+            # One level down was enough for most capped Sonnet 5.5 finders. Where it was not, medium thought to the
+            # cap as high had (#10876), so a second cap goes straight to low.
+            lower = EFFORT_LEVELS[0] if lowered else lower_effort(settings["effort"])
+            late = time.monotonic() > min(deadline, box)
+            if split and not late and lower in ("", EFFORT_LEVELS[0]):
+                # Sonnet 5.5 thought to the cap on #2906's whole packet at high, medium and low (#10876): effort only
+                # guides the thinking, so instead of the resend at low the caller halves what a reply must think through.
+                raise OutputCapped(settings["effort"])
+            if lower in ("", settings["effort"]) or late:
                 if kept:
                     # Like any other limit, the cap ends a keep run with the items already kept.
                     with ctx.lock:
                         ctx.stats["roles"][role]["stop_cap"] += 1
                     return {keep: kept}
-                raise RuntimeError(f"the {role} reply reached its {settings['max_tokens']}-token output cap")
-            # The cap was spent on thinking, so the same call is sent once more at the next lower effort, with a
-            # time box of its own: the capped call has usually spent most of the first one.
-            print(f"Dottore {role} reached its {settings['max_tokens']}-token output cap at effort {settings['effort']}; retrying once at {lower}", flush=True)
+                effort = f" at effort {settings['effort']}" if settings["effort"] else ""
+                raise RuntimeError(f"the {role} reply reached its {settings['max_tokens']}-token output cap{effort}")
+            # The cap was spent on thinking, so the same call is sent again at a lower effort, with a time box of its
+            # own: the capped call has usually spent most of the first one.
+            print(f"Dottore {role} reached its {settings['max_tokens']}-token output cap at effort {settings['effort']}; retrying at {lower}", flush=True)
             settings = {**settings, "effort": lower}
             box = time.monotonic() + settings["minutes"] * 60 if settings.get("minutes") else deadline
             lowered = True
             continue
+        turn += 1
         if keep and (forced or all(call.function.name == submit for call in calls)):
             kept += [item for call in calls if call.function.name == submit for item in as_list((call_arguments(call) or {}).get(keep))]
             with ctx.lock:
@@ -2286,9 +2313,62 @@ def staggered(delay, function, *args, **kwargs):
     return function(*args, **kwargs)
 
 
+# ponytail: whole files in path order, so a packet whose changes sit in one file gets no lighter part; split by changed
+# function (scout_shares) if a part still thinks to its cap.
+def finder_parts(ctx, index):
+    """A packet's focus files in two runs of about equal changed lines, in path order, or one run for a single file."""
+    files = ctx.chunks[index]
+    if len(files) < 2:
+        return [files]
+    sizes = list(itertools.accumulate(sum(map(len, ctx.allowed.get(path, {}).values())) for path in files))
+    cut = min(range(1, len(files)), key=lambda count: abs(2 * sizes[count - 1] - sizes[-1]))
+    return [files[:cut], files[cut:]]
+
+
+def find_packet(ctx, index, messages, **options):
+    """One finder on one packet, with run_agent's options; returns its reports. One that thinks to its output cap on
+    the whole packet at each effort its ladder tries is sent again as one finder per part (finder_parts) at the lowest
+    effort, each with the same bundle in view and told to review only its part's files."""
+    parts = finder_parts(ctx, index)
+    try:
+        return [run_agent(ctx, "finder", messages, SUBMIT_FINDINGS, split=len(parts) > 1, **options)]
+    except OutputCapped as capped:
+        effort = EFFORT_LEVELS[0] if str(capped.effort).lower() in EFFORT_LEVELS else capped.effort
+        print(
+            f"Dottore finder reached its {ctx.models['finder']['max_tokens']}-token output cap at effort {capped.effort}; "
+            f"reviewing packet {index + 1} in {len(parts)} parts of {' and '.join(str(len(part)) for part in parts)} files "
+            f"at {effort or '-'}",
+            flush=True,
+        )
+        notes = [
+            f"This is part {number} of {len(parts)} of the packet. Review only these focus files: {', '.join(part)}."
+            for number, part in enumerate(parts, 1)
+        ]
+        deadline = options.get("deadline") or ctx.deadline
+
+        def find_part(note):
+            # The cap may land just before the deadline and a part's worker start after it, when run_agent would still
+            # send the part's first request, forced to submit, into the checker's reserve.
+            if time.monotonic() > deadline:
+                raise RuntimeError("the finder's deadline passed before it started")
+            return run_agent(ctx, "finder", [*messages, {"role": "user", "content": note}], SUBMIT_FINDINGS, effort=effort, **options)
+
+        with ThreadPoolExecutor(max_workers=len(parts)) as pool:
+            futures = [pool.submit(find_part, note) for note in notes]
+        reports = []
+        for number, future in enumerate(futures, 1):
+            try:
+                reports.append(future.result())
+            except ReviewWithheld:
+                raise
+            except RuntimeError as exc:
+                raise RuntimeError(f"{exc} on part {number} of {len(parts)} of packet {index + 1}") from exc
+        return reports
+
+
 def run_finders(ctx):
     """Stage 1: the finder copies run over every packet concurrently. Returns the finder reports as (label, packet,
-    report). A finder failure ends the review.
+    report), two for a packet reviewed in parts. A finder failure ends the review.
 
     Each finder gets a worker of its own (up to MAX_CONCURRENCY), not one of DOTTORE_CONCURRENCY's: a finder queued
     behind the others starts with too little time left to think over its packet, then times out or eats the
@@ -2302,15 +2382,14 @@ def run_finders(ctx):
             pool.submit(
                 staggered,
                 CACHE_STAGGER_SECONDS * copy,
-                run_agent,
+                find_packet,
                 ctx,
-                "finder",
+                index,
                 [
                     {"role": "system", "content": ctx.system},
                     {"role": "user", "content": packet},
                     {"role": "user", "content": finder_instructions(ctx)},
                 ],
-                SUBMIT_FINDINGS,
                 deadline=ctx.deadline - CHECKER_RESERVE_SECONDS,
                 cache_key=f"{ctx.cache_key}-p{index}",
             ),
@@ -2319,7 +2398,7 @@ def run_finders(ctx):
         for copy in range(copies)
     ]
     try:
-        return [(label, index, future.result()) for label, index, future in finders]
+        return [(label, index, report) for label, index, future in finders for report in future.result()]
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
 

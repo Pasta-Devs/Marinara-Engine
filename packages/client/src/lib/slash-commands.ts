@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Slash Commands — SillyTavern-style / commands
-// ──────────────────────────────────────────────
 import { api } from "./api-client";
 import { useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
@@ -10,8 +7,10 @@ import { useGalleryStore } from "../stores/gallery.store";
 import { toast } from "sonner";
 import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
+import type { Attachment } from "../components/chat/composer/composer-attachments";
+import { toPersistedAttachments } from "../components/chat/composer/composer-send";
+import { parseSelfieCommandArgs, SELFIE_WITH_MAX, type ConversationSelfieRequest } from "./selfie-command-args";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
-export { isMessageHidden } from "./message-visibility";
 import {
   SUPPORTED_MACROS,
   buildGuidedGenerationInstructionMessage,
@@ -25,6 +24,7 @@ import {
   rollParsedDice,
   type MessageReply,
   type ParsedDiceNotation,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 
 export interface SlashCommand {
@@ -38,9 +38,19 @@ export interface SlashCommand {
   modes?: Array<"conversation" | "roleplay">;
   /** If true, command is executed locally and doesn't send to the LLM */
   local?: boolean;
+  /** Leaves the files attached in the composer where they are (`/photo` adds its picture to them). */
+  keepsAttachments?: boolean;
+  /**
+   * Run from a menu form, it still takes the files attached in the box and the reply target, as typing it does
+   * (Speak as runs `/as`). Other menu rows leave the box alone.
+   */
+  takesComposerFiles?: boolean;
   /** Execute the command. Returns a string result, or null if it dispatches an action elsewhere. */
   execute: (args: string, ctx: SlashCommandContext) => Promise<SlashCommandResult>;
 }
+
+/** PATCH /chats/:id/messages/bulk-hidden names the Roleplays whose "Text from" cards it rewrote. */
+type BulkHiddenResult = { syncedStoryChatIds?: string[] };
 
 export interface SlashCommandContext {
   chatId: string;
@@ -68,21 +78,31 @@ export interface SlashCommandContext {
    * offered; the command then posts.
    */
   impersonateDraft?: (direction: string) => Promise<boolean> | boolean;
+  /** Roleplay: texts a character from the story (/dm, #10937) and asks for their reply. Absent elsewhere. */
+  sendPersonaDm?: (input: {
+    characterId?: string;
+    message: string;
+    private: boolean;
+  }) => Promise<{ outOfCharacter?: boolean } | void>;
   /** Insert a message directly into the chat (no LLM) */
   createMessage: (data: {
     role: string;
     content: string;
     characterId?: string | null;
     extra?: Record<string, unknown>;
+    /** Takes the composer's files and reply target, as a user message always does (`/as` posting as a character). */
+    fromComposer?: boolean;
   }) => void | Promise<void>;
   /** Prepare typed text as a normal send would store it: user-input regex, input translation and macros. */
   prepareUserMessage: (text: string) => Promise<string>;
-  /** Whether the composer had files attached, which a posted user message carries (/send). */
+  /** Whether the composer had files attached, which a posted user message carries (/send, and /as). */
   hasComposerAttachments?: boolean;
-  /** Invalidate chat queries to refresh the UI */
-  invalidate: () => void;
+  /** Refresh this chat after a command changed it, and the messages of linked chats the change rewrote. */
+  invalidate: (linkedChatIds?: readonly string[]) => void;
   /** Invalidate the character detail cache after character-owned changes. */
   invalidateCharacter?: (characterId: string) => void;
+  /** Clears a command's feedback note if it still shows this text, such as a reminder's once it fires. */
+  dismissFeedback?: (feedback: string) => void;
   /** Character names in the current chat */
   characterNames: string[];
   /** Characters available in the current roleplay scene */
@@ -100,13 +120,25 @@ export interface SlashCommandContext {
   setSpriteExpression?: (characterId: string, expression: string) => void | Promise<void>;
   /**
    * Trigger the same image illustration action exposed in the chat Gallery. With a prompt template id, that
-   * Illustrator option writes the prompt for this call and the prompt is its scene guidance.
+   * Illustrator option writes the prompt for this call and the prompt is its scene guidance. With character names,
+   * the writer depicts only those people.
    */
-  illustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
+  illustrate?: (
+    prompt?: string,
+    messageRange?: [string, string],
+    promptTemplateId?: string,
+    characterNames?: string[],
+  ) => void | Promise<void>;
+  /** Open the prompt preview for the chat, as typing `{{prompt}}` does. */
+  peekPrompt?: () => void;
   /** Make one in-world HTML artifact on the latest reply. */
   html?: (prompt: string) => void | Promise<void>;
-  /** Trigger the same Conversation selfie action exposed in the chat Gallery. */
-  selfie?: (characterId?: string) => void | Promise<void>;
+  /** Open the Generate a picture form, with what `/photo` was given as its description. */
+  picture?: (description: string) => void;
+  /** Trigger the same Conversation selfie action exposed in the chat Gallery, for a character or the user. */
+  selfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
+  /** The user in this chat (the persona, or the character played as the user); null when the chat has none. */
+  persona?: { name: string } | null;
   /** Have a Conversation character send a video message, as the chat Gallery's Video button does. */
   video?: (characterId?: string) => void | Promise<void>;
   /** Roleplay /video: a clip of the latest reply, or of the description. */
@@ -118,23 +150,24 @@ export interface SlashCommandContext {
 }
 
 /**
- * A typed command runs after the composer is cleared. The user message it posts (/send) takes the
- * composer's attachments and reply target with it, as Send does. Other messages are unchanged.
+ * A typed command runs after the composer is cleared. The user message it posts (/send), or a message marked
+ * `fromComposer` (/as), takes the composer's attachments and reply target with it, as Send does. Other messages are
+ * unchanged.
  */
 export function withComposerReplyAndAttachments(
   ctx: SlashCommandContext,
   composer: {
     replyTo?: MessageReply | null;
-    attachments: ReadonlyArray<{ type: string; data: string; name: string }>;
+    attachments: readonly Attachment[];
   },
 ): SlashCommandContext {
   const { replyTo } = composer;
-  const attachments = composer.attachments.map(({ type, data, name }) => ({ type, data, filename: name, name }));
+  const attachments = toPersistedAttachments(composer.attachments);
   return {
     ...ctx,
     hasComposerAttachments: attachments.length > 0,
-    createMessage: async (data) => {
-      if (data.role !== "user") return ctx.createMessage(data);
+    createMessage: async ({ fromComposer, ...data }) => {
+      if (data.role !== "user" && !fromComposer) return ctx.createMessage(data);
       // A reply picked while the command was preparing its text stays for the next message.
       if (replyTo && useChatStore.getState().replyDrafts.get(ctx.chatId) === replyTo) {
         useChatStore.getState().setReplyDraft(ctx.chatId, null);
@@ -223,7 +256,7 @@ function splitLeadingQuotedTarget(value: string): { targetName: string; rest: st
   return { targetName: match[1]!.trim(), rest: match[2] ?? "" };
 }
 
-function resolveGuidedCharacterTarget(
+export function resolveGuidedCharacterTarget(
   args: string,
   characters: Array<{ id: string; name: string }> = [],
 ): { character: { id: string; name: string }; guideText: string } | null {
@@ -271,7 +304,7 @@ async function translateSlash(key: string, options?: Record<string, unknown>): P
   return translate(key, options);
 }
 
-// ── Dice roller ────────────────
+// Dice roller
 
 function parseDice(notation: string): ParsedDiceNotation | null {
   const parsed = parseDicePool(notation);
@@ -306,7 +339,7 @@ async function rollExtensionDice(notation: string, ctx: SlashCommandContext): Pr
   return { handled: true };
 }
 
-// ── Reminder parser ────────────────
+// Reminder parser
 
 function parseReminder(input: string): { ms: number; timeStr: string; message: string } | null {
   const match = input.match(/^((?:\d+[hms])+)\s+(.+)$/is);
@@ -356,11 +389,39 @@ async function buildMacroHelpText(): Promise<string> {
     ),
     "",
     "Input Actions:",
-    "{{prompt}} - Open the prompt preview for the current chat without sending a message",
+    "To open the prompt preview for the current chat without sending a message, use /prompt (typing {{prompt}} does the same).",
   ].join("\n");
 }
 
 const ILLUSTRATE_SLASH_TIMEOUT_MS = 1_800_000;
+
+/** The most names /illustrate characters="…" takes: what the server accepts. */
+export const ILLUSTRATE_CHARACTER_NAMES_MAX = 12;
+/** The longest name /illustrate characters="…" takes: what the server accepts. */
+export const ILLUSTRATE_CHARACTER_NAME_MAX = 100;
+
+/**
+ * The names in /illustrate characters="Raven, Beast Boy", de-duplicated, with "me" turned into your persona's name.
+ * `undefined` when none were given; `null` when the list is too long.
+ */
+export function parseIllustrateCharacterNames(
+  value: string | undefined,
+  personaName: string | undefined,
+): string[] | undefined | null {
+  if (value === undefined) return undefined;
+  const names: string[] = [];
+  for (const entry of value.split(",")) {
+    const typed = entry.trim();
+    const name = typed.toLowerCase() === "me" && personaName?.trim() ? personaName.trim() : typed;
+    if (name && !names.some((existing) => existing.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  if (
+    names.length > ILLUSTRATE_CHARACTER_NAMES_MAX ||
+    names.some((name) => name.length > ILLUSTRATE_CHARACTER_NAME_MAX)
+  )
+    return null;
+  return names.length > 0 ? names : undefined;
+}
 
 function withSlashCommandTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | null = null;
@@ -460,7 +521,7 @@ function parseNamedArgs(input: string): Record<string, string> {
   return values;
 }
 
-function parseCommandTokens(input: string): Array<{ value: string; quoted: boolean }> {
+export function parseCommandTokens(input: string): Array<{ value: string; quoted: boolean }> {
   const tokens: Array<{ value: string; quoted: boolean }> = [];
   const tokenPattern =
     /"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|\u201c([^\u201d\\]*(?:\\.[^\u201d\\]*)*)\u201d|\u2018([^\u2019\\]*(?:\\.[^\u2019\\]*)*)\u2019|(\S+)/g;
@@ -483,7 +544,7 @@ function isAllEmoteTarget(value: string): boolean {
   return normalized === "all" || normalized === "*";
 }
 
-function findSceneCharacter<T extends { name: string }>(characters: T[], name: string): T | null {
+export function findSceneCharacter<T extends { name: string }>(characters: T[], name: string): T | null {
   const normalized = normalizeLookup(name);
   if (!normalized) return null;
   return (
@@ -491,10 +552,6 @@ function findSceneCharacter<T extends { name: string }>(characters: T[], name: s
     characters.find((character) => normalizeLookup(character.name).includes(normalized)) ??
     null
   );
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function unescapeCommandQuotedText(value: string): string {
@@ -551,7 +608,7 @@ function stripSingleWrappingQuotePair(input: string): string {
   return trimmed;
 }
 
-function resolveAsCommandTarget(
+export function resolveAsCommandTarget(
   args: string,
   characters: Array<{ id: string | null; name: string }>,
 ): { target: { id: string | null; name: string } | null; requestedName: string; message: string } {
@@ -660,13 +717,16 @@ function isConversationStatusValue(value: string): value is ConversationStatusVa
   return CONVERSATION_STATUS_VALUES.includes(value as ConversationStatusValue);
 }
 
-// ── Message index parser (for /hide and /unhide) ────────────────
+// Message index parser (for /hide and /unhide)
 
 /**
  * Parse a message index expression into a sorted, deduplicated array of
  * 1-indexed positions. Supports: `5`, `3-8`, `2,5,9`, `2-5,8,12-14`.
  * Returns null if the expression is empty or contains invalid tokens.
  */
+// No chat comes near this many messages; a larger number is a typo, and expanding it would freeze the page.
+const MAX_MESSAGE_INDEX = 100_000;
+
 function parseMessageIndices(input: string): number[] | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -685,6 +745,7 @@ function parseMessageIndices(input: string): number[] | null {
       const start = Number.parseInt(range[1]!, 10);
       const end = Number.parseInt(range[2]!, 10);
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < 1 || end < 1) return null;
+      if (start > MAX_MESSAGE_INDEX || end > MAX_MESSAGE_INDEX) return null;
       const lo = Math.min(start, end);
       const hi = Math.max(start, end);
       for (let i = lo; i <= hi; i++) indices.add(i);
@@ -692,7 +753,7 @@ function parseMessageIndices(input: string): number[] | null {
       // Single number
       if (!/^\d+$/u.test(segment)) return null;
       const n = Number.parseInt(segment, 10);
-      if (!Number.isFinite(n) || n < 1) return null;
+      if (!Number.isFinite(n) || n < 1 || n > MAX_MESSAGE_INDEX) return null;
       indices.add(n);
     }
   }
@@ -768,7 +829,10 @@ function readHiddenFromAICharacterIds(extra: unknown): string[] {
   return Array.from(new Set(value.filter((id): id is string => typeof id === "string" && !!id.trim())));
 }
 
-// ── Command definitions ────────────────
+// Command definitions
+
+/** Reminders still waiting, by chat and "set" note: identical reminders in one chat share a note until the last fires. */
+const pendingReminderNotes = new Map<string, number>();
 
 const COMMANDS: SlashCommand[] = [
   {
@@ -851,6 +915,56 @@ const COMMANDS: SlashCommand[] = [
     },
   },
   {
+    name: "dm",
+    aliases: ["text"],
+    description: "Text a character from the story, in the linked chat or with private in a 1:1 chat",
+    usage: "/dm [private|group] [name] [message]",
+    modes: ["roleplay"],
+    local: true,
+    async execute(args, ctx) {
+      const usage = async () => ({ handled: true, feedback: await translateSlash("chat.slash.dm.usage") });
+      if (!ctx.sendPersonaDm) return { handled: true, feedback: await translateSlash("chat.slash.dm.roleplayOnly") };
+      let rest = args.trim();
+      let isPrivate = false;
+      // `group` (what the form writes for everyone) skips the name lookup, so a text that starts with a name stays a text.
+      let everyone = false;
+      const keyword = /^(private|group)(?=\s|$)/iu.exec(rest);
+      if (keyword) {
+        isPrivate = keyword[1]!.toLowerCase() === "private";
+        everyone = !isPrivate;
+        rest = rest.slice(keyword[0].length).trim();
+      }
+      if (!rest) return usage();
+      const send = async (input: { characterId?: string; message: string }) => {
+        try {
+          const sent = await ctx.sendPersonaDm!({ ...input, private: isPrivate });
+          // Talk in an out-of-character chat leaves no card in the Roleplay, so say where it went (#11192).
+          if (sent?.outOfCharacter)
+            return { handled: true, feedback: await translateSlash("chat.slash.dm.outOfCharacter") };
+        } catch {
+          // Thrown, not returned: the composer then gives back what you typed, with the error.
+          throw new Error(await translateSlash("chat.slash.dm.failed"));
+        }
+        return { handled: true };
+      };
+      if (everyone) return send({ message: rest });
+      const {
+        target: who,
+        requestedName,
+        message,
+      } = resolveAsCommandTarget(
+        rest,
+        (ctx.characters ?? []).map(({ id, name }) => ({ id, name })),
+      );
+      if (!who?.id) {
+        // An unknown name stays an error: a typo must not post to the group.
+        return { handled: true, feedback: await translateSlash("chat.slash.dm.notFound", { name: requestedName }) };
+      }
+      if (!message.trim()) return usage();
+      return send({ characterId: who.id, message: message.trim() });
+    },
+  },
+  {
     name: "send",
     description: "Post a message as your persona without triggering generation",
     usage: "/send [message]",
@@ -926,6 +1040,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "as",
     aliases: ["respond"],
+    takesComposerFiles: true,
     description: "Post a message as a character, or generate that character's next response",
     usage: "/as [name] [message (optional)]",
     async execute(args, ctx) {
@@ -946,18 +1061,19 @@ const COMMANDS: SlashCommand[] = [
         };
       }
 
-      if (message) {
+      // Files attached in the box go with the character's message; with no text they post on their own, as /send does.
+      if (message || ctx.hasComposerAttachments) {
         if (!target.id) {
           return {
             handled: true,
             feedback: `Character metadata for "${target.name}" is still loading. Try again in a moment.`,
           };
         }
-        await ctx.createMessage({ role: "assistant", characterId: target.id, content: message });
+        await ctx.createMessage({ role: "assistant", characterId: target.id, content: message, fromComposer: true });
         return { handled: true };
       }
 
-      // No explicit text: preserve the existing shortcut that asks the model to
+      // No text and no files: preserve the existing shortcut that asks the model to
       // continue as the named character.
       await ctx.generate({
         chatId: ctx.chatId,
@@ -1306,8 +1422,19 @@ const COMMANDS: SlashCommand[] = [
       const message = await ctx.prepareUserMessage(parsed.message);
       const chatId = ctx.chatId;
       const invalidate = ctx.invalidate;
+      const dismissFeedback = ctx.dismissFeedback;
+      const feedback = `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`;
+      const noteKey = `${chatId}\u0000${feedback}`;
+      pendingReminderNotes.set(noteKey, (pendingReminderNotes.get(noteKey) ?? 0) + 1);
 
       setTimeout(async () => {
+        // The note that it is set is out of date once it fires, unless an identical reminder still waits.
+        const waiting = (pendingReminderNotes.get(noteKey) ?? 1) - 1;
+        if (waiting > 0) pendingReminderNotes.set(noteKey, waiting);
+        else {
+          pendingReminderNotes.delete(noteKey);
+          dismissFeedback?.(feedback);
+        }
         try {
           await api.post(`/chats/${chatId}/messages`, {
             role: "narrator",
@@ -1324,10 +1451,7 @@ const COMMANDS: SlashCommand[] = [
         toast("⏰ Reminder!", { description: message, duration: 30_000 });
       }, ms);
 
-      return {
-        handled: true,
-        feedback: `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`,
-      };
+      return { handled: true, feedback };
     },
   },
   {
@@ -1416,7 +1540,8 @@ const COMMANDS: SlashCommand[] = [
     name: "illustrate",
     aliases: ["ill"],
     description: "Generate a gallery illustration for the current chat, optionally in another Illustrator Prompt Mode",
-    usage: "/illustrate [range=N|range=N-M (optional)] [template=name (optional)] [prompt (optional)]",
+    usage:
+      '/illustrate [range=N|range=N-M (optional)] [characters="Name, Name" (optional)] [template=name (optional)] [prompt (optional)]',
     requiredCapabilityId: "illustrator",
     modes: ["roleplay"],
     local: true,
@@ -1428,22 +1553,46 @@ const COMMANDS: SlashCommand[] = [
         return { handled: true, feedback: "Illustration generation is already running for this chat." };
       }
 
-      // range= and template= lead, once each, in either order. The prompt starts at the first other word, so an
-      // "x=y" inside it stays text.
+      // range=, characters= and template= lead, once each, in any order. The prompt starts at the first other word,
+      // so an "x=y" inside it stays text.
       let prompt = args.trim();
       let rangeValue: string | undefined;
       let templateName: string | undefined;
+      let charactersValue: string | undefined;
       for (;;) {
         const named = prompt.match(
-          /^(range|template)=(?:"([^"]*)"|'([^']*)'|\u201c([^\u201d]*)\u201d|\u2018([^\u2019]*)\u2019|(\S*))(?=\s|$)/iu,
+          /^(range|template|characters)=(?:"([^"]*)"|'([^']*)'|\u201c([^\u201d]*)\u201d|\u2018([^\u2019]*)\u2019|(\S*))(?=\s|$)/iu,
         );
         if (!named) break;
-        const isRange = named[1]!.toLowerCase() === "range";
-        if ((isRange ? rangeValue : templateName) !== undefined) break;
+        const key = named[1]!.toLowerCase();
+        if ((key === "range" ? rangeValue : key === "template" ? templateName : charactersValue) !== undefined) break;
         const value = (named[2] ?? named[3] ?? named[4] ?? named[5] ?? named[6] ?? "").trim();
-        if (isRange) rangeValue = value;
-        else templateName = value;
+        if (key === "range") rangeValue = value;
+        else if (key === "template") templateName = value;
+        else charactersValue = value;
         prompt = prompt.slice(named[0].length).trim();
+      }
+
+      // characters="Raven, Beast Boy": the people in the picture; "me" is your persona. The server matches each name
+      // to a card as [illustrate: characters="…"] does, so "Raven" finds "Raven Blackwood".
+      const characterNames = parseIllustrateCharacterNames(charactersValue, ctx.persona?.name);
+      if (characterNames === null) {
+        return { handled: true, feedback: await translateSlash("chat.slash.illustrate.charactersUsage") };
+      }
+
+      // "me" is your persona, but a chat character with the same name would be picked too: name them apart.
+      const personaName = ctx.persona?.name.trim().toLocaleLowerCase();
+      if (
+        personaName &&
+        charactersValue?.split(",").some((entry) => entry.trim().toLowerCase() === "me") &&
+        [...ctx.characterNames, ...(ctx.characters ?? []).map((character) => character.name)].some(
+          (name) => name.trim().toLocaleLowerCase() === personaName,
+        )
+      ) {
+        return {
+          handled: true,
+          feedback: await translateSlash("chat.slash.illustrate.meAmbiguous", { name: ctx.persona!.name.trim() }),
+        };
       }
 
       let messageRange: [string, string] | undefined;
@@ -1522,7 +1671,7 @@ const COMMANDS: SlashCommand[] = [
       useGalleryStore.getState().setChatIllustrating(ctx.chatId, true);
       try {
         await withSlashCommandTimeout(
-          Promise.resolve(ctx.illustrate(prompt || undefined, messageRange, promptTemplateId)),
+          Promise.resolve(ctx.illustrate(prompt || undefined, messageRange, promptTemplateId, characterNames)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
           "Illustration generation timed out.",
         );
@@ -1535,41 +1684,79 @@ const COMMANDS: SlashCommand[] = [
     },
   },
   {
+    name: "photo",
+    description: "Generate a picture to attach to your next message",
+    usage: "/photo [what it shows (optional)]",
+    requiredCapabilityId: "illustrator",
+    modes: ["conversation", "roleplay"],
+    local: true,
+    keepsAttachments: true,
+    async execute(args, ctx) {
+      if (!ctx.picture) {
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.photo.unavailable") };
+      }
+      // The form opens with the description; it makes the picture and attaches it, so nothing runs here.
+      ctx.picture(args.trim());
+      return { handled: true };
+    },
+  },
+  {
     name: "selfie",
-    description: "Generate a Conversation selfie",
-    usage: "/selfie [name (optional)]",
+    description: "Send a selfie of a character or of yourself",
+    usage: '/selfie [name or me] [with="Name, Name" (optional)] [what it should show]',
     requiredCapabilityId: "illustrator",
     modes: ["conversation"],
     local: true,
     async execute(args, ctx) {
       if (!ctx.selfie) {
-        return { handled: true, feedback: "Selfie generation is not available in this chat." };
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.unavailable") };
       }
       if (useGalleryStore.getState().selfieGeneratingChatIds.has(ctx.chatId)) {
-        return { handled: true, feedback: "Selfie generation is already running for this chat." };
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.alreadyRunning") };
       }
 
-      const requestedCharacter = args.trim();
-      const target = requestedCharacter ? findSceneCharacter(ctx.characters ?? [], requestedCharacter) : null;
-      if (requestedCharacter && !target) {
-        const available = formatAvailableCharacterList(ctx.characters ?? []);
+      // A leading name, or "me", picks who is in it; the rest tells the prompt writer what it shows (#10507).
+      const target = parseSelfieCommandArgs(args, ctx.characters ?? [], ctx.persona);
+      if (target.kind === "no-persona") {
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.noPersona") };
+      }
+      if (target.kind === "too-many") {
+        return {
+          handled: true,
+          feedback: await translateSlash("ui.chat.slash.selfie.withTooMany", { max: SELFIE_WITH_MAX }),
+        };
+      }
+      if (target.kind === "ambiguous") {
+        return {
+          handled: true,
+          feedback: await translateSlash("ui.chat.slash.selfie.ambiguousName", {
+            name: target.name,
+            matches: target.matches.join(", "),
+          }),
+        };
+      }
+      if (target.kind === "unknown") {
+        const available = formatAvailableCharacterList([
+          ...(ctx.characters ?? []),
+          ...(ctx.persona ? [{ name: "me" }] : []),
+        ]);
         return {
           handled: true,
           feedback: available
-            ? `Character not found: ${requestedCharacter}\nAvailable: ${available}`
-            : "Add a character to this conversation before generating a selfie.",
+            ? await translateSlash("ui.chat.slash.selfie.nameNotFound", { name: target.name, available })
+            : await translateSlash("ui.chat.slash.selfie.noCharacters"),
         };
       }
 
       useGalleryStore.getState().setChatGeneratingSelfie(ctx.chatId, true);
       try {
         await withSlashCommandTimeout(
-          Promise.resolve(ctx.selfie(target?.id)),
+          Promise.resolve(ctx.selfie(target.request)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
-          "Selfie generation timed out.",
+          await translateSlash("ui.chat.slash.selfie.timedOut"),
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Selfie generation failed.");
+        toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.selfie.failed"));
       } finally {
         useGalleryStore.getState().setChatGeneratingSelfie(ctx.chatId, false);
       }
@@ -1623,7 +1810,7 @@ const COMMANDS: SlashCommand[] = [
       // A name that fits more than one character (an exact name two share, or else a shared partial name) picks
       // no one, so a paid clip never goes to the wrong character.
       // ponytail: /video only; the other commands still take the first match. Upgrade path: make
-      // findSceneCharacter itself refuse ambiguous names (changes /selfie, /emote and the rest).
+      // findSceneCharacter itself refuse ambiguous names (changes /emote and the rest).
       if (target) {
         const requestedLookup = normalizeLookup(requestedCharacter);
         const characters = ctx.characters ?? [];
@@ -1697,14 +1884,15 @@ const COMMANDS: SlashCommand[] = [
             (message) =>
               !isMessageHidden(message) && !readHiddenFromAICharacterIds(message.extra).includes(parsed.character.id),
           );
-        await Promise.all(
+        const results = await Promise.all(
           targets.map((message) =>
-            api.patch(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
+            api.patch<{ syncedStoryChatId?: string } | null>(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
               hiddenFromAICharacterIds: [...readHiddenFromAICharacterIds(message.extra), parsed.character.id],
             }),
           ),
         );
-        ctx.invalidate();
+        // A reply's "Text from" card in a Roleplay is rewritten with it.
+        ctx.invalidate(results.flatMap((result) => (result?.syncedStoryChatId ? [result.syncedStoryChatId] : [])));
         toast.success(
           await translateSlash("ui.chat.slash.hiddenFromCharacter", {
             count: targets.length,
@@ -1718,11 +1906,15 @@ const COMMANDS: SlashCommand[] = [
       const targetIds = parsed.indices
         .filter((idx) => !isMessageHidden(messages[idx - 1]!))
         .map((idx) => messages[idx - 1]!.id);
-      if (targetIds.length > 0) {
-        await api.patch(`/chats/${ctx.chatId}/messages/bulk-hidden`, { messageIds: targetIds, hidden: true });
-      }
+      const hidden =
+        targetIds.length > 0
+          ? await api.patch<BulkHiddenResult>(`/chats/${ctx.chatId}/messages/bulk-hidden`, {
+              messageIds: targetIds,
+              hidden: true,
+            })
+          : null;
 
-      ctx.invalidate();
+      ctx.invalidate(hidden?.syncedStoryChatIds);
       toast.success(`Hidden ${targetIds.length} message${targetIds.length !== 1 ? "s" : ""} from AI context`);
       return { handled: true };
     },
@@ -1756,15 +1948,27 @@ const COMMANDS: SlashCommand[] = [
         .filter((idx) => isMessageHidden(messages[idx - 1]!))
         .map((idx) => messages[idx - 1]!.id);
 
-      if (targetIds.length > 0) {
-        await api.patch(`/chats/${ctx.chatId}/messages/bulk-hidden`, {
-          messageIds: targetIds,
-          hidden: false,
-        });
-      }
+      const shown =
+        targetIds.length > 0
+          ? await api.patch<BulkHiddenResult>(`/chats/${ctx.chatId}/messages/bulk-hidden`, {
+              messageIds: targetIds,
+              hidden: false,
+            })
+          : null;
 
-      ctx.invalidate();
+      ctx.invalidate(shown?.syncedStoryChatIds);
       toast.success(`Restored ${targetIds.length} message${targetIds.length !== 1 ? "s" : ""} to AI context`);
+      return { handled: true };
+    },
+  },
+  {
+    name: "prompt",
+    description: "Open the prompt preview for the current chat without sending a message",
+    usage: "/prompt",
+    local: true,
+    async execute(_args, ctx) {
+      if (!ctx.peekPrompt) return { handled: true, feedback: await translateSlash("ui.chat.slash.prompt.unavailable") };
+      ctx.peekPrompt();
       return { handled: true };
     },
   },

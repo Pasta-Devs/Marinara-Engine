@@ -15,7 +15,7 @@ const require = createRequire(new URL("../../packages/client/package.json", impo
 const { QueryClient } = require("@tanstack/react-query") as typeof import("@tanstack/react-query");
 
 const queryClient = new QueryClient();
-// The key the wizard reads its starting choices from (must mirror chatKeys.detail in use-chats.ts).
+// The key the wizard reads its starting choices from (must mirror chatKeys.detail in lib/chat-keys.ts).
 const chatDetailKey = ["chats", "detail", "new"] as const;
 let finishApply: (() => void) | undefined;
 const cachedChat = () => queryClient.getQueryData<{ metadata: Record<string, unknown> }>(chatDetailKey);

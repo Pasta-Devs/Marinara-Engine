@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Inventory Tracker row normalization
-// ──────────────────────────────────────────────
 // Shared by every path that writes the three Inventory Tracker arrays: the agent
 // apply path on the server, the chat game-state route, the tracker panel and HUD
 // edits, and the Agent Suite JSON editor. Keeping one implementation is the point
@@ -11,16 +9,13 @@
 // or anything else from the package; exclusivity between the groups is a separate
 // concern applied after normalization.
 import type { InventoryTrackerRow } from "../types/game-state.js";
+import { isJsonRecord } from "./json-record.js";
 
 /** Longest tracked item name. Anything past this is truncated, not rejected. */
 export const INVENTORY_TRACKER_MAX_NAME_LENGTH = 160;
 
 /** Most rows kept per group. Extra rows are dropped from the end. */
 export const INVENTORY_TRACKER_MAX_ROWS = 250;
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 /**
  * Keep a tracked quantity a finite safe integer.
@@ -53,7 +48,7 @@ export function normalizeInventoryTrackerRows(value: unknown, options?: { merge?
   const rows: InventoryTrackerRow[] = [];
   const indexByName = new Map<string, number>();
   for (const candidate of value) {
-    if (!isPlainRecord(candidate)) continue;
+    if (!isJsonRecord(candidate)) continue;
     const name = normalizeInventoryTrackerName(candidate.name);
     if (!name) continue;
     const key = name.toLocaleLowerCase("en-US");
@@ -123,7 +118,7 @@ function existingRows(value: unknown): InventoryTrackerRow[] {
  * promising to hand back the caller's exact input type would be a lie.
  */
 export function normalizeInventoryTrackerPlayerStats(playerStats: unknown): unknown {
-  if (!isPlainRecord(playerStats)) return playerStats;
+  if (!isJsonRecord(playerStats)) return playerStats;
 
   const hasCurrencies = "inventoryTrackerCurrencies" in playerStats;
   const hasEquipped = "inventoryTrackerEquipped" in playerStats;
@@ -174,7 +169,7 @@ export type InventoryTrackerRowProblem =
 export function findInventoryTrackerRowProblem(value: unknown): InventoryTrackerRowProblem | null {
   if (!Array.isArray(value)) return { code: "notArray" };
   for (const [index, candidate] of value.entries()) {
-    if (!isPlainRecord(candidate)) return { code: "rowNotObject", index };
+    if (!isJsonRecord(candidate)) return { code: "rowNotObject", index };
     if (typeof candidate.name !== "string") return { code: "missingName", index };
     if (!normalizeInventoryTrackerName(candidate.name)) return { code: "emptyName", index };
     for (const field of ["description", "location"] as const) {

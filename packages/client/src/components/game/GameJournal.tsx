@@ -1,11 +1,19 @@
-// ──────────────────────────────────────────────
 // Game: Journal Viewer
 //
 // Browsable auto-journal panel showing
 // NPC notes, locations, inventory, and events —
 // all assembled from committed snapshots, no LLM.
-// ──────────────────────────────────────────────
-import { useState, useEffect, useRef, useCallback, useMemo, type ComponentProps, type ReactNode } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  type ComponentProps,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import {
   X,
   MapPin,
@@ -20,10 +28,13 @@ import {
   Check,
   Globe2,
   Download,
+  Palette,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { GAME_WINDOW_CONTENT_CLASS } from "../../lib/chat-widget-colors";
 import { api } from "../../lib/api-client";
+import { toastError } from "../../lib/error-text";
+import { translate } from "../../localization/i18n";
 import { downloadJsonFile } from "../../lib/download-json";
 import { useWorldJournal } from "../../hooks/use-game";
 import { toast } from "sonner";
@@ -34,12 +45,15 @@ import { AnimatedText } from "./AnimatedText";
 import { GameMakeWorld } from "./GameMakeWorld";
 import { useOverworldGamesEnabled } from "../../hooks/use-world-library";
 import { StoryClockDial } from "./StoryClockDial";
+import { GameVoicePicker } from "./GameVoicePicker";
+import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 
-import type { GameNpc, WorldFile, WorldJournal } from "@marinara-engine/shared";
+import type { GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
+import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 
 interface JournalEntry {
   timestamp: string;
@@ -74,6 +88,7 @@ interface Journal {
 
 interface GameJournalProps {
   chatId: string;
+  gmVoice?: GameNpcVoice | null;
   /** The game's ruleset pin (`gameRuleset`), so the Journal can offer a newer stored version of it. */
   rulesetPin?: unknown;
   npcs?: GameNpc[];
@@ -82,13 +97,17 @@ interface GameJournalProps {
   onNpcPortraitGenerate?: (npcName: string) => void;
   npcPortraitGenerationEnabled?: boolean;
   generatingNpcPortraitNames?: Set<string>;
+  /** Saves the player's own look for an NPC (`imageAppearance`); empty text clears it. Rejects when it fails. */
+  onNpcImageAppearanceSave?: (npcName: string, imageAppearance: string) => Promise<void>;
   onNpcRemove?: (npcName: string) => Promise<void> | void;
+  /** Saves the voice picked for an NPC, or null for the automatic voice (#10907). */
+  onNpcVoiceChange?: (npcName: string, voice: GameNpcVoice | null) => Promise<void> | void;
   embedded?: boolean;
-  /** The game has a generated world (worldgen W7), so the journal has a World tab. */
+  /** The game has a generated world, so the journal has a World tab. */
   hasWorld?: boolean;
   /** The latest turn as shown (its swipe too), so the World tab reads the world again after it. */
   worldTurnKey?: string | null;
-  /** A game made without a world may be given one (worldgen W12), from the World tab, when the player asks;
+  /** A game made without a world may be given one, from the World tab, when the player asks;
    *  with what the model writes it for. */
   canMakeWorld?: boolean;
   worldRequest?: ComponentProps<typeof GameMakeWorld>["request"];
@@ -117,10 +136,6 @@ const TYPE_ICONS: Record<string, typeof ScrollText> = {
   event: ScrollText,
   note: ScrollText,
 };
-
-function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-}
 
 function normalizeNpcName(value: string): string {
   return normalizeNpcAvatarName(value);
@@ -161,6 +176,9 @@ function pruneJournalNpc(journal: Journal, npcName: string): Journal {
   };
 }
 
+/** The look being written for one NPC in the NPCs tab. */
+type NpcLookDraft = { key: string; name: string; value: string };
+
 function shouldShowNpcDescription(npc: GameNpc): boolean {
   const source = (npc as GameNpc & { descriptionSource?: string }).descriptionSource;
   return (source === "model" || source === "world") && !!npc.description?.trim();
@@ -170,7 +188,9 @@ function shouldShowJournalNpc(npc: GameNpc): boolean {
   const source = (npc as GameNpc & { descriptionSource?: string }).descriptionSource;
   const hasReputationChange = Number.isFinite(npc.reputation) && npc.reputation !== 0;
   const hasRelationshipNotes = Array.isArray(npc.notes) && npc.notes.some((note) => !!note.trim());
-  return source === "model" || source === "world" || hasReputationChange || hasRelationshipNotes;
+  // An NPC the player gave a look to stays listed, so the look can be changed again.
+  const hasImageAppearance = !!npc.imageAppearance?.trim();
+  return source === "model" || source === "world" || hasReputationChange || hasRelationshipNotes || hasImageAppearance;
 }
 
 function isDuplicateInventoryEntry(
@@ -204,6 +224,7 @@ function dedupeAdjacentInventoryEntries<
 
 export function GameJournal({
   chatId,
+  gmVoice,
   rulesetPin,
   npcs,
   onClose,
@@ -211,7 +232,9 @@ export function GameJournal({
   onNpcPortraitGenerate,
   npcPortraitGenerationEnabled = false,
   generatingNpcPortraitNames,
+  onNpcImageAppearanceSave,
   onNpcRemove,
+  onNpcVoiceChange,
   embedded = false,
   hasWorld = false,
   worldTurnKey = null,
@@ -220,6 +243,7 @@ export function GameJournal({
   worldKit = null,
 }: GameJournalProps) {
   const [makingWorld, setMakingWorld] = useState(false);
+  const updateMetadata = useUpdateChatMetadata({ serialize: true });
   // Overworld games locked on this server: the World tab says so and cannot make a world.
   const overworldEnabled = useOverworldGamesEnabled();
   const { t: localizeUi } = useUiTranslation();
@@ -228,6 +252,9 @@ export function GameJournal({
   const [playerNotes, setPlayerNotes] = useState("");
   const [notesSaved, setNotesSaved] = useState(true);
   const [removingNpcName, setRemovingNpcName] = useState<string | null>(null);
+  // Kept here, not in the NPCs tab, so another tab and back still shows the look being written and its save.
+  const [editingLook, setEditingLook] = useState<NpcLookDraft | null>(null);
+  const [savingLook, setSavingLook] = useState(false);
   const [editingEntry, setEditingEntry] = useState<{
     index: number;
     title: string;
@@ -246,7 +273,7 @@ export function GameJournal({
         setJournal(res.journal);
         if (res.playerNotes) setPlayerNotes(res.playerNotes);
       })
-      .catch(() => {});
+      .catch((error) => toastError(error, translate("ui.game.gamejournal.loadFailed")));
   }, [chatId]);
 
   const saveNotes = useCallback(
@@ -254,7 +281,9 @@ export function GameJournal({
       api
         .put(`/game/${chatId}/notes`, { notes: text })
         .then(() => setNotesSaved(true))
-        .catch(() => {});
+        .catch(() => {
+          // The label stays on Saving…, and the next edit sends the notes again.
+        });
     },
     [chatId],
   );
@@ -294,6 +323,19 @@ export function GameJournal({
     },
     [onNpcRemove],
   );
+
+  const saveLook = useCallback(async () => {
+    if (!editingLook || !onNpcImageAppearanceSave || savingLook) return;
+    setSavingLook(true);
+    try {
+      await onNpcImageAppearanceSave(editingLook.name, editingLook.value);
+      setEditingLook(null);
+    } catch {
+      // The handler says what failed; the draft stays open to try again.
+    } finally {
+      setSavingLook(false);
+    }
+  }, [editingLook, onNpcImageAppearanceSave, savingLook]);
 
   const beginEditingEntry = useCallback(
     (entry: JournalEntry) => {
@@ -441,6 +483,17 @@ export function GameJournal({
         data-game-journal-scroll
         className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain p-4 [-webkit-overflow-scrolling:touch]"
       >
+        {activeTab === "all" && (
+          <GameVoicePicker
+            gmVoice={gmVoice}
+            onChange={(voice) =>
+              updateMetadata.mutate(
+                { id: chatId, gameGmVoice: voice },
+                { onError: (error) => toastError(error, localizeUi("ui.game.gmVoice.saveFailed")) },
+              )
+            }
+          />
+        )}
         {activeTab === "all" && <MarinaraLegacyUpgrade chatId={chatId} />}
         {activeTab === "all" && (
           <TimelineView
@@ -459,8 +512,13 @@ export function GameJournal({
             onNpcPortraitGenerate={onNpcPortraitGenerate}
             npcPortraitGenerationEnabled={npcPortraitGenerationEnabled}
             generatingNpcPortraitNames={generatingNpcPortraitNames}
+            onSaveLook={onNpcImageAppearanceSave ? saveLook : undefined}
+            editingLook={editingLook}
+            onEditingLookChange={setEditingLook}
+            savingLook={savingLook}
             onNpcRemove={onNpcRemove ? handleRemoveNpc : undefined}
             removingNpcName={removingNpcName}
+            onNpcVoiceChange={onNpcVoiceChange}
           />
         )}
         {activeTab === "locations" && <LocationsView locations={journal.locations} />}
@@ -657,8 +715,13 @@ function NpcsView({
   onNpcPortraitGenerate,
   npcPortraitGenerationEnabled,
   generatingNpcPortraitNames,
+  onSaveLook,
+  editingLook,
+  onEditingLookChange: setEditingLook,
+  savingLook,
   onNpcRemove,
   removingNpcName,
+  onNpcVoiceChange,
 }: {
   npcLog: Array<{ npcName: string; interactions: string[] }>;
   npcs?: GameNpc[];
@@ -666,8 +729,14 @@ function NpcsView({
   onNpcPortraitGenerate?: (npcName: string) => void;
   npcPortraitGenerationEnabled?: boolean;
   generatingNpcPortraitNames?: Set<string>;
+  /** Saves `editingLook`; without it the NPCs have no look to edit. */
+  onSaveLook?: () => Promise<void>;
+  editingLook: NpcLookDraft | null;
+  onEditingLookChange: Dispatch<SetStateAction<NpcLookDraft | null>>;
+  savingLook: boolean;
   onNpcRemove?: (npcName: string) => void;
   removingNpcName?: string | null;
+  onNpcVoiceChange?: (npcName: string, voice: GameNpcVoice | null) => Promise<void> | void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const trackedNpcs = npcs ?? [];
@@ -676,7 +745,7 @@ function NpcsView({
 
   const handleNpcPortraitAvatarClick = useCallback(
     (npcName: string) => {
-      if (isMobileGameViewport() && onNpcPortraitGenerate && npcPortraitGenerationEnabled === true) {
+      if (isPhoneWindowLayout() && onNpcPortraitGenerate && npcPortraitGenerationEnabled === true) {
         const normalizedName = normalizeNpcName(npcName);
         setMobilePortraitActionsNpc((current) => (current === normalizedName ? null : normalizedName));
         return;
@@ -728,6 +797,8 @@ function NpcsView({
         const isRemoving = removingNpcName
           ? normalizeNpcName(cleanNpcDisplayName(removingNpcName)) === normalizeNpcName(name)
           : false;
+        const lookDraft = editingLook?.key === normalizeNpcName(name) ? editingLook : null;
+        const savedLook = entry.npc.imageAppearance?.trim() ?? "";
         return (
           <div key={normalizeNpcName(name)} className="rounded-lg border border-white/5 bg-white/3 px-3 py-2">
             <div className="flex items-center gap-2">
@@ -782,6 +853,23 @@ function NpcsView({
                 {name}
               </span>
               {showReputation && <span className={cn("text-[10px] font-medium", rep.color)}>{rep.text}</span>}
+              {onSaveLook && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingLook(
+                      lookDraft ? null : { key: normalizeNpcName(name), name: entry.originalName, value: savedLook },
+                    )
+                  }
+                  disabled={savingLook}
+                  aria-expanded={!!lookDraft}
+                  title={localizeUi("ui.game.npcsview.editImageAppearance")}
+                  aria-label={localizeUi("ui.game.npcsview.editImageAppearance")}
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                >
+                  <Palette size={12} />
+                </button>
+              )}
               {onNpcRemove && (
                 <button
                   type="button"
@@ -797,7 +885,56 @@ function NpcsView({
             {shouldShowNpcDescription(entry.npc) && (
               <div className="mt-1 text-[0.6rem] text-white/40">{entry.npc.description}</div>
             )}
+            {savedLook && !lookDraft && (
+              <div className="mt-1 text-[0.6rem] text-white/50">
+                {localizeUi("ui.game.npcsview.imageAppearanceValue", { value: savedLook })}
+              </div>
+            )}
+            {lookDraft && (
+              <div className="mt-2 flex flex-col gap-1.5">
+                <label className="flex flex-col gap-1 text-[0.625rem] text-white/50">
+                  {localizeUi("ui.game.npcsview.imageAppearance")}
+                  <textarea
+                    value={lookDraft.value}
+                    onChange={(event) =>
+                      setEditingLook((current) => (current ? { ...current, value: event.target.value } : current))
+                    }
+                    disabled={savingLook}
+                    rows={3}
+                    placeholder={localizeUi("ui.game.npcsview.imageAppearancePlaceholder")}
+                    className="resize-y rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 disabled:opacity-50 max-md:text-base"
+                  />
+                </label>
+                <p className="text-[0.6rem] text-white/35">{localizeUi("ui.game.npcsview.imageAppearanceHint")}</p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingLook(null)}
+                    disabled={savingLook}
+                    className="rounded-lg px-3 py-2 text-xs font-medium text-white/55 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                  >
+                    {localizeUi("ui.game.npcsview.cancelImageAppearance")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onSaveLook?.()}
+                    disabled={savingLook}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity disabled:opacity-50"
+                  >
+                    {savingLook ? <Spinner size="sm" /> : <Check size={13} />}
+                    {localizeUi("ui.game.npcsview.saveImageAppearance")}
+                  </button>
+                </div>
+              </div>
+            )}
             {entry.npc?.location && <div className="mt-0.5 text-[0.6rem] text-white/30">📍 {entry.npc.location}</div>}
+            {onNpcVoiceChange && (
+              <GameVoicePicker
+                npc={entry.npc}
+                name={name}
+                onChange={(voice) => onNpcVoiceChange(entry.originalName, voice)}
+              />
+            )}
           </div>
         );
       })}
@@ -805,12 +942,12 @@ function NpcsView({
   );
 }
 
-/** The world as the party knows it (worldgen W7): read from the replies when the tab opens and after
+/** The world as the party knows it: read from the replies when the tab opens and after
  *  each turn, and only ever for the game and turn it was asked for. */
 function WorldView({ chatId, turnKey }: { chatId: string; turnKey: string | null }) {
   const { t: localizeUi } = useUiTranslation();
   const world = useWorldJournal(chatId, turnKey);
-  // The game's world as a share file (worldgen W9d): its kit, and its world with its hand edits.
+  // The game's world as a share file: its kit, and its world with its hand edits.
   const downloadWorld = async () => {
     try {
       const file = await api.get<WorldFile>(`/game/${chatId}/world/file`);

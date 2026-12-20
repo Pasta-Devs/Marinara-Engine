@@ -11,10 +11,9 @@
  *   - The library serves the `icons` and `portraits` packs; refused shapes; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   artIconFor,
   artPortraitFor,
@@ -23,10 +22,10 @@ import {
   rulesetConditionIcons,
   rulesetEntryIcons,
   rulesetItemIcons,
-  supportedCapabilityApi,
   type BoardPack,
 } from "../../packages/shared/src/index.js";
 import { artPackSlice } from "../../packages/client/src/lib/art-pack.js";
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-art-icons-"));
 process.env.DATA_DIR = dataDir;
@@ -35,6 +34,11 @@ process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { gameBoardPacksRoutes } = await import("../../packages/server/src/routes/game-board-packs.routes.js");
+const { createGameBoardPacksStorage, ICON_SELECTION, iconPreviewHash } =
+  await import("../../packages/server/src/services/storage/game-board-packs.storage.js");
+const { gameBoardPacks } = await import("../../packages/server/src/db/schema/index.js");
+const { sha256Hex } = await import("../../packages/server/src/utils/sha256.js");
+const { createAppSettingsStorage } = await import("../../packages/server/src/services/storage/app-settings.storage.js");
 const { getCapabilityPackageInstallIssue } =
   await import("../../packages/server/src/services/capability-packages/package-manager.service.js");
 
@@ -62,8 +66,6 @@ const pack = (kind: "icons" | "portraits", tiles: Record<string, unknown>) => ({
 });
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 338);
-
   // ── The packs ──
   const iconsRead = parseBoardPack(
     pack("icons", {
@@ -122,10 +124,6 @@ try {
   );
 
   // ── A ruleset's own icons first ──
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const withIcons = (edit: (doc: Record<string, any>) => void = () => {}) => {
     const doc = JSON.parse(fiveEText);
     const condition = doc.sheet.live.conditions[0];
@@ -171,6 +169,137 @@ try {
     assert.equal((await art("icons")).json().pack?.id, "local/icons");
     assert.equal((await art("portraits")).json().pack?.id, "local/portraits");
     assert.ok((await art("faces")).statusCode >= 400, "no such kind");
+
+    const root = "/api/game-tile-packs/boards";
+    const importIcons = (value: unknown, remoteAddress?: string) =>
+      app.inject({
+        method: "POST",
+        url: root + "/icons",
+        payload: { definition: JSON.stringify(value) },
+        remoteAddress,
+      });
+    const preview = (id: string) => app.inject({ method: "GET", url: root + "/icons?id=" + id });
+    const remove = (id: string, sha256: string, remoteAddress?: string) =>
+      app.inject({ method: "DELETE", url: root + "/icons?id=" + id + "&sha256=" + sha256, remoteAddress });
+    const choose = (packId: string | null, remoteAddress?: string) =>
+      app.inject({ method: "PUT", url: root + "/icons", payload: { packId }, remoteAddress });
+    const library = async () => (await app.inject({ method: "GET", url: root + "/library" })).json();
+    const painted = async (id?: string) =>
+      (await art(id ? "icons&pack=" + encodeURIComponent(id) : "icons")).json().pack?.id ?? null;
+    const other = { ...icons, id: "apple", name: "Apple", version: 2 };
+    assert.equal((await importIcons(other, "203.0.113.12")).statusCode, 403);
+    assert.equal((await importIcons(other)).statusCode, 200);
+    assert.equal(await painted(), "local/apple", "old games still get the first by name");
+    assert.equal(await painted("local/icons"), "local/icons", "a campaign can pick another pack");
+    assert.equal(await painted("none"), null, "opt out");
+    assert.equal(await painted("local/portraits"), null, "a different kind cannot stand in for icons");
+    assert.equal(await painted("local/missing"), null, "a missing choice keeps the letters");
+    assert.equal((await importIcons(other)).json().status, "unchanged");
+    assert.equal((await importIcons({ ...other, name: "Different" })).statusCode, 409);
+    assert.equal((await importIcons({ ...other, version: 1 })).statusCode, 409);
+    assert.equal((await importIcons({ ...other, id: "portraits" })).statusCode, 409);
+    // Neither the maker nor the generic share-file route can bypass the kind check.
+    for (const collision of [
+      { ...other, id: "portraits" },
+      { ...portraits, id: "apple", version: 3 },
+    ]) {
+      assert.equal((await app.inject({ method: "POST", url: root, payload: { pack: collision } })).statusCode, 409);
+      assert.equal(
+        (
+          await app.inject({
+            method: "POST",
+            url: root + "/import",
+            payload: { definition: JSON.stringify(collision) },
+          })
+        ).statusCode,
+        409,
+      );
+    }
+    assert.equal((await importIcons(portraits)).statusCode, 400);
+    assert.equal((await importIcons({ ...other, tiles: portraits.tiles })).statusCode, 400);
+    assert.equal((await choose("local/icons", "203.0.113.12")).statusCode, 403);
+    assert.equal((await choose("local/portraits")).statusCode, 400);
+    assert.equal((await choose("local/icons")).statusCode, 200);
+    assert.equal((await library()).iconSelection, "local/icons");
+    assert.equal((await library()).packs.find((row: { id: string }) => row.id === "local/apple").icons, 4);
+    assert.equal(await painted(), "local/icons");
+    assert.equal(await painted("local/apple"), "local/apple", "campaign choice beats the global setting");
+    assert.equal((await choose("none")).statusCode, 200);
+    assert.equal(await painted(), null);
+    assert.equal(await painted("local/apple"), "local/apple");
+    assert.equal((await art("portraits")).json().pack?.id, "local/portraits");
+    assert.equal((await choose(null)).statusCode, 200);
+    assert.equal(await painted(), "local/apple");
+    await choose("local/icons");
+    const original = (await preview("local/icons")).json();
+    assert.equal((await preview("local/portraits")).statusCode, 404);
+    const store = createGameBoardPacksStorage(db);
+    const portrait = await store.latestOf("local/portraits");
+    assert.ok(portrait);
+    assert.equal(
+      (await remove(portrait.packId, iconPreviewHash(portrait))).statusCode,
+      409,
+      "a matching hash cannot authorize removing a portrait",
+    );
+    assert.equal((await remove("local/icons", original.sha256, "203.0.113.12")).statusCode, 403);
+    // A second tab installs a revision while the first tab's confirmation is open.
+    assert.equal((await importIcons({ ...icons, version: 2 })).statusCode, 200);
+    assert.equal((await remove("local/icons", original.sha256)).statusCode, 409);
+    assert.equal((await library()).iconSelection, "local/icons");
+    const revised = (await preview("local/icons")).json();
+    assert.equal(revised.pack.version, 2);
+    assert.equal((await remove("local/icons", revised.sha256)).json().removed, 2);
+    assert.equal((await library()).iconSelection, null);
+    assert.equal(await painted("local/icons"), null);
+    assert.equal(await painted(), "local/apple");
+    // Even the same version number can name different art after removal and reimport.
+    assert.equal((await importIcons({ ...icons, tiles: { ic_new: icons.tiles.ic_teapot } })).statusCode, 200);
+    assert.equal((await remove("local/icons", original.sha256)).statusCode, 409);
+    const replacement = (await preview("local/icons")).json();
+    const installed = await store.latestOf("local/icons");
+    assert.ok(installed);
+    assert.equal((await remove("local/icons", replacement.sha256)).statusCode, 200);
+    // Same definition and version, but installed after the outstanding confirmation.
+    await db
+      .insert(gameBoardPacks)
+      .values({ ...installed, createdAt: new Date(Date.parse(installed.createdAt) + 1).toISOString() });
+    await choose("local/icons");
+    assert.equal((await remove("local/icons", replacement.sha256)).statusCode, 409);
+    assert.equal((await library()).iconSelection, "local/icons");
+    await choose("local/apple");
+    assert.equal((await remove("local/icons", (await preview("local/icons")).json().sha256)).statusCode, 200);
+    assert.equal((await library()).iconSelection, "local/apple", "keep a different default");
+    // A legacy mixed history may replay its exact bytes through the maker and share-file routes.
+    // Never tell the icon manager it installed an icon when the latest version is a portrait.
+    const legacy = JSON.stringify({ ...portraits, id: "local/apple", version: 3 });
+    await db
+      .insert(gameBoardPacks)
+      .values({
+        ...portrait,
+        id: "local/apple@3",
+        packId: "local/apple",
+        version: 3,
+        definition: legacy,
+        sha256: sha256Hex(legacy),
+      });
+    assert.equal(
+      (await app.inject({ method: "POST", url: root, payload: { pack: other } })).json().status,
+      "unchanged",
+    );
+    assert.equal(
+      (
+        await app.inject({ method: "POST", url: root + "/import", payload: { definition: JSON.stringify(other) } })
+      ).json().status,
+      "unchanged",
+    );
+    assert.equal((await importIcons(other)).statusCode, 409);
+    assert.equal((await store.latestOf("local/apple"))?.version, 3);
+    assert.equal((await app.inject({ method: "DELETE", url: root + "?id=local/apple" })).statusCode, 200);
+    assert.equal((await library()).iconSelection, null, "the original deletion path also clears its own default");
+    // Simulate an interrupted deletion on an earlier host that left only the setting behind.
+    await createAppSettingsStorage(db).set(ICON_SELECTION, "local/icons");
+    assert.equal((await remove("local/icons", replacement.sha256)).statusCode, 404);
+    assert.equal((await library()).iconSelection, null, "a retry repairs the stale default");
   } finally {
     await app.close();
     await closeDB();

@@ -3,9 +3,9 @@
 // retry once with the tool rounds retold as text, keep native `tools` requested, and remember the endpoint so later
 // rounds skip the refusal. A refusal that merely names the tool role, and a plain 429, must both stay untouched.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { LLMHttpError } from "../../packages/server/src/services/llm/base-provider.js";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const tools = [
   {
@@ -15,7 +15,7 @@ const tools = [
 ];
 
 type WireMessage = { role?: string; content?: unknown; tool_calls?: unknown[]; tool_call_id?: string };
-type WireRequest = { model?: string; messages: WireMessage[]; tools: unknown[] };
+type WireRequest = { model?: string; messages: WireMessage[]; tools: unknown[]; tool_choice?: unknown };
 const requests: WireRequest[] = [];
 
 /** How the fixture answers. `role-order` is OpenAI's own complaint about a tool row, which is not a refusal of it. */
@@ -26,6 +26,7 @@ type Mode =
   | "role-order-typed"
   | "role-allowed"
   | "role-invalid-conditional"
+  | "refuse-auto-tool-choice"
   | "accept";
 let mode: Mode = "refuse-tool-role";
 
@@ -48,14 +49,17 @@ const ROLE_ALLOWED_WORDING = "messages: role 'tool' is allowed only after an ass
 const ROLE_INVALID_CONDITIONAL_WORDING =
   "messages: role 'tool' is invalid without a preceding assistant message with tool_calls";
 
-const server = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const server = await startFakeProvider((_request, response, raw) => {
   const body = JSON.parse(raw) as WireRequest;
   requests.push(body);
   response.setHeader("content-type", "application/json");
   const hasToolRow = (body.messages ?? []).some((message) => message.role === "tool");
-  if (mode === "rate-limit" || (mode !== "accept" && hasToolRow)) {
+  if (mode === "refuse-auto-tool-choice" && hasToolRow && body.tool_choice === "auto") {
+    response.statusCode = 400;
+    response.end(JSON.stringify({ error: { message: "tool_choice: Input should be an object" } }));
+    return;
+  }
+  if (mode === "rate-limit" || (mode !== "accept" && mode !== "refuse-auto-tool-choice" && hasToolRow)) {
     // The proxy reports a schema rejection with the same status it uses for throttling, which is half of why this is
     // hard to read from a screenshot; the other half is that only the body says what is wrong.
     response.statusCode = 429;
@@ -83,10 +87,7 @@ const server = createServer(async (request, response) => {
   }
   response.end(JSON.stringify({ choices: [{ message: { content: "Found the entry." }, finish_reason: "stop" }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const base = `http://127.0.0.1:${address.port}/v1`;
+const base = `${server.origin}/v1`;
 
 const user = { role: "user" as const, content: "read Final Fantasy Compendium" };
 const assistant = {
@@ -249,7 +250,18 @@ try {
   await conditional.chatComplete(history, { model: "claude-conditional-opus", tools, stream: false });
   assert.equal(requests.length - beforeConditionalAccept, 1, "the accepted call is one request");
   assert.ok(roles(requests.at(-1)!).includes("tool"), "a conditional complaint must not be remembered");
+
+  mode = "refuse-auto-tool-choice";
+  const custom = new OpenAIProvider(base, "", undefined, undefined, undefined, "custom");
+  const beforeAutomatic = requests.length;
+  const result = await custom.chatComplete(history, { model: "claude-opus-5-5", tools, stream: false });
+  assert.equal(result.content, "Found the entry.");
+  assert.equal(requests.length - beforeAutomatic, 1, "The follow-up should succeed on its first request");
+  const automatic = requests.at(-1)!;
+  assert.ok(roles(automatic).includes("tool"), "Keep the completed tool results");
+  assert.deepEqual(automatic.tools, tools, "Keep tools available for the next step");
+  assert.equal("tool_choice" in automatic, false, "Use the upstream default automatic choice");
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 console.info("Provider tool-history shape regression passed");

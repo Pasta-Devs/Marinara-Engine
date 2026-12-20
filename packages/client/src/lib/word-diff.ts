@@ -198,7 +198,7 @@ export function diffWordRuns(before: string, after: string): DiffSegment[] {
   return groupChangeRuns(diffWords(before, after));
 }
 
-// ── Line-level unified diff (GitHub-style) ──────────────────────────────────
+// Line-level unified diff (GitHub-style)
 
 export interface DiffLine {
   type: DiffSegmentType;

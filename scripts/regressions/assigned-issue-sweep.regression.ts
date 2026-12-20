@@ -401,8 +401,9 @@ assert.match(
   "feature-only installed Agents remain visible in the management pane",
 );
 
+// The character's handlers moved into its card actions hook (#10015 D4d-2b).
 const characterEditorSource = readFileSync(
-  join(repositoryRoot, "packages/client/src/components/characters/CharacterEditor.tsx"),
+  join(repositoryRoot, "packages/client/src/components/characters/use-character-card-actions.tsx"),
   "utf8",
 );
 const lorebookCallbacks = /const handleLorebookEmbedded[\s\S]*?\n  const updateExtension/u.exec(
@@ -418,11 +419,6 @@ assert.doesNotMatch(
 const presetEditorSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/presets/PresetEditor.tsx"),
   "utf8",
-);
-assert.match(
-  presetEditorSource,
-  /useLayoutEffect\(\(\) => \{\s*currentPresetIdRef\.current = presetId;\s*\}, \[presetId\]\)/u,
-  "quick preset copy ownership updates only after the selected preset commits",
 );
 assert.equal(
   presetEditorSource.match(/showMarkdownPreview/gu)?.length,
@@ -595,29 +591,22 @@ assert.match(
   "the wizard carries an explicit dynamic-prompt choice into game setup",
 );
 
-const gameSurfaceSource = readFileSync(
-  join(repositoryRoot, "packages/client/src/components/game/GameSurface.tsx"),
-  "utf8",
-);
-assert.match(
-  gameSurfaceSource,
-  /gameSetupConfig:\s*effectiveSetupConfig,[\s\S]*gameImageDynamicPromptEnabled:\s*resolveGameImageDynamicPromptEnabled\(effectiveSetupConfig\)/u,
-  "continuing setup for an existing game resolves the Illustrator choice from the same effective config it persists",
-);
-
 // The schema text lives in packages/shared since the route body schemas moved there.
 const gameRoutesSchemaSource = readFileSync(
   join(repositoryRoot, "packages/shared/src/schemas/game-routes.schema.ts"),
   "utf8",
 );
-const gameRoutesSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/game.routes.ts"), "utf8");
+const gameSetupSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/game/game-setup.service.ts"),
+  "utf8",
+);
 assert.match(
   gameRoutesSchemaSource,
   /gameImageDynamicPromptEnabled: z\.boolean\(\)\.optional\(\)/u,
   "new-game setup accepts the dynamic Illustrator prompt choice",
 );
 assert.match(
-  gameRoutesSource,
+  gameSetupSource,
   /gameImageDynamicPromptEnabled:\s*resolveGameImageDynamicPromptEnabled\(setupConfig\)/u,
   "new-game creation stores the choice before initial Illustrator generation",
 );

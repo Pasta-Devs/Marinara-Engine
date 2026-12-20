@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game: Time Progression Service
 //
 // Deterministic time advancement based on player
 // actions. No LLM needed — server ticks the clock.
-// ──────────────────────────────────────────────
 
 export interface GameTime {
   /** In-game day number (starting from 1) */
@@ -40,7 +38,6 @@ const ACTION_DURATIONS: Record<string, number> = {
   default: 15,
 };
 
-/** Advance the game clock by a given action type. Returns the new time. */
 export function advanceTime(current: GameTime, action: string): GameTime {
   const minutes = ACTION_DURATIONS[action] ?? ACTION_DURATIONS.default!;
   return addMinutes(current, minutes);
@@ -51,7 +48,6 @@ export function gameTimeMinutes(time: GameTime): number {
   return time.day * 24 * 60 + time.hour * 60 + time.minute;
 }
 
-/** Add a specific number of minutes to the clock. */
 export function addMinutes(current: GameTime, minutes: number): GameTime {
   let totalMinutes = current.day * 24 * 60 + current.hour * 60 + current.minute + minutes;
 
@@ -63,7 +59,6 @@ export function addMinutes(current: GameTime, minutes: number): GameTime {
   return { day: Math.max(1, day), hour, minute };
 }
 
-/** Get the time-of-day label for the current hour. */
 export function getTimeOfDay(hour: number): TimeOfDay {
   if (hour >= 5 && hour < 7) return "dawn";
   if (hour >= 7 && hour < 12) return "morning";
@@ -103,4 +98,8 @@ export function gameClockMinutes(time: unknown): number | undefined {
   if (typeof day !== "number" || !Number.isFinite(day)) return undefined;
   const at = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
   return Math.max(0, Math.round(day * 24 * 60 + at(hour) * 60 + at(minute)));
+}
+
+export function isTimeOfDayLabel(action: string): action is TimeOfDay {
+  return ["dawn", "morning", "afternoon", "evening", "night", "midnight"].includes(action);
 }

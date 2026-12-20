@@ -158,7 +158,7 @@ try {
   assert.ok(chatIds.includes(unrelated.id));
   assert.ok(chatResult.scannedMessages >= 1);
 
-  // L4: the Mari-facing `lorebook.testScan` app_data action wraps the same scanner for a
+  // The Mari-facing `lorebook.testScan` app_data action wraps the same scanner for a
   // secondary-key block and a "no key matched" absent entry, and never carries chat text.
   const { MariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
   const mariDb = new MariDbService(db);
@@ -207,7 +207,7 @@ try {
   assert.ok(Array.isArray((fullScan.output as any).activated));
   assert.ok(Array.isArray((fullScan.output as any).blocked));
 
-  // F2: an entry the real scanner would activate, but the last real generation's token budget
+  // An entry the real scanner would activate, but the last real generation's token budget
   // actually left out, must be reported as blocked (reason "budget"), not activated — otherwise
   // Mari tells the user an entry fired when it never reached the prompt.
   const nightBell = await entry("Night bell", { keys: ["bell"], content: "A bell that tolls at midnight." });

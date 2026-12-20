@@ -1,13 +1,9 @@
-// ──────────────────────────────────────────────
 // Storage: Message Trash
-// ──────────────────────────────────────────────
 // User deletes snapshot the exact message + swipe rows before the normal delete path runs,
 // so every delete side effect (interruption undo, game state, lore cascade, memory chunk
 // invalidation) stays in one place. Restore reinserts the rows under their original ids and
 // createdAt, which puts them back at their original position in the timeline. Agent lore the
 // delete removed or reverted is kept in the snapshot too and comes back with its messages.
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   MAX_PINNED_CONTEXT_MESSAGES,
   MESSAGE_TRASH_RETENTION_DAYS,
@@ -15,7 +11,7 @@ import {
   type MessageTrashEntry,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { encodeShardKey, isLazyUnitTable } from "../../db/file-backed-store.js";
+import { isLazyUnitTable } from "../../db/file-backed-store.js";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte } from "../../db/file-query.js";
 import {
   chats,
@@ -48,11 +44,17 @@ const loreRefIds = (entry: LoreRow) =>
 
 const PROVENANCE_COLUMNS = [
   "content",
+  "keys",
+  "tag",
+  "description",
   "sourceAgentId",
   "sourceMessageRefs",
   "previousContent",
   "previousSourceMessageRefs",
   "previousSourceAgentId",
+  "previousKeys",
+  "previousTag",
+  "previousDescription",
 ] as const;
 
 const RETENTION_MS = MESSAGE_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -137,7 +139,7 @@ export function createMessageTrashStorage(db: DB) {
     const retained = await db.select().from(messageTrash).where(eq(messageTrash.chatId, chatId));
     const handedOn = new Map<string, TrashSnapshot>();
     for (const { entry, deletedIds } of pending) {
-      const change = agentLoreCascadeChange(entry, new Set(deletedIds));
+      const change = agentLoreCascadeChange(entry, (ref) => deletedIds.includes(ref.id));
       const [current] = await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, entry.id));
       const expected: Record<string, unknown> | null = change === "delete" ? null : { ...entry, ...change };
       const untouched =
@@ -159,11 +161,17 @@ export function createMessageTrashStorage(db: DB) {
       const keepUndo = parseSourceMessageRefs(entry.previousSourceMessageRefs).every((ref) => present.has(ref.id));
       const provenance = {
         content: entry.content,
+        keys: entry.keys,
+        tag: entry.tag,
+        description: entry.description,
         sourceAgentId: entry.sourceAgentId,
         sourceMessageRefs: entry.sourceMessageRefs,
         previousContent: keepUndo ? entry.previousContent : null,
         previousSourceMessageRefs: keepUndo ? entry.previousSourceMessageRefs : null,
         previousSourceAgentId: keepUndo ? entry.previousSourceAgentId : null,
+        previousKeys: keepUndo ? (entry.previousKeys ?? null) : null,
+        previousTag: keepUndo ? (entry.previousTag ?? null) : null,
+        previousDescription: keepUndo ? (entry.previousDescription ?? null) : null,
         embedding: null,
         embeddingSpaceId: null,
         updatedAt: now(),
@@ -257,7 +265,7 @@ export function createMessageTrashStorage(db: DB) {
         // decides, so the ids go with each entry); keep it so restore can put it back.
         const batchIds = new Set(rows.map((row) => row.id));
         const touchedLore = (await db.select().from(lorebookEntries).where(isNotNull(lorebookEntries.sourceAgentId)))
-          .filter((entry) => agentLoreCascadeChange(entry, batchIds))
+          .filter((entry) => agentLoreCascadeChange(entry, (ref) => batchIds.has(ref.id)))
           .map((entry) => ({
             // Embeddings are rebuilt after a restore; they would only bloat the snapshot.
             entry: { ...entry, embedding: null, embeddingSpaceId: null },
@@ -412,8 +420,10 @@ export function createMessageTrashStorage(db: DB) {
           await db.update(chats).set({ lastMessageAt: latest }).where(eq(chats.id, chatId));
         }
         // Deleting undid any roleplay interruption this message applied; re-apply it where still valid.
-        // The chat variables these replies changed (#6923) come back the same way, oldest first.
+        // The chat variables (#6923) and lorebook timing (#10188) these replies changed come back the same way,
+        // oldest first.
         const variableChanges: unknown[] = [];
+        const lorebookTimingChanges: unknown[] = [];
         for (const id of result.restoredMessageIds) {
           const restored = await chatsStorage.getMessage(id);
           if (restored && restored.extra.includes("roleplayCommandActivity")) {
@@ -423,9 +433,11 @@ export function createMessageTrashStorage(db: DB) {
           const shown = restored
             ? (await chatsStorage.getSwipes(id)).find((swipe) => swipe.index === restored.activeSwipeIndex)
             : undefined;
-          if (shown?.extra.includes("macroVariableChanges")) {
+          if (shown?.extra.includes("macroVariableChanges") || shown?.extra.includes("lorebookTimingChanges")) {
             try {
-              variableChanges.push(JSON.parse(shown.extra).macroVariableChanges);
+              const extra = JSON.parse(shown.extra);
+              variableChanges.push(extra.macroVariableChanges);
+              lorebookTimingChanges.push(extra.lorebookTimingChanges);
             } catch {
               // Unreadable extra: nothing to re-apply.
             }
@@ -433,7 +445,9 @@ export function createMessageTrashStorage(db: DB) {
         }
         // The restore route holds this chat's metadata queue for the whole restore.
         await chatsStorage.replayVariableChanges(chatId, [], variableChanges, { metadataQueueHeld: true });
+        // Agent lore comes back first, so its entries exist when their timing is replayed.
         await restoreTrashedLore(chatId, restoredSnapshots);
+        await chatsStorage.replayLorebookTimingChanges(chatId, [], lorebookTimingChanges, { metadataQueueHeld: true });
       }
       if (result.restoredMessageIds.length === 0 && restoreFailed) throw firstRestoreError;
       return result;
@@ -455,10 +469,10 @@ export function createMessageTrashStorage(db: DB) {
 }
 
 /** True when a trash shard file holds at least one entry deleted before `cutoff`. Unreadable means yes. */
-function shardHasExpiredEntry(path: string, cutoff: string): boolean {
+async function shardHasExpiredEntry(readShard: () => Promise<unknown>, cutoff: string): Promise<boolean> {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8"));
+    parsed = await readShard();
   } catch {
     return true; // Let the store's own loader arbitrate a damaged shard.
   }
@@ -491,19 +505,13 @@ export async function sweepExpiredMessageTrash(
   const fileStore = db._fileStore;
   const resident = fileStore.getResidentChatUnits();
   const lazy = isLazyUnitTable("message_trash") && !fileStore.getFullyResidentLazyTables().has("message_trash");
-  const shardDir = join(fileStore.rootDir, "tables", "message_trash");
   let purged = 0;
   let touched = 0;
   for (const { id } of await db.select({ id: chats.id }).from(chats)) {
     if (lazy && !resident.has(id)) {
       if (touched >= maxChats) continue;
-      const shardPath = join(shardDir, `${encodeShardKey(id)}.json`);
-      const inspectionPath = existsSync(shardPath)
-        ? shardPath
-        : existsSync(`${shardPath}.bak`)
-          ? `${shardPath}.bak`
-          : null;
-      if (!inspectionPath || !shardHasExpiredEntry(inspectionPath, cutoff)) continue;
+      const [shard] = await fileStore.peekShardFiles("message_trash", { chatId: id });
+      if (!shard || !(await shardHasExpiredEntry(shard.read, cutoff))) continue;
       touched += 1;
     }
     purged += await store.purgeExpired(id, nowMs);

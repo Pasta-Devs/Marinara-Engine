@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // React Query: Connection (account) hooks, the quick-switch pick and the global feature Models
-// ──────────────────────────────────────────────
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -11,6 +9,7 @@ import {
   type ConnectionBalanceResponse,
   type CreateConnectionAccountInput,
   type FeatureModelConnections,
+  type GenerativeAudioSource,
   type UpdateConnectionAccountInput,
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
@@ -103,7 +102,10 @@ export function useCreateConnectionAccount() {
   return useMutation({
     mutationFn: (
       input: Partial<CreateConnectionAccountInput> &
-        Pick<CreateConnectionAccountInput, "provider"> & { model?: string },
+        Pick<CreateConnectionAccountInput, "provider"> & {
+          model?: string;
+          audioGenerationSource?: GenerativeAudioSource;
+        },
     ) => api.post<{ account: ConnectionAccountListItem; connectionId: string }>("/connection-accounts", input),
     // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
     onSuccess: () => void invalidate(),
@@ -199,8 +201,7 @@ export function useSetFeatureModels() {
     mutationFn: (input: Partial<FeatureModelConnections>) =>
       api.put<FeatureModelConnections>(FEATURE_MODELS_PATH, input),
     onSuccess: (saved) => qc.setQueryData(connectionAccountKeys.featureModels(), saved),
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : translate("connections.defaults.saveFailed")),
+    onError: (error) => toastError(error, translate("connections.defaults.saveFailed")),
   });
 }
 

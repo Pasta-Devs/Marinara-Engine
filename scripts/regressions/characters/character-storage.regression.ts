@@ -27,6 +27,7 @@ import {
   MAX_REFERENCED_PERSONAS,
 } from "../../../packages/server/src/services/prompt/macro-context.js";
 import { assemblePrompt } from "../../../packages/server/src/services/prompt/assembler.js";
+import { liveTrackedCharacterPoolKeys } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { resolveMacros } from "../../../packages/shared/src/utils/macro-engine.js";
 
 const storageRoot = mkdtempSync(join(tmpdir(), "marinara-character-storage-"));
@@ -106,18 +107,17 @@ try {
     }),
   );
   const knownPersonaReferenceId = "PriorPersonaRef123456";
-  const referencedPersona = await characterStorage.createPersona(
-    "Professor Mari",
-    "A brilliant engineer who understands every machine in the laboratory.",
-    undefined,
-    {
+  const referencedPersona = await characterStorage.createPersona({
+    persona: {
+      name: "Professor Mari",
+      description: "A brilliant engineer who understands every machine in the laboratory.",
       personality: "Warm, incisive, and knowingly amused.",
       backstory: "She designed the laboratory's most reliable systems.",
       appearance: "Pink hair, a lab coat, and a knowing smile.",
       scenario: `She is visiting the cafe after a long experiment with {{persona-${knownPersonaReferenceId}}}.`,
       creatorNotes: "PERSONA_CREATOR_NOTES_MUST_STAY_OUT",
     },
-  );
+  });
   assert.ok(referencedPersona);
   const hiddenPersonaLorebook = await lorebookStorage.create(
     createLorebookSchema.parse({
@@ -140,10 +140,12 @@ try {
       description: `This card can see ${"{{"}lorebooksize::${hiddenCharacterLorebook.id}}} saved memory.`,
     }),
   );
-  const countOnlyReferencedPersona = await characterStorage.createPersona(
-    "Count-only Persona reference",
-    `This Persona can see ${"{{"}lorebooksize::${hiddenPersonaLorebook.id}}} saved memory.`,
-  );
+  const countOnlyReferencedPersona = await characterStorage.createPersona({
+    persona: {
+      name: "Count-only Persona reference",
+      description: `This Persona can see ${"{{"}lorebooksize::${hiddenPersonaLorebook.id}}} saved memory.`,
+    },
+  });
   assert.ok(countOnlyReferencedPersona);
   const countOnlyCharacterContext = await buildReferencedCharacterContext({
     db,
@@ -227,7 +229,9 @@ try {
   const concurrentCharacterOwner = await characterStorage.create(
     characterDataSchema.parse({ name: "Concurrent owner" }),
   );
-  const concurrentPersonaOwner = await characterStorage.createPersona("Concurrent persona", "Regression fixture");
+  const concurrentPersonaOwner = await characterStorage.createPersona({
+    persona: { name: "Concurrent persona", description: "Regression fixture" },
+  });
   const concurrentlyUnlinkedLorebook = await lorebookStorage.create(
     createLorebookSchema.parse({
       name: "Concurrently unlinked notes",
@@ -542,14 +546,14 @@ try {
         depth_prompt: { prompt: "FIELDED_DEPTH_PROMPT", depth: 4, role: "system" },
         aboutMe: "FIELDED_ABOUT_ME",
         convoBehavior: { instruction: "FIELDED_CONVO_BEHAVIOR" },
+        rpgStats: { enabled: true, attributes: [{ name: "STR", value: 14 }], hp: { value: 100, max: 100 } },
       },
     }),
   );
-  const fieldedPersona = await characterStorage.createPersona(
-    "Fielded persona",
-    "PERSONA_FIELDED_DESCRIPTION",
-    undefined,
-    {
+  const fieldedPersona = await characterStorage.createPersona({
+    persona: {
+      name: "Fielded persona",
+      description: "PERSONA_FIELDED_DESCRIPTION",
       personality: "PERSONA_FIELDED_PERSONALITY",
       backstory: "PERSONA_FIELDED_BACKSTORY",
       appearance: "{{user}} wears PERSONA_FIELDED_APPEARANCE.",
@@ -558,7 +562,7 @@ try {
       creator: "PERSONA_FIELDED_CREATOR",
       aboutMe: "PERSONA_FIELDED_ABOUT_ME",
     },
-  );
+  });
   assert.ok(fieldedPersona);
   const instructionFields =
     /FIELDED_(SYSTEM_PROMPT|POST_HISTORY|DEPTH_PROMPT|ABOUT_ME|CONVO_BEHAVIOR|CREATOR|TAG)|character_version/u;
@@ -592,6 +596,24 @@ try {
   ]) {
     assert.match(allCard.content, new RegExp(`FIELDED_${field}`, "u"), `\`.all\` adds ${field}`);
   }
+  // #10480: with the Character Tracker holding live values for the card, `.all` keeps the attributes but drops the
+  // card's pool values, so a stale HP never sits next to the live one. An untracked card keeps them.
+  assert.match(allCard.content, /HP: 100\/100/u, "an untracked card keeps its card pools");
+  const trackedAllCard = await buildReferencedCharacterContext({
+    db,
+    activeCharacterIds: [],
+    sources: [`{{${fielded.id}.all}}`],
+    chatMessages: [],
+    macroCtx: referenceMacroCtx,
+    wrapFormat: "xml",
+    chatId: "fielded-reference",
+    includeLorebooks: false,
+    liveCharacterPoolKeys: liveTrackedCharacterPoolKeys({
+      presentCharacters: [{ characterId: fielded.id, name: "Fielded", stats: [{ name: "HP", value: 35, max: 100 }] }],
+    }),
+  });
+  assert.match(trackedAllCard.content, /STR: 14/u, "a tracked card keeps its attributes");
+  assert.doesNotMatch(trackedAllCard.content, /HP: 100\/100/u, "a tracked card drops its card pool values");
   const allWins = await referencedCard(`{{${fielded.id}.name}} {{${fielded.id}}} {{${fielded.id}.all}}`);
   assert.match(allWins.content, /FIELDED_SYSTEM_PROMPT/u, "one `.all` mention adds every field");
   for (const selector of ["name", "description", "example_dialogue"]) {
@@ -701,7 +723,9 @@ try {
   // left a persona still gets its name and fields.
   const namedPersonas = await Promise.all(
     Array.from({ length: MAX_REFERENCED_PERSONAS }, (_, index) =>
-      characterStorage.createPersona(`Named persona ${index + 1}`, `NAMED_PERSONA_${index + 1}_CARD`),
+      characterStorage.createPersona({
+        persona: { name: `Named persona ${index + 1}`, description: `NAMED_PERSONA_${index + 1}_CARD` },
+      }),
     ),
   );
   const namesThenCard = await referencedPersonaCard(

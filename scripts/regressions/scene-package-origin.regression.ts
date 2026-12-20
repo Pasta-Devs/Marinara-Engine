@@ -5,15 +5,11 @@
  * each scene ended. The Engine never writes a recap into a Conversation for it.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { SceneOriginEnd, SceneOriginProvider } from "@marinara-engine/shared";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-scene-package-origin-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("scene-package-origin");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 const { buildApp } = await import("../../packages/server/src/app.js");
@@ -25,19 +21,14 @@ const app = await buildApp();
 
 const requests: Array<{ messages: Array<{ content: string }> }> = [];
 let providerContent = "";
-const llm = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+const llm = await startFakeProvider((_req, res, raw) => {
+  requests.push(JSON.parse(raw));
   res.writeHead(200, { "content-type": "application/json" });
   res.end(JSON.stringify({ choices: [{ message: { content: providerContent }, finish_reason: "stop" }] }));
 });
 
 try {
   await app.ready();
-  await new Promise<void>((resolve) => llm.listen(0, "127.0.0.1", resolve));
-  const address = llm.address();
-  assert.ok(address && typeof address !== "string");
   const api = async (method: "GET" | "POST" | "DELETE", url: string, payload?: object) => {
     const response = await app.inject({ method, url, payload });
     assert.ok(response.statusCode < 300, response.body);
@@ -50,7 +41,7 @@ try {
     name: "Scene fixture",
     provider: "custom",
     model: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${llm.origin}/v1`,
   });
 
   // The fixture package: one lock per thread, every end recorded.
@@ -273,6 +264,41 @@ try {
   }
   unregisterLight();
 
+  // Half an emoji never reaches the planner or the stored scene context (#10849). Each length below puts a cut
+  // inside a pair: "Fan: " and the odd "!" put the 2000 and 3000 transcript tails on low halves, and the leading
+  // "!" puts the 8000 notes, 2000 extra instructions and 50 name heads on high halves.
+  const halfEmoji = /[\uD800-\uDFFF\uFFFD]/u;
+  const unregisterEmoji = registerCapabilitySceneOrigin("emoji-pkg", {
+    getContext: async () => ({
+      characterIds: [creator.id],
+      personaId: persona.id,
+      connectionId: conn.id,
+      transcript: [{ speaker: "Fan", content: `${"💖".repeat(1600)}!` }],
+      notes: `!${"💖".repeat(4100)}`,
+    }),
+  });
+  const emojiOrigin = { packageId: "emoji-pkg", originId: "hearts" };
+  providerContent = JSON.stringify({ ...plan, name: undefined });
+  const emojiPlan = await api("POST", "/api/scene/plan", {
+    packageOrigin: emojiOrigin,
+    prompt: `!${"💖".repeat(30)}`,
+    promptPreferences: { pov: "second_person", tense: "present", extraInstructions: `!${"💖".repeat(1100)}` },
+  });
+  const plannerPrompt = requests.at(-1)!.messages.map((m) => m.content);
+  for (const content of plannerPrompt) assert.ok(!halfEmoji.test(content), "The planner prompt has no half emoji");
+  assert.ok(plannerPrompt.join("\n").includes(`\n${"💖".repeat(999)}!`), "The planner still gets the transcript tail");
+  assert.ok(!halfEmoji.test(emojiPlan.plan.name), "A name cut from the request keeps whole emoji");
+  const emojiScene = await api("POST", "/api/scene/create", {
+    packageOrigin: emojiOrigin,
+    plan: emojiPlan.plan,
+    initiatorCharId: creator.id,
+  });
+  const emojiContext = (await api("GET", `/api/chats/${emojiScene.chatId}`)).metadata.sceneConversationContext;
+  assert.ok(!halfEmoji.test(emojiContext), "The stored scene context has no half emoji");
+  assert.ok(emojiContext.endsWith(`\n${"💖".repeat(1499)}!`), "The stored context keeps the transcript tail");
+  await api("POST", "/api/scene/abandon", { sceneChatId: emojiScene.chatId });
+  unregisterEmoji();
+
   // A provider that never answers cannot hang a scene route.
   const unregisterSlow = registerCapabilitySceneOrigin("slow-pkg", {
     getContext: () => new Promise(() => undefined),
@@ -322,7 +348,7 @@ try {
     /permission requires schemaVersion 2 and capabilityApi 1\.66 or newer/,
   );
 } finally {
-  await new Promise<void>((resolve) => llm.close(() => resolve()));
+  await llm.close();
   await app.close();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

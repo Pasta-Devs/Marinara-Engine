@@ -2,7 +2,6 @@ import { CombatWeatherSummary } from "./CombatWeatherSummary";
 import { useUIStore } from "../../stores/ui.store";
 import { CombatAiControls } from "./CombatAiControls";
 import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePacks } from "./CreatureArt";
-// ──────────────────────────────────────────────
 // Game: Tactical (grid) Combat UI
 //
 // A Fire Emblem / Final Fantasy Tactics style grid battle that runs entirely
@@ -20,7 +19,6 @@ import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePa
 // classic GameCombatUI): a dark scrim + radial vignette let the scene art show
 // through while the grid stays readable. Terrain palettes are themed by the
 // authoritative `state.environment` so restored snapshots keep their look.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import {
@@ -102,10 +100,12 @@ import {
 } from "../../lib/tactical-board-look";
 import { TokenPicture } from "./TokenPicture";
 
-// ── Props ──
+const TACTICAL_PANEL_CLASS = cn(GAME_SECTION_CLASS, "mari-tactical-panel");
+
+// Props
 
 interface TacticalCombatUIProps {
-  /** The setting's own words for the kinds of tile it names (worldgen W6d); the rest keep their
+  /** The setting's own words for the kinds of tile it names; the rest keep their
    *  localized names. */
   tileWords?: Partial<Record<TacticalTerrain, string>>;
   directed?: {
@@ -147,7 +147,7 @@ interface TacticalCombatUIProps {
   onCustomInstruction?: (instruction: string) => void;
 }
 
-// ── SFX (reuse classic combat sound tags) ──
+// SFX (reuse classic combat sound tags)
 
 const SFX = {
   start: "sfx:combat:sword-unsheathe",
@@ -164,7 +164,7 @@ const SFX = {
   defeat: "sfx:ui:menu-cancel",
 } as const;
 
-// ── Animation timing (per event kind) ──
+// Animation timing (per event kind)
 
 const EVENT_DELAY: Record<string, number> = {
   move: 340,
@@ -190,7 +190,7 @@ function environmentOf(state: TacticalCombatState | null): string | undefined {
   return (state as { environment?: string } | null)?.environment ?? undefined;
 }
 
-// ── Class helpers ──
+// Class helpers
 //
 // R3-A adds `TacticalClass`, `CLASS_PROFILES`, and `TacticalUnit.unitClass?`. Old
 // snapshots predate `unitClass`, so every read goes through `unitClassOf`, which
@@ -230,7 +230,7 @@ function battlefieldSizeLabelKey(size: string): string {
   return "ui.game.tacticalcombatui.sizeMedium";
 }
 
-// ── Transient render state (positions + hp during animation) ──
+// Transient render state (positions + hp during animation)
 
 interface RenderUnit {
   id: string;
@@ -398,7 +398,7 @@ export function TacticalCombatUI({
     };
   }, [chatId, clearTimers]);
 
-  // ── Persist snapshot to chat metadata after every authoritative state change ──
+  // Persist snapshot to chat metadata after every authoritative state change
   const persistSnapshot = useCallback(
     (snap: TacticalCombatState | null) => {
       if (!directed) updateMeta.mutate({ id: chatId, gameTacticalCombatSnapshot: snap });
@@ -406,7 +406,7 @@ export function TacticalCombatUI({
     [chatId, updateMeta, directed],
   );
 
-  // ── Launch a fresh battle (payload build + player marking + setState/persist/SFX) ──
+  // Launch a fresh battle (payload build + player marking + setState/persist/SFX)
   // Mount, restart, and terrain fallback all discard responses superseded by a
   // newer launch, a chat switch, or an unmount.
   const launchBattle = useCallback(
@@ -504,7 +504,7 @@ export function TacticalCombatUI({
     ],
   );
 
-  // ── Start a fresh battle (unless restoring) ──
+  // Start a fresh battle (unless restoring)
   useEffect(() => {
     if (directed || initialState) return; // restored — do not re-create
     if (battlefieldError) {
@@ -517,7 +517,7 @@ export function TacticalCombatUI({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId]);
 
-  // ── Derived: units currently rendered (anim positions during playback) ──
+  // Derived: units currently rendered (anim positions during playback)
   const liveState = state;
 
   // Authoritative environment → terrain palette (restored snapshots keep theme).
@@ -546,7 +546,7 @@ export function TacticalCombatUI({
             value1: localizeUi(battlefieldSizeLabelKey(size)),
           })
         : null,
-      // A board painted for the place (worldgen W9g) is named; a generated one counts its landmarks.
+      // A board painted for the place is named; a generated one counts its landmarks.
       liveBattlefield?.kind === "hand-made"
         ? localizeUi("ui.game.tacticalcombatui.madeMapValue1", { value1: liveBattlefield.name })
         : localizeUi("ui.game.tacticalcombatui.landmarks", {
@@ -579,7 +579,7 @@ export function TacticalCombatUI({
       if (e.side !== "enemy" || e.hp <= 0) continue;
       const reach = [{ x: e.x, y: e.y }, ...getMovementRange(liveState, e.id)];
       for (const tile of reach) {
-        // One cell further for a ranged attack shot down from higher ground (combat C6b).
+        // One cell further for a ranged attack shot down from higher ground.
         const far = e.attackRange.max + 1;
         for (let dy = -far; dy <= far; dy++) {
           for (let dx = -far; dx <= far; dx++) {
@@ -764,7 +764,7 @@ export function TacticalCombatUI({
     [localizeUi, playSfx, spawnPopup],
   );
 
-  // ── End-of-battle handoff ──
+  // End-of-battle handoff
   const maybeEnd = useCallback(
     (s: TacticalCombatState) => {
       if (!s.outcome || endedRef.current) return;
@@ -787,7 +787,7 @@ export function TacticalCombatUI({
     [onCombatEnd, persistSnapshot],
   );
 
-  // ── Restored-terminal-mount handoff ──
+  // Restored-terminal-mount handoff
   // A snapshot restored with an outcome already set (victory/fled/defeat) never
   // went through playEvents' maybeEnd call on this mount. Without this, a
   // restored victory/fled battle would soft-lock (outcome screen shows, but
@@ -801,7 +801,7 @@ export function TacticalCombatUI({
     maybeEnd(initialState);
   }, [initialState, maybeEnd, directed]);
 
-  // ── Event animation player ──
+  // Event animation player
   // Plays the server-returned events sequentially over a working copy of the
   // pre-action render map, then reconciles to the authoritative final state.
   // `onSettled` fires once, after the final state is committed (used to re-select
@@ -872,7 +872,7 @@ export function TacticalCombatUI({
     [clearTimers, persistSnapshot, applyEventVisual, maybeEnd],
   );
 
-  // ── Reset transient UI selection ──
+  // Reset transient UI selection
   // Read by launchBattle, which is made before the player of events is (and calls it only once its
   // start request answers, after this has run).
   useEffect(() => {
@@ -885,7 +885,7 @@ export function TacticalCombatUI({
     setForecastTargetId(null);
   }, []);
 
-  // ── Restart the whole battle with the accepted seed and terrain ──
+  // Restart the whole battle with the accepted seed and terrain
   // Tears down all transient animation/selection/dialog state, clears the current
   // battle, then re-launches with the same props. Works for snapshot-restored
   // battles too (it drives launchBattle directly, independent of `initialState`).
@@ -935,7 +935,7 @@ export function TacticalCombatUI({
     state,
   ]);
 
-  // ── Send one action to the server ──
+  // Send one action to the server
   const sendAction = useCallback(
     (action: TacticalAction, onSettled?: (final: TacticalCombatState) => void) => {
       if (directed) {
@@ -993,7 +993,7 @@ export function TacticalCombatUI({
     setUi(directedCanAct && directedActorId ? { kind: "unit", unitId: directedActorId } : { kind: "idle" });
   }, [directedActorId, directedCanAct, hasDirector]);
 
-  // ── Interaction handlers ──
+  // Interaction handlers
 
   const onTileClick = useCallback(
     (x: number, y: number) => {
@@ -1051,7 +1051,7 @@ export function TacticalCombatUI({
     [directed, liveState, animating, ui, targetIds, playSfx, resetSelection],
   );
 
-  // ── Commit a pure move, then re-select the same unit so it can still act. ──
+  // Commit a pure move, then re-select the same unit so it can still act.
   const commitMove = useCallback(() => {
     if (!selectedUnit || !stagedMove || selectedUnit.hasMoved) return;
     const unitId = selectedUnit.id;
@@ -1150,7 +1150,7 @@ export function TacticalCombatUI({
     sendAction({ type: "flee" });
   }, [resetSelection, sendAction]);
 
-  // ── Render helpers ──
+  // Render helpers
 
   const gridW = liveState?.grid.width ?? 0;
   const gridH = liveState?.grid.height ?? 0;
@@ -1199,7 +1199,7 @@ export function TacticalCombatUI({
     String(liveState?.seed ?? ""),
   );
 
-  // ── Loading / error states (translucent so the scene shows through) ──
+  // Loading / error states (translucent so the scene shows through)
   if (starting) {
     return (
       <div
@@ -1253,7 +1253,7 @@ export function TacticalCombatUI({
   // stay visible-but-disabled during resolution instead of vanishing — dropped
   // clicks then read as "greyed out", not "the button disappeared".
   const playerPhase = liveState.phase === "player";
-  // By initiative (combat C6c): whose turn it is, and the order the round goes in.
+  // By initiative: whose turn it is, and the order the round goes in.
   const currentActor = currentTacticalActor(liveState);
 
   return (
@@ -1427,7 +1427,7 @@ export function TacticalCombatUI({
       </div>
 
       {/* Battlefield */}
-      {/* A board bigger than the large one keeps squares a finger can pick and scrolls (2026-10-24). */}
+      {/* A board bigger than the large one keeps squares a finger can pick and scrolls. */}
       <div
         className={cn(
           "relative z-10 flex min-h-0 flex-1 overflow-auto p-2 sm:p-4",
@@ -1460,7 +1460,7 @@ export function TacticalCombatUI({
             {liveState.grid.tiles.flatMap((row, y) =>
               row.map((terrain, x) => {
                 const key = `${x},${y}`;
-                // Beyond the board's outline (2026-10-24): nothing is drawn there.
+                // Beyond the board's outline: nothing is drawn there.
                 if (liveState.grid.outside?.[y]?.[x])
                   return <div key={key} aria-hidden="true" className="pointer-events-none" />;
                 const inMove = movementKeys.has(key);
@@ -1542,7 +1542,7 @@ export function TacticalCombatUI({
                     )}
                     {/* Top-light depth gradient */}
                     <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/25" />
-                    {/* Raised ground (combat C6b): lighter a level, marked in the corner. */}
+                    {/* Raised ground: lighter a level, marked in the corner. */}
                     {height > 0 && (
                       <span className="pointer-events-none absolute inset-0" style={heightWash(height)}>
                         <span className="absolute right-0.5 top-0 text-[0.5em] font-bold leading-none text-white/75">
@@ -1745,8 +1745,8 @@ export function TacticalCombatUI({
             style={{ x: actionMenuX, y: actionMenuY }}
             data-game-section="tactical-actions"
             className={cn(
-              GAME_SECTION_CLASS,
-              "pointer-events-auto w-full max-w-md rounded-2xl border border-[var(--border)] bg-slate-900/85 p-3 shadow-2xl backdrop-blur-md sm:w-72",
+              TACTICAL_PANEL_CLASS,
+              "pointer-events-auto w-full max-w-md rounded-2xl border border-[var(--border)] p-3 shadow-2xl backdrop-blur-md sm:w-72",
             )}
           >
             <div className="mb-2 flex cursor-grab items-center justify-between active:cursor-grabbing">
@@ -1755,7 +1755,7 @@ export function TacticalCombatUI({
                 {selectedUnit.isPlayer && <Crown className="mr-1 inline h-3.5 w-3.5 shrink-0 text-amber-300" />}
                 <span className="truncate">{selectedUnit.name}</span>
               </span>
-              <button type="button" onClick={resetSelection} className="text-white/50 hover:text-white">
+              <button type="button" onClick={resetSelection} className="text-white/70 hover:text-white">
                 <X size={16} />
               </button>
             </div>
@@ -1764,7 +1764,7 @@ export function TacticalCombatUI({
             {ui.kind === "unit" && (
               <>
                 {selectedUnit.hasMoved && !selectedUnit.hasActed && (
-                  <p className="mb-2 flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1.5 text-[0.7rem] italic text-white/60">
+                  <p className="mb-2 flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1.5 text-[0.7rem] italic text-white/70">
                     <Footprints className="h-3.5 w-3.5 text-[var(--primary)]" />
                     {localizeUi("ui.game.tacticalcombatui.alreadyMovedChooseAnAction")}
                   </p>
@@ -1822,7 +1822,7 @@ export function TacticalCombatUI({
                     <ActionButton
                       icon={Wind}
                       label={localizeUi("ui.game.tacticalcombatui.resetMove")}
-                      color="text-white/60"
+                      color="text-white/70"
                       onClick={() => setStagedMove(null)}
                       disabled={animating}
                     />
@@ -1886,7 +1886,7 @@ export function TacticalCombatUI({
                         )}
                       >
                         <span className="font-semibold">{skill.name}</span>
-                        <span className="flex items-center gap-1.5 text-[0.65rem] text-white/60">
+                        <span className="flex items-center gap-1.5 text-[0.65rem] text-white/70">
                           <span className="uppercase">{skill.type}</span>
                           {(skill.slotLevel || skill.mpCost > 0) && (
                             <span className="text-sky-300">
@@ -1920,7 +1920,7 @@ export function TacticalCombatUI({
                 <button
                   type="button"
                   onClick={() => setUi({ kind: "unit", unitId: selectedUnit.id })}
-                  className="mt-1 text-center text-xs text-white/50 hover:text-white"
+                  className="mt-1 text-center text-xs text-white/70 hover:text-white"
                 >
                   {localizeUi("ui.game.tacticalcombatui.back")}
                 </button>
@@ -1948,7 +1948,7 @@ export function TacticalCombatUI({
                           : localizeUi("ui.game.tacticalcombatui.selectAnAlly")}
                 </p>
                 {targetIds.size === 0 && (
-                  <p className="text-xs italic text-white/50">
+                  <p className="text-xs italic text-white/70">
                     {(() => {
                       if (ui.action === "item") {
                         if (itemScope === "enemy") return localizeUi("game.combat.target.noEnemies");
@@ -1988,8 +1988,8 @@ export function TacticalCombatUI({
                       onClick={confirmTarget}
                       disabled={animating}
                       className={cn(
-                        "flex-1 rounded-lg border border-[var(--destructive)]/50 bg-[var(--destructive)]/80 px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-[var(--destructive)]",
-                        animating && "cursor-not-allowed opacity-40 hover:bg-[var(--destructive)]/80",
+                        "flex-1 rounded-lg border border-[var(--destructive)]/50 bg-[var(--destructive)] px-3 py-2 text-sm font-bold text-[var(--destructive-foreground)] transition-[filter] enabled:hover:brightness-95",
+                        animating && "cursor-not-allowed opacity-40",
                       )}
                     >
                       {localizeUi("ui.game.tacticalcombatui.confirm")}
@@ -2018,14 +2018,14 @@ export function TacticalCombatUI({
           <div
             data-game-section="tactical-log"
             className={cn(
-              GAME_SECTION_CLASS,
-              "ml-auto h-full w-full max-w-sm border-l border-[var(--border)] bg-slate-950/95 backdrop-blur",
+              TACTICAL_PANEL_CLASS,
+              "ml-auto h-full w-full max-w-sm border-l border-[var(--border)] backdrop-blur",
             )}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
               <span className="text-sm font-bold">{localizeUi("ui.game.gamecombatui.combatLog")}</span>
-              <button type="button" onClick={() => setLogOpen(false)} className="text-white/50 hover:text-white">
+              <button type="button" onClick={() => setLogOpen(false)} className="text-white/70 hover:text-white">
                 <X size={18} />
               </button>
             </div>
@@ -2040,7 +2040,7 @@ export function TacticalCombatUI({
                       ev.kind === "crit" && "font-semibold text-amber-300",
                       ev.kind === "defeat" && "text-red-300",
                       ev.kind === "heal" && "text-emerald-300",
-                      ev.kind === "miss" && "italic text-white/50",
+                      ev.kind === "miss" && "italic text-white/70",
                     )}
                   >
                     {ev.message ? localizeUi(ev.message.key, { ...ev.message.params, defaultValue: ev.text }) : ev.text}
@@ -2059,8 +2059,8 @@ export function TacticalCombatUI({
           <div
             data-game-section="tactical-confirm"
             className={cn(
-              GAME_SECTION_CLASS,
-              "w-full max-w-xs rounded-2xl border border-[var(--border)] bg-slate-900 p-5 text-center",
+              TACTICAL_PANEL_CLASS,
+              "w-full max-w-xs rounded-2xl border border-[var(--border)] p-5 text-center",
             )}
           >
             <Flag className="mx-auto mb-2 h-6 w-6 text-amber-300" />
@@ -2071,7 +2071,7 @@ export function TacticalCombatUI({
               <button
                 type="button"
                 onClick={confirmFlee}
-                className="flex-1 rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/20 px-3 py-2 text-sm font-bold text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/30"
+                className="flex-1 rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/20 px-3 py-2 text-sm font-bold text-[var(--mari-tactical-primary-text)] transition-colors hover:bg-[var(--primary)]/30"
               >
                 {localizeUi("ui.game.tacticalcombatui.flee")}
               </button>
@@ -2093,8 +2093,8 @@ export function TacticalCombatUI({
           <div
             data-game-section="tactical-confirm"
             className={cn(
-              GAME_SECTION_CLASS,
-              "w-full max-w-xs rounded-2xl border border-[var(--border)] bg-slate-900 p-5 text-center",
+              TACTICAL_PANEL_CLASS,
+              "w-full max-w-xs rounded-2xl border border-[var(--border)] p-5 text-center",
             )}
           >
             <RotateCcw className="mx-auto mb-2 h-6 w-6 text-[var(--primary)]" />
@@ -2108,7 +2108,7 @@ export function TacticalCombatUI({
                   setRestartConfirm(false);
                   restartBattle();
                 }}
-                className="flex-1 rounded-lg border border-[var(--destructive)]/40 bg-[var(--destructive)]/20 px-3 py-2 text-sm font-bold text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/30"
+                className="flex-1 rounded-lg border border-[var(--destructive)]/40 bg-[var(--destructive)]/20 px-3 py-2 text-sm font-bold text-[var(--mari-tactical-danger-text)] transition-colors hover:bg-[var(--destructive)]/30"
               >
                 {localizeUi("ui.game.tacticalcombatui.restart")}
               </button>
@@ -2184,7 +2184,7 @@ export function TacticalCombatUI({
   );
 }
 
-// ── Sub-components ──
+// Sub-components
 
 interface UnitTokenProps {
   unit: TacticalUnit;
@@ -2372,7 +2372,7 @@ function ForecastPanel({
     >
       <ForecastSide
         unit={attacker}
-        tone="text-[var(--primary)]"
+        tone="text-[var(--mari-tactical-primary-text)]"
         headerBg="bg-[var(--primary)]/20"
         damage={forecast.damage}
         hit={forecast.hitChance}
@@ -2381,7 +2381,7 @@ function ForecastPanel({
       {forecast.counter && defender ? (
         <ForecastSide
           unit={defender}
-          tone="text-[var(--destructive)]"
+          tone="text-[var(--mari-tactical-danger-text)]"
           headerBg="bg-[var(--destructive)]/20"
           label={localizeUi("ui.game.forecastpanel.counters")}
           damage={forecast.counter.damage}
@@ -2389,7 +2389,7 @@ function ForecastPanel({
           crit={forecast.counter.critChance}
         />
       ) : (
-        <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-white/5 text-center text-[0.65rem] text-white/40">
+        <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-white/5 text-center text-[0.65rem] text-white/70">
           <span className="font-semibold">{defender?.name ?? "Target"}</span>
           {defender && <ClassChip unit={defender} muted />}
           <span>{localizeUi("ui.game.forecastpanel.noCounter")}</span>
@@ -2421,21 +2421,21 @@ function ForecastSide({
     <div className="overflow-hidden rounded-lg bg-white/5">
       <div className={cn("truncate px-1.5 py-1 text-[0.65rem] font-bold", headerBg, tone)}>
         {unit.name}
-        {label && <span className="font-normal text-white/50"> {label}</span>}
+        {label && <span className="font-normal text-white/70"> {label}</span>}
       </div>
       <div className="px-1.5 pb-1.5 pt-1">
         <div className="mb-1">
           <ClassChip unit={unit} />
         </div>
         <div className="flex items-baseline gap-1">
-          <Sword className="h-3 w-3 text-white/50" />
+          <Sword className="h-3 w-3 text-white/70" />
           <span className="text-base font-black text-white">{damage}</span>
         </div>
-        <div className="flex justify-between text-[0.6rem] text-white/60">
+        <div className="flex justify-between text-[0.6rem] text-white/70">
           <span>
             {localizeUi("ui.game.forecastside.hit")} {Math.round(hit)}%
           </span>
-          <span className="text-amber-300/80">
+          <span className="text-amber-300">
             {localizeUi("ui.game.forecastside.crit")} {Math.round(crit)}%
           </span>
         </div>
@@ -2444,7 +2444,7 @@ function ForecastSide({
   );
 }
 
-// ── Class chip: lucide icon + label + attack-range text ──
+// Class chip: lucide icon + label + attack-range text
 function ClassChip({ unit, muted }: { unit: TacticalUnit; muted?: boolean }) {
   const cls = unitClassOf(unit);
   const profile = CLASS_PROFILES[cls];
@@ -2453,12 +2453,12 @@ function ClassChip({ unit, muted }: { unit: TacticalUnit; muted?: boolean }) {
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[0.6rem] font-semibold",
-        muted ? "text-white/50" : "text-white/80",
+        muted ? "text-white/70" : "text-white/80",
       )}
     >
-      <Icon className={cn("h-3 w-3", muted ? "text-white/50" : "text-[var(--primary)]")} />
+      <Icon className={cn("h-3 w-3", muted ? "text-white/70" : "text-[var(--primary)]")} />
       <span>{profile.label}</span>
-      <span className="text-white/45">· {rangeText(unit.attackRange)}</span>
+      <span className="text-white/70">· {rangeText(unit.attackRange)}</span>
     </span>
   );
 }
@@ -2493,8 +2493,8 @@ function TileInspect({
       dragConstraints={constraintsRef}
       data-game-section="tactical-inspect"
       className={cn(
-        GAME_SECTION_CLASS,
-        "pointer-events-auto absolute left-2 top-24 z-20 w-44 rounded-xl border border-[var(--border)] bg-slate-900/95 p-2.5 text-xs shadow-xl backdrop-blur sm:left-4 sm:top-16",
+        TACTICAL_PANEL_CLASS,
+        "pointer-events-auto absolute left-2 top-24 z-20 w-44 rounded-xl border border-[var(--border)] p-2.5 text-xs shadow-xl backdrop-blur sm:left-4 sm:top-16",
       )}
     >
       <div className="mb-1 flex cursor-grab items-center justify-between active:cursor-grabbing">
@@ -2502,11 +2502,11 @@ function TileInspect({
           <GripVertical className="h-3 w-3 text-white/40" />
           {tileWords?.[terrain] ?? info.label}
         </span>
-        <button type="button" onClick={onClose} className="text-white/40 hover:text-white">
+        <button type="button" onClick={onClose} className="text-white/70 hover:text-white">
           <X size={13} />
         </button>
       </div>
-      <div className="flex gap-2 text-[0.65rem] text-white/60">
+      <div className="flex gap-2 text-[0.65rem] text-white/70">
         {elevationAt(state.grid, tile.x, tile.y) > 0 && (
           <span>{localizeUi("ui.game.tileinspect.height", { height: elevationAt(state.grid, tile.x, tile.y) })}</span>
         )}
@@ -2531,7 +2531,7 @@ function TileInspect({
             {unit.isPlayer && <Crown className="h-3 w-3 text-amber-300" />}
             {unit.isBoss && <Skull className="h-3 w-3 text-[var(--destructive)]" />}
             <span className="truncate">{unit.name}</span>
-            <span className="ml-auto text-[0.6rem] text-white/40">
+            <span className="ml-auto text-[0.6rem] text-white/70">
               {localizeUi("ui.game.tileinspect.lv")} {unit.level}
             </span>
           </div>
@@ -2551,7 +2551,7 @@ function TileInspect({
               </>
             )}
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-2 text-[0.6rem] text-white/50">
+          <div className="mt-1 flex flex-wrap gap-x-2 text-[0.6rem] text-white/70">
             <span>
               {localizeUi("ui.game.tileinspect.atk")} {unit.attack}
             </span>
@@ -2579,5 +2579,3 @@ function TileInspect({
     </motion.div>
   );
 }
-
-export default TacticalCombatUI;

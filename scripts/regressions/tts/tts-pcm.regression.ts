@@ -7,7 +7,9 @@ import { createRequire } from "node:module";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 import { TTS_SETTINGS_KEY, ttsAudioFormatSchema } from "../../../packages/shared/src/types/tts.js";
-import { resolveTTSPcmFormat, ttsRoutes, wrapTTSPcm16AsWav } from "../../../packages/server/src/routes/tts.routes.js";
+import { ttsRoutes } from "../../../packages/server/src/routes/tts.routes.js";
+import { resolveTTSPcmFormat, wrapTTSPcm16AsWav } from "../../../packages/server/src/services/audio/tts-provider.js";
+import { pcm16ToWav } from "../../../packages/server/src/utils/wav.js";
 
 assert.equal(ttsAudioFormatSchema.parse("mp3"), "mp3");
 assert.equal(ttsAudioFormatSchema.parse("wav"), "wav");
@@ -73,6 +75,26 @@ assert.throws(() => wrapTTSPcm16AsWav(new Uint8Array([1]), { sampleRate: 24_000,
 assert.throws(
   () => wrapTTSPcm16AsWav(new Uint8Array([1, 2]), { sampleRate: 24_000, channels: 2 }),
   /incomplete frame/u,
+);
+// The one WAV writer, also behind built-in voices and the speech-to-text test clip: every header byte for 16 kHz mono.
+assert.equal(
+  pcm16ToWav(new Uint8Array([1, 2, 3, 4]), 16_000).toString("hex"),
+  [
+    "52494646", // "RIFF"
+    "28000000", // 36 + 4 data bytes
+    "57415645", // "WAVE"
+    "666d7420", // "fmt "
+    "10000000", // format chunk size 16
+    "0100", // PCM
+    "0100", // one channel
+    "803e0000", // 16,000 Hz
+    "007d0000", // 32,000 bytes a second
+    "0200", // 2-byte frames
+    "1000", // 16-bit samples
+    "64617461", // "data"
+    "04000000", // 4 data bytes
+    "01020304", // the samples, unchanged
+  ].join(""),
 );
 
 // The provider fixture is loopback-only: it captures the actual route request and never contacts a provider.

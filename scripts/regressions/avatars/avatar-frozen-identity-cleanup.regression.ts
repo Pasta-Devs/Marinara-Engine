@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import fsPromises from "node:fs/promises";
-import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,7 +14,8 @@ const { createFileNativeDB, encodeShardKey } = await import("../../../packages/s
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const { completePersonaRow, storedPersonaFromRow } =
   await import("../../../packages/server/src/services/personas/persona-card-storage.js");
-const { appSettings, chats, messages, messageSwipes, messageTrash, personas } =
+const { insertPersonaRows } = await import("../fixtures/persona-card-rows.js");
+const { appSettings, chats, messages, messageSwipes, messageTrash, characters } =
   await import("../../../packages/server/src/db/schema/index.js");
 const {
   deleteAbandonedAvatarFiles,
@@ -43,7 +42,7 @@ const message = (id: string, chatId: string, extra = "{}") => ({
 const shardPath = (table: string, id: string) => join(root, "storage", "tables", table, `${encodeShardKey(id)}.json`);
 const writeAvatar = (name: string) => writeFileSync(pathFor(name), name);
 async function duringColdRead<T>(operation: () => Promise<T>, during: () => Promise<unknown>): Promise<T> {
-  const readDirectory = fsPromises.readdir;
+  const peekShardFiles = db._fileStore.peekShardFiles;
   let release!: () => void;
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -53,15 +52,15 @@ async function duringColdRead<T>(operation: () => Promise<T>, during: () => Prom
     reached = resolve;
   });
   let held = false;
-  fsPromises.readdir = (async (...args: Parameters<typeof readDirectory>) => {
-    if (!held && String(args[0]).endsWith(join("tables", "messages"))) {
+  // Cold history I/O starts with the store listing the cold messages shards.
+  db._fileStore.peekShardFiles = async (table, options) => {
+    if (!held && table === "messages") {
       held = true;
       reached();
       await released;
     }
-    return readDirectory(...args);
-  }) as typeof readDirectory;
-  syncBuiltinESMExports();
+    return peekShardFiles(table, options);
+  };
   const pending = operation();
   try {
     await Promise.race([
@@ -73,8 +72,7 @@ async function duringColdRead<T>(operation: () => Promise<T>, during: () => Prom
     await during();
   } finally {
     release();
-    fsPromises.readdir = readDirectory;
-    syncBuiltinESMExports();
+    db._fileStore.peekShardFiles = peekShardFiles;
     await pending;
   }
   return pending;
@@ -225,7 +223,8 @@ try {
     historyReads++;
     throw new Error("injected cleanup read failure");
   };
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     storedPersonaFromRow(
       completePersonaRow({
         id: "card-owned",
@@ -238,7 +237,7 @@ try {
   );
   assert.equal(await unlinkAvatarFilesIfUnreferenced({ db, avatarRoot, avatarPaths: [urlFor("unknown.png")] }), 0);
   assert.equal(historyReads, 0, "card-owned files require no expensive history scan");
-  await db.delete(personas).where(eq(personas.id, "card-owned"));
+  await db.delete(characters).where(eq(characters.id, "card-owned"));
   assert.equal(await unlinkAvatarFilesIfUnreferenced({ db, avatarRoot, avatarPaths: [urlFor("unknown.png")] }), 0);
   db._fileStore.getResidentLazyRows = residentRows;
   assert.equal(existsSync(pathFor("unknown.png")), true);
@@ -380,7 +379,8 @@ try {
     await duringColdRead(
       () => unlinkAvatarFilesIfUnreferenced({ db, avatarRoot, avatarPaths: [urlFor("phase-card.png")] }),
       async () => {
-        await db.insert(personas).values(
+        await insertPersonaRows(
+          db,
           storedPersonaFromRow(
             completePersonaRow({
               id: "phase-owner",
@@ -396,7 +396,7 @@ try {
     0,
     "final validation must re-read current cards after cold I/O",
   );
-  await db.delete(personas).where(eq(personas.id, "phase-owner"));
+  await db.delete(characters).where(eq(characters.id, "phase-owner"));
 
   // Real flush-tail eviction is now allowed during cold I/O: captured resident refs remain safe.
   const previousCap = process.env.MARINARA_MAX_RESIDENT_CHATS;

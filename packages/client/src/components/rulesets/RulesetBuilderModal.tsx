@@ -1,14 +1,13 @@
-// ──────────────────────────────────────────────
 // The ruleset builder: make a small ruleset in a form, or open one it made before
 //
 // A freeform sheet with real dice is a small ruleset: how a check rolls, what it is rolled against,
 // the stats and skills it reads, and what play spends and fills. The form asks for those, and the
 // shared builder writes an ordinary ruleset, which is saved like an imported one. Everything a ruleset
 // gets comes with it: the sheet, the Engine's dice, the narrator's teaching, Game Mode.
-// ──────────────────────────────────────────────
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   RULESET_BUILDER_DEFAULT_SHEET_GUIDANCE,
@@ -407,7 +406,7 @@ export function RulesetBuilderModal({
       onSaved?.(saved.rulesetId);
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("rulesetBuilder.saveFailed"));
+      toastError(error, localizeUi("rulesetBuilder.saveFailed"));
     } finally {
       setSaving(false);
     }

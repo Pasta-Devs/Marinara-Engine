@@ -16,7 +16,6 @@ import {
 import { CapabilityElement } from "../../../components/capabilities/CapabilityElement";
 import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
 import { NeedsModelChip } from "../../../components/connections/NeedsModelChip";
-import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { Select } from "../../../components/ui/Select";
 import { cn } from "../../../lib/utils";
@@ -72,6 +71,7 @@ export function ConversationAgentsSection({
     toggleConversationSelfies,
     selfieSettingsOpen,
     selfieConnectionId,
+    selfieImageConnectionId,
     imageSelfieWidth,
     imageSelfieHeight,
     videoConnectionsList,
@@ -83,8 +83,6 @@ export function ConversationAgentsSection({
     callsSettingsMenuId,
     ltmPackage,
     setLtmEnabledForChat,
-    scheduleGenerationPreferences,
-    setScheduleGenerationPreferences,
   } = agents;
   return (
     <Section
@@ -125,7 +123,7 @@ export function ConversationAgentsSection({
               >
                 {renderAgentLorebookAttachment("illustrator")}
                 <GenerationSettingsLink
-                  onClick={openGenerationSettings}
+                  onClick={() => openGenerationSettings("style-profiles")}
                   title={localizeUi("ui.chat.chatsettingsdrawer.openSettingsGenerations")}
                   label={localizeUi("ui.chat.chatsettingsdrawer.imageGenerationSettings")}
                   description={localizeUi(
@@ -155,7 +153,12 @@ export function ConversationAgentsSection({
                           updateMeta.mutate({ id: chat.id, imageGenConnectionId: connectionId })
                         }
                         kind="image"
-                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.noneSelfiesDisabled")}
+                        inherits="agents"
+                        defaultLabel={localizeUi(
+                          selfieImageConnectionId
+                            ? "ui.chat.chatsettingsdrawer.selfieImagesDefault"
+                            : "ui.chat.chatsettingsdrawer.selfieNoImageModel",
+                        )}
                       />
                     </label>
                     {renderIllustratorPromptConnectionSelect()}
@@ -165,7 +168,7 @@ export function ConversationAgentsSection({
                       {localizeUi("ui.chat.chatsettingsdrawer.usedForCharacterSelfiesWhenCommandsAreEnabledThe")}
                     </p>
 
-                    {selfieConnectionId ? (
+                    {selfieImageConnectionId ? (
                       <div className="mt-2 space-y-1">
                         <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                           {localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
@@ -349,45 +352,6 @@ export function ConversationAgentsSection({
                 />
               </AgentSettingsCard>
             ) : null}
-
-            {/* Schedule generation preferences — free-form authorial guidance */}
-            <label className="flex flex-col gap-1.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                {localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationPreferences")}
-                <HelpTooltip
-                  text={localizeUi("ui.chat.chatsettingsdrawer.freeFormGuidanceThatSteersHowCharacterSchedulesAre")}
-                />
-              </span>
-              <textarea
-                value={scheduleGenerationPreferences}
-                onChange={(e) => setScheduleGenerationPreferences(e.target.value)}
-                placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGMakeEveryoneGoToSleepBeforeMidnight")}
-                className="min-h-[5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--muted-foreground)]/40"
-              />
-              <p className="text-[0.59375rem] text-[var(--muted-foreground)]/70">
-                {localizeUi("ui.chat.chatsettingsdrawer.globalSettingAppliesToEveryConversationChatSNext")}
-              </p>
-            </label>
-
-            {/* Active schedule-generation preference indicator */}
-            {scheduleGenerationPreferences.trim() && (
-              <div
-                className="rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-2.5"
-                title={scheduleGenerationPreferences.trim()}
-              >
-                <div className="min-w-0 flex-1">
-                  <span className="block text-[0.6875rem] font-medium leading-snug text-[var(--foreground)]">
-                    {localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationPreferenceActive")}
-                  </span>
-                  <p className="mt-0.5 truncate text-[0.625rem] italic text-[var(--muted-foreground)]">
-                    "{scheduleGenerationPreferences.trim()}"
-                  </p>
-                  <p className="mt-1 text-[0.59375rem] text-[var(--muted-foreground)]/70">
-                    {localizeUi("ui.chat.chatsettingsdrawer.willBeAppliedTheNextTimeSchedulesAreRegenerated")}
-                  </p>
-                </div>
-              </div>
-            )}
           </div>
         )}
         {renderCustomAgentPicker()}

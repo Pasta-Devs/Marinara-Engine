@@ -51,7 +51,8 @@ try {
       activeGenerations.set("backend-abort", {
         abortController: new AbortController(),
         agentAbortController: new AbortController(),
-        backendUrl: `http://127.0.0.1:${port}/v1`,
+        // The address generation stores for a self-hosted server (localAbortAddress); a cloud service stores none.
+        backendUrl: `http://127.0.0.1:${port}/api/extra/abort`,
         messageId: null,
         swipeIndex: null,
       });
@@ -70,6 +71,24 @@ try {
   } finally {
     backend.close();
   }
+
+  // #10955: a Stop that names its generation stops only that one. Here the Stop for "older" arrives after "older"
+  // ended and "newer" began in the same chat.
+  const stopFor = async (stopId?: string) =>
+    (await app.inject({ method: "POST", url: "/abort", payload: { chatId: "late-stop", stopId } })).json();
+  const startNewer = () => {
+    const newer = { abortController: new AbortController(), backendUrl: null, messageId: null, swipeIndex: null };
+    activeGenerations.set("late-stop", { ...newer, stopId: "newer" });
+    return newer.abortController;
+  };
+  let newer = startNewer();
+  assert.equal((await stopFor("older")).aborted, false, "a late Stop finds no generation of its own");
+  assert.equal(newer.signal.aborted, false, "a late Stop leaves the next generation running");
+  assert.deepEqual(await stopFor("newer"), { aborted: true, count: 1 }, "a Stop stops its own generation");
+  assert.equal(newer.signal.aborted, true, "a Stop stops its own generation");
+  newer = startNewer();
+  assert.deepEqual(await stopFor(), { aborted: true, count: 1 }, "a Stop with no id stops the chat's generation");
+  assert.equal(newer.signal.aborted, true, "a Stop with no id stops the chat's generation");
 
   console.info("Attached agent abort regression passed.");
 } finally {

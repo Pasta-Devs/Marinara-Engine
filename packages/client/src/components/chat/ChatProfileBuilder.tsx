@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Settings profile builder: fill a profile's slots by drag or click,
 // then pick the chats that should use it.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -14,7 +12,9 @@ import {
   Image as ImageIcon,
   Languages,
   Link,
+  MessageSquare,
   Palette,
+  Share2,
   SlidersHorizontal,
   VenetianMask,
   Wrench,
@@ -25,7 +25,6 @@ import {
   isAgentConfigDeleted,
   isAgentManifestAvailableInChatMode,
   isRetiredBuiltInAgentId,
-  type Chat,
   type ChatMode,
   type ChatPreset,
   type ChatPresetSettings,
@@ -36,9 +35,14 @@ import { Modal } from "../ui/Modal";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { PickerField, PickerListField, PickerTileArt } from "../ui/PickerField";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
-import { EditorHeader } from "../ui/EditorHeader";
+import { EditorSaveButton } from "../ui/EditorHeader";
+import { EditorSection, EditorShell } from "../ui/EditorShell";
+import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
+import type { EditorTabItem } from "../ui/EditorTabNavigation";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
-import { leaveWithoutSaving } from "../../lib/editor-leave";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
+import { useEditorSections } from "../../hooks/use-editor-sections";
+import { profileApplyTargets } from "../../lib/chat-preset-apply";
 import {
   getActiveChatResourceDrag,
   getActiveChatResourceMouseDrag,
@@ -62,6 +66,7 @@ import { useCapabilityAgentRegistry, useCapabilityCatalog } from "../../hooks/us
 import { useChats } from "../../hooks/use-chats";
 import {
   useApplyChatPreset,
+  useChatPresets,
   useCreateChatPreset,
   useSaveChatPresetSettings,
   useSetActiveChatPreset,
@@ -69,6 +74,8 @@ import {
 } from "../../hooks/use-chat-presets";
 import { useUIStore } from "../../stores/ui.store";
 import { Checkbox } from "../ui/Checkbox";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
+import { backgroundKeys } from "../../lib/query-keys";
 
 type SlotKey = "conn" | "preset" | "agent" | "tool" | "persona" | "bg" | "lore" | "img" | "params" | "mem" | "lang";
 type Item = { id: string; name: string; image?: string | null };
@@ -91,7 +98,9 @@ const SLOT_META: Record<SlotKey, { type: string; icon: typeof Link; multi?: bool
 
 /** Settings edited in Chat Settings, shown here as a summary the profile already holds. */
 const isParamsKey = (key: string) =>
-  ["chatParameters", "contextMessageLimit", "excludePastReasoning", "pastReasoningLimit"].includes(key);
+  ["chatParameters", "contextMessageLimit", "historyDropStep", "excludePastReasoning", "pastReasoningLimit"].includes(
+    key,
+  );
 const isMemoryKey = (key: string) =>
   /^(enableMemoryRecall|advancedMemory|longTermMemory|summary|semanticSummary|dayRolloverHour)/.test(key);
 const isTranslationKey = (key: string) =>
@@ -115,6 +124,16 @@ const GROUPS: Array<{ label: string; rows: SlotKey[][] }> = [
   { label: "chat.settingsProfile.builder.group.pictures", rows: [["img"]] },
   { label: "chat.settingsProfile.builder.group.behind", rows: [["params"], ["mem", "lang"]] },
 ];
+
+/** The page's sections: one per group, then where the profile applies. */
+const SECTIONS = [
+  { id: "chat", label: "Chat", labelKey: GROUPS[0]!.label, icon: MessageSquare },
+  { id: "story", label: "Story", labelKey: GROUPS[1]!.label, icon: BookOpen },
+  { id: "pictures", label: "Pictures", labelKey: GROUPS[2]!.label, icon: Palette },
+  { id: "behind", label: "Behind the scenes", labelKey: GROUPS[3]!.label, icon: Brain },
+  { id: "where", label: "Where it applies", labelKey: "chat.settingsProfile.builder.where", icon: Share2 },
+] as const satisfies readonly EditorTabItem<string>[];
+type SectionId = (typeof SECTIONS)[number]["id"];
 
 /** Lets the builder split the dialog into scrolling fields and a fixed footer. */
 const CONTENT_CLASS = "flex flex-col overflow-hidden! p-0!";
@@ -190,8 +209,9 @@ interface ChatProfileBuilderProps {
   saveOnly?: boolean;
   onSaved?: (profile: ChatPreset) => void;
   /**
-   * `page` renders the editor as a full-page surface (the Presets panel's Profiles tab) instead of a dialog;
-   * step 2 still opens as a dialog on top. A new profile can pick its chat mode there.
+   * `page` renders the editor as a full-page surface (the Presets panel's Profiles tab) on the shared editor shell
+   * instead of a dialog, with "Where it applies" as its last section instead of step 2. A new profile can pick its
+   * chat mode there.
    */
   variant?: "modal" | "page";
   /** The page's editor-leave key (`profileDetailId:<id>`), so leaving saves first like the other editors. */
@@ -240,7 +260,7 @@ function ChatProfileBuilderBody({
 }: ChatProfileBuilderProps) {
   const { t } = useTranslation();
   const fieldId = useId();
-  const canDrag = !window.matchMedia("(pointer: coarse), (max-width: 639px)").matches;
+  const canDrag = !matchesMediaQuery("(pointer: coarse), (max-width: 639px)");
   const imageStyleProfiles = useUIStore((s) => s.imageStyleProfiles.profiles);
   const { data: connections } = useConnections();
   const { data: presets } = usePresets();
@@ -252,27 +272,41 @@ function ChatProfileBuilderBody({
   const { data: customTools } = useCustomTools();
   const { data: customToolCapabilities } = useCustomToolCapabilities();
   const { data: backgrounds } = useQuery({
-    queryKey: ["backgrounds"],
+    queryKey: backgroundKeys.all,
     queryFn: () => api.get<Array<{ filename: string; url: string }>>("/backgrounds"),
   });
-  const { data: chats } = useChats();
   const { data: agentFolders } = useLibraryFolders("agents");
   const createPreset = useCreateChatPreset();
   const saveSettings = useSaveChatPresetSettings();
   const renamePreset = useUpdateChatPreset();
   const setActive = useSetActiveChatPreset();
   const applyPreset = useApplyChatPreset();
+  const { data: profileList } = useChatPresets();
+  const [activeSection, setActiveSection] = useState<SectionId>("chat");
+  // Fixed for this builder's life: a new page's key changes when its first save swaps in the real id, and a changed
+  // key would scroll the page back to the top.
+  const [sectionsKey] = useState(leaveKey ?? null);
+  const { contentRef, scrollToSection } = useEditorSections(
+    sectionsKey,
+    variant === "page",
+    "chat",
+    activeSection,
+    setActiveSection,
+  );
 
   // Only a new profile on the page can change mode; a saved profile's mode is fixed.
   const [mode, setMode] = useState<ChatMode>(initialMode);
+  const { data: chats, isPending: chatsPending } = useChats({ mode });
   const [name, setName] = useState(profile?.name ?? initialName ?? t("chat.settingsProfile.builder.defaultName"));
   const [settings, setSettings] = useState<ChatPresetSettings>(profile?.settings ?? initialSettings ?? {});
-  const snapshot = JSON.stringify([name.trim(), mode, settings]);
+  // On the page this is a pending request, saved with the profile; the modal's step 2 starts from the current state.
+  const [makeDefault, setMakeDefault] = useState(variant === "page" ? false : (profile?.isActive ?? false));
+  const snapshotOf = (wantsDefault: boolean) => JSON.stringify([name.trim(), mode, settings, wantsDefault]);
+  const snapshot = snapshotOf(makeDefault);
   const savedSnapshot = useRef(snapshot);
   const dirty = snapshot !== savedSnapshot.current;
   const [overSlot, setOverSlot] = useState<SlotKey | null>(null);
   const [saved, setSaved] = useState<ChatPreset | null>(null);
-  const [makeDefault, setMakeDefault] = useState(profile?.isActive ?? false);
   const [checkedChats, setCheckedChats] = useState<Set<string>>(() => new Set(currentChatId ? [currentChatId] : []));
   const [busy, setBusy] = useState(false);
 
@@ -365,8 +399,15 @@ function ChatProfileBuilderBody({
   };
 
   const trimmedName = name.trim();
-  // A new profile is created once; a later save (a save on leave after step 2) updates that one.
-  const createdRef = useRef<ChatPreset | null>(null);
+  // The profile as this builder last saved it. A new profile is created once; a later save (a save on leave, or
+  // another Save on the page) updates that one, and a rename compares against its last saved name.
+  const persistedRef = useRef<ChatPreset | null>(null);
+  // The saved profile the page works on, as the list holds it now (a star in the panel changes its isActive).
+  const savedProfile = saved ?? profile ?? null;
+  const liveProfile = savedProfile
+    ? ((profileList ?? []).find((item) => item.id === savedProfile.id) ?? savedProfile)
+    : null;
+  const isActiveNow = variant === "page" && !!liveProfile?.isActive;
   // Back can save while a Save click is still running (or the other way round); both share one request, so a
   // new profile is never created twice.
   const inFlightRef = useRef<Promise<ChatPreset> | null>(null);
@@ -375,11 +416,17 @@ function ChatProfileBuilderBody({
       inFlightRef.current = null;
     }));
   const persistNow = async (): Promise<ChatPreset> => {
-    const target = profile ?? createdRef.current;
+    const target = persistedRef.current ?? profile;
     let result: ChatPreset;
     if (target) {
-      if (trimmedName !== target.name) await renamePreset.mutateAsync({ id: target.id, name: trimmedName });
       result = await saveSettings.mutateAsync({ id: target.id, settings });
+      if (trimmedName !== target.name) {
+        // The settings are saved even if the rename then fails: keep them as saved, under the name the server still
+        // has, so a retry renames and Revert keeps the saved settings.
+        persistedRef.current = result;
+        savedSnapshot.current = JSON.stringify([target.name, mode, settings, variant === "page" ? false : makeDefault]);
+        result = await renamePreset.mutateAsync({ id: target.id, name: trimmedName });
+      }
     } else {
       // A new profile starts from the open chat's settings, so its masked secrets are that chat's.
       result = await createPreset.mutateAsync({
@@ -388,12 +435,33 @@ function ChatProfileBuilderBody({
         settings,
         fromChatId: initialSettings ? currentChatId : null,
       });
-      createdRef.current = result;
     }
-    savedSnapshot.current = snapshot;
+    persistedRef.current = result;
+    // The name, mode and settings are saved now. On the page a pending "Use for new chats" request stays unsaved
+    // until it succeeds, so a failed one leaves only that request to retry or revert.
+    savedSnapshot.current = variant === "page" ? snapshotOf(false) : snapshot;
+    if (variant === "page" && makeDefault) {
+      if (!isActiveNow) {
+        try {
+          await setActive.mutateAsync(result.id);
+        } catch (error) {
+          // The profile itself is saved; say which part failed, and savePage keeps this one toast.
+          toast.error(t("chat.settingsProfile.builder.defaultFailed"));
+          reportedRef.current = true;
+          throw error;
+        }
+      }
+      // The request is done: from here "Use for new chats" shows the profile's own state.
+      setMakeDefault(false);
+    }
     return result;
   };
-  const saveOnLeave = async () => {
+  const reportedRef = useRef(false);
+  /**
+   * The page's save, also run on leave (which leaves `notify` off: the page is closing, so the host must not swap
+   * the open profile under that leave). Resolves the profile's id on success, so the save state can name it.
+   */
+  const savePage = async (notify = true): Promise<string | false> => {
     if (!trimmedName) {
       // Stay on the page, but say why: a silent refusal looks like a dead Back button.
       toast.error(t("chat.settingsProfile.builder.nameRequired"));
@@ -402,16 +470,51 @@ function ChatProfileBuilderBody({
     try {
       // Not `onSaved?.(await persist())`: an absent onSaved would skip the save itself.
       const result = await persist();
-      onSaved?.(result);
-      return true;
+      setSaved(result);
+      if (notify) onSaved?.(result);
+      return result.id;
     } catch {
-      toast.error(t("chat.settingsProfile.saveFailed"));
+      if (!reportedRef.current) toast.error(t("chat.settingsProfile.saveFailed"));
+      reportedRef.current = false;
       return false;
     }
   };
-  // On the page, leave without the save-on-leave the back button does: Cancel discards, and Done (step 2)
-  // comes after the save, while busy is still set, which the leave guard would refuse.
-  const leave = () => (variant === "page" ? leaveWithoutSaving(onClose) : onClose());
+  // Set while a leave runs its save through the shared save state, which calls `savePage` without arguments.
+  const leavingRef = useRef(false);
+  const saving = createPreset.isPending || saveSettings.isPending || renamePreset.isPending || setActive.isPending;
+  const revertDraft = () => {
+    const [savedName, savedMode, savedSettings, savedDefault] = JSON.parse(savedSnapshot.current) as [
+      string,
+      ChatMode,
+      ChatPresetSettings,
+      boolean,
+    ];
+    setName(savedName);
+    setMode(savedMode);
+    setSettings(savedSettings);
+    setMakeDefault(savedDefault);
+  };
+  const applyHintId = useId();
+  const saveState = useEditorSaveState({
+    itemId: savedProfile?.id ?? leaveKey ?? null,
+    // A profile that was never saved counts as unsaved, so Save and Ctrl+S create it. Leaving still goes by `dirty`.
+    dirty: dirty || (variant === "page" && !liveProfile),
+    saving: saving || busy,
+    save: () => savePage(!leavingRef.current),
+    revert: revertDraft,
+    enabled: variant === "page",
+  });
+  // Through the shared save state, so a failed leave shows "Not saved" and the retry banner like a failed Save.
+  const saveOnLeave = async () => {
+    leavingRef.current = true;
+    try {
+      const saved = await saveState.requestSave();
+      // `undefined`: a Save is already running. `persist` joins that request instead of starting another.
+      return saved ?? (await savePage(false)) !== false;
+    } finally {
+      leavingRef.current = false;
+    }
+  };
   const handleSave = async () => {
     if (!trimmedName || busy) return;
     setBusy(true);
@@ -428,25 +531,35 @@ function ChatProfileBuilderBody({
   };
 
   const modeChats = useMemo(
-    () =>
-      ((chats ?? []) as Chat[]).filter(
-        (chat) => chat.mode === mode && parseChatMetadata(chat.metadata).multiplayer == null,
-      ),
-    [chats, mode],
+    () => (chats ?? []).filter((chat) => parseChatMetadata(chat.metadata).multiplayer == null),
+    [chats],
   );
+  const modeChatIds = modeChats.map((chat) => chat.id);
+  /** Applies a saved profile to these chats and says how it went. */
+  const applyToChats = async (presetId: string, ids: string[]) => {
+    const results = await Promise.allSettled(ids.map((chatId) => applyPreset.mutateAsync({ presetId, chatId })));
+    const failed = results.filter((result) => result.status === "rejected").length;
+    if (failed > 0) toast.error(t("chat.settingsProfile.builder.applyFailed", { count: failed }));
+    else if (ids.length > 0) toast.success(t("chat.settingsProfile.builder.applied", { count: ids.length }));
+  };
+  // The page applies the saved profile when asked, and only while nothing is unsaved: never a draft.
+  const pageApplyIds = profileApplyTargets(liveProfile?.id, dirty, checkedChats, modeChatIds);
+  const handleApplyPage = async () => {
+    if (!liveProfile || !pageApplyIds.length || busy || saving) return;
+    setBusy(true);
+    try {
+      await applyToChats(liveProfile.id, pageApplyIds);
+    } finally {
+      setBusy(false);
+    }
+  };
   const handleApply = async () => {
     if (!saved || busy) return;
     setBusy(true);
     try {
       if (makeDefault && !saved.isActive) await setActive.mutateAsync(saved.id);
-      const ids = [...checkedChats].filter((id) => modeChats.some((chat) => chat.id === id));
-      const results = await Promise.allSettled(
-        ids.map((chatId) => applyPreset.mutateAsync({ presetId: saved.id, chatId })),
-      );
-      const failed = results.filter((result) => result.status === "rejected").length;
-      if (failed > 0) toast.error(t("chat.settingsProfile.builder.applyFailed", { count: failed }));
-      else if (ids.length > 0) toast.success(t("chat.settingsProfile.builder.applied", { count: ids.length }));
-      leave();
+      await applyToChats(saved.id, profileApplyTargets(saved.id, false, checkedChats, modeChatIds));
+      onClose();
     } catch {
       // Chat applies are settled above, so only the default switch can throw here.
       toast.error(t("chat.settingsProfile.builder.defaultFailed"));
@@ -700,11 +813,63 @@ function ChatProfileBuilderBody({
     "min-h-9 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none disabled:opacity-50";
   const checkClass = "h-4 w-4 shrink-0 accent-[var(--primary)]";
 
-  const count = [...checkedChats].filter((id) => modeChats.some((chat) => chat.id === id)).length;
-  const stepTwo = saved && (
+  const count = profileApplyTargets(saved?.id, false, checkedChats, modeChatIds).length;
+  const makeDefaultField = (
+    <label className="flex min-h-11 items-center gap-3 rounded-lg bg-[var(--secondary)] px-3 py-2">
+      <Checkbox
+        autoFocus={variant === "modal"}
+        className={checkClass}
+        checked={makeDefault || isActiveNow}
+        disabled={isActiveNow}
+        onChange={(event) => setMakeDefault(event.target.checked)}
+      />
+      <span className="flex flex-col">
+        <span className="text-sm text-[var(--foreground)]">{t(`chat.settingsProfile.builder.newChats.${mode}`)}</span>
+        <span className="text-xs text-[var(--muted-foreground)]">
+          {t(isActiveNow ? "chat.settingsProfile.default.current" : "chat.settingsProfile.builder.makeDefault")}
+        </span>
+      </span>
+    </label>
+  );
+  const existingChats = (
+    <>
+      <span className="text-[0.6875rem] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+        {t("chat.settingsProfile.builder.existingChats")}
+      </span>
+      {modeChats.length === 0 ? (
+        !chatsPending && (
+          <span className="text-xs text-[var(--muted-foreground)]">{t("chat.settingsProfile.builder.noChats")}</span>
+        )
+      ) : (
+        <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+          {modeChats.map((chat) => (
+            <label
+              key={chat.id}
+              className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-[var(--accent)]"
+            >
+              <Checkbox
+                className={checkClass}
+                checked={checkedChats.has(chat.id)}
+                onChange={(event) =>
+                  setCheckedChats((prev) => {
+                    const next = new Set(prev);
+                    if (event.target.checked) next.add(chat.id);
+                    else next.delete(chat.id);
+                    return next;
+                  })
+                }
+              />
+              <span className="truncate text-sm text-[var(--foreground)]">{chat.name}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </>
+  );
+  const stepTwo = saved && variant === "modal" && (
     <Modal
       open
-      onClose={leave}
+      onClose={onClose}
       title={t("chat.settingsProfile.builder.useTitle", { name: saved.name })}
       width="max-w-lg"
       contentClassName={CONTENT_CLASS}
@@ -720,55 +885,12 @@ function ChatProfileBuilderBody({
       }
     >
       <div className={bodyClass}>
-        <label className="flex min-h-11 items-center gap-3 rounded-lg bg-[var(--secondary)] px-3 py-2">
-          <Checkbox
-            autoFocus
-            className={checkClass}
-            checked={makeDefault}
-            onChange={(event) => setMakeDefault(event.target.checked)}
-          />
-          <span className="flex flex-col">
-            <span className="text-sm text-[var(--foreground)]">
-              {t(`chat.settingsProfile.builder.newChats.${mode}`)}
-            </span>
-            <span className="text-xs text-[var(--muted-foreground)]">
-              {t("chat.settingsProfile.builder.makeDefault")}
-            </span>
-          </span>
-        </label>
-        <span className="text-[0.6875rem] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
-          {t("chat.settingsProfile.builder.existingChats")}
-        </span>
-        {modeChats.length === 0 ? (
-          <span className="text-xs text-[var(--muted-foreground)]">{t("chat.settingsProfile.builder.noChats")}</span>
-        ) : (
-          <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
-            {modeChats.map((chat) => (
-              <label
-                key={chat.id}
-                className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-[var(--accent)]"
-              >
-                <Checkbox
-                  className={checkClass}
-                  checked={checkedChats.has(chat.id)}
-                  onChange={(event) =>
-                    setCheckedChats((prev) => {
-                      const next = new Set(prev);
-                      if (event.target.checked) next.add(chat.id);
-                      else next.delete(chat.id);
-                      return next;
-                    })
-                  }
-                />
-                <span className="truncate text-sm text-[var(--foreground)]">{chat.name}</span>
-              </label>
-            ))}
-          </div>
-        )}
+        {makeDefaultField}
+        {existingChats}
       </div>
     </Modal>
   );
-  if (saved && variant === "modal") return stepTwo;
+  if (stepTwo) return stepTwo;
 
   const nameInput = (className: string) => (
     <input
@@ -796,7 +918,7 @@ function ChatProfileBuilderBody({
             mode === value && "mari-chrome-control--selected",
           )}
           aria-pressed={mode === value}
-          disabled={busy}
+          disabled={busy || saving}
           onClick={() => {
             if (value === mode) return;
             // Keep the slots both modes share; drop only what the new mode can't hold.
@@ -809,28 +931,30 @@ function ChatProfileBuilderBody({
       ))}
     </div>
   );
-  const fields = GROUPS.map((group) => {
-    const rows = group.rows.map((row) => row.filter((key) => slots.includes(key))).filter((row) => row.length > 0);
-    return (
-      <section key={group.label} className="flex flex-col gap-2">
-        <h3 className="pl-0.5 text-[0.6875rem] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
-          {t(group.label)}
-        </h3>
-        {rows.map((row) => (
-          <div key={row.join()} className={cn("grid gap-2", row.length > 1 && "sm:grid-cols-2")}>
-            {row.map(renderSlot)}
-          </div>
-        ))}
-      </section>
-    );
-  });
+  const groupRows = (group: (typeof GROUPS)[number]) =>
+    group.rows
+      .map((row) => row.filter((key) => slots.includes(key)))
+      .filter((row) => row.length > 0)
+      .map((row) => (
+        <div key={row.join()} className={cn("grid gap-2", row.length > 1 && "sm:grid-cols-2")}>
+          {row.map(renderSlot)}
+        </div>
+      ));
+  const fields = GROUPS.map((group) => (
+    <section key={group.label} className="flex flex-col gap-2">
+      <h3 className="pl-0.5 text-[0.6875rem] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+        {t(group.label)}
+      </h3>
+      {groupRows(group)}
+    </section>
+  ));
   const footer = (
     <div className="flex flex-wrap items-center gap-2 px-5 py-3">
       <span className="min-w-40 flex-1 text-xs text-[var(--muted-foreground)]">
         {t("chat.settingsProfile.builder.filled", { filled, total: slots.length })}
       </span>
       <div className="ml-auto flex gap-2">
-        <button type="button" className={buttonClass} onClick={leave}>
+        <button type="button" className={buttonClass} onClick={onClose}>
           {t("chat.settingsProfile.saveChoice.cancel")}
         </button>
         <button type="button" className={primaryClass} disabled={!trimmedName || busy} onClick={handleSave}>
@@ -841,25 +965,78 @@ function ChatProfileBuilderBody({
   );
 
   if (variant === "page") {
-    // PresetEditor's center shell: back button, icon tile and the name as the title.
+    const applyBlocked = !liveProfile || dirty;
+    // Once the profile exists its mode is fixed, even when a failed default request kept it out of `saved`.
+    const modeFixed = !!savedProfile || !!persistedRef.current;
+    const sectionStatus = (id: SectionId) => {
+      const group = GROUPS[SECTIONS.findIndex((section) => section.id === id)];
+      if (!group) return null;
+      const keys = group.rows.flat().filter((key) => slots.includes(key));
+      const filledHere = keys.filter((key) => slotIds(key, settings).length > 0).length;
+      return {
+        text: t("chat.settingsProfile.builder.sectionStatus", { filled: filledHere, total: keys.length }),
+        ...(filledHere === 0 && { tone: "todo" as const }),
+      };
+    };
     return (
       <div data-settings-profile-editor className="mari-editor-shell flex min-h-0 flex-1 flex-col overflow-hidden">
-        {leaveKey && <PageLeaveGuard leaveKey={leaveKey} dirty={dirty} save={saveOnLeave} busy={busy} />}
-        <EditorHeader
+        {leaveKey && <PageLeaveGuard leaveKey={leaveKey} dirty={dirty} save={saveOnLeave} busy={busy || saving} />}
+        <EditorShell
+          sections={SECTIONS}
+          activeSection={activeSection}
+          onSectionChange={scrollToSection}
+          getSectionStatus={sectionStatus}
+          banner={<EditorSaveFailedBanner state={saveState} />}
+          contentRef={contentRef}
+          contentInnerClassName="space-y-6"
+          busy={busy || saving}
           icon={<SlidersHorizontal size="1.125rem" className="max-md:!h-[0.875rem] max-md:!w-[0.875rem]" />}
           iconClassName="mari-panel-gradient-surface mari-panel-gradient--settings"
           title={nameInput("mari-editor-title-input min-w-0 flex-1 placeholder:text-[var(--marinara-editor-muted)]")}
-        />
-        <div className={bodyClass}>
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-            <div className="flex items-center gap-2">{profile ? modeBadge : modePicker}</div>
-            {fields}
-          </div>
-        </div>
-        <div className="border-t border-[var(--border)]">
-          <div className="mx-auto w-full max-w-3xl">{footer}</div>
-        </div>
-        {stepTwo}
+          meta={modeFixed ? modeBadge : undefined}
+          actions={
+            <>
+              <EditorSaveStatus status={saveState.status} />
+              <EditorRevertButton state={{ ...saveState, canRevert: saveState.canRevert && dirty }} />
+              <EditorSaveButton
+                label={t("chat.settingsProfile.builder.save")}
+                onClick={() => void saveState.requestSave()}
+                disabled={!saveState.canSave || !trimmedName}
+              />
+            </>
+          }
+        >
+          {!modeFixed && modePicker}
+          {GROUPS.map((group, index) => (
+            <EditorSection key={group.label} id={SECTIONS[index]!.id} className="flex flex-col gap-2">
+              {groupRows(group)}
+            </EditorSection>
+          ))}
+          <EditorSection id="where" className="flex flex-col gap-3">
+            {makeDefaultField}
+            {existingChats}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={primaryClass}
+                disabled={busy || saving || pageApplyIds.length === 0}
+                aria-describedby={applyHintId}
+                onClick={() => void handleApplyPage()}
+              >
+                {pageApplyIds.length > 0
+                  ? t("chat.settingsProfile.builder.applyTo", { count: pageApplyIds.length })
+                  : t("chat.settingsProfile.builder.apply")}
+              </button>
+              <span id={applyHintId} className="min-w-40 flex-1 text-xs text-[var(--muted-foreground)]">
+                {t(
+                  applyBlocked
+                    ? "chat.settingsProfile.builder.applyNeedsSave"
+                    : "chat.settingsProfile.builder.stepTwoHint",
+                )}
+              </span>
+            </div>
+          </EditorSection>
+        </EditorShell>
       </div>
     );
   }

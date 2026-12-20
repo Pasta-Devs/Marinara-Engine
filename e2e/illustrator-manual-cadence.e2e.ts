@@ -45,7 +45,12 @@ test("Roleplay Gallery illustrate, background and slash illustrate work without 
   );
   await page.route("**/api/generate/retry-agents", (route) => {
     calls.push(route.request().postDataJSON());
-    return route.fulfill({ contentType: "text/event-stream", body: 'data: {"type":"done","data":""}\n\n' });
+    const queued = calls.length === 1 ? { reason: "The scene calls for an illustration." } : {};
+    const event = calls.length <= 2 ? `data: ${JSON.stringify({ type: "illustration_queued", data: queued })}\n\n` : "";
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: `${event}data: {"type":"done","data":""}\n\n`,
+    });
   });
   await seedUIState(page, {
     hasCompletedOnboarding: true,
@@ -55,6 +60,7 @@ test("Roleplay Gallery illustrate, background and slash illustrate work without 
     trackerPanelEnabled: false,
     trackerPanelOpen: false,
     reviewImagePromptsBeforeSend: false,
+    showIllustratorReasonToasts: true,
     theme: info.project.name === "desktop-chromium" ? "light" : "dark",
   });
   await page.addInitScript(
@@ -77,12 +83,14 @@ test("Roleplay Gallery illustrate, background and slash illustrate work without 
     await page.screenshot({ path: info.outputPath("manual-illustration-available.png"), animations: "disabled" });
     await illustrate.click();
     await expect.poll(() => calls.length).toBe(1);
+    await expect(page.getByText("The scene calls for an illustration.", { exact: true })).toBeVisible();
     await expect(illustrate).toBeEnabled();
     await closeChatSettings(page);
     const input = page.locator("textarea[data-chat-composer]");
     await input.fill("/illustrate ");
     await page.locator(".mari-chat-send-btn").click();
     await expect.poll(() => calls.length).toBe(2);
+    await expect(page.getByText("Generating an illustration", { exact: true })).toBeVisible();
     for (const call of calls)
       expect(call).toMatchObject({
         chatId: chat.id,
@@ -204,9 +212,13 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
     await page.goto("/");
     await openEditor();
-    const interval = page.locator(".mari-editor-shell").getByRole("spinbutton", { name: "Image Run Interval" });
+    // The field is the shared draft input since #10746: a text box that clamps to its bounds when it commits.
+    const interval = page.locator(".mari-editor-shell").getByRole("textbox", { name: "Image Run Interval" });
     await expect(interval).toHaveValue("5");
-    await expect(interval).toHaveAttribute("min", "0");
+    // Its lower bound is 0, not 1: a value below it commits as 0.
+    await interval.fill("-1");
+    await interval.blur();
+    await expect(interval).toHaveValue("0");
     await interval.fill("0");
     await expect(interval).toHaveValue("0");
     await expect(page.getByText(/^Set to 0 for manual-only generation/)).toBeVisible();
@@ -216,19 +228,16 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await page.reload();
     await openEditor();
     await expect(interval).toHaveValue("0");
-    // A saved Illustrator can also be opened by its record ID, using the
-    // existing custom-agent cadence field alongside its Illustrator settings.
+    // A saved Illustrator opened by its record ID is the same built-in editor, with the same interval field (#10501).
     await page.evaluate(async (agentId) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openAgentDetail(agentId);
     }, agent.id);
-    const recordInterval = page.locator('.mari-editor-shell .relative.w-28 > input[type="text"][inputmode="numeric"]');
-    await expect(recordInterval).toHaveValue("0");
-    await recordInterval.fill("0");
-    await expect(recordInterval).toHaveValue("0");
-    await recordInterval.fill("1");
-    await recordInterval.press("ArrowDown");
-    await expect(recordInterval).toHaveValue("0");
+    await expect(interval).toHaveValue("0");
+    await interval.fill("1");
+    await interval.fill("-1");
+    await interval.press("Enter");
+    await expect(interval).toHaveValue("0");
     await page.locator(".mari-editor-header .mari-editor-action--primary").click();
     await expect.poll(async () => (await readSettings()).runInterval).toBe(0);
     await page.evaluate(async () => {

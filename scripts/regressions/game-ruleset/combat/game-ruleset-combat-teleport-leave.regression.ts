@@ -11,45 +11,39 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   defaultRulesetSheetBuild,
-  parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetEncounterOutcome,
   rulesetEncounterSummary,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 import { rulesetCanSee } from "../../../../packages/shared/src/features/ruleset-combat/sight.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-teleport-leave-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("teleport-leave");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 274);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const spell = (id: string, mechanics: Record<string, unknown>) =>
     ({
       id,
@@ -88,16 +82,6 @@ try {
     creatures.entries.push(unicorn);
     edit(doc);
     return doc;
-  };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (doc: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(doc);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const definition = parsed(fiveE());
   const build = rulesetSheetBuildSchema.parse({
@@ -384,19 +368,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with a teleport that leaves the fight, takes along only those its user sees, or leaves smoke behind requires schemaVersion 2 and capabilityApi 1.279 or newer";
     const withTeleport = (teleport: Record<string, unknown>) => {
@@ -419,5 +390,5 @@ try {
     "Ruleset teleports out: a unicorn leaves the fight with whoever it sees beside it, a party gone that way has fled, and a cape leaves smoke at both ends; gated at 1.279.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Prompt Overrides — Public exports
-// ──────────────────────────────────────────────
-export { loadPrompt } from "./load-prompt.js";
+export { loadPrompt, loadPromptWithSource } from "./load-prompt.js";
 export { renderTemplate, validateTemplate } from "./template.js";
-export type { TemplateValidationResult } from "./template.js";
 export {
   PROMPT_OVERRIDE_REGISTRY,
+  CHARACTERS_AVATAR_PORTRAIT,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_STICKER_SHEET,
@@ -16,6 +14,7 @@ export {
   SPRITES_SINGLE_PORTRAIT,
   SPRITES_SINGLE_FULL_BODY,
   SPRITES_FULL_BODY_SHEET,
+  SPRITES_FULL_BODY_FRAMING,
   GAME_NPC_PORTRAIT,
   GAME_BACKGROUND,
   MAPS_LOCATION_ARTWORK,
@@ -25,41 +24,14 @@ export {
   GAME_VIDEO,
   ROLEPLAY_GALLERY_VIDEO_DIRECTOR,
   ROLEPLAY_CLIP_DIRECTOR,
-  CONVERSATION_CALL_VIDEO_PROMPTS,
-  CONVERSATION_CALL_CUSTOM_VIDEO_PROMPT,
-  CONVERSATION_CALL_VIDEO_PROMPT_BY_KIND,
-  CONVERSATION_CALL_VIDEO_CLIP_INSTRUCTION_BY_KIND,
-  CONVERSATION_CALL_VIDEO_CLIP_LABEL_BY_KIND,
   CONVERSATION_SELFIE,
   CONVERSATION_VIDEO,
-  NOODLE_IMAGE_POST,
-  NOODLE_TIMELINE_BASE,
-  NOODLE_TIMELINE_VOICE,
   getPromptOverrideDef,
   listPromptOverrideKeys,
 } from "./registry.js";
 export type {
   PromptOverrideKeyDef,
-  PromptVariable,
-  CharactersReferenceSheetCtx,
-  CharactersLorebookCoverCtx,
-  SpritesExpressionSheetCtx,
-  SpritesSinglePortraitCtx,
-  SpritesAnimatedPortraitCtx,
-  SpritesSingleFullBodyCtx,
-  SpritesFullBodySheetCtx,
-  GameNpcPortraitCtx,
-  GameBackgroundCtx,
-  MapsLocationArtworkCtx,
   GameSceneIllustrationCtx,
-  GameNarrationSummarizerCtx,
-  GameImagePromptDirectorCtx,
   GameVideoCtx,
-  RoleplayGalleryVideoDirectorCtx,
-  ConversationCallCustomVideoClipCtx,
-  ConversationCallVideoClipCtx,
   ConversationSelfieCtx,
-  NoodleImagePostCtx,
-  NoodleTimelineBaseCtx,
-  NoodleTimelineVoiceCtx,
 } from "./registry.js";

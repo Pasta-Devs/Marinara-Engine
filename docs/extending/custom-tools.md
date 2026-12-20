@@ -8,7 +8,7 @@ Function calling means the AI asks the app to run an action and then uses the re
 
 ## Create a tool
 
-Before you start, open the **Presets** panel from the top bar. Tools live on its **Tools** tab. If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Admin Access**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
+Before you start, open the **Presets** panel from the top bar. Tools live on its **Tools** tab. If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Server & Updates → Admin Access**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
 
 For a first try, pick **Static Result**: it needs nothing else.
 
@@ -52,7 +52,7 @@ Drag a tool by its handle to reorder the list. The order is for display only. Yo
 2. Click the folder icon on a tool row to open **Move to folder**.
 3. Pick the folder. To move a tool out, pick **No folder (top level)**.
 
-Click a folder name to expand or collapse it. Turn the folder switch off to pause its tools: the AI is not offered any of them in any chat, and they cannot be picked in a chat's or agent's tool list. The header shows **Paused**. Each tool keeps its own switch position. A tool that is on but sits in a paused folder shows a gray switch and a **Paused by folder** label. When you resume the folder, the tools you had turned on are offered again and the ones you had turned off stay off. Deleting the folder moves its tools to the top level, where they follow their own switches.
+Click a folder name to expand or collapse it. Turn the folder switch off to pause its tools: the AI is not offered any of them in any chat, and they cannot be picked in a chat's or agent's tool list. The header shows **Paused**. Each tool keeps its own switch position. A tool that is on but sits in a paused folder shows a gray switch and a **Paused by folder** label. When you resume the folder, the tools you had turned on are offered again and the ones you had turned off stay off. A folder inside a paused folder is paused too. Deleting the folder moves its tools to the folder above it, or to the top level, where they follow their own switches. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 With folders, the list is grouped by folder. Click **Manual order** to see the full list and drag tools by their handles.
 

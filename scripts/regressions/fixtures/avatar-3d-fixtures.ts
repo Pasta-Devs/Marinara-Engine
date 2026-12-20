@@ -1,5 +1,5 @@
 // A 3D avatar as the one-click Tripo generator saved it, for checking that such models keep loading after the
-// generator was withdrawn (maintainer decision, 2026-10-19: Tripo models have no face rig). tripo-made-avatar.vrm
+// generator was withdrawn (Tripo models have no face rig). tripo-made-avatar.vrm
 // was written once by that generator's converter (glb-to-vrm.ts, removed with it) from a Tripo-shaped model
 // built in code, so no file from Tripo itself is committed: a body-only VRM 1.0 model named "Maukie" by
 // "Tripo AI", with a Mixamo skeleton under an unmapped Root turned to face +Z, one skinned mesh with one plain

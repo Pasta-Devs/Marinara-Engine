@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import type { Message } from "@marinara-engine/shared";
+import { normalizeGroupChatMode, type Message } from "@marinara-engine/shared";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
@@ -26,6 +26,10 @@ export function ConversationAutonomousEffects({
   const roomOwnsActivity = !!chatMeta.multiplayerSetup || !!chatMeta.multiplayer;
   const autonomousEnabled = !roomOwnsActivity && !!chatMeta.autonomousMessages;
   const exchangesEnabled = !roomOwnsActivity && !!chatMeta.characterExchanges;
+  // In an Individual group the characters may also answer each other after answering you (#10936). A Grouped reply
+  // already holds several speakers.
+  const exchangesAfterUser = exchangesEnabled && normalizeGroupChatMode(chatMeta.groupChatMode) === "individual";
+  const generating = useChatStore((s) => s.abortControllers.has(chatId));
   const [notification, setNotification] = useState<{ name: string; id: string } | null>(null);
   const notificationTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -48,7 +52,7 @@ export function ConversationAutonomousEffects({
     [characterMap, chatId],
   );
 
-  const { recordUserActivity } = useAutonomousMessaging(
+  const { recordUserActivity, startExchangeAfterUserTurn } = useAutonomousMessaging(
     chatId,
     autonomousEnabled,
     exchangesEnabled,
@@ -56,9 +60,16 @@ export function ConversationAutonomousEffects({
   );
 
   const prevMsgCountRef = useRef<number | undefined>(undefined);
+  // Set by a new message of yours; the answers to it are done when the generation that followed it ends.
+  const awaitingAnswersRef = useRef(false);
+  const answersStartedRef = useRef(false);
+  // The generation answering you: Stop on it starts no chain, even after part of a reply was saved.
+  const answersControllerRef = useRef<AbortController | undefined>(undefined);
 
   useEffect(() => {
     prevMsgCountRef.current = undefined;
+    awaitingAnswersRef.current = false;
+    answersStartedRef.current = false;
   }, [chatId]);
 
   useEffect(() => {
@@ -74,11 +85,34 @@ export function ConversationAutonomousEffects({
     if (count > prevMsgCountRef.current) {
       const newest = messages[count - 1];
       if (newest?.role === "user") {
+        awaitingAnswersRef.current = true;
+        answersStartedRef.current = false;
+        answersControllerRef.current = undefined;
         recordUserActivity();
       }
     }
     prevMsgCountRef.current = count;
   }, [messages, recordUserActivity, roomOwnsActivity]);
+
+  // Once the generation after your message ends, the last character who answered may get a reply. A turn that ended
+  // without an answer (an error, Stop before any text) starts nothing.
+  useEffect(() => {
+    if (!awaitingAnswersRef.current) return;
+    if (generating) {
+      answersStartedRef.current = true;
+      answersControllerRef.current ??= useChatStore.getState().abortControllers.get(chatId);
+      return;
+    }
+    if (!answersStartedRef.current) return;
+    const stopped = answersControllerRef.current?.signal.aborted === true;
+    awaitingAnswersRef.current = false;
+    answersStartedRef.current = false;
+    answersControllerRef.current = undefined;
+    const newest = messages?.[messages.length - 1];
+    if (exchangesAfterUser && !stopped && newest?.role === "assistant" && newest.characterId) {
+      startExchangeAfterUserTurn(newest.characterId);
+    }
+  }, [chatId, generating, messages, exchangesAfterUser, startExchangeAfterUserTurn]);
 
   useEffect(() => {
     return () => {
@@ -101,6 +135,7 @@ export function ConversationAutonomousEffects({
             {notification.name} {localizeUi("ui.chat.conversationautonomouseffects.messagedYou")}
           </span>
           <button
+            aria-label={localizeUi("ui.chat.conversationautonomouseffects.dismiss")}
             onClick={() => setNotification(null)}
             className="ml-1 rounded p-0.5 transition-colors hover:bg-foreground/20"
           >

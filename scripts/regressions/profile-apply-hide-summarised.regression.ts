@@ -33,7 +33,7 @@ const readMeta = async (chatId: string) => {
   assert(chat);
   return (typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata) as Record<string, unknown>;
 };
-const entries = async (chatId: string) => ((await readMeta(chatId)).summaryEntries ?? []) as Entry[];
+const entries = async (chatId: string) => (await chats.getSummaryEntries(chatId)) as Entry[];
 // One-based positions of the messages hidden from the AI.
 const hidden = async (chatId: string, ids: string[]) =>
   (await chats.listMessages(chatId))
@@ -149,6 +149,98 @@ try {
   assert(followers.json().chatIds.includes(follower.chatId));
   assert.equal((await readMeta(follower.chatId)).hideSummarisedMessages, true);
   assert.deepEqual(await entries(follower.chatId), before);
+
+  // Large-chat bulk hide/unhide: overlapping entries, swipes, manual hides, and single-pass bulk writes (#10850).
+  const bulkChat = await chats.create({ name: "Bulk summarised", mode: "roleplay", characterIds: [] });
+  assert(bulkChat);
+  const bulkIds: string[] = [];
+  for (let turn = 1; turn <= 600; turn++) {
+    const message = await chats.createMessage({
+      chatId: bulkChat.id,
+      role: turn % 2 ? "user" : "assistant",
+      characterId: null,
+      content: `Bulk turn ${turn}.`,
+    });
+    assert(message);
+    bulkIds.push(message.id);
+    if (turn % 2 === 0 && turn <= 20) {
+      await chats.addSwipe(message.id, `Swipe alt ${turn}.`, true);
+    }
+  }
+  const manualHiddenId = bulkIds[9]!;
+  await chats.bulkSetHiddenFromAI(bulkChat.id, [manualHiddenId], true, { visibilityManual: true });
+  const bulkEntries = Array.from({ length: 30 }, (_, index) => {
+    const start = index * 20;
+    // Deliberately overlap the first message of each bucket with the previous entry's last message.
+    const from = index === 0 ? 0 : start - 1;
+    const to = Math.min(bulkIds.length, start + 20);
+    return {
+      id: `bulk-${index + 1}`,
+      kind: "rolling",
+      origin: "automated",
+      title: `Messages #${from + 1}–#${to}`,
+      content: `Summary ${index + 1}.`,
+      enabled: true,
+      rangeStartIndex: from + 1,
+      rangeEndIndex: to,
+      messageIds: bulkIds.slice(from, to),
+      createdAt: "2026-10-11T10:00:00.000Z",
+      updatedAt: "2026-10-11T10:00:00.000Z",
+    };
+  });
+  await chats.patchMetadata(bulkChat.id, {
+    hideSummarisedMessages: false,
+    summaryTailMessages: 20,
+    summaryEntries: bulkEntries,
+  });
+
+  const hideStart = Date.now();
+  await toggle(bulkChat.id, true);
+  const hideElapsedMs = Date.now() - hideStart;
+  const hiddenAfterBulk = await hidden(bulkChat.id, bulkIds);
+  // 600 messages minus 20 visible tail = positions 1..580 hidden (including manually hidden #10).
+  assert.equal(hiddenAfterBulk.length, 580, "all 580 summarized messages before the 20-message tail are hidden");
+  assert.equal(hiddenAfterBulk[0], 1);
+  assert.equal(hiddenAfterBulk.at(-1), 580);
+  const bulkEntriesAfterHide = await entries(bulkChat.id);
+  // Manual hide (#10) was already hidden so no entry claims it; overlapping #20 is owned by bulk-1, not bulk-2.
+  assert(
+    !bulkEntriesAfterHide[0]!.hiddenMessageIds?.includes(manualHiddenId),
+    "pre-hidden manual message is not claimed",
+  );
+  assert(bulkEntriesAfterHide[0]!.hiddenMessageIds?.includes(bulkIds[19]!), "first overlapping entry owns boundary id");
+  assert(
+    !bulkEntriesAfterHide[1]!.hiddenMessageIds?.includes(bulkIds[19]!),
+    "second overlapping entry does not duplicate ownership",
+  );
+  // Swipes on hidden assistant messages stay in sync with their parent message.
+  const swipeHiddenCheck = (await chats.listMessages(bulkChat.id)).find((message) => message.id === bulkIds[1]);
+  assert(swipeHiddenCheck && isMessageHiddenFromAI(swipeHiddenCheck));
+  const swipesAfterHide = await chats.getSwipes(bulkIds[1]!);
+  assert(swipesAfterHide.length >= 2, "assistant message has swipes");
+  assert(
+    swipesAfterHide.every((swipe) => JSON.parse(swipe.extra ?? "{}").hiddenFromAI === true),
+    "all swipes synced hidden",
+  );
+
+  const unhideStart = Date.now();
+  await toggle(bulkChat.id, false);
+  const unhideElapsedMs = Date.now() - unhideStart;
+  assert.deepEqual(
+    await hidden(bulkChat.id, bulkIds),
+    [10],
+    "unhiding restores summary-owned messages and keeps manual hide",
+  );
+  const swipesAfterUnhide = await chats.getSwipes(bulkIds[1]!);
+  assert(
+    swipesAfterUnhide.every((swipe) => JSON.parse(swipe.extra ?? "{}").hiddenFromAI === false),
+    "all swipes synced visible",
+  );
+  assert(
+    (await entries(bulkChat.id)).every((entry) => entry.hiddenMessageIds === undefined),
+    "owned hidden ids cleared",
+  );
+  console.info(`Bulk hide/unhide 600 messages across 30 entries: hide=${hideElapsedMs}ms, unhide=${unhideElapsedMs}ms`);
 
   console.info("Profile apply hide summarised regression passed.");
 } finally {

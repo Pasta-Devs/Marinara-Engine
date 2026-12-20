@@ -1,16 +1,13 @@
-// ──────────────────────────────────────────────
-// Routes: Avatar file serving
-// ──────────────────────────────────────────────
-import { randomUUID } from "crypto";
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, writeFileSync } from "fs";
-import { basename, join } from "path";
+import { basename } from "../platform/host-path.js";
 import { z } from "zod";
-import { parseAgentSettingsRecord, readImageAppearanceOverride } from "@marinara-engine/shared";
+import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { DATA_DIR } from "../utils/data-dir.js";
+import { makeFolderSync, pathExists } from "../platform/files.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { realPathInAppFolder } from "../utils/app-folder.js";
 import { parseJsonRecord } from "../utils/large-json.js";
-import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { isAllowedImageBuffer } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { avatarImageService } from "../services/avatars/generation/generation-context.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
@@ -21,6 +18,7 @@ import {
   suppressesReferencePromptLine,
 } from "../services/image/illustrator-references.js";
 import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
+import { saveTrackerPortrait } from "../services/game/tracker-npc-portraits.js";
 import {
   generateTrackerPortrait,
   TrackerPortraitConflictError,
@@ -44,12 +42,12 @@ const trackerPortraitRequestSchema = z.object({
   debugMode: z.boolean().optional(),
 });
 
-const AVATAR_DIR = join(DATA_DIR, "avatars");
-const NPC_AVATAR_DIR = join(AVATAR_DIR, "npc");
+const avatars = openMediaStore("avatars");
+const npcAvatars = openMediaStore("npcAvatars");
 
 function ensureDir() {
-  if (!existsSync(AVATAR_DIR)) {
-    mkdirSync(AVATAR_DIR, { recursive: true });
+  if (!pathExists(avatars.root)) {
+    makeFolderSync(avatars.root);
   }
 }
 
@@ -91,8 +89,8 @@ export async function avatarsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
 
-    const filePath = resolveInside(AVATAR_DIR, filename);
-    if (!existsSync(filePath)) {
+    const filePath = avatars.pathOf(filename);
+    if (!avatars.existsSync(filename)) {
       return notFound(reply, "Not found");
     }
 
@@ -103,7 +101,7 @@ export async function avatarsRoutes(app: FastifyInstance) {
     // MB, and dozens of them at once held up every other request on a phone or tablet.
     // Falls back to the original on any miss.
     const requestedWidth = parseThumbnailWidth((req.query as { w?: string }).w);
-    const thumbPath = requestedWidth ? await resolveThumbPath(filePath, requestedWidth) : null;
+    const thumbPath = requestedWidth ? await resolveThumbPath(avatars, filename, requestedWidth, image) : null;
     const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
     if (preview) await image.handle.close().catch(() => undefined);
 
@@ -122,8 +120,9 @@ export async function avatarsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
-    const filePath = resolveInside(NPC_AVATAR_DIR, chatId, filename);
-    if (!existsSync(filePath)) {
+    const path = `${chatId}/${filename}`;
+    const filePath = npcAvatars.pathOf(path);
+    if (!npcAvatars.existsSync(path)) {
       return notFound(reply, "Not found");
     }
 
@@ -164,9 +163,6 @@ export async function avatarsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid character name" });
     }
 
-    const npcDir = join(NPC_AVATAR_DIR, chatId);
-    if (!existsSync(npcDir)) mkdirSync(npcDir, { recursive: true });
-
     const hintedExt = `.${dataUrl.subtype.replace("+xml", "")}`;
     const imageBuffer = Buffer.from(dataUrl.encoded, "base64");
     const image = isAllowedImageBuffer(imageBuffer, hintedExt);
@@ -175,10 +171,18 @@ export async function avatarsRoutes(app: FastifyInstance) {
     }
     const isScenePortrait = scenePortrait === true;
     const filename = isScenePortrait
-      ? `scene-${safeName}-${randomUUID().slice(0, 8)}.${image.ext}`
+      ? `scene-${safeName}-${crypto.randomUUID().slice(0, 8)}.${image.ext}`
       : `${safeName}.${image.ext}`;
-    const filePath = resolveInside(npcDir, filename);
-    writeFileSync(filePath, imageBuffer);
+    const path = `${chatId}/${filename}`;
+    // The chat's folder, and a link at the name, must really be inside the avatar folder, as api.media's
+    // saveChatAvatar checks: a chat folder that links elsewhere would take the picture out of the data folder.
+    try {
+      realPathInAppFolder(npcAvatars.root, npcAvatars.pathOf(path));
+    } catch {
+      return reply.status(400).send({ error: "This chat's avatar folder leads out of the data folder" });
+    }
+    if (isScenePortrait) await saveTrackerPortrait(path, imageBuffer);
+    else npcAvatars.writeSync(path, imageBuffer);
 
     return reply.send({
       avatarPath: isScenePortrait
@@ -223,10 +227,12 @@ export async function avatarsRoutes(app: FastifyInstance) {
     } = body.data;
     let referenceImage: string | undefined;
     let referenceLine: string | null = null;
+    let negativeTags: string | null = null;
     if (card) {
       const cardData = parseJsonRecord(card.data);
       const extensions = parseJsonRecord(cardData.extensions);
       const imageAppearance = readImageAppearanceOverride(extensions, null);
+      negativeTags = readImageNegativeTags(extensions);
       const trackerLook =
         typeof body.data.appearance === "string" && body.data.appearance.trim() ? body.data.appearance : null;
       const cardLook =
@@ -282,6 +288,7 @@ export async function avatarsRoutes(app: FastifyInstance) {
         uniqueFilename: isCardScenePortrait,
         referenceImage,
         referenceLine,
+        negativeTags,
         rewritePrompt: trackerPortraitRewriteOption(trackerSettings, chatMeta, chat.connectionId),
         debugMode: body.data.debugMode,
       });

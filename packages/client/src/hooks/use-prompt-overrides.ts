@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Registered prompt overrides
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 
@@ -14,6 +11,8 @@ export interface PromptOverrideSummary {
   key: string;
   label: string | null;
   description: string;
+  /** The template may be saved blank, which sends nothing in its place. */
+  allowEmpty?: boolean;
   variables: PromptOverrideVariable[];
   hasOverride: boolean;
   enabled: boolean;
@@ -31,6 +30,7 @@ export interface PromptOverrideDetail {
   key: string;
   label: string | null;
   description: string;
+  allowEmpty?: boolean;
   variables: PromptOverrideVariable[];
   override: PromptOverrideRow | null;
 }

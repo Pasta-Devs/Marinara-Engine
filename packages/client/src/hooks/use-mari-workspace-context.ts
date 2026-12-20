@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: Professor Mari attached workspace context (#5073)
-// ──────────────────────────────────────────────
 // The reference context (chat-history slices) a user attaches to a Mari
 // workspace conversation. Backed by /professor-mari/workspace/context.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

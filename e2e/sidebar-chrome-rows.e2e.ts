@@ -4,11 +4,13 @@
 // - Hovering Chats lights it like the other icons; only the open Chats wears the logo gradient.
 // - The Presets tabs carry icons like Download | Open Library, and every label still fits in the narrowest sidebar.
 // - The Chats mode tabs put the icon before the label, so the row keeps the other panels' row height.
-// - Every sidebar's action row says Add, Import and Select beside its icons, each word whole inside its button even in
-//   the narrowest sidebar, and Chats' Add is written in white like the other sidebars' create buttons.
+// - Every sidebar's action row says Add and Import / Export beside its icons, each word whole inside its button even in
+//   the narrowest sidebar (Select moved into the More actions menu in #10442), and Chats' Add is written in white like
+//   the other sidebars' create buttons.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { openMoreActions } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -76,6 +78,62 @@ test.describe("in a 900px desktop window", () => {
 
 test.describe("in a docked sidebar", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
+
+  for (const side of ["right", "left"] as const) {
+    test(`closing a docked panel slides its contents to the ${side} without shrinking into the top bar`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await openHome(page, { sidebarSide: side, reduceAmbientEffects: false });
+      const slot = page.locator('[data-component="SidebarSlot"]');
+      const panel = slot.locator('[data-component="SidebarSlotPanel"]');
+      for (const [id, control] of [
+        ["panel-lorebooks", "Close panel"],
+        ["panel-presets", "top bar"],
+        ["sidebar-toggle", "Close chats"],
+        ["sidebar-toggle", "top bar"],
+      ] as const) {
+        const toggle = page.locator(`[data-tour="${id}"]`);
+        await toggle.click();
+        await expect(slot).toHaveAttribute("aria-hidden", "false");
+        const close = control === "top bar" ? toggle : panel.getByRole("button", { name: control, exact: true });
+        await expect(panel.locator("button > [data-fit-label]:visible").filter({ hasText: /^Add$/u })).toBeVisible();
+        await panel.evaluate(async (element) => {
+          await Promise.all(element.getAnimations().map((animation) => animation.finished));
+        });
+        // The real panel can slide even while a short-lived copy flies over it. Watch the whole close.
+        const watch = await panel.evaluateHandle((element) => {
+          const motion = { copied: false, slid: false, contentVisible: false };
+          const observer = new MutationObserver(() => {
+            motion.copied ||= !!document.querySelector("[data-zap-picture]");
+          });
+          observer.observe(document.body, { childList: true, subtree: true });
+          const onTransition = (event: Event) => {
+            if (!(event instanceof TransitionEvent) || event.target !== element || event.propertyName !== "transform")
+              return;
+            motion.slid = true;
+            motion.contentVisible = Array.from(element.querySelectorAll("button > [data-fit-label]")).some(
+              (label) => label.textContent === "Add" && label.checkVisibility({ visibilityProperty: true }),
+            );
+          };
+          element.addEventListener("transitionrun", onTransition);
+          return () => {
+            observer.disconnect();
+            element.removeEventListener("transitionrun", onTransition);
+            const { left, right } = element.getBoundingClientRect();
+            return { ...motion, left, right, edge: innerWidth };
+          };
+        });
+        await close.click();
+        await expect(slot).toHaveCSS("width", "0px");
+        const motion = await watch.evaluate((stop) => stop());
+        await watch.dispose();
+        expect.soft(motion, `${id} via ${control}`).toMatchObject({ copied: false, slid: true, contentVisible: true });
+        if (side === "right") expect(motion.left, id).toBeCloseTo(motion.edge, 0);
+        else expect(motion.right, id).toBeCloseTo(0, 0);
+      }
+    });
+  }
 
   /** Each Presets tab's icon width (0 when it stepped aside) and whether its whole label shows after it. */
   async function presetTabs(page: Page) {
@@ -153,7 +211,7 @@ test.describe("the sidebars' action rows", () => {
   const actionRow = (page: Page, scope: string) =>
     page.locator(scope).evaluate((root) => {
       const labels = Array.from(root.querySelectorAll("button > [data-fit-label]")).filter(
-        (label) => label.getClientRects().length > 0 && ["Add", "Import", "Select"].includes(label.textContent ?? ""),
+        (label) => label.getClientRects().length > 0 && ["Add", "Import / Export"].includes(label.textContent ?? ""),
       );
       const row = labels[0]?.closest("button")?.parentElement;
       if (!row) return null;
@@ -171,7 +229,7 @@ test.describe("the sidebars' action rows", () => {
     });
 
   for (const width of [280, 320]) {
-    test(`every sidebar labels Add, Import and Select, whole, at ${width}px`, async ({ page }) => {
+    test(`every sidebar labels Add and Import / Export, whole, at ${width}px`, async ({ page }) => {
       await openHome(page, { sidebarWidth: width, rightPanelWidth: width, sidebarOpen: true });
       const sidebars: [string, string | null][] = [
         ["chats", null],
@@ -196,13 +254,44 @@ test.describe("the sidebars' action rows", () => {
         await expect
           .poll(() => actionRow(page, scope), where)
           .toMatchObject({
-            words: ["Add", "Import", "Select"],
+            words: ["Add", "Import / Export"],
             whole: true,
             fits: true,
           });
+        // Select is still one tap away, in the More actions menu.
+        const menu = await openMoreActions(page.locator(scope));
+        await expect(menu.getByRole("menuitem", { name: /^Select /u }), where).toHaveCount(1);
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
       }
     });
   }
+
+  test("Presets action icons stay visible from the first frame after switching tabs", async ({ page }) => {
+    await openHome(page, { sidebarWidth: 480, rightPanelWidth: 480 });
+    await page.locator('[data-tour="panel-presets"]').click();
+    const tabs = page.getByRole("group", { name: "Presets", exact: true });
+    const panel = page.locator('[data-component="RightPanel"]');
+    await expect(panel.locator("[data-library-toolbar-secondary]:visible > svg")).toBeVisible();
+    for (const name of ["Regexes", "Tools", "Profiles", "Prompts"]) {
+      // Capture the first frame inside the browser. A round trip to Playwright would miss a one-frame flicker.
+      const frames = await tabs.getByRole("button", { name }).evaluate(async (button) => {
+        const root = button.closest('[data-component="RightPanel"]')!;
+        const nextFrame = async () => {
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          if (button.getAttribute("aria-pressed") !== "true") throw new Error("The requested Presets tab did not open");
+          return Array.from(root.querySelectorAll("button > [data-fit-label]"))
+            .filter((label) => label.textContent === "Add" || label.textContent === "Import / Export")
+            .filter((label) => label.parentElement!.querySelector("svg")?.getBoundingClientRect().width)
+            .map((label) => label.textContent);
+        };
+        (button as HTMLButtonElement).click();
+        return [await nextFrame(), await nextFrame(), await nextFrame()];
+      });
+      const actions = ["Add", "Import / Export"];
+      expect(frames, name).toEqual([actions, actions, actions]);
+    }
+  });
 
   test("Chats' Add is written in white, like the other sidebars' create buttons", async ({ page }) => {
     await openHome(page, { sidebarOpen: true });

@@ -1,11 +1,11 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "crypto";
 import { z } from "zod";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
   isClaudeNoSamplingModel,
+  reasoningEffortSchema,
   resolveProviderReasoningEffort,
   type ChatMLMessage,
   type GenerationParameterSendMap,
@@ -80,7 +80,7 @@ const rawParametersSchema = z
     minP: z.number().min(0).max(1).optional(),
     frequencyPenalty: z.number().min(-2).max(2).optional(),
     presencePenalty: z.number().min(-2).max(2).optional(),
-    reasoningEffort: z.enum(["low", "medium", "high", "xhigh", "maximum"]).nullable().optional(),
+    reasoningEffort: reasoningEffortSchema.optional(),
     verbosity: z.enum(["low", "medium", "high"]).nullable().optional(),
     serviceTier: z.enum(["flex", "priority"]).nullable().optional(),
     customParameters: z.record(z.string(), z.unknown()).optional(),
@@ -119,14 +119,6 @@ type RawParameters = z.infer<typeof rawParametersSchema>;
 
 function isAbortError(error: unknown): boolean {
   return !!error && typeof error === "object" && (error as { name?: unknown }).name === "AbortError";
-}
-
-function normalizeReasoningEffort(args: {
-  provider: string;
-  model: string;
-  reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
-}): "low" | "medium" | "high" | "xhigh" | "max" | null {
-  return resolveProviderReasoningEffort(args);
 }
 
 export async function registerRawRoute(app: FastifyInstance) {
@@ -173,7 +165,7 @@ export async function registerRawRoute(app: FastifyInstance) {
     let minP = 0;
     let frequencyPenalty = 0;
     let presencePenalty = 0;
-    let reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null = null;
+    let reasoningEffort: RawParameters["reasoningEffort"] = null;
     let verbosity: "low" | "medium" | "high" | null = null;
     let serviceTier: "flex" | "priority" | null = null;
     let customParameters: Record<string, unknown> = {};
@@ -214,7 +206,7 @@ export async function registerRawRoute(app: FastifyInstance) {
     }
 
     const providerTopK = resolveProviderTopK(topK);
-    const resolvedEffort = normalizeReasoningEffort({
+    const resolvedEffort = resolveProviderReasoningEffort({
       provider: conn.provider,
       model: conn.model,
       reasoningEffort,
@@ -327,7 +319,7 @@ export async function registerRawRoute(app: FastifyInstance) {
       });
     }
 
-    const runId = body.runId || randomUUID();
+    const runId = body.runId || crypto.randomUUID();
     const debugOverride = body.debugMode === true || isDebugAgentsEnabled();
     // Checked before building the log text: a raw prompt can be megabytes, and is usually not logged.
     const debugLogged = debugOverride || logger.isLevelEnabled("debug");

@@ -8,6 +8,7 @@
 import { normalizeCharacterLookupName, uniqueCharacterKeyFor } from "./character-lookup-name.js";
 import {
   applyGameInventoryOps,
+  recordInventoryAcquisitions,
   type GameInventoryJournalEntry,
   type GameInventoryOp,
   type GameInventoryOpResult,
@@ -52,6 +53,7 @@ import {
 export type GameInventoryItemUser = (
   stacks: readonly GameInventoryStack[],
   stackId: string,
+  newId?: () => string,
 ) =>
   | {
       ok: true;
@@ -212,7 +214,7 @@ export function resolveGameInventoryHolder(
   const former = stacks.find((stack) => stack.holder && normalizeCharacterLookupName(stack.holder) === key)?.holder;
   if (former) return { ok: true, bag: { holder: former } };
   // A shorter name only one member answers to, or the name with a nickname written inside it, as a
-  // sheet command's `who=` is read (cheap-GM playtest 2026-10-26).
+  // sheet command's `who=` is read.
   const everyone = [...(party.player ? [party.player] : []), ...party.members];
   const short = uniqueCharacterKeyFor(
     everyone.map((member) => normalizeCharacterLookupName(member)),
@@ -281,15 +283,16 @@ export function applyGameInventoryTags(
   /** The place the party is in and what it sells, for `action="buy"` (#6917). Without it a buy is
    *  refused. */
   market?: GameInventoryMarket,
+  acquired?: Set<string>,
 ): GameInventoryTagsOutcome {
-  // What was put in the player's own name before is the player's bag (2026-10-23 playtest): a save
+  // What was put in the player's own name before is the player's bag: a save
   // from before a persona-less party's first card played as the player keeps its gear in reach.
   let current = party.player ? gameInventoryFoldStandIn(stacks, party.player) : stacks;
   const journal: GameInventoryJournalEntry[] = [];
   let tags = 0;
 
   const apply = (ops: GameInventoryOp[]): GameInventoryOpResult[] => {
-    const outcome = applyGameInventoryOps(current, ops, newId, rules);
+    const outcome = applyGameInventoryOps(current, ops, newId, rules, undefined, acquired);
     current = outcome.stacks;
     journal.push(...outcome.journal);
     return outcome.results;
@@ -353,7 +356,7 @@ export function applyGameInventoryTags(
     const mine = (stack: GameInventoryStack) =>
       items.has(gameInventoryItemId(stack)) && gameInventoryBagKey(stack.holder) === gameInventoryBagKey(bag.holder);
     // Else the ruleset's item the name finds, held under that item's own name: a "Wooden Shield" added
-    // as 5e's Shield is put on by the name it was given by (laptop 2026-10-26).
+    // as 5e's Shield is put on by the name it was given by.
     if (!current.some(mine)) {
       const ruled = rules?.itemNamed(item)?.item;
       if (ruled) items = new Set([ruled]);
@@ -383,7 +386,7 @@ export function applyGameInventoryTags(
     }
     const now = current.reduce((total, stack) => total + (mine(stack) && stack[flag] ? stack.quantity : 0), 0);
     // Worn and not bound, an item that works only bound does nothing yet: said, so the Game Master
-    // binds it rather than narrate its magic (5e ship-readiness re-test 2026-10-24).
+    // binds it rather than narrate its magic.
     const unbound =
       wear === "equip" &&
       done > 0 &&
@@ -398,7 +401,7 @@ export function applyGameInventoryTags(
   };
 
   // An add the same reply then gives or removes from the same bag made the item out of nothing to have
-  // it to hand over (2026-10-26 eval: told no torch exists, a model adds one and gives it on). Those
+  // it to hand over (told no torch exists, a model adds one and gives it on). Those
   // items of those adds, by tag index, are refused as having no source; one written with a `source` or
   // `from` says where it came from and stands.
   const conjured = new Map<number, Set<string>>();
@@ -421,11 +424,11 @@ export function applyGameInventoryTags(
   });
 
   // The bags a payment was refused for in this reply: what they then add with no `source` was bought
-  // with money they did not have, and is refused too (laptop room playtest 2026-10-30: tools came into
+  // with money they did not have, and is refused too (tools came into
   // a bag after "cannot-afford").
   const unpaid = new Set<string>();
   // The checks this reply failed, where they sit and whose they are: what that bag then adds with no
-  // `source` was made or found on a roll it lost, and is refused (laptop room playtest 2026-10-30: a
+  // `source` was made or found on a roll it lost, and is refused (a
   // pouch came out of a failed leatherworking check written before its roll).
   const failedChecks = [...content.matchAll(createSkillCheckTagRegex())].flatMap((match) => {
     const check = parseSkillCheckTagBody(match[1] ?? "");
@@ -449,7 +452,7 @@ export function applyGameInventoryTags(
     const payers = (holder: string | undefined): Array<string | undefined> =>
       request.who && normalizeCharacterLookupName(request.who) === "party" ? [undefined, ...party.members] : [holder];
     // A buyer named buys out of their own purse first and then the party's: the Game Master never
-    // writes who="party" for a buy (laptop pass 5 2026-10-26: "Hessa buys with the party's coin"
+    // writes who="party" for a buy ("Hessa buys with the party's coin"
     // refused with 62 gp in Brannoc's purse).
     const buyers = (holder: string | undefined): Array<string | undefined> =>
       request.who
@@ -465,7 +468,7 @@ export function applyGameInventoryTags(
     const to = request.action === "give" ? resolveGameInventoryHolder(request.to, party, current) : null;
     // One item whose name holds a comma is that item, not a list (#8271: "Rope, hempen (50 feet)"
     // bought as "Rope" and "hempen (50 feet)"); and so is each such item in a list, the longest run of
-    // parts that names one first (laptop 2026-10-25: "Rope, hempen (50 feet), Lantern, hooded").
+    // parts that names one first ("Rope, hempen (50 feet), Lantern, hooded").
     const known = (name: string) => {
       const held = gameInventoryItemsNamed(current, name);
       return (
@@ -526,7 +529,7 @@ export function applyGameInventoryTags(
           const note = invented?.notes.join(" ") || undefined;
           const ref = invented ? { item: invented.item } : {};
           // An item a use spends comes into a bag only by a way the Engine checks (a buy, a loot roll, a
-          // won fight, a give), never by the Game Master's word (cheap-GM playtest 2026-10-26: a potion
+          // won fight, a give), never by the Game Master's word (a potion
           // "from the captain's belt", added from nowhere, then healed).
           const adds = invented?.item ?? gameInventoryAddedItem(current, item, who.bag?.holder, rules)?.item;
           if (adds && rules?.sourcedOnly?.(adds) && !requests[tagIndex]?.story) {
@@ -562,11 +565,12 @@ export function applyGameInventoryTags(
           for (let done = 0; done < request.count; done++) {
             let used = false;
             for (const stack of current.filter(mine)) {
-              const outcome = useItem(current, stack.id);
+              const outcome = useItem(current, stack.id, newId);
               if (!outcome.ok) {
                 refused ??= outcome.reason;
                 continue;
               }
+              if (acquired) recordInventoryAcquisitions(acquired, current, outcome.stacks);
               current = outcome.stacks;
               journal.push(...outcome.journal);
               lines.push(outcome.line);
@@ -612,6 +616,7 @@ export function applyGameInventoryTags(
             named.family,
             request.count * coin.value,
             named.usual,
+            newId,
           );
           const answered = { ...shown, item: coin.name };
           if (!paid.ok) {
@@ -674,6 +679,7 @@ export function applyGameInventoryTags(
             quote.family,
             quote.owed,
             quote.family[0] ? rules?.coinNamed?.(quote.family[0].name)?.usual : undefined,
+            newId,
           );
           if (!paid.ok) {
             unpaid.add(inventoryBagKey(request.who));
@@ -703,6 +709,7 @@ export function applyGameInventoryTags(
             if (!result?.ok) return serializeInventoryTag(answered, outcomeOf(result));
             // Paid for in full, so delivered in full: what does not fit leaves the whole buy undone.
             if ((result.left ?? 0) > 0) return serializeInventoryTag(answered, { ok: false, reason: "too-heavy" });
+            if (acquired) recordInventoryAcquisitions(acquired, paid.stacks, added.stacks);
             after = added.stacks;
             bought.push(...added.journal);
             now = result.now ?? 0;
@@ -775,7 +782,7 @@ export function applyGameInventoryTags(
             if (took.count !== count) return serializeInventoryTag(answered, { ok: false, reason: "none-held" });
             let left = sale.worth;
             const coinOps: GameInventoryOp[] = [];
-            // In the coin the price is said in and smaller (laptop playtest 2026-10-25: a 60 gold sale
+            // In the coin the price is said in and smaller (a 60 gold sale
             // came in as 6 platinum).
             const top = sale.family.find((coin) => coin.item === sale.paidIn)?.value ?? Number.POSITIVE_INFINITY;
             // And in the coins prices are written in, where those make the sum (no electrum for a Mace).
@@ -795,6 +802,7 @@ export function applyGameInventoryTags(
             if (paid.results.some((result) => !result.ok || (result.left ?? 0) > 0)) {
               return serializeInventoryTag(answered, { ok: false, reason: "too-heavy" });
             }
+            if (acquired) recordInventoryAcquisitions(acquired, taken.stacks, paid.stacks);
             current = paid.stacks;
             journal.push(...taken.journal, ...paid.journal);
             market.record?.({ sell: { familyId: sale.familyId, worth: sale.worth } });
@@ -918,6 +926,7 @@ export function applyGameInventoryTags(
           rules,
         );
         if (handed.given === 0) return serializeInventoryTag(shown, { ok: false, reason: "none-held" });
+        if (acquired) recordInventoryAcquisitions(acquired, current, handed.stacks);
         current = handed.stacks;
         return serializeInventoryTag(shown, {
           ok: true,
@@ -999,7 +1008,7 @@ export const GAME_REWARD_PROMPT_LINE =
   'Rewards: If a reward is narratively appropriate, decide it now and add it with [inventory: action="add" item="..."].';
 
 /** A fight's recap as the player is shown it: without the line that asks the Game Master for a
- *  reward (cheap-GM playtest 2026-10-26: the Combat Result card read "Rewards: If a reward is
+ *  reward (the Combat Result card read "Rewards: If a reward is
  *  narratively appropriate, decide it now…"). Recaps saved before keep their own wording of it. */
 export function stripGameRewardPromptLine(recap: string): string {
   return recap
@@ -1010,8 +1019,7 @@ export function stripGameRewardPromptLine(recap: string): string {
 
 /**
  * A reply's adds and earns of what a won fight already dropped, taken out once each: the recap the
- * reply answers says the loot is in the bags, and an add of it again counted it twice (laptop playtest
- * 2026-10-25: "Found: Staff, gold pieces ×15", then the next turn earned the 15 gold and a second
+ * reply answers says the loot is in the bags, and an add of it again counted it twice ("Found: Staff, gold pieces ×15", then the next turn earned the 15 gold and a second
  * Staff). Only one that names a drop of the recap, at its count, goes; anything else stays.
  */
 export function dropGameLootRepeats(reply: string, recap: string): string {

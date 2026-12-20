@@ -12,7 +12,7 @@ import { cn } from "../../../../lib/utils";
 import { visibleText } from "../../lib/tracker-display";
 import { InlineEdit } from "../controls/InlineControls";
 import { TRACKER_PROFILE_FIELD_TILE_CLASS } from "../controls/TrackerProfileChrome";
-import { useTrackerFieldLock, useTrackerLockContext } from "../TrackerLockContext";
+import { useCharacterTrackerFieldOn, useTrackerFieldLock, useTrackerLockContext } from "../TrackerLockContext";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const FEATURED_FIELD_LIST_CLASS = "relative z-[1] grid h-full min-h-0 grid-cols-1 gap-0.5 overflow-hidden px-1 py-0.5";
@@ -154,6 +154,7 @@ export function FeaturedFieldList({
   characterIndex: number;
 }) {
   const { hiddenTrackerFields, hideMode, onUpdateFieldLocks, onUpdateHiddenFields } = useTrackerLockContext();
+  const fieldOn = useCharacterTrackerFieldOn();
   const fieldKey = (field: FeaturedCharacterFieldKey) => characterTrackerLockKey(character, characterIndex, field);
   const fieldHidden = (field: FeaturedCharacterFieldKey) => isTrackerFieldHidden(hiddenTrackerFields, fieldKey(field));
   const toggleFieldHidden = (field: FeaturedCharacterFieldKey) => {
@@ -171,7 +172,6 @@ export function FeaturedFieldList({
       else delete next[key];
       return next;
     });
-    if (nextHidden) onUpdate({ ...character, [field]: field === "mood" ? "" : null });
   };
   const fields = [
     {
@@ -201,7 +201,7 @@ export function FeaturedFieldList({
       hidden: fieldHidden("outfit"),
       value: character.outfit,
     },
-  ].filter((field) => !field.hidden || hideMode);
+  ].filter((field) => fieldOn(field.key) && (!field.hidden || hideMode));
   if (fields.length === 0) return null;
   return (
     <div className={FEATURED_FIELD_LIST_CLASS} style={{ gridTemplateRows: `repeat(${fields.length}, minmax(0, 1fr))` }}>

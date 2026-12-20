@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
 // Character Voice — this character's row in Connections → Text to Speech.
 // It edits the shared TTS settings, not the card, so both places stay in sync
 // and a pick saves right away instead of waiting for the editor's Save.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Play, RefreshCw, Settings2, Square, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { setCharacterVoiceAssignment } from "@marinara-engine/shared";
@@ -94,15 +93,6 @@ export function CharacterVoicePicker({
     pendingSaveRef.current = { timer: setTimeout(flushPendingSave, SAVE_DELAY_MS), voice: nextVoice };
   };
 
-  const [playback, setPlayback] = useState(() => ({
-    state: ttsService.getState(),
-    activeId: ttsService.getActiveId(),
-  }));
-  useEffect(() => ttsService.subscribe((state, activeId) => setPlayback({ state, activeId })), []);
-  const previewId = `character-voice-preview:${characterId}`;
-  const previewBusy =
-    playback.activeId === previewId &&
-    (playback.state === "loading" || playback.state === "playing" || playback.state === "blocked");
   // The same lookup chat playback uses, with the unsaved pick applied.
   const previewVoice = config
     ? resolveTTSVoiceForSpeaker(
@@ -114,27 +104,6 @@ export function CharacterVoicePicker({
         characterId,
       )
     : "";
-  const previewBlocked = config?.source === "elevenlabs" && !previewVoice;
-
-  const handlePreview = () => {
-    if (previewBusy) {
-      ttsService.stop();
-      return;
-    }
-    const name = spokenName.trim();
-    const line = name ? `Hi, I'm ${name}. This is how I sound.` : "Hi! This is how I sound.";
-    // Same path as the Text to Speech card's preview: the settings blob it edits.
-    ttsService
-      .speak(line, previewId, {
-        throwOnError: true,
-        voice: previewVoice,
-        speaker: characterName || undefined,
-        audioConnectionId: "",
-      })
-      .catch((error: unknown) => {
-        toast.error(error instanceof Error && error.message ? error.message : t("ui.characters.voice.previewFailed"));
-      });
-  };
 
   const switchToPerCharacterVoices = () => {
     updateVoiceMode
@@ -222,28 +191,90 @@ export function CharacterVoicePicker({
         >
           <RefreshCw size="0.8rem" className={cn(voicesQuery.isFetching && "animate-spin")} />
         </button>
-        <button
-          type="button"
-          onClick={handlePreview}
-          disabled={previewBlocked && !previewBusy}
+        <VoicePreviewButton
+          previewId={`character-voice-preview:${characterId}`}
+          voice={previewVoice}
+          speaker={characterName}
+          spokenName={spokenName}
+          blocked={config.source === "elevenlabs" && !previewVoice}
           className={ACTION_CLS}
-          title={previewBlocked ? t("ui.characters.voice.pickVoiceFirst") : undefined}
-        >
-          {previewBusy && playback.state === "loading" ? (
-            <Spinner size="sm" />
-          ) : previewBusy ? (
-            <Square size="0.8rem" />
-          ) : (
-            <Play size="0.8rem" />
-          )}
-          {previewBusy && playback.state !== "loading"
-            ? t("ui.chat.summarypopover.stop")
-            : t("settings.notifications.customSound.actions.preview")}
-        </button>
+        />
       </div>
       {voicesQuery.isError && (
         <p className="text-[0.6875rem] text-[var(--destructive)]">{t("ui.panels.ttsconfigcard.couldNotLoadVoices")}</p>
       )}
     </div>
+  );
+}
+
+/** Plays a short line in `voice` with the Text to Speech settings, or stops it while it plays. */
+export function VoicePreviewButton({
+  previewId,
+  campaignNarratorSource,
+  voice,
+  speaker,
+  spokenName,
+  blocked,
+  className,
+}: {
+  previewId: string;
+  campaignNarratorSource?: string;
+  voice: string;
+  speaker: string;
+  /** Said in the line, so a phonetic spelling can be heard. */
+  spokenName: string;
+  /** ElevenLabs has no default voice, so there is nothing to play until one is picked. */
+  blocked: boolean;
+  className: string;
+}) {
+  const { t } = useTranslation();
+  const [playback, setPlayback] = useState(() => ({
+    state: ttsService.getState(),
+    activeId: ttsService.getActiveId(),
+  }));
+  useEffect(() => ttsService.subscribe((state, activeId) => setPlayback({ state, activeId })), []);
+  const previewBusy =
+    playback.activeId === previewId &&
+    (playback.state === "loading" || playback.state === "playing" || playback.state === "blocked");
+
+  const handlePreview = () => {
+    if (previewBusy) {
+      ttsService.stop();
+      return;
+    }
+    const name = spokenName.trim();
+    const line = name ? `Hi, I'm ${name}. This is how I sound.` : "Hi! This is how I sound.";
+    // The GM preview uses the same server-side source check as narration.
+    ttsService
+      .speak(line, previewId, {
+        throwOnError: true,
+        voice,
+        speaker: speaker || undefined,
+        ...(campaignNarratorSource ? { narrator: true, campaignNarratorSource } : { audioConnectionId: "" }),
+      })
+      .catch((error: unknown) => {
+        toastError(error, t("ui.characters.voice.previewFailed"));
+      });
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handlePreview}
+      disabled={blocked && !previewBusy}
+      className={className}
+      title={blocked ? t("ui.characters.voice.pickVoiceFirst") : undefined}
+    >
+      {previewBusy && playback.state === "loading" ? (
+        <Spinner size="sm" />
+      ) : previewBusy ? (
+        <Square size="0.8rem" />
+      ) : (
+        <Play size="0.8rem" />
+      )}
+      {previewBusy && playback.state !== "loading"
+        ? t("ui.chat.summarypopover.stop")
+        : t("settings.notifications.customSound.actions.preview")}
+    </button>
   );
 }

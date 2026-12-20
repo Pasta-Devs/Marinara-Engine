@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Prompt System Types
-// ──────────────────────────────────────────────
-
 import type { ThinkingTagPair } from "../utils/thinking-tags.js";
 import type { ScopedRegexMode } from "./regex.js";
 
@@ -14,13 +10,48 @@ export function isStockMarinaraUniversalPreset(preset: { systemKey?: unknown }):
 }
 
 /**
+ * What restoring the built-in preset's defaults moved stored selections to: per variable, each option's old text
+ * and the text it now has (the option kept its id). Empty when no option text changed.
+ */
+export type PresetChoiceRemaps = Array<[variableName: string, Array<[from: string, to: string]>]>;
+
+/**
+ * Stored selections with each moved option text replaced (`remaps`: per variable, old text to new), or null when
+ * none moved. Empty (OFF) and unknown values stay. The server moves what it stores with it and the client what a
+ * tab holds, so both move the same way.
+ */
+export function remapPresetChoices<T extends Record<string, unknown>>(
+  choices: T,
+  remaps: ReadonlyMap<string, ReadonlyMap<string, string>>,
+): T | null {
+  let changed = false;
+  const remap = (variableName: string, item: unknown) => {
+    const next = typeof item === "string" && item ? remaps.get(variableName)?.get(item) : undefined;
+    if (next === undefined) return item;
+    changed = true;
+    return next;
+  };
+  const remapped = Object.fromEntries(
+    Object.entries(choices).map(([variableName, selected]) => [
+      variableName,
+      Array.isArray(selected) ? selected.map((item) => remap(variableName, item)) : remap(variableName, selected),
+    ]),
+  );
+  return changed ? (remapped as T) : null;
+}
+
+/** The built-in preset as Restore defaults (or deleting it) left it. */
+export type RestoredStockPreset = PromptPreset & { choiceRemaps: PresetChoiceRemaps };
+
+/**
  * Peek prompt only, never sent: where a block injected at a depth (the Author's Note, a World Info @depth entry)
  * sits inside a final message that post-processing merged it into.
  */
 export interface PeekPromptPart {
   start: number;
   end: number;
-  label: "authorsNote" | "worldInfo";
+  /** "characterDepth": a character card's depth prompt (Character's Note), which can sit beside World Info @depth. */
+  label: "authorsNote" | "worldInfo" | "characterDepth";
   depth: number;
 }
 
@@ -50,17 +81,30 @@ export type MarkerType =
   | "lorebook"
   | "persona"
   | "chat_history"
+  | "recent_history"
   | "chat_summary"
+  /**
+   * Where the older summaries semantic retrieval recalls for a reply go; Chat Summary then keeps the recent ones.
+   * Without one, or with it hidden, they stay in Chat Summary.
+   */
+  | "older_summaries"
   | "current_scene_summary"
   | "recalled_scenes"
   | "recalled_messages"
   /** Where Memory Recall puts recalled memories. Without one, they go right before the chat history. */
   | "memory_recall"
+  /**
+   * Where Others' Public Faces puts `<other characters>` in an Individual Roleplay group chat. Without one, or with it
+   * hidden, right after the first system message.
+   */
+  | "other_public_faces"
   | "id_macro_cards"
   | "world_info_before"
   | "world_info_after"
   | "dialogue_examples"
-  | "agent_data";
+  | "agent_data"
+  /** Where `<current_wardrobe>` goes. Without one, after the chat history; a hidden one leaves it out. */
+  | "current_wardrobe";
 
 /** Configuration for marker-type sections. */
 export interface MarkerConfig {
@@ -73,6 +117,10 @@ export interface MarkerConfig {
   chatHistoryOptions?: {
     maxMessages?: number;
     includeSystemMessages?: boolean;
+  };
+  /** Recent History options: how many of the newest messages it takes from Chat History. */
+  recentHistoryOptions?: {
+    recentMessages?: number;
   };
   /** For agent_data markers: the agent type whose output to inject */
   agentType?: string;
@@ -158,14 +206,13 @@ export interface PromptSection {
   /** Configuration for marker sections (null for regular sections) */
   markerConfig: MarkerConfig | null;
 
-  // ── Injection ──
   injectionPosition: InjectionPosition;
   /** Depth from the bottom of chat (0 = after last message) */
   injectionDepth: number;
   /** Priority when multiple sections share the same depth */
   injectionOrder: number;
 
-  // ── Overrides ──
+  // Overrides
   /** If true, character cards cannot override this section */
   forbidOverrides: boolean;
   /** If true, this prompt block is sent without the preset's XML/Markdown wrapper (its group may still wrap it). Ignored for markers. */
@@ -254,6 +301,8 @@ export interface ManagedGenerationParameterValue {
 
 export type ManagedGenerationParameterValueMap = Record<string, ManagedGenerationParameterValue>;
 
+export const REASONING_EFFORT_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "maximum"] as const;
+
 /** Generation parameters sent with each API call. */
 export interface GenerationParameters {
   temperature: number;
@@ -265,7 +314,7 @@ export interface GenerationParameters {
   frequencyPenalty: number;
   presencePenalty: number;
   /** For reasoning models */
-  reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
+  reasoningEffort: (typeof REASONING_EFFORT_LEVELS)[number] | null;
   /** Output verbosity for models that support it (GPT-5+) */
   verbosity: "low" | "medium" | "high" | null;
   /** OpenRouter/NanoGPT service tier. Null uses default routing. */
@@ -320,6 +369,13 @@ export interface ChatMLMessage {
   content: string;
   /** Internal context-fitting hint: prompt data is preserved before chat history. */
   contextKind?: "prompt" | "history" | "injection";
+  /**
+   * Internal: which history marker sent this message when a preset splits it with Recent History. "past" goes at
+   * Chat History, "recent" at Recent History. Absent when the history is not split.
+   */
+  historyPart?: "past" | "recent";
+  /** Internal: ends the older history part, where the connection's history cache breakpoint goes. */
+  historyCacheBreakpoint?: boolean;
   /** Optional: name of the speaker for multi-character */
   name?: string;
   /** Internal speaker identity for group chat history role scoping. */

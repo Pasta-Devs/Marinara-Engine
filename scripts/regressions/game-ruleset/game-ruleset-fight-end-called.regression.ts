@@ -1,5 +1,5 @@
 /**
- * What a fight's end leaves the story (laptop playtest 2026-10-25: Conjure Animals' horses joined the
+ * What a fight's end leaves the story (Conjure Animals' horses joined the
  * story's party after the fight, still Squeezing).
  *
  *   - What was called into the fight is no party member in the recap the Game Master reads, and its
@@ -7,10 +7,7 @@
  *   - Squeezed between walls as the fight ends: whole again, the ruleset's condition for it lifted.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   liftRulesetFightEffects,
   parseRulesetDefinition,
@@ -20,21 +17,16 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { rulesetCombatRecapLines } from "../../../packages/client/src/lib/ruleset-combat-bridge.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-fight-end-called-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+const store = makeTempStore("fight-end-called");
 const { createRulesetFight, syncRulesetCombatants } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { combatDirectorView, createCombatDirector } =
   await import("../../../packages/server/src/services/game/combat-director.service.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const doc = JSON.parse(fiveEText);
   const parsed = parseRulesetDefinition(doc);
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
   const definition: RulesetDefinition = parsed.definition;
@@ -103,7 +95,7 @@ try {
   assert.equal(rook.squeezedFrom, undefined);
   assert.ok(!rook.tracked.some((entry) => entry.condition === "restrained"), "no longer squeezing");
 
-  // ── A party all at 0 hit points, one still rolling to live: not lost yet (cloud re-test 2026-10-26) ──
+  // ── A party all at 0 hit points, one still rolling to live: not lost yet ──
   {
     const again = createRulesetFight({
       definition,
@@ -152,5 +144,5 @@ try {
   }
   console.log("game-ruleset-fight-end-called: ok");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

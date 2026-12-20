@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Storage: creature packs (design-game-creature-art.md)
 //
 // The write side of `game_creature_packs`, as tile packs': a version is never rewritten (the same bytes
 // again are a no-op, different bytes under a stored version a conflict the maker resolves by raising the
 // version), and the latest version of a pack is the one fights draw with.
-// ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import type { CreaturePack } from "@marinara-engine/shared";
 import { and, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -55,7 +53,7 @@ export function createGameCreaturePacksStorage(db: DB) {
       pack: CreaturePack,
       definition: string,
     ): Promise<{ status: "added" | "unchanged"; row: GameCreaturePackRow }> {
-      const sha256 = createHash("sha256").update(definition, "utf8").digest("hex");
+      const sha256 = sha256Hex(definition);
       return db.transaction(async (tx) => {
         const rows = (await tx
           .select()

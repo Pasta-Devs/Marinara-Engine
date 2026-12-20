@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   multiplayerErrorCodeSchema,
+  multiplayerHostBodySchema,
   type Chat,
   type MultiplayerAction,
   type MultiplayerGuestState,
@@ -20,11 +22,13 @@ import {
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
-import { useUpdateChatMetadata } from "../../hooks/use-chats";
+import { chatKeys, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useCharacters } from "../../hooks/use-characters";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { generateClientId } from "../../lib/utils";
+import { HostGameTurn, type HostTurn } from "./host-game-turn";
 import { MultiplayerGuestFrame } from "./MultiplayerGuestFrame";
 import { MultiplayerGuestView } from "./MultiplayerGuestView";
 import {
@@ -32,7 +36,13 @@ import {
   multiplayerGuestErrorLabelKey,
   type MultiplayerGuestLabels,
 } from "./multiplayer-guest-labels";
-import { MultiplayerPersonaFields, MULTIPLAYER_BUTTON_CLASS, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
+import {
+  MultiplayerHostingHelp,
+  MultiplayerPasswordField,
+  MultiplayerPersonaFields,
+  MULTIPLAYER_BUTTON_CLASS,
+  MULTIPLAYER_INPUT_CLASS,
+} from "./MultiplayerFields";
 import {
   MultiplayerAwayPlayers,
   MultiplayerGenerationFailed,
@@ -54,14 +64,24 @@ const PreparedMultiplayerGameSetup = lazy(() =>
   import("./PreparedMultiplayerGameSetup").then((module) => ({ default: module.PreparedMultiplayerGameSetup })),
 );
 
-/** `renderGame` draws the host's own Game screen, which a shared room's fight is played on (2026-10-27). */
+/** `renderGame` draws the host's own Game screen, which a shared room's fight is played on. */
 export function MultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: () => ReactNode }) {
   const metadata = readChatMetadata(chat);
-  const role =
+  const room =
     metadata.multiplayer && typeof metadata.multiplayer === "object"
-      ? (metadata.multiplayer as { role?: unknown }).role
+      ? (metadata.multiplayer as { role?: unknown; status?: unknown })
       : null;
-  return role === "guest" ? (
+  if (
+    room?.role === "host" &&
+    chat.mode === "game" &&
+    room.status === "ended" &&
+    metadata.gameId &&
+    (metadata.gameSessionStatus === "active" || metadata.gameSessionStatus === "concluded") &&
+    !metadata.multiplayerGamePending &&
+    renderGame
+  )
+    return renderGame();
+  return room?.role === "guest" ? (
     <JoinedMultiplayerChat chat={chat} />
   ) : (
     <HostedMultiplayerChat chat={chat} renderGame={renderGame} />
@@ -113,7 +133,7 @@ function JoinedMultiplayerChat({ chat }: { chat: Chat }) {
         error: guest.isLoading ? null : "unavailable",
       };
   const leave = async () => {
-    // A misclick must not drop a player out of the room (laptop room playtest 2026-10-30).
+    // A misclick must not drop a player out of the room.
     if (
       enabled &&
       !(await showConfirmDialog({
@@ -155,13 +175,16 @@ function JoinedMultiplayerChat({ chat }: { chat: Chat }) {
             {t(participantOpen ? "multiplayer.closeControls" : "multiplayer.yourCharacters")}
           </button>
         )}
-        <button
-          type="button"
-          className={MULTIPLAYER_BUTTON_CLASS}
-          onClick={() => void leave().catch(() => useChatStore.getState().setActiveChatId(null))}
-        >
-          {t("multiplayer.guest.leave")}
-        </button>
+        {/* Keep a local exit if the guest frame cannot connect or its controls are covered. */}
+        {(!enabled || !state.snapshot || state.phase !== "connected" || participantOpen) && (
+          <button
+            type="button"
+            className={MULTIPLAYER_BUTTON_CLASS}
+            onClick={() => void leave().catch(() => useChatStore.getState().setActiveChatId(null))}
+          >
+            {t("multiplayer.guest.leave")}
+          </button>
+        )}
       </div>
       {participantOpen && state.snapshot && (
         <div className="max-h-[50dvh] shrink-0 overflow-y-auto border-b border-[var(--border)]">
@@ -239,20 +262,44 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     useUIStore.getState().consumeChatSettingsRequest();
   }, [chat.id, chatSettingsRequest, hosting]);
   const [participantOpen, setParticipantOpen] = useState(false);
-  // A fight is played on the host's own Game screen, with the board and Begin the fight on it; the room's
-  // view is a button away (2026-10-27). Each fight opens on the board again. A fight the room reads as
-  // still on counts too, as the game may not say combat yet while the party is set down.
-  const gameOpenable = chat.mode === "game" && !!host && host.snapshot.status !== "lobby" && !!renderGame;
+  // Starting the room returns before the Game exists. The lobby, a guest's action and the
+  // GM's reply all advance the room independently of the local chat query.
+  const queryClient = useQueryClient();
+  const round = host?.snapshot.round;
+  const cachedRoom = chat.metadata.multiplayer;
+  const savedRevision = cachedRoom?.role === "host" ? cachedRoom.revision : 0;
+  const roomRevision = host?.snapshot.revision;
+  const generating = host?.snapshot.generation === "running";
+  useEffect(() => {
+    if (chat.mode !== "game" || generating || !roomRevision || roomRevision <= savedRevision) return;
+    // A layout save can cancel this read. Retry on the next host poll even when the room hasn't
+    // advanced again, without interrupting a slower read that's still in flight.
+    void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id), exact: true }, { cancelRefetch: false });
+  }, [chat.id, chat.mode, generating, hostQuery.dataUpdatedAt, queryClient, roomRevision, savedRevision]);
+  // An interrupted turn can already have saved narration without moving on to a new round.
+  const interrupted = round?.phase === "interrupted";
+  useEffect(() => {
+    if (chat.mode === "game" && round?.id) void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
+  }, [chat.id, chat.mode, queryClient, round?.id, interrupted]);
+  // An unmade game would open the solo setup wizard and could even drop the empty chat on exit.
+  const gameOpenable =
+    chat.mode === "game" &&
+    !!host &&
+    !!round &&
+    !!metadata.gameId &&
+    (metadata.gameSessionStatus === "active" || metadata.gameSessionStatus === "concluded") &&
+    !!renderGame;
   const fighting =
     gameOpenable && (host.snapshot.game?.state === "combat" || (!!host.snapshot.fight && !host.snapshot.fight.over));
-  // Outside a fight the host can open the Game screen too, for the party's sheets (room playtest
-  // 2026-10-27). A fight starting or ending goes back to the screen it belongs on.
+  // Outside a fight the host can open the Game screen too, for the party's sheets. A fight starting or ending goes back to the screen it belongs on.
   const [screen, setScreen] = useState<"auto" | "room" | "game">("auto");
   useEffect(() => {
     setScreen("auto");
   }, [fighting]);
   const gameShown = gameOpenable && (screen === "game" || (screen === "auto" && fighting));
-  const gameMounted = fighting || gameShown;
+  // Once opened, keep the game's pending roll, challenge deadline and board until
+  // the session closes. In Room the hidden game has no turn sender.
+  const gameMounted = fighting || (gameOpenable && screen !== "auto");
   const [gameStart, setGameStart] = useState<MultiplayerGameStart | undefined>(() =>
     chat.metadata.gameSetupConfig && chat.metadata.multiplayerGameSetup
       ? { type: "startGame", config: chat.metadata.gameSetupConfig, ...chat.metadata.multiplayerGameSetup }
@@ -260,7 +307,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
   );
   const [setupSaving, setSetupSaving] = useState(false);
   // A connection the host picks in Chat Settings before the start is the Game Master's from then on
-  // (laptop room playtest 2026-10-30: Start game went back to the one the setup was made with).
+  // (Start game went back to the one the setup was made with).
   const chatConnectionId = chat.connectionId ?? null;
   const seenConnectionId = useRef(chatConnectionId);
   useEffect(() => {
@@ -280,6 +327,56 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
   const updateMetadataRef = useRef(updateMetadata);
   updateMetadataRef.current = updateMetadata;
   const action = useMultiplayerParticipantAction(true);
+  const canAct =
+    gameShown &&
+    metadata.gameSessionStatus === "active" &&
+    !fighting &&
+    !hostQuery.isError &&
+    !generating &&
+    !action.isPending &&
+    host.snapshot.status === "active" &&
+    cachedRoom?.role === "host" &&
+    cachedRoom.round?.id === round.id &&
+    round.phase === "collecting" &&
+    round.requiredParticipantIds.includes(host.snapshot.selfId) &&
+    !round.ownSubmission;
+  const pendingTurn = useRef(false);
+  const attempt = useRef<{ signature: string; operationId: string } | null>(null);
+  const submitTurn = async (turn?: HostTurn) => {
+    if (!canAct || pendingTurn.current) return false;
+    const sequence = host.snapshot.nextSequence;
+    const roundId = round.id;
+    // A reply may be lost after the host saved the action. Retry the same operation in that round.
+    const version =
+      typeof turn === "object" ? host.itemVersions?.find((item) => item.id === turn.stackId)?.version : undefined;
+    const signature = JSON.stringify([roundId, sequence, turn, version]);
+    if (attempt.current?.signature !== signature) attempt.current = { signature, operationId: generateClientId() };
+    const submission = { operationId: attempt.current.operationId, sequence, roundId };
+    pendingTurn.current = true;
+    try {
+      if (typeof turn === "object") {
+        if (!version) return false;
+        await action.mutateAsync({
+          ...submission,
+          type: "game-item",
+          version,
+          command: { op: "use", more: turn.more, lasts: turn.lasts },
+        });
+      } else {
+        await action.mutateAsync(
+          turn === undefined
+            ? { ...submission, type: "pass", submissionRevision: 0 }
+            : { ...submission, type: "submit-action", text: turn, submissionRevision: 0 },
+        );
+      }
+      attempt.current = null;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      pendingTurn.current = false;
+    }
+  };
   const stop = useMultiplayerMutation<unknown, { type: "stop" }>("/multiplayer/host/actions");
   const finishSetup = async (setup?: MultiplayerGameStart) => {
     if (setupSaving) return;
@@ -313,7 +410,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
         multiplayerSetupComplete: true,
         ...(setup
           ? {
-              // A world's snapshot (W11) is kept with the room's setup until the game starts, so a host
+              // A world's snapshot is kept with the room's setup until the game starts, so a host
               // who reloads first still starts it as made; creating the game writes the setup without it.
               gameSetupConfig: setup.config,
               multiplayerGameSetup: {
@@ -340,7 +437,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     useFloatingWindowStore.getState().dismissWindow(CHAT_SETTINGS_WINDOW_ID, options);
   };
   const openPlayers = () => openSettings("multiplayer");
-  if (status.isLoading || hostQuery.isLoading)
+  if (status.isLoading || hostQuery.isLoading || (!host && hostQuery.isFetching && cachedRoom?.status === "lobby"))
     return (
       <p role="status" className="p-4 text-sm">
         {t("multiplayer.loading")}
@@ -417,8 +514,44 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
           <div
             data-multiplayer-room-header
             data-chat-window-top-obstacle
-            className="flex shrink-0 items-center justify-end gap-2 border-b border-[var(--border)] px-3 py-1"
+            className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-b border-[var(--border)] px-3 py-1"
           >
+            {gameShown && !fighting && (
+              <>
+                <div role="status" className="mr-auto min-w-0 text-xs">
+                  <p className="font-medium">
+                    {t("multiplayer.guest.roundStatus", {
+                      round: round.number,
+                      ready: round.submittedParticipantIds.length,
+                      total: round.requiredParticipantIds.length,
+                    })}
+                  </p>
+                  <p className="text-[var(--muted-foreground)]">
+                    {hostQuery.isError
+                      ? labels.reconnecting
+                      : host.snapshot.status === "paused"
+                        ? labels.paused
+                        : generating
+                          ? labels.resolving
+                          : round.ownSubmission
+                            ? round.ownSubmission.pass
+                              ? labels.passSubmitted
+                              : labels.actionSubmitted
+                            : null}
+                  </p>
+                </div>
+                {!round.ownSubmission && (
+                  <button
+                    type="button"
+                    className={MULTIPLAYER_BUTTON_CLASS}
+                    disabled={!canAct}
+                    onClick={() => void submitTurn()}
+                  >
+                    {labels.pass}
+                  </button>
+                )}
+              </>
+            )}
             {fighting && (
               <p className="mr-auto min-w-0 truncate text-xs text-[var(--muted-foreground)]">
                 {t("multiplayer.host.fightOnScreen")}
@@ -466,15 +599,21 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
               />
             </div>
           )}
+          {gameShown && action.isError && (
+            <p role="alert" className="px-3 py-2 text-xs text-[var(--destructive)]">
+              {labels.errors[multiplayerActionError(action.error) ?? "unavailable"]}
+            </p>
+          )}
           <MultiplayerGenerationFailed host={host} />
           <MultiplayerAwayPlayers host={host} />
           {gameOpenable && !fighting && (
             <MultiplayerBlankSheets metadata={metadata} onOpen={gameShown ? undefined : () => setScreen("game")} />
           )}
-          {/* Kept mounted while the room is shown, so going back finds the board as it was (laptop room
-              playtest 2026-10-27: drawn again at the deploy, it came back without its board). */}
+          {/* Kept mounted while the room is shown, so going back finds the board as it was (drawn again at the deploy, it came back without its board). */}
           {gameMounted && (
-            <div className={`relative min-h-0 flex-1 flex-col ${gameShown ? "flex" : "hidden"}`}>{renderGame!()}</div>
+            <div className={`relative min-h-0 flex-1 flex-col ${gameShown ? "flex" : "hidden"}`}>
+              <HostGameTurn value={canAct ? submitTurn : null}>{renderGame!()}</HostGameTurn>
+            </div>
           )}
           {gameShown ? null : host.snapshot.status === "lobby" && chat.mode === "game" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -562,6 +701,8 @@ function MultiplayerHostReview({
     ...(chat.metadata.gameSetupConfig?.gmCharacterId ? [chat.metadata.gameSetupConfig.gmCharacterId] : []),
   ]);
   const [publicOrigin, setPublicOrigin] = useState("");
+  const validOrigin = multiplayerHostBodySchema.shape.publicOrigin.safeParse(publicOrigin).success;
+  const invalidOrigin = !!publicOrigin && !validOrigin;
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [persona, setPersona] = useState<MultiplayerPersona>({ name: "", description: "" });
@@ -577,6 +718,7 @@ function MultiplayerHostReview({
       consent: boolean;
     }
   >("/multiplayer/host");
+  const hostError = multiplayerActionError(host.error);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
       <div className="mx-auto max-w-xl space-y-4">
@@ -611,39 +753,35 @@ function MultiplayerHostReview({
               );
             })}
           {selectedIds.size === 0 && (
-            <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.host.noCharacters")}</p>
+            <p className="text-xs text-[var(--muted-foreground)]">
+              {t(chat.mode === "game" ? "multiplayer.host.standaloneGm" : "multiplayer.host.noCharacters")}
+            </p>
           )}
         </div>
         <p className="text-xs leading-relaxed">{t("multiplayer.warning")}</p>
-        {!tlsAvailable && (
-          <p role="alert" className="text-xs text-[var(--destructive)]">
-            {t("multiplayer.host.tlsRequired")}
-          </p>
-        )}
+        <MultiplayerHostingHelp tlsAvailable={tlsAvailable} />
         <label className="block space-y-1 text-xs font-medium">
           <span>{t("multiplayer.host.origin")}</span>
           <input
             type="url"
             value={publicOrigin}
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-invalid={invalidOrigin}
+            aria-describedby="multiplayer-origin-help"
             maxLength={256}
             placeholder={t("multiplayer.host.originPlaceholder")}
             onChange={(event) => setPublicOrigin(event.target.value)}
             className={MULTIPLAYER_INPUT_CLASS}
           />
         </label>
-        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("multiplayer.host.originHelp")}</p>
-        <label className="block space-y-1 text-xs font-medium">
-          <span>{t("multiplayer.password")}</span>
-          <input
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={128}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
-          />
-        </label>
+        <p
+          id="multiplayer-origin-help"
+          className={`break-words text-xs leading-relaxed ${invalidOrigin ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]"}`}
+        >
+          {t(invalidOrigin ? "multiplayer.host.invalidOrigin" : "multiplayer.host.originHelp")}
+        </p>
+        <MultiplayerPasswordField value={password} onChange={setPassword} creating />
         <label className="block space-y-1 text-xs font-medium">
           <span>{t("multiplayer.displayName")}</span>
           <input
@@ -668,10 +806,10 @@ function MultiplayerHostReview({
             disabled={
               !tlsAvailable ||
               !consent ||
-              password.length < 12 ||
+              !multiplayerHostBodySchema.shape.password.safeParse(password).success ||
               !displayName.trim() ||
               !persona.name.trim() ||
-              !publicOrigin ||
+              !validOrigin ||
               host.isPending
             }
             onClick={() =>
@@ -692,9 +830,11 @@ function MultiplayerHostReview({
         {host.isError && (
           <p role="alert" className="text-xs text-[var(--destructive)]">
             {t(
-              multiplayerActionError(host.error) === "busy" && (status.data?.joined || status.data?.hosting)
+              hostError === "busy" && (status.data?.joined || status.data?.hosting)
                 ? "multiplayer.leaveCurrentFirst"
-                : "multiplayer.host.failed",
+                : hostError === "identity-conflict"
+                  ? multiplayerGuestErrorLabelKey(hostError)
+                  : "multiplayer.host.failed",
             )}
           </p>
         )}

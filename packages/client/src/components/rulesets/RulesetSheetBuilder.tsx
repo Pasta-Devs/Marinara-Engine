@@ -72,6 +72,7 @@ import {
   type RulesetBuilderRatingTarget,
   rulesetListRollNotation,
   workOutRulesetListRow,
+  clamp,
 } from "@marinara-engine/shared";
 import { rulesetCatalogQuery } from "../../hooks/use-capability-packages";
 import { rulesetPoolLevels, rulesetSheetAttacks } from "../../lib/ruleset-sheet-view";
@@ -80,7 +81,7 @@ import { visibleCatalogEntries } from "../../lib/ruleset-catalog";
 import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
 import { useRulesetText } from "../../lib/ruleset-text";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
-import { clamp, inputClass, labelClass, rulesetPickCount, TypedInput } from "./RulesetTypedInput";
+import { inputClass, labelClass, rulesetPickCount, TypedInput } from "./RulesetTypedInput";
 import { RollCellButton, rollRulesetCell } from "./RulesetRollCellButton";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
@@ -161,7 +162,7 @@ function ChoiceSlot({
   /** Whether the sheet already has it from somewhere else (a dwarf's Dwarvish), so it is no pick. */
   held?: (id: string) => boolean;
   filterLabelOf?: (id: string) => string;
-  /** What an option is, for its Info (laptop class builds 2026-10-24): a Fighting Style's summary, as
+  /** What an option is, for its Info: a Fighting Style's summary, as
    *  a catalog step's card shows it. */
   infoOf?: (id: string) => string | undefined;
 }) {
@@ -492,7 +493,7 @@ export function RulesetSheetBuilder({
   // A rows step that asks for a count of rows (1.799, 5e's hit point rolls: one per level after 1st)
   // starts with that many when it is shown, each as "add row" makes it; it never takes a row away,
   // and a row the player removes there stays removed until the step is shown again. A character being
-  // described is not written to by looking at it. 5e ship-readiness re-test 2026-10-24.
+  // described is not written to by looking at it.
   useEffect(() => {
     if (!ready || describing || step.kind !== "rows" || !step.countFrom) return;
     const filled = rulesetBuilderFillRows(definition, step, latest.current.build, build);
@@ -833,7 +834,7 @@ export function RulesetSheetBuilder({
                         className={`${chipClass} ${on ? chipOn : chipOff}`}
                       >
                         {on ? (
-                          // Removing it says so, not only a tick (laptop 2026-10-26).
+                          // Removing it says so, not only a tick.
                           <span className="inline-flex items-center gap-1">
                             <Check size={12} aria-hidden="true" />
                             {t("ui.rulesets.builder.remove")}
@@ -2281,8 +2282,7 @@ export function RulesetSheetBuilder({
                       ` · ${t("game.ruleset.sheet.poolLevel", { level: poolLevels[pool.key]! })}`}
                   </dt>
                   <dd className="text-xs font-semibold tabular-nums text-[var(--foreground)]">
-                    {/* A tally counts uses (1.801), as the game sheet says it (ship readiness 2026-10-25:
-                        Relentless Rage read "20"). */}
+                    {/* A tally counts uses (1.801), as the game sheet says it (Relentless Rage read "20"). */}
                     {pool.tally
                       ? t("game.ruleset.sheet.tallyUsed", { count: 0 })
                       : pool.start === "empty"
@@ -2296,7 +2296,7 @@ export function RulesetSheetBuilder({
           {gearNote && (
             <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{t("ui.rulesets.sheet.gearInGame")}</p>
           )}
-          {/* Its attacks as a fight works them out (laptop class builds 2026-10-24): Unarmed Strike,
+          {/* Its attacks as a fight works them out: Unarmed Strike,
               and Martial Arts' Dexterity on a quarterstaff. */}
           {attacks.length > 0 && (
             <p className="text-[0.6875rem] text-[var(--foreground)]">

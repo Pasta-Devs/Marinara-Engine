@@ -1,5 +1,5 @@
 /**
- * A Legacy game never meets the MRPG bestiary (owner's question, 2026-11-07): the encounter prompt
+ * A Legacy game never meets the MRPG bestiary: the encounter prompt
  * offers its families only to an MRPG game, and a Legacy fight that is handed an enemy carrying a
  * family and tier anyway (a model that wrote them unasked) starts as a Legacy fight, the enemy with the
  * numbers it came with. An MRPG game is offered the families and fights them as MRPG foes.
@@ -18,7 +18,7 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { combatDirectorRoutes } = await import("../../packages/server/src/routes/combat-director.routes.js");
 const { marinaraEncounterBrief, buildInitPrompt } =
-  await import("../../packages/server/src/routes/encounter.routes.js");
+  await import("../../packages/server/src/services/game/combat-encounter-prompts.js");
 
 // The encounter's bestiary: MRPG games only, never a Legacy or a ruleset game.
 const legacySetup = { genre: "fantasy", difficulty: "normal" };

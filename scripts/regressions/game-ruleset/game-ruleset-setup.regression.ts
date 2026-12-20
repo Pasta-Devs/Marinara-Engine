@@ -1,16 +1,13 @@
 /**
- * Slice 4 of Game Mode rulesets: the Rules choice is pinned once at game creation from the
+ * Game Mode rulesets: the Rules choice is pinned once at game creation from the
  * server's own registry, a shared setup restores it only when this install can honour it, and a
  * new game takes a COPY of each starting build. A game with no ruleset keeps exactly the setup
  * config and metadata it always had.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createServer } from "node:http";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   buildGameSetupShareFile,
@@ -24,10 +21,12 @@ import {
   type GameSetupConfig,
   type InstalledRuleset,
 } from "../../../packages/shared/src/index.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-const exampleBytes = readFileSync(fileURLToPath(exampleUrl));
-const parsedExample = parseRulesetDefinition(JSON.parse(exampleBytes.toString("utf8")));
+const exampleBytes = Buffer.from(fiveEText);
+const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
 assert.ok(parsedExample.ok);
 const fiveE = parsedExample.definition;
 const installed: InstalledRuleset = { packageId: "ruleset-5e-2014", definition: fiveE };
@@ -118,11 +117,8 @@ const pin = { id: "5e-2014", version: 1, packageId: "ruleset-5e-2014", options: 
 }
 
 // ── Creation pins from the registry ──
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-setup-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
+const store = makeTempStore("ruleset-setup");
 
 // A really installed package: the registry record plus the hash-pinned asset on disk.
 const manifest = {
@@ -147,11 +143,11 @@ const manifest = {
   permissions: [],
   restartRequired: false,
 };
-const packageDir = join(dataDir, "capability-packages", "versions", manifest.id, manifest.version);
+const packageDir = join(store.dir, "capability-packages", "versions", manifest.id, manifest.version);
 mkdirSync(packageDir, { recursive: true });
 writeFileSync(join(packageDir, "ruleset.json"), exampleBytes);
 writeFileSync(
-  join(dataDir, "capability-packages", "installed.json"),
+  join(store.dir, "capability-packages", "installed.json"),
   JSON.stringify({
     schemaVersion: 1,
     packages: [
@@ -169,9 +165,12 @@ writeFileSync(
 );
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
-const { applyGeneratedGameCharacterCards, buildSessionConclusionMessages, gameRoutes } =
-  await import("../../../packages/server/src/routes/game.routes.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { applyGeneratedGameCharacterCards } =
+  await import("../../../packages/server/src/services/game/game-party-roster.js");
+const { buildSessionConclusionMessages } =
+  await import("../../../packages/server/src/services/game/session-conclusion.js");
+const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
@@ -205,9 +204,40 @@ try {
   assert.equal("gameRuleset" in legacyMeta, false);
   assert.equal("ruleset" in legacyMeta.gameSetupConfig, false);
 
-  // ── Setup copies each member's starting build into the game, and only into the game ──
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  // The Journal can change or reset the GM voice while setup loads the party and hydrates the world.
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+  const { createGameSetup } = await import("../../../packages/server/src/services/game/game-setup.service.js");
+  const { createGenerationEventSink } = await import("../../../packages/server/src/routes/generate/sse.js");
+  const chats = createChatsStorage(db);
+  const { applyGameSetupJson } = createGameSetup(db, () => undefined);
+  for (const [game, voice] of [
+    [pinned, null],
+    [legacy, { id: "nova", source: "storyteller" }],
+  ] as const) {
+    const chatId = game.json().sessionChat.id as string;
+    await chats.patchMetadata(chatId, { gameGmVoice: { id: "ember", source: "storyteller" } });
+    const rawJson = JSON.stringify({
+      storyArc: "Find the missing ship.",
+      worldOverview: "A harbor town.",
+      plotTwists: ["The ship never left."],
+      startingNpcs: [{ name: "Harbormaster" }],
+    });
+    const applying = applyGameSetupJson(
+      { chatId, rawJson, nextSessionRequest: "" },
+      createGenerationEventSink({ onEvent: () => {}, onFinish: (reply) => assert.equal(reply.statusCode, 200) }),
+    );
+    await chats.patchMetadata(chatId, { gameGmVoice: voice });
+    await applying;
+    const saved = JSON.parse((await chats.getById(chatId))!.metadata as string);
+    assert.equal(saved.gameSessionStatus, "ready");
+    assert.deepEqual(saved.gameGmVoice, voice, "setup must preserve the latest Journal voice");
+  }
+
+  // ── Setup copies each member's starting build into the game, and only into the game ──
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { personaWriteFromEncoded } =
+    await import("../../../packages/server/src/services/personas/persona-card-storage.js");
   const characters = createCharactersStorage(db);
   const starting = createRulesetSheetEnvelope(fiveE);
   starting.build.abilities.dex = 16;
@@ -280,7 +310,7 @@ try {
 
   // A member added to the chat before its world was created (the Characters panel's "Add to active
   // chat") gets a card with their own sheet, though the setup's party never named them and the Game
-  // Master's cards leave them out (laptop playtest 2026-10-24: blank level-1 sheets).
+  // Master's cards leave them out (blank level-1 sheets).
   {
     const keshBuild = createRulesetSheetEnvelope(fiveE);
     keshBuild.build.abilities.dex = 18;
@@ -363,9 +393,7 @@ try {
   // a sheet is the game's own, and the Game Master reads sheets in their own block.
   {
     let prompt = "";
-    const provider = createServer(async (req, res) => {
-      let raw = "";
-      for await (const chunk of req) raw += chunk;
+    const provider = await startFakeProvider((_req, res, raw) => {
       prompt = JSON.stringify(JSON.parse(raw).messages);
       res.setHeader("Content-Type", "application/json");
       res.end(
@@ -386,16 +414,13 @@ try {
         }),
       );
     });
-    await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
     try {
-      const address = provider.address();
-      assert.ok(address && typeof address !== "string");
       const { createConnectionsStorage } =
         await import("../../../packages/server/src/services/storage/connections.storage.js");
       const connection = await createConnectionsStorage(db).create({
         name: "Local recruit fixture",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${provider.origin}/v1`,
         model: "fixture-model",
         treatAsLocalEndpoint: true,
       } as never);
@@ -445,10 +470,9 @@ try {
       );
       assert.doesNotMatch(prompt, /rulesetSheet/, `no sheet in the prompt: ${prompt.slice(0, 400)}`);
       const scopedPersona = await characters.createPersona(
-        "Scoped player",
-        "BASE PLAYER SHEET DESCRIPTION",
-        undefined,
-        {
+        personaWriteFromEncoded({
+          name: "Scoped player",
+          description: "BASE PLAYER SHEET DESCRIPTION",
           cardFieldAlternatives: JSON.stringify([
             {
               id: "player-description",
@@ -457,7 +481,7 @@ try {
               chatIds: [partyChatId],
             },
           ]),
-        },
+        }),
       );
       assert.ok(scopedPersona);
       await createChatsStorage(db).update(partyChatId, { personaId: scopedPersona.id });
@@ -475,11 +499,10 @@ try {
       assert.equal(regeneratedPersona.statusCode, 200, regeneratedPersona.body);
       assert.match(prompt, /ALTERNATIVE PLAYER SHEET DESCRIPTION/);
       assert.doesNotMatch(prompt, /BASE PLAYER SHEET DESCRIPTION/);
-      assert.equal((await characters.getPersona(scopedPersona.id))!.description, "BASE PLAYER SHEET DESCRIPTION");
+      assert.equal((await characters.getPersona(scopedPersona.id))!.data.description, "BASE PLAYER SHEET DESCRIPTION");
       assert.doesNotMatch(prompt, /rulesetSheet/, `no sheet in the prompt: ${prompt.slice(0, 400)}`);
     } finally {
-      provider.closeAllConnections();
-      await new Promise<void>((resolve) => provider.close(() => resolve()));
+      await provider.close();
     }
   }
 
@@ -534,10 +557,5 @@ try {
   console.info("game ruleset setup regressions passed.");
 } finally {
   await app.close();
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

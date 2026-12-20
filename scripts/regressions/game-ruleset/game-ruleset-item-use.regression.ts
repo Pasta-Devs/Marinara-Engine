@@ -11,9 +11,7 @@
  *     fight menu and the fight log say it.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -40,22 +38,22 @@ import {
   type RulesetEncounterState,
   type RulesetSheetItem,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-item-use-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-item-use");
 
 const [
-  { getCapabilityPackageInstallIssue },
   { rulesetCombatEventLine, rulesetCombatNames },
   { rulesetMenuGroups },
+  { rulesetItemUseLine },
   { createCombatDirector },
   { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants },
 ] = await Promise.all([
-  import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
   import("../../../packages/client/src/lib/ruleset-combat-log.js"),
   import("../../../packages/client/src/lib/ruleset-combat-menu.js"),
+  import("../../../packages/client/src/components/game/RulesetItemPicker.js"),
   import("../../../packages/server/src/services/game/combat-director.service.js"),
   import("../../../packages/server/src/services/game/ruleset-combat-director.service.js"),
 ]);
@@ -498,7 +496,7 @@ try {
       maxHealth: 6,
     });
     assert.deepEqual(ada(first.state).itemsUsed, { 0: 1 });
-    // A condition's grant pays for an item's use once the Action is spent (combat C6d, as Haste's extra
+    // A condition's grant pays for an item's use once the Action is spent (as Haste's extra
     // action uses an object): a spare budget of no count, which the condition fills.
     {
       const rushedEmber = parsedOrThrow(
@@ -896,6 +894,34 @@ try {
 
   // ── What an item says ──
   {
+    // A use that costs two says so wherever it is described; an unpriced one reads as it always did.
+    {
+      const dear = parsedOrThrow(
+        variant(emberText, (doc) => (itemEntry(doc, "poultice").item.use.actions = 2)),
+        "a poultice that costs two",
+      );
+      const dearPoultice = itemOf(dear, "outfitter/poultice");
+      const dearFacts = rulesetItemFacts(dear, dearPoultice);
+      assert.equal(dearFacts.use?.actions, 2);
+      assert.equal(rulesetItemFacts(ember, poultice).use?.actions, undefined, "no price, no key");
+      assert.match(rulesetItemPromptFacts(dearFacts), /; use \(2 × Action\): heals 1d4 \+ 1, range 0 paces, used up$/);
+      const english = JSON.parse(read("../../../packages/client/src/localization/locales/en.json")) as Record<
+        string,
+        string
+      >;
+      const said = (key: string, values: Record<string, unknown> = {}) => {
+        const text = english[key] ?? english[`${key}_other`];
+        assert.ok(text, `en.json is missing ${key}`);
+        return text.replace(/\{\{(\w+)\}\}/gu, (_all, name: string) => String(values[name] ?? ""));
+      };
+      assert.match(rulesetItemUseLine(dearFacts, said as never), /^Use \(spends 2 × Action\): /u);
+      assert.match(rulesetItemUseLine(rulesetItemFacts(ember, poultice), said as never), /^Use \(Action\): /u);
+      // A heal that leaves the wounded count alone says so, in the ruleset's own word for it.
+      assert.match(
+        rulesetItemUseLine({ use: { kind: "heal", sparesWounded: "Scars" } } as never, said as never),
+        /doesn't raise Scars/u,
+      );
+    }
     assert.deepEqual(rulesetItemFacts(ember, poultice).use, {
       budget: "Action",
       kind: "heal",
@@ -1073,5 +1099,5 @@ try {
     "Ruleset item use: import checks, the 1.59 gate, using an item up or spending its charges in a fight, the inventory write-back, the Engine's own party member, and item facts passed.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

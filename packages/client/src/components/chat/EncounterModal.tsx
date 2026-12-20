@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Combat Encounter Modal — Full turn-based combat UI
-// ──────────────────────────────────────────────
 import { useState, useEffect, useRef, useCallback, useMemo, Component, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -32,9 +29,7 @@ import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 
-// ──────────────────────────────────────────────
 // Sub-components
-// ──────────────────────────────────────────────
 
 function HPBar({ current, max, isParty }: { current: number; max: number; isParty?: boolean }) {
   const pct = Math.max(0, Math.min(100, (current / max) * 100));
@@ -160,9 +155,7 @@ function PartyCard({ member }: { member: CombatPartyMember }) {
   );
 }
 
-// ──────────────────────────────────────────────
 // Target Selection Overlay
-// ──────────────────────────────────────────────
 
 interface TargetSelectionProps {
   attackType: string;
@@ -267,9 +260,7 @@ function TargetSelection({ attackType, enemies, party, onSelect, onCancel }: Tar
   );
 }
 
-// ──────────────────────────────────────────────
 // Config Modal
-// ──────────────────────────────────────────────
 
 function NarrativeSelect({
   label,
@@ -403,9 +394,7 @@ function EncounterConfig() {
   );
 }
 
-// ──────────────────────────────────────────────
 // Combat Log
-// ──────────────────────────────────────────────
 
 function CombatLog() {
   const pendingLogs = useEncounterStore((s) => s.pendingLogs);
@@ -470,9 +459,7 @@ function CombatLog() {
   );
 }
 
-// ──────────────────────────────────────────────
 // Player Controls
-// ──────────────────────────────────────────────
 
 function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
   const { t: localizeUi } = useUiTranslation();
@@ -609,6 +596,7 @@ function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
               className="flex-1 rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-foreground/5 px-3 py-2 text-xs text-foreground/80 placeholder:text-foreground/25 disabled:opacity-30"
             />
             <button
+              aria-label={localizeUi("ui.chat.playercontrols.send")}
               onClick={handleCustomSubmit}
               disabled={isProcessing || !customInput.trim()}
               className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-foreground transition-all hover:bg-blue-500 disabled:opacity-30"
@@ -633,9 +621,7 @@ function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
   );
 }
 
-// ──────────────────────────────────────────────
 // Combat End Screen
-// ──────────────────────────────────────────────
 
 function CombatEndScreen() {
   const { t: localizeUi } = useUiTranslation();
@@ -698,9 +684,7 @@ function CombatEndScreen() {
   );
 }
 
-// ──────────────────────────────────────────────
 // Main Modal
-// ──────────────────────────────────────────────
 
 function EncounterModalInner() {
   const { t: localizeUi } = useUiTranslation();
@@ -818,6 +802,7 @@ function EncounterModalInner() {
               </button>
             )}
             <button
+              aria-label={localizeUi("common.close")}
               onClick={() => void requestCloseEncounter()}
               className="rounded-lg p-1.5 text-foreground/40 hover:bg-foreground/10 hover:text-foreground/80"
             >
@@ -929,7 +914,7 @@ function EncounterModalInner() {
   );
 }
 
-// ── Error boundary to prevent combat crashes from black-screening the app ──
+// Error boundary to prevent combat crashes from black-screening the app
 class EncounterErrorBoundary extends Component<{ children: ReactNode; onReset: () => void }, { hasError: boolean }> {
   state = { hasError: false };
 

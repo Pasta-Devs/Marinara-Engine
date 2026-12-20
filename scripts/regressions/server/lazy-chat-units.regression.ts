@@ -1,4 +1,4 @@
-// #5592 Phase 2: chat-scoped tables (messages, swipes, memory chunks, game
+// #5592: chat-scoped tables (messages, swipes, memory chunks, game
 // tables, ...) no longer load at boot — each chat's shards enter memory as one
 // unit on first touch and stay resident. These regressions drive the REAL
 // store through the behaviors that must hold under partial residency:
@@ -16,7 +16,7 @@
 //   - the manifest reports the harvested messages total, not the resident
 //     fraction, and omits the other lazy tables' counts.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, inArray } from "../../../packages/server/src/db/file-query.js";
@@ -595,7 +595,7 @@ for (const strayHost of ["chat-a", "chat-z"]) {
 }
 
 // ── Set-null relations are copy-on-write and roll back cleanly ──
-// (#5592 Phase 3) Resident row objects are immutable once installed:
+// (#5592) Resident row objects are immutable once installed:
 // transaction snapshots are shallow (arrays of references), which is only a
 // valid rollback state if no mutation ever writes INTO a row object. The
 // set-null cascade was the last in-place mutator — a rollback across it must
@@ -682,7 +682,7 @@ for (const strayHost of ["chat-a", "chat-z"]) {
   }
 }
 
-// ═══ Unit eviction (#5592 Phase 2 PR-B) ═══
+// ═══ Unit eviction (#5592) ═══
 // MARINARA_MAX_RESIDENT_CHATS caps resident units; past it, the LRU sweep at
 // the tail of each successful flush drops the least-recently-touched CLEAN
 // unit from memory (never from disk). The unassigned pseudo-unit is pinned.
@@ -733,7 +733,7 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
 }
 
 // ── A chat CREATED this process survives an evict/reload round trip ──
-// Discovery was boot-only before PR-B: a post-boot shard registered in
+// Discovery used to be boot-only: a post-boot shard registered in
 // knownShardFiles but not in the lazy discovery index, so an evicted
 // fresh chat would have reloaded permanently empty.
 
@@ -1236,6 +1236,64 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   try {
     const scanned = await db._fileStore.scanLazyTablesByChat(["messages"], async () => {});
     assert.equal(scanned.size, 0, "a hashed shard name falls back to the whole-table read");
+  } finally {
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// ── A cold chat's shard is read through the store without loading the chat ──
+
+{
+  const dir = tempStorageDir();
+  writeShard(dir, "chats", "chat-a", [chatRow("chat-a")]);
+  writeShard(dir, "chats", "chat-b", [chatRow("chat-b")]);
+  writeShard(dir, "memory_chunks", "chat-a", [chunkRow("c-a1", "chat-a", "chunk a")]);
+  writeShard(dir, "memory_chunks", "chat-b", [chunkRow("c-b1", "chat-b", "chunk b")]);
+  // chat-b's primary went missing in an interrupted flush; only its .bak is left.
+  const bPath = join(dir, "tables", "memory_chunks", `${encodeShardKey("chat-b")}.json`);
+  renameSync(bPath, `${bPath}.bak`);
+  const db = await createFileNativeDB();
+  try {
+    const [shard] = await db._fileStore.peekShardFiles("memory_chunks", { chatId: "chat-a" });
+    assert.deepEqual(
+      ((await shard?.read()) as Array<{ id: string }>).map((row) => row.id),
+      ["c-a1"],
+      "a cold chat's rows come back from its shard",
+    );
+    assert.equal(db._fileStore.getResidentChatUnits().has("chat-a"), false, "reading the shard does not load the chat");
+    assert.deepEqual(
+      await db._fileStore.peekShardFiles("memory_chunks", { chatId: "chat-none" }),
+      [],
+      "a chat with no file",
+    );
+    const listed = await db._fileStore.peekShardFiles("memory_chunks");
+    assert.deepEqual(
+      listed.map((file) => [file.chatId, file.backupOnly]),
+      [
+        ["chat-a", false],
+        ["chat-b", true],
+      ],
+      "the listing has every shard, a lone .bak included",
+    );
+    assert.equal(
+      ((await listed[1]?.read()) as Array<{ id: string }>)[0]?.id,
+      "c-b1",
+      "a lone .bak is read in its place",
+    );
+    assert.deepEqual(
+      await listed[1]?.readInBackground(),
+      await listed[1]?.read(),
+      "the off-loop read returns the same rows",
+    );
+    assert.deepEqual(
+      (await db._fileStore.peekShardFiles("memory_chunks", { skip: new Set(["chat-a"]) })).map((file) => file.chatId),
+      ["chat-b"],
+      "skipped chats are left out",
+    );
+    assert.equal(db._fileStore.getResidentChatUnits().has("chat-b"), false, "reading the .bak does not load the chat");
+    await db._fileStore.close();
+    assert.equal(existsSync(bPath), false, "the closing flush writes nothing back from the .bak");
   } finally {
     await db._fileStore.close();
     rmSync(dir, { recursive: true, force: true });

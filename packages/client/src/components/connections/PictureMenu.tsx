@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // PictureMenu — the picture tile's menu of a Connection or Model:
 // Upload image · Choose provider logo · Use letters · Reset to default
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ImageUp, LayoutGrid, RotateCcw, Type } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { parseConnectionIcon } from "@marinara-engine/shared";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { cn } from "../../lib/utils";
 import { ContextMenu } from "../ui/ContextMenu";
 import { Modal } from "../ui/Modal";
@@ -18,6 +17,8 @@ import {
   useUploadConnectionImage,
 } from "../../hooks/use-connections";
 import { useUpdateConnectionAccount } from "../../hooks/use-connection-accounts";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 /** The first letters of a name's first two words ("Open Router" → "OR"), for the letters input. */
 export function defaultLetters(name: string): string {
@@ -90,20 +91,15 @@ export function PictureMenu({ target, name, icon, imagePath, at, onClose }: Pict
       toast.error(t("connections.picture.notAnImage"));
       return setMode("closed");
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const image = typeof reader.result === "string" ? reader.result : "";
-      if (!image) {
+    void readBlobAsDataUrl(file).then(
+      (image) => {
+        void save(() => (target.kind === "model" ? uploadModel : uploadAccount).mutateAsync({ id: target.id, image }));
+      },
+      () => {
         toast.error(t("connections.picture.readFailed"));
-        return setMode("closed");
-      }
-      void save(() => (target.kind === "model" ? uploadModel : uploadAccount).mutateAsync({ id: target.id, image }));
-    };
-    reader.onerror = () => {
-      toast.error(t("connections.picture.readFailed"));
-      setMode("closed");
-    };
-    reader.readAsDataURL(file);
+        setMode("closed");
+      },
+    );
   };
 
   return (
@@ -236,18 +232,18 @@ function LettersForm({ initial, onSave }: { initial: string; onSave: (text: stri
       <label className="sr-only" htmlFor="picture-menu-letters">
         {t("connections.picture.letters")}
       </label>
-      <input
+      <Input
         id="picture-menu-letters"
         autoFocus
         value={text}
         onChange={(event) => setText(event.target.value)}
         maxLength={16}
         aria-invalid={!valid}
-        className="mari-chrome-field h-9 w-14 px-2 text-center text-sm max-sm:text-base font-semibold"
+        className="h-9 w-14 px-2 text-center text-sm max-sm:text-base font-semibold"
       />
-      <button type="submit" disabled={!valid} className="mari-chrome-control mari-chrome-control--primary">
+      <Button type="submit" disabled={!valid} variant="primary">
         {t("connections.picture.saveLetters")}
-      </button>
+      </Button>
     </form>
   );
 }

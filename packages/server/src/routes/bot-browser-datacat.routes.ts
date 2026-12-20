@@ -1,9 +1,6 @@
-// ──────────────────────────────────────────────
 // Routes: Browser — DataCat provider
 // (Aggregator that surfaces JanitorAI characters via datacat.run REST API,
 // using JanitorAI's bot-avatar CDN for images.)
-// ──────────────────────────────────────────────
-import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { resolveValidatedImage, safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
@@ -38,7 +35,7 @@ async function mintSessionToken(): Promise<string> {
         Origin: DATACAT_API_BASE,
         Referer: `${DATACAT_API_BASE}/`,
       },
-      body: JSON.stringify({ deviceToken: randomUUID() }),
+      body: JSON.stringify({ deviceToken: crypto.randomUUID() }),
       signal: controller.signal,
       policy: DATACAT_API_POLICY,
     });
@@ -131,7 +128,7 @@ async function dcFetch(path: string): Promise<unknown> {
 }
 
 export async function botBrowserDatacatRoutes(app: FastifyInstance) {
-  // ── Recent public browse / tag-filtered browse / text search ──
+  // Recent public browse / tag-filtered browse / text search
   // Upstream `/api/characters/recent-public` accepts an optional `search` query
   // param that does substring matching across the character library; pass it
   // through when present so the client can run free-text searches.
@@ -162,7 +159,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
     return dcFetch(`/api/characters/recent-public?${params}`);
   });
 
-  // ── Trending (24h + week buckets) ──
+  // Trending (24h + week buckets)
   app.get<{
     Querystring: {
       sortBy?: string;
@@ -175,7 +172,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
     return dcFetch(`/api/characters/fresh?${params}`);
   });
 
-  // ── Faceted tags ──
+  // Faceted tags
   app.get<{
     Querystring: {
       min_tokens?: string;
@@ -196,28 +193,27 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
     return dcFetch(`/api/tags/faceted?${params}`);
   });
 
-  // ── Character detail ──
   app.get<{ Params: { id: string } }>("/datacat/character/:id", async (req) => {
     const { id } = req.params;
     if (!id) throw new Error("Missing character id");
     return dcFetch(`/api/characters/${encodeURIComponent(id)}`);
   });
 
-  // ── Character download (V2 card payload) ──
+  // Character download (V2 card payload)
   app.get<{ Params: { id: string } }>("/datacat/download/:id", async (req) => {
     const { id } = req.params;
     if (!id) throw new Error("Missing character id");
     return dcFetch(`/api/characters/${encodeURIComponent(id)}/download?t=${Date.now()}`);
   });
 
-  // ── Creator profile ──
+  // Creator profile
   app.get<{ Params: { id: string } }>("/datacat/creator/:id", async (req) => {
     const { id } = req.params;
     if (!id) throw new Error("Missing creator id");
     return dcFetch(`/api/creators/${encodeURIComponent(id)}`);
   });
 
-  // ── Characters by creator ──
+  // Characters by creator
   app.get<{
     Params: { id: string };
     Querystring: { limit?: string; offset?: string; sortBy?: string };
@@ -229,7 +225,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
     return dcFetch(`/api/creators/${encodeURIComponent(id)}/characters?${params}`);
   });
 
-  // ── Proxy DataCat avatar images (served from JanitorAI CDN) ──
+  // Proxy DataCat avatar images (served from JanitorAI CDN)
   app.get<{ Params: { "*": string } }>("/datacat/avatar/*", async (req, reply) => {
     const path = (req.params as Record<string, string>)["*"];
     if (!path) throw new Error("Missing avatar path");

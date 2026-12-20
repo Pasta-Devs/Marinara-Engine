@@ -12,7 +12,7 @@ import {
   getManualGitApplyCommand,
   getManualUpdateHint,
   getUpdateInstallStep,
-} from "../../../packages/server/src/routes/updates.routes.js";
+} from "../../../packages/server/src/services/updates/update-check.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -152,10 +152,15 @@ assert.match(
   /UPDATES_APPLY_DISABLED: "true"/u,
   "the e2e servers must hard-disable server-side update application (#5646)",
 );
-const updatesRoutesSource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/updates.routes.ts"),
-  "utf8",
-).replace(/\r\n/gu, "\n");
+// The route, the update check it reports from, and the checkout work it applies with.
+const updatesRoutesSource = [
+  "packages/server/src/routes/updates.routes.ts",
+  "packages/server/src/services/updates/update-check.ts",
+  "packages/server/src/platform/update-checkout.ts",
+]
+  .map((path) => readFileSync(join(repositoryRoot, path), "utf8"))
+  .join("\n")
+  .replace(/\r\n/gu, "\n");
 assert.match(
   updatesRoutesSource,
   /const applyHardDisabled = isUpdatesApplyHardDisabled\(\);\s*const devBranchCheckout = !isChannelCheckoutBranch\(currentBranch\);\s*if \(applyHardDisabled \|\| devBranchCheckout\) \{/u,

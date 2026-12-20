@@ -1,7 +1,9 @@
+import { readStoredJson, removeStoredValue, writeStoredJson } from "./stored-settings";
+
 /**
  * A fight setup that failed, remembered by chat and turn, so opening the chat again shows the failure
  * and waits for Retry Combat instead of asking the model again on its own: each setup is a model call
- * that may take minutes (playtest B1). Kept in this browser only; unreadable storage remembers nothing.
+ * that may take minutes. Kept in this browser only; unreadable storage remembers nothing.
  */
 export interface CombatSetupFailure {
   message: string;
@@ -15,25 +17,16 @@ const LIMIT = 20;
 type Stored = Record<string, CombatSetupFailure & { at: number }>;
 
 function read(): Stored {
-  try {
-    const raw = localStorage.getItem(KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Stored) : {};
-  } catch {
-    return {};
-  }
+  const parsed = readStoredJson(KEY);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Stored) : {};
 }
 
 function write(stored: Stored): void {
-  try {
-    const kept = Object.entries(stored)
-      .sort((a, b) => b[1].at - a[1].at)
-      .slice(0, LIMIT);
-    if (kept.length === 0) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(kept)));
-  } catch {
-    // Storage unavailable: the failure is simply not remembered.
-  }
+  const kept = Object.entries(stored)
+    .sort((a, b) => b[1].at - a[1].at)
+    .slice(0, LIMIT);
+  if (kept.length === 0) removeStoredValue(KEY);
+  else writeStoredJson(KEY, Object.fromEntries(kept));
 }
 
 const keyOf = (chatId: string, messageId: string) => `${chatId}:${messageId}`;

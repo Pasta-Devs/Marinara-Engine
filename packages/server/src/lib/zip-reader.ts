@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Strict ZIP reader for archives the Engine did not create
-// ──────────────────────────────────────────────
 // Agent packages, custom Agent repositories, .charx cards and .marinara packages are read through
 // this module. It accepts what common tools write (stored and deflated entries, data descriptors,
 // ZIP64 records, padding after the archive) and refuses an archive whose records disagree with each
 // other, so the size an entry declares is the size a caller gets back. Every read names a byte limit.
-import { posix } from "node:path";
-import { crc32, inflateRawSync } from "node:zlib";
+import { crc32Buffer } from "../utils/crc32.js";
+import { normalize } from "../utils/posix-path.js";
+import { inflateRawSync } from "../platform/zlib.js";
 
 const END_SIGNATURE = 0x06054b50;
 const END_SIZE = 22;
@@ -304,17 +303,14 @@ function createEntry(buffer: Buffer, record: ReturnType<typeof readCentralRecord
       } else if (method === DEFLATED) {
         try {
           // Inflation stops at the declared size; a longer stream fails here instead of growing.
-          data =
-            size === 0 && compressedSize === 0
-              ? Buffer.alloc(0)
-              : inflateRawSync(compressed, { maxOutputLength: Math.max(size, 1) });
+          data = size === 0 && compressedSize === 0 ? Buffer.alloc(0) : inflateRawSync(compressed, Math.max(size, 1));
         } catch {
           refuse(`${label(name)} is damaged`);
         }
       } else {
         refuse(`${label(name)} uses a compression method that is not supported`);
       }
-      if (data.length !== size || crc32(data) !== crc) refuse(`${label(name)} is damaged`);
+      if (data.length !== size || crc32Buffer(data) !== crc) refuse(`${label(name)} is damaged`);
       return data;
     },
   };
@@ -364,7 +360,7 @@ export function openZipArchive(buffer: Buffer, budget?: ZipEntryBudget): ZipArch
   return {
     getEntries: () => (entries ??= Array.from(recordAt.values(), entryAt)),
     getEntry: (name: string) => {
-      const offset = name ? recordAt.get(posix.normalize(name)) : undefined;
+      const offset = name ? recordAt.get(normalize(name)) : undefined;
       return offset === undefined ? null : entryAt(offset);
     },
   };

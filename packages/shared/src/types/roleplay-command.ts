@@ -14,17 +14,28 @@ export const ROLEPLAY_COMMAND_KEYS = [
   "dm",
   "interrupt",
   "whisper",
+  "gallery",
 ] as const;
 
 export type RoleplayCommandKey = (typeof ROLEPLAY_COMMAND_KEYS)[number];
 export type RoleplayCommandToggles = Partial<Record<RoleplayCommandKey, boolean>>;
 export type RoleplayCommandAudience = "all" | "narrator";
 
+/**
+ * Personal notes and reminders. `character` is only honored for the Merged group narrator, who keeps notes for the
+ * characters it voices; the owner it names is resolved once into the activity's `noteOwner`.
+ */
 export type RoleplayPrivateCommand =
-  | { type: "notes"; content: string }
-  | { type: "dismiss_notes" }
-  | { type: "memory"; id: string; content: string }
-  | { type: "dismiss_memory"; id: string };
+  | { type: "notes"; content: string; character?: string }
+  | { type: "dismiss_notes"; character?: string }
+  | { type: "memory"; id: string; content: string; character?: string }
+  | { type: "dismiss_memory"; id: string; character?: string };
+
+/**
+ * The owner of a Merged narrator's own notes when they name no character. Read as the selected Narrator character's
+ * notes whenever one is set, so the notepad follows the narrator role rather than a card.
+ */
+export const ROLEPLAY_NARRATOR_NOTES_OWNER = "__narrator_notes__";
 
 export interface RoleplayDocument {
   type: string;
@@ -50,9 +61,11 @@ export type RoleplayCommand =
       dc?: number;
     }
   | { type: "combat" }
-  | { type: "dm"; character: string; message: string }
+  | { type: "dm"; character: string; message: string; to?: "private" }
   | { type: "whisper"; character: string; text: string }
-  | { type: "interrupt"; part: string };
+  | { type: "interrupt"; part: string }
+  /** A picture already in a character's Gallery, named by the id the prompt listed it under (#10889). */
+  | { type: "gallery"; id: string };
 
 export interface RoleplayWhisperRecipient {
   id: string;
@@ -76,8 +89,23 @@ export interface RoleplayCommandActivity {
   originalContentAnchor?: string;
   /** Resolve once so a rename cannot redirect a saved secret. */
   whisperRecipient?: RoleplayWhisperRecipient;
+  /**
+   * Who a Merged narrator's notes or reminder belong to: a character id, or ROLEPLAY_NARRATOR_NOTES_OWNER. Unset means
+   * the message's own character (or the user, on a user message).
+   */
+  noteOwner?: string;
   /** What an html command made: the markup for the player, and the plain text the narrator keeps in later turns. */
   artifact?: { html: string; memory: string };
+  /** Where a dm command's message landed, written once it is posted: the Conversation chat, the message, the sender. */
+  dm?: {
+    chatId: string;
+    messageId: string;
+    characterName: string;
+    characterId?: string | null;
+    /** It went to a private chat, or to this group chat. Neither: a linked one-to-one chat, or sent before #11157. */
+    private?: boolean;
+    groupName?: string;
+  };
   /** Exact before/after text makes interruption reversible without overwriting later edits. */
   interruption?: {
     targetMessageId: string;
@@ -123,13 +151,22 @@ export function getRoleplayCommandActivity(extra: Record<string, unknown>): Role
   return activity;
 }
 
-export function getRoleplayPrivateCommands(extra: Record<string, unknown>): RoleplayPrivateCommand[] {
-  return getRoleplayCommandActivity(extra).flatMap(({ command, deleted, error }): RoleplayPrivateCommand[] => {
-    if (error) return [];
-    if (command.type === "notes") return [deleted ? { type: "dismiss_notes" } : command];
-    if (command.type === "memory") return [deleted ? { type: "dismiss_memory", id: command.id } : command];
-    return command.type === "dismiss_notes" || command.type === "dismiss_memory" ? [command] : [];
-  });
+/** A private command with the owner its activity saved, if any (see RoleplayCommandActivity.noteOwner). */
+export type OwnedRoleplayPrivateCommand = RoleplayPrivateCommand & { owner?: string };
+
+export function getRoleplayPrivateCommands(extra: Record<string, unknown>): OwnedRoleplayPrivateCommand[] {
+  return getRoleplayCommandActivity(extra).flatMap(
+    ({ command, deleted, error, noteOwner }): OwnedRoleplayPrivateCommand[] => {
+      if (error) return [];
+      const owner = typeof noteOwner === "string" && noteOwner ? { owner: noteOwner } : {};
+      let current: RoleplayPrivateCommand;
+      if (command.type === "notes") current = deleted ? { type: "dismiss_notes" } : command;
+      else if (command.type === "memory") current = deleted ? { type: "dismiss_memory", id: command.id } : command;
+      else if (command.type === "dismiss_notes" || command.type === "dismiss_memory") current = command;
+      else return [];
+      return [{ ...current, ...owner }];
+    },
+  );
 }
 
 export function getRoleplayDocuments(extra: Record<string, unknown>): RoleplayDocument[] {
@@ -154,6 +191,340 @@ export function getRoleplayArtifacts(extra: Record<string, unknown>) {
       ? [{ activity, index, artifact: activity.artifact }]
       : [],
   );
+}
+
+/**
+ * An influence a Roleplay reply used, saved on that reply (`extra.connectedInfluences`): a swipe of the reply replays
+ * it instead of losing it, later turns remember it, and the reply shows where it came from (#10825).
+ */
+/**
+ * A Roleplay row that shows what the linked Conversation passed on, in the story where it happened (#10825). The row
+ * is hidden from the model: the reply that uses the influence gets it in its prompt and keeps it in its history.
+ */
+export interface RoleplayStoryInfluence {
+  influenceId: string;
+  sourceChatId: string;
+  sourceChatName: string | null;
+  sourceMessageId: string | null;
+  characterId: string | null;
+  characterName: string | null;
+  /** The source chat's cast when it was passed on: the chats that may read the card (#10961). */
+  participantIds?: string[];
+}
+
+/** A saved id list as its own key, or nothing when the card predates it. */
+function withIds<K extends string>(key: K, value: unknown): Partial<Record<K, string[]>> {
+  if (!Array.isArray(value)) return {};
+  return { [key]: value.filter((id): id is string => typeof id === "string" && !!id) } as Partial<Record<K, string[]>>;
+}
+
+export function getRoleplayStoryInfluence(extra: Record<string, unknown>): RoleplayStoryInfluence | null {
+  const item = extra.roleplayStoryInfluence;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (typeof record.influenceId !== "string" || typeof record.sourceChatId !== "string") return null;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+  return {
+    influenceId: record.influenceId,
+    sourceChatId: record.sourceChatId,
+    sourceChatName: text(record.sourceChatName),
+    sourceMessageId: text(record.sourceMessageId),
+    characterId: text(record.characterId),
+    characterName: text(record.characterName),
+    ...withIds("participantIds", record.participantIds),
+  };
+}
+
+/**
+ * A Roleplay row for a text the player sent with /dm (#10937). Its content is the text in the narrator's bracket form,
+ * so the story's next turn reads it in history; the client shows it as a card that opens the chat it went to.
+ */
+export interface RoleplayPersonaDm {
+  chatId: string;
+  messageId: string;
+  characterId: string | null;
+  characterName: string;
+  /** Sent to a 1:1 "DM with <name>" chat rather than the linked Conversation. */
+  private: boolean;
+  /** A text to everyone: the chat's cast when it was sent (#10961). */
+  recipientIds?: string[];
+}
+
+export function getRoleplayPersonaDm(extra: Record<string, unknown>): RoleplayPersonaDm | null {
+  const item = extra.roleplayPersonaDm;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (typeof record.chatId !== "string" || typeof record.messageId !== "string") return null;
+  if (typeof record.characterName !== "string" || !record.characterName.trim()) return null;
+  return {
+    chatId: record.chatId,
+    messageId: record.messageId,
+    characterId: typeof record.characterId === "string" && record.characterId ? record.characterId : null,
+    characterName: record.characterName,
+    private: record.private === true,
+    ...withIds("recipientIds", record.recipientIds),
+  };
+}
+
+/**
+ * A Roleplay row for the reply to a player's /dm (#10961): the character's first answer in the chat the text went to,
+ * back in the story as a "Text from <name>" card, so the narrator reads the real reply instead of inventing one.
+ */
+export interface RoleplayDmReply {
+  /** The chat the reply was written in. */
+  chatId: string;
+  /** The reply there. */
+  messageId: string;
+  /** The player's text it answers, in the same chat. */
+  personaDmMessageId: string;
+  characterId: string | null;
+  characterName: string;
+  private: boolean;
+  /** A Merged group's reply: the chat's cast when it was written. */
+  participantIds?: string[];
+}
+
+export function getRoleplayDmReply(extra: Record<string, unknown>): RoleplayDmReply | null {
+  const item = extra.roleplayDmReply;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (
+    typeof record.chatId !== "string" ||
+    typeof record.messageId !== "string" ||
+    typeof record.personaDmMessageId !== "string"
+  )
+    return null;
+  if (typeof record.characterName !== "string" || !record.characterName.trim()) return null;
+  return {
+    chatId: record.chatId,
+    messageId: record.messageId,
+    personaDmMessageId: record.personaDmMessageId,
+    characterId: typeof record.characterId === "string" && record.characterId ? record.characterId : null,
+    characterName: record.characterName,
+    private: record.private === true,
+    ...withIds("participantIds", record.participantIds),
+  };
+}
+
+/** The narrator's history text for a player's /dm, the same bracket form the character DMs use. */
+export function formatRoleplayPersonaDmText(personaName: string, characterName: string, message: string): string {
+  return `[Text message from ${personaName} to ${characterName}]\n${message}\n[End of text message]`;
+}
+
+/** The narrator's history text for a reply to a player's /dm (#10961). */
+export function formatRoleplayDmReplyText(characterName: string, personaName: string, message: string): string {
+  return `[Text message from ${characterName} to ${personaName}]\n${message}\n[End of text message]`;
+}
+
+/**
+ * Who a /dm story row (or its reply) is from and to, as its first line saved them; null for other text. Pass the name
+ * the card already knows (its character), so a name with " to " in it splits in the right place.
+ */
+export function readRoleplayTextEnvelope(
+  content: string,
+  known: { from?: string | null; to?: string | null } = {},
+): { from: string; to: string } | null {
+  const line = content.split("\n", 1)[0] ?? "";
+  const prefix = "[Text message from ";
+  if (!line.startsWith(prefix) || !line.endsWith("]")) return null;
+  const inner = line.slice(prefix.length, -1);
+  if (known.to && inner.endsWith(` to ${known.to}`)) {
+    return { from: inner.slice(0, inner.length - known.to.length - 4), to: known.to };
+  }
+  if (known.from && inner.startsWith(`${known.from} to `)) {
+    return { from: known.from, to: inner.slice(known.from.length + 4) };
+  }
+  const split = inner.lastIndexOf(" to ");
+  return split > 0 ? { from: inner.slice(0, split), to: inner.slice(split + 4) } : null;
+}
+
+/** The text a /dm story row (or its reply) holds, without the bracket lines around it. */
+export function readRoleplayPersonaDmText(content: string): string {
+  const lines = content.split("\n");
+  return lines.length >= 3 && /^\[Text message from .+\]$/u.test(lines[0]!) && lines.at(-1) === "[End of text message]"
+    ? lines.slice(1, -1).join("\n")
+    : content;
+}
+
+/**
+ * Marks a Roleplay row that holds text messages from the story (`/dm`, its reply, the texts of a DM chat): a system row
+ * Advanced Memory reads as story. Rows saved before #11157 don't have it, so their finished scenes aren't summarized
+ * again.
+ */
+export const STORY_TEXT_ROW_EXTRA = { storyText: true } as const;
+
+export function isStoryTextRow(extra: Record<string, unknown>): boolean {
+  return extra.storyText === true;
+}
+
+/**
+ * A Roleplay row with what was written in one of the story's DM chats since the last turn (#11157), shown as a "Texts
+ * with Raven" card. Its content is a snapshot in the same bracket form as a single text.
+ */
+export interface RoleplayChatTexts {
+  chatId: string;
+  chatName: string | null;
+  /** A "DM with <name>" chat rather than the linked Conversation. */
+  private: boolean;
+  /** The one character in the chat; null for a group. */
+  characterId: string | null;
+  characterName: string | null;
+  /** When the last text it covers was written; a later row starts after it. */
+  through: string | null;
+}
+
+export type RoleplayChatTextsExtra = typeof STORY_TEXT_ROW_EXTRA & { roleplayChatTexts: RoleplayChatTexts };
+
+export function getRoleplayChatTexts(extra: Record<string, unknown>): RoleplayChatTexts | null {
+  const item = extra.roleplayChatTexts;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (typeof record.chatId !== "string") return null;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+  return {
+    chatId: record.chatId,
+    chatName: text(record.chatName),
+    private: record.private === true,
+    characterId: text(record.characterId),
+    characterName: text(record.characterName),
+    through: text(record.through),
+  };
+}
+
+const CHAT_TEXTS_END = "[End of text messages]";
+
+/**
+ * A chat's name in a history label. The seeded "Clean HTML (Outgoing Prompt)" regex runs on history, so a name it would
+ * take for a tag, such as `<Night Owls>`, loses its angle brackets; any other name stays as it is.
+ */
+export function chatNameForHistory(name: string): string {
+  return /<[/!]?[A-Za-z]/.test(name) ? name.replace(/[<>]/g, "") : name;
+}
+
+/** The narrator's history text for the texts of a DM chat. `lines` are already `[Speaker]: text`. */
+export function formatRoleplayChatTexts(args: {
+  personaName: string;
+  characterName: string | null;
+  chatName: string | null;
+  lines: string[];
+  /** Older new texts the row doesn't repeat. */
+  leftOut: number;
+}): string {
+  const where = args.characterName
+    ? `between ${args.personaName} and ${args.characterName}`
+    : args.chatName
+      ? `in the group chat "${chatNameForHistory(args.chatName)}"`
+      : "in the group chat";
+  return [
+    `[Text messages ${where}]`,
+    ...(args.leftOut > 0 ? [`(${args.leftOut} earlier left out)`] : []),
+    ...args.lines,
+    CHAT_TEXTS_END,
+  ].join("\n");
+}
+
+/** The texts a DM chat's row holds, without the bracket lines around them and with plain `Speaker: text` lines. */
+export function readRoleplayChatTexts(content: string): string {
+  const lines = content.split("\n");
+  const inner = lines[0]?.startsWith("[Text messages ") && lines.at(-1) === CHAT_TEXTS_END ? lines.slice(1, -1) : lines;
+  return inner.map((line) => line.replace(/^\[([^\]]+)\]: /u, "$1: ")).join("\n");
+}
+
+/** A pending row from `ooc_influences` queued for the linked chat's next reply. */
+export interface PendingInfluence {
+  id: string;
+  sourceChatId: string;
+  targetChatId: string;
+  content: string;
+  anchorMessageId: string | null;
+  consumed: string;
+  createdAt: string;
+}
+
+export interface RoleplayConnectedInfluence {
+  id: string;
+  content: string;
+  /** The linked Conversation it came from; null when it came from somewhere else, such as a package. */
+  sourceChatId: string | null;
+  sourceChatName: string | null;
+  /** The Conversation message that sent it. */
+  anchorMessageId: string | null;
+  /** Who sent that message, as named when the influence was used. */
+  characterName: string | null;
+  /** Worded as in-world text messages when it was used, not as an out-of-character note. */
+  inWorld: boolean;
+  /** It came from a private chat, or from this group chat. Neither: a linked one-to-one chat, or used before #11182. */
+  private?: boolean;
+  groupName?: string;
+}
+
+const optionalText = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : null);
+
+export function getRoleplayConnectedInfluences(extra: Record<string, unknown>): RoleplayConnectedInfluence[] {
+  if (!Array.isArray(extra.connectedInfluences)) return [];
+  return extra.connectedInfluences.flatMap((item): RoleplayConnectedInfluence[] =>
+    item && typeof item.id === "string" && typeof item.content === "string" && item.content.trim()
+      ? [
+          {
+            id: item.id,
+            content: item.content,
+            sourceChatId: optionalText(item.sourceChatId),
+            sourceChatName: optionalText(item.sourceChatName),
+            anchorMessageId: optionalText(item.anchorMessageId),
+            characterName: optionalText(item.characterName),
+            inWorld: item.inWorld === true,
+            ...(item.private === true ? { private: true } : {}),
+            ...(optionalText(item.groupName) ? { groupName: item.groupName } : {}),
+          },
+        ]
+      : [],
+  );
+}
+
+/** An influence a Conversation message sent to its linked Roleplay (`extra.sentInfluences`), for its card. */
+export interface ConversationSentInfluence {
+  influenceId: string;
+  targetChatId: string;
+  targetChatName: string | null;
+  content: string;
+}
+
+export function getConversationSentInfluences(extra: Record<string, unknown>): ConversationSentInfluence[] {
+  if (!Array.isArray(extra.sentInfluences)) return [];
+  return extra.sentInfluences.flatMap((item): ConversationSentInfluence[] =>
+    item &&
+    typeof item.influenceId === "string" &&
+    typeof item.targetChatId === "string" &&
+    typeof item.content === "string"
+      ? [
+          {
+            influenceId: item.influenceId,
+            targetChatId: item.targetChatId,
+            targetChatName: optionalText(item.targetChatName),
+            content: item.content,
+          },
+        ]
+      : [],
+  );
+}
+
+/** Direct messages this reply sent, as posted: the card shows them and the narrator's history remembers them. */
+export function getRoleplayDirectMessages(extra: Record<string, unknown>) {
+  return getRoleplayCommandActivity(extra).flatMap((activity, index) => {
+    const { command, dm } = activity;
+    return !activity.deleted &&
+      !activity.error &&
+      command.type === "dm" &&
+      typeof command.message === "string" &&
+      command.message.trim().length > 0 &&
+      dm &&
+      typeof dm.chatId === "string" &&
+      dm.chatId.length > 0 &&
+      typeof dm.messageId === "string" &&
+      typeof dm.characterName === "string"
+      ? [{ activity, index, command, dm }]
+      : [];
+  });
 }
 
 export function getRoleplayWhispers(extra: Record<string, unknown>) {
@@ -274,6 +645,14 @@ export function getRoleplayCommandNoticeDisplay(
 ): RoleplayCommandNoticeDisplay {
   const value = metadata?.roleplayCommandNoticeDisplay;
   return value === "collapse" || value === "hide" ? value : "show";
+}
+
+/** Where a [sound] cue's clip comes from. The library is searched first in both. */
+export const ROLEPLAY_SOUND_SOURCES = ["library_then_generate", "library"] as const;
+export type RoleplaySoundSource = (typeof ROLEPLAY_SOUND_SOURCES)[number];
+
+export function getRoleplaySoundSource(metadata: Record<string, unknown> | null | undefined): RoleplaySoundSource {
+  return metadata?.roleplaySoundSource === "library" ? "library" : "library_then_generate";
 }
 
 export interface RoleplayCommandNoticeVisibility {

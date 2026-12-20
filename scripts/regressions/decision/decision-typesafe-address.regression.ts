@@ -7,10 +7,10 @@
  * 127.0.0.1 answers instead.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import {
   createConnectionSchema,
   DECISION_TIMEOUT_MS,
@@ -30,10 +30,8 @@ import { connectionsRoutes } from "../../../packages/server/src/routes/connectio
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 
 const requests: Array<{ path: string; authorization?: string; body: Record<string, unknown> }> = [];
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}") as Record<string, unknown>;
+const server = await startFakeProvider((req, res, raw) => {
+  const body = JSON.parse(raw || "{}") as Record<string, unknown>;
   requests.push({ path: req.url ?? "", authorization: req.headers.authorization, body });
   if (req.method !== "POST" || req.url !== "/v1/systemone") {
     res.writeHead(404, { "content-type": "text/plain" });
@@ -47,10 +45,7 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
-const origin = `http://127.0.0.1:${address.port}`;
+const origin = server.origin;
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-decision-typesafe-address-"));
 const previousDirectory = process.env.FILE_STORAGE_DIR;
@@ -239,8 +234,7 @@ try {
   assert.equal(lanTest.success, false);
   assert.equal(lanTest.errorCode, "private_address", "Test reports the refusal as a network error");
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   await app.close();
   await db._fileStore.close();
   if (previousDirectory === undefined) delete process.env.FILE_STORAGE_DIR;

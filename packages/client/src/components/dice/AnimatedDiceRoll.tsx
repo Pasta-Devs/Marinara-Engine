@@ -7,6 +7,7 @@ import { DiceGlyph, type DiceGlyphPhase, type DiceGlyphSize } from "./DiceGlyph"
 import { getFaceLabel } from "./dice-shapes";
 import { parseDiceSides, TONE_ACCENT, type Tone } from "./dice-tone";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 
 type DiceRollMode = "chat" | "game" | "compact";
 
@@ -42,7 +43,7 @@ function useReducedMotion(): boolean {
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const query = window.matchMedia?.(REDUCED_MOTION_QUERY);
     if (!query) return;
     setReducedMotion(query.matches);
     const handleChange = () => setReducedMotion(query.matches);

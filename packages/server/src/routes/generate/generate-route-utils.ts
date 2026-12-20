@@ -1,60 +1,51 @@
-import { partialInput } from "@marinara-engine/shared";
-import { isDeepStrictEqual } from "node:util";
-import type { ChatMessage } from "../../services/llm/base-provider.js";
+import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import {
-  GENERATION_PARAMETER_SEND_KEYS,
-  SUMMARY_TAIL_MESSAGES,
-  compileChatSummaryEntries,
-  normalizeChatSummaryEntries,
-  type ChatSummaryEntry,
   applyTrackerFieldLocksToGameStatePatch,
   characterCustomFieldTrackerLockKey,
   characterStatTrackerLockKey,
   characterTrackerLockPrefix,
   customTrackerFieldLockPrefix,
-  generationParametersSchema,
   normalizeInventoryTrackerRows,
   normalizeGroupChatMode,
   normalizeTrackerFieldLocks,
   normalizeTrackerFieldLocksForState,
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
+  renameTrackerFieldLockPrefixes,
   trackerIdentitySlug,
   isTrackerFieldLocked,
+  personaStatComparableName,
+  personaStatTrackerLockKey,
+  personaPoolTrackerLockKey,
+  personaPoolTrackerLockPrefix,
+  personaStatTrackerLockPrefix,
   type TrackerFieldLocks,
   type TrackerHiddenFields,
+  escapeRegExp,
   extractCharacterCardCastMembers,
   findTrackerCharacterRowByDriftedId,
+  finiteNumberOrNull,
   isGamePartyNpcId,
   normalizeTextForMatch,
   TRACKER_NPC_ID_PREFIX,
   withTrackerIdAlias,
   type CharacterCardCastSource,
   type CharacterMacroProfile,
-  normalizeSummaryTailMessages,
   normalizeWorldCustomFields,
   isTrackerRowsUpdate,
   isNamedTrackerRow,
-  normalizeThinkingTagPairs,
   parseTrackerFieldLocks,
   parseTrackerHiddenFields,
-  resolveMacros,
   resolveTrackerRowsUpdate,
   roleplayInventoryTrackerRowLockPrefix,
   resolveChatPersonaCandidate,
-  unwrapConversationInstructions,
-  wrapConversationInstructions,
   type CharacterStat,
   type GameState,
-  type GenerationParameterSendMap,
-  type GenerationParameters,
   type InventoryTrackerRow,
   type InventoryTrackerGroup,
-  type MacroContext,
   type PlayerStats,
-  type WrapFormat,
 } from "@marinara-engine/shared";
-import { wrapContent } from "../../services/prompt/format-engine.js";
+import { resolvePersonaStatBars } from "../../services/agents/persona-stat-bars.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import type { createCharactersStorage } from "../../services/storage/characters.storage.js";
 import {
@@ -67,62 +58,88 @@ import {
   parseExtra,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
-import { summaryEntriesAlwaysInPrompt } from "../../services/generation/roleplay-summary-retrieval.js";
+import { isMessageHiddenFromAI } from "../../services/generation/message-history.js";
+import type { SimpleMessage } from "../../services/generation/prompt-message-assembly.js";
 import { newId } from "../../utils/id-generator.js";
+import { isRecord } from "../../utils/large-json.js";
 
 export { resolveBaseUrl } from "../../services/generation/connection-base-url.js";
+export { createLocalSidecarGenerationConnection } from "../../services/generation/local-sidecar-generation-connection.js";
 export {
-  createLocalSidecarGenerationConnection,
-  type LocalSidecarGenerationConnection,
-} from "../../services/generation/local-sidecar-generation-connection.js";
-export {
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummary,
+  buildChatSummaryPromptLayout,
   resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
 export {
   appendReadableAttachmentsToContent,
-  buildReadableAttachmentBlocks,
-  escapeXmlAttribute,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
-  getAttachmentFilename,
   parseExtra,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
+export {
+  mergeCustomParameters,
+  normalizeServiceTier,
+  parseStoredGenerationParameters,
+  resolveProviderTopK,
+  type StoredGenerationParameters,
+} from "../../services/generation/generation-parameters.js";
+export { resolveKnowledgeSourceLorebookIds } from "../../services/generation/knowledge-agent-settings.js";
+export {
+  getMessageConversationStartCharacterIds,
+  getMessageHiddenFromAICharacterIds,
+  isMessageHiddenFromAI,
+  isMessageHiddenFromAIForCharacter,
+} from "../../services/generation/message-history.js";
+export {
+  appendGenerationTailMessages,
+  appendNonLeadingSystemMessagesToLastUser,
+  appendSeparateAgentInjectionMessage,
+  buildGenerationGuideInstruction,
+  dedupeLastMessageWrappers,
+  endPromptOnAssistantPrefill,
+  findLastIndex,
+  findTrackerContextInsertIndex,
+  formatConversationInstructionsForWrap,
+  formatSeparateAgentInjection,
+  groupSpeakerInstruction,
+  hasProviderMessagePayload,
+  injectIntoOutputFormatOrLastUser,
+  keepsHistoryCacheBoundary,
+  normalizePromptWrapFormat,
+  postProcessMessages,
+  stripSpeakerTagsExceptLastAssistant,
+  type SimpleMessage,
+} from "../../services/generation/prompt-message-assembly.js";
+export {
+  capSummarizedHistory,
+  chatHistoryDropStep,
+  claimHiddenSummaryMessages,
+  claimReclaimedSummaryHiding,
+  computeSummaryHideIds,
+  computeSummaryMessageRange,
+  enabledSummaryCoverage,
+  isRoleplaySummaryMode,
+  planSummaryEntryHiding,
+  releaseSummaryHideOwnership,
+  resolveRoleplaySummaryTail,
+  resolveSummaryHistoryBudgetTokens,
+  selectAutomaticRoleplaySummary,
+  selectRollingSummaryMessages,
+  selectSummaryRangeMessages,
+  summaryEntryHideCandidates,
+  summaryHidingChanges,
+  summaryHidingPatch,
+} from "../../services/generation/roleplay-summary-messages.js";
 
-export type SimpleMessage = {
-  role: "system" | "user" | "assistant";
-  content: string;
-  images?: string[];
-  files?: Array<{ type: string; data: string; filename?: string }>;
-  contextKind?: "prompt" | "history" | "injection";
-  providerMetadata?: Record<string, unknown>;
-};
 export type SpeakerPrefixMessage = SimpleMessage & {
   characterId?: string | null;
   name?: string | null;
   personaSnapshotName?: string | null;
   providerMetadata?: Record<string, unknown>;
 };
-export type StoredGenerationParameters = Partial<GenerationParameters>;
-
-export function hasProviderMessagePayload(message: {
-  content: string;
-  images?: unknown[];
-  files?: unknown[];
-  providerMetadata?: Record<string, unknown>;
-  tool_calls?: unknown[];
-  tool_call_id?: string;
-}): boolean {
-  return (
-    !!message.content.trim() ||
-    !!message.images?.length ||
-    !!message.files?.length ||
-    Object.keys(message.providerMetadata ?? {}).length > 0 ||
-    !!message.tool_calls?.length ||
-    !!message.tool_call_id
-  );
-}
 
 /**
  * Preserve the route-layer export while sharing the same Persona policy with
@@ -136,52 +153,13 @@ export function resolveActivePersonaCandidate<T extends { id: string }>(
   return resolveChatPersonaCandidate(personas, chatPersonaId, chatMode);
 }
 
-const PROMPT_WRAP_FORMATS = new Set<WrapFormat>(["xml", "markdown", "none"]);
-
-export function normalizePromptWrapFormat(value: unknown): WrapFormat {
-  return typeof value === "string" && PROMPT_WRAP_FORMATS.has(value as WrapFormat) ? (value as WrapFormat) : "xml";
-}
-
-export function formatConversationInstructionsForWrap(prompt: string, wrapFormat: WrapFormat): string {
-  const body = unwrapConversationInstructions(prompt);
-  if (wrapFormat === "xml") return wrapConversationInstructions(body);
-  if (!body.trim()) return "";
-  if (wrapFormat === "markdown") return `## Instructions\n${body}`;
-  return body;
-}
-export function buildGenerationGuideInstruction(
-  generationGuide: unknown,
-  promptMacroContext: MacroContext,
-): string | null {
-  const rawGenerationGuide = typeof generationGuide === "string" ? generationGuide.trim() : "";
-  if (!rawGenerationGuide) return null;
-
-  const normalizedGenerationGuide = resolveMacros(
-    rawGenerationGuide,
-    {
-      ...promptMacroContext,
-      variables: { ...promptMacroContext.variables },
-      localVariables: { ...promptMacroContext.localVariables },
-    },
-    { trimResult: false },
-  ).trim();
-
-  return normalizedGenerationGuide
-    ? `Take the following into special consideration for your next message: ${normalizedGenerationGuide}`
-    : null;
-}
-
 function createEmptyPlayerStats(): PlayerStats {
   return { stats: [], attributes: null, skills: {}, inventory: [], activeQuests: [], status: "" };
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function extractPatchRecord(patch: Record<string, unknown>, field: string): Record<string, unknown> | null {
   const value = patch[field];
-  return isPlainRecord(value) ? value : null;
+  return isRecord(value) ? value : null;
 }
 
 function extractPatchArray<T>(patch: Record<string, unknown>, field: string, fallback: T[]): T[] {
@@ -207,7 +185,7 @@ export function resolveTrackerGroupUpdate(
   value: unknown,
   previous: readonly unknown[],
   lockState: GameState | null | undefined,
-  group: InventoryTrackerGroup | "customTrackerFields" | "presentCharacters",
+  group: InventoryTrackerGroup | "customTrackerFields" | "presentCharacters" | "personaStats" | "personaPools",
 ) {
   const locks = normalizeTrackerFieldLocksForState(lockState?.fieldLocks, lockState);
   return resolveTrackerRowsUpdate(
@@ -215,6 +193,7 @@ export function resolveTrackerGroupUpdate(
     previous,
     group === "presentCharacters" ? "characterId" : "name",
     (row, index) => {
+      if (group === "personaStats" || group === "personaPools") return false;
       if (group === "customTrackerFields" && row.locked === true) return false;
       const identity = {
         name: typeof row.name === "string" ? row.name : "",
@@ -228,6 +207,7 @@ export function resolveTrackerGroupUpdate(
             : roleplayInventoryTrackerRowLockPrefix(group, identity, index);
       return !Object.entries(locks).some(([key, locked]) => locked && key.startsWith(`${prefix}.`));
     },
+    group === "personaStats" || group === "personaPools" ? personaStatComparableName : undefined,
   );
 }
 
@@ -407,9 +387,9 @@ export function buildLockedInventoryTrackerPatch({
   };
 }
 
-function parseSnapshotPersonaStats(snapshot: { personaStats?: unknown } | null | undefined): CharacterStat[] {
-  const raw = snapshot?.personaStats;
-  if (!raw) return [];
+type PersonaTrackerKey = "personaStats" | "personaPools";
+
+function parseSnapshotPersonaRows(raw: unknown): CharacterStat[] {
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     return Array.isArray(parsed) ? (parsed as CharacterStat[]) : [];
@@ -418,50 +398,157 @@ function parseSnapshotPersonaStats(snapshot: { personaStats?: unknown } | null |
   }
 }
 
+/** Model rows can change known totals only; bars and RPG pools keep separate definitions. */
+function buildPersonaTotalsUpdate(
+  input: unknown,
+  saved: unknown,
+  configured: readonly CharacterStat[],
+  enabled: boolean | undefined,
+  key: PersonaTrackerKey,
+  lockState: GameState | null | undefined,
+): unknown[] | undefined {
+  // Definitions belong to the card/snapshot. Ignore model additions, removals and definition edits.
+  const baseline = resolvePersonaStatBars(saved, configured);
+  const rows = Array.isArray(input) ? input : isTrackerRowsUpdate(input) ? (input.updates ?? []) : [];
+  const seen = new Set<string>();
+  const changes: Array<{ name: string; value: number }> = [];
+  for (const row of rows) {
+    if (!isNamedTrackerRow(row)) continue;
+    const key = personaStatComparableName(row.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const matches = baseline.flatMap((bar, index) => (personaStatComparableName(bar.name) === key ? [index] : []));
+    // Duplicate configured names are ambiguous; preserve both rows rather than guessing or deleting one.
+    if (matches.length !== 1) continue;
+    const index = matches[0]!;
+    const bar = baseline[index]!;
+    if (!bar || !Number.isFinite(bar.max) || bar.max < 0) continue;
+    const value =
+      typeof row.value === "number" || (typeof row.value === "string" && row.value.trim()) ? Number(row.value) : NaN;
+    if (Number.isFinite(value)) {
+      changes.push({ name: bar.name, value: Math.max(0, Math.min(value, bar.max)) });
+    }
+  }
+  if (!(enabled ?? rows.length > 0) || changes.length === 0) return undefined;
+  return resolveTrackerGroupUpdate({ updates: changes }, baseline, lockState, key);
+}
+
+/** Persona custom rows belong to the chat; replies can only change existing values. */
+function buildPersonaCustomFieldsUpdate(
+  input: unknown,
+  saved: PlayerStats["personaCustomFields"],
+  configuredNames: readonly string[],
+) {
+  const rows = saved ?? (configuredNames.length > 0 ? configuredNames.map((name) => ({ name, value: "" })) : undefined);
+  if (!Array.isArray(rows)) return undefined;
+  const updates = new Map<string, string>();
+  const seen = new Set<string>();
+  // An envelope is told apart by its array members, so a field named "updates" or "removed" still updates.
+  const entries = !isRecord(input)
+    ? []
+    : Array.isArray(input.updates) || Array.isArray(input.removed)
+      ? Array.isArray(input.updates)
+        ? input.updates
+        : []
+      : Object.entries(input).map(([name, value]) => ({ name, value }));
+  const names = new Set(rows.map((row) => normalizeTextForMatch(row.name)));
+  for (const entry of entries) {
+    if (!isNamedTrackerRow(entry)) continue;
+    const name = normalizeTextForMatch(entry.name);
+    if (!names.has(name) || seen.has(name)) continue;
+    seen.add(name);
+    if (typeof entry.value !== "string" && typeof entry.value !== "number" && typeof entry.value !== "boolean")
+      continue;
+    updates.set(name, String(entry.value));
+  }
+  return rows.map((row) => {
+    const value = updates.get(normalizeTextForMatch(row.name));
+    return value === undefined ? row : { ...row, value };
+  });
+}
+
 export function buildLockedPersonaTrackerPatch({
   stats,
+  configuredBars,
+  pools,
+  configuredPools = [],
+  hasPools = false,
   status,
   hasStats,
   hasStatus,
+  outfit,
+  hasOutfit = false,
+  customFields,
+  hasCustomFields = false,
+  configuredCustomFields = [],
   snapshot,
   lockState,
 }: {
-  stats: CharacterStat[];
+  stats: unknown;
+  configuredBars: readonly CharacterStat[];
+  pools?: unknown;
+  configuredPools?: readonly CharacterStat[];
+  hasPools?: boolean;
   status: string;
   hasStats?: boolean;
   hasStatus?: boolean;
-  snapshot: { personaStats?: unknown; playerStats?: unknown } | null | undefined;
+  outfit?: unknown;
+  hasOutfit?: boolean;
+  customFields?: unknown;
+  hasCustomFields?: boolean;
+  configuredCustomFields?: readonly string[];
+  snapshot: { personaStats?: unknown; personaPools?: unknown; playerStats?: unknown } | null | undefined;
   lockState: GameState | null | undefined;
 }) {
   const rawPatch: Record<string, unknown> = {};
-  if (hasStats ?? stats.length > 0) rawPatch.personaStats = stats;
+  for (const [key, input, configured, enabled] of [
+    ["personaStats", stats, configuredBars, hasStats],
+    ["personaPools", pools, configuredPools, hasPools],
+  ] as const) {
+    const value = buildPersonaTotalsUpdate(input, snapshot?.[key], configured, enabled, key, lockState);
+    if (value) rawPatch[key] = value;
+  }
 
   const rawPlayerStatsPatch: Record<string, unknown> = {};
+  const existingPlayerStats = parseSnapshotPlayerStats(snapshot);
   if (hasStatus ?? !!status) rawPlayerStatsPatch.status = status;
+  if (hasOutfit && typeof outfit === "string") rawPlayerStatsPatch.personaOutfit = outfit.trim();
+  if (hasCustomFields) {
+    const rows = buildPersonaCustomFieldsUpdate(
+      customFields,
+      existingPlayerStats.personaCustomFields,
+      configuredCustomFields,
+    );
+    if (rows) rawPlayerStatsPatch.personaCustomFields = rows;
+  }
   if (Object.keys(rawPlayerStatsPatch).length > 0) rawPatch.playerStats = rawPlayerStatsPatch;
 
   const patch = applyTrackerFieldLocksToGameStatePatch(rawPatch, lockState);
   const updates: Record<string, string> = {};
-  const existingPersonaStats = parseSnapshotPersonaStats(snapshot);
-  const existingPlayerStats = parseSnapshotPlayerStats(snapshot);
 
-  const lockedPersonaStats = extractPatchArray<CharacterStat>(patch, "personaStats", []);
-  const personaStatsChanged =
-    Array.isArray(patch.personaStats) && !isDeepStrictEqual(lockedPersonaStats, existingPersonaStats);
-  if (personaStatsChanged) updates.personaStats = JSON.stringify(lockedPersonaStats);
+  let totalsChanged = false;
+  for (const key of ["personaStats", "personaPools"] as const) {
+    const rows = extractPatchArray<CharacterStat>(patch, key, []);
+    if (Array.isArray(patch[key]) && !isDeepStrictEqual(rows, parseSnapshotPersonaRows(snapshot?.[key]))) {
+      updates[key] = JSON.stringify(rows);
+      totalsChanged = true;
+    } else {
+      delete patch[key];
+    }
+  }
 
   const lockedPlayerStatsPatch = extractPlayerStatsPatch(patch);
-  const playerStats = { ...existingPlayerStats };
-  let hasPlayerStatsPatch = false;
-  if (Object.prototype.hasOwnProperty.call(lockedPlayerStatsPatch, "status")) {
-    playerStats.status = typeof lockedPlayerStatsPatch.status === "string" ? lockedPlayerStatsPatch.status : "";
-    hasPlayerStatsPatch = true;
+  for (const key of Object.keys(lockedPlayerStatsPatch)) {
+    if (isDeepStrictEqual(lockedPlayerStatsPatch[key], existingPlayerStats[key as keyof PlayerStats])) {
+      delete lockedPlayerStatsPatch[key];
+    }
   }
-  const playerStatsChanged = hasPlayerStatsPatch && !isDeepStrictEqual(playerStats, existingPlayerStats);
-  if (playerStatsChanged) updates.playerStats = JSON.stringify(playerStats);
+  const playerStatsChanged = Object.keys(lockedPlayerStatsPatch).length > 0;
+  if (playerStatsChanged) updates.playerStats = JSON.stringify({ ...existingPlayerStats, ...lockedPlayerStatsPatch });
+  else delete patch.playerStats;
 
   return {
-    changed: personaStatsChanged || playerStatsChanged,
+    changed: totalsChanged || playerStatsChanged,
     patch,
     updates,
   };
@@ -472,612 +559,10 @@ export function parseSnapshotPlayerStats(snapshot: { playerStats?: unknown } | n
   if (!raw) return createEmptyPlayerStats();
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return isPlainRecord(parsed) ? (parsed as unknown as PlayerStats) : createEmptyPlayerStats();
+    return isRecord(parsed) ? (parsed as unknown as PlayerStats) : createEmptyPlayerStats();
   } catch {
     return createEmptyPlayerStats();
   }
-}
-
-export function resolveProviderTopK(topK: number): number | undefined {
-  const normalized = Number.isFinite(topK) ? Math.max(0, Math.trunc(topK)) : 0;
-  return normalized > 0 ? normalized : undefined;
-}
-
-export function normalizeServiceTier(value: unknown): "flex" | "priority" | null {
-  return value === "flex" || value === "priority" ? value : null;
-}
-
-export function mergeCustomParameters(
-  base: Record<string, unknown> | null | undefined,
-  next: Record<string, unknown> | null | undefined,
-): Record<string, unknown> {
-  const merged: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(base ?? {})) {
-    if (!isUnsafeCustomParameterKey(key)) merged[key] = value;
-  }
-  if (!next) return merged;
-  for (const [key, value] of Object.entries(next)) {
-    if (isUnsafeCustomParameterKey(key)) continue;
-    if (value === undefined) continue;
-    const current = merged[key];
-    if (isPlainRecord(current) && isPlainRecord(value)) {
-      merged[key] = mergeCustomParameters(current, value);
-    } else {
-      merged[key] = value;
-    }
-  }
-  return merged;
-}
-
-function isUnsafeCustomParameterKey(key: string): boolean {
-  return key === "__proto__" || key === "constructor" || key === "prototype";
-}
-
-function normalizeStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const seen = new Set<string>();
-  const normalized: string[] = [];
-  for (const item of value) {
-    if (typeof item !== "string") continue;
-    const trimmed = item.trim();
-    if (!trimmed || seen.has(trimmed)) continue;
-    seen.add(trimmed);
-    normalized.push(trimmed);
-  }
-  return normalized;
-}
-
-export function resolveKnowledgeSourceLorebookIds(args: {
-  settings: Record<string, unknown> | null | undefined;
-  chatActiveLorebookIds: unknown;
-}): { sourceLorebookIds: string[]; source: "manual" | "chat_active" | "none" } {
-  const manualIds = normalizeStringArray(args.settings?.sourceLorebookIds);
-  if (manualIds.length > 0) {
-    return { sourceLorebookIds: manualIds, source: "manual" };
-  }
-
-  if (args.settings?.useChatActiveLorebooks === false) {
-    return { sourceLorebookIds: [], source: "none" };
-  }
-
-  const chatActiveIds = normalizeStringArray(args.chatActiveLorebookIds);
-  return {
-    sourceLorebookIds: chatActiveIds,
-    source: chatActiveIds.length > 0 ? "chat_active" : "none",
-  };
-}
-
-/** Find last message index matching a role (or predicate). Returns -1 if not found. */
-export function findLastIndex(messages: SimpleMessage[], role: string): number {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]!.role === role) return i;
-  }
-  return -1;
-}
-
-function isLastMessagePromptBlock(content: unknown): boolean {
-  if (typeof content !== "string") return false;
-  const trimmed = content.trim();
-  const lowerContent = trimmed.toLowerCase();
-  if (lowerContent.startsWith("<last_message>") || lowerContent.endsWith("</last_message>")) return true;
-  const firstNewline = trimmed.indexOf("\n");
-  return isLastMessageHeadingLine(firstNewline >= 0 ? trimmed.slice(0, firstNewline) : trimmed);
-}
-
-function isLastMessageHeadingLine(line: string): boolean {
-  const heading = line.trim();
-  if (!heading.startsWith("##") || !/\s/u.test(heading[2] ?? "")) return false;
-  return heading.slice(2).trim().toLowerCase() === "last message";
-}
-
-function stripBoundaryLastMessageWrapper(content: string): string {
-  let stripped = content.trim();
-  if (stripped.toLowerCase().startsWith("<last_message>")) {
-    stripped = stripped.slice("<last_message>".length).trimStart();
-  }
-  if (stripped.toLowerCase().endsWith("</last_message>")) {
-    stripped = stripped.slice(0, -"</last_message>".length).trimEnd();
-  }
-  const firstNewline = stripped.indexOf("\n");
-  const firstLine = firstNewline >= 0 ? stripped.slice(0, firstNewline) : stripped;
-  if (isLastMessageHeadingLine(firstLine)) {
-    stripped = firstNewline >= 0 ? stripped.slice(firstNewline + 1) : "";
-  }
-  return stripped.trim();
-}
-
-function hasBoundaryChatHistoryClose(content: string): boolean {
-  const trimmed = content.trimEnd();
-  const closingTag = "</chat_history>";
-  return trimmed.slice(-closingTag.length).toLowerCase() === closingTag;
-}
-
-function stripBoundaryChatHistoryClose(content: string): string {
-  const trimmed = content.trimEnd();
-  const closingTag = "</chat_history>";
-  return trimmed.slice(-closingTag.length).toLowerCase() === closingTag
-    ? trimmed.slice(0, -closingTag.length).trimEnd()
-    : trimmed;
-}
-
-function appendBoundaryChatHistoryClose(content: string): string {
-  return `${content.trimEnd()}\n</chat_history>`;
-}
-
-export function dedupeLastMessageWrappers<T extends { content: string }>(messages: T[]): void {
-  const lastMessageIndexes: number[] = [];
-  for (let i = 0; i < messages.length; i++) {
-    if (isLastMessagePromptBlock(messages[i]!.content)) {
-      lastMessageIndexes.push(i);
-    }
-  }
-  if (lastMessageIndexes.length <= 1) return;
-
-  const keepIndex = lastMessageIndexes[lastMessageIndexes.length - 1]!;
-  for (const index of lastMessageIndexes) {
-    if (index === keepIndex) continue;
-    let content = stripBoundaryLastMessageWrapper(messages[index]!.content);
-    const previousMessage = messages[index - 1];
-    if (previousMessage && hasBoundaryChatHistoryClose(previousMessage.content)) {
-      messages[index - 1] = {
-        ...previousMessage,
-        content: stripBoundaryChatHistoryClose(previousMessage.content),
-      };
-      content = appendBoundaryChatHistoryClose(content);
-    }
-    messages[index] = {
-      ...messages[index]!,
-      content,
-    };
-  }
-}
-
-/** Tracker context is injected outside chat history, directly before the latest history/last-message block. */
-export function findTrackerContextInsertIndex(
-  messages: Array<{ role: "system" | "user" | "assistant"; content?: string; contextKind?: string }>,
-): number {
-  let latestHistoryIndex = -1;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]!.contextKind === "history") {
-      latestHistoryIndex = i;
-      break;
-    }
-  }
-
-  let latestLastMessageBlockIndex = -1;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (isLastMessagePromptBlock(messages[i]!.content)) {
-      latestLastMessageBlockIndex = i;
-      break;
-    }
-  }
-
-  if (latestLastMessageBlockIndex >= 0 && latestLastMessageBlockIndex > latestHistoryIndex) {
-    return latestLastMessageBlockIndex;
-  }
-  if (latestHistoryIndex >= 0) {
-    return latestHistoryIndex;
-  }
-  if (latestLastMessageBlockIndex >= 0) {
-    return latestLastMessageBlockIndex;
-  }
-
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]!.role === "user") return i;
-  }
-
-  return messages.length;
-}
-
-type PromptRoleMessage = ChatMessage & {
-  characterId?: string | null;
-};
-
-function clonePromptRoleMessage<T extends PromptRoleMessage>(message: T): T {
-  return {
-    ...message,
-    ...(message.images ? { images: [...message.images] } : {}),
-    ...(message.files ? { files: message.files.map((file) => ({ ...file })) } : {}),
-    ...(message.media ? { media: message.media.map((media) => ({ ...media })) } : {}),
-    ...(message.providerMetadata ? { providerMetadata: { ...message.providerMetadata } } : {}),
-  };
-}
-
-function appendPromptMessageContent(target: PromptRoleMessage, source: PromptRoleMessage) {
-  target.content = `${target.content}\n\n${source.content}`;
-  if (target.contextKind !== source.contextKind) {
-    delete target.contextKind;
-  }
-  if (source.images?.length) {
-    target.images = [...(target.images ?? []), ...source.images];
-  }
-  if (source.files?.length) {
-    target.files = [...(target.files ?? []), ...source.files.map((file) => ({ ...file }))];
-  }
-  if (source.media?.length) target.media = [...(target.media ?? []), ...source.media];
-  if (source.providerMetadata) {
-    target.providerMetadata = {
-      ...(target.providerMetadata ?? {}),
-      ...source.providerMetadata,
-    };
-  }
-}
-
-/**
- * Provider-safe role normalization for strict prompt presets.
- *
- * System blocks before chat history stay as provider system messages. Once
- * conversation turns have started, later system blocks are appended to the
- * latest user message so the request remains system/user/assistant/user...
- * without making post-history preset sections removable during context fitting.
- * History-context system messages are already positioned in the transcript, so
- * they become user messages in place instead of moving to the latest user turn.
- * Depth injections follow the same rule because they are also inserted at an
- * exact history position.
- */
-export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMessage>(messages: T[]): T[] {
-  const result: T[] = [];
-  let pastLeadingSystem = false;
-  let lastUserIndex = -1;
-
-  for (const message of messages) {
-    const cloned = clonePromptRoleMessage(message);
-    if (!pastLeadingSystem) {
-      if (cloned.role !== "system") pastLeadingSystem = true;
-      result.push(cloned);
-      if (cloned.role === "user") lastUserIndex = result.length - 1;
-      continue;
-    }
-
-    if (cloned.role === "system") {
-      const converted = { ...cloned, role: "user" as const };
-      if (cloned.contextKind === "history" || cloned.contextKind === "injection") {
-        result.push(converted as T);
-        lastUserIndex = result.length - 1;
-        continue;
-      }
-      if (lastUserIndex >= 0) {
-        appendPromptMessageContent(result[lastUserIndex]!, converted);
-      } else {
-        result.push(converted as T);
-        lastUserIndex = result.length - 1;
-      }
-      continue;
-    }
-
-    result.push(cloned);
-    if (cloned.role === "user") lastUserIndex = result.length - 1;
-  }
-
-  return result;
-}
-
-/**
- * Format only audience-filtered, context-fitted messages, preserving live tool exchanges. A prompt that `endsOnPrefill`
- * keeps its final Assistant Prefill turn out of a Single User Message, so the request still ends on it. Apply still
- * joins it to an assistant reply right before it: roles must alternate, and a chat template such as llama.cpp's refuses
- * two assistant turns at the end.
- */
-export function postProcessMessages(
-  messages: ChatMessage[],
-  parameters: Pick<StoredGenerationParameters, "strictRoleFormatting" | "singleUserMessage"> = {},
-  endsOnPrefill = false,
-): ChatMessage[] {
-  const single = parameters.singleUserMessage === true;
-  const prefill = endsOnPrefill && single ? messages.at(-1) : undefined;
-  if (prefill?.role === "assistant") {
-    return [...postProcessMessages(messages.slice(0, -1), parameters), clonePromptRoleMessage(prefill)];
-  }
-  const apply = parameters.strictRoleFormatting !== false && !single;
-  const source = apply ? appendNonLeadingSystemMessagesToLastUser(messages) : messages;
-  const result: ChatMessage[] = [];
-  let leadingSystem = true;
-  for (const original of source) {
-    if (!hasProviderMessagePayload(original) && !original.media?.length) continue;
-    const message = clonePromptRoleMessage(original);
-    if (message.role !== "system") leadingSystem = false;
-    const protocolMessage = message.role === "tool" || !!message.tool_calls?.length;
-    if (single && !leadingSystem && !protocolMessage) {
-      message.content = `[${message.role.toUpperCase()}]\n${message.content}`;
-      message.role = "user";
-      // Provider reasoning signatures belong to assistant turns, not a user transcript.
-      delete message.providerMetadata;
-    }
-    const previous = result.at(-1);
-    const canMerge =
-      previous &&
-      previous.role === message.role &&
-      !protocolMessage &&
-      !previous.tool_calls?.length &&
-      !(message.role === "assistant" && (previous.providerMetadata || message.providerMetadata));
-    if (canMerge && (leadingSystem || apply || single)) {
-      appendPromptMessageContent(previous, message);
-    } else {
-      result.push(message);
-    }
-  }
-  return result;
-}
-
-export function isMessageHiddenFromAI(message: { extra?: unknown }): boolean {
-  return parseExtra(message.extra).hiddenFromAI === true;
-}
-
-export function getMessageHiddenFromAICharacterIds(message: { extra?: unknown }): string[] {
-  const value = parseExtra(message.extra).hiddenFromAICharacterIds;
-  if (!Array.isArray(value)) return [];
-  return Array.from(
-    new Set(
-      value
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  );
-}
-
-export function getMessageConversationStartCharacterIds(message: { extra?: unknown }): string[] {
-  const value = parseExtra(message.extra).conversationStartForCharacterIds;
-  if (!Array.isArray(value)) return [];
-  return Array.from(
-    new Set(
-      value
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  );
-}
-
-export function isMessageHiddenFromAIForCharacter(
-  message: { extra?: unknown },
-  characterId: string | null | undefined,
-): boolean {
-  if (isMessageHiddenFromAI(message)) return true;
-  return typeof characterId === "string" && getMessageHiddenFromAICharacterIds(message).includes(characterId);
-}
-
-export function isRoleplaySummaryMode(chatMode: string): boolean {
-  return chatMode === "roleplay";
-}
-
-/**
- * Resolve the roleplay summary tail (how many recent messages stay visible when
- * the auto-summary hides the rest) from the chat's `summaryTailMessages` value.
- * `DEFAULT` only when the value is genuinely unset; an explicit `MIN` (0) means
- * "hide the whole batch". A present-but-invalid value (NaN, negative) fails
- * closed to `MIN` so corrupt metadata hides more rather than silently leaking
- * extra context. There is intentionally no upper cap.
- */
-export function resolveRoleplaySummaryTail(value: unknown): number {
-  return normalizeSummaryTailMessages(value);
-}
-
-/**
- * Compute which summarized message IDs the roleplay rolling summary should hide,
- * protecting the most-recent `tail` *visible* messages so recent context stays
- * in the prompt. Pure: `messages` must be chat-ordered (ascending). Returns the
- * subset of `entryMessageIds` that is not in the protected tail.
- */
-export function computeSummaryHideIds(args: {
-  messages: Array<{ id: string; extra?: unknown }>;
-  entryMessageIds: string[];
-  tail: number;
-}): string[] {
-  const { messages, entryMessageIds, tail } = args;
-  if (entryMessageIds.length === 0) return [];
-  const { MIN } = SUMMARY_TAIL_MESSAGES;
-  const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
-  const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
-  const entryIdSet = new Set(entryMessageIds);
-  return messages
-    .filter((message) => entryIdSet.has(message.id) && !tailIdSet.has(message.id))
-    .map((message) => message.id);
-}
-
-/**
- * Hold a roleplay chat's summarized history to its recent message tail (#8831). With "Hide summarised
- * messages" on, a message an enabled summary entry covers is sent only while it is among the newest `tail`
- * messages; the summary carries the older ones. Hiding runs only when a summary is written, so without this
- * every message sent since then stretched the tail. A covered message the user showed again by hand stays.
- * An older message no entry covers yet stays too, since leaving it out would lose it, and counts as `backlog`;
- * one only a turned-off entry covers is sent on purpose, like Backfill Summary treats it, so it does not count.
- * Only an entry every prompt keeps covers a message here: a swipe leaves out the summary of the reply it
- * replaces (`excludeMessageIds`, the same ids the prompt's summary gets), and semantic retrieval can leave out
- * older entries, so their messages are sent word for word instead of being in neither form.
- * Pure: `messages` must be the chat-ordered history the model may see, without hidden messages.
- */
-export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
-  messages: T[],
-  chatMeta: Record<string, unknown>,
-  options: { excludeMessageIds?: readonly string[] } = {},
-): { messages: T[]; backlog: number } {
-  if (chatMeta.hideSummarisedMessages !== true) return { messages, backlog: 0 };
-  const covered = new Set(
-    summaryEntriesAlwaysInPrompt(chatMeta, options.excludeMessageIds).flatMap((entry) => entry.messageIds ?? []),
-  );
-  if (covered.size === 0) return { messages, backlog: 0 };
-  const entries = normalizeChatSummaryEntries(chatMeta.summaryEntries);
-  const summarized = new Set(entries.flatMap((entry) => entry.messageIds ?? []));
-  const cut = messages.length - resolveRoleplaySummaryTail(chatMeta.summaryTailMessages);
-  let backlog = 0;
-  const kept = messages.filter((message, index) => {
-    if (index >= cut) return true;
-    if (covered.has(message.id)) return parseExtra(message.extra).visibilityManual === true;
-    if (!summarized.has(message.id)) backlog++;
-    return true;
-  });
-  return { messages: kept, backlog };
-}
-
-/**
- * Hide or show a chat's summarised messages when `next` turns "Hide summarised messages" on or off
- * compared with `current`. Turning it on hides each enabled entry's messages, except the recent tail,
- * and records them in the entry's `hiddenMessageIds`; turning it off shows only those again. Returns
- * the summary keys to save with `next`, or nothing when the setting does not change. The caller holds
- * the chat's metadata queue and saves the result in the same write.
- */
-export async function summaryHidingPatch(
-  storage: {
-    listMessages(chatId: string): Promise<Array<{ id: string; extra?: unknown }>>;
-    bulkSetHiddenFromAI(chatId: string, messageIds: string[], hidden: boolean): Promise<string[]>;
-  },
-  chatId: string,
-  current: Record<string, unknown>,
-  next: Record<string, unknown>,
-): Promise<{ summaryEntries?: ChatSummaryEntry[]; summary?: string | null }> {
-  const hide = next.hideSummarisedMessages === true;
-  if ((current.hideSummarisedMessages === true) === hide) return {};
-
-  const entries = normalizeChatSummaryEntries(next.summaryEntries, {
-    legacySummary: typeof next.summary === "string" ? next.summary : null,
-  });
-  const now = new Date().toISOString();
-  let nextEntries: ChatSummaryEntry[];
-
-  if (hide) {
-    const allMessages = await storage.listMessages(chatId);
-    const tail = resolveRoleplaySummaryTail(next.summaryTailMessages);
-    nextEntries = [];
-    for (const entry of entries) {
-      if (!entry.enabled || !entry.messageIds?.length) {
-        nextEntries.push(entry);
-        continue;
-      }
-      const eligibleToHide = computeSummaryHideIds({ messages: allMessages, entryMessageIds: entry.messageIds, tail });
-      const hiddenMessageIds =
-        eligibleToHide.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, eligibleToHide, true) : [];
-      const ownedHiddenMessageIds = Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...hiddenMessageIds]));
-      nextEntries.push(
-        ownedHiddenMessageIds.length > 0
-          ? { ...entry, hiddenMessageIds: ownedHiddenMessageIds, updatedAt: now }
-          : entry,
-      );
-    }
-  } else {
-    const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
-    if (summaryOwnedHiddenIds.length > 0) {
-      await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
-    }
-    nextEntries = entries.map((entry) => {
-      if (!entry.hiddenMessageIds?.length) return entry;
-      const { hiddenMessageIds: _hiddenMessageIds, ...rest } = entry;
-      return { ...rest, updatedAt: now };
-    });
-  }
-
-  return { summaryEntries: nextEntries, summary: compileChatSummaryEntries(nextEntries) };
-}
-
-/** Return the one-based range covered by selected messages in the full chat order. */
-export function computeSummaryMessageRange(
-  allMessages: readonly { id: string }[],
-  selectedMessages: readonly { id: string }[],
-): { startIndex: number; endIndex: number } | null {
-  const messageIndexes = new Map(allMessages.map((message, index) => [message.id, index + 1]));
-  const selectedIndexes = selectedMessages
-    .map((message) => messageIndexes.get(message.id))
-    .filter((index): index is number => index !== undefined);
-  if (selectedIndexes.length === 0) return null;
-  return {
-    startIndex: Math.min(...selectedIndexes),
-    endIndex: Math.max(...selectedIndexes),
-  };
-}
-
-/**
- * Resolve a summary range between two zero-based chat positions (either order, -1 when a message was not
- * found) to the messages it covers, skipping hidden-from-AI ones, plus its one-based range for the entry.
- * Returns an error (with a stable code for the client) instead when the range is unusable or every message in it
- * is hidden.
- */
-export function selectSummaryRangeMessages<T extends { id: string; extra?: unknown }>(
-  allMessages: T[],
-  startIndex: number,
-  endIndex: number,
-):
-  | { messages: T[]; rangeStartIndex: number; rangeEndIndex: number }
-  | { error: string; code: "notFound" | "outside" | "tooLarge" | "hidden" } {
-  if (startIndex === -1 || endIndex === -1) {
-    return { error: "Summary range messages were not found in this chat", code: "notFound" };
-  }
-  if (startIndex < 0 || endIndex < 0 || startIndex >= allMessages.length || endIndex >= allMessages.length) {
-    return { error: "Summary range is outside this chat's message history", code: "outside" };
-  }
-  const from = Math.min(startIndex, endIndex);
-  const to = Math.max(startIndex, endIndex);
-  if (to - from + 1 > 500) {
-    return { error: "Summary ranges cannot include more than 500 messages", code: "tooLarge" };
-  }
-  const messages = allMessages.slice(from, to + 1).filter((message) => !isMessageHiddenFromAI(message));
-  if (messages.length === 0) {
-    return { error: "No non-hidden messages available for the requested summary range", code: "hidden" };
-  }
-  return { messages, rangeStartIndex: from + 1, rangeEndIndex: to + 1 };
-}
-
-/**
- * Select the messages a non-range rolling summary should cover. Normally the most
- * recent `contextSize` *visible* messages (the historical `visible.slice(-contextSize)`
- * behavior). When a previous summary has already hidden earlier messages, the window is
- * extended back to that summary's hidden boundary, so a protected tail that has drifted
- * beyond the last `contextSize` visible messages is re-summarized and hidden on this run
- * instead of staying visible forever and accumulating (#2879). Because each entry's hide
- * window is `entryMessageIds` minus the tail, the LLM-facing batch and the hide set share
- * this selection; extending it is what lets a stranded tail be reclaimed.
- *
- * The boundary is identified ONLY by messages a live summary entry actually summarized
- * (its `messageIds` / `hiddenMessageIds`) — NOT by the bare `hiddenFromAI` flag. That
- * flag is ambiguous: the user's manual "Hide from AI" toggle writes the same flag, so
- * keying off it would let a stray manual hide on an early message be misread as a summary
- * boundary and balloon the window to (nearly) the whole chat. With no summary-owned
- * hidden message before the window (e.g. the first summary, or only manual hides), the
- * plain last-`size` window is used. Pure: `messages` must be chat-ordered (ascending).
- */
-export function selectRollingSummaryMessages<T extends { id: string; extra?: unknown }>(args: {
-  messages: T[];
-  contextSize: number;
-  summaryEntries?: ReadonlyArray<{ enabled?: boolean; hiddenMessageIds?: string[]; messageIds?: string[] }>;
-}): T[] {
-  const { messages, contextSize } = args;
-  const size = Number.isFinite(contextSize) ? Math.max(0, Math.floor(contextSize)) : 0;
-  if (size <= 0) return [];
-  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
-  // Fewer visible messages than the window — nothing can have drifted out of it.
-  if (visible.length <= size) return visible;
-  // Ids owned by a live (enabled) summary entry — what it summarized. A manual "Hide from
-  // AI" never appears here, so it can't be mistaken for a boundary. We include both
-  // `hiddenMessageIds` and `messageIds` so entries created before `hiddenMessageIds`
-  // existed (see ChatSummaryEntry) still anchor a boundary; the hidden check in the scan
-  // keeps the protected tail (also in `messageIds`, but visible) from being chosen.
-  const summaryOwned = new Set<string>();
-  for (const entry of Array.isArray(args.summaryEntries) ? args.summaryEntries : []) {
-    if (entry?.enabled === false) continue;
-    for (const id of Array.isArray(entry?.hiddenMessageIds) ? entry.hiddenMessageIds : []) summaryOwned.add(id);
-    for (const id of Array.isArray(entry?.messageIds) ? entry.messageIds : []) summaryOwned.add(id);
-  }
-  if (summaryOwned.size === 0) return visible.slice(-size);
-  // The previous summary's boundary: the most recent hidden message owned by a summary.
-  let lastBoundaryIndex = -1;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (isMessageHiddenFromAI(messages[i]!) && summaryOwned.has(messages[i]!.id)) {
-      lastBoundaryIndex = i;
-      break;
-    }
-  }
-  // No summary-hidden message precedes the window — keep the plain last-`size` window.
-  if (lastBoundaryIndex < 0) return visible.slice(-size);
-  // Visible messages accumulated since that boundary. Extend the window to cover all of
-  // them when they exceed `size`, pulling a drifted protected tail back into the batch.
-  const sinceBoundary = messages
-    .slice(lastBoundaryIndex + 1)
-    .filter((message) => !isMessageHiddenFromAI(message)).length;
-  return visible.slice(-Math.max(size, sinceBoundary));
-}
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export interface CharacterIdentity {
@@ -1152,7 +637,7 @@ function prefixSpeakerName(content: string, speakerName: string): string {
   const speaker = speakerName.trim();
   if (!speaker) return content;
   const trimmed = content.trim();
-  const alreadyPrefixed = new RegExp(`^${escapeRegex(speaker)}\\s*:`, "i").test(trimmed);
+  const alreadyPrefixed = new RegExp(`^${escapeRegExp(speaker)}\\s*:`, "i").test(trimmed);
   if (alreadyPrefixed) return trimmed;
   return trimmed ? `${speaker}: ${trimmed}` : `${speaker}:`;
 }
@@ -1211,7 +696,7 @@ export function canUseMessageForUserRegeneration(input: {
 function parsePromptAttachments(extra: unknown): PromptAttachment[] | undefined {
   const rawAttachments = parseExtra(extra).attachments;
   if (!Array.isArray(rawAttachments)) return undefined;
-  const attachments = rawAttachments.filter(isPromptAttachment);
+  const attachments = rawAttachments.filter(isRecord) as PromptAttachment[];
   return attachments.length ? attachments : undefined;
 }
 
@@ -1221,10 +706,6 @@ export function resolveUserRegenerationPersistentAttachments(message: {
 }): PromptAttachment[] | undefined {
   if (message.role !== "user") return undefined;
   return parsePromptAttachments(message.extra);
-}
-
-function isPromptAttachment(value: unknown): value is PromptAttachment {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 /**
@@ -1255,120 +736,6 @@ export function buildUserMessageRegenerationPromptFromSource(source: SimpleMessa
     ...(source.images?.length ? { images: source.images } : {}),
     ...(source.files?.length ? { files: source.files } : {}),
   };
-}
-
-/**
- * The Assistant Prefill turn a reply opens with: the visible prefill as set and, where the provider takes one, the
- * reasoning prefill. A regenerated user message on Gemini ends on its rewrite instruction (#7558), so the turn goes
- * before that here. Otherwise it is returned as `prefill`, for each request to end on (endPromptOnAssistantPrefill)
- * after everything the request gains later.
- */
-export function appendGenerationTailMessages(
-  messages: SimpleMessage[],
-  options: {
-    assistantPrefill: string;
-    assistantReasoningPrefill: string;
-    supportsAssistantReasoningPrefill: boolean;
-    followUpIteration: number;
-    impersonate: boolean;
-    isGoogleProvider: boolean;
-    regenerateUserMessage: SimpleMessage | null;
-  },
-): { prefill: SimpleMessage | null; googleUserRegenerationInjected: boolean } {
-  if (options.followUpIteration !== 0 || options.impersonate) {
-    return { prefill: null, googleUserRegenerationInjected: false };
-  }
-
-  const visible = options.assistantPrefill.trim() ? options.assistantPrefill : "";
-  const reasoning =
-    options.supportsAssistantReasoningPrefill && options.assistantReasoningPrefill.trim()
-      ? options.assistantReasoningPrefill.trimEnd()
-      : "";
-  const prefill: SimpleMessage | null =
-    visible || reasoning
-      ? {
-          role: "assistant",
-          content: visible,
-          ...(reasoning ? { providerMetadata: { reasoning_content: reasoning, partial: true } } : {}),
-        }
-      : null;
-
-  if (options.isGoogleProvider && options.regenerateUserMessage) {
-    if (prefill) messages.push({ ...prefill, content: prefill.content.trimEnd() });
-    messages.push(options.regenerateUserMessage);
-    return { prefill: null, googleUserRegenerationInjected: true };
-  }
-  return { prefill, googleUserRegenerationInjected: false };
-}
-
-const HISTORY_REPLY_HEADER =
-  /^(?:<(?:chat_history|last_message)>\n|## (?:Chat History|Last Message)\n|<date="[^"\n]*">\n|(?:## )?Date: [^\n]*\n)*(?:\[(?:\d\d\.\d\d )?\d\d:\d\d\] )?/u;
-
-/**
- * End the prompt on the Assistant Prefill turn, after every injection, instruction and reply it gained. Its text is
- * trimmed at the end: Anthropic's Messages API rejects a final assistant message ending in whitespace (HTTP 400).
- *
- * A model that refuses a request ending on an assistant message (`finalAssistantAccepted` false) reads the prefill at
- * the start of its last reply in the chat history instead, the turn it last opened: right before the reply's own text
- * (`ownText`, after any timestamp, speaker name or history wrapper), joined as a streamed reply joins it. With no reply
- * in the history there is no turn to show it in, so it is sent as a user message at the end instead (the maintainer's
- * choice, #8692). A reasoning prefill still ends the prompt, as before; the provider turns that into a continuation
- * request.
- *
- * `endsOnPrefill`: the prompt ends on the turn. `opensReply`: the reply starts with the visible prefill.
- */
-export function endPromptOnAssistantPrefill<
-  T extends { role: string; content: string; contextKind?: string; providerMetadata?: Record<string, unknown> },
->(
-  messages: T[],
-  prefill: T | null,
-  finalAssistantAccepted: boolean,
-  ownText?: (message: T) => string | undefined,
-): { endsOnPrefill: boolean; opensReply: boolean; userPrefill?: string } {
-  if (!prefill) return { endsOnPrefill: false, opensReply: false };
-  let visible = prefill.content;
-  let userPrefill: string | undefined;
-  if (!finalAssistantAccepted && visible) {
-    let index = messages.length - 1;
-    while (index >= 0 && !(messages[index]!.role === "assistant" && messages[index]!.contextKind === "history"))
-      index--;
-    const reply = messages[index];
-    if (reply) {
-      const own = ownText?.(reply)?.trim();
-      // The header Marinara writes before a history reply's text: chat-history and date wrappers, a timestamp, then a
-      // "Name: " label the reply's own text does not start with.
-      const wrapped = HISTORY_REPLY_HEADER.exec(reply.content)![0].length;
-      const label = /^[^\n:]{1,80}: /u.exec(reply.content.slice(wrapped))?.[0];
-      const head = wrapped + (label && !own?.startsWith(label) ? label.length : 0);
-      // ponytail: a reply whose own text the prompt changed (a regex script, a macro) and does not follow that header
-      // gets the prefill right after the header, and a label the changed text starts with reads as a speaker name.
-      // Upgrade: record where each history reply's text starts when its header is written.
-      const start =
-        !own || reply.content.startsWith(own, head)
-          ? head
-          : (new RegExp(`(?<=^|\\s)${escapeRegex(own)}(?=\\s|$)`, "u").exec(reply.content)?.index ?? head);
-      const body = reply.content.slice(start);
-      if (!body.startsWith(visible.trim())) {
-        const prefixed = { ...reply, content: reply.content.slice(0, start) + visible + body };
-        // Saved Gemini parts are sent in place of the text and no longer describe it, so the text goes instead.
-        const { geminiParts: _parts, ...metadata } = reply.providerMetadata ?? {};
-        if (Object.keys(metadata).length) prefixed.providerMetadata = metadata;
-        else delete prefixed.providerMetadata;
-        messages[index] = prefixed;
-      }
-    } else {
-      // No reply to open: the prefill goes in as a user message, which every model accepts last.
-      const { providerMetadata: _reasoning, ...turn } = prefill;
-      messages.push({ ...turn, role: "user", content: visible.trimEnd() } as T);
-      userPrefill = visible.trim();
-    }
-    visible = "";
-  }
-  // `userPrefill`: the prompt ends on the prefill as a user turn (a game tool round must keep it last).
-  if (!visible && !prefill.providerMetadata)
-    return { endsOnPrefill: false, opensReply: false, ...(userPrefill && { userPrefill }) };
-  messages.push({ ...prefill, content: visible.trimEnd() });
-  return { endsOnPrefill: true, opensReply: !!visible, ...(userPrefill && { userPrefill }) };
 }
 
 export function resolveActiveCharacterIds(
@@ -1536,36 +903,6 @@ export function resolveRegenerationGameStateFallbackMessageIds(
   return Array.from(ids);
 }
 
-export function formatSeparateAgentInjection(agentType: string, text: string, wrapFormat: string): string {
-  const meta =
-    agentType === "knowledge-router"
-      ? { heading: "Knowledge Router", tag: "knowledge_router" }
-      : agentType === "knowledge-retrieval"
-        ? { heading: "Knowledge Retrieval", tag: "knowledge_retrieval" }
-        : agentType === "director"
-          ? { heading: "Narrative Director", tag: "narrative_director" }
-          : agentType === "long-term-memory"
-            ? { heading: "Long-Term Memory", tag: "long_term_memory" }
-            : { heading: agentType, tag: agentType.replace(/[^a-z0-9_-]/gi, "_") };
-
-  if (wrapFormat === "none") return `${meta.heading}:\n${text}`;
-  if (wrapFormat === "markdown") return `## ${meta.heading}\n${text}`;
-  return `<${meta.tag}>\n${text}\n</${meta.tag}>`;
-}
-
-export function appendSeparateAgentInjectionMessage(
-  messages: SimpleMessage[],
-  agentType: string,
-  text: string,
-  wrapFormat: string,
-): void {
-  messages.push({
-    role: "system",
-    content: formatSeparateAgentInjection(agentType, text, wrapFormat),
-    contextKind: "injection",
-  });
-}
-
 export function shouldEnableAgentsForGeneration({
   chatEnableAgents,
   impersonate,
@@ -1597,180 +934,23 @@ export function shouldInjectIdentityFallback({
   return !presetId;
 }
 
-/** Parse connection/chat stored generation parameters without injecting schema defaults. */
-export function parseStoredGenerationParameters(raw: unknown): StoredGenerationParameters | null {
-  let parsed = raw;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed);
-    } catch {
-      return null;
-    }
-  }
-
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-
-  const result = partialInput(generationParametersSchema).safeParse(parsed);
-  if (result.success) return result.data;
-
-  // Older installs or extension callers may leave one malformed field in an
-  // otherwise useful parameter blob. Salvage valid scalar fields instead of
-  // dropping the whole advanced-parameter fallback.
-  const source = parsed as Record<string, unknown>;
-  const out: StoredGenerationParameters = {};
-  if (source.temperature !== undefined) {
-    const temperature = generationParametersSchema.shape.temperature.safeParse(source.temperature);
-    if (temperature.success) out.temperature = temperature.data;
-  }
-  if (source.topP !== undefined) {
-    const topP = generationParametersSchema.shape.topP.safeParse(source.topP);
-    if (topP.success) out.topP = topP.data;
-  }
-  if (source.topK !== undefined) {
-    const topK = generationParametersSchema.shape.topK.safeParse(source.topK);
-    if (topK.success) out.topK = topK.data;
-  }
-  if (source.minP !== undefined) {
-    const minP = generationParametersSchema.shape.minP.safeParse(source.minP);
-    if (minP.success) out.minP = minP.data;
-  }
-  if (source.maxTokens !== undefined) {
-    const maxTokens = generationParametersSchema.shape.maxTokens.safeParse(source.maxTokens);
-    if (maxTokens.success) out.maxTokens = maxTokens.data;
-  }
-  if (source.maxContext !== undefined) {
-    const maxContext = generationParametersSchema.shape.maxContext.safeParse(source.maxContext);
-    if (maxContext.success) out.maxContext = maxContext.data;
-  }
-  if (source.frequencyPenalty !== undefined) {
-    const frequencyPenalty = generationParametersSchema.shape.frequencyPenalty.safeParse(source.frequencyPenalty);
-    if (frequencyPenalty.success) out.frequencyPenalty = frequencyPenalty.data;
-  }
-  if (source.presencePenalty !== undefined) {
-    const presencePenalty = generationParametersSchema.shape.presencePenalty.safeParse(source.presencePenalty);
-    if (presencePenalty.success) out.presencePenalty = presencePenalty.data;
-  }
-  if (
-    source.reasoningEffort === null ||
-    ["low", "medium", "high", "xhigh", "maximum"].includes(String(source.reasoningEffort))
-  ) {
-    out.reasoningEffort = source.reasoningEffort as StoredGenerationParameters["reasoningEffort"];
-  }
-  if (source.verbosity === null || ["low", "medium", "high"].includes(String(source.verbosity))) {
-    out.verbosity = source.verbosity as StoredGenerationParameters["verbosity"];
-  }
-  if (source.serviceTier === null || source.serviceTier === "flex" || source.serviceTier === "priority") {
-    out.serviceTier = source.serviceTier as StoredGenerationParameters["serviceTier"];
-  }
-  if (typeof source.assistantPrefill === "string") out.assistantPrefill = source.assistantPrefill;
-  if (typeof source.assistantReasoningPrefill === "string") {
-    out.assistantReasoningPrefill = source.assistantReasoningPrefill;
-  }
-  if (Array.isArray(source.customThinkingTags)) {
-    out.customThinkingTags = normalizeThinkingTagPairs(source.customThinkingTags);
-  }
-  if (isPlainRecord(source.customParameters)) {
-    out.customParameters = mergeCustomParameters({}, source.customParameters);
-  }
-  if (isPlainRecord(source.managedCustomParameters)) {
-    const managedCustomParameters = generationParametersSchema.shape.managedCustomParameters.safeParse(
-      source.managedCustomParameters,
-    );
-    if (managedCustomParameters.success) out.managedCustomParameters = managedCustomParameters.data;
-  }
-  if (isPlainRecord(source.enabledParameters)) {
-    const enabledParameters: GenerationParameterSendMap = {};
-    for (const key of GENERATION_PARAMETER_SEND_KEYS) {
-      if (typeof source.enabledParameters[key] === "boolean") enabledParameters[key] = source.enabledParameters[key];
-    }
-    if (Object.keys(enabledParameters).length > 0) out.enabledParameters = enabledParameters;
-  }
-  for (const key of [
-    "squashSystemMessages",
-    "showThoughts",
-    "useMaxContext",
-    "strictRoleFormatting",
-    "singleUserMessage",
-  ] as const) {
-    const value = source[key];
-    if (typeof value === "boolean") out[key] = value;
-  }
-  if (Array.isArray(source.stopSequences) && source.stopSequences.every((item) => typeof item === "string")) {
-    out.stopSequences = source.stopSequences;
-  }
-  return Object.keys(out).length > 0 ? out : null;
-}
-
-/**
- * Inject text into the `</output_format>` section if present,
- * otherwise append to the last user message (or last message overall).
- */
-export function injectIntoOutputFormatOrLastUser(
-  messages: SimpleMessage[],
-  block: string,
-  opts?: { indent?: boolean },
-): void {
-  const prefix = opts?.indent ? "    " : "";
-  for (let i = 0; i < messages.length; i++) {
-    const msg = messages[i]!;
-    if (msg.content.includes("</output_format>")) {
-      messages[i] = {
-        ...msg,
-        content: msg.content.replace("</output_format>", prefix + block + "\n</output_format>"),
-      };
-      return;
-    }
-  }
-
-  const lastUserIdx = findLastIndex(messages, "user");
-  const lastIdx = lastUserIdx >= 0 ? lastUserIdx : messages.length - 1;
-  if (lastIdx < 0) {
-    messages.push({ role: "user", content: block });
-    return;
-  }
-  const target = messages[lastIdx]!;
-  messages[lastIdx] = { ...target, content: target.content + "\n\n" + block };
-}
-
-/**
- * Remove speaker wrappers from older group-chat history while preserving the
- * latest assistant turn as a concrete formatting example for the model.
- */
-export function stripSpeakerTagsExceptLastAssistant(messages: SimpleMessage[]): void {
-  const lastAssistantIdx = findLastIndex(messages, "assistant");
-  const speakerCloseRegex = /<\/speaker>/g;
-
-  for (let i = 0; i < messages.length; i++) {
-    const message = messages[i]!;
-    if (message.role === "system" || i === lastAssistantIdx || !message.content.includes("<speaker=")) continue;
-
-    const content = message.content
-      .replace(/<speaker="[^"]*">/g, "")
-      .replace(speakerCloseRegex, "")
-      .replace(/^\s*\n/gm, "")
-      .trim();
-    messages[i] = { ...message, content };
-  }
-}
-
-/** Build wrapped field parts from a record of { fieldName: value }. */
-export function wrapFields(
-  fields: Record<string, string | undefined | null>,
-  format: "xml" | "markdown" | "none",
-): string[] {
-  const parts: string[] = [];
-  for (const [name, value] of Object.entries(fields)) {
-    if (value) parts.push(wrapContent(value, name, format, 2));
-  }
-  return parts;
-}
-
-function trackerCharacterIdKey(character: Record<string, unknown>) {
+export function trackerCharacterIdKey(character: Record<string, unknown>) {
   return typeof character.characterId === "string" ? character.characterId.trim().toLowerCase() : "";
 }
 
-function trackerCharacterNameKey(character: Record<string, unknown>) {
+export function trackerCharacterNameKey(character: Record<string, unknown>) {
   return normalizeTextForMatch(character.name);
+}
+
+function isTrackerNpcId(value: unknown): value is string {
+  return typeof value === "string" && value.trim().startsWith(TRACKER_NPC_ID_PREFIX);
+}
+
+/** Every other id a history row's person had (`collectLatestTrackerCharacters`), as written: lock keys use the exact id. */
+export function trackerCharacterFormerIds(historyRow: Record<string, unknown>): string[] {
+  return Array.isArray(historyRow.formerIds)
+    ? historyRow.formerIds.filter((id): id is string => typeof id === "string")
+    : [];
 }
 
 function trackerCharacterKey(character: Record<string, unknown>) {
@@ -1782,7 +962,7 @@ function isNpcTrackerAvatarPath(value: unknown): value is string {
 }
 
 function isTrackerAvatarCrop(value: unknown): value is Record<string, unknown> {
-  if (!isPlainRecord(value)) return false;
+  if (!isRecord(value)) return false;
 
   const hasCurrentShape =
     typeof value.srcX === "number" &&
@@ -1821,49 +1001,26 @@ function mergeTrackerStats(previous: unknown, next: unknown) {
   if (!Array.isArray(previous) || previous.length === 0) return next;
   const nextStats = Array.isArray(next) ? next : [];
   const nextNames = new Set(
-    nextStats.map((stat) => normalizeTextForMatch(isPlainRecord(stat) ? stat.name : "")).filter(Boolean),
+    nextStats.map((stat) => normalizeTextForMatch(isRecord(stat) ? stat.name : "")).filter(Boolean),
   );
   return [
     ...nextStats,
     ...previous.filter((stat) => {
-      const name = normalizeTextForMatch(isPlainRecord(stat) ? stat.name : "");
+      const name = normalizeTextForMatch(isRecord(stat) ? stat.name : "");
       return name && !nextNames.has(name);
     }),
   ];
 }
 
-const MAX_TRACKER_CHARACTER_HISTORY = 50;
-
-/** Collect the most recently seen distinct tracker characters within a prompt-safe bound. */
-export function collectLatestTrackerCharacterHistory(
-  snapshots: Array<{ presentCharacters?: unknown }>,
-): Array<Record<string, unknown>> {
-  const history: Array<Record<string, unknown>> = [];
-  const seenIds = new Set<string>();
-  const seenNames = new Set<string>();
-  for (const snapshot of snapshots) {
-    const characters = parseJsonField<unknown[]>(snapshot.presentCharacters, []);
-    for (const value of characters) {
-      if (!isPlainRecord(value)) continue;
-      const id = trackerCharacterIdKey(value);
-      const name = trackerCharacterNameKey(value);
-      if ((id && seenIds.has(id)) || (!id && name && seenNames.has(name))) continue;
-      history.push(value);
-      if (id) seenIds.add(id);
-      if (name) seenNames.add(name);
-      if (history.length >= MAX_TRACKER_CHARACTER_HISTORY) return history;
-    }
-  }
-  return history;
-}
-
-type TrackerCharacterCardIdentity = CharacterCardCastSource & {
+export type TrackerCharacterCardIdentity = CharacterCardCastSource & {
   id: string;
   name: string;
   avatarPath?: string | null;
   avatarCrop?: unknown;
   /** The card's Other names (`extensions.nameAliases`). */
   nameAliases?: readonly string[] | null;
+  /** In the chat but switched off. It links like any other card, except to a name an active card goes by. */
+  inactive?: boolean;
 };
 
 function getExplicitNameAliases(value: unknown): string[] {
@@ -1926,14 +1083,23 @@ export function canonicalizeGamePartySpeakerLabels(content: string, canonicalNam
 
 /**
  * Cards by exact name and by Other names (`nameAliases`). A name two cards share links to neither; an alias counts
- * only when no other card goes by it and it isn't another card's own name.
+ * only when no other card goes by it and it isn't another card's own name. An inactive card gives way to the active
+ * ones: it neither claims nor makes ambiguous a name, Other name or cast member's name (`activeKeys`) of theirs.
  */
 function indexTrackerCardNames(cards: readonly TrackerCharacterCardIdentity[]) {
+  const activeKeys = new Set<string>();
+  if (cards.some((card) => card.inactive)) {
+    for (const card of cards) {
+      if (card.inactive) continue;
+      const names = [card.name, ...(card.nameAliases ?? []), ...extractCharacterCardCastMembers(card)];
+      for (const name of names) activeKeys.add(normalizeTextForMatch(name));
+    }
+  }
   const cardsByName = new Map<string, TrackerCharacterCardIdentity>();
   const duplicateNames = new Set<string>();
   for (const card of cards) {
     const name = normalizeTextForMatch(card.name);
-    if (!name) continue;
+    if (!name || (card.inactive && activeKeys.has(name))) continue;
     if (cardsByName.has(name)) duplicateNames.add(name);
     else cardsByName.set(name, card);
   }
@@ -1943,13 +1109,45 @@ function indexTrackerCardNames(cards: readonly TrackerCharacterCardIdentity[]) {
   for (const card of cards) {
     for (const alias of Array.isArray(card.nameAliases) ? card.nameAliases : []) {
       const key = normalizeTextForMatch(alias);
-      if (!key) continue;
+      if (!key || (card.inactive && activeKeys.has(key))) continue;
       if (cardsByAlias.has(key) && cardsByAlias.get(key) !== card) sharedAliases.add(key);
       else cardsByAlias.set(key, card);
     }
   }
   for (const key of [...sharedAliases, ...duplicateNames, ...cardsByName.keys()]) cardsByAlias.delete(key);
-  return { cardsByName, cardsByAlias };
+  return { cardsByName, cardsByAlias, activeKeys };
+}
+
+/**
+ * Whether an old id of a row alone means this card, whatever the name beside it: one the server gave out, or one that
+ * spells a name of the card ("mara_vex"). Another id the model made up ("guard") may be anybody's.
+ */
+function isTrackerCardOldId(id: unknown, card: TrackerCharacterCardIdentity): id is string {
+  const slug = trackerIdentitySlug(id);
+  return (
+    isTrackerNpcId(id) ||
+    (!!slug && [card.name, ...(card.nameAliases ?? [])].some((name) => trackerIdentitySlug(name) === slug))
+  );
+}
+
+/**
+ * Cards by the old ids their rows remember, keyed by slug, the form drifted ids are compared in: `idAliases`, and on a
+ * history row every id it merged.
+ */
+function indexTrackerCardsByOldId(
+  rows: ReadonlyArray<Record<string, unknown>>,
+  cardsById: ReadonlyMap<string, TrackerCharacterCardIdentity>,
+): Map<string, TrackerCharacterCardIdentity> {
+  const cardsByOldId = new Map<string, TrackerCharacterCardIdentity>();
+  for (const row of rows) {
+    const card = cardsById.get(trackerCharacterIdKey(row));
+    if (!card) continue;
+    const aliases = Array.isArray(row.idAliases) ? row.idAliases : [];
+    for (const alias of [...aliases, ...trackerCharacterFormerIds(row)]) {
+      if (isTrackerCardOldId(alias, card)) cardsByOldId.set(trackerIdentitySlug(alias), card);
+    }
+  }
+  return cardsByOldId;
 }
 
 const TRACKER_CAST_ID_SEPARATOR = ":cast:";
@@ -1998,18 +1196,13 @@ export function applyTrackerCharacterCardIdentity(
   options: { previousCharacters?: ReadonlyArray<Record<string, unknown>> } = {},
 ): Set<string> {
   const cardsById = new Map(cards.map((card) => [card.id.trim().toLowerCase(), card]));
-  const { cardsByName, cardsByAlias } = indexTrackerCardNames(cards);
+  const { cardsByName, cardsByAlias, activeKeys } = indexTrackerCardNames(cards);
   const canonicalCardNamesByKey = new Map([...cardsByName].map(([key, card]) => [key, card.name]));
   // A card row remembers the NPC id it took over (#9556): a model still writing that id means the card.
-  const cardsByStoredIdAlias = new Map<string, TrackerCharacterCardIdentity>();
+  const cardsByStoredIdAlias = indexTrackerCardsByOldId(options.previousCharacters ?? [], cardsById);
+  // An id some row still has is that row's, whatever a card row remembers.
   for (const previous of options.previousCharacters ?? []) {
-    const card = cardsById.get(trackerCharacterIdKey(previous));
-    if (!card || !Array.isArray(previous.idAliases)) continue;
-    for (const alias of previous.idAliases) {
-      // Keyed by slug, the form drifted ids are compared in (as incremental updates do), so "mara_vex" finds "Mara Vex".
-      const key = trackerIdentitySlug(alias);
-      if (key) cardsByStoredIdAlias.set(key, card);
-    }
+    cardsByStoredIdAlias.delete(trackerIdentitySlug(previous.characterId));
   }
 
   // Cards whose text lists a cast are multi-character from the first turn on,
@@ -2024,6 +1217,7 @@ export function applyTrackerCharacterCardIdentity(
     for (const member of members) {
       const key = normalizeTextForMatch(member);
       if (!key || cardsByName.has(key) || cardsByAlias.has(key)) continue;
+      if (card.inactive && activeKeys.has(key)) continue;
       if (cardsByCastMember.has(key) && cardsByCastMember.get(key) !== card) ambiguousCastMembers.add(key);
       else cardsByCastMember.set(key, card);
     }
@@ -2164,8 +1358,10 @@ export function applyTrackerCharacterCardIdentity(
  * An NPC row takes the id of the stored row it means, found in this order, each stored row claimed once:
  * 1. the same id;
  * 2. an id that folds to the same slug as a stored id, or as a stored name when the row names nobody else;
- * 3. no id at all: the one stored row with that name, then the one in earlier turns' history;
- * 4. nothing: a new `npc-…` id. An id unrelated to every stored row means a new character, as before.
+ * 3. an id the server gave out in earlier turns, such as the one the history block shows for someone who left, even
+ *    when the history has since merged it away; or a drifted id of the one person with that name there (#11188);
+ * 4. no id at all: the one stored row with that name, then the one in earlier turns' history;
+ * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character, as before.
  * Ids already stored are kept as they are, so existing locks need no migration.
  */
 /** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
@@ -2225,7 +1421,58 @@ export function assignTrackerCharacterIds(
     const index = findTrackerCharacterRowByDriftedId(previous, row.characterId, row.name, available);
     if (index >= 0) claim(row, index);
   }
-  // 3. No id: an unambiguous name in the stored list. A stored row by that name always wins over history, even
+  // Ids from earlier turns are never reused while a stored or current row has them: a renamed NPC can be in history
+  // under its old name while the stored list has it under the new one.
+  // An NPC id a card row took over (#9556) counts as used too, or history would hand it out again.
+  const handedOverIds = options.previousCharacters.flatMap((row) =>
+    cardIds.has(npcIdOf(row).toLowerCase()) && Array.isArray(row.idAliases)
+      ? row.idAliases.filter((alias): alias is string => typeof alias === "string")
+      : [],
+  );
+  const usedIds = new Set(
+    [...previous.map(npcIdOf), ...handedOverIds, ...characters.filter((row) => !modelIds.has(row)).map(npcIdOf)]
+      .map((id) => id.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const pastNpcs = (options.history ?? []).filter((row) => isNpcRow(row) && npcIdOf(row));
+  const takeFromHistory = (row: Record<string, unknown>, past: Record<string, unknown>) => {
+    const id = npcIdOf(past);
+    if (usedIds.has(id.toLowerCase())) return;
+    assigned.set(row, id);
+    matchedRows.set(row, past);
+    usedIds.add(id.toLowerCase());
+  };
+  // 3. Ids from earlier turns, the surest first: the person's id (one from before NPC ids needs the name too), then one
+  // the history merged away...
+  const findPast: Array<(id: string, row: Record<string, unknown>) => Record<string, unknown> | undefined> = [
+    (id, row) =>
+      pastNpcs.find(
+        (past) =>
+          npcIdOf(past) === id &&
+          (isTrackerNpcId(id) || trackerCharacterNameKey(past) === trackerCharacterNameKey(row)),
+      ),
+    (id) => (isTrackerNpcId(id) ? pastNpcs.find((past) => trackerCharacterFormerIds(past).includes(id)) : undefined),
+    // ...then one the model wrote itself. Over this many turns such an id says little, so the name has to agree too,
+    // and a stored row of that name goes before history as it does below.
+    (id, row) => {
+      const name = trackerCharacterNameKey(row);
+      if (!name || previous.some((stored) => trackerCharacterNameKey(stored) === name)) return undefined;
+      const named = pastNpcs.filter((past) => trackerCharacterNameKey(past) === name);
+      return named[findTrackerCharacterRowByDriftedId(named, id, row.name)];
+    },
+  ];
+  for (const find of findPast) {
+    for (const row of unassigned()) {
+      const id = npcIdOf(row);
+      const past = id ? find(id, row) : undefined;
+      if (!past) continue;
+      const pastId = npcIdOf(past).toLowerCase();
+      const index = previous.findIndex((stored, i) => available(stored, i) && npcIdOf(stored).toLowerCase() === pastId);
+      if (index >= 0) claim(row, index);
+      else takeFromHistory(row, past);
+    }
+  }
+  // 4. No id: an unambiguous name in the stored list. A stored row by that name always wins over history, even
   // when it's taken, so history can't hand out an id that bypasses that row's locks.
   const nameOnly = unassigned().filter((row) => !npcIdOf(row) && trackerCharacterNameKey(row));
   const storedNamesakes = new Set<Record<string, unknown>>();
@@ -2236,34 +1483,14 @@ export function assignTrackerCharacterIds(
     storedNamesakes.add(row);
     if (named.length === 1 && available(previous[named[0]!]!, named[0]!)) claim(row, named[0]!);
   }
-  // ...then in earlier turns (which may hold other swipes), never reusing an id a stored or current row has: a
-  // renamed NPC can be in history under its old name while the stored list has it under the new one.
-  // An NPC id a card row took over (#9556) counts as used too, or history would hand it out again.
-  const handedOverIds = options.previousCharacters.flatMap((row) =>
-    cardIds.has(npcIdOf(row).toLowerCase()) && Array.isArray(row.idAliases)
-      ? row.idAliases.filter((alias): alias is string => typeof alias === "string")
-      : [],
-  );
-  const usedIds = new Set(
-    [...previous.map(npcIdOf), ...handedOverIds, ...characters.map((row) => assigned.get(row) ?? npcIdOf(row))]
-      .map((id) => id.trim().toLowerCase())
-      .filter(Boolean),
-  );
+  // ...then in earlier turns (which may hold other swipes).
   for (const row of nameOnly) {
     if (assigned.has(row) || storedNamesakes.has(row)) continue;
     const name = trackerCharacterNameKey(row);
-    const fromHistory = (options.history ?? []).filter(
-      (stored) => isNpcRow(stored) && npcIdOf(stored) && trackerCharacterNameKey(stored) === name,
-    );
-    const historyIds = new Set(fromHistory.map((stored) => npcIdOf(stored).toLowerCase()));
-    const [historyId] = historyIds;
-    if (historyIds.size === 1 && historyId && !usedIds.has(historyId)) {
-      assigned.set(row, npcIdOf(fromHistory[0]!));
-      matchedRows.set(row, fromHistory[0]!);
-      usedIds.add(historyId);
-    }
+    const named = pastNpcs.filter((past) => trackerCharacterNameKey(past) === name);
+    if (new Set(named.map((past) => npcIdOf(past).toLowerCase())).size === 1) takeFromHistory(row, named[0]!);
   }
-  // 4. Everyone left is someone new.
+  // 5. Everyone left is someone new.
   for (const row of unassigned()) assigned.set(row, mintId());
   // Card rows keep only the old ids their stored row has, the NPC ids a handover gave them (#9556), so a model still
   // writing one finds the card. Cast, manual and party rows have ids of their own.
@@ -2326,11 +1553,11 @@ function foldLockedNpcValues(
 ) {
   if (Array.isArray(npc.stats)) {
     const stats = (Array.isArray(merged.stats) ? merged.stats : []).map((stat) =>
-      isPlainRecord(stat) ? { ...stat } : stat,
+      isRecord(stat) ? { ...stat } : stat,
     ) as Array<Record<string, unknown>>;
     const cardHadStats = Array.isArray(merged.stats) && merged.stats !== npc.stats;
     npc.stats.forEach((npcStat, statIndex) => {
-      if (!isPlainRecord(npcStat)) return;
+      if (!isRecord(npcStat)) return;
       const name = normalizeTextForMatch(npcStat.name);
       const targetIndex = name ? stats.findIndex((stat) => normalizeTextForMatch(stat?.name) === name) : -1;
       if (targetIndex < 0) {
@@ -2348,8 +1575,8 @@ function foldLockedNpcValues(
     });
     merged.stats = stats;
   }
-  if (isPlainRecord(npc.customFields)) {
-    const fields: Record<string, unknown> = isPlainRecord(merged.customFields) ? { ...merged.customFields } : {};
+  if (isRecord(npc.customFields)) {
+    const fields: Record<string, unknown> = isRecord(merged.customFields) ? { ...merged.customFields } : {};
     for (const [name, value] of Object.entries(npc.customFields)) {
       const npcLocked = (["name", "value"] as const).some((field) =>
         isTrackerFieldLocked(locks, characterCustomFieldTrackerLockKey(npcRef, index, name, field)),
@@ -2359,6 +1586,187 @@ function foldLockedNpcValues(
     }
     merged.customFields = fields;
   }
+}
+
+/** Which chat card an NPC row means, and the row as that card's. Shared by the handover and the character history. */
+function indexTrackerNpcCards(cards: readonly TrackerCharacterCardIdentity[]) {
+  const cardsById = new Map(cards.map((card) => [card.id.trim().toLowerCase(), card]));
+  const { cardsByName, cardsByAlias } = indexTrackerCardNames(cards);
+  const canonicalCardNamesByKey = new Map([...cardsByName].map(([key, card]) => [key, card.name]));
+  const cardIds = new Set(cardsById.keys());
+  const isNpcRow = (row: Record<string, unknown>) => isTrackerNpcRow(row, cardIds);
+  const cardFor = (row: Record<string, unknown>) => {
+    const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
+    if (id.toLowerCase().startsWith(TRACKER_NPC_ID_PREFIX)) {
+      const promoted = cardsById.get(id.slice(TRACKER_NPC_ID_PREFIX.length).trim().toLowerCase());
+      if (promoted) return { card: promoted, byId: true };
+    }
+    const name = trackerCharacterNameKey(row);
+    // The same name tiers card identity uses: exact name, Other name, then a quoted or bracketed alias ('Marisol "Mari"').
+    const explicit = resolveExplicitCanonicalName(row.name, canonicalCardNamesByKey);
+    const card = name
+      ? (cardsByName.get(name) ??
+        cardsByAlias.get(name) ??
+        (explicit ? cardsByName.get(normalizeTextForMatch(explicit)) : undefined))
+      : undefined;
+    return card ? { card, byId: false } : null;
+  };
+  const toCardRow = (row: Record<string, unknown>, card: TrackerCharacterCardIdentity) => {
+    // An NPC known by one of the card's Other names keeps that name; any other name becomes the card's.
+    const name = cardsByAlias.get(trackerCharacterNameKey(row)) === card ? row.name : card.name;
+    const next: Record<string, unknown> = { ...row, characterId: card.id, name };
+    // A card without a picture keeps the NPC's until it gets one.
+    if (typeof card.avatarPath === "string" && card.avatarPath.trim()) {
+      for (const field of TRACKER_HANDOVER_PORTRAIT_FIELDS) delete next[field];
+    }
+    return next;
+  };
+  return { cardsById, isNpcRow, cardFor, toCardRow };
+}
+
+const MAX_TRACKER_CHARACTER_HISTORY = 50;
+
+/**
+ * The latest known row of everyone in the given snapshots (newest first), one per person, at most 50 people, with the
+ * snapshot it comes from: where and when the story last had them.
+ *
+ * One person can have several ids in there: an NPC who got a new id on each return, or was tracked as an NPC before
+ * they had a card (#11188). Their newest row stands for them all, under the card's id or else their newest id, and
+ * lists the other ids in `formerIds` (all of them; `idAliases`, which is saved with the row, holds only a few). Who is
+ * the same person:
+ * - rows with the same id, and an NPC row whose `npc-…` id a card row took over;
+ * - an NPC row and the card it means (`cardFor`), as in a handover: two NPC rows for one card in the same snapshot
+ *   stay out of it;
+ * - NPC rows with the same name, unless two people who went by it at any time were ever in the same snapshot. Those
+ *   are namesakes ("Guard" and "Guard"), and a row can't be told to be the one or the other.
+ * Cast members and the rows of the user and Game Mode have ids of their own and only match by id.
+ * Pass every card in the chat, the switched-off ones marked `inactive`; without cards only NPC rows are merged.
+ */
+export function collectLatestTrackerCharacters<Snapshot extends { presentCharacters?: unknown }>(
+  snapshots: readonly Snapshot[],
+  cards: readonly TrackerCharacterCardIdentity[] = [],
+): Array<{ row: Record<string, unknown>; snapshot: Snapshot }> {
+  const { cardsById, isNpcRow, cardFor, toCardRow } = indexTrackerNpcCards(cards);
+  const turns = snapshots.map((snapshot) => {
+    const rows = parseJsonField<unknown>(snapshot.presentCharacters, []);
+    const people = Array.isArray(rows) ? rows.filter(isRecord) : [];
+    // Within one snapshot the card's own row is the one to keep, so it goes before an NPC row left beside it.
+    return [...people.filter((row) => !isNpcRow(row)), ...people.filter(isNpcRow)];
+  });
+  const cardsByOldId = indexTrackerCardsByOldId(turns.flat(), cardsById);
+  // A remembered id can be somebody else's: one the model made up ("guard"), or an NPC's it put on the wrong person. So
+  // only the server's count, and only when a row with that id goes by a name of the card.
+  const cardRowNames = new Set(
+    turns.flat().map((row) => `${trackerCharacterIdKey(row)}|${trackerCharacterNameKey(row)}`),
+  );
+  const takenOver = new Map<string, TrackerCharacterCardIdentity>();
+  for (const row of turns.flat()) {
+    const card = isTrackerNpcId(row.characterId) && cardsByOldId.get(trackerIdentitySlug(row.characterId));
+    if (!card) continue;
+    const named = cardRowNames.has(`${card.id.trim().toLowerCase()}|${trackerCharacterNameKey(row)}`);
+    if (named || cardFor(row)?.card === card) takenOver.set(trackerCharacterIdKey(row), card);
+  }
+  const takenOverBy = (row: Record<string, unknown>) => takenOver.get(trackerCharacterIdKey(row));
+  const cardOf = (row: Record<string, unknown>) =>
+    isNpcRow(row) ? (takenOverBy(row) ?? cardFor(row)?.card) : cardsById.get(trackerCharacterIdKey(row));
+  const groupOf = (row: Record<string, unknown>) => {
+    const card = cardOf(row);
+    if (card) return `card:${card.id}`;
+    const name = trackerCharacterNameKey(row);
+    return name ? `name:${name}` : `id:${trackerCharacterIdKey(row)}`;
+  };
+
+  // NPC rows that stood next to another one for the same card or name, under whatever name they had at the time.
+  const namesakes = new Set<string>();
+  const groupsById = new Map<string, Set<string>>();
+  for (const row of turns.flat().filter(isNpcRow)) {
+    const id = trackerCharacterIdKey(row);
+    if (id) groupsById.set(id, (groupsById.get(id) ?? new Set()).add(groupOf(row)));
+  }
+  for (const rows of turns) {
+    const idsByGroup = new Map<string, Set<unknown>>();
+    for (const row of rows.filter(isNpcRow)) {
+      const id = trackerCharacterIdKey(row);
+      for (const group of groupsById.get(id) ?? [groupOf(row)]) {
+        // Two rows without an id are two people.
+        idsByGroup.set(group, (idsByGroup.get(group) ?? new Set()).add(id || row));
+      }
+    }
+    for (const [group, ids] of idsByGroup) {
+      if (ids.size < 2) continue;
+      namesakes.add(group);
+      for (const id of ids) if (typeof id === "string") namesakes.add(`${group}|${id}`);
+    }
+  }
+
+  type Person = { row: Record<string, unknown>; snapshot: Snapshot; ids: string[]; modelIds: unknown[] };
+  const people = new Map<string, Person>();
+  const personKeysById = new Map<string, string>();
+  for (const [turn, rows] of turns.entries()) {
+    const unnumbered = new Map<string, number>();
+    for (const row of rows) {
+      const id = trackerCharacterIdKey(row);
+      if (!id && !trackerCharacterNameKey(row)) continue;
+      const card = cardOf(row);
+      let key = id ? personKeysById.get(id) : undefined;
+      if (!key) {
+        const group = groupOf(row);
+        if (!isNpcRow(row)) key = card ? group : `id:${id}`;
+        else if (takenOverBy(row)) key = group;
+        // A card is one person, so only the rows that stood side by side are left out; a shared name says nothing.
+        else if (!namesakes.has(card && id ? `${group}|${id}` : group)) key = group;
+        else if (id) key = `id:${id}`;
+        else {
+          // Namesakes without ids: first with first, second with second.
+          const count = (unnumbered.get(group) ?? 0) + 1;
+          unnumbered.set(group, count);
+          key = `${group}#${count}`;
+        }
+        if (id) personKeysById.set(id, key);
+      }
+      let person = people.get(key);
+      if (!person) {
+        // Keep reading when the list is full: older rows still add to what the people on it were called.
+        if (people.size >= MAX_TRACKER_CHARACTER_HISTORY) continue;
+        const becomesCard = card && key === groupOf(row) && isNpcRow(row);
+        person = {
+          // A row without an id keeps its name as written: its hidden fields are keyed by it.
+          row: becomesCard ? { ...toCardRow(row, card), ...(id ? {} : { name: row.name }) } : row,
+          snapshot: snapshots[turn]!,
+          ids: [],
+          // The ids the model made up for an NPC don't become the card's.
+          modelIds: becomesCard || !Array.isArray(row.idAliases) ? [] : row.idAliases,
+        };
+        people.set(key, person);
+      }
+      if (id) person.ids.push((row.characterId as string).trim());
+    }
+  }
+
+  return [...people.values()].map(({ row, snapshot, ids, modelIds }) => {
+    const characterId = trackerCharacterIdKey(row) ? row.characterId : ids[0];
+    if (!characterId) return { row, snapshot };
+    const { idAliases: _own, formerIds: _stray, ...rest } = row;
+    const idAliases = withTrackerIdAlias([...ids, ...modelIds], undefined, characterId);
+    const formerIds = [...new Set(ids)].filter((id) => id !== characterId);
+    return {
+      row: {
+        ...rest,
+        characterId,
+        ...(idAliases ? { idAliases } : {}),
+        ...(formerIds.length > 0 ? { formerIds } : {}),
+      },
+      snapshot,
+    };
+  });
+}
+
+/** Just the rows of {@link collectLatestTrackerCharacters}: the Character Tracker's history. */
+export function collectLatestTrackerCharacterHistory(
+  snapshots: ReadonlyArray<{ presentCharacters?: unknown }>,
+  cards: readonly TrackerCharacterCardIdentity[] = [],
+): Array<Record<string, unknown>> {
+  return collectLatestTrackerCharacters(snapshots, cards).map(({ row }) => row);
 }
 
 /**
@@ -2373,6 +1781,9 @@ function foldLockedNpcValues(
  * The row takes the card's id and name and remembers its old id in `idAliases`; its lock and hidden keys move to
  * the card id. When the snapshot already holds a card row too, the NPC row folds into it: the card row's values win,
  * except a field locked on the NPC row that isn't locked on the card row.
+ *
+ * Someone who isn't in the snapshot comes back with the one id the history keeps for them, so locks and hidden fields
+ * still keyed by an id it merged away move to that one too (#11188).
  */
 export function handOverTrackerNpcsToCards(input: {
   previousCharacters: ReadonlyArray<Record<string, unknown>>;
@@ -2399,37 +1810,7 @@ export function handOverTrackerNpcsToCards(input: {
   const renamedLockPrefixes: Array<{ from: string; to: string }> = [];
   const ambiguousCardIds: string[] = [];
 
-  const cardsById = new Map(input.cards.map((card) => [card.id.trim().toLowerCase(), card]));
-  const { cardsByName, cardsByAlias } = indexTrackerCardNames(input.cards);
-  const canonicalCardNamesByKey = new Map([...cardsByName].map(([key, card]) => [key, card.name]));
-  const cardIds = new Set(cardsById.keys());
-  const isNpcRow = (row: Record<string, unknown>) => isTrackerNpcRow(row, cardIds);
-  const cardFor = (row: Record<string, unknown>) => {
-    const id = idOf(row);
-    if (id.toLowerCase().startsWith(TRACKER_NPC_ID_PREFIX)) {
-      const promoted = cardsById.get(id.slice(TRACKER_NPC_ID_PREFIX.length).trim().toLowerCase());
-      if (promoted) return { card: promoted, byId: true };
-    }
-    const name = trackerCharacterNameKey(row);
-    // The same name tiers card identity uses: exact name, Other name, then a quoted or bracketed alias ('Marisol "Mari"').
-    const explicit = resolveExplicitCanonicalName(row.name, canonicalCardNamesByKey);
-    const card = name
-      ? (cardsByName.get(name) ??
-        cardsByAlias.get(name) ??
-        (explicit ? cardsByName.get(normalizeTextForMatch(explicit)) : undefined))
-      : undefined;
-    return card ? { card, byId: false } : null;
-  };
-  const withoutNpcPortrait = (row: Record<string, unknown>, card: TrackerCharacterCardIdentity) => {
-    // An NPC known by one of the card's Other names keeps that name; any other name becomes the card's.
-    const name = cardsByAlias.get(trackerCharacterNameKey(row)) === card ? row.name : card.name;
-    const next: Record<string, unknown> = { ...row, characterId: card.id, name };
-    // A card without a picture keeps the NPC's until it gets one.
-    if (typeof card.avatarPath === "string" && card.avatarPath.trim()) {
-      for (const field of TRACKER_HANDOVER_PORTRAIT_FIELDS) delete next[field];
-    }
-    return next;
-  };
+  const { cardsById, isNpcRow, cardFor, toCardRow } = indexTrackerNpcCards(input.cards);
 
   const candidates = new Map<TrackerCharacterCardIdentity, { byId: number[]; byName: number[] }>();
   rows.forEach((row, index) => {
@@ -2457,7 +1838,7 @@ export function handOverTrackerNpcsToCards(input: {
     const cardIndex = rows.findIndex((row, i) => i !== index && !removed.has(i) && idOf(row).toLowerCase() === cardKey);
     const cardRow = cardIndex >= 0 ? rows[cardIndex]! : null;
 
-    const merged = withoutNpcPortrait(npc, card);
+    const merged = toCardRow(npc, card);
     if (cardRow) {
       for (const [key, value] of Object.entries(cardRow))
         if (value !== undefined && value !== null) merged[key] = value;
@@ -2481,7 +1862,7 @@ export function handOverTrackerNpcsToCards(input: {
     const aliases = withTrackerIdAlias(
       [
         ...(Array.isArray(cardRow?.idAliases) ? cardRow.idAliases : []),
-        ...(Array.isArray(npc.idAliases) ? npc.idAliases : []),
+        ...(Array.isArray(npc.idAliases) ? npc.idAliases.filter((id) => isTrackerCardOldId(id, card)) : []),
       ],
       from,
       card.id,
@@ -2502,23 +1883,33 @@ export function handOverTrackerNpcsToCards(input: {
   }
   rows = rows.filter((_row, index) => !removed.has(index));
 
+  const presentIds = new Set(rows.map((row) => idOf(row).toLowerCase()));
+  const keptIds = new Set([...presentIds, ...history.map((row) => idOf(row).toLowerCase())]);
+  for (const past of history) {
+    const id = idOf(past);
+    if (!id || presentIds.has(id.toLowerCase())) continue;
+    const toPrefix = characterTrackerLockPrefix(past as LockRef, 0);
+    for (const formerId of trackerCharacterFormerIds(past)) {
+      // Another spelling of their own id is theirs; any other kept id is somebody else's.
+      if (formerId.toLowerCase() !== id.toLowerCase() && keptIds.has(formerId.toLowerCase())) continue;
+      const fromPrefix = characterTrackerLockPrefix({ characterId: formerId } as LockRef, 0);
+      const keys = [...Object.keys(fieldLocks), ...Object.keys(hiddenFields)];
+      if (!keys.some((key) => key.startsWith(`${fromPrefix}.`))) continue;
+      fieldLocks = renameTrackerFieldLockPrefix(fieldLocks, fromPrefix, toPrefix);
+      hiddenFields = renameTrackerFieldLockPrefix(hiddenFields, fromPrefix, toPrefix);
+      renamedLockPrefixes.push({ from: fromPrefix, to: toPrefix });
+    }
+  }
+
   // Earlier turns still hold the NPC row, on every run after the handover too (history is committed snapshots only):
   // re-key it by the old ids the card rows remember, so its portrait framing and id can't come back through the
   // history fallbacks (UI fields by name, ids by name).
-  const cardsByOldId = new Map<string, TrackerCharacterCardIdentity>();
-  for (const row of rows) {
-    const card = cardsById.get(idOf(row).toLowerCase());
-    if (!card || !Array.isArray(row.idAliases)) continue;
-    for (const alias of row.idAliases) {
-      const key = trackerIdentitySlug(alias);
-      if (key) cardsByOldId.set(key, card);
-    }
-  }
+  const cardsByOldId = indexTrackerCardsByOldId(rows, cardsById);
   if (cardsByOldId.size > 0) {
     history = history.map((row) => {
       if (!isNpcRow(row)) return row;
       const card = cardsByOldId.get(trackerIdentitySlug(idOf(row)));
-      return card ? withoutNpcPortrait(row, card) : row;
+      return card ? toCardRow(row, card) : row;
     });
   }
   return {
@@ -2547,7 +1938,7 @@ function findMatchedTrackerCharacter(
   return name && nameCounts.get(name) === 1 ? (byName.get(name) ?? null) : null;
 }
 
-function buildTrackerCharacterLookup(characters: Array<Record<string, unknown>>) {
+export function buildTrackerCharacterLookup(characters: Array<Record<string, unknown>>) {
   const byKey = new Map<string, Record<string, unknown>>();
   const byName = new Map<string, Record<string, unknown>>();
   const nameCounts = new Map<string, number>();
@@ -2563,16 +1954,12 @@ function buildTrackerCharacterLookup(characters: Array<Record<string, unknown>>)
 
 const PORTRAIT_FRAMING_FIELDS = ["portraitFocusX", "portraitFocusY", "portraitZoom"] as const;
 
-function finitePortraitNumberOrNull(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 function normalizedScenePortraitOrNull(row: Record<string, unknown> | null): string | null {
   return row && isNpcTrackerAvatarPath(row.scenePortraitPath) ? row.scenePortraitPath.trim() : null;
 }
 
 /**
- * Carries over concurrent `scenePortraitPath` and framing changes landed between the baseline read
+ * Carries over tracker pictures and framing changes made between the baseline read
  * and the save after async avatar lookups (#9734).
  */
 export function mergeLiveTrackerPortraitChanges(
@@ -2586,6 +1973,9 @@ export function mergeLiveTrackerPortraitChanges(
     const liveRow = findLive(character);
     if (!liveRow) continue;
     const preRow = findInitial(character);
+    if (isNpcTrackerAvatarPath(liveRow.avatarPath) && liveRow.avatarPath !== preRow?.avatarPath) {
+      character.avatarPath = liveRow.avatarPath.trim();
+    }
     const preScene = normalizedScenePortraitOrNull(preRow);
     const liveScene = normalizedScenePortraitOrNull(liveRow);
     const sceneChanged = liveScene !== preScene;
@@ -2594,8 +1984,8 @@ export function mergeLiveTrackerPortraitChanges(
       else delete character.scenePortraitPath;
     }
     for (const field of PORTRAIT_FRAMING_FIELDS) {
-      const preVal = finitePortraitNumberOrNull(preRow?.[field]);
-      const liveVal = finitePortraitNumberOrNull(liveRow[field]);
+      const preVal = finiteNumberOrNull(preRow?.[field]);
+      const liveVal = finiteNumberOrNull(liveRow[field]);
       if (sceneChanged || liveVal !== preVal) {
         if (liveVal !== null) character[field] = liveVal;
         else delete character[field];
@@ -2610,6 +2000,8 @@ export function preserveTrackerCharacterUiFields(
   options: {
     preserveScenePortrait?: boolean;
     skipFramingFor?: ReadonlySet<Record<string, unknown>>;
+    /** Fields the tracker was not asked for (#10266): a row without one keeps the matched row's value. */
+    keepFields?: readonly string[];
   } = {},
 ): Set<Record<string, unknown>> {
   const matchedCharacters = new Set<Record<string, unknown>>();
@@ -2618,14 +2010,17 @@ export function preserveTrackerCharacterUiFields(
   for (const character of nextCharacters) {
     const previous = findPrevious(character);
     if (previous) matchedCharacters.add(character);
+    for (const field of options.keepFields ?? []) {
+      if (character[field] === undefined && previous?.[field] !== undefined) character[field] = previous[field];
+    }
     const previousPortraitFocusX = previous?.portraitFocusX;
     const previousPortraitFocusY = previous?.portraitFocusY;
     const previousPortraitZoom = previous?.portraitZoom;
     const previousAvatarPath = previous?.avatarPath;
     const previousAvatarCrop = previous?.avatarCrop;
     const previousScenePortraitPath = previous?.scenePortraitPath;
-    const previousCustomFields = isPlainRecord(previous?.customFields) ? previous.customFields : null;
-    const nextCustomFields = isPlainRecord(character.customFields) ? character.customFields : null;
+    const previousCustomFields = isRecord(previous?.customFields) ? previous.customFields : null;
+    const nextCustomFields = isRecord(character.customFields) ? character.customFields : null;
     if (previousCustomFields) {
       // Character custom fields are user-defined tracker structure. Merge model
       // values over it so an omitted field cannot erase the user's configuration.
@@ -2705,6 +2100,7 @@ export function parseGameStateRow(row: Record<string, unknown>): GameState {
     recentEvents: parseJsonField<string[]>(row.recentEvents, []),
     playerStats: parseJsonField<PlayerStats | null>(row.playerStats, null),
     personaStats: parseJsonField<any[] | null>(row.personaStats, null),
+    personaPools: parseJsonField<CharacterStat[] | null>(row.personaPools, null),
     manualOverrides,
     fieldLocks,
     hiddenTrackerFields,
@@ -2723,16 +2119,31 @@ export function parseGameStateRow(row: Record<string, unknown>): GameState {
 export function regeneratedSwipeTrackerBase(
   base: Record<string, unknown> | null,
   replaced: Record<string, unknown> | null,
+  configuredPersonaBars: readonly CharacterStat[] | null = null,
+  configuredPersonaPools: readonly CharacterStat[] | null = null,
+  configuredPersonaCustomFields: readonly string[] | null = null,
 ): Record<string, unknown> | null {
   if (!replaced) return base;
   const start = parseGameStateRow(base ?? {});
   const replacedState = parseGameStateRow(replaced);
+  const personaStats =
+    start.personaStats ?? (configuredPersonaBars ? resolvePersonaStatBars(null, configuredPersonaBars) : null);
+  const personaPools =
+    start.personaPools ?? (configuredPersonaPools ? resolvePersonaStatBars(null, configuredPersonaPools) : null);
+  const locks = normalizeTrackerFieldLocksForState(replacedState.fieldLocks, replacedState);
   // A list or status the start row lacks starts empty, so the replaced swipe's locked rows still come over.
-  const emptyLists = Object.fromEntries(
+  const emptyLists: Record<string, unknown[]> = Object.fromEntries(
     Object.entries(replacedState.playerStats ?? {}).flatMap(([key, value]) =>
       Array.isArray(value) ? [[key, []]] : [],
     ),
   );
+  // Persona custom fields the start row lacks begin from the configured names, as a chat does on its first reply,
+  // so the regenerated swipe never stores [] (a chat that removed every field) for a list it never had.
+  if (start.playerStats?.personaCustomFields == null && configuredPersonaCustomFields?.length) {
+    emptyLists.personaCustomFields = configuredPersonaCustomFields.map((name) => ({ name, value: "" }));
+  }
+  const personaStatSources: Array<number | undefined> = [];
+  const personaPoolSources: Array<number | undefined> = [];
   const values = applyTrackerFieldLocksToGameStatePatch(
     {
       date: start.date ?? null,
@@ -2742,25 +2153,94 @@ export function regeneratedSwipeTrackerBase(
       temperature: start.temperature ?? null,
       worldCustomFields: start.worldCustomFields,
       presentCharacters: start.presentCharacters,
-      personaStats: start.personaStats ?? (replacedState.personaStats ? [] : null),
-      playerStats: replacedState.playerStats ? { status: "", ...emptyLists, ...start.playerStats } : start.playerStats,
+      personaStats: personaStats ?? (replacedState.personaStats ? [] : null),
+      personaPools: personaPools ?? (replacedState.personaPools ? [] : null),
+      playerStats: replacedState.playerStats
+        ? { status: "", personaOutfit: "", ...emptyLists, ...start.playerStats }
+        : start.playerStats,
     },
     replacedState,
-    replacedState.fieldLocks,
-    { wholeState: true },
+    locks,
+    {
+      wholeState: true,
+      onPersonaStatSource: (sourceIndex, resultIndex) => {
+        personaStatSources[resultIndex] = sourceIndex;
+      },
+      onPersonaPoolSource: (sourceIndex, resultIndex) => {
+        personaPoolSources[resultIndex] = sourceIndex;
+      },
+    },
   );
+  let fieldLocks = locks;
+  let hiddenTrackerFields = replacedState.hiddenTrackerFields;
+  function finishPersonaTotals(
+    key: PersonaTrackerKey,
+    initial: CharacterStat[] | null,
+    configured: readonly CharacterStat[] | null,
+    sources: Array<number | undefined>,
+    lockKey: typeof personaStatTrackerLockKey,
+    lockPrefix: typeof personaStatTrackerLockPrefix,
+  ) {
+    if (start[key] == null && configured && Array.isArray(values[key])) {
+      const previous = replacedState[key];
+      const previousBars = Array.isArray(previous) ? previous : [];
+      const keyRenames: Array<[string, string]> = [];
+      values[key] = (values[key] as CharacterStat[]).map((bar, index) => {
+        if (!isNamedTrackerRow(bar)) return bar;
+        const sourceIndex = sources[index] ?? -1;
+        const source = sourceIndex >= 0 ? previousBars[sourceIndex] : undefined;
+        if (source) {
+          const from = lockPrefix(source, sourceIndex);
+          const to = lockPrefix(bar, index);
+          if (from !== to) keyRenames.push([from, to]);
+        }
+        if (!Number.isFinite(bar.value) || !Number.isFinite(bar.max) || bar.max < 0 || bar.value <= bar.max) return bar;
+        if (!source || !isTrackerFieldLocked(locks, lockKey(source, "value", sourceIndex))) {
+          return { ...bar, value: bar.max };
+        }
+        if (isTrackerFieldLocked(locks, lockKey(source, "max", sourceIndex))) return bar;
+        const previousMax = source.max;
+        // Preserve the locked total and its previous valid definition rather than importing a smaller card max.
+        return { ...bar, max: Math.max(bar.value, Number.isFinite(previousMax) ? previousMax! : bar.max) };
+      });
+      if (keyRenames.length > 0) {
+        fieldLocks = renameTrackerFieldLockPrefixes(fieldLocks, keyRenames);
+        if (hiddenTrackerFields) hiddenTrackerFields = renameTrackerFieldLockPrefixes(hiddenTrackerFields, keyRenames);
+      }
+    }
+    // The empty list used to carry locks is not a user's saved deletion.
+    if (initial === null && Array.isArray(values[key]) && (values[key] as CharacterStat[]).length === 0) {
+      values[key] = null;
+    }
+  }
+  finishPersonaTotals(
+    "personaStats",
+    personaStats,
+    configuredPersonaBars,
+    personaStatSources,
+    personaStatTrackerLockKey,
+    personaStatTrackerLockPrefix,
+  );
+  finishPersonaTotals(
+    "personaPools",
+    personaPools,
+    configuredPersonaPools,
+    personaPoolSources,
+    personaPoolTrackerLockKey,
+    personaPoolTrackerLockPrefix,
+  );
+
   return {
     ...base,
     ...values,
-    fieldLocks: normalizeTrackerFieldLocksForState(replacedState.fieldLocks, replacedState),
-    hiddenTrackerFields: replacedState.hiddenTrackerFields,
+    fieldLocks,
+    hiddenTrackerFields,
   };
 }
 
 /** A turn's live sheet state laid over what the player changed while it was being written. A rest or
  *  a slot pressed back on the sheet during a reply lands on the row the turn started from, and the
- *  turn's own row, built from the state before it, would otherwise put the old numbers back
- *  (laptop playtest 2026-10-27). Per character: one the turn left alone takes the player's edit; one
+ *  turn's own row, built from the state before it, would otherwise put the old numbers back. Per character: one the turn left alone takes the player's edit; one
  *  the turn changed keeps the turn's, which already started from the sheet the Game Master saw. */
 export function rebaseTurnRulesetLive<T>(
   start: Readonly<Record<string, T>>,

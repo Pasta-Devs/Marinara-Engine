@@ -1,18 +1,20 @@
-// ──────────────────────────────────────────────
 // Presets panel → Profiles tab. Game chats have no profiles.
-// ──────────────────────────────────────────────
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2 } from "lucide-react";
+import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type { ChatMode, ChatPreset } from "@marinara-engine/shared";
 import { AgentModeFilter, type AgentModeFilterValue } from "../agents/AgentModeFilter";
-import { LibraryToolbar } from "../ui/LibraryToolbar";
+import { buildFolderCollapseActions, LibraryToolbar } from "../ui/LibraryToolbar";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import { api } from "../../lib/api-client";
-import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { promptMoveToFolder, promptNewFolderName, showConfirmDialog } from "../../lib/app-dialogs";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
+import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
+import { ImportExportModal } from "../modals/ImportExportModal";
+import { folderTree } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { isProfileMode, newProfileDetailId, PROFILE_MODES, type ProfileMode } from "../presets/profile-detail-id";
@@ -24,23 +26,24 @@ import {
   useSetActiveChatPreset,
 } from "../../hooks/use-chat-presets";
 import {
-  getNextUnnamedLibraryFolderName,
   useCreateLibraryFolder,
   useDeleteLibraryFolder,
   useLibraryFolders,
   useMoveLibraryItem,
   useUpdateLibraryFolder,
+  type LibraryFolder,
 } from "../../hooks/use-library-folders";
-import { Checkbox } from "../ui/Checkbox";
+import { Button, IconButton } from "../ui/Button";
 
 interface ProfilesSectionProps {
+  tabActive: boolean;
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   /** The active chat's mode, used for a new profile while the filter shows All. */
   activeChatMode: ChatMode | null;
 }
 
-export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMode }: ProfilesSectionProps) {
+export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, activeChatMode }: ProfilesSectionProps) {
   const { t: localizeUi } = useTranslation();
   const openProfileDetail = useUIStore((s) => s.openProfileDetail);
   const { data: allProfiles, isLoading } = useChatPresets();
@@ -57,7 +60,16 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const [search, setSearch] = useState("");
   const [modeFilter, setModeFilter] = useState<AgentModeFilterValue>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [importOpen, setImportOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const selectionSessionRef = useRef(0);
+  const [selectionModeSeen, setSelectionModeSeen] = useState(selectionMode);
+  if (selectionModeSeen !== selectionMode) {
+    setSelectionModeSeen(selectionMode);
+    selectionSessionRef.current += 1;
+    if (!selectionMode) setSelectedIds(new Set());
+  }
 
   const profiles = useMemo(
     () =>
@@ -88,12 +100,19 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const rootProfiles = rowsByFolder.get(null) ?? [];
   const builtInProfiles = rootProfiles.filter((profile) => profile.isDefault);
   const otherRootProfiles = rootProfiles.filter((profile) => !profile.isDefault);
-  const visibleFolders = folders.filter(
-    (folder) =>
-      folder.id === editingFolder?.id ||
-      rowsByFolder.has(folder.id) ||
-      (!query && (modeFilter === "all" || folder.itemIds.length === 0)),
-  );
+  // Nested folders (#10402): a folder shows when it or a subfolder would show on its own.
+  const tree = folderTree(folders);
+  const folderById = new Map(folders.map((folder) => [folder.id, folder]));
+  const showsOwn = (folder: LibraryFolder) =>
+    folder.id === editingFolder?.id ||
+    rowsByFolder.has(folder.id) ||
+    (!query && (modeFilter === "all" || folder.itemIds.length === 0));
+  const isFolderVisible = (folder: LibraryFolder) =>
+    [...tree.subtreeOf(folder.id)].some((id) => {
+      const inside = folderById.get(id);
+      return inside ? showsOwn(inside) : false;
+    });
+  const visibleFolders = tree.roots.filter(isFolderVisible);
   const reportFolderError = () => toast.error(localizeUi("ui.panels.profilessection.folderSaveFailed"));
   const { openMoveMenu, moveMenu } = useLibraryMoveMenu(folders, moveProfiles, reportFolderError);
   // The built-in Default profiles can't be deleted, so they are never selectable.
@@ -109,13 +128,15 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
 
   const modeLabel = (mode: ChatMode) => localizeUi(`chat.settingsProfile.builder.mode.${mode}`);
 
-  const toggleSelected = (id: string) =>
+  const toggleSelected = (id: string) => {
+    if (busy) return;
     setSelectedIds((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
 
   const exportProfiles = async (rows: ChatPreset[]) => {
     // One file per profile: the server's export strips this install's local destinations.
@@ -131,21 +152,93 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
     if (failed > 0) toast.error(localizeUi("ui.panels.profilessection.exportFailed", { count: failed }));
   };
 
-  const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = ""; // allow re-importing the same file
-    if (!file) return;
+  const handleImportFiles = async (files: File[]): Promise<ImportFileResult[]> => {
+    const nextResults: ImportFileResult[] = [];
+    const expandedFiles: File[] = [];
+    for (const file of files) {
+      if (isZipFile(file)) {
+        try {
+          const unpacked = await readFilesFromZip(file, [".json"]);
+          if (unpacked.length === 0) {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+            });
+          } else {
+            expandedFiles.push(...unpacked);
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: formatZipReadError(error, localizeUi),
+          });
+        }
+      } else {
+        expandedFiles.push(file);
+      }
+    }
+
+    for (const file of expandedFiles) {
+      try {
+        const created = await importProfile.mutateAsync(JSON.parse(await file.text()));
+        nextResults.push({
+          filename: file.name,
+          success: true,
+          message: created?.name
+            ? localizeUi("ui.panels.profilessection.imported", { name: created.name })
+            : localizeUi("ui.modals.importlorebook.imported"),
+        });
+      } catch (error) {
+        nextResults.push({
+          filename: file.name,
+          success: false,
+          message: error instanceof Error ? error.message : localizeUi("chat.settingsProfile.import.invalidFile"),
+        });
+      }
+    }
+    return nextResults;
+  };
+
+  const handleCreateFolder = async () => {
+    const name = await promptNewFolderName(localizeUi);
+    if (!name) return;
+    createFolder.mutate(
+      { name },
+      {
+        onSuccess: () => {
+          if (search.trim()) setSearch("");
+        },
+        onError: reportFolderError,
+      },
+    );
+  };
+
+  const handleMoveSelected = async () => {
+    const ids = selected.map((profile) => profile.id);
+    if (ids.length === 0 || busy) return;
+
+    const session = selectionSessionRef.current;
+    setBusy(true);
     try {
-      const created = await importProfile.mutateAsync(JSON.parse(await file.text()));
-      if (created?.name) toast.success(localizeUi("ui.panels.profilessection.imported", { name: created.name }));
-    } catch (error) {
-      await showAlertDialog({
-        title: localizeUi("chat.settingsProfile.import.failedTitle"),
-        message: localizeUi("chat.settingsProfile.import.failedWithReason", {
-          reason: error instanceof Error ? error.message : localizeUi("chat.settingsProfile.import.invalidFile"),
-        }),
-        tone: "destructive",
+      const targetFolderId = await promptMoveToFolder({
+        folders,
+        message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
       });
+      if (targetFolderId === undefined || selectionSessionRef.current !== session) return;
+
+      try {
+        await moveProfiles.mutateAsync({ itemIds: ids, folderId: targetFolderId });
+        if (selectionSessionRef.current === session) {
+          setSelectedIds(new Set());
+          setSelectionMode(false);
+        }
+      } catch {
+        reportFolderError();
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -249,41 +342,34 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         {!selectionMode && (
           <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:static max-md:ml-auto max-md:translate-y-0 max-md:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:ml-auto [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
             {folders.length > 0 && (
-              <button
-                type="button"
+              <IconButton
                 onClick={(event) => openMoveMenu(event.currentTarget, [profile.id])}
                 disabled={moveProfiles.isPending}
-                className="mari-chrome-control mari-chrome-control--small flex min-h-11 min-w-11 items-center justify-center"
-                title={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
-                aria-label={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
+                size="small"
+                className="flex min-h-11 min-w-11 items-center justify-center"
+                label={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
               >
                 <FolderInput size="0.75rem" />
-              </button>
+              </IconButton>
             )}
-            <button
-              type="button"
+            <IconButton
               onClick={() => {
                 if (!profile.isActive) setActiveProfile.mutate(profile.id);
               }}
               disabled={setActiveProfile.isPending}
               aria-pressed={profile.isActive}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--small p-1.5",
-                profile.isActive && "mari-chrome-control--selected",
-              )}
-              title={localizeUi(
-                profile.isActive ? "chat.settingsProfile.default.current" : "chat.settingsProfile.default.markForMode",
-              )}
-              aria-label={localizeUi(
+              size="small"
+              selected={profile.isActive}
+              className="p-1.5"
+              label={localizeUi(
                 profile.isActive ? "chat.settingsProfile.default.current" : "chat.settingsProfile.default.markForMode",
               )}
             >
               <Star size="0.75rem" className={profile.isActive ? "fill-yellow-500" : ""} />
-            </button>
+            </IconButton>
             {!profile.isDefault && (
               <>
-                <button
-                  type="button"
+                <IconButton
                   onClick={() =>
                     duplicateProfile.mutate({
                       id: profile.id,
@@ -291,30 +377,28 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
                     })
                   }
                   disabled={duplicateProfile.isPending}
-                  className="mari-chrome-control mari-chrome-control--small p-1.5"
-                  title={localizeUi("ui.panels.profilessection.duplicate")}
-                  aria-label={localizeUi("ui.panels.profilessection.duplicate")}
+                  size="small"
+                  className="p-1.5"
+                  label={localizeUi("ui.panels.profilessection.duplicate")}
                 >
                   <Copy size="0.75rem" />
-                </button>
-                <button
-                  type="button"
+                </IconButton>
+                <IconButton
                   onClick={() => void exportProfiles([profile])}
-                  className="mari-chrome-control mari-chrome-control--small p-1.5"
-                  title={localizeUi("chat.settingsProfile.action.export")}
-                  aria-label={localizeUi("chat.settingsProfile.action.export")}
+                  size="small"
+                  className="p-1.5"
+                  label={localizeUi("chat.settingsProfile.action.export")}
                 >
                   <Download size="0.75rem" />
-                </button>
-                <button
-                  type="button"
+                </IconButton>
+                <IconButton
                   onClick={() => void handleDelete(profile)}
-                  className="mari-chrome-control mari-chrome-control--small p-1.5"
-                  title={localizeUi("chat.settingsProfile.action.delete")}
-                  aria-label={localizeUi("chat.settingsProfile.action.delete")}
+                  size="small"
+                  className="p-1.5"
+                  label={localizeUi("chat.settingsProfile.action.delete")}
                 >
                   <Trash2 size="0.75rem" />
-                </button>
+                </IconButton>
               </>
             )}
           </div>
@@ -323,9 +407,55 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
     );
   };
 
+  const renderFolder = (folder: LibraryFolder): ReactNode => {
+    const rows = rowsByFolder.get(folder.id) ?? [];
+    // Its count covers its subfolders too.
+    const subtree = [...tree.subtreeOf(folder.id)];
+    const shown = subtree.reduce((total, id) => total + (rowsByFolder.get(id)?.length ?? 0), 0);
+    const total = new Set(subtree.flatMap((id) => folderById.get(id)?.itemIds ?? [])).size;
+    const subfolders = tree.childrenOf(folder.id).filter(isFolderVisible).map(renderFolder);
+    return (
+      <PausableLibraryFolder
+        key={folder.id}
+        folder={folder}
+        folders={folders}
+        tree={tree}
+        subfolders={subfolders}
+        dataAttribute="data-profile-folder"
+        itemCount={folder.itemIds.length}
+        itemCountLabel={
+          shown === total
+            ? localizeUi("ui.panels.profilessection.folderCount", { count: shown })
+            : localizeUi("ui.panels.profilessection.folderFilteredCount", { count: shown, total })
+        }
+        deleteConfirmMessage={localizeUi("ui.panels.profilessection.deleteFolderConfirm", {
+          name: folder.name,
+        })}
+        editingFolder={editingFolder}
+        setEditingFolder={setEditingFolder}
+        createFolder={createFolder}
+        updateFolder={updateFolder}
+        deleteFolder={deleteFolder}
+        onError={reportFolderError}
+        busy={busy}
+        selectionMode={selectionMode}
+        searching={Boolean(query)}
+      >
+        {rows.length > 0 ? (
+          rows.map(renderRow)
+        ) : subfolders.length === 0 ? (
+          <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
+            {localizeUi("ui.panels.profilessection.emptyFolder")}
+          </p>
+        ) : null}
+      </PausableLibraryFolder>
+    );
+  };
+
   return (
     <>
       <LibraryToolbar
+        tabActive={tabActive}
         tone="presets"
         create={{
           label: localizeUi("ui.panels.profilessection.createProfile"),
@@ -333,10 +463,10 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           onClick: () => openProfileDetail(newProfileDetailId(newProfileMode)),
         }}
         importAction={{
-          label: localizeUi("chat.settingsProfile.action.import"),
-          title: localizeUi("chat.settingsProfile.action.import"),
-          accept: ".json,application/json",
-          onChange: (event) => void handleImport(event),
+          label: localizeUi("ui.modals.importExport.profilesTitle"),
+          title: localizeUi("ui.modals.importExport.profilesTitle"),
+          unified: true,
+          onClick: () => setImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -354,17 +484,45 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           },
         }}
         search={{ value: search, placeholder: localizeUi("search.panels.profiles"), onChange: setSearch }}
+        moreActions={{
+          items: [
+            {
+              label: localizeUi("ui.panels.profilessection.exportAllProfiles"),
+              icon: <Upload size="0.75rem" />,
+              disabled: busy || profiles.every((profile) => profile.isDefault),
+              onSelect: () => {
+                const exportable = profiles.filter((profile) => !profile.isDefault);
+                if (exportable.length === 0) return;
+                setBusy(true);
+                void exportProfiles(exportable).finally(() => setBusy(false));
+              },
+            },
+            ...buildFolderCollapseActions(localizeUi, {
+              hasFolders: folders.length > 0,
+              allCollapsed: folders.every((folder) => folder.collapsed),
+              allExpanded: folders.every((folder) => !folder.collapsed),
+              forcedOpen: Boolean(query),
+              onFoldAll: () => {
+                for (const folder of folders) {
+                  if (!folder.collapsed) {
+                    updateFolder.mutate({ id: folder.id, collapsed: true }, { onError: reportFolderError });
+                  }
+                }
+              },
+              onOpenAll: () => {
+                for (const folder of folders) {
+                  if (folder.collapsed) {
+                    updateFolder.mutate({ id: folder.id, collapsed: false }, { onError: reportFolderError });
+                  }
+                }
+              },
+            }),
+          ],
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           disabled: foldersLoading || foldersError || createFolder.isPending,
-          onCreate: () =>
-            createFolder.mutate(
-              { name: getNextUnnamedLibraryFolderName(folders) },
-              {
-                onSuccess: (folder) => setEditingFolder({ id: folder.id, name: folder.name }),
-                onError: reportFolderError,
-              },
-            ),
+          onCreate: () => void handleCreateFolder(),
         }}
       >
         <AgentModeFilter value={modeFilter} onChange={setModeFilter} modes={PROFILE_MODES} />
@@ -374,19 +532,6 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         <div className="mb-1.5 px-1 text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.profilessection.hint")}
         </div>
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={selectable.length > 0 && selectable.every((profile) => selectedIds.has(profile.id))}
-              disabled={busy || selectable.length === 0}
-              onChange={(event) =>
-                setSelectedIds(new Set(event.target.checked ? selectable.map((profile) => profile.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("ui.panels.profilessection.selectAll")}
-          </label>
-        )}
         {foldersError && (
           <p className="mari-chrome-text-muted px-1 text-xs" role="status">
             {localizeUi("ui.panels.profilessection.folderLoadFailed")}
@@ -406,58 +551,81 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
             {builtInProfiles.length > 0 && (otherRootProfiles.length > 0 || visibleFolders.length > 0) && (
               <hr className="mx-2 my-1 border-[var(--border)]" />
             )}
-            {visibleFolders.map((folder) => {
-              const rows = rowsByFolder.get(folder.id) ?? [];
-              return (
-                <PausableLibraryFolder
-                  key={folder.id}
-                  folder={folder}
-                  dataAttribute="data-profile-folder"
-                  itemCount={folder.itemIds.length}
-                  itemCountLabel={
-                    rows.length === folder.itemIds.length
-                      ? localizeUi("ui.panels.profilessection.folderCount", { count: rows.length })
-                      : localizeUi("ui.panels.profilessection.folderFilteredCount", {
-                          count: rows.length,
-                          total: folder.itemIds.length,
-                        })
-                  }
-                  deleteConfirmMessage={localizeUi("ui.panels.profilessection.deleteFolderConfirm", {
-                    name: folder.name,
-                  })}
-                  editingFolder={editingFolder}
-                  setEditingFolder={setEditingFolder}
-                  updateFolder={updateFolder}
-                  deleteFolder={deleteFolder}
-                  onError={reportFolderError}
-                  busy={busy}
-                  selectionMode={selectionMode}
-                  searching={Boolean(query)}
-                >
-                  {rows.length > 0 ? (
-                    rows.map(renderRow)
-                  ) : (
-                    <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
-                      {localizeUi("ui.panels.profilessection.emptyFolder")}
-                    </p>
-                  )}
-                </PausableLibraryFolder>
-              );
-            })}
+            {visibleFolders.map(renderFolder)}
             {otherRootProfiles.map(renderRow)}
           </div>
         )}
         {moveMenu}
+        <ImportExportModal
+          open={importExportOpen}
+          onClose={() => setImportExportOpen(false)}
+          title={localizeUi("ui.modals.importExport.profilesTitle")}
+          importDescription={localizeUi("ui.modals.importExport.profilesImportDescription")}
+          exportDescription={localizeUi("ui.modals.importExport.profilesExportDescription")}
+          items={profiles
+            .filter((profile) => !profile.isDefault)
+            .map((profile) => ({
+              id: profile.id,
+              name: profile.name,
+              subtitle: localizeUi(`navigation.chatSidebar.tabs.${profile.mode}`),
+            }))}
+          folders={folders}
+          onImport={() => setImportOpen(true)}
+          onExport={(ids) => {
+            const idSet = new Set(ids);
+            const chosen = profiles.filter((profile) => !profile.isDefault && idSet.has(profile.id));
+            if (chosen.length === 0) return;
+            setBusy(true);
+            void exportProfiles(chosen).finally(() => setBusy(false));
+          }}
+          exporting={busy}
+        />
+        <ImportFileModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          title={localizeUi("chat.settingsProfile.action.import")}
+          prompt={localizeUi("ui.modals.import.dropProfileFiles")}
+          accept=".json,.zip,application/json,application/zip"
+          badges={[
+            { label: localizeUi("ui.modals.importcharactermodal.json") },
+            { label: localizeUi("ui.modals.import.zip") },
+          ]}
+          onImportFiles={handleImportFiles}
+        />
         {selectionMode && (
           <SelectionActionBar
             placement="panel"
             selectedCount={selected.length}
+            allSelected={selectable.length > 0 && selectable.every((profile) => selectedIds.has(profile.id))}
+            onToggleSelectAll={() => {
+              if (selectable.length > 0 && selectable.every((profile) => selectedIds.has(profile.id))) {
+                setSelectedIds(new Set());
+              } else {
+                setSelectedIds(new Set(selectable.map((profile) => profile.id)));
+              }
+            }}
+            extraAction={
+              <Button
+                onClick={() => void handleMoveSelected()}
+                disabled={selected.length === 0 || folders.length === 0 || busy}
+                className="flex-1 px-3 py-2 text-xs"
+                title={localizeUi("lorebook.editor.batch.move")}
+              >
+                <FolderInput size="0.75rem" />
+                {localizeUi("lorebook.editor.batch.move")}
+              </Button>
+            }
             onExport={() => {
               setBusy(true);
               void exportProfiles(selected).finally(() => setBusy(false));
             }}
             onDelete={() => void handleDeleteSelected()}
+            onDone={() => {
+              setSelectedIds(new Set());
+              setSelectionMode(false);
+            }}
             exporting={busy}
+            busy={busy}
             deleteDisabled={busy}
           />
         )}

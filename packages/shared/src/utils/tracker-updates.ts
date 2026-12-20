@@ -1,9 +1,6 @@
 import { inventoryTrackerComparableName } from "./inventory-tracker-rows.js";
 import { normalizeTextForMatch } from "./text-matching.js";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
+import { isJsonRecord } from "./json-record.js";
 
 /** Prefix of the ids the server gives Character Tracker NPCs (#9541). No card behind them, so no sprites. */
 export const TRACKER_NPC_ID_PREFIX = "npc-";
@@ -85,16 +82,21 @@ export function findTrackerCharacterRowByDriftedId(
 }
 
 export function isNamedTrackerRow(value: unknown): value is Record<string, unknown> & { name: string } {
-  return isRecord(value) && typeof value.name === "string" && value.name.trim().length > 0;
+  return isJsonRecord(value) && typeof value.name === "string" && value.name.trim().length > 0;
 }
 
 export function isTrackerRowsUpdate(value: unknown): value is { updates?: unknown[]; removed?: unknown[] } {
   return (
-    isRecord(value) &&
+    isJsonRecord(value) &&
     ("updates" in value || "removed" in value) &&
     (value.updates === undefined || Array.isArray(value.updates)) &&
     (value.removed === undefined || Array.isArray(value.removed))
   );
+}
+
+/** Persona bar names preserve internal whitespace; matching ignores only outer whitespace and case. */
+export function personaStatComparableName(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
 /** Arrays retain their legacy meaning; explicit updates preserve every omitted row/property. */
@@ -103,18 +105,17 @@ export function resolveTrackerRowsUpdate(
   previous: readonly unknown[],
   identity: "name" | "characterId" = "name",
   canRemove: (row: Record<string, unknown>, index: number) => boolean = () => true,
+  comparableName: (value: unknown) => string = inventoryTrackerComparableName,
 ): Record<string, unknown>[] | undefined {
   if (Array.isArray(value)) return value as Record<string, unknown>[];
   if (!isTrackerRowsUpdate(value)) return undefined;
-  const rows = previous.filter(isRecord).map((row) => ({ ...row }));
+  const rows = previous.filter(isJsonRecord).map((row) => ({ ...row }));
   // Replacements keep these original identities stable for the entire batch.
   const identityRows = [...rows];
   const findNamed = (name: unknown) => {
-    const key = inventoryTrackerComparableName(name);
+    const key = comparableName(name);
     if (!key) return -1;
-    const matches = identityRows.flatMap((row, index) =>
-      inventoryTrackerComparableName(row.name) === key ? [index] : [],
-    );
+    const matches = identityRows.flatMap((row, index) => (comparableName(row.name) === key ? [index] : []));
     return matches.length > 1 ? -2 : (matches[0] ?? -1);
   };
   const findId = (id: string, name: unknown = "") => {
@@ -134,7 +135,7 @@ export function resolveTrackerRowsUpdate(
   }
 
   for (const raw of value.updates ?? []) {
-    if (!isRecord(raw)) continue;
+    if (!isJsonRecord(raw)) continue;
     const id = typeof raw.characterId === "string" ? raw.characterId.trim() : "";
     const name = typeof raw.name === "string" ? raw.name.trim() : "";
     if (!name && !(identity === "characterId" && id)) continue;
@@ -159,8 +160,11 @@ export function resolveTrackerRowsUpdate(
         else delete next.idAliases;
       }
       if (name) next.name = name;
-      if (isRecord(raw.customFields)) {
-        next.customFields = { ...(isRecord(current.customFields) ? current.customFields : {}), ...raw.customFields };
+      if (isJsonRecord(raw.customFields)) {
+        next.customFields = {
+          ...(isJsonRecord(current.customFields) ? current.customFields : {}),
+          ...raw.customFields,
+        };
       }
       if (Array.isArray(raw.stats)) {
         next.stats = resolveTrackerRowsUpdate(

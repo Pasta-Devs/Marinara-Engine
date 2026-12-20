@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const data = mkdtempSync(join(tmpdir(), "marinara-compatible-game-audio-"));
-process.env.DATA_DIR = data;
-process.env.FILE_STORAGE_DIR = join(data, "storage");
-process.env.MARINARA_ENV_FILE = join(data, ".env");
+const store = makeTempStore("compatible-game-audio");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 process.env.TTS_LOCAL_URLS_ENABLED = "true";
 
 const serverRequire = createRequire(new URL("../../packages/server/package.json", import.meta.url));
@@ -23,9 +21,7 @@ const { generateCompatibleGameAudio } = await import("../../packages/server/src/
 
 const mp3 = Buffer.from([0xff, 0xfb, 0x90, 0x00, 0x01]);
 const calls: { path: string; authorization?: string; body: Record<string, unknown> }[] = [];
-const provider = createServer(async (req, res) => {
-  let body = "";
-  for await (const chunk of req) body += chunk;
+const provider = await startFakeProvider((req, res, body) => {
   const sent = JSON.parse(body) as Record<string, unknown>;
   calls.push({ path: req.url!, authorization: req.headers.authorization, body: sent });
   if (req.url?.endsWith("/error")) {
@@ -57,10 +53,7 @@ app.decorate("db", db);
 app.setErrorHandler(errorHandler);
 await app.register(ttsRoutes, { prefix: "/api/tts" });
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const create = (extra: Record<string, unknown> = {}) =>
     connections.create(
       createConnectionSchema.parse({
@@ -96,7 +89,7 @@ try {
       response_format: "mp3",
     },
   });
-  assert.deepEqual(readFileSync(join(data, "game-assets", first.json().path)), mp3);
+  assert.deepEqual(readFileSync(join(store.dir, "game-assets", first.json().path)), mp3);
   assert.ok(!first.body.includes("fixture-secret"));
   assert.equal((await generate(row.id)).json().cached, true);
   assert.equal(calls.length, 1, "repeated prompt uses the existing audio");
@@ -110,7 +103,7 @@ try {
   assert.equal(calls.at(-1)?.path, "/v1/chat/completions");
   assert.deepEqual(calls.at(-1)?.body.audio_config, { duration: 30, instrumental: true, format: "mp3" });
   assert.deepEqual(calls.at(-1)?.body.messages, [{ role: "user", content: "a bright chime" }]);
-  assert.deepEqual(readFileSync(join(data, "game-assets", music.json().path)), mp3);
+  assert.deepEqual(readFileSync(join(store.dir, "game-assets", music.json().path)), mp3);
   const count = calls.length;
   assert.equal((await generate(chat.id, { ...request, prompt: "a changed prompt" })).json().cached, true);
   assert.equal(calls.length, count, "context tracks stay once per area regardless of prompt");
@@ -198,6 +191,6 @@ try {
   console.info("Compatible Game audio route, cache, capabilities and boundary controls passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  rmSync(data, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // DeviceDetail — the "On this device" engines in the Connections panel (decisions 32 + 33): Local Model, Text to
 // Speech and Speech to Text. A row in the list once set up, and a detail page with the same anatomy as a
 // Connection's: hero with state, labelled actions, one facts card, then the engine's own controls.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrainCircuit, HardDriveDownload, Link, Power, PowerOff, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_TTS_SOURCE,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -26,7 +25,7 @@ import { useFeatureModels } from "../../hooks/use-connection-accounts";
 import { useDefaultEmbeddingConnection } from "../../hooks/use-connections";
 import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
-import { useTTSConfig } from "../../hooks/use-tts";
+import { useLocalVoiceReachable, useTTSConfig } from "../../hooks/use-tts";
 import { GEMMA_RESTART_MESSAGE, useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -42,11 +41,12 @@ import { hostOf } from "../modals/create-connection/shared";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { ProviderIcon } from "./ProviderIcon";
 import { closeIfClean, DictationSettings, VoiceJobSettings } from "./ConnectionDefaults";
+export { preloadConnectionEditor } from "./ConnectionDefaults";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
-
-const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { Button, IconButton } from "../ui/Button";
 
 export const SMALL_ACTION = "mari-chrome-control px-2.5";
 /** A select or field on a built-in model page: one height and width on every page. */
@@ -201,6 +201,11 @@ export function useDeviceEngines(): DeviceEngine[] {
   const builtinTts = useBuiltinTtsState();
   const emotions = useBuiltinEmotionState();
   const whisperAvailable = setup.stt.available;
+  const voiceReach = useLocalVoiceReachable(
+    tts?.source,
+    tts?.baseUrl,
+    setup.tts.setUp && !!tts?.local && tts.source !== BUILTIN_TTS_SOURCE,
+  );
   useEffect(() => {
     if (whisperAvailable) void useSidecarStore.getState().fetchSpeechStatus();
   }, [whisperAvailable]);
@@ -229,11 +234,7 @@ export function useDeviceEngines(): DeviceEngine[] {
         fix: {
           label: t("connections.device.load"),
           run: () =>
-            void sidecar
-              .loadModel()
-              .catch((error: unknown) =>
-                toast.error(error instanceof Error ? error.message : t("connections.device.loadFailed")),
-              ),
+            void sidecar.loadModel().catch((error: unknown) => toastError(error, t("connections.device.loadFailed"))),
         },
       });
     } else {
@@ -287,11 +288,13 @@ export function useDeviceEngines(): DeviceEngine[] {
   const localVoice = setup.tts.setUp && !!tts?.local;
   // The built-in voice model has a row of its own above.
   if (localVoice && tts.source !== BUILTIN_TTS_SOURCE) {
+    // A server that does not answer says so, instead of "In use" while Preview fails.
+    const unreachable = voiceReach.data?.reachable === false;
     engines.push({
       item: "tts",
       name: t(`connections.device.ttsSource.${tts.source}`),
-      tone: "ok",
-      state: t("connections.device.state.inUse"),
+      tone: unreachable ? "warn" : "ok",
+      state: unreachable ? t("connections.device.state.unreachable") : t("connections.device.state.inUse"),
       // It shows its address, not a cloud name.
       detail: [t(jobLabelKey(JOB.voice)), hostOf(tts.baseUrl)].filter(Boolean).join(" · "),
     });
@@ -402,7 +405,7 @@ function LocalModelDetail() {
 
       toast.success(localizeUi("connections.device.trackersAssigned"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.trackersFailed"));
+      toastError(error, localizeUi("connections.device.trackersFailed"));
     } finally {
       setAssigningTrackers(false);
     }
@@ -420,7 +423,7 @@ function LocalModelDetail() {
         toast.success(localizeUi("connections.device.modelLoaded"));
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.loadFailed"));
+      toastError(error, localizeUi("connections.device.loadFailed"));
     } finally {
       setChangingModelLoadState(false);
     }
@@ -432,7 +435,7 @@ function LocalModelDetail() {
     try {
       await restartRuntime();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.retryFailed"));
+      toastError(error, localizeUi("connections.device.retryFailed"));
     } finally {
       setRetrying(false);
     }
@@ -620,14 +623,9 @@ function LocalModelDetail() {
           />
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={handleDownloadNow}
-          disabled={isDownloading}
-          className="mari-chrome-control mari-chrome-control--primary w-full"
-        >
+        <Button onClick={handleDownloadNow} disabled={isDownloading} variant="primary" className="w-full">
           {isDownloading ? localizeUi("connections.device.downloading") : localizeUi("connections.device.downloadNow")}
-        </button>
+        </Button>
       )}
       {/* The decision sidecar is its own model and its own process, so it does not wait for a chat model.
           Picking it for Decision is the Decision job's; this is where it is installed and run. */}
@@ -680,7 +678,7 @@ export function LocalWhisper() {
       await deleteSpeechModel();
       toast.success(localizeUi("connections.device.whisper.deleted"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.whisper.deleteFailed"));
+      toastError(error, localizeUi("connections.device.whisper.deleteFailed"));
     } finally {
       setDeletingSpeechModel(false);
     }
@@ -714,16 +712,15 @@ export function LocalWhisper() {
           {localizeUi("connections.device.whisper.title")}
         </div>
         {speechModelDownloaded && (
-          <button
-            type="button"
+          <IconButton
             onClick={() => void handleDeleteSpeechModel()}
             disabled={deletingSpeechModel}
-            className="mari-chrome-control mari-chrome-control--small p-1 max-md:min-h-11 max-md:min-w-11"
-            title={localizeUi("connections.device.whisper.delete")}
-            aria-label={localizeUi("connections.device.whisper.delete")}
+            size="small"
+            className="p-1 max-md:min-h-11 max-md:min-w-11"
+            label={localizeUi("connections.device.whisper.delete")}
           >
             {deletingSpeechModel ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
-          </button>
+          </IconButton>
         )}
       </div>
       <div className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">{speechStatusLabel}</div>
@@ -815,10 +812,10 @@ export function DeviceDetail({ item }: { item: DeviceItem }) {
   const callsInstalled = (installedPackages ?? []).some(
     (entry) => entry.status !== "error" && entry.manifest.kind.includes("conversation-calls"),
   );
-  if (item === "local-model") return isLite ? null : <LocalModelDetail />;
+  if (item === "local-model") return IS_LITE_BUILD ? null : <LocalModelDetail />;
   if (item === "builtin-tts") return <BuiltinTtsDetail />;
   if (item === "emotions") return <BuiltinEmotionDetail />;
-  if (item === "stt" && callsInstalled && !isLite) return <BuiltinDictationDetail engine={engine} />;
+  if (item === "stt" && callsInstalled && !IS_LITE_BUILD) return <BuiltinDictationDetail engine={engine} />;
   const job = item === "tts" ? "voice" : "stt";
   const inUse = engine?.tone === "ok";
   // The same frame as the other models on this device: hero, one row of actions, then the facts card.
@@ -867,7 +864,7 @@ export function DeviceDetailWindow({ onClose }: { onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={t("connections.add.device.local_model")} width="max-w-xl">
       {/* Lite has no built-in model, but the decision model still installs here. */}
-      {isLite ? <DecisionModelModal /> : <DeviceDetail item="local-model" />}
+      {IS_LITE_BUILD ? <DecisionModelModal /> : <DeviceDetail item="local-model" />}
     </Modal>
   );
 }
@@ -884,7 +881,13 @@ export function JobSettingsWindow({ job, onClose }: { job: "voice" | "stt"; onCl
       title={t("connections.defaults.settingsFor", { role: t(jobLabelKey(JOB[job])) })}
       width="max-w-xl"
     >
-      <div className="flex flex-col gap-3">{job === "voice" ? <VoiceJobSettings /> : <DictationSettings />}</div>
+      <div className="flex flex-col gap-3">
+        {job === "voice" ? (
+          <VoiceJobSettings onChooseModel={() => useUIStore.getState().openModal("job-picker", { job })} />
+        ) : (
+          <DictationSettings />
+        )}
+      </div>
     </Modal>
   );
 }

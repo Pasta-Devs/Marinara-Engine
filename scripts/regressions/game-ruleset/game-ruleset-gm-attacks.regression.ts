@@ -1,5 +1,5 @@
 /**
- * What the Game Master wrote for an invented opponent, kept (laptop playtest 2026-10-25: a duelist's
+ * What the Game Master wrote for an invented opponent, kept (a duelist's
  * Rapier and Dagger both read "Attack", and its "Parry" never fired).
  *
  *   - An opponent built off its tier strikes under the names of its attacks, a heal or a ward naming
@@ -11,10 +11,9 @@
  *   - The Game Master is told which reactions there are.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   parseRulesetDefinition,
   rulesetBestiaryReactionNames,
@@ -22,19 +21,12 @@ import {
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-gm-attacks-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("gm-attacks");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const doc = JSON.parse(fiveEText);
   const creatures = doc.catalogs.find((catalog: { holds?: string }) => catalog.holds === "creatures");
   creatures.entries.push({
     id: "knight",
@@ -127,5 +119,5 @@ try {
   assert.ok(rulesetBestiaryReactionNames(bestiary).includes("Parry"));
   console.log("game-ruleset-gm-attacks: ok");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

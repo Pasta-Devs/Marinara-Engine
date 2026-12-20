@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Professor Mari: saved-memory prompt injection (#4851)
 //
 // Pure renderer for the `<professor_mari_memory>` block. Kept separate from the
 // workspace agent so the token-critical invariants (never inline a non-persistent
 // body; cap the index; bound the whole persistent region) are unit-testable in isolation.
-// ──────────────────────────────────────────────
 import { MAX_INSTRUCTION_CONTENT_LENGTH, type MariInstructionRow } from "../storage/mari-instructions.storage.js";
 
 export interface RenderMariMemoryOptions {
@@ -14,7 +12,7 @@ export interface RenderMariMemoryOptions {
 }
 
 // The always-on footprint. Non-persistent bodies are NEVER injected here; the whole
-// point of index-and-fetch (and the maintainer's one caveat) is avoiding token bloat.
+// point of index-and-fetch (and its one caveat) is avoiding token bloat.
 // The index is capped by BOTH an entry count AND a total-char budget, and the ENTIRE
 // persistent region (heading + body + separators of every row) is charged against one
 // budget, so the whole always-injected block stays bounded far below provider limits.

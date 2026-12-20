@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 export type EditorSectionJump = {
   id: string;
@@ -28,7 +29,7 @@ export function EditorSectionJumps({
     const target = document.getElementById(id);
     if (!target) return;
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = matchesMediaQuery(REDUCED_MOTION_QUERY);
     target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
   };
 

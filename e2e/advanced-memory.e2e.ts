@@ -8,7 +8,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { createServer, type ServerResponse } from "node:http";
 import type { AdvancedMemoryStatus, Message } from "@marinara-engine/shared";
 import {
@@ -17,10 +17,9 @@ import {
   createChatSummaryEntry,
 } from "@marinara-engine/shared";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
 import { closeChatSettings, drawerToggle, openChatSettings, openChatSettingsTool } from "./chat-settings-tools.js";
+import { openChat as openSeededChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 test.use({ actionTimeout: 10_000 });
 
 async function captureThemes(page: Page, info: TestInfo, name: string, target?: Locator) {
@@ -90,29 +89,15 @@ async function createFixture(request: APIRequestContext) {
 }
 
 async function openChat(page: Page, chatId: string, openSettings = true) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  await openSeededChat(page, chatId, {
     appAccentPulseMode: false,
     reduceAmbientEffects: false,
     chatSettingsExpandedSections: { "roleplay-memory-recall": false },
   });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
-  await page.goto("/");
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
   if (openSettings) await openChatSettings(page);
 }
 
-test("Memory Recall switches modes in both directions and preserves the choice after reload", async ({
+test("Memory Recall switches modes in both directions and preserves the choice after reload @desktop-only", async ({
   page,
   request,
 }) => {
@@ -202,7 +187,7 @@ test("Memory Recall switches modes in both directions and preserves the choice a
 });
 
 for (const state of ["running", "status unavailable"] as const) {
-  test(`Advanced Memory can be disabled while ${state}`, async ({ page, request }, info) => {
+  test(`Advanced Memory can be disabled while ${state} @desktop-only`, async ({ page, request }, info) => {
     const fixture = await createFixture(request);
     const endpoint = `/api/chats/${fixture.chat.id}/advanced-memory`;
     try {
@@ -335,7 +320,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
   });
 }
 
-test("preset editor offers one combined Recalled Scenes marker and reads the legacy alias", async ({
+test("preset editor offers one combined Recalled Scenes marker and reads the legacy alias @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -364,28 +349,22 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     }, preset.id);
     const editor = page.locator(".mari-editor-shell");
     await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
-    const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-    if (await compact.isVisible()) {
-      await compact.click();
-      await editor.getByRole("menuitemradio", { name: "Sections", exact: true }).click();
-    } else {
-      await editor
-        .getByRole("navigation", { name: "Editor sections" })
-        .getByRole("button", { name: "Sections", exact: true })
-        .click();
-    }
+    await openEditorSection(page, "Sections");
     await expect(editor.getByText("Recalled Scenes", { exact: true })).toBeVisible();
     await expect(editor.getByText("Recalled Messages", { exact: true })).toHaveCount(0);
-    await editor.getByRole("button", { name: "Add Section", exact: true }).click();
-    await expect(editor.getByRole("button", { name: "Recalled Scenes", exact: true })).toHaveCount(1);
+    const toolbar = editor.locator(".mari-editor-toolbar");
+    await toolbar.getByRole("button", { name: "Add Section", exact: true }).click();
+    const addSection = page.getByRole("dialog", { name: "Add Section", exact: true });
+    const recalled = addSection.locator('[data-pick-row][title="Recalled Scenes"]');
+    await expect(recalled).toHaveCount(1);
+    // The old Recalled Messages marker is the same section, so the list counts it as placed.
+    await expect(recalled).toContainText("In preset");
+    await expect(addSection.locator('[data-pick-row][title="Recalled Messages"]')).toHaveCount(0);
+    const toggle = editor.locator("[data-preset-section-toggle]");
+    await expect(toggle.and(editor.getByRole("button", { name: "Recalled Scenes", exact: true }))).toHaveCount(1);
     await expect(editor.getByRole("button", { name: "Recalled Messages", exact: true })).toHaveCount(0);
-    await captureThemes(
-      page,
-      info,
-      "combined-memory-marker",
-      editor.getByRole("button", { name: "Recalled Scenes", exact: true }).locator(".."),
-    );
-    await editor.getByRole("button", { name: "Recalled Scenes", exact: true }).click();
+    await captureThemes(page, info, "combined-memory-marker", recalled.locator(".."));
+    await recalled.click();
     await expect
       .poll(async () => {
         const saved = await (await request.get(`/api/prompts/${preset!.id}/full`)).json();
@@ -401,7 +380,10 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
   }
 });
 
-test("Advanced Memory shared cutoffs can be removed with the existing All flag", async ({ page, request }, info) => {
+test("Advanced Memory shared cutoffs can be removed with the existing All flag @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const fixture = await createFixture(request);
   const marker = page.locator('[data-advanced-memory-start="true"]');
   const update = async (contextStarts: NonNullable<AdvancedMemoryStatus["job"]["contextStarts"]>, enabled = true) => {
@@ -464,7 +446,7 @@ test("Advanced Memory shared cutoffs can be removed with the existing All flag",
   }
 });
 
-test("Advanced Memory scene timeframes save independently, survive reloads and can be cleared", async ({
+test("Advanced Memory scene timeframes save independently, survive reloads and can be cleared @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -1242,7 +1224,10 @@ test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable
   }
 });
 
-test("Advanced Recall background activity appears without ordinary agents", async ({ page, request }, info) => {
+test("Advanced Recall background activity appears without ordinary agents @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const fixture = await createFixture(request);
   const status: AdvancedMemoryStatus = {
     settings: { ...DEFAULT_ADVANCED_MEMORY_SETTINGS, enabled: true },
@@ -1465,6 +1450,7 @@ for (const work of ["scene-check", "summary"] as const)
       await expect(sceneCheckRun).toBeVisible();
       await expect.poll(() => statusRequests.size).toBe(0);
       const completedPolls = polls;
+      // The same five-second watch: a finished archive stays idle too.
       await page.waitForTimeout(5500);
       expect(polls).toBe(completedPolls);
       expect(providerRequests).toHaveLength(2);
@@ -1629,7 +1615,7 @@ test("Advanced Memory keeps routine normal and guided replies quiet while preser
 });
 
 for (const deleted of [false, true])
-  test(`${deleted ? "deleted" : "missing"} scene recovery identifies the blocked memory and prepares only its missing range`, async ({
+  test(`${deleted ? "deleted" : "missing"} scene recovery identifies the blocked memory and prepares only its missing range @desktop-only`, async ({
     page,
     request,
   }, info) => {
@@ -1740,7 +1726,10 @@ for (const deleted of [false, true])
     }
   });
 
-test("Advanced Memory Decision connection is optional and persists for its chat", async ({ page, request }, info) => {
+test("Advanced Memory Decision connection is optional and persists for its chat @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const fixture = await createFixture(request);
   const connectionResponse = await request.post("/api/connections", {
     data: {
@@ -1813,7 +1802,7 @@ test("Advanced Memory Decision connection is optional and persists for its chat"
   }
 });
 
-test("Advanced Memory offers automatic message visibility only in individual group chats", async ({
+test("Advanced Memory offers automatic message visibility only in individual group chats @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -2237,6 +2226,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     await expect(bubble.locator("[data-advanced-memory-attention]")).toBeVisible();
+    // A fixed wait: a repeated announcement would show in this time.
     await page.waitForTimeout(1500);
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "found problems" })).toHaveCount(0);
 

@@ -17,6 +17,19 @@ export function impersonatePublicFaceText(
 }
 
 /**
+ * #10252: a Roleplay chat with Send Public Face on sends the persona as its name and Public Face in place of its
+ * card fields, when it has one. Never on a turn the model writes as the persona: pass `impersonate` for impersonated
+ * turns and regenerated user messages alike.
+ */
+export function sendsPersonaPublicFace(
+  chatMode: string,
+  chatMeta: { personaPublicFaceEnabled?: unknown },
+  options: { impersonate?: boolean },
+): boolean {
+  return chatMode === "roleplay" && chatMeta.personaPublicFaceEnabled === true && options.impersonate !== true;
+}
+
+/**
  * The text a prompt holds from each character's card, keyed by character ID, so an Individual group turn
  * leaves out exactly the other characters' cards and keeps lorebook entries, Author's Notes and preset
  * blocks that mention them (#9904).
@@ -31,6 +44,8 @@ export type PromptCardTexts = {
    * turn leaves out its referenced card (#9905), and so does every turn outside the card's readers.
    */
   references: Map<string, ReferencedCardText[]>;
+  /** Each character depth prompt as injected, for Peek prompt to name it. Never sent. */
+  depthPrompts: Array<{ characterId: string; content: string; depth: number }>;
 };
 
 /** The responders whose Individual group turns read a text, or null for every turn (#9905). */
@@ -45,7 +60,7 @@ export type ReferencedCardText = {
 };
 
 export function createPromptCardTexts(): PromptCardTexts {
-  return { cards: new Map(), injections: new Map(), references: new Map() };
+  return { cards: new Map(), injections: new Map(), references: new Map(), depthPrompts: [] };
 }
 
 export function recordCardText(texts: Map<string, string[]> | undefined, characterId: string, text: string): void {

@@ -8,10 +8,9 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -20,28 +19,18 @@ import {
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatStep,
-  type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-beams-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const store = makeTempStore("beams");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 300);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const beams = {
     targetsScale: {
       from: { field: "level" },
@@ -93,11 +82,6 @@ try {
     });
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refusedDoc = (document: unknown, pattern: RegExp) => {
     const result = parseRulesetDefinition(document);
@@ -196,8 +180,7 @@ try {
     assert.equal(hits(once).filter((one) => one.startsWith("a:")).length, 1, "the same one once");
   }
 
-  // ── A beam at one an earlier beam dropped goes at the next still up, or nowhere (laptop playtest
-  //    2026-10-25: Magic Missile darts landing on a downed foe) ──
+  // ── A beam at one an earlier beam dropped goes at the next still up, or nowhere (Magic Missile darts landing on a downed foe) ──
   {
     const frail = fight(11);
     rulesetCombatant(frail, "a")!.health.value = 1;
@@ -309,19 +292,6 @@ try {
 
   // ── The gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with targets that grow with the sheet, or the same target more than once, requires schemaVersion 2 and capabilityApi 1.305 or newer";
     for (const mechanics of [{ targetsRepeat: true }, { targetsScale: beams.targetsScale }]) {
@@ -336,5 +306,5 @@ try {
     "Beams: eldritch blast's beams grow with level, each its own attack at the same target or another, every amend on each; refusals; gated at 1.305.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

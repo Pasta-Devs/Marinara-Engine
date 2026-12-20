@@ -1,8 +1,5 @@
 /** Save modifiers against conditions, damage or magic (Capability API 1.134). */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
@@ -17,25 +14,20 @@ import {
   rulesetItemEffectFacts,
   rulesetItemEffectText,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText, getCapabilityPackageInstallIssue, parsed as parse } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-save-against-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("save-against");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 129);
-  const original = JSON.parse(
-    readFileSync(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-  );
+  const original = JSON.parse(fiveEText);
   const dwarf = { to: "saves", mode: "advantage", against: { conditions: ["poisoned"], damage: ["poison"] } };
   const fey = { to: "saves", mode: "advantage", against: { conditions: ["charmed"] } };
   const gnome = {
@@ -49,11 +41,6 @@ try {
     doc.sheet.derived.push({ id: "ancestry", label: "Ancestry", op: "sum", of: [{ field: "level" }] });
     doc.combat.levels.push({ derived: "ancestry", at: 1, modifiers: [structuredClone(modifier)] });
     return doc;
-  };
-  const parse = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const build = rulesetSheetBuildSchema.parse({
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
@@ -410,7 +397,7 @@ try {
     }
   }
   assert.equal(getCapabilityPackageInstallIssue(manifest(133) as any, original), null);
-  const editor = JSON.parse(readFileSync(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url), "utf8"));
+  const editor = readPublishedRulesetSchema();
   let modifiers = 0;
   const walk = (node: any) => {
     if (!node || typeof node !== "object") return;
@@ -429,5 +416,5 @@ try {
     "Save against: conditions, all damage clauses, magical qualities, AND scope, ending saves, sources, summaries and 1.134 gate.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

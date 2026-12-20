@@ -1,23 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { chooseOption } from "./select-field.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-
-async function prepare(page: Page, theme: "dark" | "light", extra: Record<string, unknown> = {}) {
-  await isolateSyncedUISettings(page);
-  await seedUIState(page, {
-    theme,
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    ...extra,
-  });
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
-}
+const prepare = (page: Page, theme: "dark" | "light", ui: UIStateSeed = {}) =>
+  prepareApp(page, { ui: { theme, ...ui } });
 
 async function installKeyboardViewport(page: Page) {
   await page.addInitScript(() => {
@@ -43,7 +30,7 @@ async function installKeyboardViewport(page: Page) {
 }
 
 for (const theme of ["dark", "light"] as const) {
-  test(`character appearance controls live under Characters and preserve settings (${theme})`, async ({
+  test(`character appearance controls live under Characters and preserve settings (${theme}) @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {
@@ -158,6 +145,8 @@ for (const theme of ["dark", "light"] as const) {
     try {
       await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
       await page.goto("/");
+      // Settings opens on its topics (#10553).
+      await page.locator("#settings-topic-extension-history").click();
       const limit = page.getByLabel("Previous revisions to keep", { exact: true });
       await expect(limit).toHaveAttribute("data-value", "10");
       await limit.click();
@@ -176,6 +165,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.getByRole("button", { name: "Remove older revisions", exact: true }).click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await page.reload();
+      await page.locator("#settings-topic-extension-history").click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await testInfo.attach(`retention-${theme}`, {
         body: await limit.locator("xpath=ancestor::section[1]").screenshot(),
@@ -208,6 +198,8 @@ for (const theme of ["dark", "light"] as const) {
     });
     await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
     await page.goto("/");
+    // Settings opens on its topics (#10553).
+    await page.locator("#settings-topic-extension-history").click();
     const limit = page.getByLabel("Previous revisions to keep", { exact: true });
     await expect(limit).toHaveAttribute("data-value", "3");
     await chooseOption(page, limit, "5");
@@ -218,7 +210,7 @@ for (const theme of ["dark", "light"] as const) {
       await expect(page.locator("html")).toHaveAttribute("data-mari-ios-webkit", "");
       await expect(page.locator(".mari-modal-panel")).toHaveCSS(
         "background-color",
-        theme === "dark" ? "rgb(5, 3, 18)" : "rgb(250, 248, 255)",
+        theme === "dark" ? "rgb(18, 17, 20)" : "rgb(250, 248, 255)",
       );
       await expect(page.locator(".mari-modal-panel")).toHaveCSS("background-image", /linear-gradient\(/);
     }

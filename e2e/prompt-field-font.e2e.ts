@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
@@ -56,25 +57,34 @@ test("prompt fields stay monospace by default and follow the app font once one i
   try {
     await page.goto("/");
     const presetEditor = await openDetail(page, "preset", preset.id);
+    await openEditorSection(page, "Sections");
     await presetEditor.locator('[data-editor-section="sections"]').getByText(sectionName, { exact: true }).click();
     const sectionContent = presetEditor.getByPlaceholder("Prompt content… (supports", { exact: false });
-    const presetFields = [
-      sectionContent,
+    const promptFields = [
       presetEditor.getByPlaceholder("Leave empty to use Marinara's built-in conversation prompt."),
       presetEditor.getByPlaceholder("Leave empty to use Marinara's built-in game prompt."),
     ];
-    for (const field of presetFields) await expectMonospace(field);
+    // The section prompt is in Sections; the conversation and game prompts are in Prompts.
+    const expectPresetFields = async (expectFont: (field: Locator) => Promise<unknown>) => {
+      await openEditorSection(page, "Sections");
+      await expectFont(sectionContent);
+      await openEditorSection(page, "Prompts");
+      for (const field of promptFields) await expectFont(field);
+    };
+    await expectPresetFields(expectMonospace);
 
     await page.evaluate(async (family) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().setFontFamily(family);
     }, APP_FONT);
-    for (const field of presetFields) await expectAppFont(field);
+    await expectPresetFields(expectAppFont);
+    await openEditorSection(page, "Sections");
     const expanded = await openExpanded(page, sectionContent);
     await expectAppFont(expanded.locator("textarea"));
     await expanded.getByRole("button", { name: "Close Edit: Prompt font section", exact: true }).click();
 
     const characterEditor = await openDetail(page, "character", character.id);
+    await openEditorSection(page, "Greetings & dialogue");
     await expectAppFont(characterEditor.getByPlaceholder("〈START〉 {{user}}: Hello!", { exact: false }));
     // A field that was never monospace inline keeps its monospace Expand window, as before #7438.
     const firstMessage = characterEditor.getByPlaceholder(

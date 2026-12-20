@@ -1,4 +1,4 @@
-// A party member's temperament is theirs for the whole game (Alyssa 2026-10-31): kept on their game
+// A party member's temperament is theirs for the whole game: kept on their game
 // card, used outright in every fight, changed only by the story, and the one they started with kept.
 import assert from "node:assert/strict";
 import {
@@ -14,7 +14,7 @@ import {
   keepPartyTemperaments,
   withCardTemperament,
 } from "../../packages/server/src/services/game/party-temperament.service.js";
-import { applyGeneratedGameCharacterCards } from "../../packages/server/src/routes/game.routes.js";
+import { applyGeneratedGameCharacterCards } from "../../packages/server/src/services/game/game-party-roster.js";
 
 const unit = (id: string, aiHints?: Parameters<typeof withKeptTemperament>[0]) => ({
   id,

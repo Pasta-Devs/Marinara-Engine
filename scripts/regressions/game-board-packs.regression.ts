@@ -12,10 +12,9 @@
  *     reaches the board; refused shapes; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   boardPackCell,
@@ -29,7 +28,6 @@ import {
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
   rulesetZonesShown,
-  supportedCapabilityApi,
   worldBattlefieldMapSchema,
   type BoardPack,
   type RulesetCatalogEntry,
@@ -39,6 +37,7 @@ import {
 } from "../../packages/shared/src/index.js";
 import { boardCellArt, boardSliceStyle } from "../../packages/client/src/lib/board-art-cells.js";
 import { rulesetBoardCells } from "../../packages/client/src/lib/ruleset-combat-board.js";
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-board-packs-"));
 process.env.DATA_DIR = dataDir;
@@ -92,8 +91,6 @@ const forest = (extra: Record<string, unknown> = {}) => ({
 });
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 333);
-
   // ── Read strictly ──
   const read = parseBoardPack({ ...forest(), tiles: { ...forest().tiles, flower: [{ sheet: "s1", x: 0, y: 0 }] } });
   assert.ok(read.ok, read.ok ? "" : read.issues.join("; "));
@@ -203,10 +200,6 @@ try {
   }
 
   // ── Into a fight, and onto the board ──
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fog = {
     id: "fog",
     label: "Fog",

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 
-const FOCUSABLE_SELECTOR = [
+export const FOCUSABLE_SELECTOR = [
   "button:not([disabled])",
   "[href]",
   "input:not([disabled])",
@@ -10,7 +10,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(",");
 
 /** Whether a control can take focus now: one hidden by CSS (a phone sheet's Close, say) cannot. */
-const isShown = (element: HTMLElement) =>
+export const isShown = (element: HTMLElement) =>
   !element.hidden && element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0;
 
 function restoreDialogFocus(restoreFocusRef: RefObject<HTMLElement | null> | undefined, fallback: HTMLElement | null) {
@@ -35,7 +35,8 @@ export function useDialogFocusScope(
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusInitial = window.requestAnimationFrame(() => {
       const container = containerRef.current;
-      if (!container) return;
+      // A dialog opened above this one before the frame came (WebKit can hold frames back) owns focus now.
+      if (!container || (isActive && !isActive())) return;
       const roots = [
         container,
         ...(ownedPortalSelector ? Array.from(document.querySelectorAll<HTMLElement>(ownedPortalSelector)) : []),

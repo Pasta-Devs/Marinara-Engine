@@ -1,9 +1,6 @@
-// ──────────────────────────────────────────────
-// UI: Emoji Picker — lightweight popover
-// ──────────────────────────────────────────────
-import { useState, useRef, useEffect, useCallback, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+import { useState, useRef, useCallback } from "react";
 import { cn } from "../../lib/utils";
+import { Popover } from "./Popover";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
 import { EMOJI_CATEGORIES, EMOJI_SEARCH_NAMES } from "../../lib/emoji-catalog.generated";
 import { EMOJI_KEYWORDS, matchesEmojiQuery } from "../../lib/emoji-search";
@@ -744,121 +741,8 @@ export function EmojiPicker({
   const { t: localizeUi } = useUiTranslation();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<number | "custom">(0);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const recentEmojis = useRecentMedia("emoji");
-
-  // Close on outside click
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (
-        panelRef.current &&
-        !panelRef.current.contains(e.target as Node) &&
-        anchorRef?.current &&
-        !anchorRef.current.contains(e.target as Node)
-      ) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open, onClose, anchorRef]);
-
-  // Close on Escape
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose]);
-
-  // Position state for portal
-  const [pos, setPos] = useState<{
-    top?: number;
-    left?: number;
-    right?: number;
-    maxHeight?: number;
-  }>({});
-
-  const updatePosition = useCallback(() => {
-    if (!anchorRef?.current) return;
-    const btnRect = anchorRef.current.getBoundingClientRect();
-    const pad = 8;
-    const pickerWidth = 336; // 21rem
-    const pickerHeight = 352; // 22rem
-    const viewport = window.visualViewport;
-    const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const vw = viewport?.width ?? window.innerWidth;
-    const vh = viewport?.height ?? window.innerHeight;
-    const visibleLeft = viewportLeft;
-    const visibleTop = viewportTop;
-    const visibleRight = viewportLeft + vw;
-    const visibleBottom = viewportTop + vh;
-    const panelWidth = Math.min(pickerWidth, Math.max(0, vw - 2 * pad));
-    const btnRight = btnRect.right + viewportLeft;
-    const btnBottom = btnRect.bottom + viewportTop;
-    const btnTop = btnRect.top + viewportTop;
-
-    // Composer mode (anchored to an input bar): pin the bottom edge above the bar's
-    // top and grow upward. The bar sits at the bottom of the screen, so this fits.
-    if (containerRef?.current) {
-      const barRect = containerRef.current.getBoundingClientRect();
-      const barTop = barRect.top + viewportTop;
-      const maxHeight = Math.min(pickerHeight, Math.max(0, barTop - visibleTop - 2 * pad));
-      const top = Math.max(visibleTop + pad, barTop - maxHeight - pad);
-      if (vw < 480) {
-        // Center horizontally on mobile
-        const left = visibleLeft + Math.max(pad, (vw - panelWidth) / 2);
-        setPos({ top, left, maxHeight });
-      } else {
-        const alignedLeft = btnRight - panelWidth;
-        if (alignedLeft < visibleLeft + pad) {
-          setPos({ top, left: visibleLeft + pad, maxHeight });
-        } else {
-          setPos({ top, right: Math.max(pad, visibleRight - btnRight), maxHeight });
-        }
-      }
-      return;
-    }
-
-    // Anchored mode (e.g. a message's reaction button, which can sit anywhere on
-    // screen): open BELOW the anchor; flip above only when there isn't room below;
-    // and clamp to the viewport so the panel never crosses an edge.
-    const maxHeight = Math.min(pickerHeight, Math.max(0, vh - 2 * pad));
-    const spaceBelow = visibleBottom - btnBottom;
-    const openBelow = spaceBelow >= maxHeight + pad || spaceBelow >= btnTop - visibleTop;
-    let top = openBelow ? btnBottom + pad : btnTop - pad - maxHeight;
-    top = Math.max(visibleTop + pad, Math.min(top, visibleBottom - maxHeight - pad));
-    // Align the panel's right edge to the button, then clamp into view.
-    let left = btnRight - panelWidth;
-    left = Math.max(visibleLeft + pad, Math.min(left, visibleRight - panelWidth - pad));
-    setPos({ top, left, maxHeight });
-  }, [anchorRef, containerRef]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    updatePosition();
-    let frame = 0;
-    const scheduleUpdate = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        updatePosition();
-      });
-    };
-    window.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("scroll", scheduleUpdate);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("scroll", scheduleUpdate);
-    };
-  }, [open, updatePosition]);
 
   const handleSelect = useCallback(
     (emoji: string) => {
@@ -894,13 +778,13 @@ export function EmojiPicker({
         >
           <Search aria-hidden="true" size="0.875rem" className="shrink-0 text-foreground/45" />
           <input
+            ref={searchRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={localizeUi("ui.ui.emojipicker.searchEmojis")}
             aria-label={localizeUi("ui.ui.emojipicker.searchEmojis_ecbfa28")}
             className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-foreground/35"
-            autoFocus={!embedded}
           />
         </div>
       </div>
@@ -1003,23 +887,27 @@ export function EmojiPicker({
     return <div className="flex h-full min-h-0 flex-col overflow-hidden">{content}</div>;
   }
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      data-emoji-picker
-      className={cn(
-        "fixed z-[9999] flex h-[22rem] w-[21rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl",
-        popupClassName,
-      )}
-      style={{
-        ...(pos.top != null ? { top: pos.top } : {}),
-        ...(pos.left != null ? { left: pos.left } : {}),
-        ...(pos.right != null ? { right: pos.right } : {}),
-        ...(pos.maxHeight != null ? { maxHeight: pos.maxHeight } : {}),
-      }}
+  if (!anchorRef) return null;
+  return (
+    <Popover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      // In a composer it sits above the whole input bar; elsewhere below its button, or above when there is no room.
+      verticalAnchorRef={containerRef}
+      side={containerRef ? "top" : "bottom"}
+      align="end"
+      gap={8}
+      // Below a modal (z 10000), as before.
+      zIndex="var(--mari-layer-popup)"
+      // The back button does not close it, as before.
+      dismiss={{ back: false }}
+      initialFocusRef={searchRef}
+      panelAttributes={{ "data-emoji-picker": true }}
+      // Without the shared fade-in, as before.
+      className={cn("flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden animate-none!", popupClassName)}
     >
       {content}
-    </div>,
-    document.body,
+    </Popover>
   );
 }

@@ -91,7 +91,7 @@ assert.equal(hasMariField("data.extensions.talkativeness"), false);
 assert.equal(hasMariField("avatarPath"), false);
 assert.equal(hasMariField("data.extensions"), false);
 
-// Slice 5: the fields a held change would write, full values, in editor order; a later call to
+// The fields a held change would write, full values, in editor order; a later call to
 // the same field wins; lists, unknown keys and other records' actions stay out.
 const long = "x".repeat(900);
 assert.deepEqual(
@@ -149,7 +149,7 @@ assert.equal(server.extensions.backstory, "Hers b");
 assert.equal(formFieldValue(server, "extensions.backstory"), "Hers b");
 assert.equal(formFieldValue(server, "extensions.missing"), "");
 
-// Slice 7a: the Persona editor joins through its own table entry. Its columns are camelCase,
+// The Persona editor joins through its own table entry. Its columns are camelCase,
 // a snake_case key names the same column, and character-only keys do not leak in.
 assert.equal(mariPatchFieldId("persona", "imageAppearance"), "imageAppearance");
 assert.equal(mariPatchFieldId("persona", "image_appearance"), "imageAppearance");
@@ -164,6 +164,20 @@ assert.equal(mariPatchFieldId("character", "publicFace"), "extensions.publicFace
 assert.equal(mariPatchFieldId("character", "public_face"), "extensions.publicFace");
 assert.equal(mariPatchFieldId("persona", "publicFace"), "publicFace");
 assert.equal(mariPatchFieldId("persona", "public_face"), "publicFace");
+// #10015: persona.update takes the card shape too, so an extensions key names the same flat field.
+assert.equal(mariPatchFieldId("persona", "extensions.backstory"), "backstory");
+assert.equal(mariPatchFieldId("persona", "extensions.publicFace"), "publicFace");
+assert.equal(mariPatchFieldId("persona", "extensions.imageNegativeTags"), "imageNegativeTags");
+assert.equal(mariPatchFieldId("persona", "extensions.phoneticName"), "phoneticName");
+assert.equal(mariPatchFieldId("persona", "extensions.aboutMe"), null);
+assert.deepEqual(
+  mariWorkingFieldFromTool("app_data", {
+    action: "persona.update",
+    personaId: "p1",
+    patch: { extensions: { backstory: "Rain" } },
+  }),
+  { entityId: "p1", path: "backstory" },
+);
 // Finding 1: separators are dropped as on the server, so `persona_update` is no action.
 assert.equal(appDataAction("Personas.Update"), "persona.update");
 assert.equal(mariEditorKindForAction("Personas.Update"), "persona");
@@ -233,7 +247,7 @@ assert.deepEqual(
   { entityId: "c2", path: "scenario" },
 );
 
-// Slice 7b: the Lorebook editor. Book fields go by their key; an entry's record is the entry (the server
+// The Lorebook editor. Book fields go by their key; an entry's record is the entry (the server
 // reads `entryId` first) and its fields anchor under `entries.<entryId>.` beside the book's.
 assert.equal(appDataAction("Lorebooks.Entries.Update"), "lorebook.updateentry");
 assert.equal(appDataAction("lorebook.update_entry"), "lorebook.updateentry");
@@ -368,7 +382,7 @@ assert.deepEqual(
   });
 }
 
-// Slice 7c: the Preset and Agent editors. Their own fields only; prompt sections have their own action.
+// The Preset and Agent editors. Their own fields only; prompt sections have their own action.
 assert.equal(appDataAction("promptPresets.update"), "preset.update");
 assert.equal(appDataAction("Agents.Update"), "agent.update");
 assert.equal(mariEditorKindForAction("promptPreset.update"), "preset");

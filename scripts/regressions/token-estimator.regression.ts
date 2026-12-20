@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { estimateTextTokens } from "../../packages/shared/src/utils/token-estimator.js";
+import { estimateTextTokens, sliceTextToLength } from "../../packages/shared/src/utils/token-estimator.js";
 import { estimateCharacterCardTokens } from "../../packages/client/src/lib/character-token-count.js";
 import { processActivatedEntries } from "../../packages/server/src/services/lorebook/prompt-injector.js";
 import { createLorebookEntrySchema } from "../../packages/shared/src/schemas/lorebook.schema.js";
@@ -13,6 +13,20 @@ assert.equal(estimateTextTokens("あいうえおか"), 5, "Hiragana should use t
 assert.equal(estimateTextTokens("アイウエオカ"), 5, "Katakana should use the Kana 0.67 weight");
 assert.equal(estimateTextTokens("ab가漢ア"), 3, "mixed scripts should add their per-code-point weights");
 assert.equal(estimateTextTokens("😀😀😀😀"), 1, "non-CJK astral characters should be counted by Unicode code point");
+
+// Cuts by length leave out an emoji they would split (#10849), as the page-search query's last 4,000 do.
+const newest = "a".repeat(3995) + "\nend";
+const crossing = "x😀" + newest;
+assert.equal(crossing.length, 4002, "the last 4,000 start inside the emoji");
+assert.equal(
+  sliceTextToLength(crossing, 4000, true),
+  newest,
+  "a cut from the end drops the half emoji and keeps the newest text",
+);
+assert.equal(sliceTextToLength("ab😀cd", 3), "ab", "a cut from the start drops the half emoji");
+assert.equal(sliceTextToLength("ab😀cd", 4), "ab😀", "a cut after the emoji keeps it whole");
+assert.equal(sliceTextToLength("😀cd", 4, true), "😀cd", "text within the limit is kept whole");
+assert.equal(sliceTextToLength("😀abc", 0), "", "a zero limit keeps nothing");
 
 const koreanCardDescription = "가나다라마바사아";
 assert.equal(
@@ -57,11 +71,11 @@ for (const [path, expression] of [
     'estimateTextTokens(selectedContextSources.map((source) => source.content).join(""))',
   ],
   [
-    "packages/server/src/routes/generate.routes.ts",
+    "packages/server/src/services/generation/run-generation.ts",
     'estimateTextTokens((assembled.lorebookActivatedEntries ?? []).map((entry) => entry.content).join(""))',
   ],
   [
-    "packages/server/src/routes/lorebooks.routes.ts",
+    "packages/server/src/services/lorebook/lorebook-chat-scan.ts",
     'estimateTextTokens(activatedEntries.map((entry) => entry.content).join(""))',
   ],
 ]) {

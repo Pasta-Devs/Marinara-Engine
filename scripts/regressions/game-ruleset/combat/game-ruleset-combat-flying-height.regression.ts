@@ -13,8 +13,6 @@
  *   - Downed up in the air it falls as `falling` says, unless it hovers.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 import {
   RULESET_FLY_DOWN_OPTION,
@@ -40,10 +38,7 @@ import {
 import { rulesetThreateningEnemies } from "../../../../packages/shared/src/features/ruleset-combat/grid.js";
 import { rulesetAbove } from "../../../../packages/shared/src/features/ruleset-combat/options.js";
 
-const fiveEText = readFileSync(
-  fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-  "utf8",
-);
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 const parsed = (edit: (doc: Record<string, any>) => void): RulesetDefinition => {
   const doc = JSON.parse(fiveEText) as Record<string, any>;
   edit(doc);

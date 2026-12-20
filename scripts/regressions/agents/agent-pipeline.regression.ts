@@ -4,7 +4,9 @@ import {
   characterTrackerLockKey,
   type AgentContext,
   getDefaultAgentPrompt,
+  replaceBuiltInAgentDefinitions,
 } from "../../../packages/shared/src/index.js";
+import { replaceBuiltInAgentDefinitions as replaceDistAgentDefinitions } from "../../../packages/shared/dist/index.js";
 import {
   normalizeCyoaChoiceOutput,
   normalizeCyoaDialogueQuotes,
@@ -48,7 +50,10 @@ import {
   makeRegressionAgentContext,
   makeRegressionAgentConfig,
 } from "../fixtures/prompt-helpers.js";
-import "../fixtures/regression-agent-definitions.js";
+import { regressionAgentDefinitions } from "../fixtures/regression-agent-definitions.js";
+
+const legacyPersonaPrompt =
+  'Track the PLAYER PERSONA\'s needs, condition bars, and status after the latest assistant message. These are physical/mental well-being stats, not combat stats.\nIf <user_persona> lists "Configured persona stat bars:", output ONLY those exact bars: same names, colors, max values, and count. Do not add, rename, or replace them. If no custom bars exist, use defaults: Satiety, Energy, Hygiene, Morale.\nRespond ONLY with valid JSON.\nSchema:\n{\n  "stats": [\n    { "name": "string", "value": number, "max": number, "color": "string (hex)" }\n  ],\n  "status": "string — SHORT status of the player persona (e.g. "Resting at camp", "In combat")",\n  "reasoning": "string — one sentence explanation of why stats changed."\n}\n1. Stats range from 0 to 100 (percentage-based). Never set any stat below 0 or above 100.\n2. Preserve previous values unless the latest narrative changes them. If nothing relevant happened, return values unchanged.\n3. Changes must be proportional: small routine actions 1-10%, moderate events 10-50%, major events 50-100%. Do not swing wildly over minor events.\n4. Time passage decays Energy, Satiety, and Hygiene only when meaningful time actually passes.\n5. Status is a short phrase for what the persona is doing or their condition.';
 
 const assistantCadenceMessages = [
   { id: "illustrator-anchor", role: "assistant" },
@@ -210,6 +215,45 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "stock Persona Stats prompts migrate while customized prompts survive",
+    run() {
+      for (const customized of [false, true]) {
+        const promptTemplate = legacyPersonaPrompt + (customized ? "\nUser customization" : "");
+        const update = buildLegacyDefaultAgentConfigUpdate({
+          type: "persona-stats",
+          promptTemplate,
+          settings: "{}",
+          phase: "post_processing",
+          description: "Custom description",
+        } as Parameters<typeof buildLegacyDefaultAgentConfigUpdate>[0]);
+        assert.equal(update.promptTemplate, customized ? undefined : "");
+      }
+    },
+  },
+  {
+    name: "an unavailable package keeps its saved stock prompt and named options",
+    run() {
+      const withoutPersona = regressionAgentDefinitions.filter((agent) => agent.id !== "persona-stats");
+      replaceBuiltInAgentDefinitions(withoutPersona);
+      replaceDistAgentDefinitions(withoutPersona);
+      try {
+        const update = buildLegacyDefaultAgentConfigUpdate({
+          type: "persona-stats",
+          promptTemplate: legacyPersonaPrompt,
+          phase: "post_processing",
+          settings: JSON.stringify({
+            promptTemplates: [{ id: "stock", name: "Stock", promptTemplate: legacyPersonaPrompt }],
+          }),
+        } as Parameters<typeof buildLegacyDefaultAgentConfigUpdate>[0]);
+        assert.equal(update.promptTemplate, undefined);
+        assert.equal(update.settings, undefined);
+      } finally {
+        replaceBuiltInAgentDefinitions(regressionAgentDefinitions);
+        replaceDistAgentDefinitions(regressionAgentDefinitions);
+      }
+    },
+  },
+  {
     name: "legacy Immersive HTML default config migrates to post-processing defaults",
     run() {
       const legacyPrompt = `When it genuinely enhances the roleplay, include immersive inline HTML/CSS/JS inside the assistant reply: letters, screens, menus, maps, posters, books, logs, UI panels, magical displays, dossiers, signs, or interactive scene props.
@@ -280,12 +324,15 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         enabledCapture.provider as any,
         "regression-model",
       );
+      // Recalled per turn, so it comes after the history with this turn's data, not in the system prompt (#10162).
       const enabledSystem = enabledCapture.calls[0]?.[0]?.content ?? "";
-      assert.match(enabledSystem, /<vector_context>/u);
-      assert.match(enabledSystem, /<semantic_lorebook_matches>/u);
-      assert.match(enabledSystem, /The hidden laboratory is beneath the abandoned opera house\./u);
-      assert.match(enabledSystem, /<recalled_chat_memories>/u);
-      assert.match(enabledSystem, /Mari previously found a silver key/u);
+      const enabledTurn = enabledCapture.calls[0]?.at(-1)?.content ?? "";
+      assert.doesNotMatch(enabledSystem, /hidden laboratory|silver key/u);
+      assert.match(enabledTurn, /<vector_context>/u);
+      assert.match(enabledTurn, /<semantic_lorebook_matches>/u);
+      assert.match(enabledTurn, /The hidden laboratory is beneath the abandoned opera house\./u);
+      assert.match(enabledTurn, /<recalled_chat_memories>/u);
+      assert.match(enabledTurn, /Mari previously found a silver key/u);
 
       const disabledCapture = makeCapturingProvider("Ordinary context received.");
       const disabledConfig = makeRegressionAgentConfig({
@@ -306,10 +353,10 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         disabledCapture.provider as any,
         "regression-model",
       );
-      const disabledSystem = disabledCapture.calls[0]?.[0]?.content ?? "";
-      assert.doesNotMatch(disabledSystem, /<vector_context>/u);
-      assert.doesNotMatch(disabledSystem, /hidden laboratory/u);
-      assert.doesNotMatch(disabledSystem, /silver key/u);
+      const disabledRequest = (disabledCapture.calls[0] ?? []).map((message) => message.content).join("\n");
+      assert.doesNotMatch(disabledRequest, /<vector_context>/u);
+      assert.doesNotMatch(disabledRequest, /hidden laboratory/u);
+      assert.doesNotMatch(disabledRequest, /silver key/u);
     },
   },
   {
@@ -1014,7 +1061,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.deepEqual(regeneratedContextInjections, longTermMemoryOnly);
       assert.deepEqual(cachedFallbackInjections, longTermMemoryOnly);
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const ltmFallbackStart = generateRouteSource.indexOf("if (!handledByPresetSection) {");

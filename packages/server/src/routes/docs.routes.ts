@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: In-app documentation (serves docs/*.md)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   DEFAULT_DOCS_LANGUAGE,
@@ -9,45 +7,38 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { existsSync } from "fs";
-import { readdir, readFile, realpath, stat } from "fs/promises";
-import { join, resolve } from "path";
-import { getMonorepoRoot } from "../config/runtime-config.js";
-import { assertInsideDir, resolveInside } from "../utils/security.js";
 import { isExcludedDevelopmentDoc, USER_DEVELOPMENT_DOCS } from "../services/professor-mari/documentation-tools.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import {
   DocsPackBusyError,
   checkDocsPackConsistency,
-  docsPackRoot,
   getActiveDocsPackInstall,
   installDocsPack,
-  isDocsPackInstalled,
-  listInstalledDocsPacks,
   readInstalledDocsPackManifest,
   reconcileActiveDocsPackOnBoot,
-  removeOtherDocsPacks,
-  sweepStaleDocsPackDirs,
   verifyDocsPackHashes,
   withDocsPackMutationLock,
   type DocsPackInstallProgress,
 } from "../services/docs/docs-pack.service.js";
+import {
+  DOCS_DIR,
+  EXCLUDED_DIRS,
+  assertRealPathInside,
+  collectDocPaths,
+  collectLocalizedDocs,
+  docFileExists,
+  docsFolderExists,
+  isDocsPackInstalled,
+  langRoot,
+  listInstalledDocsPacks,
+  readSearchableDoc,
+  readServedDoc,
+  removeOtherDocsPacks,
+  resolvePhysical,
+  sweepStaleDocsPackDirs,
+  type DocSummary,
+} from "../platform/docs-files.js";
 import { notFound } from "../utils/not-found.js";
-
-const DOCS_DIR = resolve(getMonorepoRoot(), "docs");
-
-/**
- * Historical name of the in-repo translation root. Downloaded packs now live
- * under DATA_DIR/doc-packs/<code>; this stays excluded from the English walk so
- * a stray docs/i18n folder from an old checkout can never leak into the index.
- */
-const I18N_DIRNAME = "i18n";
-
-/** Internal artifact folders (plus the translation root) excluded from the English doc walk */
-const EXCLUDED_DIRS = new Set(["evidence", "pr-evidence", "screenshots", "examples", I18N_DIRNAME]);
-
-/** Max markdown file size served: 5 MB (real docs are well under 100 KB) */
-const MAX_DOC_BYTES = 5 * 1024 * 1024;
 
 /** Root-level docs pinned to the top of the index, in this order */
 const PINNED_DOCS = ["FAQ.md", "INSTALLATION.md", "UPGRADING.md", "CONFIGURATION.md", "TROUBLESHOOTING.md"];
@@ -218,19 +209,6 @@ const DOC_ORDER: Record<string, string[]> = {
   development: USER_DEVELOPMENT_DOCS,
 };
 
-interface DocSummary {
-  /** Path relative to the docs folder, forward slashes (e.g. "installation/windows.md") */
-  path: string;
-  /** First `# ` heading in the file, or the filename when no heading exists */
-  title: string;
-  /** Subfolder relative to docs ("" for root-level guides) */
-  dir: string;
-  /** File modification time (ISO). Reflects install/update time on fresh clones. */
-  updatedAt: string;
-  /** Language actually served for this doc ("en" when a translation is missing) */
-  language: string;
-}
-
 interface DocSearchSnippet {
   line: number;
   text: string;
@@ -239,17 +217,130 @@ interface DocSearchSnippet {
 interface DocSearchResult extends DocSummary {
   matches: number;
   snippets: DocSearchSnippet[];
+  /** A heading (## …) that holds the query as one phrase, or every word of it. */
+  heading?: "phrase" | "words" | null;
+  /** Lines of text that hold the query as one phrase (a query of two words or more). */
+  phraseLines?: number;
 }
 
 /**
- * F8 and UX-07: a title hit outranks a body hit ("Lorebooks Overview" for "lorebooks work"), and a title
- * that holds more of the query's words outranks one that holds fewer. Then the doc with more matches,
- * then the path.
+ * The query in the title ranks first (as a phrase best), then in a heading: those are tiers, so no amount of text
+ * outranks them. Within a tier, a title with some of the words counts, then the phrase in the text, then the raw hit
+ * count, which counts less the more there are, so a long page that repeats one word doesn't beat the guide about the
+ * query ("api key" found Lorebook Entries for its "keys").
  */
 export function rankDocSearchResults(results: DocSearchResult[], needles: string[]): DocSearchResult[] {
   const titleWords = (doc: DocSearchResult) =>
     needles.filter((needle) => doc.title.toLowerCase().includes(needle)).length;
-  return results.sort((a, b) => titleWords(b) - titleWords(a) || b.matches - a.matches || a.path.localeCompare(b.path));
+  const keepFiller = needles.every((needle) => SEARCH_STOP_WORDS.has(needle));
+  const tier = (doc: DocSearchResult) => {
+    const titleScore =
+      titleWords(doc) === needles.length
+        ? 400 + (needles.length > 1 && holdsPhrase(doc.title, needles, keepFiller) ? 600 : 0)
+        : 0;
+    return titleScore + (doc.heading === "phrase" ? 300 : doc.heading === "words" ? 150 : 0);
+  };
+  const withinTier = (doc: DocSearchResult) => {
+    const inTitle = titleWords(doc);
+    const partialTitle = inTitle < needles.length ? inTitle * 100 : 0;
+    return partialTitle + 40 * Math.log2(1 + (doc.phraseLines ?? 0)) + 15 * Math.log2(1 + doc.matches);
+  };
+  const scores = new Map(results.map((doc) => [doc, [tier(doc), withinTier(doc)] as const]));
+  return results.sort((a, b) => {
+    const [tierA, withinA] = scores.get(a)!;
+    const [tierB, withinB] = scores.get(b)!;
+    return tierB - tierA || withinB - withinA || a.path.localeCompare(b.path);
+  });
+}
+
+/** Words a question is made of ("how do I…"), left out so a search counts the words that carry its meaning. */
+const SEARCH_STOP_WORDS = new Set(
+  (
+    "a an the is are am was were be been being do does did can could should would will shall may might how what " +
+    "where which when who whom whose why to for of in on at by with about into from up down and or but if as so " +
+    "than that this these those i you we they he she it my your our their me us"
+  ).split(" "),
+);
+
+/** The query's words, without the question's filler; the words as typed when nothing else is left. */
+export function docSearchNeedles(query: string): string[] {
+  // Sentence punctuation comes off the ends of words only: "v2.5.3" and "config.json" stay whole.
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word) => word.replace(/^[?!.,;:]+|[?!.,;:]+$/g, ""))
+    .filter((word) => word.length > 0);
+  // A query of punctuation alone is searched as typed.
+  if (!words.length) return query.trim() ? [query.trim().toLowerCase()] : [];
+  const content = words.filter((word) => !SEARCH_STOP_WORDS.has(word));
+  return content.length ? content : words;
+}
+
+/** Folders for people who build on Marinara: listed in the docs for them, never in a user's search. */
+const DEVELOPER_ONLY_DOC_DIRS = ["development/", "contrib/", "evidence/", "pr-evidence/"];
+export function isDeveloperOnlyDoc(path: string): boolean {
+  const lower = path.toLowerCase();
+  return DEVELOPER_ONLY_DOC_DIRS.some((dir) => lower.startsWith(dir));
+}
+
+/** A line's words without Markdown emphasis, code and link marks, for phrase checks only (never shown). */
+export function phraseText(line: string): string {
+  let text = line.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  // Tags come off until none is left, so a tag split by another ("<scr<b>ipt>") leaves no fragment, then any stray
+  // < or > goes too.
+  for (let previous = ""; previous !== text;) {
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  }
+  return text
+    .replace(/[<>]/g, "")
+    .replace(/\*\*|`/g, "")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+/** Marks a phrase check takes off the ends of words, the text's and the query's alike. */
+const PHRASE_WORD_ENDS = /^[?!.,;:()"'*_]+|[?!.,;:()"'*_]+$/g;
+
+/**
+ * A text's words as the query's are read: marks and sentence punctuation off, and the question's filler left out unless
+ * the query is filler alone. So "Connecting to an AI Provider" holds "connecting ai provider". Padded with spaces, so a
+ * phrase matches whole words only ("log out" is not in "login").
+ */
+function phraseWords(text: string, keepFiller: boolean): string {
+  const words = phraseText(text)
+    .split(" ")
+    .map((word) => word.replace(PHRASE_WORD_ENDS, ""))
+    .filter((word) => word.length > 0 && (keepFiller || !SEARCH_STOP_WORDS.has(word)));
+  return ` ${words.join(" ")} `;
+}
+
+/**
+ * The query's phrase read the same way as the text: "call foo()" is "call foo", "user _id" is "user id". Empty when a
+ * word is only marks ("foo ()", "* *"): the words left would no longer be the query's phrase.
+ */
+function queryPhrase(needles: string[], keepFiller: boolean): string {
+  const words = needles.map((needle) => needle.replace(PHRASE_WORD_ENDS, ""));
+  if (words.some((word) => !word)) return "";
+  return phraseWords(words.join(" "), keepFiller);
+}
+
+export function holdsPhrase(text: string, needles: string[], keepFiller: boolean): boolean {
+  const phrase = queryPhrase(needles, keepFiller);
+  return phrase.trim() !== "" && phraseWords(text, keepFiller).includes(phrase);
+}
+
+/** Where the query's phrase starts in a line, so its snippet shows the phrase; else where its first word is. */
+export function docPhraseStart(line: string, needles: string[], keepFiller: boolean): number {
+  const lower = line.toLowerCase();
+  const first = needles[0] ?? "";
+  const phrase = queryPhrase(needles, keepFiller);
+  for (let at = lower.indexOf(first); first && phrase.trim() && at >= 0; at = lower.indexOf(first, at + 1)) {
+    // Only a whole word starts the phrase: "log" inside "catalog" does not.
+    if (at > 0 && /[\p{L}\p{N}_]/u.test(lower[at - 1]!)) continue;
+    if (phraseWords(line.slice(at), keepFiller).startsWith(phrase)) return at;
+  }
+  return Math.max(0, lower.indexOf(first));
 }
 
 /** Max snippet lines returned per document */
@@ -279,56 +370,6 @@ function isSafeSegment(value: string): boolean {
   );
 }
 
-/**
- * Realpath-level containment. The root must be the one that produced the
- * candidate: docs/ for English files, the language's pack folder for overlays —
- * a pack lives under DATA_DIR, entirely outside docs/.
- */
-async function assertRealPathInside(rootDir: string, candidatePath: string): Promise<string> {
-  const [root, candidate] = await Promise.all([realpath(rootDir), realpath(candidatePath)]);
-  return assertInsideDir(root, candidate);
-}
-
-async function extractTitle(filePath: string, fallback: string): Promise<string> {
-  try {
-    const head = (await readFile(filePath, "utf8")).slice(0, 4096);
-    return head.match(/^#\s+(.+?)\s*$/m)?.[1] ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-async function collectDocs(dir: string, relativeDir: string): Promise<DocSummary[]> {
-  const docs: DocSummary[] = [];
-  const entries = await readdir(dir, { withFileTypes: true });
-
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      if (relativeDir === "" && EXCLUDED_DIRS.has(entry.name)) continue;
-      const childRelative = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
-      docs.push(...(await collectDocs(join(dir, entry.name), childRelative)));
-      continue;
-    }
-    if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".md")) continue;
-    if (isExcludedDevelopmentDoc(relativeDir, entry.name)) continue;
-    const relativePath = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
-    const filePath = join(dir, entry.name);
-    try {
-      docs.push({
-        path: relativePath,
-        title: await extractTitle(filePath, entry.name.replace(/\.md$/i, "")),
-        dir: relativeDir,
-        updatedAt: (await stat(filePath)).mtime.toISOString(),
-        language: DEFAULT_DOCS_LANGUAGE,
-      });
-    } catch {
-      // File vanished between readdir and stat; skip it rather than failing the whole index.
-    }
-  }
-
-  return docs;
-}
-
 /** Position of `value` in `list`; unlisted values sort after every listed one. */
 function rankIn(list: string[] | undefined, value: string): number {
   const index = list ? list.indexOf(value) : -1;
@@ -346,17 +387,10 @@ function docSortKey(doc: DocSummary): [number, number, string, number, string] {
   return [1, rankIn(DIR_ORDER, doc.dir), doc.dir, rankIn(DOC_ORDER[doc.dir], fileName), fileName];
 }
 
-// ──────────────────────────────────────────────
 // Documentation language (downloaded packs under DATA_DIR/doc-packs/<code>
 // overlay the English paths; English stays built-in under docs/)
-// ──────────────────────────────────────────────
 
 type AppSettingsStorage = ReturnType<typeof createAppSettingsStorage>;
-
-/** Root folder holding a language's translated tree. English is the docs root itself. */
-function langRoot(code: string): string {
-  return code === DEFAULT_DOCS_LANGUAGE ? DOCS_DIR : docsPackRoot(code);
-}
 
 /** A code is usable only when it is well-formed, path-safe, and its pack is installed. */
 function isInstalledLanguage(code: string): boolean {
@@ -405,48 +439,6 @@ async function resolveRequestLanguage(lang: unknown, storage: AppSettingsStorage
   return getActiveDocLanguage(storage);
 }
 
-/**
- * English is the canonical path set; a translated file is an overlay on an English
- * path served from the language's downloaded pack. Falls back to the English file
- * when the overlay is missing, so untranslated docs still open instead of breaking
- * cross-doc links. Each candidate is contained against ITS OWN root (pack folder
- * vs docs/) — the two trees live in different places on disk.
- */
-export function resolvePhysical(code: string, segments: string[]): { file: string; language: string; root: string } {
-  if (code !== DEFAULT_DOCS_LANGUAGE) {
-    const packDir = langRoot(code);
-    const candidate = resolveInside(packDir, ...segments);
-    if (existsSync(candidate)) return { file: candidate, language: code, root: packDir };
-  }
-  return {
-    file: resolveInside(DOCS_DIR, ...segments),
-    language: DEFAULT_DOCS_LANGUAGE,
-    root: DOCS_DIR,
-  };
-}
-
-/** The English index with translated titles/mtimes overlaid where a translation exists. */
-async function collectLocalizedDocs(code: string): Promise<DocSummary[]> {
-  const base = await collectDocs(DOCS_DIR, "");
-  if (code === DEFAULT_DOCS_LANGUAGE) return base;
-  return Promise.all(
-    base.map(async (doc) => {
-      const { file, language } = resolvePhysical(code, doc.path.split("/"));
-      if (language === DEFAULT_DOCS_LANGUAGE) return doc;
-      try {
-        return {
-          ...doc,
-          language,
-          title: await extractTitle(file, doc.title),
-          updatedAt: (await stat(file)).mtime.toISOString(),
-        };
-      } catch {
-        return doc;
-      }
-    }),
-  );
-}
-
 interface DocLanguageInfo {
   code: string;
   label: string;
@@ -476,23 +468,6 @@ interface DocsLanguageStatus {
     /** Downloaded packs other than the active language are still on disk */
     leftovers: boolean;
   };
-}
-
-/** Path-only walk of the English docs — no file reads, cheap enough for every status call. */
-async function collectDocPaths(dir: string, relativeDir: string): Promise<string[]> {
-  const paths: string[] = [];
-  const entries = await readdir(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      if (relativeDir === "" && EXCLUDED_DIRS.has(entry.name)) continue;
-      const childRelative = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
-      paths.push(...(await collectDocPaths(join(dir, entry.name), childRelative)));
-    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
-      if (isExcludedDevelopmentDoc(relativeDir, entry.name)) continue;
-      paths.push(relativeDir ? `${relativeDir}/${entry.name}` : entry.name);
-    }
-  }
-  return paths;
 }
 
 async function buildLanguageStatus(storage: AppSettingsStorage): Promise<DocsLanguageStatus> {
@@ -565,7 +540,7 @@ export async function docsRoutes(app: FastifyInstance) {
 
   /** List available documentation files plus the on-disk docs folder path */
   app.get<{ Querystring: { lang?: string } }>("/", async (req, reply) => {
-    if (!existsSync(DOCS_DIR)) {
+    if (!docsFolderExists()) {
       return notFound(reply, "Documentation folder not found");
     }
     try {
@@ -594,52 +569,72 @@ export async function docsRoutes(app: FastifyInstance) {
     if (query.length < 2) {
       return reply.status(400).send({ error: "Query must be at least 2 characters" });
     }
-    if (!existsSync(DOCS_DIR)) {
+    if (!docsFolderExists()) {
       return notFound(reply, "Documentation folder not found");
     }
 
     try {
       const language = await resolveRequestLanguage(lang, storage);
-      // F4 (O5): a question-phrased search ("how do lorebooks work?") arrives
-      // here as its content words ("lorebooks work") — the whole phrase almost
-      // never occurs verbatim in prose. Each word must occur somewhere in the
-      // doc (AND across words); a single-word query behaves exactly as before.
-      const needles = query
-        .toLowerCase()
-        .split(/\s+/)
-        .filter((word) => word.length > 0);
+      // A question ("how do lorebooks work?") is searched on its content words ("lorebooks work"): the whole
+      // question almost never occurs verbatim in prose. Each word must occur somewhere in the doc (AND across words).
+      const needles = docSearchNeedles(query);
+      const phrase = needles.join(" ");
+      const onlyFiller = needles.every((needle) => SEARCH_STOP_WORDS.has(needle));
       const results: DocSearchResult[] = [];
 
       for (const doc of await collectLocalizedDocs(language)) {
+        // Developer and contributor docs are for people who build on Marinara, not for a user's search.
+        if (isDeveloperOnlyDoc(doc.path)) continue;
         let content: string;
         try {
           const { file: filePath } = resolvePhysical(language, doc.path.split("/"));
-          if ((await stat(filePath)).size > MAX_DOC_BYTES) continue;
-          content = await readFile(filePath, "utf8");
+          const text = await readSearchableDoc(filePath);
+          if (text === null) continue;
+          content = text;
         } catch {
           continue;
         }
         const lowerContent = content.toLowerCase();
         if (!needles.every((needle) => lowerContent.includes(needle))) continue;
+        // A query of filler words alone ("who am I") must read as typed: "i" is in every guide.
+        if (onlyFiller && !lowerContent.includes(phrase)) continue;
 
         const snippets: DocSearchSnippet[] = [];
+        // Lines that hold the whole phrase make the better snippet, so they come first.
+        const phraseSnippets: DocSearchSnippet[] = [];
         let matches = 0;
+        let heading: DocSearchResult["heading"] = null;
+        let phraseLines = 0;
+        let inFence = false;
 
         content.split(/\r?\n/).forEach((line, index) => {
+          if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
           const lowerLine = line.toLowerCase();
           const hitNeedle = needles.find((needle) => lowerLine.includes(needle));
           if (!hitNeedle) return;
           matches++;
-          if (snippets.length < MAX_SNIPPETS_PER_DOC) {
-            snippets.push({ line: index + 1, text: toSnippet(line, lowerLine.indexOf(hitNeedle)) });
+          const plainLower = phraseText(line);
+          const hasPhrase = needles.length > 1 && holdsPhrase(line, needles, onlyFiller);
+          if (!inFence && /^#{2,6}\s/.test(line)) {
+            if (hasPhrase) heading = "phrase";
+            else if (!heading && needles.every((needle) => plainLower.includes(needle))) heading = "words";
+          } else if (hasPhrase) {
+            phraseLines++;
+          }
+          const list = hasPhrase ? phraseSnippets : snippets;
+          if (list.length < MAX_SNIPPETS_PER_DOC) {
+            const at = hasPhrase ? docPhraseStart(line, needles, onlyFiller) : lowerLine.indexOf(hitNeedle);
+            list.push({ line: index + 1, text: toSnippet(line, at) });
           }
         });
+        snippets.unshift(...phraseSnippets);
+        snippets.length = Math.min(snippets.length, MAX_SNIPPETS_PER_DOC);
 
         // Count a title hit only when no content line matched (the H1 the title
         // came from is already counted by the line scan).
         if (matches === 0 && needles.some((needle) => doc.title.toLowerCase().includes(needle))) matches = 1;
 
-        if (matches > 0) results.push({ ...doc, matches, snippets });
+        if (matches > 0) results.push({ ...doc, matches, snippets, heading, phraseLines });
       }
 
       return { query, language, results: rankDocSearchResults(results, needles) };
@@ -675,7 +670,7 @@ export async function docsRoutes(app: FastifyInstance) {
     let servedLanguage: string;
     try {
       const { file: candidatePath, language: fileLanguage, root } = resolvePhysical(language, segments);
-      if (!existsSync(candidatePath)) {
+      if (!docFileExists(candidatePath)) {
         return notFound(reply, "Not found");
       }
       filePath = await assertRealPathInside(root, candidatePath);
@@ -685,13 +680,13 @@ export async function docsRoutes(app: FastifyInstance) {
     }
 
     try {
-      const info = await stat(filePath);
-      if (!info.isFile() || info.size > MAX_DOC_BYTES) {
+      const doc = await readServedDoc(filePath);
+      if (!doc) {
         return reply.status(400).send({ error: "Invalid path" });
       }
-      const content = await readFile(filePath, "utf8");
+      const { content, updatedAt } = doc;
       const title = content.slice(0, 4096).match(/^#\s+(.+?)\s*$/m)?.[1] ?? filename;
-      return { path: docPath, language: servedLanguage, title, content, updatedAt: info.mtime.toISOString() };
+      return { path: docPath, language: servedLanguage, title, content, updatedAt };
     } catch (err) {
       logger.error(err, "Failed to read documentation file");
       return reply.status(500).send({ error: "Failed to read documentation file" });

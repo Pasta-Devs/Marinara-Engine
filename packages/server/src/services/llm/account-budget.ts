@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Optional shared parallel cap per connection account
-// ──────────────────────────────────────────────
 // A row's account scope (`account:<id>`) comes from connection-rate-limit-registry. With no cap
 // set (the default) acquireAccountSlot returns a no-op release synchronously, so the unshared path
 // is unchanged. All rows of an account share the slots, including streaming and embedding requests.

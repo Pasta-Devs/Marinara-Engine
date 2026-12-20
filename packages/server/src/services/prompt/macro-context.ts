@@ -1,9 +1,6 @@
-// ──────────────────────────────────────────────
 // Prompt Macro Context Helpers
-// ──────────────────────────────────────────────
 // Shared helpers for routes that assemble prompts outside the preset
 // assembler. Keeps card macros and depth prompts consistent everywhere.
-// ──────────────────────────────────────────────
 
 import {
   attachConditionalLineBreaks,
@@ -13,6 +10,7 @@ import {
   parseDeferredConditionalPayload,
   selectConditionalPayloadBranch,
   CHAT_VARIABLE_STORED_NAME_RE,
+  expandLorebookIncludes,
   MAX_CHAT_VARIABLES,
   PERSONA_REFERENCE_ID_PATTERN,
   formatRpgStatsForPrompt,
@@ -32,8 +30,10 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { loadLorebookIncludes, processLorebooks, type LorebookScanResult } from "../lorebook/index.js";
-import { createCharactersStorage, type PersonaStorageRow } from "../storage/characters.storage.js";
+import { characterHasLivePools } from "../agents/agent-tracker-context.js";
+import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { createChatsStorage, parseCharacterIds } from "../storage/chats.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { wrapContent } from "./format-engine.js";
@@ -49,8 +49,33 @@ import {
   type ReferencedCardText,
 } from "./card-text.js";
 import { logger } from "../../lib/logger.js";
+import {
+  activeWardrobeOutfitText,
+  CURRENT_WARDROBE_HEADER,
+  currentWardrobeLines,
+  matchWardrobeTriggers,
+  wardrobeHintBlock,
+  wardrobeTriggerCandidates,
+  type WardrobeTriggerCandidate,
+  readPersonaFields,
+  type PersonaFields as StoredPersonaFields,
+} from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 type PersonaFields = NonNullable<MacroContext["personaFields"]>;
+
+/**
+ * The persona's field texts for reference and macro scans. Leaves out `wardrobeTriggers` (#10176): it carries every
+ * keyword outfit as data, and only the ones a message names reach the prompt, so the rest must not pull cards in.
+ */
+export function personaScanValues<T>(fields: Record<string, T> | undefined): T[] {
+  if (!fields) return [];
+  const { wardrobeTriggers: _candidates, ...scanned } = fields;
+  return Object.values(scanned);
+}
 
 export interface BuildPromptMacroContextInput {
   db: DB;
@@ -75,6 +100,8 @@ export interface BuildPromptMacroContextInput {
   worldState?: MacroContext["worldState"];
   /** Extra prompt templates that may contain macros outside card/persona fields. */
   macroSources?: readonly string[];
+  /** #9999: a regenerate's swipe override for `{{include::...}}` (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   /**
    * Name the `{{<card ID>}}` macros found in these sources. For prompts the preset
    * assembler does not build: it names them itself, as it pulls their cards in (#6956).
@@ -361,6 +388,7 @@ function referencedCharacterSourceFields(data: CharacterData): string[] {
     data.post_history_instructions,
     data.extensions?.backstory,
     data.extensions?.appearance,
+    data.extensions?.publicFace,
     depthPrompt,
     data.extensions?.aboutMe,
     convoBehavior,
@@ -375,6 +403,7 @@ function referencedCharacterProfile(data: CharacterData): CharacterMacroProfile 
     personality: data.personality ?? "",
     backstory: data.extensions?.backstory ?? "",
     appearance: data.extensions?.appearance ?? "",
+    outfit: activeWardrobeOutfitText(data),
     publicFace: data.extensions?.publicFace ?? "",
     scenario: data.scenario ?? "",
     example: data.mes_example ?? "",
@@ -419,7 +448,10 @@ function resolveReferencedField(value: string, macroCtx: MacroContext, wrapForma
 }
 
 /** The fields only `{{<ID>.all}}` adds: the card's instructions, Conversation fields and metadata (#9906). */
-function allReferencedCharacterFields(data: CharacterData): Array<{ label: string; value: string | undefined }> {
+function allReferencedCharacterFields(
+  data: CharacterData,
+  poolsLive = false,
+): Array<{ label: string; value: string | undefined }> {
   const trackerDefaults = Array.isArray(data.extensions?.trackerCustomFieldDefaults)
     ? data.extensions.trackerCustomFieldDefaults
         .filter((field) => field?.name?.trim() && field?.value?.trim())
@@ -437,7 +469,8 @@ function allReferencedCharacterFields(data: CharacterData): Array<{ label: strin
     { label: "tags", value: data.tags?.join(", ") },
     {
       label: "rpg_attributes",
-      value: formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined),
+      // The Character Tracker's live pool values replace the card's, so a stale HP never sits next to them (#10480).
+      value: formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined, { pools: !poolsLive }),
     },
     { label: "tracker_defaults", value: trackerDefaults },
   ];
@@ -450,6 +483,7 @@ function buildReferencedCharacterFields(
   wrapFormat: WrapFormat,
   lorebookScan: LorebookScanResult | null,
   all: boolean,
+  liveCharacterPoolKeys?: ReadonlySet<string>,
 ): string {
   const scopedContext = referencedCharacterMacroContext(macroCtx, data);
   // A bare reference adds the profile fields the docs list; the rest are for running the card, not knowing it.
@@ -462,7 +496,7 @@ function buildReferencedCharacterFields(
     { label: "appearance", value: data.extensions?.appearance },
     { label: "scenario", value: data.scenario },
     { label: "example_dialogue", value: data.mes_example },
-    ...(all ? allReferencedCharacterFields(data) : []),
+    ...(all ? allReferencedCharacterFields(data, characterHasLivePools(liveCharacterPoolKeys, id, data.name)) : []),
   ].flatMap(({ label, value }) => {
     if (typeof value !== "string" || !value.trim()) return [];
     const content = resolveReferencedField(value, scopedContext, wrapFormat);
@@ -474,7 +508,7 @@ function buildReferencedCharacterFields(
   return wrapContent(fields.join("\n"), "referenced_character", wrapFormat, 1);
 }
 
-function referencedPersonaProfile(persona: PersonaStorageRow): CharacterMacroProfile {
+function referencedPersonaProfile(persona: StoredPersonaFields): CharacterMacroProfile {
   return {
     name: persona.name || "User",
     phoneticName: persona.phoneticName ?? "",
@@ -484,18 +518,18 @@ function referencedPersonaProfile(persona: PersonaStorageRow): CharacterMacroPro
     appearance: persona.appearance ?? "",
     publicFace: persona.publicFace ?? "",
     scenario: persona.scenario ?? "",
-    example: persona.mes_example ?? "",
+    example: persona.mesExample ?? "",
   };
 }
 
-function referencedPersonaMacroContext(macroCtx: MacroContext, persona: PersonaStorageRow): MacroContext {
+function referencedPersonaMacroContext(macroCtx: MacroContext, persona: StoredPersonaFields): MacroContext {
   const { name, ...personaFields } = referencedPersonaProfile(persona);
   return { ...macroCtx, user: name, userPhonetic: persona.phoneticName || name, personaFields };
 }
 
 function buildReferencedPersonaFields(
   id: string,
-  persona: PersonaStorageRow,
+  persona: StoredPersonaFields,
   macroCtx: MacroContext,
   wrapFormat: WrapFormat,
   lorebookScan: LorebookScanResult | null,
@@ -513,9 +547,10 @@ function buildReferencedPersonaFields(
     // Only `{{persona-<ID>.all}}` adds these (#9906).
     ...(all
       ? [
-          { label: "example_dialogue", value: persona.mes_example },
+          { label: "example_dialogue", value: persona.mesExample },
           { label: "creator", value: persona.creator },
-          { label: "persona_version", value: persona.personaVersion },
+          // The flat row read a missing version as "1.0"; keep that for the macro.
+          { label: "persona_version", value: persona.version || "1.0" },
           { label: "about_me", value: persona.aboutMe },
         ]
       : []),
@@ -543,6 +578,8 @@ export async function buildReferencedPersonaContext(input: {
   includeLorebooks?: boolean;
   excludedLorebookIds?: string[];
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   knownPersonaIds?: string[];
   maxReferences?: number;
   /** In an Individual group, which texts add a card to which turns; see buildReferencedCharacterContext. */
@@ -562,7 +599,9 @@ export async function buildReferencedPersonaContext(input: {
   // Every referenced persona gets its name and fields; the cap only limits which cards are added, as for characters.
   const candidateIds = [...mentions.keys()].filter((id) => !knownPersonaIds.has(id));
   const referencedIds = candidateIds.filter((id) => id !== input.activePersonaId);
-  const referencedRows = await Promise.all(referencedIds.map((id) => characters.getPersona(id, input.chatId)));
+  const referencedRows = await Promise.all(
+    referencedIds.map((id) => characters.getPersona(id, input.chatId).then(personaFieldsOrNull)),
+  );
   const referenced = referencedIds.flatMap((id, index) => {
     const persona = referencedRows[index];
     return persona ? [{ id, persona }] : [];
@@ -638,6 +677,7 @@ export async function buildReferencedPersonaContext(input: {
             activeLorebookIds: [],
             excludedLorebookIds,
             excludedSourceAgentIds: input.excludedLorebookSourceAgentIds,
+            swipeOverride: input.swipeOverride,
             previewOnly: true,
             generationTriggers: input.generationTriggers,
             resolveContent: (value, lorebookEntryCounts) => {
@@ -687,9 +727,13 @@ export async function buildReferencedCharacterContext(input: {
   includeLorebooks?: boolean;
   excludedLorebookIds?: string[];
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   maxReferences?: number;
   /** Only the names: no card text and no lorebook scan. */
   namesOnly?: boolean;
+  /** Characters the Character Tracker holds live pool values for (#10480). */
+  liveCharacterPoolKeys?: ReadonlySet<string>;
 }): Promise<{
   content: string;
   references: Record<string, string>;
@@ -790,6 +834,7 @@ export async function buildReferencedCharacterContext(input: {
             activeLorebookIds: [],
             excludedLorebookIds,
             excludedSourceAgentIds: input.excludedLorebookSourceAgentIds,
+            swipeOverride: input.swipeOverride,
             previewOnly: true,
             generationTriggers: input.generationTriggers,
             resolveContent: (value, lorebookEntryCounts) => {
@@ -800,7 +845,15 @@ export async function buildReferencedCharacterContext(input: {
         : null;
     blocks.push(
       ...referencedCardBlocks(id, referencedCharacterProfile(data), copiesOf(id), (all) =>
-        buildReferencedCharacterFields(id, data, macroCtx, input.wrapFormat, lorebookScan, all),
+        buildReferencedCharacterFields(
+          id,
+          data,
+          macroCtx,
+          input.wrapFormat,
+          lorebookScan,
+          all,
+          input.liveCharacterPoolKeys,
+        ),
       ),
     );
   }
@@ -981,6 +1034,7 @@ export async function resolveCharacterMacroData(
       personality: data.personality ?? "",
       backstory: data.extensions?.backstory ?? "",
       appearance: data.extensions?.appearance ?? "",
+      outfit: activeWardrobeOutfitText(data),
       publicFace: data.extensions?.publicFace ?? "",
       scenario: data.scenario ?? "",
       example: data.mes_example ?? "",
@@ -998,6 +1052,7 @@ export async function resolveCharacterMacroData(
         personality: profile.personality,
         backstory: profile.backstory,
         appearance: profile.appearance,
+        outfit: profile.outfit,
         publicFace: profile.publicFace,
         scenario: profile.scenario,
         example: profile.example,
@@ -1015,10 +1070,14 @@ export async function loadLorebookIncludesFor(
   db: DB,
   chatId: string | undefined,
   sources: readonly string[],
+  swipeOverride?: SwipeOverride,
 ): Promise<LorebookIncludeSource | undefined> {
   if (!sources.some(usesLorebookIncludes)) return undefined;
   try {
-    return await loadLorebookIncludes(db, chatId);
+    return await loadLorebookIncludes(db, chatId, {
+      expand: (source) => sources.forEach((text) => expandLorebookIncludes(text, source)),
+      swipeOverride,
+    });
   } catch (err) {
     logger.warn(err, "Failed to load lorebooks for include macros; leaving them as written");
     return undefined;
@@ -1050,7 +1109,7 @@ export async function buildPromptMacroContext(input: BuildPromptMacroContextInpu
   const macroSources = [
     ...(input.macroSources ?? []),
     ...Object.values(variables),
-    ...Object.values(input.personaFields ?? {}),
+    ...personaScanValues(input.personaFields),
     ...characterMacroData.profiles.flatMap((profile) => Object.values(profile)),
     ...groupCharacterMacroData.profiles.flatMap((profile) => Object.values(profile)),
     input.personaDescription ?? "",
@@ -1065,7 +1124,7 @@ export async function buildPromptMacroContext(input: BuildPromptMacroContextInpu
       // If the count fails, continue with empty counts — {{lorebooksize::ID}} resolves to 0.
     }
   }
-  const lorebookIncludes = await loadLorebookIncludesFor(input.db, input.chatId, macroSources);
+  const lorebookIncludes = await loadLorebookIncludesFor(input.db, input.chatId, macroSources, input.swipeOverride);
 
   const macroCtx: MacroContext = {
     user: input.personaName || "User",
@@ -1125,6 +1184,7 @@ function characterFieldsFromProfile(profile: CharacterMacroProfile): NonNullable
     personality: profile.personality ?? "",
     backstory: profile.backstory ?? "",
     appearance: profile.appearance ?? "",
+    outfit: profile.outfit ?? "",
     publicFace: profile.publicFace ?? "",
     scenario: profile.scenario ?? "",
     example: profile.example ?? "",
@@ -1170,14 +1230,23 @@ export function resolveChatSummaryMacros(
   const profiles = new Map(readers.map((profile) => [profile.name, profile]));
   const partOptions = { ...options, trimResult: false };
   // A top-level part with a condition is one scoping kept whole, such as a name mixed with a variable.
-  const resolved = scopeCharacterSummary(summary, [...profiles.keys()], 0, (part, known, depth) =>
-    depth === 0 && !/\{\{\s*#if\b/iu.test(part)
-      ? resolveMacros(part, macroCtx, partOptions)
-      : markReaderVersions(known, profiles.size, (name) =>
-          resolveMacros(part, scopePromptMacroContextToCharacter(macroCtx, profiles.get(name)!), partOptions),
-        ),
-  );
+  const resolved = scopeCharacterSummary(summary, [...profiles.keys()], 0, (part, known, depth) => {
+    if (depth === 0 && !/\{\{\s*#if\b/iu.test(part)) return resolveMacros(part, macroCtx, partOptions);
+    const render = (name: string) =>
+      resolveMacros(part, scopePromptMacroContextToCharacter(macroCtx, profiles.get(name)!), partOptions);
+    const versions = known.map(render);
+    // A part that already says who knows it, such as a private note's block (#10960), keeps that one label.
+    const labelled = versions.filter((version) => version.trim());
+    if (labelled.length > 0 && labelled.every(isKnownOnlyBlock)) return [...new Set(labelled)].join("");
+    return markReaderVersions(known, profiles.size, (name) => versions[known.indexOf(name)]!);
+  });
   return options?.trimResult === false ? resolved : resolved.trim();
+}
+
+/** Whether text is one `[Known only to …: …]` block and nothing else. */
+function isKnownOnlyBlock(text: string): boolean {
+  const trimmed = text.trim();
+  return trimmed.startsWith("[Known only to ") && trimmed.endsWith("]");
 }
 
 function macroContextForMessage(
@@ -1260,6 +1329,7 @@ export async function collectCharacterDepthPromptEntries(
         personality: data?.personality ?? "",
         backstory: data?.extensions?.backstory ?? "",
         appearance: data?.extensions?.appearance ?? "",
+        outfit: activeWardrobeOutfitText(data),
         publicFace: data?.extensions?.publicFace ?? "",
         scenario: data?.scenario ?? "",
         example: data?.mes_example ?? "",
@@ -1271,6 +1341,7 @@ export async function collectCharacterDepthPromptEntries(
     if (content.trim()) {
       entries.push({ content, role: depthPrompt.role, depth: depthPrompt.depth });
       recordCardText(cardTexts?.injections, id, content);
+      cardTexts?.depthPrompts.push({ characterId: id, content, depth: depthPrompt.depth });
     }
   }
 
@@ -1308,6 +1379,7 @@ export async function collectCharacterPostHistoryEntries(
         personality: data.personality ?? "",
         backstory: data.extensions?.backstory ?? "",
         appearance: data.extensions?.appearance ?? "",
+        outfit: activeWardrobeOutfitText(data),
         publicFace: data.extensions?.publicFace ?? "",
         scenario: data.scenario ?? "",
         example: data.mes_example ?? "",
@@ -1339,8 +1411,15 @@ export async function collectCharacterAdvancedPromptEntries(
   /** #9427: leave out the depth prompt and post-history instructions of a card that sends its Public Face. */
   impersonatePublicFaces?: boolean,
   cardTexts?: PromptCardTexts,
+  /**
+   * The whole active cast for `<current_wardrobe>` (an Individual turn scopes `characterIds` to the speaker).
+   * `null` leaves the block out: the preset's Current Wardrobe marker places it, or hides it (#10283).
+   */
+  wardrobeCharacterIds: string[] | null = characterIds,
+  /** The messages the lorebook scan reads; their last 2 bring up keyword-tagged outfits (#10176). */
+  wardrobeScanMessages: ReadonlyArray<{ role: string; content: string }> = [],
 ): Promise<PromptDepthEntry[]> {
-  const [depthEntries, postHistoryEntries] = await Promise.all([
+  const [depthEntries, postHistoryEntries, wardrobeEntries] = await Promise.all([
     collectCharacterDepthPromptEntries(db, characterIds, macroCtx, impersonatePublicFaces, cardTexts),
     collectCharacterPostHistoryEntries(
       db,
@@ -1351,8 +1430,137 @@ export async function collectCharacterAdvancedPromptEntries(
       impersonatePublicFaces,
       cardTexts,
     ),
+    wardrobeCharacterIds
+      ? collectCurrentWardrobeEntries(db, wardrobeCharacterIds, macroCtx, wrapFormat, wardrobeScanMessages)
+      : [],
   ]);
-  return [...depthEntries, ...postHistoryEntries];
+  return [...depthEntries, ...postHistoryEntries, ...wardrobeEntries];
+}
+
+/** `personaFields.wardrobeTriggers` back into candidates; anything malformed gives none. */
+function parseTriggerCandidates(json: string | undefined): WardrobeTriggerCandidate[] {
+  if (!json) return [];
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is WardrobeTriggerCandidate =>
+        !!entry &&
+        typeof entry.name === "string" &&
+        typeof entry.description === "string" &&
+        Array.isArray(entry.keys) &&
+        entry.keys.every((key: unknown) => typeof key === "string"),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * `<current_wardrobe>` after the chat history (#10097): what this chat has each character and the user wear, so the
+ * narrator doesn't keep describing the clothing an older Appearance line or reply mentions. Nothing when nothing is
+ * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
+ * Built from the whole active cast and not recorded as card text, on purpose: what someone wears is visible to
+ * everyone in the scene, so a character's Individual turn sees what the others wear too.
+ * Outfits with keyword tags (#10176) that the last 2 scanned messages name follow as one group per person; with no
+ * worn lines the block holds only those groups.
+ */
+export async function collectCurrentWardrobeEntries(
+  db: DB,
+  characterIds: string[],
+  macroCtx: MacroContext,
+  wrapFormat: WrapFormat,
+  scanMessages: ReadonlyArray<{ role: string; content: string }> = [],
+): Promise<PromptDepthEntry[]> {
+  const content = wrapContent(
+    await currentWardrobeText(db, characterIds, macroCtx, wrapFormat, scanMessages),
+    "current wardrobe",
+    wrapFormat,
+  );
+  return content ? [{ content, role: "system", depth: 0 }] : [];
+}
+
+/** The `<current_wardrobe>` body, unwrapped and escaped; also what the preset's Current Wardrobe marker holds (#10283). */
+export async function currentWardrobeText(
+  db: DB,
+  characterIds: string[],
+  macroCtx: MacroContext,
+  wrapFormat: WrapFormat,
+  scanMessages: ReadonlyArray<{ role: string; content: string }> = [],
+): Promise<string> {
+  if (!macroCtx.chatId) return "";
+  const chars = createCharactersStorage(db);
+  const lines = new Set<string>();
+  // Groups, not lines: two people can own outfits with the same name and description (a Set of lines would drop one).
+  const hints = new Set<string>();
+  const scanText = scanMessages
+    .filter((message) => message.role === "user" || message.role === "assistant")
+    .slice(-2)
+    .map((message) => message.content)
+    .join("\n");
+  // The rotation seed: the chat's message count moves every turn, unlike a history cut to the context window.
+  let seed: number | null = null;
+  const triggerSeed = async () => (seed ??= await createChatsStorage(db).countMessages(macroCtx.chatId!));
+  const hintFor = async (name: string, candidates: WardrobeTriggerCandidate[] | undefined, ctx: MacroContext) => {
+    if (!scanText.trim() || !candidates?.length) return;
+    const block = wardrobeHintBlock(name, matchWardrobeTriggers(candidates, scanText, await triggerSeed()));
+    if (block) hints.add(resolveMacros(block, ctx).trim());
+  };
+  for (const id of characterIds) {
+    const row = await chars.getById(id, macroCtx.chatId);
+    const data = parseCharacterData(row?.data);
+    if (!data) continue;
+    // Wardrobe prose may use {{char}} or field macros: resolve them as this card, like its depth prompt.
+    const cardCtx: MacroContext = {
+      ...macroCtx,
+      char: data.name ?? macroCtx.char,
+      charPhonetic: data.extensions?.phoneticName ?? macroCtx.charPhonetic,
+      characterFields: {
+        phoneticName: data.extensions?.phoneticName ?? "",
+        description: data.description ?? "",
+        personality: data.personality ?? "",
+        backstory: data.extensions?.backstory ?? "",
+        appearance: data.extensions?.appearance ?? "",
+        outfit: activeWardrobeOutfitText(data),
+        publicFace: data.extensions?.publicFace ?? "",
+        scenario: data.scenario ?? "",
+        example: data.mes_example ?? "",
+        systemPrompt: data.system_prompt ?? "",
+        postHistoryInstructions: data.post_history_instructions ?? "",
+      },
+    };
+    for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(resolveMacros(line, cardCtx).trim());
+    await hintFor(data.name ?? "", wardrobeTriggerCandidates(data), cardCtx);
+  }
+  // The persona's lines resolve as the persona, with its own fields. A character played as the persona that is also
+  // in the cast resolves to the same text as its card's lines, so the Set keeps it once; a namesake keeps its own.
+  const persona = macroCtx.personaFields;
+  const personaCtx: MacroContext = {
+    ...macroCtx,
+    char: macroCtx.user,
+    charPhonetic: macroCtx.userPhonetic,
+    characterFields: {
+      phoneticName: persona?.phoneticName ?? "",
+      description: persona?.description ?? "",
+      personality: persona?.personality ?? "",
+      backstory: persona?.backstory ?? "",
+      appearance: persona?.appearance ?? "",
+      outfit: persona?.outfit ?? "",
+      publicFace: persona?.publicFace ?? "",
+      scenario: persona?.scenario ?? "",
+      example: persona?.example ?? "",
+      systemPrompt: "",
+      postHistoryInstructions: "",
+    },
+  };
+  for (const line of (persona?.currentWardrobe ?? "").split("\n")) {
+    if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
+  }
+  await hintFor(macroCtx.user ?? "", parseTriggerCandidates(persona?.wardrobeTriggers), personaCtx);
+  // The replace rule once for everyone, not after each line (#10170).
+  const worn = lines.size > 0 ? [CURRENT_WARDROBE_HEADER, ...lines].join("\n") : "";
+  const body = [worn, ...hints].filter(Boolean).join("\n\n");
+  return body ? sanitizePromptLeaf(body, wrapFormat) : "";
 }
 
 export function resolveCharacterAdvancedPromptIds(

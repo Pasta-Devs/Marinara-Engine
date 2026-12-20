@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// API Connection Types
-// ──────────────────────────────────────────────
-
 /** Supported API providers. */
 export type APIProvider =
   | "openai"
@@ -217,12 +213,19 @@ export interface APIConnection {
   imagePath: string | null;
   /** Maximum context window size for this model */
   maxContext: number;
+  /**
+   * Where maxContext came from: "user", "server", "catalog", or "" (not recorded).
+   * See `mayRefreshConnectionMaxContext`.
+   */
+  maxContextSource?: string;
   /** Whether this connection is the default */
   isDefault: boolean;
   /** Whether this language connection is the fallback for main generations */
   fallbackForMain: boolean;
   /** Whether this connection is in the random-selection pool */
   useForRandom: boolean;
+  /** How often Weighted Shuffle picks this connection, relative to the rest of the pool (default 1) */
+  randomWeight: number;
   /** Whether this connection is the default for all agents */
   defaultForAgents: boolean;
   /** Whether this connection is the category fallback for agents, images, or videos */
@@ -328,6 +331,8 @@ export interface ConnectionFolder {
   icon?: string | null;
   sortOrder: number;
   collapsed: boolean;
+  /** The folder this one sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

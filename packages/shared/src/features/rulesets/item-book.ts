@@ -1,15 +1,15 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: the items a game's inventory can hold
 //
 // A ruleset lists its items in catalogs that hold items. The inventory reads them through one book:
 // which name is which item (a label, in any case), how many of one a stack holds, and what the
 // screen and the Game Master are shown about it. The server builds the book from the catalogs it
 // loads and the browser from the ones it fetches, so both read an item the same way.
-// ──────────────────────────────────────────────
 import { parseRulesetCombatDice, rulesetChargesStart, rulesetFoundStored } from "../ruleset-combat/dice.js";
+import { rulesetDyingValue } from "../ruleset-combat/dying-value.js";
 import {
   rulesetCoinAmount,
   RULESET_ITEM_CHARGES_MAX,
+  rulesetAppliedValueRef,
   rulesetItemIssues,
   type RulesetCatalogEntry,
   type RulesetCatalogItem,
@@ -21,6 +21,7 @@ import {
   type RulesetValueRef,
   type RulesetSheetBuild,
 } from "../../schemas/ruleset.schema.js";
+import { rulesetConditionSaid, rulesetPointsHeld } from "./live-state.js";
 import { normalizeCharacterLookupName } from "../../utils/character-lookup-name.js";
 import {
   gameInventoryBagKey,
@@ -163,19 +164,71 @@ export interface RulesetItemFacts {
   toggle?: { label: string; budget: string };
 }
 
+function labelOf(words: ReadonlyArray<{ id: string; label: string }> | undefined, id: string): string {
+  return words?.find((word) => word.id === id)?.label ?? id;
+}
+
+/** The conditions one result of a save puts on (1.860), each with the number it goes on at. With no
+ *  `result`, they go on as any applied condition does: whenever it lands, or its save fails. */
+export interface RulesetPutsFact {
+  result?: string;
+  conditions: Array<{ label: string; points?: number }>;
+}
+
+/** What an item's or a spell's `applies` puts on, by result, best first, and each number it can say
+ *  without a sheet. Undefined where none holds a number or names a result. */
+export function rulesetPutsFacts(
+  definition: RulesetDefinition,
+  applies: RulesetItemUse["applies"],
+): RulesetPutsFact[] | undefined {
+  const said = (applies ?? []).map((entry) => {
+    const value = definition.combat?.conditions?.find((one) => one.condition === entry.condition)?.value;
+    const ref = entry.value === undefined ? undefined : rulesetAppliedValueRef(entry.value);
+    return {
+      on: entry.on,
+      condition: {
+        label: labelOf(definition.sheet.live.conditions, entry.condition),
+        ...(value && (ref === undefined || ref.const !== undefined)
+          ? { points: rulesetPointsHeld(value, ref?.const) }
+          : {}),
+      },
+    };
+  });
+  if (!said.some((one) => one.on || one.condition.points !== undefined)) return undefined;
+  const plain = said.filter((one) => !one.on).map((one) => one.condition);
+  return [
+    ...(plain.length ? [{ conditions: plain }] : []),
+    ...(definition.resolution.outcomes?.tiers ?? []).flatMap((tier) => {
+      const conditions = said.filter((one) => one.on?.includes(tier.id)).map((one) => one.condition);
+      return conditions.length ? [{ result: tier.label, conditions }] : [];
+    }),
+  ];
+}
+
+/** Whether a made save still puts something on (1.860), so nothing may say it negates it. */
+export function rulesetPutsOnSuccess(definition: RulesetDefinition, applies: RulesetItemUse["applies"]): boolean {
+  return (definition.resolution.outcomes?.tiers ?? []).some(
+    (tier) => tier.success && applies?.some((entry) => entry.on?.includes(tier.id)),
+  );
+}
+
 /** What using an item does, as labels and numbers: the budget it spends (none when free), what it
  *  heals or deals, what it adds to hit where it rolls, the save it asks, the conditions it applies,
  *  its temporary points, how far it reaches, and what using it spends of it. */
 export interface RulesetItemUseFact {
   budget?: string;
+  /** How much of that budget one use spends (1.856), set only above one. */
+  actions?: number;
   kind: "attack" | "heal" | "buff" | "debuff" | "utility";
   amount?: string;
   type?: string;
   toHit?: string;
   /** A pool fight's per-die target for its roll to hit, as a weapon's. */
   target?: number;
-  save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" };
+  save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" | "basic"; puts?: true };
   applies?: string[];
+  /** The same by number and by result of the save (1.860), where one holds a number or names a result. */
+  puts?: RulesetPutsFact[];
   temporary?: string;
   range?: number;
   area?: { shape: "burst" | "cone" | "line" | "box" | "wall"; size: number };
@@ -190,6 +243,8 @@ export interface RulesetItemUseFact {
    *  and the dead it brings back within so many rounds. */
   ends?: { conditions: string[]; count?: number };
   stabilizes?: true;
+  /** The count its heal does not raise as it ends dying (1.876), by label. */
+  sparesWounded?: string;
   /** Its chance in 100 to backfire on its user as it is used (1.630), what it deals them, and whether
    *  it is destroyed. */
   backfires?: { chance: number; amount: string; damageType?: string; destroys?: true };
@@ -278,7 +333,7 @@ export interface RulesetItemAttackFact {
     critical?: true;
     /** Dealt only while the item's switch is on (1.170): the switch's label. */
     toggled?: string;
-    save?: { save: string; difficulty: number; onSuccess: "none" | "half" };
+    save?: { save: string; difficulty: number; onSuccess: "none" | "half" | "basic" };
   }>;
 }
 
@@ -332,8 +387,6 @@ function rulesetItemUseFacts(
   item: RulesetCatalogItem,
   use: RulesetItemUse,
 ): RulesetItemUseFact {
-  const labelOf = (words: ReadonlyArray<{ id: string; label: string }>, id: string) =>
-    words.find((word) => word.id === id)?.label ?? id;
   const read = (value: unknown): unknown => {
     if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
     const stat = (value as { stat?: unknown }).stat;
@@ -355,8 +408,11 @@ function rulesetItemUseFacts(
   const max = held === undefined ? undefined : Math.min(RULESET_ITEM_CHARGES_MAX, Math.trunc(held));
   const dealt = amount(use.amount);
   const temporary = amount(use.temporary);
+  const puts = rulesetPutsFacts(definition, use.applies);
+  const dying = rulesetDyingValue(definition);
   return {
     ...(!use.free && use.budget ? { budget: labelOf(definition.combat?.economy.budgets ?? [], use.budget) } : {}),
+    ...(!use.free && use.actions !== undefined && use.actions > 1 ? { actions: use.actions } : {}),
     kind: use.kind,
     ...(dealt ? { amount: dealt } : {}),
     ...(use.damageType ? { type: use.damageType } : {}),
@@ -372,12 +428,15 @@ function rulesetItemUseFacts(
             save: labelOf(definition.sheet.saves, use.save.save),
             ...(difficulty !== undefined ? { difficulty } : {}),
             onSuccess: use.save.onSuccess,
+            // A success that still puts something on (1.860) does not negate it all.
+            ...(rulesetPutsOnSuccess(definition, use.applies) ? { puts: true as const } : {}),
           },
         }
       : {}),
     ...(use.applies?.length
       ? { applies: use.applies.map((entry) => labelOf(definition.sheet.live.conditions, entry.condition)) }
       : {}),
+    ...(puts ? { puts } : {}),
     ...(temporary ? { temporary } : {}),
     ...(use.range !== undefined ? { range: use.range } : {}),
     ...(use.area ? { area: { shape: use.area.shape, size: use.area.size } } : {}),
@@ -396,6 +455,9 @@ function rulesetItemUseFacts(
         }
       : {}),
     ...(use.stabilizes ? { stabilizes: true as const } : {}),
+    ...(use.sparesWounded && dying?.wounded !== undefined
+      ? { sparesWounded: labelOf(definition.sheet.live.tracks, dying.wounded) }
+      : {}),
     ...(use.backfires
       ? {
           backfires: {
@@ -490,8 +552,6 @@ function rulesetItemAttackFacts(
   attack: RulesetItemAttack,
 ): RulesetItemAttackFact {
   const stats = new Map((definition.items?.stats ?? []).map((stat) => [stat.id, stat]));
-  const labelOf = (words: ReadonlyArray<{ id: string; label: string }>, id: string) =>
-    words.find((word) => word.id === id)?.label ?? id;
   const read = (value: unknown): unknown => {
     if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
     const stat = (value as { stat?: unknown }).stat;
@@ -1035,8 +1095,6 @@ export function rulesetItemFacts(
   layerOptions?: RulesetLayerOptions | null,
 ): RulesetItemFacts {
   const block = definition.items;
-  const labelOf = (words: ReadonlyArray<{ id: string; label: string }> | undefined, id: string) =>
-    words?.find((word) => word.id === id)?.label ?? id;
   const stats = (block?.stats ?? []).flatMap((stat): RulesetItemStatFact[] => {
     const value = item.stats?.[stat.id];
     if (value === undefined || value === false || value === "") return [];
@@ -1208,16 +1266,14 @@ export function rulesetItemBook(
       } else if (byName.get(key)!.item !== read.item) sharedNames.add(key);
     }
   // And last, any of those names with its words in another order or counted many ("Heavy Crossbow",
-  // "Crossbows, heavy" for Crossbow, heavy: laptop playtest 2026-10-25). A loose name two items share
+  // "Crossbows, heavy" for Crossbow, heavy). A loose name two items share
   // finds neither.
   const byLoose = new Map<string, RulesetItemBookEntry | null>();
-  // And after that, without what a name says in brackets ("Arrows" for 5e's "Arrow (bow)": cloud
-  // re-test 2026-10-25), the same way.
+  // And after that, without what a name says in brackets ("Arrows" for 5e's "Arrow (bow)"), the same way.
   const byBare = new Map<string, RulesetItemBookEntry | null>();
   // A bracket that is only a number is a count ("Poultices (2)"), which its reader takes off itself.
   const bare = (name: string) => gameInventoryLooseNameKey(name.replace(/\((?!\s*\d+\s*\))[^)]*\)/g, " "));
-  // Of those a bare name finds, the plainest: "Arrow (bow)" for "Arrows", not "Arrow (+1)" (cloud
-  // re-test 2026-10-26). The one of the ruleset's first rarity, or of none, is it, where only one is.
+  // Of those a bare name finds, the plainest: "Arrow (bow)" for "Arrows", not "Arrow (+1)". The one of the ruleset's first rarity, or of none, is it, where only one is.
   const rarities = (definition.items?.rarities ?? []).map((one) => one.label);
   const rank = (read: RulesetItemBookEntry) => (read.facts.rarity ? rarities.indexOf(read.facts.rarity) : -1);
   const bareAll = new Map<string, RulesetItemBookEntry[]>();
@@ -1321,7 +1377,7 @@ export function rulesetItemBook(
       : undefined;
   };
   /** The ruleset's item a name's last words are, after a word or more in front of them that only say
-   *  what it is like: "Wooden Shield" is 5e's Shield (laptop 2026-10-26: the Game Master gave a
+   *  what it is like: "Wooden Shield" is 5e's Shield (the Game Master gave a
    *  "Wooden Shield", which was no item, so it stayed a plain one nobody could equip). The longest
    *  such run that is exactly one item's own or other name finds it; a name two items have finds
    *  neither. Only a name of plain words: one with a comma is a list, and a bracket or a "+1" says more
@@ -1334,7 +1390,7 @@ export function rulesetItemBook(
       const key = gameInventoryNameKey(words.slice(from).join(" "));
       if (sharedNames.has(key)) return undefined;
       // Past one word in front, only an item's own name: "Raw deer hide" is no Hide Armor, whose
-      // other name is "Hide" (laptop room playtest 2026-10-30).
+      // other name is "Hide".
       if (from > 1 && aliasOnly.has(key)) continue;
       const found = byName.get(key);
       if (found) return found;
@@ -1401,7 +1457,7 @@ export function rulesetItemBook(
     const text = rulesetInventedItemText(proposal);
     if (!text.name) return { refused: "unreadable" };
     const key = gameInventoryNameKey(text.name);
-    // Or by its words in another order or written another way (laptop playtest 2026-10-30: an
+    // Or by its words in another order or written another way (an
     // invented "Arrow +1" with "+1 attacks" carried added 1 to every attack, the Rapier's too, where
     // the ruleset's own Arrow (+1) rides only its own shots).
     const own = byName.get(key) ?? byLoose.get(gameInventoryLooseNameKey(text.name)) ?? undefined;
@@ -1501,13 +1557,18 @@ export function rulesetItemBearers(
   };
 }
 
-/** What a stack of an item with rolled charges holds before anything spent or gained them (1.573),
- *  against its written most or its stat's. */
-function foundCharges(item: RulesetCatalogItem, stackId: string): number {
+/** Saved charges win over a stack's original roll, up to the item's written or stat-based maximum. */
+export function rulesetStackCharges(
+  item: RulesetCatalogItem,
+  stack: Pick<GameInventoryStack, "id" | "charges">,
+): number {
   const most = item.charges?.max;
   const read = typeof most === "number" ? most : most ? item.stats?.[most.stat] : undefined;
-  const max = typeof read === "number" && Number.isFinite(read) ? Math.max(0, Math.trunc(read)) : 0;
-  return rulesetChargesStart(item.charges ?? {}, Math.min(RULESET_ITEM_CHARGES_MAX, max), stackId);
+  const max =
+    typeof read === "number" && Number.isFinite(read)
+      ? Math.min(RULESET_ITEM_CHARGES_MAX, Math.max(0, Math.trunc(read)))
+      : 0;
+  return Math.min(max, stack.charges ?? rulesetChargesStart(item.charges ?? {}, max, stack.id));
 }
 
 /**
@@ -1552,7 +1613,7 @@ export function rulesetSheetItems(
         ...(stack.charges !== undefined
           ? { charges: stack.charges }
           : item.charges?.rolled
-            ? { charges: foundCharges(item, stack.id) }
+            ? { charges: rulesetStackCharges(item, stack) }
             : {}),
         ...(stack.corroded ? { corroded: stack.corroded } : {}),
         ...(stack.absorbedEver ? { absorbedEver: stack.absorbedEver } : {}),
@@ -1649,7 +1710,7 @@ function promptSummary(summary: string): string {
 /** An item's facts as one line for the Game Master: category, rarity and tags, then the stats the
  *  ruleset shows it, such as "Weapon, Common, Thrown; Damage 1d6, Reach close". An item with no rules
  *  of its own (no attack, use, toggle or effects) also carries its description, so the Game Master
- *  reads what it is instead of making it up (playtest 2026-10-31: a family-named Arrow of Slaying
+ *  reads what it is instead of making it up (a family-named Arrow of Slaying
  *  became one for "wyverns"). */
 export function rulesetItemPromptFacts(facts: RulesetItemFacts, summary?: string): string {
   const kind = [facts.category, facts.rarity, ...facts.tags].filter(Boolean).join(", ");
@@ -1697,7 +1758,8 @@ function rulesetItemModeText(mode: NonNullable<RulesetItemAttackFact["modes"]>[n
 
 /** An item's use for the Game Master: what it spends, what it does, and what using it costs of it. */
 export function rulesetItemUseText(use: RulesetItemUseFact): string {
-  return `use (${use.budget ?? "free"}): ${[
+  const spends = use.budget && use.actions ? `${use.actions} × ${use.budget}` : (use.budget ?? "free");
+  return `use (${spends}): ${[
     ...rulesetItemUseDoes(use),
     use.consumes ? "used up" : "",
     use.concentration ? "concentration" : "",
@@ -1706,6 +1768,7 @@ export function rulesetItemUseText(use: RulesetItemUseFact): string {
       ? `ends ${use.ends.count !== undefined && use.ends.count < use.ends.conditions.length ? `${use.ends.count} of ` : ""}${use.ends.conditions.join(", ")}`
       : "",
     use.stabilizes ? "stabilizes the dying" : "",
+    use.sparesWounded ? `does not raise ${use.sparesWounded}` : "",
     use.backfires
       ? `${use.backfires.chance}% each use to backfire for ${use.backfires.amount}${use.backfires.damageType ? ` ${use.backfires.damageType}` : ""} to its user${use.backfires.destroys ? " and be destroyed" : ""}`
       : "",
@@ -1756,10 +1819,28 @@ export function rulesetItemUseDoes(use: RulesetItemUseFact): string[] {
     use.toHit ? `${use.toHit} to hit${use.target !== undefined ? ` at ${use.target}` : ""}` : "",
     use.save
       ? `${use.save.save}${use.save.difficulty !== undefined ? ` ${use.save.difficulty}` : ""} save${
-          use.save.onSuccess === "half" ? " for half" : use.save.onSuccess === "negates" ? " negates it" : ""
+          use.save.onSuccess === "half"
+            ? " for half"
+            : use.save.onSuccess === "negates"
+              ? use.save.puts
+                ? use.amount
+                  ? " avoids the damage"
+                  : ""
+                : " negates it"
+              : use.save.onSuccess === "basic"
+                ? " (basic)"
+                : ""
         }`
       : "",
-    ...(use.applies ?? []),
+    ...(use.puts
+      ? [
+          use.puts
+            .map(({ result, conditions }) =>
+              [result, conditions.map(rulesetConditionSaid).join(", ")].filter(Boolean).join(": "),
+            )
+            .join("; "),
+        ]
+      : (use.applies ?? [])),
     use.temporary ? `${use.temporary} temporary` : "",
     use.restore ? `restores ${use.restore.amount} ${use.restore.pool}` : "",
     use.range !== undefined ? `range ${use.range}${use.unit ? ` ${use.unit}` : ""}` : "",
@@ -1796,7 +1877,7 @@ export function rulesetItemAttackText(attack: RulesetItemAttackFact): string {
           clause.against ? ` against ${clause.against.join(" or ")}` : ""
         }${clause.critical ? " on a critical hit" : ""}${clause.toggled ? ` while ${clause.toggled} is on` : ""}${
           clause.save
-            ? ` (${clause.save.save} ${clause.save.difficulty} ${clause.save.onSuccess === "half" ? "for half" : "negates"})`
+            ? ` (${clause.save.save} ${clause.save.difficulty} ${clause.save.onSuccess === "half" ? "for half" : clause.save.onSuccess === "basic" ? "basic save" : "negates"})`
             : ""
         }`,
     ),

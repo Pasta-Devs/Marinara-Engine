@@ -1,25 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdirSync, readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
+import { mkdirSync } from "node:fs";
+import { prepareApp } from "./ui-state-fixture.js";
 
 /**
- * Round 9 usability decisions (follow-ups item 8). Each test saves its proof screenshot under
+ * Usability decisions. Each test saves its proof screenshot under
  * `.tmp/omnibar-ux/round10/shots/`, named by UX id and the project's width (390 or 1440).
  */
 const SHOT_DIR = new URL("../.tmp/omnibar-ux/round10/shots/", import.meta.url);
-
-async function prepareClient(page: Page) {
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-  });
-}
 
 async function openOmnibar(page: Page) {
   // The shortcut needs page focus, which a fresh load or reload does not have.
@@ -48,7 +35,7 @@ function shotPath(id: string, width: number) {
 test.beforeEach(async ({ page, request }) => {
   const resetUiSettings = await request.put("/api/app-settings/ui", { data: { value: "" } });
   expect(resetUiSettings.ok()).toBeTruthy();
-  await prepareClient(page);
+  await prepareApp(page);
   await page.goto("/");
 });
 

@@ -5,17 +5,14 @@ import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { DEFAULT_AGENT_CONTEXT_SIZE, MIN_AGENT_MAX_TOKENS, type Lorebook } from "@marinara-engine/shared";
 import { AgentAddSetupFields } from "../../../components/chat/AgentAddSetupFields";
 import { NeedsModelChip, agentModelNeed } from "../../../components/connections/NeedsModelChip";
+import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Modal } from "../../../components/ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../../components/ui/neutral-surface-styles";
 import { useLorebooks } from "../../../hooks/use-lorebooks";
 import { getCadenceInputValue, parseCadenceInputValue, stepCadenceValue } from "../../../lib/agent-cadence";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
-import { normalizeAgentMaxTokens, type ChatAgents } from "./use-chat-agents";
-
-function normalizeAgentMaxTokensInputValue(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return 1;
-  return Math.max(1, Math.trunc(value));
-}
+import { type ChatAgents } from "./use-chat-agents";
+import { normalizeAgentMaxTokens } from "./agent-add-preview";
 
 export function AgentAddModal({ agents }: { agents: ChatAgents }) {
   const { t: localizeUi } = useUiTranslation();
@@ -118,25 +115,17 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                     {localizeUi("ui.agents.agenteditor.contextSize")}
                   </label>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="number"
+                    <DraftNumberInput
                       min={1}
-                      max={200}
                       value={agentAddPreview.contextSize}
-                      onChange={(e) => {
-                        const value = parseInt(e.target.value, 10);
-                        setAgentAddPreview((current) =>
-                          current
-                            ? {
-                                ...current,
-                                contextSize: Number.isFinite(value)
-                                  ? Math.max(1, Math.min(200, value))
-                                  : DEFAULT_AGENT_CONTEXT_SIZE,
-                              }
-                            : current,
-                        );
-                      }}
+                      allowEmpty
+                      commitOnValidChange
                       disabled={addingAgentToChat}
+                      onCommit={(next) =>
+                        setAgentAddPreview((current) =>
+                          current ? { ...current, contextSize: next ?? DEFAULT_AGENT_CONTEXT_SIZE } : current,
+                        )
+                      }
                       className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
                     />
                     <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
@@ -149,29 +138,17 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                     {localizeUi("ui.agents.agenteditor.maxOutputTokens")}
                   </label>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="number"
+                    <DraftNumberInput
                       min={MIN_AGENT_MAX_TOKENS}
                       value={agentAddPreview.maxTokens}
-                      onChange={(e) => {
-                        const value = parseInt(e.target.value, 10);
-                        setAgentAddPreview((current) =>
-                          current
-                            ? {
-                                ...current,
-                                maxTokens: normalizeAgentMaxTokensInputValue(
-                                  Number.isFinite(value) ? value : undefined,
-                                ),
-                              }
-                            : current,
-                        );
-                      }}
-                      onBlur={() => {
-                        setAgentAddPreview((current) =>
-                          current ? { ...current, maxTokens: normalizeAgentMaxTokens(current.maxTokens) } : current,
-                        );
-                      }}
+                      allowEmpty
+                      commitOnValidChange
                       disabled={addingAgentToChat}
+                      onCommit={(next) =>
+                        setAgentAddPreview((current) =>
+                          current ? { ...current, maxTokens: normalizeAgentMaxTokens(next ?? 1) } : current,
+                        )
+                      }
                       className="w-32 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
                     />
                     <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">

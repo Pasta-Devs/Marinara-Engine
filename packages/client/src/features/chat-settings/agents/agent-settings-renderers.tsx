@@ -41,11 +41,11 @@ import { renderRoleplayAgentMenuIcon } from "./roleplay-agent-menu-icon";
 import {
   getActiveAgentMenuDescription,
   getAgentSettingsMenuId,
-  normalizePositiveInteger,
-  type AvailableAgent,
   type ChatAgents,
   type UseChatAgentsOptions,
 } from "./use-chat-agents";
+import { normalizePositiveInteger, type AvailableAgent } from "./agent-add-preview";
+import { formatNumber } from "../../../lib/format";
 
 export const StoryboardChatSettingsPanel = lazy(() => import("./StoryboardChatSettingsPanel"));
 const BeholderChatSettingsPanel = lazy(() => import("./BeholderChatSettingsPanel"));
@@ -227,6 +227,21 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
       chat={chat}
       connectionId={illustratorPromptConnectionId}
       includeLocalSidecar={!isGame && sidecarModelDownloaded}
+      // What the server writes prompts with when the field is empty. Game images: the scene model, else the chat's,
+      // else the agents default (resolveDynamicGameImagePromptConnection). Otherwise the Illustrator's own Model, else
+      // the agents default, else the chat's (resolveIllustratorPromptDefaultConnectionId, #10800).
+      inherits={(() => {
+        const gameConnectionId = isGame
+          ? (metadata.gameSceneConnectionId as string | undefined) ||
+            ((metadata.gameSetupConfig as Record<string, unknown> | null | undefined)?.sceneConnectionId as
+              string | undefined) ||
+            chat.connectionId
+          : null;
+        if (isGame) return gameConnectionId ? { connectionId: gameConnectionId } : "agents";
+        return illustratorConfig?.connectionId
+          ? { connectionId: illustratorConfig.connectionId }
+          : { agentsOr: chat.connectionId ?? null };
+      })()}
     />
   );
   const renderIllustratorImageConnectionSelect = () => (
@@ -584,10 +599,10 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                         <span
                           className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]"
                           title={localizeUi("ui.chat.chatsettingsdrawer.value1TokensOfAgentInstructionsEstimated", {
-                            value1: tokenEst.toLocaleString(),
+                            value1: formatNumber(tokenEst),
                           })}
                         >
-                          ~{tokenEst.toLocaleString()}
+                          ~{formatNumber(tokenEst)}
                         </span>
                       ) : null}
                     </div>

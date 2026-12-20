@@ -1,5 +1,5 @@
 import { Send, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "./neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -26,6 +26,8 @@ export type ImagePromptReviewItem = {
   maxLength?: number;
   /** Native per-character captions (NovelAI). Shown read-only; they ride along with the review result. */
   characterPrompts?: ImagePromptReviewCharacterPrompt[];
+  /** A selfie's caption from its prompt writer. Not shown; the caller sends it back with the reviewed prompt. */
+  caption?: string;
 };
 
 export type ImagePromptOverride = {
@@ -70,7 +72,8 @@ export function ImagePromptReviewModal({
     };
   }, [items]);
 
-  useEffect(() => {
+  // Before paint: set after it, the prompts overwrote what was typed into the dialog's first frame (#9968).
+  useLayoutEffect(() => {
     if (!open) {
       initializedSourceKeyRef.current = null;
       return;

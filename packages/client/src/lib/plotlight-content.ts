@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // PlotLight public content API (Card Browser source)
 // https://plotlightstudios.com/docs/api/public-content
-// ──────────────────────────────────────────────
 //
 // The API is guest, read-only and CORS-enabled, so the browser calls it
 // directly with credentials omitted. Everything it returns is untrusted:
@@ -10,6 +8,7 @@
 
 import { readCharacterCardData } from "./character-import";
 import { parsePngCharacterCard } from "./png-parser";
+import { recordOrEmpty, trimmedStringOrEmpty } from "@marinara-engine/shared";
 
 export const PLOTLIGHT_ORIGIN = "https://plotlightstudios.com";
 export const PLOTLIGHT_PAGE_SIZE = 48;
@@ -67,17 +66,9 @@ export class PlotLightError extends Error {
   }
 }
 
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 /** Resolves a PlotLight link, keeping it only when it stays on PlotLight. */
 function plotLightUrl(value: unknown, base: URL): string {
-  const raw = text(value);
+  const raw = trimmedStringOrEmpty(value);
   if (!raw) return "";
   try {
     const url = new URL(raw, base);
@@ -89,7 +80,7 @@ function plotLightUrl(value: unknown, base: URL): string {
 
 function httpsUrl(value: unknown): string {
   try {
-    const url = new URL(text(value));
+    const url = new URL(trimmedStringOrEmpty(value));
     return url.protocol === "https:" ? url.href : "";
   } catch {
     return "";
@@ -97,12 +88,12 @@ function httpsUrl(value: unknown): string {
 }
 
 export function mapPlotLightItem(raw: unknown, base: URL): PlotLightItem | null {
-  const item = record(raw);
-  const id = text(item.id);
-  const name = text(item.name);
+  const item = recordOrEmpty(raw);
+  const id = trimmedStringOrEmpty(item.id);
+  const name = trimmedStringOrEmpty(item.name);
   if (!UUID_PATTERN.test(id) || !name) return null;
-  const creator = record(item.creator);
-  const links = record(item.downloads);
+  const creator = recordOrEmpty(item.creator);
+  const links = recordOrEmpty(item.downloads);
   const downloads: PlotLightItem["downloads"] = {};
   for (const format of FORMATS) {
     const url = plotLightUrl(links[format], base);
@@ -111,12 +102,12 @@ export function mapPlotLightItem(raw: unknown, base: URL): PlotLightItem | null 
   return {
     id,
     name,
-    description: text(item.description),
+    description: trimmedStringOrEmpty(item.description),
     imageUrl: httpsUrl(item.image_url),
-    creator: text(creator.name) || text(creator.username),
+    creator: trimmedStringOrEmpty(creator.name) || trimmedStringOrEmpty(creator.username),
     tags: (Array.isArray(item.tags) ? item.tags : []).flatMap((tag) => {
-      const name = text(record(tag).name);
-      const slug = text(record(tag).slug);
+      const name = trimmedStringOrEmpty(recordOrEmpty(tag).name);
+      const slug = trimmedStringOrEmpty(recordOrEmpty(tag).slug);
       return name && slug ? [{ name, slug }] : [];
     }),
     detailUrl: plotLightUrl(item.detail_url, base) || base.origin,
@@ -127,7 +118,7 @@ export function mapPlotLightItem(raw: unknown, base: URL): PlotLightItem | null 
 
 /** `pagination.next_offset` when it moves forward and stays in range; null ends paging. */
 function nextOffsetOf(body: Record<string, unknown>, offset: number): number | null {
-  const next = record(body.pagination).next_offset;
+  const next = recordOrEmpty(body.pagination).next_offset;
   return Number.isInteger(next) && (next as number) > offset && (next as number) <= MAX_OFFSET
     ? (next as number)
     : null;
@@ -192,7 +183,7 @@ export function createPlotLightClient(options: PlotLightClientOptions = {}) {
   }
 
   async function searchJson(url: URL): Promise<Record<string, unknown>> {
-    return record(await (await request(url, "application/json", SEARCH_TIMEOUT_MS, "search")).json());
+    return recordOrEmpty(await (await request(url, "application/json", SEARCH_TIMEOUT_MS, "search")).json());
   }
 
   async function loadTagCatalog(type: PlotLightContentType): Promise<TagCatalog> {
@@ -214,10 +205,10 @@ export function createPlotLightClient(options: PlotLightClientOptions = {}) {
       );
       for (const body of pages) {
         for (const raw of Array.isArray(body.data) ? body.data : []) {
-          const tag = record(raw);
-          const slug = text(tag.slug);
+          const tag = recordOrEmpty(raw);
+          const slug = trimmedStringOrEmpty(tag.slug);
           if (!slug || slug.length > MAX_TAG_LENGTH) continue;
-          for (const key of [text(tag.name).toLowerCase(), slug.toLowerCase()]) {
+          for (const key of [trimmedStringOrEmpty(tag.name).toLowerCase(), slug.toLowerCase()]) {
             const slugs = catalog.slugs.get(key) ?? [];
             if (key && !slugs.includes(slug)) catalog.slugs.set(key, [...slugs, slug]);
           }
@@ -325,10 +316,11 @@ export function createPlotLightClient(options: PlotLightClientOptions = {}) {
       }
       const card = format.startsWith("png")
         ? await parsePngCharacterCard(new File([await response.blob()], "character.png", { type: "image/png" }))
-        : { json: record(await response.json()), imageDataUrl: undefined };
+        : { json: recordOrEmpty(await response.json()), imageDataUrl: undefined };
       const data = readCharacterCardData(card.json);
-      if (!text(data.name) && !text(data.description)) throw new Error("PlotLight sent an empty card");
-      if (!text(data.creator) && item.creator) data.creator = item.creator;
+      if (!trimmedStringOrEmpty(data.name) && !trimmedStringOrEmpty(data.description))
+        throw new Error("PlotLight sent an empty card");
+      if (!trimmedStringOrEmpty(data.creator) && item.creator) data.creator = item.creator;
       if (!(Array.isArray(data.tags) && data.tags.length > 0) && item.tags.length > 0) {
         data.tags = item.tags.map((tag) => tag.name);
       }

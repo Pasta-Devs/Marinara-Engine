@@ -3,22 +3,18 @@
 // names the persona. Older videos, which were never tagged, keep appearing for every character and the persona
 // of their chat.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-convo-video-galleries-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("convo-video-galleries");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
 const { charactersRoutes } = await import("../../packages/server/src/routes/characters.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
@@ -31,8 +27,7 @@ const { characterDataSchema } = await import("../../packages/shared/dist/index.j
 const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(12)]);
 // What the fake prompt writer says the clip shows.
 let writerReply = "Aster pulls Bob into the frame";
-const provider = createServer(async (request, response) => {
-  for await (const _chunk of request) void _chunk;
+const provider = await startFakeProvider((request, response) => {
   const url = request.url ?? "";
   response.setHeader("content-type", "application/json");
   if (url.endsWith("/prompt")) return response.end(JSON.stringify({ prompt_id: "job" }));
@@ -65,10 +60,7 @@ await app.register(galleryRoutes, { prefix: "/api/gallery" });
 await app.register(charactersRoutes, { prefix: "/api/characters" });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = provider.origin;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text",
@@ -94,7 +86,7 @@ try {
     ),
   );
   assert.ok(aster && bob && carol && lena && turner && al);
-  const jamie = await characters.createPersona("Jamie", "The player.");
+  const jamie = await characters.createPersona({ persona: { name: "Jamie", description: "The player." } });
   assert.ok(jamie);
 
   const chats = createChatsStorage(db);
@@ -205,7 +197,7 @@ try {
   assert.ok((await clipIds(lena.id)).includes(singleQuoted), "a possessive is not a quote");
   const wrapped = await sendClip('Aster says "Hi,\nBob!" and waves');
   assert.ok(!(await clipIds(bob.id)).includes(wrapped), "a quote that wraps onto the next line is still speech");
-  const strayQuote = await sendClip('Aster is 5\'10" tall.\n\nBob walks in');
+  const strayQuote = await sendClip("Aster is 5'10\" tall.\n\nBob walks in");
   assert.ok((await clipIds(bob.id)).includes(strayQuote), "a stray quote mark doesn't hide the next paragraph");
   const twoLetter = await sendClip("Aster and Al share a milkshake");
   assert.ok((await clipIds(al.id)).includes(twoLetter), "a two-letter first name counts");
@@ -213,7 +205,7 @@ try {
   assert.ok(!(await clipIds(bob.id)).includes(bobLowercase), "a one-word name in lowercase is not a name either");
 
   // A persona with a two-part name is found by its first name, by id, without borrowing a character's name.
-  const alex = await characters.createPersona("Alex Smith", "Another player.");
+  const alex = await characters.createPersona({ persona: { name: "Alex Smith", description: "Another player." } });
   assert.ok(alex);
   const duo = await chats.create({
     name: "Duo",
@@ -240,7 +232,6 @@ try {
   console.log("convo-video-character-galleries regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -10,10 +10,6 @@
  *   - A creature nobody can find calls nobody; refused shapes; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -23,28 +19,18 @@ import {
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
   RULESET_PASS_OPTION,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetCombatChoice,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, of, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-calls-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("calls");
 const { rulesetController } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 325);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const jars = {
     id: "jars",
     name: "Jars Burst",
@@ -91,11 +77,6 @@ try {
     edit(doc);
     return doc;
   };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const definition = parsed(withOwed());
   const bestiary: RulesetCatalogEntriesById = {
     creatures: definition.catalogs!.find((catalog) => catalog.holds === "creatures")!.entries!,
@@ -129,8 +110,6 @@ try {
     return state;
   };
   const who = (state: RulesetEncounterState, id: string) => rulesetCombatant(state, id)!;
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
   const step = (state: RulesetEncounterState, choice: RulesetCombatChoice) => {
     const taken = applyRulesetCombatChoice(definition, state, choice, roll);
     assert.deepEqual(of(taken.events, "refused"), [], JSON.stringify(taken.events));
@@ -343,19 +322,6 @@ try {
   {
     const gate =
       "A ruleset with a creature action that calls creatures into the fight requires schemaVersion 2 and capabilityApi 1.325 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const caller = JSON.parse(fiveEText);
     caller.catalogs
       .find((catalog: { holds?: string }) => catalog.holds === "creatures")
@@ -369,5 +335,5 @@ try {
     "Calls: Jars Burst's hounds beside the Owed, Shelves Lean's where aimed, the Bell's right after it, and nobody for a creature found nowhere.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

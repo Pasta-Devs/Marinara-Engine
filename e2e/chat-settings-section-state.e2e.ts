@@ -5,6 +5,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -22,24 +23,17 @@ async function createChat(
   characterIds: string[],
   name = `${mode} Chat Settings state`,
 ) {
-  const response = await request.post("/api/chats", {
-    data: { name, mode, characterIds },
+  const chat = await createApiChat(request, {
+    name,
+    mode,
+    characterIds,
+    ...(mode === "game"
+      ? {
+          metadata: activeGame("chat-settings-state-game"),
+          messages: [{ role: "assistant", content: "The state test game begins." }],
+        }
+      : {}),
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  if (mode === "game") {
-    const metadata = {
-      gameId: "chat-settings-state-game",
-      gameSessionStatus: "active",
-      gameSessionNumber: 1,
-      gameIntroPresented: true,
-    };
-    expect((await request.patch(`/api/chats/${chat.id}/metadata`, { data: metadata })).ok()).toBeTruthy();
-    const message = await request.post(`/api/chats/${chat.id}/messages`, {
-      data: { role: "assistant", content: "The state test game begins." },
-    });
-    expect(message.ok()).toBeTruthy();
-  }
   return chat.id;
 }
 
@@ -105,10 +99,48 @@ test("Chat Settings drafts survive collapsing and popping out their section", as
   const characterIds = [await createCharacter(request, "State Ada"), await createCharacter(request, "State Bo")];
   const roleplayId = await createChat(request, "roleplay", characterIds);
   const gameId = await createChat(request, "game", characterIds);
+  const sceneData = { sceneSystemPrompt: "The stored scene" };
+  expect((await request.patch(`/api/chats/${roleplayId}/metadata`, { data: sceneData })).ok()).toBeTruthy();
   try {
     await openApp(page, roleplayId);
     await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
     const settings = await openChatSettings(page);
+
+    // Chat name: a new name typed but not saved. On desktop it also comes back from its own window.
+    const typedName = "A name typed but not saved";
+    const name = settings.locator('[data-drawer="chat-name"]');
+    await setOpen(name, true);
+    await name.getByRole("button", { name: "roleplay Chat Settings state", exact: true }).click();
+    await name.locator(":scope > .mari-drawer__body input").fill(typedName);
+    await setOpen(name, false);
+    await setOpen(name, true);
+    await expect(name.locator(":scope > .mari-drawer__body input")).toHaveValue(typedName);
+    if (desktop) {
+      const popped = await popOut(page, name, "chat-name");
+      await expect(popped.locator("input")).toHaveValue(typedName);
+      await page
+        .locator('.mari-window[data-window="drawer:chat-settings:chat-name"] [data-window-control="put-back"]')
+        .click();
+      await expect(name.locator(":scope > .mari-drawer__body input")).toHaveValue(typedName);
+    }
+
+    // Scene instructions: typed in the box, not saved. Clicking the toggle would leave the box, and leaving it saves
+    // the text, so the section collapses through the store while the text is still only a draft.
+    const sceneText = "A scene typed in the box";
+    const scene = settings.locator('[data-drawer="scene-instructions"]');
+    const sceneBox = scene.locator(":scope > .mari-drawer__body textarea");
+    await setOpen(scene, true);
+    await sceneBox.fill(sceneText);
+    await page.evaluate(async () => {
+      const module = (await import("/src/stores/ui.store.ts" as string)) as {
+        useUIStore: { getState(): { setChatSettingsSectionExpanded(id: string, open: boolean): void } };
+      };
+      module.useUIStore.getState().setChatSettingsSectionExpanded("scene-instructions", false);
+    });
+    await expect(sceneBox).toHaveCount(0);
+    await setOpen(scene, true);
+    await expect(sceneBox).toHaveValue(sceneText);
+    expect((await readMetadata(request, roleplayId)).sceneSystemPrompt).toBe("The stored scene");
 
     // Group chat's scenario override: typed, not yet saved by leaving the box.
     const scenarioText = "A harbour town at dusk, typed but not left yet";
@@ -145,6 +177,78 @@ test("Chat Settings drafts survive collapsing and popping out their section", as
     expect((await readMetadata(request, gameId)).gameWidgetState ?? []).toEqual([]);
   } finally {
     await Promise.all([roleplayId, gameId].map((id) => request.delete(`/api/chats/${id}?force=true`)));
+    await Promise.all(characterIds.map((id) => request.delete(`/api/characters/${id}`)));
+  }
+});
+
+// #9967: Chat Settings stays open when another chat of the same mode opens, and each draft stays with its own chat.
+test("Chat Settings drafts stay with the chat they were typed in @desktop-only", async ({ page, request }) => {
+  const characterIds = [await createCharacter(request, "Switch Ada"), await createCharacter(request, "Switch Bo")];
+  const firstId = await createChat(request, "roleplay", characterIds, "Draft chat one");
+  const secondId = await createChat(request, "roleplay", characterIds, "Draft chat two");
+  const seed = async (chatId: string, data: Record<string, unknown>) =>
+    expect((await request.patch(`/api/chats/${chatId}/metadata`, { data })).ok()).toBeTruthy();
+  await seed(firstId, { groupScenarioText: "The first harbour", sceneSystemPrompt: "The first scene" });
+  await seed(secondId, { sceneSystemPrompt: "The second scene" });
+  try {
+    await openApp(page, firstId);
+    await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    const settings = await openChatSettings(page);
+    const name = settings.locator('[data-drawer="chat-name"]');
+    const group = settings.locator('[data-drawer="roleplay-group-chat"]');
+    const scene = settings.locator('[data-drawer="scene-instructions"]');
+    for (const section of [name, group, scene]) await setOpen(section, true);
+    const nameInput = name.locator(":scope > .mari-drawer__body input");
+    const scenarioBox = group.locator(":scope > .mari-drawer__body textarea").first();
+    const sceneBox = scene.locator(":scope > .mari-drawer__body textarea");
+
+    // The first chat's scenario and scene are saved by leaving their boxes; a new name is still being typed.
+    await scenarioBox.fill("The first harbour, edited");
+    await sceneBox.fill("The first scene, edited");
+    await name.getByRole("button", { name: "Draft chat one", exact: true }).click();
+    await nameInput.fill("A name for the first chat");
+    await expect
+      .poll(async () => {
+        const metadata = await readMetadata(request, firstId);
+        return [metadata.groupScenarioText, metadata.sceneSystemPrompt];
+      })
+      .toEqual(["The first harbour, edited", "The first scene, edited"]);
+
+    await setActiveChat(page, secondId);
+    await expect(name.getByRole("button", { name: "Draft chat two", exact: true })).toBeVisible();
+    await expect(nameInput).toHaveCount(0);
+    await expect(scenarioBox).toHaveValue("");
+    await expect(sceneBox).toHaveValue("The second scene");
+
+    // Leaving the second chat's boxes saves nothing of the first chat's into it. A save would be a PATCH sent after
+    // the blur, so the test waits a moment for one before it reads the server.
+    const straySave = page
+      .waitForRequest(
+        (sent) =>
+          sent.method() === "PATCH" &&
+          sent.url().endsWith(`/api/chats/${secondId}/metadata`) &&
+          ["groupScenarioText", "sceneSystemPrompt"].some((key) => Object.hasOwn(sent.postDataJSON() ?? {}, key)),
+        { timeout: 1_000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    for (const box of [scenarioBox, sceneBox]) {
+      await box.focus();
+      await box.blur();
+    }
+    expect(await straySave, "leaving the second chat's boxes sends no save").toBe(false);
+    const second = await readMetadata(request, secondId);
+    expect([second.groupScenarioText ?? "", second.sceneSystemPrompt]).toEqual(["", "The second scene"]);
+
+    // Back in the first chat, its own saved text shows again, and the unsaved name is gone.
+    await setActiveChat(page, firstId);
+    await expect(scenarioBox).toHaveValue("The first harbour, edited");
+    await expect(sceneBox).toHaveValue("The first scene, edited");
+    await expect(name.getByRole("button", { name: "Draft chat one", exact: true })).toBeVisible();
+  } finally {
+    await Promise.all([firstId, secondId].map((id) => request.delete(`/api/chats/${id}?force=true`)));
     await Promise.all(characterIds.map((id) => request.delete(`/api/characters/${id}`)));
   }
 });
@@ -203,7 +307,10 @@ test("Chat Settings saves the chat's lorebook choices", async ({ page, request }
 });
 
 // A merged group with automation on shows every member control: the on/off eye, the pin, remove, and the name.
-test("Chat Settings switches, pins, removes and opens the chat's characters", async ({ page, request }) => {
+test("Chat Settings switches, pins, removes and opens the chat's characters @desktop-only", async ({
+  page,
+  request,
+}) => {
   const adaId = await createCharacter(request, "Cast Ada");
   const boId = await createCharacter(request, "Cast Bo");
   const cyId = await createCharacter(request, "Cast Cy");
@@ -272,7 +379,10 @@ test("Chat Settings switches, pins, removes and opens the chat's characters", as
   }
 });
 
-test("Chat Settings removes a Game party member and persona, and opens a member's card", async ({ page, request }) => {
+test("Chat Settings removes a Game party member and persona, and opens a member's card @desktop-only", async ({
+  page,
+  request,
+}) => {
   const adaId = await createCharacter(request, "Party Ada");
   const boId = await createCharacter(request, "Party Bo");
   const chatId = await createChat(request, "game", [adaId, boId]);
@@ -324,7 +434,7 @@ test("Chat Settings removes a Game party member and persona, and opens a member'
 });
 
 // Playing as a character stores it in personaCharacterId; Remove leaves the chat with no persona of either kind.
-test("Chat Settings removes a played-as character persona", async ({ page, request }) => {
+test("Chat Settings removes a played-as character persona @desktop-only", async ({ page, request }) => {
   const heroId = await createCharacter(request, "Played Hero");
   const partnerId = await createCharacter(request, "Played Partner");
   const chatId = await createChat(request, "roleplay", [partnerId]);
@@ -361,6 +471,20 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     crossChat: await section.getByRole("switch", { name: /^Cross-Chat Awareness/u }).count(),
     dms: await section.getByRole("switch", { name: /^Allow character DMs/u }).count(),
   });
+  // The link's choice (#11192) shows in both chats and is one value, saved on the Conversation.
+  const linkChoice = (section: Locator) => section.getByRole("group", { name: "The Conversation is", exact: true });
+  const picked = (section: Locator, name: string) =>
+    expect(linkChoice(section).getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+  const readInStory = async () => {
+    const chat = await (await request.get(`/api/chats/${conversationId}`)).json();
+    return chat.metadata.linkedRoleplayInStory;
+  };
+  // So is Story details (#11206), on from the start.
+  const shares = (section: Locator) => section.getByRole("switch", { name: /^Story details/u });
+  const readShares = async () => {
+    const chat = await (await request.get(`/api/chats/${conversationId}`)).json();
+    return chat.metadata.linkedRoleplayStateShared;
+  };
   const stamp = `Link ${Date.now()}`;
   const characterId = await createCharacter(request, "Link Keeper");
   const conversationId = await createChat(request, "conversation", [characterId], `${stamp} Talk`);
@@ -380,6 +504,8 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     const conversation = settings.locator('[data-drawer="conversation-connected-chats"]');
     await setOpen(conversation, true);
     expect(await modeSwitches(conversation)).toEqual({ crossChat: 1, dms: 0 });
+    await expect(linkChoice(conversation), "no choice without a link").toHaveCount(0);
+    await expect(shares(conversation)).toHaveCount(0);
     await conversation.getByRole("button", { name: "Link to Roleplay or Game" }).click();
     // The shared picker window (#9468), portaled out of the drawer.
     const conversationPicker = page.getByRole("dialog", { name: "Link to Roleplay or Game", exact: true });
@@ -407,15 +533,32 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     await expect(conversationPicker).toHaveCount(0);
     await expect.poll(() => readConnectedChatId(request, conversationId)).toBe(roleplayId);
     await expect(conversation.getByText(`${stamp} Quest`, { exact: true })).toBeVisible();
+    await picked(conversation, "Out of character");
+    await expect(linkChoice(conversation)).toContainText("Texts from the story go to private chats.");
+    await linkChoice(conversation).getByRole("button", { name: "Part of the story", exact: true }).click();
+    await expect.poll(readInStory).toBe(true);
+    await expect(linkChoice(conversation)).toContainText("You and the characters text each other in it");
+    await expect(shares(conversation)).toBeChecked();
+    await shares(conversation).click();
+    await expect.poll(readShares).toBe(false);
 
-    // The Roleplay chat shows the conversation and can unlink it.
-    await setActiveChat(page, roleplayId);
+    // Clicking the linked chat leaves Chat Settings and opens it. The Roleplay shows the conversation and can unlink it.
+    await conversation.getByRole("button", { name: `${stamp} Quest` }).click();
     await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    await expect(settings).toHaveCount(0);
     await openChatSettings(page);
     const roleplay = settings.locator('[data-drawer="roleplay-connected-chats"]');
     await setOpen(roleplay, true);
     await expect(roleplay.getByText(`${stamp} Talk`, { exact: true })).toBeVisible();
     expect(await modeSwitches(roleplay)).toEqual({ crossChat: 0, dms: 1 });
+    await picked(roleplay, "Part of the story");
+    await linkChoice(roleplay).getByRole("button", { name: "Out of character", exact: true }).click();
+    await expect.poll(readInStory).toBe(false);
+    await picked(roleplay, "Out of character");
+    await expect(shares(roleplay)).not.toBeChecked();
+    await shares(roleplay).click();
+    await expect.poll(readShares).toBe(true);
+    await expect(shares(roleplay)).toBeChecked();
     // Notes from Conversation shows only while a conversation is linked.
     const notes = settings.locator('[data-drawer="conversation-notes"]');
     await expect(notes).toBeVisible();
@@ -423,9 +566,30 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     await expect.poll(() => readConnectedChatId(request, roleplayId)).toBeNull();
     await expect.poll(() => readConnectedChatId(request, conversationId)).toBeNull();
     await expect(notes).toHaveCount(0);
-    // An unlinked Roleplay chat can't start a link itself: it explains instead of offering a picker.
-    await expect(roleplay.getByText(/^No OOC conversation is linked\./u)).toBeVisible();
-    await expect(roleplay.getByRole("button", { name: /^Link to/u })).toHaveCount(0);
+    // An unlinked Roleplay says where texts go and can start the link itself (#11234). A new link is out of character.
+    await expect(roleplay.getByText(/^No Conversation is linked\./u)).toBeVisible();
+    await roleplay.getByRole("button", { name: "Link to Conversation" }).click();
+    const roleplayPicker = page.getByRole("dialog", { name: "Link to Conversation", exact: true });
+    await roleplayPicker.getByPlaceholder("Search conversation chats").fill(stamp);
+    const talkFromRoleplay = roleplayPicker.getByRole("button", { name: `${stamp} Talk`, exact: true });
+    await expect(talkFromRoleplay, "the Roleplay picker lists the Conversation chat").toBeVisible();
+    for (const hidden of ["Campaign", "Spare Talk", "Spare Quest"]) {
+      await expect(
+        roleplayPicker.getByRole("button", { name: `${stamp} ${hidden}`, exact: true }),
+        `the Roleplay picker leaves out ${hidden}: Game chats and linked chats`,
+      ).toHaveCount(0);
+    }
+    await talkFromRoleplay.click();
+    await expect.poll(() => readConnectedChatId(request, roleplayId)).toBe(conversationId);
+    await expect.poll(() => readConnectedChatId(request, conversationId)).toBe(roleplayId);
+    await picked(roleplay, "Out of character");
+    await roleplay.getByRole("button", { name: `${stamp} Talk` }).click();
+    await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
+    await expect(settings).toHaveCount(0);
+    await openChatSettings(page);
+    await setOpen(conversation, true);
+    await conversation.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await expect.poll(() => readConnectedChatId(request, roleplayId)).toBeNull();
 
     // Game → Conversation, from the unlinked variant; then the linked variant unlinks it.
     await setActiveChat(page, gameId);
@@ -452,6 +616,8 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
       await setOpen(game, true);
       await expect(game.getByText(`${stamp} Talk`, { exact: true })).toBeVisible({ timeout: 2000 });
     }).toPass();
+    await expect(linkChoice(game), "a Game link has no choice").toHaveCount(0);
+    await expect(shares(game)).toHaveCount(0);
     await game.getByRole("button", { name: "Disconnect", exact: true }).click();
     await expect.poll(() => readConnectedChatId(request, gameId)).toBeNull();
   } finally {
@@ -460,6 +626,38 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
         request.delete(`/api/chats/${id}?force=true`),
       ),
     );
+    await request.delete(`/api/characters/${characterId}`);
+  }
+});
+
+// A private chat that a Roleplay opened has Story details (#11206) without a link, until that Roleplay is gone.
+test("Chat Settings shows Story details in a Roleplay's private chat", async ({ page, request }) => {
+  const characterId = await createCharacter(request, "Private Texter");
+  const roleplayId = await createChat(request, "roleplay", [characterId]);
+  const { id: privateId } = await createApiChat(request, {
+    name: "DM with Private Texter",
+    mode: "conversation",
+    characterIds: [characterId],
+    // Without a message it would be cleaned up as an empty private chat.
+    messages: [{ role: "user", content: "Where are you?" }],
+    metadata: { dmOriginChatId: roleplayId, dmTargetCharacterId: characterId, roleplayDmThread: true },
+  });
+  const openSection = async () => {
+    await openApp(page, privateId);
+    const section = (await openChatSettings(page)).locator('[data-drawer="conversation-connected-chats"]');
+    await setOpen(section, true);
+    await expect(section.getByRole("switch", { name: /^Cross-Chat Awareness/u })).toBeVisible();
+    return section.getByRole("switch", { name: /^Story details/u });
+  };
+  try {
+    const details = await openSection();
+    await expect(details).toBeChecked();
+    await details.click();
+    await expect.poll(async () => (await readMetadata(request, privateId)).linkedRoleplayStateShared).toBe(false);
+    await request.delete(`/api/chats/${roleplayId}?force=true`);
+    await expect(await openSection()).toHaveCount(0);
+  } finally {
+    await Promise.all([privateId, roleplayId].map((id) => request.delete(`/api/chats/${id}?force=true`)));
     await request.delete(`/api/characters/${characterId}`);
   }
 });

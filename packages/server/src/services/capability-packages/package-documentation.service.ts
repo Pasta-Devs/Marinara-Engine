@@ -1,6 +1,4 @@
-import { createHash } from "node:crypto";
-import { lstat, mkdir, readFile, readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { sha256Hex } from "../../utils/sha256.js";
 import { z } from "zod";
 import {
   capabilityDocumentationSchema,
@@ -8,104 +6,42 @@ import {
   type PackageDocumentationIndex,
   type PackageDocumentationRead,
   type PackageDocumentationReference,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import {
+  pruneDocumentationCache,
+  readDocumentationCacheFile,
+  writeDocumentationCacheFile,
+} from "../../platform/package-documentation-cache.js";
 import { safeFetch } from "../../utils/security.js";
 import {
   listMarkdownHeadings,
   readCanonicalDocumentationFile,
   readMarkdownHeading,
 } from "../professor-mari/documentation-tools.js";
+import {
+  cachedReadSchema,
+  cacheSchema,
+  headingSlug,
+  officialChannel,
+  resolvePackageDocumentationUrl,
+  type PackageDocumentationContext,
+} from "./package-documentation-rules.js";
+
+// The rules that need no disk moved to package-documentation-rules.ts; importers keep this path.
+export { resolvePackageDocumentationUrl } from "./package-documentation-rules.js";
 
 const FRESH_MS = 5 * 60_000;
 const OFFLINE_MS = 7 * 24 * 60 * 60_000;
 const CACHE_FILES = 128;
 const MAX_INDEX_BYTES = 2 * 1024 * 1024;
 const MAX_CACHE_BYTES = 2 * MAX_PACKAGE_DOCUMENTATION_BYTES;
-const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
-const headingSlug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
-    .replace(/\s/gu, "-");
 
-export interface PackageDocumentationContext {
-  catalogUrl: string;
-  packageId: string;
-  version?: string;
-  documentationUrl?: string;
-}
 interface DocumentationDependencies {
   workspaceRoot: string;
   cacheRoot: string;
   fetch?: typeof safeFetch;
   now?: () => number;
-}
-const cachedReadSchema = z
-  .object({
-    packageId: z.string().min(1).max(80),
-    packageVersion: z.string().min(1).max(80),
-    guideId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/u),
-    title: z.string().max(200),
-    topics: z
-      .array(
-        z
-          .object({
-            id: z.string().max(64),
-            title: z.string().max(200),
-            sourceUrl: z.string().url().max(2000).optional(),
-          })
-          .strict(),
-      )
-      .max(33),
-    status: z.literal("available"),
-    content: z.string().max(MAX_PACKAGE_DOCUMENTATION_BYTES),
-    sourceUrl: z.string().url().max(2000),
-    enginePath: z.string().max(250).optional(),
-    retrievedAt: z.string().datetime(),
-  })
-  .strict();
-const cacheSchema = z
-  .object({
-    key: z.string(),
-    sourceIdentity: z.string(),
-    sha256: z.string().regex(/^[a-f0-9]{64}$/u),
-    value: cachedReadSchema,
-  })
-  .strict();
-
-/** URL references are never local paths. Keep downloaded text in the selected
- * catalog's repository, and in this package's user documentation directory. */
-export function resolvePackageDocumentationUrl(sidecarUrl: string, packageId: string, path: string): string {
-  const base = new URL(sidecarUrl);
-  const target = new URL(path, base);
-  const marker = base.pathname.lastIndexOf("/catalog/");
-  const root = marker >= 0 ? base.pathname.slice(0, marker + 1) : new URL("../", base).pathname;
-  const packageRoot = `${root}packages/${packageId}/`;
-  const decoded = decodeURIComponent(target.pathname);
-  const relative = decoded.slice(packageRoot.length);
-  if (
-    base.protocol !== "https:" ||
-    target.origin !== base.origin ||
-    target.username ||
-    target.password ||
-    target.search ||
-    target.hash ||
-    !decoded.startsWith(packageRoot) ||
-    (relative !== "README.md" && (!relative.startsWith("docs/") || /^docs\/development(?:\/|$)/iu.test(relative))) ||
-    !relative.endsWith(".md") ||
-    relative.split("/").some((segment) => !segment || segment === "." || segment === "..")
-  ) {
-    throw new Error("Documentation path is outside the package user guides");
-  }
-  return target.href;
-}
-
-function officialChannel(catalogUrl: string): "main" | "staging" | null {
-  const match = /^https:\/\/raw\.githubusercontent\.com\/Pasta-Devs\/Marinara-Agents\/(main|staging)\/catalog\//u.exec(
-    catalogUrl,
-  );
-  return (match?.[1] as "main" | "staging" | undefined) ?? null;
 }
 
 /** One bounded read path for Organizer and Mari. Disk contains validated reads,
@@ -118,14 +54,14 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
 
   async function readCache(key: string, context: PackageDocumentationContext, guideId: string) {
     try {
-      const path = join(deps.cacheRoot, `${digest(key)}.json`);
-      if ((await lstat(path)).size > MAX_CACHE_BYTES) return null;
-      const cached = cacheSchema.parse(JSON.parse(await readFile(path, "utf8")));
+      const text = await readDocumentationCacheFile(deps.cacheRoot, `${sha256Hex(key)}.json`, MAX_CACHE_BYTES);
+      if (text === null) return null;
+      const cached = cacheSchema.parse(JSON.parse(text));
       const age = now() - Date.parse(cached.value.retrievedAt);
       if (
         cached.key !== key ||
         (context.version && cached.sourceIdentity !== (context.documentationUrl ?? "")) ||
-        cached.sha256 !== digest(cached.value.content) ||
+        cached.sha256 !== sha256Hex(cached.value.content) ||
         age < 0 ||
         age > OFFLINE_MS ||
         cached.value.packageId !== context.packageId ||
@@ -142,25 +78,17 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
   async function saveCache(key: string, context: PackageDocumentationContext, value: PackageDocumentationRead) {
     try {
       const validated = cachedReadSchema.parse(value);
-      await mkdir(deps.cacheRoot, { recursive: true });
-      await writeFileAtomic(
-        join(deps.cacheRoot, `${digest(key)}.json`),
+      await writeDocumentationCacheFile(
+        deps.cacheRoot,
+        `${sha256Hex(key)}.json`,
         JSON.stringify({
           key,
           sourceIdentity: context.documentationUrl ?? "",
-          sha256: digest(validated.content),
+          sha256: sha256Hex(validated.content),
           value: validated,
         }),
-        { mode: 0o600 },
       );
-      const files = (await readdir(deps.cacheRoot)).filter((name) => /^[a-f0-9]{64}\.json$/u.test(name));
-      if (files.length > CACHE_FILES) {
-        const ages = await Promise.all(
-          files.map(async (name) => ({ name, time: (await lstat(join(deps.cacheRoot, name))).mtimeMs })),
-        );
-        ages.sort((a, b) => b.time - a.time);
-        await Promise.all(ages.slice(CACHE_FILES).map(({ name }) => rm(join(deps.cacheRoot, name), { force: true })));
-      }
+      await pruneDocumentationCache(deps.cacheRoot, CACHE_FILES);
     } catch {
       /* Optional help remains readable when the cache cannot be written. */
     }
@@ -269,23 +197,17 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
         const bytes = await fetchBytes(sourceUrl, MAX_PACKAGE_DOCUMENTATION_BYTES, signal);
         if (
           reference?.source === "catalog" &&
-          (bytes.length !== reference.bytes || digest(bytes) !== reference.sha256)
+          (bytes.length !== reference.bytes || sha256Hex(bytes) !== reference.sha256)
         ) {
           throw new Error("Documentation checksum differs from the published index");
         }
         content = bytes.toString("utf8");
       }
-      if (Buffer.byteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
+      if (utf8ByteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
       const heading =
         reference?.heading ??
         (legacyFragment
-          ? listMarkdownHeadings(content).find(
-              (text) =>
-                text
-                  .toLowerCase()
-                  .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
-                  .replace(/\s/gu, "-") === legacyFragment,
-            )
+          ? listMarkdownHeadings(content).find((text) => headingSlug(text) === legacyFragment)
           : undefined);
       if (legacyFragment && !heading) throw new Error("Legacy heading not found");
       if (heading) {
@@ -309,7 +231,7 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
             if (guideId === "full-guide") {
               enginePath = `docs/${path}`;
               content = (await readCanonicalDocumentationFile(deps.workspaceRoot, enginePath)).content;
-              if (Buffer.byteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
+              if (utf8ByteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
               sourceUrl = `https://github.com/Pasta-Devs/Marinara-Engine/blob/${channel}/${enginePath}`;
             }
           }

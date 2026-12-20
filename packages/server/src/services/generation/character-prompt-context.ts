@@ -1,11 +1,21 @@
 import {
+  activeWardrobeOutfitTags,
+  activeWardrobeSpriteLink,
+  wardrobeLinkedSpriteFolderIds,
+  wardrobeOutfitChoices,
+  TRACKER_WARDROBE_DESCRIPTION_MAX,
+  type WardrobeOutfitChoice,
+  type WardrobeSpriteLink,
+  activeWardrobeOutfitText,
   formatRpgStatsForPrompt,
   nameToXmlTag,
   normalizeNameAliases,
   normalizeRpgStatPools,
   readImageAppearanceOverride,
+  readImageNegativeTags,
   resolveMacros,
   templateReferencesAnyMacro,
+  type CharacterData,
   type CharacterMacroProfile,
   type MacroContext,
   type RPGStatsConfig,
@@ -13,6 +23,8 @@ import {
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizeExampleDialoguePromptLeaf, sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { cardPromptText, recordCardText, type PromptCardTexts } from "../prompt/card-text.js";
+import { otherPublicFacesSlot } from "../prompt/prompt-slot.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export type CharacterPromptInfo = {
   id: string;
@@ -26,6 +38,7 @@ export type CharacterPromptInfo = {
   systemPrompt: string;
   backstory: string;
   appearance: string;
+  outfit?: string;
   /** For the {{publicFace}} macro only; never part of the character's own card. */
   publicFace: string;
   /**
@@ -35,6 +48,20 @@ export type CharacterPromptInfo = {
    * macros and the card-evolution-auditor keep reading the normal appearance.
    */
   imageAppearanceOverride?: string;
+  /** The worn outfit's tag segment inside the override, so the prompt writer can label it (#10061). */
+  wardrobeOutfitTags?: { name: string; tags: string } | null;
+  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
+  wardrobeSpriteLink?: WardrobeSpriteLink | null;
+  /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+  wardrobeSpriteFolderIds?: string[];
+  /** The card's Outfits and Forms and the worn ones' ids, for a tracker that changes them (#10134, #10153). */
+  wardrobeOutfits?: WardrobeOutfitChoice[];
+  wardrobeOutfitId?: string | null;
+  wardrobeOutfitIsDefault?: boolean;
+  wardrobeForms?: WardrobeOutfitChoice[];
+  wardrobeFormId?: string | null;
+  /** Negative image tags (#10009), under the same checkmark as the override. Image path only. */
+  imageNegativeTags?: string;
   mesExample: string;
   firstMes: string;
   postHistoryInstructions: string;
@@ -118,18 +145,6 @@ const PERSONA_FALLBACK_FIELDS: Array<{
   { key: "mesExample", label: "example_dialogue", macroAliases: ["persona"] },
 ];
 
-function parseRecord(value: unknown): any {
-  if (!value) return {};
-  if (typeof value === "object" && !Array.isArray(value)) return value;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 export async function loadCharacterPromptInfo({
   chars,
   characterIds,
@@ -146,13 +161,14 @@ export async function loadCharacterPromptInfo({
     const charRow = await chars.getById(cid, chatId);
     if (!charRow) continue;
 
-    const charData = parseRecord(charRow.data);
+    const charData = parseJsonRecord(charRow.data) as Partial<CharacterData>;
     let scenario: string = charData.scenario ?? "";
     if (chatMode !== "conversation" && charData.extensions?.isBuiltInAssistant) {
       scenario = scenario.replace(/<assistant_capabilities>[\s\S]*?<\/assistant_capabilities>/gi, "").trim();
     }
     scenario = cardPromptText(scenario);
     const description = cardPromptText(charData.description);
+    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
     charInfo.push({
       id: cid,
       name: charData.name ?? "Unknown",
@@ -164,8 +180,18 @@ export async function loadCharacterPromptInfo({
       systemPrompt: cardPromptText(charData.system_prompt),
       backstory: cardPromptText(charData.extensions?.backstory),
       appearance: cardPromptText(charData.extensions?.appearance),
+      outfit: activeWardrobeOutfitText(charData),
       publicFace: cardPromptText(charData.extensions?.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(charData.extensions, null) ?? undefined,
+      wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
+      wardrobeSpriteLink: activeWardrobeSpriteLink(charData),
+      wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(charData),
+      wardrobeOutfits: outfitChoices.outfits,
+      wardrobeOutfitId: outfitChoices.wornOutfitId,
+      wardrobeOutfitIsDefault: outfitChoices.wornOutfitIsDefault,
+      wardrobeForms: outfitChoices.forms,
+      wardrobeFormId: outfitChoices.wornFormId,
+      imageNegativeTags: readImageNegativeTags(charData.extensions) ?? undefined,
       mesExample: cardPromptText(charData.mes_example),
       firstMes: cardPromptText(charData.first_mes),
       postHistoryInstructions: cardPromptText(charData.post_history_instructions),
@@ -192,6 +218,7 @@ export function buildCharacterMacroProfilesById(charInfo: CharacterPromptInfo[])
         personality: character.personality,
         backstory: character.backstory,
         appearance: character.appearance,
+        outfit: character.outfit,
         publicFace: character.publicFace,
         scenario: character.scenario,
         example: character.mesExample,
@@ -263,6 +290,16 @@ export function insertAfterFirstSystemMessage(messages: GenerationPromptMessage[
   messages.splice(firstSystem >= 0 ? firstSystem + 1 : 0, 0, { role: "system", content });
 }
 
+/**
+ * #10253: puts the Others' Public Faces block where the preset's marker left its slot, or right after the first
+ * system message without one. An empty block clears the slot. Changes `messages` in place.
+ */
+export function placeOtherPublicFacesBlock(messages: GenerationPromptMessage[], block: string): void {
+  if (block && otherPublicFacesSlot.fill(messages, block)) return;
+  if (block) insertAfterFirstSystemMessage(messages, block);
+  else messages.splice(0, messages.length, ...otherPublicFacesSlot.strip(messages));
+}
+
 function hasNamedProfileBlock(content: string, name: string): boolean {
   const xmlTag = nameToXmlTag(name);
   return (
@@ -277,6 +314,22 @@ function contentIncludesResolvedField(content: string, fieldValue: string): bool
   return marker.length > 0 && content.includes(marker);
 }
 
+const trimLines = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n");
+
+/**
+ * Whether the whole text is already in the content, ignoring the indentation a wrapper adds to each line. For a
+ * persona Public Face, which stands in for the whole card: a shared first line, such as the persona's name, must not
+ * count as a copy.
+ */
+export function contentIncludesWholeText(content: string, text: string): boolean {
+  const wanted = trimLines(text).trim();
+  return wanted.length > 0 && trimLines(content).includes(wanted);
+}
+
 function sourceReferencesAnyMacro(sources: readonly string[], aliases: readonly string[]): boolean {
   return sources.some((source) => templateReferencesAnyMacro(source, aliases));
 }
@@ -289,8 +342,18 @@ export function injectIdentityFallbackMessages(args: {
   wrapFormat: WrapFormat;
   personaName: string;
   personaDescription: string;
-  personaFields: { example?: string; personality?: string; scenario?: string; backstory?: string; appearance?: string };
+  personaFields: {
+    example?: string;
+    personality?: string;
+    scenario?: string;
+    backstory?: string;
+    appearance?: string;
+    publicFace?: string;
+  };
+  /** #10252: send the persona's Public Face, when it has one, in place of its card fields. */
+  sendPersonaPublicFace?: boolean;
   persona?: { personaStats?: unknown } | null;
+  personaPoolsLive?: boolean;
   promptTemplateSources?: readonly string[];
   resolvePromptMacros(value: string): string;
   /** Conversation mode only: enables the opt-in per-card convo display-name line.
@@ -317,6 +380,7 @@ export function injectIdentityFallbackMessages(args: {
         scenario: character.scenario,
         backstory: character.backstory,
         appearance: character.appearance,
+        outfit: character.outfit,
         publicFace: character.publicFace,
         example: character.mesExample,
         systemPrompt: character.systemPrompt,
@@ -394,21 +458,29 @@ export function injectIdentityFallbackMessages(args: {
 
   if (hasNamedProfileBlock(allContent, args.personaName)) return;
 
+  const personaPublicFace =
+    args.sendPersonaPublicFace === true ? args.resolvePromptMacros(args.personaFields.publicFace ?? "").trim() : "";
+  const personaFieldEntries = personaPublicFace
+    ? [{ label: "public_face", macroAliases: ["personaPublicFace"], value: personaPublicFace }]
+    : PERSONA_FALLBACK_FIELDS.map((field) => ({ ...field, value: resolvedPersonaFields[field.key] }));
   const fieldParts = wrapFieldEntries(
-    PERSONA_FALLBACK_FIELDS.flatMap((field) => {
-      const value = resolvedPersonaFields[field.key];
+    personaFieldEntries.flatMap((field) => {
+      const value = field.value;
       if (!value.trim()) return [];
       if (sourceReferencesAnyMacro(promptTemplateSources, field.macroAliases)) return [];
-      if (contentIncludesResolvedField(allContent, value)) return [];
+      const alreadySent = personaPublicFace
+        ? contentIncludesWholeText(allContent, value)
+        : contentIncludesResolvedField(allContent, value);
+      if (alreadySent) return [];
       return [{ label: field.label, value }];
     }),
     args.wrapFormat,
   );
 
   if (args.persona?.personaStats) {
-    const pStats = parseRecord(args.persona.personaStats);
-    if (pStats?.rpgStats?.enabled) {
-      const rpgText = formatRpgStatsForPrompt(pStats.rpgStats as RPGStatsConfig);
+    const pStats = parseJsonRecord(args.persona.personaStats) as { rpgStats?: RPGStatsConfig };
+    if (pStats.rpgStats?.enabled) {
+      const rpgText = formatRpgStatsForPrompt(pStats.rpgStats, { pools: !args.personaPoolsLive });
       fieldParts.push(wrapContent(sanitizePromptLeaf(rpgText, args.wrapFormat), "rpg_attributes", args.wrapFormat, 2));
     }
   }

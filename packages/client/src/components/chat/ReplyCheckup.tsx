@@ -1,4 +1,4 @@
-// R2: the quiet line under a reply that went wrong ("Cut off · Check"), modeled on N1's
+// The quiet line under a reply that went wrong ("Cut off · Check"), modeled on N1's
 // "Failed · Retry", and the findings it opens. Facts come from diagnoseReply, no model call.
 import { useEffect, useId, useRef } from "react";
 import { CircleAlert, Eye, Info } from "lucide-react";
@@ -12,6 +12,7 @@ import {
   replyLineLead,
 } from "../../lib/reply-checkup";
 import { MariList, MariRow } from "./mari-primitives";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 interface ReplyCheckupProps {
   messageId: string;
@@ -37,10 +38,10 @@ export function ReplyCheckup({
   const panelId = `reply-checkup-${useId().replace(/:/gu, "")}`;
   const lead = replyLineLead(findings, { showHistoryTrimNotice, open });
   const panelRef = useRef<HTMLDivElement | null>(null);
-  // F6: nothing scrolled the opened panel into view, so its rows could land under the composer.
+  // Nothing scrolled the opened panel into view, so its rows could land under the composer.
   useEffect(() => {
     if (!open) return;
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = matchesMediaQuery(REDUCED_MOTION_QUERY);
     panelRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "nearest" });
   }, [open]);
   if (!lead) return null;
@@ -60,7 +61,7 @@ export function ReplyCheckup({
           {t("chat.replyCheckup.check", "Check")}
         </button>
       </p>
-      {/* R10: opened, the findings are rows of one group; a row goes to the setting it names. */}
+      {/* Opened, the findings are rows of one group; a row goes to the setting it names. */}
       {open && (
         <div ref={panelRef} className="mari-reply-checkup__panel">
           <MariList id={panelId} data-cards="checkup">

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useState } from "react";
 import {
   BookOpen,
   ChartColumn,
@@ -32,6 +32,8 @@ import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatBranchGraphButton } from "../../components/chat/ChatBranchGraphWindow";
+import { pickFiles } from "../../lib/pick-files";
+import { uiLocale } from "../../lib/format";
 
 type BranchRow = {
   id: string;
@@ -65,7 +67,6 @@ export function ChatBranchesPanel({
   const updateMetadata = useUpdateChatMetadata();
   const qc = useQueryClient();
   const [isImporting, setIsImporting] = useState(false);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const branches = useMemo(() => {
     const rows = [...(groupChats ?? [])];
@@ -89,10 +90,9 @@ export function ChatBranchesPanel({
     ];
   }, [activeChatId, activeChatName, branches, localizeUi]);
 
-  const handleImportChat = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImportChat = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
-    event.target.value = "";
 
     setIsImporting(true);
     try {
@@ -182,7 +182,6 @@ export function ChatBranchesPanel({
     <div data-chat-branches className="space-y-2">
       <ChatBranchGraphButton />
       <div>
-        <input ref={importInputRef} type="file" accept=".jsonl" onChange={handleImportChat} className="hidden" />
         <div className="grid grid-cols-3 gap-1.5">
           <button
             type="button"
@@ -204,7 +203,7 @@ export function ChatBranchesPanel({
           </button>
           <button
             type="button"
-            onClick={() => importInputRef.current?.click()}
+            onClick={() => pickFiles({ accept: ".jsonl", onSelect: (files) => void handleImportChat(files) })}
             disabled={isImporting}
             className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2 py-2 text-[0.6875rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:opacity-50"
           >
@@ -257,7 +256,7 @@ export function ChatBranchesPanel({
       <div>
         {displayBranches.map((branch) => {
           const isActive = branch.id === activeChatId;
-          const updatedAt = new Date(branch.updatedAt).toLocaleString(undefined, {
+          const updatedAt = new Date(branch.updatedAt).toLocaleString(uiLocale(), {
             month: "short",
             day: "numeric",
             hour: "2-digit",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  resolvePersonaStatsFieldSettings,
   extractCharacterCardCastMembers,
   applyTrackerFieldLocksToGameStatePatch,
   roleplayInventoryTrackerLockKey,
@@ -46,6 +47,11 @@ import {
   makeUniqueCharacterCustomFieldName,
   resolveCharacterCustomFieldName,
 } from "../../../packages/client/src/features/tracker-panel/lib/character-custom-field-names.js";
+import {
+  getCharacterPortraitFallback,
+  resolveLoadedCharacterTrackerFieldsOff,
+} from "../../../packages/client/src/features/tracker-panel/lib/character-tracker-data.js";
+import { getCharacterExpressionHint } from "../../../packages/client/src/features/tracker-panel/lib/sprite-expressions.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import {
   makeCapturingProvider,
@@ -55,6 +61,46 @@ import {
 import "../fixtures/regression-agent-definitions.js";
 
 const cases: RegressionCase[] = [
+  {
+    name: "committed persona context preserves defaults and renders only enabled live fields",
+    run() {
+      const args = {
+        chatEnableAgents: true,
+        activeAgentIds: ["persona-stats"],
+        chatMetadata: {},
+        wrapFormat: "none" as const,
+        latestGameState: {
+          personaStats: [{ name: "Energy", value: 5, max: 10 }],
+          personaPools: JSON.stringify([{ name: "MP", value: 120, max: 350 }]),
+          playerStats: {
+            status: "Ready",
+            personaOutfit: "Cloak",
+            personaCustomFields: [
+              { name: "Title", value: "Mage" },
+              { name: "Empty", value: " " },
+            ],
+          },
+        },
+      };
+      assert.equal(buildCommittedTrackerContextBlock(args), "Context:\n- Energy: 5/10\n\nStatus: Ready");
+      const personaFieldSettings = resolvePersonaStatsFieldSettings({
+        personaFieldsOn: ["pools", "outfit", "customFields"],
+      });
+      const enabled = buildCommittedTrackerContextBlock({ ...args, personaFieldSettings });
+      assert.equal(enabled, "Context:\n- MP: 120/350\n\nOutfit: Cloak\n\nTitle: Mage");
+      assert.equal(enabled?.match(/MP: 120\/350/gu)?.length, 1);
+      assert.equal(
+        buildCommittedTrackerContextBlock({
+          ...args,
+          personaFieldSettings: resolvePersonaStatsFieldSettings({ personaFieldsOn: [] }),
+        }),
+        null,
+      );
+      assert.equal(buildCommittedTrackerContextBlock({ ...args, personaFieldSettings, chatEnableAgents: false }), null);
+      assert.equal(buildCommittedTrackerContextBlock({ ...args, personaFieldSettings, activeAgentIds: [] }), null);
+      assert.equal(buildCommittedTrackerSections({ ...args, personaFieldSettings })["persona-stats"], enabled);
+    },
+  },
   {
     name: "roleplay tracker lorebook context is opt-in and keeps author notes",
     run() {
@@ -113,13 +159,16 @@ const cases: RegressionCase[] = [
         "message:previous|tracker-lorebooks-on",
       );
 
-      const retryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
+      const retryExecutionSource = readFileSync(
+        new URL(
+          "../../../packages/server/src/services/generation/agent-retry/retry-agent-execution.ts",
+          import.meta.url,
+        ),
         "utf8",
       );
-      assert.match(retryRouteSource, /applyTrackerLorebookContextPolicy\(/u);
-      assert.match(retryRouteSource, /chatMeta\?\.attachLorebooksToTrackers === true/u);
-      assert.match(retryRouteSource, /getTrackerAgentTypes\(\)/u);
+      assert.match(retryExecutionSource, /applyTrackerLorebookContextPolicy\(/u);
+      assert.match(retryExecutionSource, /chatMeta\?\.attachLorebooksToTrackers === true/u);
+      assert.match(retryExecutionSource, /getTrackerAgentTypes\(\)/u);
 
       const chatSettingsSource = ["RoleplayAgentsSection.tsx", "GameAgentsSection.tsx", "agents-section-parts.tsx"]
         .map((name) =>
@@ -1095,6 +1144,38 @@ const cases: RegressionCase[] = [
       assert.match(promptBlock ?? "", /Field 62: 62/);
       assert.doesNotMatch(promptBlock ?? "", /Field 63: 63/);
 
+      // #10267: Hide Mode keeps a field's stored text, so the committed context must leave it out itself.
+      const hiddenThoughtsBlock = buildCommittedTrackerContextBlock({
+        chatEnableAgents: true,
+        activeAgentIds: ["character-tracker"],
+        latestGameState: {
+          presentCharacters: [
+            { name: "Mira", mood: "Calm", thoughts: "SECRET_THOUGHTS" },
+            { name: "Ana", mood: "Wary", thoughts: "VISIBLE_THOUGHTS" },
+          ],
+          hiddenTrackerFields: JSON.stringify({
+            [characterTrackerLockKey({ name: "Mira" }, 0, "thoughts")]: true,
+          }),
+        },
+        chatMetadata: {},
+        wrapFormat: "markdown",
+      });
+      assert.match(hiddenThoughtsBlock ?? "", /mood: Calm/);
+      assert.doesNotMatch(hiddenThoughtsBlock ?? "", /SECRET_THOUGHTS/);
+      assert.match(hiddenThoughtsBlock ?? "", /thoughts: VISIBLE_THOUGHTS/);
+
+      // #10266: a field switched off in the Character Tracker's settings leaves every character's line.
+      const thoughtsOffBlock = buildCommittedTrackerContextBlock({
+        chatEnableAgents: true,
+        activeAgentIds: ["character-tracker"],
+        latestGameState: { presentCharacters: [{ name: "Ana", mood: "Wary", thoughts: "VISIBLE_THOUGHTS" }] },
+        chatMetadata: {},
+        wrapFormat: "markdown",
+        characterFieldsOff: ["thoughts"],
+      });
+      assert.match(thoughtsOffBlock ?? "", /mood: Wary/);
+      assert.doesNotMatch(thoughtsOffBlock ?? "", /thoughts/);
+
       // #9658: agents read each tracker's Markdown section without the narrator's note; preset sections keep it.
       const markdownTrackers = {
         chatEnableAgents: true,
@@ -1454,9 +1535,61 @@ const cases: RegressionCase[] = [
       const system = calls[0]?.[0]?.content ?? "";
       assert.match(system, /Configured RPG pools: HP: 90\/100/u);
       assert.match(system, /Configured RPG attributes: INT: 18/u);
-      assert.match(system, /<character_tracker_history>/u);
-      assert.match(system, /this list does not mean everyone is present now/u);
-      assert.match(system, /"value":72/u);
+      // Card configuration is reference data (system prompt); the tracker history is this turn's data, after the
+      // chat history in the final turn (#10162).
+      const finalTurn = calls[0]?.at(-1)?.content ?? "";
+      assert.doesNotMatch(system, /<character_tracker_history>/u);
+      assert.match(finalTurn, /<character_tracker_history>/u);
+      assert.match(finalTurn, /this list does not mean everyone is present now/u);
+      assert.match(finalTurn, /"value":72/u);
+    },
+  },
+  {
+    name: "featured portrait fallback hides emoji when Emoji is off, and unloaded agent configs defer toggleable fields (#10266)",
+    run() {
+      const character = {
+        characterId: "npc-mira",
+        name: "Mira",
+        emoji: "🦊",
+        mood: "calm",
+        appearance: null,
+        outfit: null,
+        thoughts: null,
+        customFields: {},
+        stats: [],
+      };
+      assert.equal(getCharacterPortraitFallback(character), "🦊");
+      assert.equal(getCharacterPortraitFallback(character, { allowEmoji: true }), "🦊");
+      assert.equal(getCharacterPortraitFallback(character, { allowEmoji: false }), "M");
+
+      const angryCharacter = { ...character, mood: "furious", thoughts: "happy inside" };
+      assert.equal(getCharacterExpressionHint(angryCharacter), "angry");
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: true }),
+        "happy",
+      );
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: false }),
+        "neutral",
+      );
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, "smirk", { allowMood: false, allowThoughts: false }),
+        "smirk",
+      );
+
+      const unloaded = resolveLoadedCharacterTrackerFieldsOff(undefined);
+      assert.equal(unloaded.has("emoji"), true);
+      assert.equal(unloaded.has("thoughts"), true);
+      assert.equal(unloaded.has("stats"), true);
+      assert.equal(resolveLoadedCharacterTrackerFieldsOff([]).size, 0);
+      assert.deepEqual(
+        [
+          ...resolveLoadedCharacterTrackerFieldsOff([
+            { type: "character-tracker", settings: { characterFieldsOff: ["thoughts"] } },
+          ]),
+        ],
+        ["thoughts"],
+      );
     },
   },
 ];

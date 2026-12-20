@@ -1,7 +1,5 @@
 import type { GenerationOutput } from "../../routes/generate/sse.js";
-// ──────────────────────────────────────────────
 // Turn-Game Bot Runner (LLM narration + auto-play)
-// ──────────────────────────────────────────────
 // Drives the bot seats of an active turn-game, one at a time in engine seat
 // order, until it becomes the human's turn or the game ends. Each bot:
 //   1. is shown the engine-authored board + legal moves,
@@ -25,7 +23,7 @@ import { sendSseEvent } from "../../routes/generate/sse.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createGameEngineStateStorage } from "../storage/game-engine-state.storage.js";
-import { getActiveTurnGame, loadTurnGameForDrain } from "./turn-game-runner.service.js";
+import { getActiveTurnGame, loadTurnGameForDrain, recordTurnGameResultMessage } from "./turn-game-runner.service.js";
 
 const MAX_BOT_TURNS = 100;
 const HUMAN_FALLBACK_SEAT = "human";
@@ -298,6 +296,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
   // can't silently burn the whole turn cap (and so we can tell a real "paused at
   // the cap" exit from a normal "handed back to the human" exit below).
   let lastSignature = "";
+  let finishedByBot = false;
   let turn = 0;
   for (; turn < MAX_BOT_TURNS; turn++) {
     if (signal?.aborted) break;
@@ -352,7 +351,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
     // from throwing and aborting the bot-turn loop (matches the other emits below).
     sendSseEvent(reply, { type: "group_turn", data: { characterId: seatId, characterName: seatName, index: turn } });
 
-    // ── Ask the bot for a move ──
+    // Ask the bot for a move
     const view = engine.describeForModel(state, seatId);
     const tools: LLMToolDefinition[] = engine.toolManifests().map((t) => ({
       type: "function",
@@ -421,7 +420,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
       logger.warn(err, "[turn-game] bot %s move generation failed; using fallback", seatId);
     }
 
-    // ── Apply (engine-authoritative) with deterministic fallback ──
+    // Apply (engine-authoritative) with deterministic fallback
     let applied = proposed ? engine.applyMove(state, seatId, proposed) : { ok: false as const };
     if (!applied || !applied.ok) {
       const fallback = engine.pickFallbackMove(state, seatId);
@@ -443,7 +442,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
     if (engine.silentBotMoves === true || SILENT_BOT_MOVE_GAME_TYPES.has(engine.gameType)) {
       await engineStorage.updateStateById(active.row.id, JSON.stringify(nextState), true, active.row.chatId);
     } else {
-      // ── Narration: a natural in-character turn — may banter with the table AND flavor the move ──
+      // Narration: a natural in-character turn — may banter with the table AND flavor the move
       let narration = await narrateOutcome(
         provider,
         model,
@@ -456,7 +455,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
       );
       if (!narration) narration = eventSummary || `${seatName} makes a move.`;
 
-      // ── Persist narration message + per-message engine snapshot ──
+      // Persist narration message + per-message engine snapshot
       const saved = await chats.createMessage({ chatId, role: "assistant", characterId: seatId, content: narration });
       if (saved) {
         await engineStorage.create({
@@ -485,6 +484,11 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
 
     // Push the redacted human-perspective board so the client updates live.
     sendSseEvent(reply, { type: "turn_game_state_patch", data: engine.publicView(nextState, humanSeatId) });
+
+    if (engine.isTerminal(nextState).done) {
+      finishedByBot = true;
+      break;
+    }
   }
 
   // Final drain: a showdown/game_over (or any other) announcement queued by the
@@ -495,20 +499,45 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
   // via loadTurnGameForDrain) and drain once more so nothing is left stranded in
   // the queue. Idempotent/cheap when there's nothing to drain.
   const finalActive = await loadTurnGameForDrain(db, chatId);
+  let finalState = finalActive?.state;
   if (finalActive) {
-    await drainAndVoiceAnnouncements({
+    try {
+      const finalDrained = await drainAndVoiceAnnouncements({
+        chatId,
+        active: finalActive,
+        humanSeatId,
+        chats,
+        characters,
+        engineStorage,
+        provider,
+        model,
+        reply,
+        turnIndex: turn,
+        signal,
+      });
+      if (finalDrained) finalState = finalDrained.state;
+    } catch (err) {
+      logger.warn(
+        err,
+        "[turn-game] final announcement drain failed for chat %s; continuing result persistence",
+        chatId,
+      );
+    }
+  }
+
+  // Persist the deterministic outcome card after any final dealer announcement so the
+  // card lands at the end of the game in chat history and streams straight into the UI (#10864).
+  if (finishedByBot && finalActive) {
+    const resultMsg = await recordTurnGameResultMessage({
+      db,
       chatId,
-      active: finalActive,
-      humanSeatId,
-      chats,
-      characters,
-      engineStorage,
-      provider,
-      model,
-      reply,
-      turnIndex: turn,
-      signal,
+      engine: finalActive.engine,
+      state: finalState ?? finalActive.state,
+      status: "finished",
     });
+    if (resultMsg) {
+      sendSseEvent(reply, { type: "message_saved", data: resultMsg });
+    }
   }
 
   // Reaching the cap (rather than handing control back / finishing / aborting)

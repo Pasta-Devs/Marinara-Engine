@@ -2,6 +2,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode,
 import { defaultRangeExtractor, useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
   findScrollParent,
+  layoutOffset,
+  layoutScale,
   loadMeasurementSnapshot,
   observeCurrentOffset,
   saveMeasurementSnapshot,
@@ -48,6 +50,9 @@ interface PanelVirtualListProps {
   /** Off for lists whose rows carry their own roles (a picker's `option` rows). */
   asList?: boolean;
 }
+
+/** False inside a `display: none` ancestor. */
+const isRendered = (el: Element) => el.getClientRects().length > 0;
 
 /**
  * One windowed list for the side panels. It scrolls inside the nearest scrollable ancestor (the panel's own
@@ -97,8 +102,23 @@ export function PanelVirtualList({
     observeElementOffset: observeCurrentOffset,
     getItemKey: rowKey,
     estimateSize: () => estimateSize,
-    // The default rounds to whole pixels, which drifts rows that have fractional heights.
-    measureElement: (el) => el.getBoundingClientRect().height,
+    // The default rounds to whole pixels, which drifts rows that have fractional heights. The layout height, not the
+    // drawn one: a floating panel window morphs and grows in with a transform (#10047), and a row measured mid-way was
+    // cached at that scale (rows overlapped, since a transform never fires the resize observer). The observer's border
+    // box ignores transforms; on the first measure, a drawn height off the layout one means a transform is on.
+    // A hidden list (an editor section that is not open) measures 0: keep the last known height instead, or
+    // showing it again would "correct" the scroll by every row's height.
+    measureElement: (el, entry, instance) => {
+      if (!isRendered(el)) {
+        const index = instance.indexFromElement(el);
+        return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index);
+      }
+      const observed = entry?.borderBoxSize?.[0]?.blockSize;
+      if (observed !== undefined) return observed;
+      const drawn = el.getBoundingClientRect().height;
+      const laidOut = (el as HTMLElement).offsetHeight;
+      return Math.abs(drawn - laidOut) > 1 ? laidOut : drawn;
+    },
     gap,
     overscan: 6,
     scrollMargin,
@@ -118,14 +138,27 @@ export function PanelVirtualList({
     if (!container) return;
     setScroller(container);
     const measure = () => {
+      if (!isRendered(listEl)) return;
       // A breakpoint can move the scrolling to another ancestor (a page that scrolls on phones, a pane on desktop).
       const current = findScrollParent(listEl) ?? container;
       setScroller(current);
       setWidth(listEl.clientWidth);
-      setScrollMargin(listEl.getBoundingClientRect().top - current.getBoundingClientRect().top + current.scrollTop);
+      // In layout pixels (layoutScale): a transform never fires the observer, so a value measured mid-morph would stay.
+      const computed = parseFloat(getComputedStyle(current).height);
+      const scale = layoutScale(
+        current.getBoundingClientRect().height,
+        Number.isFinite(computed) && computed > 0 ? computed : current.offsetHeight,
+      );
+      setScrollMargin(
+        layoutOffset(
+          listEl.getBoundingClientRect().top - current.getBoundingClientRect().top,
+          scale,
+          current.scrollTop,
+        ),
+      );
       // A header outside the scroller (a pane that scrolls on its own) covers nothing.
       const header = stickyHeaderRef?.current;
-      setScrollPaddingStart(header && current.contains(header) ? header.getBoundingClientRect().height : 0);
+      setScrollPaddingStart(header && current.contains(header) ? header.getBoundingClientRect().height / scale : 0);
     };
     const resize = new ResizeObserver(measure);
     // Anything above the list that changes size moves it: watch every ancestor up to the container and all of their

@@ -6,6 +6,86 @@ import { seedUIState } from "./ui-state-fixture";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 test.use({ reducedMotion: "reduce" });
 
+test("An incremental Persona Stats result completes the chat stream", async ({ page, request }) => {
+  const response = await request.post("/api/chats", {
+    data: { name: "Incremental Persona Stats fixture", mode: "roleplay", characterIds: [], connectionId: "fixture" },
+  });
+  expect(response.ok()).toBeTruthy();
+  const chat = (await response.json()) as { id: string };
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("[Generation]")) errors.push(message.text());
+  });
+  try {
+    await page.route("**/api/generate", async (route) => {
+      const saved = await request.post(`/api/chats/${chat.id}/messages`, {
+        data: { role: "assistant", content: "You feel your energy returning." },
+      });
+      expect(saved.ok()).toBeTruthy();
+      const message = await saved.json();
+      const events = [
+        { type: "token", data: message.content },
+        { type: "message_saved", data: message },
+        { type: "agent_start", data: { phase: "post_generation" } },
+        {
+          type: "agent_result",
+          data: {
+            agentType: "persona-stats",
+            agentName: "Persona Stats",
+            resultType: "persona_stats_update",
+            data: { stats: { updates: [{ name: "Mana", value: 120 }] }, status: "Charging" },
+            success: true,
+            error: null,
+            durationMs: 10,
+            messageId: message.id,
+            swipeIndex: 0,
+          },
+        },
+        { type: "done", data: {} },
+      ];
+      await route.fulfill({
+        contentType: "text/event-stream",
+        body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
+      });
+    });
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      enableStreaming: false,
+    });
+    await page.addInitScript(
+      ({ id, version }) => {
+        localStorage.setItem("marinara-active-chat-id", id);
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+      },
+      { id: chat.id, version },
+    );
+    await page.goto("/");
+    await page.locator("textarea.mari-chat-input-textarea").fill("Rest for a moment.");
+    await page.locator("button.mari-chat-send-btn").click();
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const modulePath = "/src/stores/agent.store.ts";
+          const { useAgentStore } = await import(/* @vite-ignore */ modulePath);
+          return useAgentStore.getState().thoughtBubbles.map((bubble: { content: string }) => bubble.content);
+        }),
+      )
+      .toContain("📊 Charging · Mana: 120");
+    await expect(page.locator('[data-message-role="assistant"]').last()).toContainText(
+      "You feel your energy returning.",
+    );
+    await expect(page.locator("button.mari-chat-send-btn")).toHaveAttribute("aria-label", "Send");
+    expect(errors).toEqual([]);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`).catch(() => undefined);
+  }
+});
+
 // #7286: a location fixed in the Tracker Panel is what regenerating that reply starts from.
 test("A Tracker Panel edit is the base for regenerating the edited reply", async ({ page, request, isMobile }) => {
   test.setTimeout(120_000);

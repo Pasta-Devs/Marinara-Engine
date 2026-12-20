@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Check } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation } from "react-i18next";
 import { readCardOnboarding } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
@@ -21,6 +22,7 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-
 import { CharacterOnboardingModal } from "../characters/CharacterOnboardingModal";
 import { RoleplayMessagePreview } from "./ChatMessage";
 import { Checkbox } from "../ui/Checkbox";
+import { lorebookKeys } from "../../hooks/use-lorebooks";
 
 type CharacterLorebook = { id: string; name: string };
 
@@ -63,7 +65,7 @@ export function ChatCharacterDropOptions({
   const chat = activeChat?.id === chatId ? activeChat : null;
   const chatVariables = useMemo(() => readChatVariables(chat?.metadata), [chat?.metadata]);
   const { data: lorebooks = [], isLoading: lorebooksLoading } = useQuery({
-    queryKey: ["lorebooks", "by-character", characterId],
+    queryKey: lorebookKeys.byCharacter(characterId),
     queryFn: () => api.get<CharacterLorebook[]>(`/lorebooks?characterId=${encodeURIComponent(characterId)}`),
   });
 
@@ -119,6 +121,8 @@ export function ChatCharacterDropOptions({
       return;
     }
     setSaving(true);
+    // A failed lorebook save isn't a failed greeting: each step has its own fallback.
+    let failure = t("ui.chat.chatcharacterdropoptions.lorebooksFailed");
     try {
       if (excludedIds.length > 0) {
         const metadata = parseChatMetadata(useChatStore.getState().activeChat?.metadata);
@@ -128,6 +132,7 @@ export function ChatCharacterDropOptions({
           excludedLorebookIds: Array.from(new Set([...current, ...excludedIds])),
         });
       }
+      failure = t("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting");
       const selected = addGreeting ? greetings[selectedIndex] : null;
       if (selected) {
         const message = await createMessage.mutateAsync({
@@ -140,7 +145,7 @@ export function ChatCharacterDropOptions({
       }
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
+      toastError(error, failure);
     } finally {
       setSaving(false);
     }

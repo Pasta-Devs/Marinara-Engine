@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Drawer } from "../../components/ui/Drawer";
 import { useUIStore } from "../../stores/ui.store";
+import { ChatSettingsPinButton, useRegisterChatSettingsSection } from "./ChatSettingsFind";
 
 interface ChatSettingsSectionProps {
   /** Stable id used to remember this section's expand/collapse state across reopens. */
@@ -49,6 +50,7 @@ export function ChatSettingsSection({
     setOpen(true);
     if (id) setSectionExpanded(id, true);
   }, [forceOpen, id, setSectionExpanded]);
+  useRegisterChatSettingsSection(id, label, help);
   const setOpenRemembered = (next: boolean) => {
     setOpen(next);
     if (id) setSectionExpanded(id, next);
@@ -65,7 +67,16 @@ export function ChatSettingsSection({
       onOpenChange={setOpenRemembered}
       bodyClassName={contentClassName}
       fill={fill}
-      actions={actions}
+      actions={
+        id ? (
+          <>
+            <ChatSettingsPinButton sectionId={id} title={label} />
+            {actions}
+          </>
+        ) : (
+          actions
+        )
+      }
       detachedHeaderControls={detachedHeaderControls}
       rootAttributes={{ "data-chat-settings-section": id }}
     >

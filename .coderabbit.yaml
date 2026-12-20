@@ -40,7 +40,7 @@ reviews:
         - Routes that change data keep the same admin-secret and remote-access protection as neighbouring routes.
         - Any fetch of a user- or card-supplied URL needs SSRF protection: http/https only, private, loopback and link-local addresses blocked, every redirect re-checked, size and time limits.
         - A change to the on-disk storage layout must bump STORAGE_VERSION in packages/server/src/db/file-backed-store.ts and the root storage-format.json together.
-    - path: "packages/server/src/{services/prompt/**,routes/generate/**,routes/generate.routes.ts}"
+    - path: "packages/server/src/{services/prompt/**,services/generation/run-generation.ts,routes/generate/**,routes/generate.routes.ts}"
       instructions: |
         Prompt assembly is core. Ask for a regression in scripts/regressions/ for behaviour changes, and check every chat mode (Conversation, Roleplay, Game) and group mode (merged and individual responders). {{char}} inside earlier history messages intentionally resolves to that message's author.
     - path: "scripts/regressions/**"

@@ -1,7 +1,7 @@
 /**
  * A breath is an area its targets save against, back on a recharge, however its creature came to be.
  *
- *   - An invented foe's action named a breath (laptop playtest 2026-10-26: Cindermaw, an invented young
+ *   - An invented foe's action named a breath (Cindermaw, an invented young
  *     red dragon, rolled its Rot Breath to hit one hero every round for five rounds), or written as a
  *     cone, a line or an area, is built as the bestiary's breaths are: the shape, size, save, recharge
  *     and reach off a board of the bestiary's area action nearest it, at its own tier's difficulty.
@@ -13,10 +13,9 @@
  *     kind the budget sends in its place.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   defaultRulesetSheetBuild,
@@ -33,17 +32,12 @@ import {
   rulesetWrittenArea,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-invented-breath-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("invented-breath");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const text = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
+  const text = fiveEText;
   // The SRD 5.1 scale up to CR 10, each rung's experience, and SRD 5.2's budget per character.
   const XP: Record<string, number> = {
     cr_0: 10,
@@ -312,7 +306,7 @@ try {
     assert.notEqual(action(made.encounter, "cindermaw", "Bite")!.toHit, undefined, "the bite still rolls to hit");
     // Built at its tier's round for one, it reaches two: half of what the bite deals.
     const bite = rulesetAverageDamage(action(made.encounter, "cindermaw", "Bite")!.damage!);
-    // Rolled, as the wyrmling's breath is, never the tier's flat number (cloud re-test 2026-10-26).
+    // Rolled, as the wyrmling's breath is, never the tier's flat number.
     assert.ok(breath.damage!.count > 0 && breath.damage!.sides === 6, JSON.stringify(breath.damage));
     assert.ok(
       rulesetAverageDamage(breath.damage!) <= bite / 2 + 1,
@@ -407,7 +401,7 @@ try {
     ]);
     const breath = isBreath(made.encounter, "cindermaw", "Rot Breath", "dex_save", 13);
     assert.equal(breath.damage?.type, "necrotic", "its own damage");
-    // Half of it, as it reaches more than one (laptop re-test 2026-10-26: 37 to each of three heroes).
+    // Half of it, as it reaches more than one (37 to each of three heroes).
     assert.deepEqual([breath.damage?.count, breath.damage?.sides, breath.damage?.flat], [2, 6, 0]);
     const own = action(made.encounter, "cindermaw", "Ash Breath")!;
     assert.equal(own.save?.save, "con_save", "an area written as one is left as written");
@@ -474,5 +468,5 @@ try {
 
   console.log("An invented breath, and a bestiary one at level 4, land in an area against a save and recharge.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

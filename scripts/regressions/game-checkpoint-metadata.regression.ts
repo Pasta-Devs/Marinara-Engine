@@ -25,7 +25,7 @@ import {
   CHECKPOINT_GAME_METADATA_KEYS,
   createCheckpointService,
 } from "../../packages/server/src/services/game/checkpoint.service.js";
-import { readMetadata } from "../../packages/server/src/services/game/game-inventory.service.js";
+import { parseJsonRecord } from "../../packages/server/src/utils/large-json.js";
 import { gameCheckpoints } from "../../packages/server/src/db/schema/index.js";
 import { eq } from "../../packages/server/src/db/file-query.js";
 
@@ -191,9 +191,30 @@ const loadCheckpoint = async (chatId: string, checkpointId: string) => {
   assert.equal(res.statusCode, 200, `checkpoint load should succeed: ${res.statusCode} ${res.body}`);
 };
 
-const metadataOf = async (chatId: string) => readMetadata((await chats.getById(chatId))!.metadata);
+const metadataOf = async (chatId: string) => parseJsonRecord((await chats.getById(chatId))!.metadata);
 
 try {
+  // Loading an earlier bag cannot undo a paid move that is still in the shared round.
+  {
+    const { chatId, snapshot } = await seedGameChat("Submitted potion", {
+      gameInventory: [{ id: "potion", name: "Potion", quantity: 1 }],
+    });
+    const checkpointId = await createCheckpoint(chatId, snapshot);
+    const submissions = { guest: { operationId: "paid", itemResult: "Rowan uses Potion." } };
+    const room = { role: "host", status: "active", round: { phase: "collecting", submissions } };
+    await chats.patchMetadata(chatId, { gameInventory: [], multiplayer: room });
+    const refused = await app.inject({
+      method: "POST",
+      url: "/api/game/checkpoint/load",
+      payload: { chatId, checkpointId },
+    });
+    assert.equal(refused.statusCode, 409, refused.body);
+    assert.deepEqual((await metadataOf(chatId)).gameInventory, []);
+    assert.equal(await chats.countMessages(chatId), 1);
+    await chats.patchMetadata(chatId, { multiplayer: { ...room, status: "ended" } });
+    await loadCheckpoint(chatId, checkpointId);
+    assert.deepEqual((await metadataOf(chatId)).gameInventory, [{ id: "potion", name: "Potion", quantity: 1 }]);
+  }
   // ── Part 2: create → change → load rewinds the game's metadata ──
   {
     const atSave = {
@@ -202,6 +223,7 @@ try {
       gameInventory: [{ name: "Rope", quantity: 1 }],
       gameMorale: 50,
       gameSystemPrompt: "keep this",
+      gameIconPack: "none",
     };
     const { chatId, snapshot } = await seedGameChat("checkpoint metadata restore", atSave);
     const checkpointId = await createCheckpoint(chatId, snapshot);
@@ -216,6 +238,7 @@ try {
       gameJournal: { entries: ["met Mira"] },
       gameMorale: 10,
       gameSystemPrompt: "changed after the save",
+      gameIconPack: "local/orchard",
     });
 
     await loadCheckpoint(chatId, checkpointId);
@@ -226,6 +249,7 @@ try {
     assert.equal(after.gameMorale, 50);
     assert.equal(after.gameJournal, null, "a journal started after the save is cleared");
     assert.equal(after.gameSystemPrompt, "changed after the save", "settings are never rewound");
+    assert.equal(after.gameIconPack, "local/orchard", "the restored items use the campaign's current icons");
   }
 
   // ── Part 2b: the characterIds mirror of the party is rewound too ──

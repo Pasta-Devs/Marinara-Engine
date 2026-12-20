@@ -14,18 +14,22 @@ import {
   type RulesetSymbolDice,
 } from "./symbols.js";
 import { rulesetEntryIcons } from "../rulesets/art-icons.js";
-import type {
-  RulesetCombat,
-  RulesetConditionAttaches,
-  RulesetDefinition,
-  RulesetTargetIs,
-  RulesetValueRef,
+import {
+  rulesetAppliedValueRef,
+  type RulesetCallWhere,
+  type RulesetCatalogEntriesById,
+  type RulesetCombat,
+  type RulesetConditionAttaches,
+  type RulesetDefinition,
+  type RulesetTargetIs,
+  type RulesetValueRef,
 } from "../../schemas/ruleset.schema.js";
 import {
   applyRulesetSheetOp,
   evaluateRulesetSheetLive,
   planRulesetUse,
   readRulesetLive,
+  rulesetPointsHeld,
   type RulesetLiveState,
   type RulesetSheetOp,
 } from "../rulesets/live-state.js";
@@ -53,8 +57,16 @@ import {
   rulesetHeldChargesMax,
   RULESET_ITEM_SLOT_PREFIX,
 } from "./ammo.js";
-import { resolveRulesetValueRef, rulesetAbilityModifier, rulesetHeldItemDoes } from "../rulesets/sheet-math.js";
+import {
+  resolveRulesetValueRef,
+  rulesetAbilityModifier,
+  rulesetHeldItemDoes,
+  rulesetOutcomeBand,
+  type RulesetOutcomeBand,
+  type RulesetSheetItem,
+} from "../rulesets/sheet-math.js";
 import { rulesetMaterialFor } from "../rulesets/material.js";
+import { rulesetKindsCounted } from "../rulesets/modifier-kinds.js";
 import { normalizeCharacterLookupName } from "../../utils/character-lookup-name.js";
 import { parseRulesetCombatDice, rulesetAverageDamage } from "./dice.js";
 import {
@@ -66,7 +78,7 @@ import {
   rulesetPoolDistribution,
   rulesetSoakOf,
 } from "./pool.js";
-import type { RulesetSaveAgainst } from "../rulesets/check-effects.js";
+import { rulesetConditionAt, rulesetTierAddsProficiency, type RulesetSaveAgainst } from "../rulesets/check-effects.js";
 import {
   currentRulesetActor,
   rulesetActedThisRound,
@@ -85,10 +97,12 @@ import {
   rulesetAuraSpreaders,
   rulesetCombatant,
   rulesetCombatConditions,
+  rulesetConditionPoints,
   rulesetTargetDamageKind,
   rulesetDamageMinimum,
   rulesetCombatEffects,
   rulesetCatalogWhereReads,
+  rulesetHasOpeningForm,
   rulesetDefiableConditions,
   rulesetDefiance,
   rulesetDefying,
@@ -100,6 +114,7 @@ import {
   rulesetAbilityNarrowing,
   rulesetCheckAbility,
   rulesetCheckMode,
+  rulesetCheckSkill,
   rulesetConditionModifiers,
   rulesetDamageInEffect,
   rulesetLairRound,
@@ -112,11 +127,19 @@ import {
   rulesetConditionEconomy,
   rulesetIsAttack,
   rulesetOnOwnTurn,
+  rulesetTurnStamp,
   rulesetAttackNamed,
   rulesetItemMatches,
   rulesetAbilityScore,
   rulesetModeAllowances,
+  rulesetMovementCostBudget,
+  rulesetMovementPurchase,
+  rulesetCanWalk,
+  rulesetMovementPurchasesAffordable,
+  rulesetWithPurchasedMovement,
   rulesetModeRuleHolds,
+  RULESET_INDOOR_PLACES,
+  rulesetOpeningCall,
   rulesetCallWhereHolds,
   rulesetConditionLeft,
   rulesetIgnoredByCreature,
@@ -130,7 +153,10 @@ import {
   rulesetStepTimes,
   rulesetItemCallRoll,
   rulesetNoteFight,
+  rulesetAllEntries,
+  rulesetHeldEntries,
 } from "./encounter.js";
+import { rulesetRecoveryDc } from "./dying-value.js";
 import {
   rulesetAirborne,
   rulesetBlowKind,
@@ -195,12 +221,16 @@ import type {
   RulesetCombatAgainst,
   RulesetConditionBonus,
   RulesetCombatAction,
+  RulesetCombatBoard,
+  RulesetStatBlock,
+  RulesetStatBlockAction,
   RulesetUnansweredBecause,
   RulesetCombatAlter,
   RulesetCombatAlterOffer,
   RulesetCombatCell,
   RulesetCombatOption,
   RulesetCombatWindow,
+  RulesetCombatApplies,
   RulesetCombatRollMode,
   RulesetCombatContest,
   RulesetCombatant,
@@ -215,11 +245,28 @@ import type {
   RulesetCombatMove,
   RulesetMoveMode,
   RulesetReachableCell,
+  RulesetMissedPart,
 } from "./types.js";
 
 /** The budget a standard action spends: the first one the economy declares, which is the main one. */
 export function rulesetStandardBudget(combat: RulesetCombat): string {
   return combat.economy.budgets[0]!.id;
+}
+
+/** How much of its budget one use of an action spends (Capability API 1.856): one when it says nothing. */
+export function rulesetActionPrice(action: Pick<RulesetCombatAction, "price">): number {
+  return action.price ?? 1;
+}
+
+/** What a standard action spends of the standard budget (Capability API 1.856): its `standardCosts`, or
+ *  one. Granted on another budget it costs one of that. */
+export function rulesetStandardPrice(combat: RulesetCombat, name: string): number {
+  return (combat.standardCosts as Record<string, number | undefined> | undefined)?.[name] ?? 1;
+}
+
+/** Whether this much of one budget is left to spend (Capability API 1.856): two never pay together. */
+export function rulesetCanPay(actor: RulesetCombatant, budget: string, price = 1): boolean {
+  return (actor.budgets[budget] ?? 0) >= price;
 }
 
 /** The standard action one option id names. An ability that lets its holder buy one with another
@@ -266,15 +313,15 @@ export function rulesetFreeStrike(actor: RulesetCombatant, action: RulesetCombat
 /** Whether taking this action itself would do anything at all. An entry that only says which
  *  standard actions its holder may buy with another budget is a PERMISSION, not something to take:
  *  what it grants is on the menu as `standard:<id>@<budget>`, and the entry itself is not. */
-function actionDoesSomething(action: RulesetCombatAction): boolean {
+function actionDoesSomething(action: RulesetCombatAction | RulesetStatBlockAction): boolean {
   // A way of hiding that is its holder's own (1.292) is a permission too.
-  if (!action.standard && !action.hiding) return true;
+  if (!action.standard && !("hiding" in action && action.hiding)) return true;
   return !!(
     action.damage ||
     action.heal ||
-    action.temporary ||
+    ("temporary" in action && action.temporary) ||
     action.applies?.length ||
-    action.gives ||
+    ("gives" in action && action.gives) ||
     action.sequence ||
     action.concentration
   );
@@ -294,7 +341,7 @@ function grantedStandardOptions(
   const declared = new Set<string>(combat.standard ?? []);
   const options: RulesetCombatOption[] = [];
   const seen = new Set<string>();
-  // What a condition lets a budget it grants be spent on (combat C6d, Haste's extra action): the
+  // What a condition lets a budget it grants be spent on (Haste's extra action): the
   // standard actions it names, at no price of its own.
   for (const grant of rulesetConditionEconomy(definition, combat, actor, state).grants) {
     if (!grant.standard || (actor.budgets[grant.budget] ?? 0) < 1) continue;
@@ -418,18 +465,78 @@ function positioned(state: RulesetEncounterState): boolean {
 }
 
 /** Whether an action with a teleport does anything besides (1.276), off a board where it cannot go. */
-function rulesetDoesMoreThanTeleport(action: RulesetCombatAction): boolean {
+function rulesetDoesMoreThanTeleport(action: RulesetCombatAction | RulesetStatBlockAction): boolean {
   return !!(
     action.damage ||
     action.heal ||
-    action.temporary ||
+    ("temporary" in action && action.temporary) ||
     action.applies?.length ||
     action.ends ||
-    action.restore ||
-    action.gives ||
+    ("restore" in action && action.restore) ||
+    ("gives" in action && action.gives) ||
     action.standard ||
     action.sequence
   );
+}
+
+/** Initial flight is the same when checking a proposal and placing its combatant. */
+export function rulesetStartsAirborne(actor: Pick<RulesetStatBlock, "speeds" | "speed" | "hover">): boolean {
+  return !!actor.speeds?.fly && ((actor.speed ?? 0) <= 0 || !!actor.hover);
+}
+
+/** A roll or a target can survive the clamp after its healing or last condition is gone. */
+function hasBlockEffect(action: RulesetStatBlockAction, hasBoard: boolean): boolean {
+  const damage = action.damage;
+  if (
+    damage &&
+    [damage, ...(damage.plus ?? []), ...(damage.alternatives ?? [])].some(
+      (amount) => amount.count * amount.sides + amount.flat > 0,
+    )
+  )
+    return true;
+  return !!(
+    action.applies?.length ||
+    (action.save && (action.slaysOnFailedSave || action.dropsOnFailedSave)) ||
+    action.dismisses ||
+    action.zone ||
+    action.teleport ||
+    action.search ||
+    action.sheds ||
+    action.engulf ||
+    (hasBoard && (action.move || action.ground || action.push || action.pull || action.draws || action.leapsOnto))
+  );
+}
+
+/** Can a clamped, newly invented opponent take a standalone turn action without first changing form or moving? */
+export function rulesetHasOpeningAction(
+  definition: RulesetDefinition,
+  block: RulesetStatBlock,
+  bestiary: RulesetCatalogEntriesById,
+  place?: Pick<RulesetCombatBoard, "environment" | "light">,
+): boolean {
+  const combat = definition.combat;
+  if (!combat) return false;
+  const hasBoard = !!place;
+  const indoors = !!place?.environment && RULESET_INDOOR_PLACES.includes(place.environment);
+  const canCall = (where?: RulesetCallWhere) =>
+    !(where?.indoors && !indoors) &&
+    !(where?.outdoors && indoors) &&
+    !where?.notLight?.some((light) => rulesetLightMatches(place?.light, light));
+  return block.actions.some((action) => {
+    if (action.onDeath || action.sequence || action.reaction || action.signature || action.lair) return false;
+    if (!actionDoesSomething(action) || action.dyingOnly || action.targetHolds) return false;
+    // The menu withholds the entire action until an earlier condition has ended with time left.
+    if (action.applies?.some(({ duration }) => typeof duration === "object" && duration.remainingOf !== undefined))
+      return false;
+    const call = action.calls && rulesetOpeningCall(definition, bestiary, action.calls, canCall);
+    if (call === "blocked" || (call !== "available" && !hasBlockEffect(action, hasBoard))) return false;
+    if (action.inShape && !action.inShape.includes("own")) return false;
+    if (action.forms && !rulesetHasOpeningForm(definition, bestiary, action.forms)) return false;
+    if (action.whileFlying && !rulesetStartsAirborne(block)) return false;
+    if (action.teleport && !hasBoard && !action.teleport.leaves && !rulesetDoesMoreThanTeleport(action)) return false;
+    const budget = combat.economy.budgets.find((entry) => entry.id === action.budget);
+    return action.free || (budget?.count ?? 0) >= rulesetActionPrice(action);
+  });
 }
 
 /** Whether somebody `span` cells a side may stand with their corner here, nobody else in the way. */
@@ -678,7 +785,7 @@ function actionOf(actor: RulesetCombatant, optionId: string): RulesetCombatActio
   const own = actor.actions.find((entry) => entry.id === id);
   if (own) return own;
   // A spell a legendary cast offers (1.284) is aimed as the spell itself: without this its sight,
-  // area and target rules went unread (cloud re-test 2026-10-26: a Hold Person bought with points
+  // area and target rules went unread (a Hold Person bought with points
   // picked an invisible halfling four times and was refused each time).
   const cut = id.indexOf(">");
   if (cut < 0 || !actor.actions.find((entry) => entry.id === id.slice(0, cut))?.casting) return undefined;
@@ -790,7 +897,7 @@ export function rulesetTargetRefusal(
   const target = holder && rulesetPositionOf(holder) ? holder : aimed;
   // Height counts where somebody is up in the air (1.114).
   const away = target ? rulesetCombatantDistance(state, rulesetCombatant(state, actorId)!, target) : 0;
-  // A shot carries further down from higher ground when the ruleset says so (combat C6b).
+  // A shot carries further down from higher ground when the ruleset says so.
   const further =
     reach.shot && target && rulesetAbove(state, rulesetCombatant(state, actorId), target)
       ? (state.board?.rangeBonus ?? 0)
@@ -1464,7 +1571,7 @@ function wallCoverBetween(walls: ReadonlyMap<string, number>, from: RulesetComba
   return most;
 }
 
-/** Whether one combatant stands on higher ground than another (combat C6b). Never without a board. */
+/** Whether one combatant stands on higher ground than another. Never without a board. */
 export function rulesetAbove(
   state: RulesetEncounterState,
   actor: RulesetCombatant | undefined,
@@ -1477,10 +1584,27 @@ export function rulesetAbove(
   return !!grid && !!actor && !!from && !!at && rulesetLevelOf(grid, actor) > rulesetLevelOf(grid, target);
 }
 
+/** Whether a change to defense counts against this attack. */
+function defenseModifierReaches(
+  modifier: RulesetConditionModifier["modifier"],
+  state: RulesetEncounterState,
+  target: RulesetCombatant,
+  attacker: RulesetCombatant | undefined,
+  action: RulesetCombatAction | undefined,
+): boolean {
+  return (
+    // Only against an attacker that has hit them already this turn (1.430): Multiattack Defense.
+    (!modifier.afterHitBy ||
+      (!!attacker && target.hitBy?.at === rulesetTurnStamp(state) && target.hitBy.ids.includes(attacker.id))) &&
+    // Only against one kind of attack (1.509): Arrow-Catching Shield's ranged ones.
+    (!modifier.blow || (!!attacker && !!action && rulesetBlowKind(state, attacker, target, action) === modifier.blow))
+  );
+}
+
 /**
  * What an attack against this combatant is rolled against: their own defense, plus the cover between
  * them and the one attacking, when the ruleset says cover adds anything, less what striking down from
- * higher ground is worth when the ruleset gives it a number (combat C6b).
+ * higher ground is worth when the ruleset gives it a number.
  *
  * One answer, so a forecast and the roll that follows it can never disagree about the number.
  */
@@ -1494,24 +1618,20 @@ export function rulesetDefenseAgainst(
   action?: RulesetCombatAction,
 ): { defense: number; cover: number; guards: RulesetConditionBonus[]; unguarded: number } {
   // What the target's own conditions add. Defense is never rolled, so each is its flat number.
-  const modifiers = rulesetConditionModifiers(definition, combat, target, "defense", state).filter(
-    // Only against an attacker that has hit them already this turn (1.430): Multiattack Defense.
-    ({ modifier }) =>
-      (!modifier.afterHitBy ||
-        (!!attacker &&
-          target.hitBy?.at === `${state.round}:${state.turn}` &&
-          target.hitBy.ids.includes(attacker.id))) &&
-      // Only against one kind of attack (1.509): Arrow-Catching Shield's ranged ones.
-      (!modifier.blow ||
-        (!!attacker && !!action && rulesetBlowKind(state, attacker, target, action) === modifier.blow)),
+  const modifiers = rulesetKindsCounted(
+    rulesetConditionModifiers(definition, combat, target, "defense", state).filter(({ modifier }) =>
+      defenseModifierReaches(modifier, state, target, attacker, action),
+    ),
+    (one) => one.modifier,
   );
   const guards = modifiers
     .filter(({ modifier }) => modifier.atLeast === undefined)
-    .map(({ condition, level, derived, item, modifier }) => ({
+    .map(({ condition, level, derived, item, points, modifier }) => ({
       condition,
       ...(level !== undefined ? { level } : {}),
       ...(derived ? { derived } : {}),
       ...(item ? { item } : {}),
+      ...(points !== undefined ? { points } : {}),
       value: modifier.flat ?? 0,
     }));
   // What a dropped item gave it is gone with it (1.266): a shield let fall.
@@ -1531,12 +1651,13 @@ export function rulesetDefenseAgainst(
     if (value !== undefined && (!floor || value > floor.value)) floor = { value, from: one };
   }
   if (floor && floor.value > defense) {
-    const { condition, level, derived, item } = floor.from;
+    const { condition, level, derived, item, points } = floor.from;
     guards.push({
       condition,
       ...(level !== undefined ? { level } : {}),
       ...(derived ? { derived } : {}),
       ...(item ? { item } : {}),
+      ...(points !== undefined ? { points } : {}),
       value: floor.value - defense,
     });
     defense = floor.value;
@@ -1618,9 +1739,11 @@ export interface RulesetBonusDice {
   dice: Array<{ count: number; sides: number; sign: 1 | -1 }>;
 }
 
+/** `modifiers` is everything that reaches this one roll, so kinds (1.860) are counted here as
+ *  `rollBonuses` counts them for the roll itself. */
 export function rulesetBonusDice(modifiers: readonly RulesetConditionModifier[]): RulesetBonusDice {
   const bonus: RulesetBonusDice = { flat: 0, dice: [] };
-  for (const { modifier } of modifiers) {
+  for (const { modifier } of rulesetKindsCounted(modifiers, (one) => one.modifier)) {
     bonus.flat += modifier.flat ?? 0;
     const dice = modifier.dice ? parseRulesetCombatDice(modifier.dice) : null;
     if (!dice) continue;
@@ -1976,21 +2099,22 @@ export function rulesetPaymentPools(
   action: RulesetCombatAction,
 ): string[] {
   const group = action.use?.group;
+  if (!group) return [];
   const family = rulesetPoolFamily(definition, group);
   const from = family.indexOf(action.use?.pool ?? "");
-  if (from < 0) return [];
+  // A cost naming the family already tries its available slots. Another group may still pay.
+  if (from < 0 && action.use?.pool !== group) return [];
+  const higher = from < 0 ? [] : family.slice(from + 1);
   const base = rulesetPaidLevel(definition, combatant, action);
   const others = definition.sheet.live.pools
-    .filter((pool) => pool.group !== group && pool.pays?.includes(group!))
+    .filter((pool) => pool.group !== group && pool.pays?.includes(group))
     .filter((pool) => rulesetPaidLevel(definition, combatant, action, pool.id) >= base)
     .map((pool) => pool.id);
-  return [...family.slice(from + 1), ...others].filter(
-    (pool) => planRulesetCombatCost(definition, combatant, action, pool) !== null,
-  );
+  return [...higher, ...others].filter((pool) => planRulesetCombatCost(definition, combatant, action, pool) !== null);
 }
 
 /** How many targets an action takes when paid for this way: one more for each step of a higher cost
- *  by its `targetsPerCostStep` (1.171), up to 20. */
+ *  by its `targetsPerCostStep` (1.171), up to 20, every `targetsPerCostStepsEvery` steps when it has one. */
 export function rulesetPaidTargetCount(
   definition: RulesetDefinition,
   combatant: Pick<RulesetCombatant, "sheet">,
@@ -1999,10 +2123,12 @@ export function rulesetPaidTargetCount(
 ): number {
   const per = action.use?.targetsPerStep ?? action.itemUse?.charges?.step?.targets;
   if (!per || payWith === undefined || action.targets.count <= 0) return action.targets.count;
-  return Math.min(20, action.targets.count + per * rulesetCostSteps(definition, action, payWith, combatant));
+  // Once for every so many steps rather than each, when the entry says so.
+  const steps = rulesetCostSteps(definition, action, payWith, combatant);
+  return Math.min(20, action.targets.count + per * Math.floor(steps / (action.use?.targetsStepsEvery ?? 1)));
 }
 
-// ── Forecasts ──
+// Forecasts
 
 /** How much of the dice a sum leaves above a number, computed exactly for the dice a fight rolls
  *  and skipped for a handful too large to count, so a forecast never costs a turn its time. */
@@ -2063,11 +2189,27 @@ export function rulesetContestChance(
   target: RulesetCombatant,
   contest: RulesetCombatContest,
   state?: RulesetEncounterState,
+  /** The action it is made with, for a contest that takes the place of a strike (1.856): the actor's
+   *  side gives up what a later attack of the turn does. */
+  action?: RulesetCombatAction,
 ): number | null {
-  const mine = contestTotals(definition, combat, actor, rulesetContestCheck(actor, contest, "attacker"), state);
+  // Read off four results (1.862): both successes win.
+  const results = rulesetContestResults(definition, combat, actor, target, contest, state, action);
+  if (results) return results.reduce((win, one) => (one.success ? win + one.chance : win), 0);
+  const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
+  const mine = contestTotals(
+    definition,
+    combat,
+    actor,
+    rulesetContestCheck(actor, contest, "attacker"),
+    state,
+    later?.value ?? 0,
+    contestEased(combat, target, contest),
+  );
   // Breaking free of a hold that names its escape DC is a roll against that number, which the
-  // actor meets to win (1.103).
-  const escapeDc = rulesetEscapeDc(actor, contest, target);
+  // actor meets to win (1.103), and so is one against the target's own DC (1.862).
+  const escapeDc =
+    rulesetContestDc(definition, combat, target, contest, state) ?? rulesetEscapeDc(actor, contest, target);
   if (mine && escapeDc !== undefined) {
     return mine.reduce((win, [total, chance]) => (total >= escapeDc ? win + chance : win), 0);
   }
@@ -2083,6 +2225,152 @@ export function rulesetContestChance(
   return win;
 }
 
+/** The floors under one of this combatant's checks (1.418), off their active conditions and levels:
+ *  the highest face and the highest total. A `proficient` one counts only on a skill their sheet adds
+ *  their whole proficiency to; a creature off a stat block has none of those. */
+export function rulesetCheckFloors(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  who: RulesetCombatant,
+  state: RulesetEncounterState | undefined,
+  skill: string | undefined,
+  ability: string | undefined,
+): { face?: number; total?: number } {
+  const out: { face?: number; total?: number } = {};
+  const floors = rulesetActiveConditions(definition, combat, who, state).flatMap((entry) =>
+    entry.checkFloor ? [entry.checkFloor] : [],
+  );
+  if (floors.length === 0) return out;
+  const about = (narrowed: readonly string[] | undefined, id: string | undefined) =>
+    !narrowed || (id !== undefined && narrowed.includes(id));
+  let trained: boolean | undefined;
+  const isTrained = () => {
+    if (trained !== undefined) return trained;
+    const sheet = who.sheet;
+    const tier =
+      sheet && skill
+        ? evaluateRulesetSheetLive(definition, sheet.build, sheet.live, sheet.items, who.abilityConditions).skillTiers[
+            skill
+          ]
+        : undefined;
+    return (trained = rulesetTierAddsProficiency(definition, tier));
+  };
+  for (const floor of floors) {
+    if (!about(floor.skills, skill) || !about(floor.abilities, ability)) continue;
+    if (floor.proficient && !isTrained()) continue;
+    if (floor.face !== undefined) out.face = Math.max(out.face ?? floor.face, floor.face);
+    const total = floor.total ? rulesetHolderValue(definition, who, floor.total) : undefined;
+    if (total !== undefined) out.total = Math.max(out.total ?? total, total);
+  }
+  return out;
+}
+
+/** What one side's conditions add to its contest check, whether it is rolled twice, and the floors
+ *  under it. */
+function contestSide(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  check: { check?: string },
+  state: RulesetEncounterState | undefined,
+  /** What the contest itself puts on the roll. */
+  taken?: { advantage: boolean; disadvantage: boolean },
+) {
+  // What is narrowed to the ability the check is made with counts (1.188), and to the skill it is read
+  // off (1.290), as `throwCheck` rolls it.
+  const ability = rulesetCheckAbility(definition, check.check);
+  const skill = rulesetCheckSkill(definition, check.check);
+  const modifiers = rulesetConditionModifiers(
+    definition,
+    combat,
+    combatant,
+    "checks",
+    state,
+    skill,
+    undefined,
+    ability,
+  );
+  return {
+    modifiers,
+    mode: rulesetCheckMode(definition, combat, combatant, state, skill, ability, taken),
+    floors: rulesetCheckFloors(definition, combat, combatant, state, skill, ability),
+  };
+}
+
+/**
+ * Each result of a contest rolled against a fixed number, and its chance (1.862), where the fight reads
+ * four results and the roll reads them for this contest: one against the target's own DC, or one that
+ * says what a critical does. The actor's single die face by face, with all it adds and under the floors
+ * its checks have, through the fight's own bands, as the roll reads them. Undefined for every other
+ * contest, which is won or lost.
+ *
+ *  ponytail: what is added or taken off once the roll is made (a bonus or an entry held back for a
+ *  roll that falls short, dice an opponent takes off) is left out, as in every other contest forecast,
+ *  so the odds are off when one is in play. The upgrade path is a rescue choice that reads without
+ *  spending, shared with the roll, applied to each face before its band is read.
+ */
+export function rulesetContestResults(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  actor: RulesetCombatant,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+  state?: RulesetEncounterState,
+  /** The action it is made with, for what a later strike of the turn gives up. */
+  action?: RulesetCombatAction,
+): Array<{ id: string; success: boolean; critical: boolean; chance: number }> | undefined {
+  const outcomes = definition.resolution.outcomes;
+  if (!outcomes || combat.attackRoll?.outcomes !== "resolution") return undefined;
+  if (!contest.defenderDc && contest.recoveryDc === undefined && !contest.onCriticalWin && !contest.onCriticalLoss)
+    return undefined;
+  const { count, sides } = combat.attackRoll.dice;
+  if (count !== 1 || rulesetCombatIsPool(combat) || rulesetCombatIsSymbol(combat)) return undefined;
+  const against =
+    rulesetContestDc(definition, combat, target, contest, state) ?? rulesetEscapeDc(actor, contest, target);
+  if (against === undefined) return undefined;
+  const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
+  const check = rulesetContestCheck(actor, contest, "attacker");
+  const { modifiers, mode, floors } = contestSide(
+    definition,
+    combat,
+    actor,
+    check,
+    state,
+    contestEased(combat, target, contest),
+  );
+  const bonus = bonusDistribution(rulesetBonusDice(modifiers));
+  if (!bonus) return undefined;
+  const modifier = check.modifier + (contest.attackerAdds ?? 0) + (later?.value ?? 0);
+  const results = new Map<string, { id: string; success: boolean; critical: boolean; chance: number }>();
+  for (const [amount, share] of bonus)
+    for (let face = 1; face <= sides; face++) {
+      // Under the floors as the roll takes them: the face lifted, natural and all, then the total.
+      const kept = Math.max(face, floors.face ?? face);
+      const total = Math.max(kept + modifier + amount, floors.total ?? -Infinity);
+      const band = rulesetOutcomeBand(outcomes, { face: kept, sides, total, against });
+      const chance = (share * rulesetKeptFaceWeight(mode, face, sides)) / (mode === "normal" ? sides : sides * sides);
+      const result = results.get(band.id) ?? { id: band.id, success: band.success, critical: band.critical, chance: 0 };
+      result.chance += chance;
+      results.set(band.id, result);
+    }
+  return [...results.values()];
+}
+
+/** Advantage on the actor's check where the contest gives it, as the roll takes it: against a target no
+ *  bigger than its size, or always. */
+function contestEased(
+  combat: RulesetCombat,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+): { advantage: boolean; disadvantage: boolean } | undefined {
+  const atMost = contest.advantageAtMostSize
+    ? combat.sizes?.order.findIndex((one) => one.id === contest.advantageAtMostSize)
+    : undefined;
+  const size = atMost !== undefined && atMost >= 0 ? rulesetSizeRank(combat, target) : undefined;
+  const eased = (size !== undefined && atMost !== undefined && size <= atMost) || !!contest.attackerAdvantage;
+  return eased ? { advantage: true, disadvantage: false } : undefined;
+}
+
 /** How likely each total one side of a contest reaches is. */
 function contestTotals(
   definition: RulesetDefinition,
@@ -2090,20 +2378,12 @@ function contestTotals(
   combatant: RulesetCombatant,
   check: { check?: string; modifier: number },
   state: RulesetEncounterState | undefined,
+  /** What a later attack of the turn takes off a summed total (1.856). */
+  shift = 0,
+  /** What the contest itself puts on this side's roll. */
+  taken?: { advantage: boolean; disadvantage: boolean },
 ): Array<[number, number]> | null {
-  // What is narrowed to the ability the check is made with counts (1.188).
-  const ability = rulesetCheckAbility(definition, check.check);
-  const modifiers = rulesetConditionModifiers(
-    definition,
-    combat,
-    combatant,
-    "checks",
-    state,
-    undefined,
-    undefined,
-    ability,
-  );
-  const mode = rulesetCheckMode(definition, combat, combatant, state, undefined, ability);
+  const { modifiers, mode, floors } = contestSide(definition, combat, combatant, check, state, taken);
   if (rulesetCombatIsSymbol(combat)) {
     // A side's dice are its check, and what its conditions and wounds add boost or setback (1.382).
     const bonus = rulesetBonusDice(modifiers);
@@ -2132,8 +2412,10 @@ function contestTotals(
   for (let sum = 0; sum < thrown.length; sum++) {
     const share = thrown[sum]!;
     if (share === 0) continue;
+    // Under the floors as the roll takes them: a single die's face lifted, then the total.
+    const kept = count === 1 ? Math.max(sum, floors.face ?? sum) : sum;
     for (const [amount, chance] of bonus) {
-      const key = sum + check.modifier + amount;
+      const key = Math.max(kept + check.modifier + amount + shift, floors.total ?? -Infinity);
       totals.set(key, (totals.get(key) ?? 0) + share * chance);
     }
   }
@@ -2172,6 +2454,52 @@ export function rulesetEscapeDc(
   return actor.tracked.find((entry) => entry.condition === contest.from)?.escapeDc;
 }
 
+/**
+ * The target's own DC a contest is rolled against (1.862): its `base` plus the target's number on that
+ * save or check, plus the flat changes its conditions make to that roll, one of each kind counted.
+ * Nobody rolls it, so nothing thrown or chosen as a roll is made counts: dice, advantage, a bonus held
+ * back, cover, an outright success or failure. With `recoveryDc` (1.876), what the target's recovery check
+ * is made against now and that much more. Nothing with neither.
+ */
+export function rulesetContestDc(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+  state?: RulesetEncounterState,
+): number | undefined {
+  if (contest.recoveryDc !== undefined) {
+    const recovery = rulesetRecoveryDc(definition, target);
+    return recovery === undefined ? undefined : recovery + contest.recoveryDc;
+  }
+  const dc = contest.defenderDc;
+  if (!dc) return undefined;
+  const modifiers =
+    "save" in dc
+      ? rulesetConditionModifiers(definition, combat, target, "saves", state, dc.save)
+      : rulesetConditionModifiers(
+          definition,
+          combat,
+          target,
+          "checks",
+          state,
+          rulesetCheckSkill(definition, dc.check),
+          undefined,
+          rulesetCheckAbility(definition, dc.check),
+        );
+  // What its conditions add, a value read off the target's own sheet included, as its own roll counts it.
+  const changes = rulesetKindsCounted(modifiers, (one) => one.modifier).reduce(
+    (total, { modifier }) =>
+      total +
+      (modifier.flat ?? 0) +
+      (modifier.add ? (modifier.minus ? -1 : 1) * (rulesetHolderValue(definition, target, modifier.add) ?? 0) : 0),
+    0,
+  );
+  // A creature or an invented opponent with no number for it adds nothing.
+  const own = "save" in dc ? target.saves[dc.save] : target.checks?.[dc.check];
+  return dc.base + (own ?? 0) + changes;
+}
+
 /** Whoever holds this actor by the condition a breaking-free contest names, when they are still in
  *  the fight to be broken free from. */
 export function rulesetContestHolder(
@@ -2188,6 +2516,12 @@ export function rulesetContestHolder(
   return holder && !holder.defeated ? holder : undefined;
 }
 
+/** How often a face is the one kept: once of `sides` rolled once, and of the sides * sides pairs rolled
+ *  twice, face f is the higher in 2f - 1 and the lower in 2(sides - f) + 1. */
+function rulesetKeptFaceWeight(mode: RulesetCombatRollMode, face: number, sides: number): number {
+  return mode === "advantage" ? 2 * face - 1 : mode === "disadvantage" ? 2 * (sides - face) + 1 : 1;
+}
+
 /** The share of attack rolls that would land. Exact, because the extreme faces of a single die can
  *  decide a roll on their own and a forecast that ignored them would disagree with the resolution. */
 export function rulesetHitChance(
@@ -2199,13 +2533,16 @@ export function rulesetHitChance(
   bonus?: RulesetBonusDice,
   /** The lowest natural face that is a critical for this attacker (1.81), which always lands. */
   criticalFrom?: number,
+  /** The ruleset's outcome bands, where its attacks read them (`attackRoll.outcomes: "resolution"`,
+   *  1.855): a face lands when its band is a success, the natural shift included. */
+  outcomes?: RulesetDefinition["resolution"]["outcomes"],
 ): number | null {
   if (bonus && (bonus.flat !== 0 || bonus.dice.length > 0)) {
     const shares = bonusDistribution(bonus);
     if (!shares) return null;
     let chance = 0;
     for (const [amount, share] of shares) {
-      const one = rulesetHitChance(combat, toHit + amount, defense, mode, undefined, criticalFrom);
+      const one = rulesetHitChance(combat, toHit + amount, defense, mode, undefined, criticalFrom, outcomes);
       if (one === null) return null;
       chance += share * one;
     }
@@ -2214,8 +2551,19 @@ export function rulesetHitChance(
   // A pool fight's chance is `rulesetPoolChance`'s, which needs the ruleset's own die to count.
   if (!combat.attackRoll) return null;
   const { dice, naturals } = combat.attackRoll;
+  const bands = combat.attackRoll.outcomes === "resolution" ? outcomes : undefined;
   let single: number | null = null;
-  if (dice.count === 1) {
+  if (bands && dice.count === 1) {
+    // Bands need not rise with the margin (a success can sit between two failures), so each face that
+    // lands is weighed by how often it is the one kept.
+    const sides = dice.sides;
+    let weight = 0;
+    for (let face = 1; face <= sides; face++) {
+      if (!rulesetOutcomeBand(bands, { face, sides, total: face + toHit, against: defense }).success) continue;
+      weight += rulesetKeptFaceWeight(mode, face, sides);
+    }
+    return mode === "normal" ? weight / sides : weight / (sides * sides);
+  } else if (dice.count === 1) {
     let hits = 0;
     const landsFrom =
       naturals.max === "critical" ? Math.max(2, Math.min(dice.sides, criticalFrom ?? dice.sides)) : dice.sides;
@@ -2235,7 +2583,7 @@ export function rulesetHitChance(
   return single;
 }
 
-// ── The menu ──
+// The menu
 
 /** Whether the actor's own conditions stop them doing anything at all. */
 function blocked(
@@ -2443,7 +2791,7 @@ function rulesetCureReaches(
   if (action.revives || action.save || action.contest || action.summons || action.zone) return true;
   if (action.stabilizes && combatant.dying && !combatant.stable && !combatant.defeated) return true;
   const ends = new Set(action.ends?.conditions ?? []);
-  return combatant.tracked.some(
+  return rulesetAllEntries(combatant).some(
     (entry) => ends.has(entry.condition) && rulesetPutOnBy(definition, state, entry, action.ends?.from),
   );
 }
@@ -2471,9 +2819,7 @@ export function rulesetHoldsFor(
 ): boolean {
   const held = rulesetCombatConditions(definition, combatant);
   if (holds.conditions?.some((condition) => held.includes(condition))) return true;
-  return !!holds.fromSelf?.some((condition) =>
-    combatant.tracked.some((entry) => entry.condition === condition && entry.source === actorId),
-  );
+  return !!holds.fromSelf?.some((condition) => rulesetMarkedBy(combatant, condition, actorId));
 }
 
 /** What only a rest would give back to this one (1.193). */
@@ -2502,7 +2848,7 @@ export function rulesetOptionTargets(
   /** `range` is a weapon mode's own (1.190). */
   option: { id: string; targets: RulesetCombatAction["targets"]; range?: { normal: number; long?: number } },
   ignoreRange = false,
-  /** Whom it could be pointed at but for seeing them, for the reason a screen gives (2026-10-25). */
+  /** Whom it could be pointed at but for seeing them, for the reason a screen gives. */
   ignoreSight = false,
 ): string[] {
   const actor = rulesetCombatant(state, actorId);
@@ -2668,7 +3014,7 @@ export function rulesetOptionTargets(
   );
 }
 
-/** Why one it would be pointed at is not offered now (2026-10-25): too far, by how far it is and
+/** Why one it would be pointed at is not offered now: too far, by how far it is and
  *  how far the option reaches, both in cells; no line to them; or not seen, for one that wants it. */
 export interface RulesetTargetBeyond {
   id: string;
@@ -2678,8 +3024,7 @@ export interface RulesetTargetBeyond {
 }
 
 /**
- * Whom an option would be pointed at on a board but cannot be now, and why (laptop playtest
- * 2026-10-25: Hold Person read "Nobody in reach" at 61 feet with a range of 60, and a foe out of
+ * Whom an option would be pointed at on a board but cannot be now, and why (Hold Person read "Nobody in reach" at 61 feet with a range of 60, and a foe out of
  * sight simply dropped off the list). Nobody off a board, and nobody for an area.
  */
 export function rulesetTargetsBeyond(
@@ -2960,6 +3305,22 @@ export function rulesetSheetValue(
   return Number.isFinite(value) ? Math.trunc(value) : undefined;
 }
 
+/** The number a condition goes on at (1.860): the one written out, or one read off the sheet of whoever
+ *  puts it on, 1 with neither. Undefined for a condition that holds none. */
+export function rulesetAppliedPoints(
+  definition: RulesetDefinition,
+  giver: RulesetCombatant | undefined,
+  applied: Pick<RulesetCombatApplies, "condition" | "value">,
+): number | undefined {
+  const value = definition.combat?.conditions?.find((one) => one.condition === applied.condition)?.value;
+  if (!value) return undefined;
+  if (applied.value === undefined) return rulesetPointsHeld(value, undefined);
+  const ref = rulesetAppliedValueRef(applied.value);
+  if (typeof ref === "object" && "const" in ref && typeof ref.const === "number")
+    return rulesetPointsHeld(value, ref.const);
+  return rulesetPointsHeld(value, giver && rulesetSheetValue(definition, giver, ref));
+}
+
 /** Whether the action has uses left, has recharged, and has the coven members it needs nearby, and
  *  (given the ruleset) whether its holder's sheet allows it (1.166). */
 /** Whether `actor`'s entry `of` put something on `combatant` that is on them still (1.431), which its
@@ -2967,7 +3328,9 @@ export function rulesetSheetValue(
 export function rulesetSustainedOn(actor: RulesetCombatant, of: string, combatant: RulesetCombatant): boolean {
   return (
     !combatant.defeated &&
-    combatant.tracked.some((entry) => entry.source === actor.id && entry.action?.[0] === of && entry.rounds !== null)
+    rulesetAllEntries(combatant).some(
+      (entry) => entry.source === actor.id && entry.action?.[0] === of && entry.rounds !== null,
+    )
   );
 }
 
@@ -3255,16 +3618,18 @@ export function rulesetSequencePartAvailable(
 }
 
 /** A sequence with no part left that can happen would be paid for and do nothing. */
-export function rulesetSequenceCanHappen(actor: RulesetCombatant, action: RulesetCombatAction): boolean {
+export function rulesetSequenceCanHappen(
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+): boolean {
   if (!action.sequence) return true;
-  return action.sequence.some(
-    (step) =>
-      !step.skipped &&
-      rulesetSequencePartAvailable(
-        actor,
-        actor.actions.find((entry) => entry.id === step.actionId),
-      ),
-  );
+  return action.sequence.some((step) => {
+    const part = actor.actions.find((entry) => entry.id === step.actionId);
+    // Only up in the air (1.787): a wyvern's claws.
+    if (part?.whileFlying && !rulesetUpInTheAir(state, actor)) return false;
+    return !step.skipped && rulesetSequencePartAvailable(actor, part);
+  });
 }
 
 /** What an action is expected to do. A sequence forecasts the SUM of its parts and no single chance
@@ -3293,12 +3658,29 @@ function forecastFor(
     // use left that is named twice lands once, and a part that recharges lands once and is spent.
     const usesLeft = new Map<string, number>();
     const spent = new Set<string>();
-    const total = action.sequence.reduce((sum, step) => {
+    // The attacks of the turn made before the next strike (1.856): what the actor has made, and each
+    // strike of the sequence that rolls to hit after the ones before it, as the roll counts them.
+    let placed = rulesetAttacksMade(state, actor);
+    // The steps that will not be made, so nothing that follows one hitting (1.643) is either.
+    const unmade = new Set<number>();
+    const total = action.sequence.reduce((sum, step, index) => {
+      if (step.ifHit !== undefined && unmade.has(step.ifHit)) {
+        unmade.add(index);
+        return sum;
+      }
       const part = byId.get(step.actionId);
-      if (step.skipped || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) return sum;
+      // Nor one made only up in the air (1.787), from the ground.
+      const grounded = part?.whileFlying && !rulesetUpInTheAir(state, actor);
+      if (step.skipped || grounded || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) {
+        unmade.add(index);
+        return sum;
+      }
       // Read against one target, a part that cannot reach them lands nothing on them: a captain's
       // scimitars at somebody across the field.
-      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) return sum;
+      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) {
+        unmade.add(index);
+        return sum;
+      }
       // Rolled for (1.643): what its dice come to on average.
       let strikes = step.dice ? rulesetStepAverageTimes(step) : rulesetStepTimes(actor, step);
       if (part.uses) {
@@ -3307,20 +3689,38 @@ function forecastFor(
         strikes = Math.min(strikes, uses);
         usesLeft.set(key, uses - strikes);
       }
+      if (strikes <= 0) unmade.add(index);
       if (part.recharge && strikes > 0) {
         strikes = 1;
         spent.add(part.id);
       }
       // Against one target, each part as likely to land on them as it is: a dagger thrown far, at
-      // disadvantage, counts for less than the same dagger beside them.
-      const lands = against ? (hitChanceAgainst(definition, combat, state, actor, part, against) ?? 1) : 1;
+      // disadvantage, counts for less than the same dagger beside them. Each strike has its own place
+      // in the turn, so its own odds where later attacks give something up.
+      const first = placed;
+      if (part.toHit !== undefined && placed !== undefined) placed += strikes;
+      let lands = strikes;
+      if (against) {
+        lands = 0;
+        for (let one = 0; one < Math.ceil(strikes); one++) {
+          const chance = hitChanceAgainst(
+            definition,
+            combat,
+            state,
+            actor,
+            part,
+            against,
+            first === undefined ? null : Math.floor(first + one),
+          );
+          lands += Math.min(1, strikes - one) * (chance ?? 1);
+        }
+      }
       return (
         sum +
         (part.damage
           ? lands *
-            strikes *
             modifiedAverage(
-              averageHarm(
+              rulesetAverageHarm(
                 definition,
                 combat,
                 rulesetDamageInEffect(definition, combat, actor, part.damage),
@@ -3345,7 +3745,9 @@ function forecastFor(
   const target = against ?? firstTarget(definition, state, actor, action) ?? firstAreaTarget(state, actor, action);
   // A contest's chance is the share it would WIN against the first one it may be taken against.
   if (action.contest) {
-    const chance = target ? rulesetContestChance(definition, combat, actor, target, action.contest, state) : null;
+    const chance = target
+      ? rulesetContestChance(definition, combat, actor, target, action.contest, state, action)
+      : null;
     return chance === null ? undefined : { hitChance: Math.round(chance * 1000) / 1000 };
   }
   if (action.toHit !== undefined && target) {
@@ -3362,7 +3764,7 @@ function forecastFor(
   // harm is what its dice are worth after what the first target soaks; healing is an amount.
   if (action.damage) {
     const damage = rulesetDamageInEffect(definition, combat, actor, action.damage);
-    const average = averageHarm(
+    const average = rulesetAverageHarm(
       definition,
       combat,
       damage,
@@ -3401,7 +3803,7 @@ function forecastFor(
       };
       forecast.averageDamage =
         Math.round(
-          averageHarm(
+          rulesetAverageHarm(
             definition,
             combat,
             scaled,
@@ -3559,7 +3961,7 @@ export function rulesetHeldBy(
   sourceId: string,
   conditions: readonly string[],
 ): boolean {
-  return !!target?.tracked.some((entry) => conditions.includes(entry.condition) && entry.source === sourceId);
+  return !!target && conditions.some((condition) => rulesetMarkedBy(target, condition, sourceId));
 }
 
 export function rulesetAttackModifierReaches(
@@ -3615,9 +4017,12 @@ export function rulesetDamageModifiers(
   const holder = taken ? target : actor;
   if (!holder) return [];
   return rulesetConditionModifiers(definition, combat, holder, taken ? "damage-taken" : "damage", state).filter(
-    ({ condition, level, item, modifier }) => {
+    (entry) => {
+      const { condition, level, item, modifier } = entry;
       // Only a fall's own damage (1.413): Slow Fall.
       if (modifier.falls) return false;
+      // Had already this turn, it hides no other of its kind (1.860).
+      if (modifier.kind && modifier.oncePer && !taken && !rulesetOncePerTurnLeft(state, holder, entry)) return false;
       if (unrolled && !modifier.alsoUnrolled) return false;
       if (modifier.attacks && modifier.attacks !== "any" && modifier.attacks !== (weapon ? "weapon" : "spell"))
         return false;
@@ -3642,6 +4047,37 @@ export function rulesetDamageModifiers(
   );
 }
 
+/** The changes to one blow's damage that count (1.860), dealt or taken but never the two together: kinds
+ *  compete within the damage type a change goes to, and one that names no type goes to the blow's own. */
+export function rulesetDamageKindsCounted(
+  modifiers: readonly RulesetConditionModifier[],
+  /** The blow's own damage type. */
+  blowType?: string,
+): RulesetConditionModifier[] {
+  return rulesetKindsCounted(modifiers, ({ modifier: { kind, flat, damageType } }) => ({
+    ...(kind === undefined ? {} : { kind: `${kind} ${(damageType ?? blowType)?.toLowerCase() ?? ""}` }),
+    ...(flat === undefined ? {} : { flat }),
+  }));
+}
+
+/** What a change once on each of its holder's own turns (1.429) is counted under: its condition, level
+ *  or item, and what it changes. */
+export function rulesetOnceKey(entry: RulesetConditionModifier): string {
+  return `once:${entry.item ? "item" : entry.level !== undefined ? `level${entry.level}` : "condition"}:${entry.condition}`;
+}
+
+/** Whether a change once on each of its holder's own turns (1.429) is still to be had: their own turn,
+ *  and not had in it. Nothing is spent. */
+export function rulesetOncePerTurnLeft(
+  state: RulesetEncounterState,
+  holder: RulesetCombatant,
+  entry: RulesetConditionModifier,
+): boolean {
+  if (!rulesetOnOwnTurn(state, holder)) return false;
+  const at = rulesetTurnStamp(state);
+  return holder.oncePerTurn?.at !== at || !holder.oncePerTurn.keys.includes(rulesetOnceKey(entry));
+}
+
 /** Whether a blow's damage, its own or any clause of it, is of one of these types (1.792), read
  *  without case: a clause with no type of its own is the blow's kind. */
 export function rulesetDamageCarries(damage: RulesetCombatDamage, types: readonly string[]): boolean {
@@ -3658,9 +4094,11 @@ function modifiedAverage(
   /** The blow's own damage, whose dice a `diceTimes` throws again (1.197). */
   own?: RulesetCombatDamage,
 ): number {
-  for (const { modifier } of modifiers) {
-    // Only on a blow carrying one of its types (1.792), as the blow says it deals them.
-    if (modifier.onTypes && !(own && rulesetDamageCarries(own, modifier.onTypes))) continue;
+  // Only on a blow carrying one of its types (1.792), as the blow says it deals them.
+  const reaching = modifiers.filter(
+    ({ modifier }) => !modifier.onTypes || (!!own && rulesetDamageCarries(own, modifier.onTypes)),
+  );
+  for (const { modifier } of rulesetDamageKindsCounted(reaching, own?.type)) {
     const dice =
       modifier.diceTimes && own && own.count > 0
         ? { count: own.count * (modifier.diceTimes - 1), sides: own.sides, flat: 0 }
@@ -3669,17 +4107,7 @@ function modifiedAverage(
           : null;
     average += (modifier.flat ?? 0) + (dice ? (modifier.minus ? -1 : 1) * rulesetAverageDamage(dice) : 0);
   }
-  return Math.max(
-    0,
-    average *
-      modifiers.reduce(
-        (times, { modifier }) =>
-          modifier.onTypes && !(own && rulesetDamageCarries(own, modifier.onTypes))
-            ? times
-            : times * (modifier.times ?? 1),
-        1,
-      ),
-  );
+  return Math.max(0, average * reaching.reduce((times, { modifier }) => times * (modifier.times ?? 1), 1));
 }
 
 /** What a weapon adds to hit against this target, by what it is (1.187): a mace of smiting's +2 more
@@ -3691,6 +4119,77 @@ export function rulesetToHitAgainst(
   actor?: RulesetCombatant,
 ): number {
   return rulesetAgainstHere(definition, action, target, actor).reduce((sum, entry) => sum + (entry.toHit ?? 0), 0);
+}
+
+/**
+ * What a later attack of the actor's own turn takes off its roll (1.856): `made` attacks came before
+ * this one, and the step it takes is the one for its place (the last repeats). A lighter attack takes
+ * the lighter steps when the ruleset has them. Null where `made` is undefined (the attack took no
+ * place in a turn), for the first attack, for anything that is no attack, and where the ruleset has no
+ * `multipleAttack`. `nth` is the place in the turn, from 2.
+ */
+export function rulesetMultipleAttack(
+  combat: RulesetCombat,
+  action: RulesetCombatAction,
+  made: number | null | undefined,
+): { value: number; nth: number } | null {
+  const rule = combat.attackRoll?.multipleAttack;
+  if (!rule || made === undefined || made === null || made < 1 || !rulesetIsAttack(action)) return null;
+  const steps = action.lighter && rule.lighter ? rule.lighter.steps : rule.steps;
+  return { value: steps[Math.min(made, steps.length) - 1]!, nth: made + 1 };
+}
+
+let placeless = false;
+
+/**
+ * Runs `read` with every attack in it taking no place in a turn (1.856): a lair action and a legendary
+ * action or cast are made between turns, on a turn that is borrowed, and give up nothing for the attacks
+ * their maker made on their own. The roll and every forecast of it read this the same way.
+ */
+export function rulesetPlaceless<T>(read: () => T): T {
+  const before = placeless;
+  placeless = true;
+  try {
+    return read();
+  } finally {
+    placeless = before;
+  }
+}
+
+/** Whether attacks here take no place in a turn (see `rulesetPlaceless`). */
+export function rulesetIsPlaceless(): boolean {
+  return placeless;
+}
+
+let placedFrom: { actorId: string; made: number } | undefined;
+
+/**
+ * Runs `read` with what `actor` readied taking its place after the attacks they had made when they
+ * readied it (1.856), not those their turn has counted since. Only the penalty reads it: a cap on attacks
+ * a turn goes on reading the turn's own count. One saved without that count takes the turn's.
+ */
+export function rulesetPlacedAsReadied<T>(actor: RulesetCombatant, read: () => T): T {
+  const made = actor.readied?.attacks;
+  if (made === undefined) return read();
+  const before = placedFrom;
+  placedFrom = { actorId: actor.id, made };
+  try {
+    return read();
+  } finally {
+    placedFrom = before;
+  }
+}
+
+/** Whose readied attack is being read or made here, and after how many attacks (see `rulesetPlacedAsReadied`). */
+export function rulesetPlacedFrom(): { actorId: string; made: number } | undefined {
+  return placedFrom;
+}
+
+/** The attacks the actor made before the next one it makes, for the odds of that attack: undefined off
+ *  its own turn, where nothing is counted and nothing is given up (1.856). */
+export function rulesetAttacksMade(state: RulesetEncounterState, actor: RulesetCombatant): number | undefined {
+  if (placeless || !rulesetOnOwnTurn(state, actor)) return undefined;
+  return placedFrom?.actorId === actor.id ? placedFrom.made : (actor.flags.attacks ?? 0);
 }
 
 /** The entries of a weapon's `against` this target meets: what it is (1.187), and a condition the
@@ -3710,13 +4209,13 @@ export function rulesetAgainstHere(
 
 /** Whether this combatant carries this condition, put on by this source (1.189). */
 export function rulesetMarkedBy(combatant: RulesetCombatant, condition: string, sourceId: string): boolean {
-  return combatant.tracked.some((entry) => entry.condition === condition && entry.source === sourceId);
+  return rulesetAllEntries(combatant).some((entry) => entry.condition === condition && entry.source === sourceId);
 }
 
 /** What one blow's harm is worth on average. A sum is its dice and flat part; in a pool fight each
  *  amount is its dice counted against the damage target, its automatic successes, and less what the
  *  target soaks of its kind, thrown or taken off the dice. Never below nothing. */
-function averageHarm(
+export function rulesetAverageHarm(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   damage: NonNullable<RulesetCombatAction["damage"]>,
@@ -3829,7 +4328,7 @@ function optionFrom(
   // Chosen with what it changes, never on its own (1.253): Metamagic.
   if (action.alters) return null;
   // A sequence whose parts are all gone, or all spent, would spend a budget and do nothing.
-  if (!rulesetSequenceCanHappen(actor, action)) return null;
+  if (!rulesetSequenceCanHappen(state, actor, action)) return null;
   // Breaking free is only there while something holds on.
   if (action.contest?.from && !rulesetContestHolder(state, actor, action.contest)) return null;
   // Only for one who holds what it asks for (1.578): the Grappler feat's pin.
@@ -3858,7 +4357,7 @@ function optionFrom(
   if (action.afterAttack && !rulesetTookAttackAction(actor, action.afterAttack)) return null;
   // Only on its holder's own turn before they have attacked in it (1.247): Reckless Attack.
   if (action.beforeAttack && (!rulesetOnOwnTurn(state, actor) || (actor.flags.attacks ?? 0) > 0)) return null;
-  // A cap on attacks a turn (combat C6d, as Slow's): one that has made them all makes no more, however
+  // A cap on attacks a turn (as Slow's): one that has made them all makes no more, however
   // many strikes an action would give. It is a cap on the holder's own turn, as Slow's is.
   if (
     rulesetIsAttack(action) &&
@@ -3876,7 +4375,7 @@ function optionFrom(
     : undefined;
   // One that follows paid from a budget of its own (1.546): a lion's bite after its pounce.
   const free = action.free === true || (!!following && !following.budget) || rulesetFreeStrike(actor, action);
-  // Its own budget spent, a condition's grant may pay instead (combat C6d): one weapon attack of a
+  // Its own budget spent, a condition's grant may pay instead: one weapon attack of a
   // single strike, or an item's use, as Haste's extra action allows. A creature's weapon is an
   // attack roll of its stat block at one target: its bite as much as a fighter's sword. Only on the
   // holder's own turn: the extra action is one of its turn, never a reaction's.
@@ -3885,7 +4384,9 @@ function optionFrom(
   if (rulesetBonusSpellBarred(definition, combat, state, actor, action, budget)) return null;
   let oneStrike = false;
   let inReach = false;
-  if (!free && (actor.budgets[budget] ?? 0) < 1) {
+  // Its whole price out of one budget (1.856): its own, or else a grant's.
+  const price = rulesetActionPrice(action);
+  if (!free && !rulesetCanPay(actor, budget, price)) {
     if (following?.budget) return null;
     if (atItsMoment) return null;
     const weapon =
@@ -3896,7 +4397,7 @@ function optionFrom(
     const tags = action.itemUse ? (actor.sheet?.items?.[action.itemUse.item]?.item.tags ?? []) : [];
     const grant = economy.grants.find(
       (entry) =>
-        (actor.budgets[entry.budget] ?? 0) >= 1 &&
+        rulesetCanPay(actor, entry.budget, price) &&
         !action.sequence &&
         ((entry.attacks === true &&
           weapon &&
@@ -3928,7 +4429,7 @@ function optionFrom(
     kind: action.kind,
     label: action.label,
     ...(icons.length ? { icons } : {}),
-    ...(free ? {} : { budget }),
+    ...(free ? {} : { budget, ...(price > 1 ? { price } : {}) }),
     ...(following ? { followUp: true as const } : {}),
     ...(oneStrike ? { oneStrike: true as const } : {}),
     // A melee grant's thrown weapon is swung (1.239): its reach is all it has.
@@ -3950,7 +4451,8 @@ function optionFrom(
       ? {
           saveAgainst: {
             label: definition.sheet.saves.find((one) => one.id === action.save!.save)?.label ?? action.save.save,
-            dc: action.save.difficulty,
+            // The one it is rolled against: the menu is read between choices, its actions as written.
+            dc: action.save.difficulty + rulesetSaveDifficultyShift(definition, actor, state),
             onSuccess: action.save.onSuccess,
           },
         }
@@ -4098,9 +4600,9 @@ function optionFrom(
     const ends = action.endsSpells;
     const choices: NonNullable<RulesetCombatOption["endsChoices"]> = {};
     for (const id of rulesetOptionTargets(definition, state, actor.id, option)) {
-      const held = (rulesetCombatant(state, id)?.tracked ?? []).filter(
-        (entry) => entry.catalog !== undefined && ends.catalogs.includes(entry.catalog) && !entry.kept,
-      );
+      const held = (rulesetCombatant(state, id)?.tracked ?? [])
+        .flatMap(rulesetHeldEntries)
+        .filter((entry) => entry.catalog !== undefined && ends.catalogs.includes(entry.catalog) && !entry.kept);
       const seen = new Set<string>();
       const list = held.flatMap((entry) => {
         if (seen.has(entry.condition)) return [];
@@ -4435,7 +4937,7 @@ export function rulesetAlterOffers(
     if (!alter || !rulesetAlterFits(alter, action) || !rulesetActionAvailable(actor, one, state, definition)) return [];
     if (!rulesetAlterLevelFits(alter, level)) return [];
     // One that moves it to another budget only while that budget is left to spend and may pay for
-    // it (cheap-GM playtest 2026-10-26: Quickened asked about on every spell, the bonus action gone).
+    // it (Quickened asked about on every spell, the bonus action gone).
     if (alter.budget && !budgetLeftFor(definition, state, actor, rulesetAlteredAction(action, [one]), alter.budget.to))
       return [];
     const planned = planRulesetAlterCost(definition, actor, one, action);
@@ -4467,7 +4969,7 @@ export function rulesetAlterOffers(
   });
 }
 
-/** Whether the actor has this budget left to spend on the action now, on their own turn: one of it,
+/** Whether the actor has this budget left to spend on the action now, on their own turn: its price of it,
  *  and no spell before it this turn that bars it (1.710). Off their turn nothing is spent from it. */
 function budgetLeftFor(
   definition: RulesetDefinition,
@@ -4477,7 +4979,7 @@ function budgetLeftFor(
   budget: string,
 ): boolean {
   if (!rulesetOnOwnTurn(state, actor)) return true;
-  if ((actor.budgets[budget] ?? 0) < 1) return false;
+  if (!rulesetCanPay(actor, budget, rulesetActionPrice(action))) return false;
   return !definition.combat || !rulesetBonusSpellBarred(definition, definition.combat, state, actor, action, budget);
 }
 
@@ -4514,6 +5016,9 @@ function attackRollAgainst(
   actor: RulesetCombatant,
   action: RulesetCombatAction & { toHit: number },
   target: RulesetCombatant,
+  /** How many attacks of its turn came before this one: what it has made so far, unless a sequence
+   *  reads its later strikes. Null where this one takes no place in a turn. */
+  made?: number | null,
 ) {
   const defense = rulesetDefenseAgainst(definition, combat, state, target, actor, action).defense;
   const mode = rulesetAttackMode(definition, combat, actor, target, { state, optionId: action.id, action });
@@ -4522,8 +5027,12 @@ function attackRollAgainst(
       ({ modifier }) => rulesetAttackModifierReaches(modifier, state, actor, target, action, definition),
     ),
   );
-  // What the weapon adds against what the target is (1.187), as the roll will.
-  const toHit = action.toHit + rulesetToHitAgainst(definition, action, target, actor);
+  // What the weapon adds against what the target is (1.187), and what a later attack of the turn
+  // gives up (1.856), as the roll will.
+  const toHit =
+    action.toHit +
+    rulesetToHitAgainst(definition, action, target, actor) +
+    (rulesetMultipleAttack(combat, action, made === undefined ? rulesetAttacksMade(state, actor) : made)?.value ?? 0);
   return { defense, mode, bonus, toHit };
 }
 
@@ -4566,6 +5075,8 @@ function hitChanceAgainst(
   actor: RulesetCombatant,
   action: RulesetCombatAction,
   target: RulesetCombatant,
+  /** The attacks of its turn made before this one, where it is not the next (a sequence's later strikes). */
+  made?: number | null,
 ): number | null {
   if (action.toHit === undefined) return null;
   const symbol = symbolDiceAgainst(definition, combat, state, actor, action, target);
@@ -4577,6 +5088,7 @@ function hitChanceAgainst(
     actor,
     { ...action, toHit: action.toHit },
     target,
+    made,
   );
   return rulesetCombatIsPool(combat)
     ? rulesetPoolChance(
@@ -4586,7 +5098,7 @@ function hitChanceAgainst(
         mode,
         action.target,
       )
-    : rulesetHitChance(combat, toHit, defense, mode, bonus, actor.criticalFrom);
+    : rulesetHitChance(combat, toHit, defense, mode, bonus, actor.criticalFrom, definition.resolution.outcomes);
 }
 
 /** An attack option's chance against each target it may be aimed at, for a player picking one: the
@@ -4628,6 +5140,135 @@ export function rulesetSequenceForecastAgainst(
   return forecastFor(definition, combat, state, actor, action, target) ?? {};
 }
 
+/** How much what a combatant holds (a condition, an item, a level) moves the difficulty of the saves
+ *  they call for (1.328). Their actions are written without it, and it is set on them only while a
+ *  step of the fight is resolved, so whatever reads a difficulty off an action between steps, for odds
+ *  or to show it, adds this once. One kept by what was put on somebody has it already. */
+export function rulesetSaveDifficultyShift(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  state?: RulesetEncounterState,
+): number {
+  const combat = definition.combat;
+  if (!combat) return 0;
+  // Read every step for everybody, so skipped where nothing they could hold moves it.
+  if (!rulesetConditionsMoveSaves(combat) && !combatant.sheet?.items?.some(itemMovesSaves)) return 0;
+  return rulesetKindsCounted(
+    rulesetConditionModifiers(definition, combat, combatant, "save-difficulty", state),
+    (one) => one.modifier,
+  ).reduce((total, entry) => total + (entry.modifier.flat ?? 0), 0);
+}
+
+const movesSaves = (holder: { modifiers?: readonly { to: string }[] } | undefined) =>
+  !!holder?.modifiers?.some((modifier) => modifier.to === "save-difficulty");
+
+const conditionsMoveSaves = new WeakMap<RulesetCombat, boolean>();
+
+/** Whether a ruleset's conditions or levels move a save difficulty anywhere, read once for each. */
+function rulesetConditionsMoveSaves(combat: RulesetCombat): boolean {
+  let moves = conditionsMoveSaves.get(combat);
+  if (moves === undefined) {
+    moves = [...(combat.conditions ?? []), ...(combat.levels ?? [])].some(movesSaves);
+    conditionsMoveSaves.set(combat, moves);
+  }
+  return moves;
+}
+
+/** Whether an item moves it while worn or carried, or while its wearer falls short of what it requires. */
+function itemMovesSaves(held: RulesetSheetItem): boolean {
+  const item = held.truly?.item ?? held.item;
+  return movesSaves(item.worn) || movesSaves(item.carried) || !!item.requires?.some((one) => movesSaves(one.otherwise));
+}
+
+/** An action, or a part of one, with every save it calls for moved `by` (1.328): a save's own difficulty,
+ *  wherever it is written on it, and a save difficulty given for saves that end what it puts on. Never
+ *  a check's, and never inside a stat block it calls up (1.325), whose creatures are their own. */
+export function rulesetSavesMoved<T>(part: T, by: number): T {
+  if (by === 0) return part;
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!value || typeof value !== "object") return value;
+    const out: Record<string, unknown> = {};
+    const record = value as Record<string, unknown>;
+    for (const [key, entry] of Object.entries(record)) {
+      if (key === "block") out[key] = entry;
+      else if (key === "saveDifficulty" && typeof entry === "number") out[key] = entry + by;
+      else if (key === "difficulty" && typeof entry === "number" && typeof record.save === "string")
+        out[key] = entry + by;
+      else out[key] = walk(entry);
+    }
+    return out;
+  };
+  return walk(part) as T;
+}
+
+/** How an action's save is thrown by a target before any die of it: what it adds, against what, and
+ *  which throw is kept. Settled with no roll where the target fails or makes it outright. */
+type SaveThrow =
+  | { saved: boolean }
+  | {
+      modifier: number;
+      difficulty: number;
+      mode: RulesetCombatRollMode;
+      bonus: RulesetBonusDice;
+    };
+
+function saveThrowOf(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  save: NonNullable<RulesetCombatAction["save"]>,
+  target: RulesetCombatant,
+  alone: boolean,
+): SaveThrow {
+  const against: RulesetSaveAgainst = {
+    conditions: [...(action.applies?.map((one) => one.condition) ?? []), ...(save.against?.conditions ?? [])],
+    damage: [
+      action.damage?.type,
+      ...(action.damage?.plus ?? []).map((one) => one.type),
+      ...(save.against?.damage ?? []),
+    ].filter((type): type is string => type !== undefined),
+    magic: (action.qualities ?? action.damage?.qualities)?.includes("magical") === true,
+    ...(save.against?.qualities ? { qualities: save.against.qualities } : {}),
+    action: [action.id, action.label, ...(action.recharge?.group ? [action.recharge.group] : [])],
+    ...((action.casts ?? action.catalog) ? { catalog: action.casts ?? action.catalog } : {}),
+    ...(alone ? { alone: true } : {}),
+  };
+  if (target.object || rulesetCombatFailsSave(definition, combat, target, save.save, state)) return { saved: false };
+  const outright =
+    (save.succeeds?.is && rulesetTargetIs(definition, target, save.succeeds.is)) ||
+    save.succeeds?.conditionImmune?.some((condition) =>
+      rulesetImmuneToCondition(target, condition, definition, state),
+    ) ||
+    (save.succeeds?.immune?.length &&
+      save.succeeds.immune.some((type) =>
+        rulesetCombatHide(definition, target, state).immune.some(
+          (entry) =>
+            (typeof entry === "string" ? entry : entry.type).trim().toLowerCase() === type.trim().toLowerCase(),
+        ),
+      ));
+  if (outright) return { saved: true };
+  const leans = new Set(
+    (save.modes ?? []).filter((entry) => rulesetTargetIs(definition, target, entry.is)).map((entry) => entry.mode),
+  );
+  if (save.advantageIfFought && target.side !== actor.side) leans.add("advantage");
+  const lean = leans.size === 1 ? [...leans][0] : undefined;
+  const seen = target.id === actor.id || rulesetCanSee(definition, state, target, actor);
+  return {
+    modifier: target.saves[save.save] ?? 0,
+    difficulty: save.difficulty + rulesetSaveDifficultyShift(definition, actor, state),
+    mode: rulesetSaveMode(definition, combat, target, save.save, state, against, lean, seen),
+    bonus: rulesetBonusDice(rulesetConditionModifiers(definition, combat, target, "saves", state, save.save, against)),
+  };
+}
+
+/** Whether a target turns its next failed save into a success. */
+function resistsSave(target: RulesetCombatant): boolean {
+  return (target.block?.legendaryResistance ?? 0) > (target.legendaryResisted ?? 0);
+}
+
 /** A save option's chance each target fails its save, for a player picking one (playtest): the save
  *  as it will be thrown, its own modifier and what its conditions add against the difficulty, rolled
  *  twice where they say so. Nought for one that saves outright or has a Legendary Resistance left,
@@ -4651,58 +5292,75 @@ export function rulesetSaveFailChances(
     ...combat,
     attackRoll: { ...combat.attackRoll, naturals: { ...combat.attackRoll.naturals, max: "none", min: "none" } },
   };
-  const against: RulesetSaveAgainst = {
-    conditions: [...(action.applies?.map((one) => one.condition) ?? []), ...(save.against?.conditions ?? [])],
-    damage: [
-      action.damage?.type,
-      ...(action.damage?.plus ?? []).map((one) => one.type),
-      ...(save.against?.damage ?? []),
-    ].filter((type): type is string => type !== undefined),
-    magic: (action.qualities ?? action.damage?.qualities)?.includes("magical") === true,
-    ...(save.against?.qualities ? { qualities: save.against.qualities } : {}),
-    action: [action.id, action.label, ...(action.recharge?.group ? [action.recharge.group] : [])],
-    ...((action.casts ?? action.catalog) ? { catalog: action.casts ?? action.catalog } : {}),
-    ...(targetIds.length === 1 ? { alone: true } : {}),
-  };
   const chances: Record<string, number> = {};
   for (const id of targetIds) {
     const target = rulesetCombatant(state, id);
     if (!target) continue;
-    if (target.object || rulesetCombatFailsSave(definition, combat, target, save.save, state)) {
-      chances[id] = 1;
+    const thrown = saveThrowOf(definition, combat, state, actor, action, save, target, targetIds.length === 1);
+    if ("saved" in thrown) {
+      chances[id] = thrown.saved ? 0 : 1;
       continue;
     }
-    const outright =
-      (save.succeeds?.is && rulesetTargetIs(definition, target, save.succeeds.is)) ||
-      save.succeeds?.conditionImmune?.some((condition) =>
-        rulesetImmuneToCondition(target, condition, definition, state),
-      ) ||
-      (save.succeeds?.immune?.length &&
-        save.succeeds.immune.some((type) =>
-          rulesetCombatHide(definition, target, state).immune.some(
-            (entry) =>
-              (typeof entry === "string" ? entry : entry.type).trim().toLowerCase() === type.trim().toLowerCase(),
-          ),
-        ));
-    const resists = (target.block?.legendaryResistance ?? 0) > (target.legendaryResisted ?? 0);
-    if (outright || resists) {
+    if (resistsSave(target)) {
       chances[id] = 0;
       continue;
     }
-    const leans = new Set(
-      (save.modes ?? []).filter((entry) => rulesetTargetIs(definition, target, entry.is)).map((entry) => entry.mode),
+    // Where saves read the outcome bands (1.855), a face makes it when its band is a success, the
+    // natural shift included.
+    const saves = rulesetHitChance(
+      plain,
+      thrown.modifier,
+      thrown.difficulty,
+      thrown.mode,
+      thrown.bonus,
+      undefined,
+      definition.resolution.outcomes,
     );
-    if (save.advantageIfFought && target.side !== actor.side) leans.add("advantage");
-    const lean = leans.size === 1 ? [...leans][0] : undefined;
-    const seen = target.id === actor.id || rulesetCanSee(definition, state, target, actor);
-    const mode = rulesetSaveMode(definition, combat, target, save.save, state, against, lean, seen);
-    const bonus = rulesetBonusDice(
-      rulesetConditionModifiers(definition, combat, target, "saves", state, save.save, against),
-    );
-    const saves = rulesetHitChance(plain, target.saves[save.save] ?? 0, save.difficulty, mode, bonus);
     if (saves !== null) chances[id] = Math.round((1 - saves) * 1000) / 1000;
   }
   return chances;
+}
+
+/**
+ * Each result an action's save can have on one target, and its chance (1.860): what `rulesetAppliesOn`
+ * reads to say which conditions go on, for weighing a list that names results (`on`). The band is left
+ * out where the fight settles the save with no roll of its own: a plain success or failure. Its chances
+ * add up to 1, and those of the failures are what `rulesetSaveFailChances` gives. With no save to make,
+ * or in a fight that reads no bands, it is one sure failure.
+ */
+export function rulesetSaveResults(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  target: RulesetCombatant,
+): Array<{ saved: boolean; band?: RulesetOutcomeBand; chance: number }> {
+  const combat = definition.combat;
+  const outcomes = definition.resolution.outcomes;
+  const save = action.save;
+  if (!save || !outcomes || combat?.attackRoll?.outcomes !== "resolution") return [{ saved: false, chance: 1 }];
+  if (save.alliesMayFail && target.side === actor.side) return [{ saved: false, chance: 1 }];
+  // Of two saves to choose from (1.724), the better is thrown.
+  const better = save.or && (target.saves[save.or] ?? 0) > (target.saves[save.save] ?? 0) ? save.or : save.save;
+  // Weighed one target at a time, so it is aimed at them alone unless it covers an area, as the fight reads it.
+  // ponytail: scoring reads one target at a time, so an action aimed at two or more without an area is scored
+  // as if each were alone; pass the chosen target count through scoring to weigh it as the fight does.
+  const thrown = saveThrowOf(definition, combat, state, actor, action, { ...save, save: better }, target, !action.area);
+  if ("saved" in thrown) return [{ saved: thrown.saved, chance: 1 }];
+  const { sides } = combat.attackRoll.dice;
+  const { mode, modifier, difficulty } = thrown;
+  const resists = resistsSave(target);
+  const results = new Map<string, { saved: boolean; band?: RulesetOutcomeBand; chance: number }>();
+  for (const [amount, share] of bonusDistribution(thrown.bonus) ?? [[thrown.bonus.flat, 1]])
+    for (let face = 1; face <= sides; face++) {
+      const band = rulesetOutcomeBand(outcomes, { face, sides, total: face + modifier + amount, against: difficulty });
+      const chance = (share * rulesetKeptFaceWeight(mode, face, sides)) / (mode === "normal" ? sides : sides * sides);
+      const key = !band.success && resists ? "" : band.id;
+      const result = results.get(key) ?? (key ? { saved: band.success, band, chance: 0 } : { saved: true, chance: 0 });
+      result.chance += chance;
+      results.set(key, result);
+    }
+  return [...results.values()];
 }
 
 /** What pushed an attack roll up and down, named: a condition's label, or an `@`-name. */
@@ -5085,19 +5743,32 @@ function movementOptions(
     return [];
   }
   const left = Math.max(0, Math.floor(actor.movementLeft ?? 0));
+  // Walking priced in actions: what a step costs is read off the budget, not the allowance left.
+  const budget = rulesetMovementCostBudget(combat);
+  const modes = budget ? rulesetModeAllowances(definition, combat, actor, state) : undefined;
+  /** What buying `cells` of a fixed step costs in actions: 0 where the walking left covers it,
+   *  undefined where it cannot be afforded. A way of moving read on its own must be covered both by its
+   *  own allowance and by the walking as a whole, each bought in its own size: the larger count. */
+  const actionsFor = (cells: number, mode?: RulesetMoveMode): number | undefined => {
+    const whole = rulesetMovementPurchase(combat, actor, cells);
+    if (!mode || whole === undefined) return whole;
+    const own = rulesetMovementPurchase(combat, actor, cells, actor.modeLeft?.[mode] ?? 0, modes?.[mode] ?? 0);
+    return own === undefined ? undefined : Math.max(whole, own);
+  };
+  const priced = <T extends { actions?: number }>(entry: T, actions: number | undefined): T =>
+    actions ? { ...entry, actions } : entry;
   // Riding (1.496): the mount goes where they go, and getting down costs half their speed.
   if (actor.mountedOn) {
+    const dismount: RulesetCombatOption = {
+      id: RULESET_DISMOUNT_OPTION,
+      kind: "move",
+      label: "Dismount",
+      targets: { side: "self", count: 0 },
+    };
+    if (budget) return rulesetCanPay(actor, budget) ? [{ ...dismount, budget }] : [];
     const cost = rulesetStandCost(actor);
     if (left < cost) return [];
-    return [
-      {
-        id: RULESET_DISMOUNT_OPTION,
-        kind: "move",
-        label: "Dismount",
-        targets: { side: "self", count: 0 },
-        movementCost: cost,
-      },
-    ];
+    return [{ ...dismount, movementCost: cost }];
   }
   // Inside somebody (1.403): nothing but climbing out once they have fallen (1.405), for what that
   // costs of its walk, prone or not.
@@ -5106,30 +5777,29 @@ function movementOptions(
     const perCell = combat.distance?.perCell;
     if (!corpse || !perCell) return [];
     const cost = Math.ceil(corpse.costs / perCell);
-    if (left < cost) return [];
-    return [
-      {
-        id: RULESET_CLIMB_OUT_OPTION,
-        kind: "move",
-        label: "Climb out",
-        targets: { side: "self", count: 0 },
-        movementCost: cost,
-      },
-    ];
+    const actions = budget ? actionsFor(cost) : left < cost ? undefined : 0;
+    if (actions === undefined) return [];
+    const climb: RulesetCombatOption = {
+      id: RULESET_CLIMB_OUT_OPTION,
+      kind: "move",
+      label: "Climb out",
+      targets: { side: "self", count: 0 },
+      movementCost: cost,
+    };
+    return [priced(climb, actions)];
   }
   const prone = rulesetProneCondition(definition, combat, actor);
   if (prone) {
+    const stand: RulesetCombatOption = {
+      id: RULESET_STAND_OPTION,
+      kind: "move",
+      label: "Stand up",
+      targets: { side: "self", count: 0 },
+    };
+    if (budget) return rulesetCanPay(actor, budget) ? [{ ...stand, budget }] : [];
     const cost = rulesetStandCost(actor);
     if (left < cost) return [];
-    return [
-      {
-        id: RULESET_STAND_OPTION,
-        kind: "move",
-        label: "Stand up",
-        targets: { side: "self", count: 0 },
-        movementCost: cost,
-      },
-    ];
+    return [{ ...stand, movementCost: cost }];
   }
   // Taking off and landing where it stands (1.354), free: a flier on the ground, or one in the air at
   // the ground's own height that has a walk to come down to.
@@ -5145,40 +5815,66 @@ function movementOptions(
     if (!actor.airborne) lift.push(move(RULESET_TAKE_OFF_OPTION, "Take off"));
     else if (actor.speed > 0) lift.push(move(RULESET_LAND_OPTION, "Land"));
   }
-  if (left < 1) return lift;
+  const buys = !!budget && !reachUnbought;
+  if (buys ? !rulesetCanWalk(combat, actor) : left < 1) return lift;
   const options: RulesetCombatOption[] = [...lift];
-  const cells = rulesetReachableCells(definition, state, actor.id);
-  if (cells.length > 0) {
-    options.push({ id: RULESET_MOVE_OPTION, kind: "move", label: "Move", targets: { side: "self", count: 0 }, cells });
-  }
   // A careful walk (1.689), while ground that spares a slow walker is down: caltrops.
   const spared = state.combatants.some((caster) =>
     (caster.zones ?? []).some((zone) => caster.actions.find((one) => one.id === zone.actionId)?.zone?.spareSlowWalkers),
   );
-  const carefully = spared ? rulesetReachableCells(definition, state, actor.id, undefined, true) : [];
-  if (carefully.length > 0) {
+  // Reach is read once for each number of purchases of walking that can be afforded, and each cell
+  // costs the fewest purchases that reach it, on the path those purchases walk. A cell none of them
+  // reaches is not offered. A planner that walks no further from here reads only what is left.
+  const search = () => ({
+    cells: rulesetReachableCells(definition, state, actor.id),
+    carefully: spared ? rulesetReachableCells(definition, state, actor.id, undefined, true) : [],
+    jumps: rulesetJumpCells(definition, state, actor.id),
+  });
+  const reaches = [search()];
+  for (let k = 1; buys && k <= rulesetMovementPurchasesAffordable(combat, actor); k++) {
+    reaches.push(rulesetWithPurchasedMovement(definition, combat, actor, state, search, k));
+  }
+  const cheapest = (pick: (reach: (typeof reaches)[number]) => RulesetReachableCell[]): RulesetReachableCell[] => {
+    const found = reaches.map((reach) => new Map(pick(reach).map((cell) => [`${cell.x},${cell.y}`, cell])));
+    return pick(reaches[reaches.length - 1]!).map((far) => {
+      const k = found.findIndex((cells) => cells.has(`${far.x},${far.y}`));
+      return priced(found[k]!.get(`${far.x},${far.y}`)!, k);
+    });
+  };
+  const walked = cheapest((reach) => reach.cells);
+  const careful = cheapest((reach) => reach.carefully);
+  const jumped = cheapest((reach) => reach.jumps);
+  if (walked.length > 0) {
+    options.push({
+      id: RULESET_MOVE_OPTION,
+      kind: "move",
+      label: "Move",
+      targets: { side: "self", count: 0 },
+      cells: walked,
+    });
+  }
+  if (careful.length > 0) {
     options.push({
       id: RULESET_CAREFUL_OPTION,
       kind: "move",
       label: "Move carefully",
       targets: { side: "self", count: 0 },
-      cells: carefully,
+      cells: careful,
     });
   }
   // A jump (1.499), where there is anywhere to land.
-  const jumps = rulesetJumpCells(definition, state, actor.id);
-  if (jumps.length > 0) {
+  if (jumped.length > 0) {
     options.push({
       id: RULESET_JUMP_OPTION,
       kind: "move",
       label: "Jump",
       targets: { side: "self", count: 0 },
-      cells: jumps,
+      cells: jumped,
     });
   }
   // Mounting a willing creature of their side beside them (1.496), for half their speed.
   const cost = rulesetStandCost(actor);
-  if (left >= cost) {
+  if (budget ? rulesetCanPay(actor, budget) : left >= cost) {
     for (const mount of rulesetMountsFor(definition, combat, state, actor)) {
       options.push({
         id: `${RULESET_MOUNT_OPTION_PREFIX}${mount.id}`,
@@ -5186,7 +5882,7 @@ function movementOptions(
         label: `Mount ${mount.name}`,
         mounts: mount.name,
         targets: { side: "self", count: 0 },
-        movementCost: cost,
+        ...(budget ? { budget } : { movementCost: cost }),
       });
     }
   }
@@ -5194,21 +5890,43 @@ function movementOptions(
   // is worth out of what is left of its flight.
   const grid = state.board?.grid;
   const levelCells = state.board?.levelCells;
-  const flight = actor.modeLeft?.fly ?? 0;
-  if (grid && levelCells && actor.speeds?.fly && flight >= levelCells && left >= levelCells) {
-    const ground = elevationAt(grid, actor.x!, actor.y!);
-    const level = rulesetLevelOf(grid, actor);
-    const fly = (id: string, label: string): RulesetCombatOption => ({
-      id,
-      kind: "move",
-      label,
-      targets: { side: "self", count: 0 },
-      movementCost: levelCells,
-    });
-    if (level < ground + RULESET_FLY_CEILING) options.push(fly(RULESET_FLY_UP_OPTION, "Fly up"));
-    if (rulesetAirborne(grid, actor)) options.push(fly(RULESET_FLY_DOWN_OPTION, "Fly down"));
+  if (grid && levelCells && actor.speeds?.fly) {
+    const flight = actor.modeLeft?.fly ?? 0;
+    const climbs = budget ? actionsFor(levelCells, "fly") : flight >= levelCells && left >= levelCells ? 0 : undefined;
+    if (climbs !== undefined) {
+      const ground = elevationAt(grid, actor.x!, actor.y!);
+      const level = rulesetLevelOf(grid, actor);
+      const fly = (id: string, label: string): RulesetCombatOption => {
+        const step: RulesetCombatOption = {
+          id,
+          kind: "move",
+          label,
+          targets: { side: "self", count: 0 },
+          movementCost: levelCells,
+        };
+        return priced(step, climbs);
+      };
+      if (level < ground + RULESET_FLY_CEILING) options.push(fly(RULESET_FLY_UP_OPTION, "Fly up"));
+      if (rulesetAirborne(grid, actor)) options.push(fly(RULESET_FLY_DOWN_OPTION, "Fly down"));
+    }
   }
   return options;
+}
+
+/** Set while a menu is read for everything but how far its actor may walk on: a planner scoring a
+ *  square it has already walked to, which never chains a second walk onto the first. */
+let reachUnbought = false;
+
+/** `work` done with the walks on the menu reaching only as far as what is left of the turn's walking:
+ *  no walking is bought for them. Everything else on the menu reads the walking budget as it is. */
+export function rulesetWithoutBoughtReach<T>(work: () => T): T {
+  const before = reachUnbought;
+  reachUnbought = true;
+  try {
+    return work();
+  } finally {
+    reachUnbought = before;
+  }
 }
 
 /**
@@ -5463,6 +6181,36 @@ export function rulesetLentAttack(
 }
 
 /**
+ * The attack action given up for a called creature's (1.488): `first`, and `base`, what it is paid for as.
+ * With no strike in hand it is paid for now, so where the first costs more than is left, another out of the
+ * same budget that can be chosen and is paid for on this turn stands in for it (1.856).
+ */
+export function rulesetLendingAttack(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+): { first?: RulesetCombatAction; base?: RulesetCombatAction } {
+  // Their weapons', or a stat block's own attacks.
+  const own = actor.actions.filter(
+    (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
+  );
+  const first = own.find((entry) => entry.strikes !== undefined) ?? own[0];
+  if (!first) return {};
+  const payable = (entry: RulesetCombatAction) => rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry));
+  if ((actor.strikesLeft ?? 0) > 0 || payable(first)) return { first, base: first };
+  const combat = definition.combat;
+  const base = own.find(
+    (entry) =>
+      entry.budget === first.budget &&
+      payable(entry) &&
+      !!combat &&
+      // On the menu and paid for: one that is free carries no budget.
+      optionFrom(definition, combat, state, actor, entry)?.budget === first.budget,
+  );
+  return { first, base };
+}
+
+/**
  * Giving up one attack of their attack action for a creature they called to make one of its own
  * (1.488), out of the budget a `lendsStrikes` holding on them names, its can't-harm passed by: 5e's
  * Pact of the Chain. Offered while a strike of the attack action is in hand, or the action itself
@@ -5479,12 +6227,9 @@ function lendOptions(
     (entry) => entry.lendsStrikes,
   )?.lendsStrikes;
   if (!lends) return [];
-  // Their weapons', or a stat block's own attacks.
-  const own = actor.actions.filter(
-    (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
-  );
-  const base = own.find((entry) => entry.strikes !== undefined) ?? own[0];
-  if (!base || ((actor.strikesLeft ?? 0) < 1 && (actor.budgets[base.budget] ?? 0) < 1)) return [];
+  const { base } = rulesetLendingAttack(definition, state, actor);
+  if (!base) return [];
+  const price = rulesetActionPrice(base);
   const out: RulesetCombatOption[] = [];
   for (const called of state.combatants) {
     if (called.calledBy !== actor.id || called.calledTurned || !rulesetCombatStanding(called) || called.defeated)
@@ -5506,7 +6251,10 @@ function lendOptions(
           spends: lends.budget,
           attackBudget: base.budget,
           strikes: base.strikes ?? 1,
+          ...(price > 1 ? { price } : {}),
         },
+        // Said on the menu where the attack action is still to be paid for (1.856); a strike in hand is not.
+        ...(price > 1 && (actor.strikesLeft ?? 0) < 1 ? { budget: base.budget, price } : {}),
       };
       if (rulesetOptionTargets(definition, state, actor.id, option).length > 0) out.push(option);
     }
@@ -5643,7 +6391,7 @@ export function rulesetUncompelledOptions(
     // One moved on a check is moved by anybody near, its caster too, below.
     if (!move || move.check || (actor.budgets[move.budget] ?? 0) < 1) continue;
     // Rammed into somebody, it has stopped for the turn (1.175).
-    if (zone.rammed === `${state.round}:${state.turn}`) continue;
+    if (zone.rammed === rulesetTurnStamp(state)) continue;
     const cells = rulesetZoneMoveCells(state, zone, move.distance);
     if (cells.length === 0) continue;
     options.push({
@@ -5794,10 +6542,12 @@ export function rulesetUncompelledOptions(
   const budget = rulesetStandardBudget(combat);
   options.push(...endingOptions(definition, combat, actor, state));
   for (const action of combat.standard ?? []) {
-    if ((actor.budgets[budget] ?? 0) < 1) break;
+    // Each at its own price (1.856), so one too dear leaves the rest on the menu.
+    const price = rulesetStandardPrice(combat, action);
+    if (!rulesetCanPay(actor, budget, price)) continue;
     // Readying for real (1.288): one entry for each option it may ready, and what it waits for.
     if (action === "ready" && combat.readying) {
-      options.push(...readyOptions(options, budget));
+      options.push(...readyOptions(options, budget, price));
       continue;
     }
     options.push(
@@ -5806,6 +6556,7 @@ export function rulesetUncompelledOptions(
         kind: "standard",
         label: action,
         budget,
+        ...(price > 1 ? { price } : {}),
         // Help is the one that reaches somebody else; the rest are the actor's own stance.
         targets: action === "help" ? { side: "ally", count: 1 } : { side: "self", count: 0 },
         ...(action === "help" && combat.standardEffects?.help?.beside ? { besideOnly: true as const } : {}),
@@ -5993,7 +6744,8 @@ export function rulesetSignatureOptions(
   const options: RulesetCombatOption[] = [...lair];
   for (const action of actor.actions) {
     if (!action.signature || action.signature.cost > points) continue;
-    if (!rulesetActionAvailable(actor, action, state, definition) || !rulesetSequenceCanHappen(actor, action)) continue;
+    if (!rulesetActionAvailable(actor, action, state, definition) || !rulesetSequenceCanHappen(state, actor, action))
+      continue;
     // A cast (1.284) offers each spell its maker could cast on its own turn, aimed as it would be.
     if (action.casting) {
       options.push(...rulesetSignatureCasts(definition, state, actor, action, points));
@@ -6065,10 +6817,12 @@ export function rulesetLairOptions(
   const options: RulesetCombatOption[] = [];
   for (const budget of new Set(lairs.map((action) => action.budget))) {
     const view = rulesetBorrowedTurn(state, actor.id, budget);
-    for (const option of rulesetLentLairTurn(() => rulesetCombatOptions(definition, view, actor.id))) {
+    for (const option of rulesetPlaceless(() =>
+      rulesetLentLairTurn(() => rulesetCombatOptions(definition, view, actor.id)),
+    )) {
       const own = lairs.find((action) => action.id === option.id);
       if (!own || option.budget !== budget) continue;
-      const { budget: _budget, ...rest } = option;
+      const { budget: _budget, price: _price, ...rest } = option;
       options.push({ ...rest, id: `${RULESET_LAIR_OPTION_PREFIX}${option.id}`, lairOf: option.id });
     }
   }
@@ -6080,7 +6834,8 @@ export const RULESET_LAIR_OPTION_PREFIX = "lair>";
 
 /**
  * The fight as its maker's own turn would show it, for a legendary cast (1.284): no window open,
- * its turn, and one of the budget the cast is made with, whatever its own turn left.
+ * its turn, and enough of the budget the cast is made with for the dearest thing it does with it
+ * (1.856), whatever its own turn left.
  */
 export function rulesetBorrowedTurn(
   state: RulesetEncounterState,
@@ -6091,23 +6846,25 @@ export function rulesetBorrowedTurn(
   return {
     ...rest,
     turn: Math.max(0, state.order.indexOf(actorId)),
-    combatants: state.combatants.map((combatant) =>
-      combatant.id === actorId
-        ? { ...combatant, budgets: { ...combatant.budgets, [budget]: Math.max(1, combatant.budgets[budget] ?? 0) } }
-        : combatant,
-    ),
+    combatants: state.combatants.map((combatant) => {
+      if (combatant.id !== actorId) return combatant;
+      const prices = combatant.actions.filter((action) => action.budget === budget).map(rulesetActionPrice);
+      const lent = Math.max(1, combatant.budgets[budget] ?? 0, ...prices);
+      return { ...combatant, budgets: { ...combatant.budgets, [budget]: lent } };
+    }),
   };
 }
 
 /**
  * What the Ready action may ready (1.288): each option on the menu taken with the same budget (an
  * attack, a spell, an item's use), and walking, each waiting for an opponent to come where it can
- * reach them or for one to use something.
+ * reach them or for one to use something. Only what costs one of it (1.856); readying costs `price`.
  */
-function readyOptions(menu: RulesetCombatOption[], budget: string): RulesetCombatOption[] {
+function readyOptions(menu: RulesetCombatOption[], budget: string, price: number): RulesetCombatOption[] {
   const readiable = menu.filter(
     (option) =>
       (option.budget === budget &&
+        option.price === undefined &&
         ["attack", "ability", "block", "contest", "item"].includes(option.kind) &&
         !option.followUp &&
         !option.signature) ||
@@ -6119,6 +6876,7 @@ function readyOptions(menu: RulesetCombatOption[], budget: string): RulesetComba
       kind: "standard" as const,
       label: "ready",
       budget,
+      ...(price > 1 ? { price } : {}),
       targets: { side: "self" as const, count: 0 },
       ...(option.cost ? { cost: option.cost } : {}),
       ...(option.payWith ? { payWith: option.payWith } : {}),
@@ -6188,7 +6946,10 @@ export function rulesetReadiedOption(
   const own = actor.actions.find((entry) => entry.id === readied.optionId);
   if (!own) return undefined;
   const view = rulesetBorrowedTurn(state, actor.id, own.budget);
-  const find = () => rulesetCombatOptions(definition, view, actor.id).find((option) => option.id === readied.optionId);
+  const find = () =>
+    rulesetPlacedAsReadied(actor, () =>
+      rulesetCombatOptions(definition, view, actor.id).find((option) => option.id === readied.optionId),
+    );
   const option = readied.paid ? rulesetWithFreeUse(actor.id, own.id, find) : find();
   if (!option) return undefined;
   return { ...option, id: RULESET_READIED_OPTION, budget: readying.budget, readied: true };
@@ -6327,11 +7088,11 @@ function rulesetSignatureCasts(
   points: number,
 ): RulesetCombatOption[] {
   const view = rulesetBorrowedTurn(state, actor.id, action.budget);
-  return rulesetCombatOptions(definition, view, actor.id).flatMap((spell) => {
+  return rulesetPlaceless(() => rulesetCombatOptions(definition, view, actor.id)).flatMap((spell) => {
     const own = actor.actions.find((entry) => entry.id === spell.id);
     if (!own || !rulesetIsSpell(own) || spell.budget !== action.budget) return [];
     if (action.casting!.cantripsOnly && rulesetPaidLevel(definition, actor, own) !== 0) return [];
-    const { budget: _budget, ...rest } = spell;
+    const { budget: _budget, price: _price, ...rest } = spell;
     return [
       {
         ...rest,
@@ -6481,8 +7242,7 @@ function windowOptions(
   const source = "sourceId" in window.trigger ? window.trigger.sourceId : "";
   const trigger = window.trigger;
   const cause = rulesetWindowCause(state, trigger);
-  // A hit an answer before theirs turned into a miss leaves its maker nothing to add to it (cheap-GM
-  // playtest 2026-10-26: Open Hand Technique knocked a captain prone on a hit his Parry had just
+  // A hit an answer before theirs turned into a miss leaves its maker nothing to add to it (Open Hand Technique knocked a captain prone on a hit his Parry had just
   // turned into a miss). The maker is asked last (1.241), so the hit is read as it now stands.
   if (trigger.kind === "hit" && actorId === source && rulesetHeldHitNowMisses(definition, state)) return [];
   // A hit's maker answers it once with each thing they hold (1.241).
@@ -6535,14 +7295,42 @@ export function rulesetAnswerDeflects(
   if (!target) return null;
   const applied = new Set((action.applies ?? []).map((entry) => entry.condition));
   const active = new Set(rulesetCombatConditions(definition, target));
-  const gain = (combat.conditions ?? [])
-    .filter((entry) => applied.has(entry.condition) && !active.has(entry.condition))
-    .flatMap((entry) => entry.modifiers ?? [])
-    .reduce((total, modifier) => total + (modifier.to === "defense" ? (modifier.flat ?? 0) : 0), 0);
-  if (gain === 0) return null;
-  if (held.roll.natural) return false;
+  // One that holds a number (1.860) changes it only by going on higher, and takes the place of itself.
+  const raised = new Map<string, number>();
+  for (const entry of action.applies ?? []) {
+    const points = rulesetAppliedPoints(definition, actor, entry);
+    const now = active.has(entry.condition) ? (rulesetConditionPoints(definition, target, entry.condition) ?? 0) : 0;
+    if (points !== undefined && points > Math.max(now, raised.get(entry.condition) ?? 0))
+      raised.set(entry.condition, points);
+  }
+  const given = (combat.conditions ?? [])
+    .filter((entry) =>
+      entry.value ? raised.has(entry.condition) : applied.has(entry.condition) && !active.has(entry.condition),
+    )
+    .flatMap((entry) => (entry.value ? rulesetConditionAt(entry, raised.get(entry.condition)!) : entry).modifiers ?? [])
+    .filter((modifier) => modifier.to === "defense");
+  const sum = (modifiers: RulesetConditionModifier["modifier"][]) =>
+    modifiers.reduce((total, modifier) => total + (modifier.flat ?? 0), 0);
+  // What it adds beside what they hold already (1.860): a bonus no better than one of its kind adds nothing.
+  const counted = (modifiers: RulesetConditionModifier["modifier"][]) =>
+    sum(rulesetKindsCounted(modifiers, (one) => one));
   const attacker = window.resume?.kind === "action" ? rulesetCombatant(state, window.resume.actorId) : undefined;
   const blow = attacker && window.resume?.kind === "action" ? actionOf(attacker, window.resume.optionId) : undefined;
+  const reaches = (modifier: RulesetConditionModifier["modifier"]) =>
+    defenseModifierReaches(modifier, state, target, attacker, blow);
+  const own = rulesetConditionModifiers(definition, combat, target, "defense", state).filter(({ modifier }) =>
+    reaches(modifier),
+  );
+  const kept = own.filter((one) => !raised.has(one.condition));
+  const gain =
+    counted([
+      ...kept.map(({ modifier }) => modifier),
+      ...given.filter((modifier) => !modifier.kind || reaches(modifier)),
+    ]) - counted(own.map(({ modifier }) => modifier));
+  // Nothing to take where it changes nothing and adds nothing; one that adds what they hold already is
+  // still an answer, only one that cannot turn the hit aside.
+  if (gain === 0 && counted(given) === 0) return null;
+  if (held.roll.natural) return false;
   return held.roll.total < rulesetDefenseAgainst(definition, combat, state, target, attacker, blow).defense + gain;
 }
 
@@ -6707,7 +7495,12 @@ export function rulesetWindowCause(state: RulesetEncounterState, trigger: Rulese
     ...(trigger.kind === "hit" && trigger.budget ? { budget: trigger.budget } : {}),
     ...(trigger.kind === "hit" ? rulesetHitItem(trigger.optionId) : {}),
     ...(trigger.kind === "attacked"
-      ? { missedIds: trigger.missedIds, blows: trigger.blows, attackOption: trigger.optionId }
+      ? {
+          missedIds: trigger.missedIds,
+          blows: trigger.blows,
+          attackOption: trigger.optionId,
+          ...(trigger.missedWith ? { missedWith: trigger.missedWith } : {}),
+        }
       : {}),
   };
 }
@@ -6778,6 +7571,16 @@ function sourceIsOf(
 
 /** Who a missed attack may be sent to instead (1.422): anybody its maker could make it at, other than
  *  its maker and the one it missed, as the menu would let them. */
+/** The attack an answer sends elsewhere (1.422): the part of it that missed the holder, where it was
+ *  made of parts, so the menu, the check on the pick and the attack itself all read the same reach. */
+export function rulesetRedirectedOption(
+  optionId: string | undefined,
+  missedWith: Record<string, RulesetMissedPart> | undefined,
+  holderId: string,
+): string | undefined {
+  return missedWith?.[holderId]?.optionId ?? optionId;
+}
+
 export function rulesetRedirectTargets(
   state: RulesetEncounterState,
   holder: RulesetCombatant,
@@ -6870,14 +7673,22 @@ export function rulesetReactionsAt(
     if ((moment === "aimed" || moment === "hit") && !target) return false;
     // A strike of its own to make (1.422), and somebody else for a missed attack to go to.
     if (action.strikesWith && !rulesetOpportunityAttack(actor)) return false;
-    if (action.redirects && rulesetRedirectTargets(state, actor, sourceId, cause.attackOption).length === 0)
+    if (
+      action.redirects &&
+      rulesetRedirectTargets(
+        state,
+        actor,
+        sourceId,
+        rulesetRedirectedOption(cause.attackOption, cause.missedWith, actor.id),
+      ).length === 0
+    )
       return false;
     if (optionFrom(definition, combat, state, actor, action, true) === null) {
-      // Not said for one its holder does not have ready (laptop 2026-10-25: "held Counterspell, but
+      // Not said for one its holder does not have ready ("held Counterspell, but
       // could not pay for it", again and again, for one who had not prepared it).
-      // One whose budget is spent this round says that, not that it could not pay (cloud probe 2026-10-25).
+      // One whose budget is spent this round says that, not that it could not pay.
       if (missed && rulesetActionAvailable(actor, action, state, definition))
-        missed(action, (actor.budgets[action.budget] ?? 0) < 1 ? "used" : "cost");
+        missed(action, rulesetCanPay(actor, action.budget, rulesetActionPrice(action)) ? "cost" : "used");
       return false;
     }
     // A bystander's distance is to the creature it protects. An explicit range still limits the

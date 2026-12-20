@@ -20,7 +20,7 @@ for (const [written, repaired] of [
     "[Vyre Ashcombe] [thought] - Something doesn't sit right.",
     "[Vyre Ashcombe] [thought]: Something doesn't sit right.",
   ],
-  // The speaker written as a markdown link (DeepSeek, playtest 2026-10-26): the link's target is a slot.
+  // The speaker written as a markdown link (DeepSeek): the link's target is a slot.
   [
     '[Thistle](/whisper:Brannagh) [main] [scared]: "Did you hear that?"',
     '[Thistle] [whisper:Brannagh] [scared]: "Did you hear that?"',

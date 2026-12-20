@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Map Wrapper (switches between grid and node)
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useRef, type FocusEvent, type PointerEvent, type RefObject } from "react";
 import { motion } from "framer-motion";
 import type { GameMap, GameActiveState, SpatialContextResponse } from "@marinara-engine/shared";
@@ -29,8 +26,9 @@ import { getChatToolbarButtonClass } from "../chat/ChatToolbarControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { FloatingWindow, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { useMatchMedia } from "../../hooks/use-match-media";
-import { PHONE_LAYOUT_QUERY, useFloatingWindowStore } from "../../stores/floating-window.store";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { useFloatingWindowStore } from "../../stores/floating-window.store";
+import { getMapId } from "../../stores/game-mode.store";
 import { Select } from "../ui/Select";
 import type { WindowBounds, WindowLayout } from "../../lib/floating-window-layout";
 
@@ -418,21 +416,6 @@ function DayTimeIndicator({
   );
 }
 
-function slugifyMapId(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function getMapId(map: GameMap | null | undefined, fallbackIndex = 0): string | null {
-  if (!map) return null;
-  const explicit = map.id?.trim();
-  if (explicit) return explicit;
-  return slugifyMapId(map.name || "") || `map-${fallbackIndex + 1}`;
-}
-
 function buildMapOptions(map: GameMap | null, maps?: GameMap[]): GameMap[] {
   const source = maps?.length ? maps : map ? [map] : [];
   const seen = new Set<string>();
@@ -667,7 +650,7 @@ export function GameMapPanel({
 
   if (!map && !hasWorldMap) {
     // Nothing to show and nothing worth making mid-fight: the box would only lie over the fight
-    // board's top-left squares (playtest 2026-10-24).
+    // board's top-left squares.
     if (inFight) return null;
     return (
       <div
@@ -865,7 +848,7 @@ export function GameMapPanel({
   );
 }
 
-// ── Mobile Map: separate movable button + shared sheet ──
+// Mobile Map: separate movable button + shared sheet
 
 interface MobileMapButtonProps {
   chatId: string;

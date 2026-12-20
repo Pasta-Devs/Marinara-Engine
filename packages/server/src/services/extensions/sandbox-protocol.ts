@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Sandbox IPC protocol helpers (#4706)
-// ──────────────────────────────────────────────
 // The host and the sandboxed runner exchange newline-delimited JSON through
 // append-only files (the file transport IS the sandbox security design and
 // stays untouched). What changed in #4706 is the polling discipline: fixed

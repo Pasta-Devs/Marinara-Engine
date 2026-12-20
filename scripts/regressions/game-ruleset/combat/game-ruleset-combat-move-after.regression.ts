@@ -10,10 +10,7 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -23,41 +20,28 @@ import {
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   RULESET_PASS_OPTION,
   type RulesetCatalogEntry,
   type RulesetCombatStep,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
   defaultRulesetSheetBuild,
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-move-after-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("move-after");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 280);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fiveE = (edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refusedDoc = (edit: (doc: Record<string, any>) => void, message: RegExp) => {
     const result = parseRulesetDefinition(fiveE(edit));
@@ -251,8 +235,7 @@ try {
     assert.deepEqual(at(moved.state, "dragon"), { x: 10, y: 3 }, "elsewhere it flies on");
   }
 
-  // ── A blow that drops the last of the party: they still roll to live, so the fight goes on (laptop
-  //    pass 8 2026-10-26), and the dragon flies on as it would ──
+  // ── A blow that drops the last of the party: they still roll to live, so the fight goes on, and the dragon flies on as it would ──
   {
     const state = fight({ frail: true });
     who(state, "rogue").defeated = true;
@@ -414,19 +397,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with a legendary move after its action or on one speed requires schemaVersion 2 and capabilityApi 1.285 or newer";
     const docOf = (action: Record<string, unknown>) =>
@@ -449,5 +419,5 @@ try {
     "Ruleset moves after their action: a dragon's Wing Attack buffets, then flies half its flying speed to a cell it picks, struck at leaving reach; a move on one speed goes nowhere without it.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

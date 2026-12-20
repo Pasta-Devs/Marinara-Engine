@@ -20,9 +20,7 @@
  *   - Every import refusal, the 1.47 install gate and the log lines.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -47,24 +45,22 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-pool-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-pool");
 
 try {
-  const [{ getCapabilityPackageInstallIssue }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
-    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-    import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
-  ]);
+  const { rulesetCombatEventLine, rulesetCombatNames } =
+    await import("../../../../packages/client/src/lib/ruleset-combat-log.js");
 
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const gravewatchText = read("../../../../docs/examples/rulesets/gravewatch.json");
   const emberText = read("../../../../docs/examples/rulesets/ember-roads.json");
-  const fiveEText = read("../../../../docs/development/ruleset-5e-2014.example.json");
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
 
   const edited = (text: string, edit: (doc: Record<string, any>) => void) => {
     const doc = JSON.parse(text) as Record<string, any>;
@@ -839,7 +835,7 @@ try {
     assert.ok(clamped.adjusted.some((line) => /soaks nothing/.test(line)));
   }
 
-  // ── What a spell puts on a target is weighed by the pool's own odds of the save (combat AI E4) ──
+  // ── What a spell puts on a target is weighed by the pool's own odds of the save ──
   {
     const { rulesetEffectWorth } =
       await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
@@ -930,9 +926,5 @@ try {
 
   console.info("game ruleset combat pool regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

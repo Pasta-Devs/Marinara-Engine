@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hooks: Custom Tools (React Query)
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { agentKeys } from "./use-agents";
@@ -59,7 +56,7 @@ export function useCreateCustomTool() {
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => api.post("/custom-tools", data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: toolKeys.all });
+      return qc.invalidateQueries({ queryKey: toolKeys.all });
     },
   });
 }
@@ -69,7 +66,7 @@ export function useUpdateCustomTool() {
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string } & Record<string, unknown>) => api.patch(`/custom-tools/${id}`, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: toolKeys.all });
+      return qc.invalidateQueries({ queryKey: toolKeys.all });
     },
   });
 }

@@ -1,5 +1,5 @@
 /**
- * Calls kept on the sheet (Capability API 1.798, Alyssa 2026-10-24: "Keep on sheet").
+ * Calls kept on the sheet (Capability API 1.798: "Keep on sheet").
  *
  *   - Find Familiar used outside a fight names its creature (`as=`), checked against what it calls;
  *     one left unnamed is refused with the names it may call. Paid for once, and kept on the sheet.
@@ -10,10 +10,9 @@
  *   - The `dismiss` sheet command (and the sheet's button, the same op) sends it away.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applyRulesetSheetOp,
   applySheetCommandTags,
@@ -23,26 +22,17 @@ import {
   rulesetKeptCalls,
   rulesetSheetBuildSchema,
   RULESET_STANDS_FOR_ROW_KEY,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetDefinition,
   type RulesetLiveStates,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-kept-calls-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("kept-calls");
 const { createRulesetFight, rulesetFightLiveStates } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 798);
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const doc = JSON.parse(fiveEText);
   doc.combat.creatureTypes = {
     types: ["beast", "humanoid", "celestial", "fey", "fiend"].map((id) => ({
       id,
@@ -135,7 +125,7 @@ try {
         ],
       },
       {
-        // As a real warlock's sheet has them (cloud batch 2026-10-25): the plain spell's row first,
+        // As a real warlock's sheet has them: the plain spell's row first,
         // unprepared, standing for the plain spell, then the Pact's own, prepared.
         id: "chain-reversed",
         label: "Pact of the Chain (older sheet)",
@@ -383,5 +373,5 @@ try {
 
   console.log("game-ruleset-kept-calls: ok");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

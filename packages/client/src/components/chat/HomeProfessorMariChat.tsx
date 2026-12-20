@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
 import { professorMariWorkspaceStatusKeys } from "../../hooks/use-professor-mari-workspace-status";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useMariPresence, useMarkMariRunSeen } from "../../hooks/use-mari-presence";
@@ -73,7 +73,7 @@ import { useChatKeyboardOpen } from "../../hooks/use-visual-viewport-chat-bottom
 import { MariChatHistoryPicker } from "./MariChatHistoryPicker";
 import { MariContextViewer } from "./MariContextViewer";
 import { filterLanguageGenerationConnections } from "../../lib/connection-filters";
-import { api, ApiError } from "../../lib/api-client";
+import { api, ApiError, requestTimeoutSignal } from "../../lib/api-client";
 import { describeProfessorMariError } from "../../lib/professor-mari-errors";
 import {
   assignReviewsToTurns,
@@ -106,7 +106,7 @@ import {
 import { useChatStore } from "../../stores/chat.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { useUIStore } from "../../stores/ui.store";
+import { shownMariAppearancePack, useUIStore } from "../../stores/ui.store";
 import {
   DeleteReviewCard,
   MariHeldChangeCard,
@@ -158,6 +158,7 @@ import {
   rememberMariThreads,
 } from "../../lib/mari-thread-cache";
 import { prepareImageAttachment } from "../../lib/chat-attachment-images";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { cn } from "../../lib/utils";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import {
@@ -195,17 +196,16 @@ import {
   withEditorField,
   continuedThereByContext,
   classifyProfessorMariFailure,
+  PROFESSOR_MARI_ATTACHMENT_ACCEPT,
   PROFESSOR_MARI_ATTACHMENT_MAX_BYTES,
   isSupportedProfessorMariAttachment,
   inferProfessorMariAttachmentType,
-  readProfessorMariFileAsDataUrl,
   PROFESSOR_MARI_ERROR_TOAST_DURATION_MS,
   isProfessorMariAbortError,
   createLocalUserMessage,
   PROFESSOR_MARI_DEFAULT_CHAT_NAME,
   buildProfessorMariAutoTitle,
   getMessageThinking,
-  MARI_WELCOME,
   ProfessorMariMobilePortal,
   MARI_PANEL_SLOT_CLASS,
   retryOf,
@@ -237,7 +237,27 @@ import { useMariSkillMemoryActions } from "./mari/use-mari-skill-memory-actions"
 import { useMariChatHistoryActions } from "./mari/use-mari-chat-history-actions";
 import { useMariMessageActions } from "./mari/use-mari-message-actions";
 import { useMariWorkspaceRun } from "./mari/use-mari-workspace-run";
+import { useMariComposerFileReads, useMariComposerFiles } from "./mari/use-mari-composer-files";
 import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
+import { COARSE_POINTER_QUERY, NARROW_PHONE_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { pickFiles } from "../../lib/pick-files";
+
+// #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
+// whole window mid-reveal. Identical reads started in the same task share one request (their updates then land in one
+// batch). Only the same task: a later read, like the refetch after a mode write lands, must ask afresh rather than join
+// a poll that started before the write. `writes` carries her write counters, so a read never spans a write either.
+let sharedWorkspaceStatusRead: { key: string; request: Promise<MariWorkspaceStatus> } | null = null;
+function readWorkspaceStatusShared(query: string, writes: string): Promise<MariWorkspaceStatus> {
+  const key = `${query}|${writes}`;
+  if (sharedWorkspaceStatusRead?.key === key) return sharedWorkspaceStatusRead.request;
+  const request = api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
+  const entry = { key, request };
+  sharedWorkspaceStatusRead = entry;
+  queueMicrotask(() => {
+    if (sharedWorkspaceStatusRead === entry) sharedWorkspaceStatusRead = null;
+  });
+  return request;
+}
 
 type HomeProfessorMariChatProps = {
   pageActive?: boolean;
@@ -252,29 +272,29 @@ type HomeProfessorMariChatProps = {
   /** A past Mari conversation to open, handed in from the omnibar. */
   openChatId?: string | null;
   pendingReviewRequest?: number;
-  /** The specific review `pendingReviewRequest` should jump to, or null for the first one (R9). */
+  /** The specific review `pendingReviewRequest` should jump to, or null for the first one. */
   pendingReviewId?: string | null;
   omnibarHeaderSlot?: HTMLElement | null;
   /** Her status line under "Professor Mari" in the omnibar header's first row. */
   omnibarStatusSlot?: HTMLElement | null;
-  /** R11: the first header row's spot for the destinations menu while a phone keyboard is open. */
+  /** The first header row's spot for the destinations menu while a phone keyboard is open. */
   omnibarMenuSlot?: HTMLElement | null;
-  /** M9: what the empty pane says about the screen she was opened from; null keeps the generic welcome. */
+  /** What the empty pane says about the screen she was opened from; null keeps the generic welcome. */
   arrival?: MariArrival | null;
   /**
-   * D1: increments on every arrival-door open (⌘J, the pull, the drag, Home's "Ask Professor
+   * Increments on every arrival-door open (⌘J, the pull, the drag, Home's "Ask Professor
    * Mari"). When her chat already has messages, this appends the same arrival content at the
    * bottom of the transcript instead of only showing it on an empty chat.
    */
   arrivalAppendRequest?: number;
   /**
-   * R7: the context of the screen an arrival door opened her from. With it, each arrival continues
+   * The context of the screen an arrival door opened her from. With it, each arrival continues
    * the newest thread for that context, starts one, or asks when another thread was just in use.
    */
   arrivalThread?: MariThreadContext | null;
   /** Runs the arrival cards only the omnibar can (back to its settings search, K5's Undo). */
   onArrivalAction?: (action: MariArrivalAction) => void;
-  /** N6 (R22): the handoff an arrival Fix card sends with; the only arrival path that carries the error text. */
+  /** The handoff an arrival Fix card sends with; the only arrival path that carries the error text. */
   arrivalFixContext?: ProfessorMariAskContext | null;
   /** The open editor beside her (omnibar); her pending context follows it when it changes. */
   editorResource?: ProfessorMariContextResource | null;
@@ -429,18 +449,19 @@ export function HomeProfessorMariChat({
     [completionLorebooks.data],
   );
   const draftCompletion = useMemo(() => completeInlineAt(draft, completionCandidates), [completionCandidates, draft]);
-  const [attachments, setAttachments] = useState<ProfessorMariAttachment[]>([]);
+  // #10545: kept outside her window, like her draft text, so closing it doesn't drop the files you attached.
+  const [attachments, setAttachments] = useMariComposerFiles();
   const [composerScroll, setComposerScroll] = useState({ left: 0, top: 0 });
   const [handoffContext, setHandoffContext] = useState<ProfessorMariAskContext | null>(() => initialAskContext ?? null);
   const characterFallbackName = t("omnibar.categories.character", "Character");
   const focusedCharacter = resolveContextCharacter(handoffContext, characterPreviewById, characterFallbackName);
   const lorebookFallbackName = t("omnibar.categories.lorebook", "Lorebook");
   const focusedLorebook = resolveContextLorebook(handoffContext, lorebookPreviewById, lorebookFallbackName);
-  const [isReadingAttachments, setIsReadingAttachments] = useState(false);
+  const [isReadingAttachments, startAttachmentRead] = useMariComposerFileReads();
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const { data: featureModels, isLoading: featureModelsLoading } = useFeatureModels();
   const [workspaceStatus, setWorkspaceStatus] = useState<MariWorkspaceStatus | null>(null);
-  /** R14 (item 7): when this client's newest run started and ended; the live timer and "Worked for" read it. */
+  /** When this client's newest run started and ended; the live timer and "Worked for" read it. */
   const [workspaceRunClock, setWorkspaceRunClock] = useState<{ startedAt: number; endedAt: number | null } | null>(
     null,
   );
@@ -461,7 +482,7 @@ export function HomeProfessorMariChat({
   const [chatRowMenuId, setChatRowMenuId] = useState<string | null>(null);
   const chatRowMenuRef = useRef<HTMLDivElement>(null);
   const chatRowPopoverRef = useRef<HTMLDivElement>(null);
-  // R11: while a phone keyboard is open the header is one line and the destinations sit in a menu. An open
+  // While a phone keyboard is open the header is one line and the destinations sit in a menu. An open
   // menu keeps it compact (moving focus into the menu closes the keyboard); closing the menu restores it.
   const keyboardOpen = useChatKeyboardOpen();
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
@@ -476,7 +497,7 @@ export function HomeProfessorMariChat({
   );
   const headerCompact = keyboardOpen || headerMenuOpen;
   const chatHistoryOpen = workspaceDestination === "chats";
-  // R52: the slot is empty by default. A user who never opens a panel sees a
+  // The slot is empty by default. A user who never opens a panel sees a
   // stream and a composer, and nothing else exists for them.
   const [chatHistory, setChatHistory] = useState<ProfessorMariChatSummary[]>([]);
   const [chatHistoryQuery, setChatHistoryQuery] = useState("");
@@ -504,15 +525,16 @@ export function HomeProfessorMariChat({
   const [loadingHistory, setLoadingHistory] = useState(cachedThread !== null);
   const [loadedMessagesChatId, setLoadedMessagesChatId] = useState<string | null>(cachedThread?.chatId ?? null);
   const [sending, setSending] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [cancelledChatId, setCancelledChatId] = useState<string | null>(null);
   const [recovery, setRecoveryState] = useState<ProfessorMariRecovery | null>(null);
-  // F10: the top-bar edge reads this too, so a client-side failure (404/network before the server
+  // The top-bar edge reads this too, so a client-side failure (404/network before the server
   // ever saw the run) turns it red the same as a server-recorded one.
   const setRecovery = useCallback((value: ProfessorMariRecovery | null) => {
     setRecoveryState(value);
     useChatStore.getState().setMariClientRunFailed(value !== null);
   }, []);
-  // Direction A / R10: an answered prompt or review folds to one row ("✓ Kept") until the next send.
+  // Direction A: an answered prompt or review folds to one row ("✓ Kept") until the next send.
   const [resolvedPrompts, setResolvedPrompts] = useState<
     Array<{
       chatId: string | null;
@@ -543,30 +565,30 @@ export function HomeProfessorMariChat({
   const seenReviewIdsRef = useRef<Set<string>>(new Set());
   const reviewsPrimedRef = useRef(false);
   const activeChatIdRef = useRef<string | null>(cachedThread?.chatId ?? null);
+  // The chat the status on screen was polled for (refreshWorkspaceStatus); a switch clears it.
+  const statusPolledForChatRef = useRef<string | null | undefined>(undefined);
   const messagesRef = useRef<Message[]>(messages);
   const messageLoadAbortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const landingCleanupRef = useRef<(() => void) | null>(null);
   const suggestionFocusFrameRef = useRef<number | null>(null);
   const transcriptFollowOutputRef = useRef(true);
-  // M4: right after reserving the turn's height, "top of the question" and "bottom of the page" can be
+  // Right after reserving the turn's height, "top of the question" and "bottom of the page" can be
   // only a few px apart (the reservation IS the viewport height), so the native "scroll" event OUR OWN
   // placement scroll fires would otherwise read as the reader already being near the bottom and re-arm
   // following before a single token has streamed. Swallow exactly that one event.
   const suppressNextScrollEventRef = useRef(false);
   const connectionButtonRef = useRef<HTMLButtonElement>(null);
   const connectionMenuRef = useRef<HTMLDivElement>(null);
-  const skillFileInputRef = useRef<HTMLInputElement>(null);
-  const memoryFileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedMemoryIdRef = useRef<string | null>(null);
   const lastSyncedSkillIdRef = useRef<string | null>(null);
   const hasLoadedSkillsRef = useRef(false);
   const memoriesLoadSeqRef = useRef(0);
-  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const embeddedTextareaRef = useRef<HTMLTextAreaElement>(null);
   const floatingTextareaRef = useRef<HTMLTextAreaElement>(null);
   const mobileDialogRef = useRef<HTMLDivElement>(null);
   const workspaceAbortRef = useRef<AbortController | null>(null);
+  const stopRequestRef = useRef<Promise<{ returned?: MariPendingMessage[] }> | null>(null);
   const workspaceRunIdRef = useRef(0);
   const pendingWorkspaceTextRef = useRef("");
   const handledWorkspaceRefreshIdsRef = useRef<Set<string> | null>(null);
@@ -614,6 +636,7 @@ export function HomeProfessorMariChat({
 
   const setActiveChatId = useCallback((id: string) => {
     activeChatIdRef.current = id;
+    statusPolledForChatRef.current = undefined;
     setChatId(id);
   }, []);
 
@@ -658,7 +681,7 @@ export function HomeProfessorMariChat({
     [chatId, loadedMessagesChatId],
   );
 
-  // The composer floats over the transcript (M1); the transcript's bottom padding and fade both
+  // The composer floats over the transcript; the transcript's bottom padding and fade both
   // need the dock's live height, kept on the shared pane as a CSS var so both can read it in CSS.
   // A ref callback, not a mount effect: leaving her pane for Search unmounts the dock while this
   // component stays mounted, and the new dock on return must be measured again, or the transcript
@@ -678,13 +701,13 @@ export function HomeProfessorMariChat({
     };
   }, []);
 
-  // M4: the newest turn (the local user message plus everything that follows it) reserves the
+  // The newest turn (the local user message plus everything that follows it) reserves the
   // transcript's visible height so her reply grows into empty space instead of changing the
   // scrollable height, and the question is placed under the header exactly once, on send.
   const activeTurnRef = useRef<HTMLDivElement>(null);
   const [turnStartMessageId, setTurnStartMessageId] = useState<string | null>(null);
 
-  // R11: grow without a jump. Measure at `auto`, put the old height back and set the new one, so the CSS
+  // Grow without a jump. Measure at `auto`, put the old height back and set the new one, so the CSS
   // height transition runs; the cap is the field's max-height (8 lines, 6 on touch, in globals.css).
   // Returns whether the text is taller than the cap.
   const resizeComposer = useCallback((textarea: HTMLTextAreaElement) => {
@@ -713,10 +736,10 @@ export function HomeProfessorMariChat({
     });
   }, []);
 
-  // UX-02: an action that removes its own button (a handoff, Accept, Undo, Keep) would drop focus to the
+  // An action that removes its own button (a handoff, Accept, Undo, Keep) would drop focus to the
   // page, where Escape and Tab no longer reach her window. Not on touch: focusing the field raises the keyboard.
   const keepKeyboardInWindow = useCallback(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches) focusComposer();
+    if (!matchesMediaQuery(COARSE_POINTER_QUERY)) focusComposer();
   }, [focusComposer]);
 
   useEffect(() => {
@@ -790,21 +813,14 @@ export function HomeProfessorMariChat({
       },
     ];
   }, [languageConnections, sidecarModelDisplayName, sidecarModelDownloaded]);
-  const selectedConnection = useMemo(
-    () => connectionOptions.find((connection) => connection.id === selectedConnectionId) ?? null,
-    [connectionOptions, selectedConnectionId],
-  );
-  const effectiveConnection =
-    selectedConnection ??
-    // `/connections` sends isDefault as "true"/"false"; a bare truthy check took "false" too.
-    connectionOptions.find((connection) => String(connection.isDefault) === "true") ??
-    connectionOptions[0] ??
-    null;
+  // Never turn Main or the first available provider into an explicit Mari choice.
+  const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
+  const effectiveConnection = connectionOptions.find((connection) => connection.id === storedConnectionId) ?? null;
   const effectiveConnectionId = effectiveConnection?.id ?? null;
   const noConnection = !connectionsLoading && !effectiveConnection;
   const oneShotContext = handoffContext && !isPersistentProfessorMariContext(handoffContext) ? handoffContext : null;
   const oneShotContextFacets = useMemo(() => professorMariContextFacets(oneShotContext), [oneShotContext]);
-  // R14: the composer's context row shows everything she is using - the one-shot facets and her lasting
+  // The composer's context row shows everything she is using - the one-shot facets and her lasting
   // focus (a character or lorebook) - so it stays after the first send instead of vanishing.
   const composerContextFacets = useMemo(() => professorMariContextFacets(handoffContext), [handoffContext]);
   const removeOneShotFacet = useCallback(
@@ -816,16 +832,16 @@ export function HomeProfessorMariChat({
     () => resolveProfessorMariContextBudget(messages, workspaceStatus?.connection?.maxContext),
     [messages, workspaceStatus?.connection?.maxContext],
   );
-  const isBusy = sending || hasActiveGeneration || workspaceActive;
+  const isBusy = sending || stopping || hasActiveGeneration || workspaceActive;
   // A run ended while focus waited on the composer shell: hand it to the field (not on touch, see above).
   useEffect(() => {
     if (isBusy || !document.activeElement?.classList.contains("mari-workspace-composer")) return;
-    if (!window.matchMedia("(pointer: coarse)").matches) focusComposer();
+    if (!matchesMediaQuery(COARSE_POINTER_QUERY)) focusComposer();
   }, [focusComposer, isBusy]);
   useEffect(() => {
     messageMutationBusyRef.current = isBusy;
   }, [isBusy]);
-  const canSubmitMessage = (draft.trim().length > 0 || attachments.length > 0) && !isReadingAttachments;
+  const canSubmitMessage = !stopping && (draft.trim().length > 0 || attachments.length > 0) && !isReadingAttachments;
   const starterSuggestionsAvailable = shouldOfferProfessorMariStarterSuggestions({
     chatId,
     loadedMessagesChatId,
@@ -843,7 +859,7 @@ export function HomeProfessorMariChat({
     !isBusy &&
     lastLoadedMessage?.role === "assistant" &&
     lastLoadedMessageExtra?.mariDeferredMutations === true;
-  // Slice 70: the chips her last answer offered are saved on it, so a reload keeps them.
+  // The chips her last answer offered are saved on it, so a reload keeps them.
   const savedChips = useMemo(
     () =>
       chatId !== null && loadedMessagesChatId === chatId && !isBusy && lastLoadedMessage?.role === "assistant"
@@ -930,7 +946,7 @@ export function HomeProfessorMariChat({
     const normalizedQuery = chatHistoryQuery.trim().toLowerCase();
     const filtered = normalizedQuery
       ? chatHistory.filter((item) =>
-          // R7: a thread is also found by what it is about.
+          // A thread is also found by what it is about.
           `${item.name ?? ""} ${readMariThread(item).contextLabel ?? ""}`.toLowerCase().includes(normalizedQuery),
         )
       : chatHistory;
@@ -944,13 +960,13 @@ export function HomeProfessorMariChat({
   }, [chatHistory, chatHistoryQuery, chatHistorySortMode]);
   const desktopChatWindowOpen = controlledChatWindowOpen ?? internalChatWindowOpen;
   const chatWindowOpen = desktopChatWindowOpen || mobileFocusMode;
-  const setChatWindowOpen = useCallback(
-    (open: boolean) => {
-      setInternalChatWindowOpen(open);
-      onChatWindowOpenChange?.(open);
-    },
-    [onChatWindowOpenChange],
-  );
+  // One identity: the omnibar hands down a new onChatWindowOpenChange on each of its renders, and the close and
+  // open-a-result handlers built on this reach every row of her transcript, so every omnibar render re-rendered
+  // all of her rows (#10139).
+  const setChatWindowOpen = useStableCallback((open: boolean) => {
+    setInternalChatWindowOpen(open);
+    onChatWindowOpenChange?.(open);
+  });
 
   const applyHandoff = useCallback(
     (handoff: ProfessorMariHandoff) => {
@@ -1056,7 +1072,8 @@ export function HomeProfessorMariChat({
       id: string,
       options: {
         restoreFocus?: boolean | (() => boolean);
-        shouldApply?: () => boolean;
+        shouldApply?: (items: Message[]) => boolean;
+        timeoutMs?: number;
         /** The same request, already started (the first load's, beside the arrival routing). */
         prefetched?: Promise<Message[]>;
       } = {},
@@ -1065,12 +1082,16 @@ export function HomeProfessorMariChat({
       const controller = new AbortController();
       messageLoadAbortRef.current = controller;
       try {
-        const items = await (options.prefetched ?? fetchMariThreadMessages(id, controller.signal));
+        const items = await (options.prefetched ??
+          fetchMariThreadMessages(
+            id,
+            options.timeoutMs ? requestTimeoutSignal(options.timeoutMs, controller.signal) : controller.signal,
+          ));
         if (
           controller.signal.aborted ||
           messageLoadAbortRef.current !== controller ||
           activeChatIdRef.current !== id ||
-          options.shouldApply?.() === false
+          options.shouldApply?.(items) === false
         ) {
           return;
         }
@@ -1194,7 +1215,7 @@ export function HomeProfessorMariChat({
     [connectionOptions, effectiveConnectionId, qc, setActiveChatId],
   );
 
-  // R7: route an arrival to its context's thread before that thread's messages load, so the old one never flashes.
+  // Route an arrival to its context's thread before that thread's messages load, so the old one never flashes.
   const arrivalThreadRef = useRef(arrivalThread);
   arrivalThreadRef.current = arrivalThread;
   const arrivalAppendRequestRef = useRef(arrivalAppendRequest);
@@ -1289,8 +1310,10 @@ export function HomeProfessorMariChat({
       const query = params.toString();
       const writeSeqAtStart = permissionsModeWriteSeqRef.current;
       const pendingSeqAtStart = pendingWriteSeqRef.current;
-      const status = await api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
+      const status = await readWorkspaceStatusShared(query, `${writeSeqAtStart}|${pendingSeqAtStart}`);
       if (shouldApply?.() === false || activeChatIdRef.current !== chatIdAtStart) return status;
+      const samePolledChat = statusPolledForChatRef.current === chatIdAtStart;
+      statusPolledForChatRef.current = chatIdAtStart;
       // A mode write that landed while this poll was in flight is newer than
       // the polled value - keep the current mode fields, apply the rest.
       setWorkspaceStatus((current) => {
@@ -1307,9 +1330,20 @@ export function HomeProfessorMariChat({
               }
             : status;
         // The same for the queue: a change made while this poll was in flight is newer than what it read.
-        return current && pendingWriteSeqRef.current !== pendingSeqAtStart
-          ? { ...next, pendingMessages: current.pendingMessages, pendingMessagesChatId: current.pendingMessagesChatId }
-          : next;
+        const applied =
+          current && pendingWriteSeqRef.current !== pendingSeqAtStart
+            ? {
+                ...next,
+                pendingMessages: current.pendingMessages,
+                pendingMessagesChatId: current.pendingMessagesChatId,
+              }
+            : next;
+        // An idle poll of the same chat keeps the object it has and every part that did not change, so a poll that
+        // read nothing new does not re-render every row of her transcript each 15 s (#10139). While a run is active
+        // every poll is a new object: the detached-run recovery below counts them. The first poll after a chat
+        // switch is new throughout, even when it equals the chat before: the review priming below waits for a
+        // review list with a new identity.
+        return applied.active || !samePolledChat ? applied : replaceEqualDeep(current, applied);
       });
       return status;
     },
@@ -1354,6 +1388,7 @@ export function HomeProfessorMariChat({
         await Promise.all([
           qc.invalidateQueries({ queryKey: characterKeys.personas }),
           qc.invalidateQueries({ queryKey: characterKeys.personaDetail(result.resource.id) }),
+          qc.invalidateQueries({ queryKey: characterKeys.detail(result.resource.id) }),
         ]);
       } else if (result.resource.kind === "lorebook") {
         await qc.invalidateQueries({ queryKey: lorebookKeys.all });
@@ -1373,7 +1408,7 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     if (!workspaceStatus) return;
     const workspaceHistory = workspaceStatus.history ?? [];
-    // Slice 70: changes approved before the panel opened were refreshed when they were approved. Treating them
+    // Changes approved before the panel opened were refreshed when they were approved. Treating them
     // as new on every open re-fetched every app query (~35 requests) in front of the thread's messages.
     if (!handledWorkspaceRefreshIdsRef.current) {
       handledWorkspaceRefreshIdsRef.current = new Set(
@@ -1418,16 +1453,13 @@ export function HomeProfessorMariChat({
       return { id, items };
     };
     let prefetched = cachedThread ? prefetchMessages(cachedThread.chatId) : null;
-    const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
-    const storedConnectionExists =
-      !!storedConnectionId && connectionOptions.some((connection) => connection.id === storedConnectionId);
-    ensureProfessorMariChat(storedConnectionExists ? storedConnectionId : null)
+    ensureProfessorMariChat(effectiveConnectionId)
       .then(async (chat) => {
         // Her messages load beside the routing; it usually keeps the thread she is already in.
         if (prefetched?.id !== chat.id) prefetched = prefetchMessages(chat.id);
         const restoredConnectionId =
           typeof chat.connectionId === "string" && chat.connectionId ? chat.connectionId : null;
-        if (restoredConnectionId) {
+        if (restoredConnectionId && !storedConnectionId && !latestConnectionSelectionRef.current) {
           setSelectedConnectionId(restoredConnectionId);
           latestConnectionSelectionRef.current = restoredConnectionId;
         }
@@ -1446,14 +1478,13 @@ export function HomeProfessorMariChat({
       })
       .finally(() => setLoadingHistory(false));
   }, [
-    connectionOptions,
     connectionsLoading,
-    featureModels,
+    effectiveConnectionId,
     featureModelsLoading,
     ensureProfessorMariChat,
     loadMessages,
     routeArrivalThread,
-    selectedConnectionId,
+    storedConnectionId,
     cachedThread,
     localizeUi,
   ]);
@@ -1504,8 +1535,9 @@ export function HomeProfessorMariChat({
   // the reload and the app-wide invalidation for every long local run), and
   // both the fire and the reload's shouldApply are pinned to the armed run id
   // so a new local send cancels the recovery instead of racing it. Deps use
-  // the status OBJECT deliberately: each poll writes a fresh object, and the
-  // observation count must advance on same-value active readings.
+  // the status OBJECT deliberately: each poll writes a fresh object while the
+  // run is active, and the observation count must advance on same-value active
+  // readings.
   const detachedRunArmingRef = useRef<{ observations: number; runId: number } | null>(null);
   useEffect(() => {
     const remoteActive = workspaceStatus?.active === true;
@@ -1625,6 +1657,7 @@ export function HomeProfessorMariChat({
     for (const approval of fresh) notifiedApprovalIdsRef.current.add(approval.id);
     const uiState = useUIStore.getState();
     const notification = {
+      allowWhenFocused: uiState.notificationsWhenFocused,
       characterName: "Professor Mari",
       title: "Professor Mari needs your approval",
       tag: "marinara-mari-approval",
@@ -1649,7 +1682,7 @@ export function HomeProfessorMariChat({
     const timer = window.setTimeout(() => setComposerHaloEnding(false), 5_000);
     return () => window.clearTimeout(timer);
   }, [composerHaloEnding]);
-  // UX-03: a run that was still going when the window (re)opened (a reload, another device) ends with its
+  // A run that was still going when the window (re)opened (a reload, another device) ends with its
   // answer saved on the server only. Reload the thread once it ends, or the answer waits for a reopen.
   const timelineRunActiveRef = useRef(workspaceTimelineActive);
   useEffect(() => {
@@ -1682,7 +1715,7 @@ export function HomeProfessorMariChat({
   }, [waitingSteerIds, chatId, loadMessages, sending, workspaceTimelineActive]);
   const emptyStateReady =
     omnibarMode && messages.length === 0 && !isBusy && chatId !== null && loadedMessagesChatId === chatId;
-  // D1: an arrival door (⌘J, the pull, the drag, Home's "Ask Professor Mari") opened into a chat that
+  // An arrival door (⌘J, the pull, the drag, Home's "Ask Professor Mari") opened into a chat that
   // already has history. Append the same arrival content (`buildMariArrival`'s output, unchanged) at
   // the bottom of the transcript instead of only showing it on an empty chat, so the door's "ask Mari
   // about this" promise still holds on a return visit. Local UI only: never persisted, no model call.
@@ -1694,10 +1727,10 @@ export function HomeProfessorMariChat({
   });
   const [appendedArrival, setAppendedArrival] = useState<MariArrival | null>(null);
   const handledArrivalAppendRequestRef = useRef(0);
-  // R7: an arrival after the first load (the pane was already open) routes here.
+  // An arrival after the first load (the pane was already open) routes here.
   useEffect(() => {
     if (!arrivalThread || arrivalAppendRequest <= handledArrivalRouteRef.current) return;
-    // R13: an arrival during a run waits until the finished run (its done marks, "Worked for") has been on
+    // An arrival during a run waits until the finished run (its done marks, "Worked for") has been on
     // screen for the halo's settle time; rerouting the moment isBusy cleared wiped it unseen. The timeline
     // can stay live after isBusy clears (the server status still says running until it refreshes), and
     // the halo only starts when the timeline ends, so wait for that too.
@@ -1730,7 +1763,7 @@ export function HomeProfessorMariChat({
   ]);
   useEffect(() => {
     if (arrivalAppendRequest <= handledArrivalAppendRequestRef.current) return;
-    // R7: wait for the arrival's thread, so it is not appended to the one being left.
+    // Wait for the arrival's thread, so it is not appended to the one being left.
     if (arrivalThread && routedArrivalRequest < arrivalAppendRequest) return;
     if (!appendedArrivalReady || !arrival || workspaceTimelineActive) return;
     handledArrivalAppendRequestRef.current = arrivalAppendRequest;
@@ -1743,7 +1776,7 @@ export function HomeProfessorMariChat({
     routedArrivalRequest,
     workspaceTimelineActive,
   ]);
-  // R7: "New about <context>" from the arrival's choice: a fresh thread for this screen, the open one kept.
+  // "New about <context>" from the arrival's choice: a fresh thread for this screen, the open one kept.
   const handleNewAboutContext = useCallback(async () => {
     const context = arrivalThreadRef.current;
     if (!context || isBusy) return;
@@ -1767,9 +1800,7 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     if (appendedArrival) appendedArrivalNodeRef.current?.scrollIntoView({ block: "nearest" });
   }, [appendedArrival]);
-  // M4/M3: the timeline stays mounted (and keeps the transcript's height) through the reload that
-  // applies the reply, and keeps showing workspaceTimeline (now with active=false) as the turn's
-  // permanent record afterward - it is only cleared when the next send or chat switch starts a new run.
+  // The timeline stays mounted through completion and displays the saved trace once it loads.
   const workspaceTimelineVisible = workspaceTimelineActive || workspaceTimeline.length > 0;
   const visiblePendingChangeReviews = useMemo(
     () => (!sending && !workspaceTimelineActive ? pendingChangeReviews : []),
@@ -1778,10 +1809,13 @@ export function HomeProfessorMariChat({
   const visiblePendingChangeReviewKey = visiblePendingChangeReviews.map((approval) => approval.id).join("|");
   const latestMessage = messages[messages.length - 1];
   const lastUserMessage = messages.findLast((message) => message.role === "user");
-  // R14: the one unresolved failure - this session's, or the one saved on the newest turn (after a reload,
+  // The one unresolved failure - this session's, or the one saved on the newest turn (after a reload,
   // or when the stream died before it could say so). She stays red until Retry, another model, a new
   // message or Dismiss; there is no timer.
-  const savedRunError = latestMessage ? getMessageRunError(latestMessage) : null;
+  // A replacement can fail before emitting anything. Its preserved answer then follows the failed user row.
+  const failureRow =
+    lastUserMessage && toMessageExtra(lastUserMessage)?.mariFailedReplacement ? lastUserMessage : latestMessage;
+  const savedRunError = failureRow ? getMessageRunError(failureRow) : null;
   const savedRunErrorMessage = savedRunError?.message;
   const activeRunError = useMemo(
     () =>
@@ -1809,7 +1843,7 @@ export function HomeProfessorMariChat({
     messageCount: messages.length,
   });
   // Outcomes come from runtime state, never from words in the assistant's reply.
-  // Slice 72: a read she worked around is not a failure (no retry pose for a missing record she skipped).
+  // A read she worked around is not a failure (no retry pose for a missing record she skipped).
   const latestTrace = latestMessage ? getMessageWorkspaceTrace(latestMessage) : null;
   const latestTraceFailed =
     latestMessage && latestTrace
@@ -1826,7 +1860,7 @@ export function HomeProfessorMariChat({
     needsApproval: visiblePendingChangeReviews.length > 0 || Boolean(pendingDeferredMutations),
     hasAppliedChanges: latestActionResults.length > 0,
   });
-  // I4: on the newest finished turn Mari stands on the "Worked for" line: her story (success just after
+  // On the newest finished turn Mari stands on the "Worked for" line: her story (success just after
   // the run, then idle), or the retry / stopped / approval story while that is her state.
   const latestTurnRestStory: MariStoryState | null = workspaceTimelineActive
     ? null
@@ -1910,7 +1944,7 @@ export function HomeProfessorMariChat({
     setShowJumpToLatest(false);
   }, [reduceMotion]);
 
-  // M4: the instant the local user message commits, put its top under the header once and reserve the
+  // The instant the local user message commits, put its top under the header once and reserve the
   // turn's height so her reply grows into empty space - following starts false, the opposite of "stay
   // pinned to the bottom", until the reader scrolls there themselves.
   useLayoutEffect(() => {
@@ -1949,7 +1983,7 @@ export function HomeProfessorMariChat({
 
   const displayMessages = messages;
   const lastUserMessageId = messages.findLast((message) => message.role === "user")?.id;
-  // M4: everything from the newest user message onward is "the active turn" - it reserves height and
+  // Everything from the newest user message onward is "the active turn" - it reserves height and
   // never re-mounts mid-run (unlike the rest of the history, which renders plainly above it).
   const activeTurnStartIndex = lastUserMessageId
     ? displayMessages.findIndex((message) => message.id === lastUserMessageId)
@@ -1971,7 +2005,7 @@ export function HomeProfessorMariChat({
 
   useEffect(() => {
     if (!mobileFocusMode) return;
-    const mediaQuery = window.matchMedia("(max-width: 639px)");
+    const mediaQuery = window.matchMedia(NARROW_PHONE_QUERY);
     const previousOverflow = document.body.style.overflow;
     const syncScrollLock = () => {
       if (!mediaQuery.matches) {
@@ -2009,7 +2043,7 @@ export function HomeProfessorMariChat({
     () => setConnectionMenuOpen(false),
     connectionMenuOpen,
   );
-  // M6: a Chats row's Rename/Delete live in its own ⋮ menu.
+  // A Chats row's Rename/Delete live in its own ⋮ menu.
   const onChatRowMenuKeyDown = useInDialogFocusScope(
     chatRowPopoverRef,
     () => setChatRowMenuId(null),
@@ -2136,7 +2170,7 @@ export function HomeProfessorMariChat({
     setWorkspaceDestination("chat");
     setConnectionMenuOpen(false);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (window.matchMedia("(max-width: 639px)").matches) {
+    if (matchesMediaQuery(NARROW_PHONE_QUERY)) {
       setMobileFocusMode(true);
       return;
     }
@@ -2186,7 +2220,7 @@ export function HomeProfessorMariChat({
   // handleSelectProfessorChat so it can call it directly.
   const requestedChatIdRef = useRef<string | null>(null);
 
-  // R7: "+" always starts fresh, about the screen she was opened from.
+  // "+" always starts fresh, about the screen she was opened from.
   const handleRestart = useCallback(async () => {
     const chat = await startMariThread(arrivalThreadRef.current ?? null);
     await api.post("/professor-mari/workspace/reset", { clearHistory: true });
@@ -2195,6 +2229,7 @@ export function HomeProfessorMariChat({
     setMessages([]);
     setLoadedMessagesChatId(chat.id);
     setDraft("");
+    setAttachments([]);
     clearMariChips();
     setWorkspaceActive(false);
     useChatStore.getState().clearStreamBuffer(chat.id);
@@ -2206,7 +2241,7 @@ export function HomeProfessorMariChat({
     if (chatHistoryOpen) await loadChatHistory();
     await qc.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
     toast.success(localizeUi("ui.chat.homeprofessormarichat.professorMariSPreviousChatWasSaved"));
-  }, [chatHistoryOpen, clearMariChips, loadChatHistory, qc, setDraft, startMariThread, localizeUi]);
+  }, [chatHistoryOpen, clearMariChips, loadChatHistory, qc, setAttachments, setDraft, startMariThread, localizeUi]);
 
   // A question card replaces chips: tapping one would send past the question.
   const chipRowChips = pendingQuestions.length > 0 ? NO_CHIPS : visibleSuggestionChips;
@@ -2216,7 +2251,7 @@ export function HomeProfessorMariChat({
   // silently done nothing - the visible half of the defer-and-approve
   // mechanism read as a failure of it.
   const chipRowAwaitsApproval = chipRowChips.some(isMariHeldChangeApprovalChip);
-  // Slice 71 (N7): a held change is a "Needs you" card under her answer that says what Accept does and
+  // A held change is a "Needs you" card under her answer that says what Accept does and
   // carries Accept / Don't apply itself, so its chip row, hint line and status words go.
   const heldChangeCard = chipRowAwaitsApproval;
   const suggestionQuestion =
@@ -2230,7 +2265,7 @@ export function HomeProfessorMariChat({
   const suggestionsSuppressed = !["empty", "history", "completed"].includes(mariPresentationState);
   const showSuggestionPrompt =
     !heldChangeCard && !suggestionsSuppressed && Boolean(suggestionQuestion) && chipRowChips.length > 0;
-  // M5b: plain next steps are cards under the turn; a held change keeps its answer chips by the composer.
+  // Plain next steps are cards under the turn; a held change keeps its answer chips by the composer.
   const showNextStepCards = showSuggestionPrompt && messages.length > 0 && !chipRowAwaitsApproval;
 
   const runRestart = useCallback(async () => {
@@ -2331,14 +2366,19 @@ export function HomeProfessorMariChat({
   // comes later in this component.
   const restoreQueuedLinksRef = useRef<(references: readonly MariComposerReference[]) => void>(() => undefined);
   const stopWorkspace = useCallback(async () => {
+    if (stopRequestRef.current) return;
+    setStopping(true);
     setCancelledChatId(chatId);
+    const stopRequest = api.post<{ returned?: MariPendingMessage[] }>(
+      "/professor-mari/workspace/abort",
+      chatId ? { chatId } : {},
+      { signal: requestTimeoutSignal(10_000) },
+    );
+    stopRequestRef.current = stopRequest;
     workspaceAbortRef.current?.abort();
     clearMariChips();
     try {
-      const { returned = [] } = await api.post<{ returned?: MariPendingMessage[] }>(
-        "/professor-mari/workspace/abort",
-        chatId ? { chatId } : {},
-      );
+      const { returned = [] } = await stopRequest;
       if (returned.length > 0) {
         setDraft((current) =>
           [...returned.map((message) => message.text), current].filter((part) => part.trim()).join("\n\n"),
@@ -2357,19 +2397,20 @@ export function HomeProfessorMariChat({
         description: describeProfessorMariError(error),
         duration: 12_000,
       });
+    } finally {
+      stopRequestRef.current = null;
+      setStopping(false);
     }
-  }, [chatId, clearMariChips, localizeUi, setDraft, showPendingMessages]);
+  }, [chatId, clearMariChips, localizeUi, setAttachments, setDraft, showPendingMessages]);
 
   const {
     handleNewSkill,
     handleSkillUploadClick,
-    handleSkillFileChange,
     handleSaveSkill,
     handleToggleSkill,
     handleDeleteSkill,
     handleNewMemory,
     handleMemoryUploadClick,
-    handleMemoryFileChange,
     handleSaveMemory,
     handleToggleMemoryEnabled,
     handleToggleMemoryPersistent,
@@ -2379,7 +2420,6 @@ export function HomeProfessorMariChat({
     loadSkills,
     memories,
     memoryDraft,
-    memoryFileInputRef,
     refreshWorkspaceStatus,
     selectedMemory,
     selectedSkill,
@@ -2389,7 +2429,6 @@ export function HomeProfessorMariChat({
     setSkillsSaving,
     setWorkspaceDestination,
     skillDraft,
-    skillFileInputRef,
     skills,
   });
 
@@ -2422,7 +2461,6 @@ export function HomeProfessorMariChat({
     setWorkspaceRunClock,
     setWorkspaceTimeline,
   });
-  const attachmentReads = useRef(0);
   const handleAttachmentUpload = useCallback(
     async (files: FileList | readonly File[] | null) => {
       const acceptedFiles = Array.from(files ?? []).filter((file) => {
@@ -2442,8 +2480,7 @@ export function HomeProfessorMariChat({
       });
       if (acceptedFiles.length === 0) return;
 
-      attachmentReads.current += 1;
-      setIsReadingAttachments(true);
+      const finishRead = startAttachmentRead();
       const prepared: ProfessorMariAttachment[] = [];
       try {
         for (const file of acceptedFiles) {
@@ -2454,7 +2491,7 @@ export function HomeProfessorMariChat({
           }
           prepared.push({
             type: inferProfessorMariAttachmentType(file),
-            data: await readProfessorMariFileAsDataUrl(file),
+            data: await readBlobAsDataUrl(file),
             name: displayName,
           });
         }
@@ -2478,15 +2515,20 @@ export function HomeProfessorMariChat({
             }),
           );
         }
-        // Two quick pastes read at once; Send stays off until the last one is done.
-        attachmentReads.current -= 1;
-        if (attachmentReads.current === 0) setIsReadingAttachments(false);
+        // Two quick pastes read at once, and a read can outlast her window: Send stays off until the last one is done.
+        finishRead();
       }
     },
-    [localizeUi],
+    [localizeUi, setAttachments, startAttachmentRead],
   );
+  const openAttachmentPicker = () =>
+    pickFiles({
+      accept: PROFESSOR_MARI_ATTACHMENT_ACCEPT,
+      multiple: true,
+      onSelect: (files) => void handleAttachmentUpload(files),
+    });
 
-  // R14: every way a run can fail (an HTTP error from the provider, a timeout, no answer, a dropped
+  // Every way a run can fail (an HTTP error from the provider, a timeout, no answer, a dropped
   // stream, a failed regenerate or edited resend) ends here, so each one turns her red with the same
   // card, Retry and "Retry with another model". Your own Stop is not a failure.
   const { failRun, sendWorkspaceMessage, refreshAfterWorkspaceRun } = useMariWorkspaceRun({
@@ -2517,6 +2559,7 @@ export function HomeProfessorMariChat({
     handleRemoveAttachment,
   } = useMariMessageActions({
     activeChatIdRef,
+    setRecovery,
     attachmentRemovalInFlightRef,
     chatId,
     effectiveConnectionId,
@@ -2568,7 +2611,13 @@ export function HomeProfessorMariChat({
     overrideText?: string,
     overrideRecovery?: Pick<
       ProfessorMariRecovery,
-      "attachments" | "context" | "localMessageId" | "references" | "pendingMessageId"
+      | "attachments"
+      | "context"
+      | "localMessageId"
+      | "references"
+      | "pendingMessageId"
+      | "replacement"
+      | "savedUserMessageId"
     > & {
       /** A retry: reuse your message when the server already saved it, instead of sending it twice. */
       reuseSavedMessage?: boolean;
@@ -2576,7 +2625,10 @@ export function HomeProfessorMariChat({
     overrideContext?: ProfessorMariAskContext | null,
     /** Ctrl+Enter or the send menu: wait until she finishes instead of going in at her next step. */
     queueLater = false,
+    retryPreset?: string,
   ) => {
+    if (stopRequestRef.current) return;
+    const submittedPreset = retryPreset ?? shownMariAppearancePack(useUIStore.getState()).id;
     const text = (overrideText ?? draft).trim();
     const submittedAttachments = overrideRecovery?.attachments ?? attachments;
     // A chip or retry sends its own text; the composer's links belong to the composer's draft.
@@ -2633,6 +2685,7 @@ export function HomeProfessorMariChat({
           {
             chatId,
             message: messageText,
+            mariPresetId: submittedPreset,
             attachments: submittedAttachments,
             references: submittedReferences.length > 0 ? submittedReferences : undefined,
             context: submittedContext ?? undefined,
@@ -2684,11 +2737,11 @@ export function HomeProfessorMariChat({
     }
     const presavedAfter = presave === "saved" ? (lastLoadedMessage?.id ?? "") : null;
     presavedAfterRef.current = null;
-    // R14: a new message or a retry answers the failure at once: no red while she starts again.
+    // A new message or a retry answers the failure at once: no red while she starts again.
     setRecovery(null);
-    // D1: the appended arrival is local UI only — it never lingers once the user is really sending.
+    // The appended arrival is local UI only — it never lingers once the user is really sending.
     setAppendedArrival(null);
-    // F1: in a brand-new thread the arrival shows as the empty-state block, so the append effect never
+    // In a brand-new thread the arrival shows as the empty-state block, so the append effect never
     // ran yet and the request stayed unhandled. Mark it handled here too, or the effect appends it again
     // under her answer once the thread has a message.
     handledArrivalAppendRequestRef.current = arrivalAppendRequestRef.current;
@@ -2699,6 +2752,8 @@ export function HomeProfessorMariChat({
     let lastSavedUserId = messagesRef.current.findLast(isSavedUserMessage)?.id;
     // A queued message's files live on the server, so a failure on one has its own way back (see the catch).
     let queuedMessageId = overrideRecovery?.pendingMessageId;
+    let runningReplacement = overrideRecovery?.replacement;
+    let savedUserMessageId = overrideRecovery?.savedUserMessageId;
     let runningText = messageText;
     let runningContext = submittedContext;
     let runningAttachments = submittedAttachments;
@@ -2722,8 +2777,8 @@ export function HomeProfessorMariChat({
       setResolvedPrompts([]);
       if (!overrideRecovery && overrideText !== undefined) setAttachments([]);
       setHandoffContext(persistentResourceContext(submittedContext));
-      let existingUserMessageId: string | undefined;
-      if (overrideRecovery?.reuseSavedMessage && !queuedMessageId) {
+      let existingUserMessageId = overrideRecovery?.replacement?.userMessageId ?? savedUserMessageId;
+      if (!existingUserMessageId && overrideRecovery?.reuseSavedMessage && !queuedMessageId) {
         const loaded = await loadMessages(chat.id, { restoreFocus: false }).catch(() => undefined);
         existingUserMessageId = findSavedUserMessage(loaded, messageText)?.id;
       }
@@ -2742,7 +2797,7 @@ export function HomeProfessorMariChat({
           ...current.filter((message) => message.id !== overrideRecovery?.localMessageId),
           localMessage,
         ]);
-        // M4: place the question at the top once, in the same commit the message lands in.
+        // Place the question at the top once, in the same commit the message lands in.
         setTurnStartMessageId(localMessage.id);
       }
       if (messagesRef.current.length === 0 && (chat.name ?? "") === PROFESSOR_MARI_DEFAULT_CHAT_NAME) {
@@ -2759,17 +2814,22 @@ export function HomeProfessorMariChat({
       const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
         chat,
         messageText,
+        submittedPreset,
         submittedAttachments,
         existingUserMessageId,
         submittedContext,
         submittedReferences,
         {
+          retrySavedMessage: overrideRecovery?.reuseSavedMessage,
+          replacement: overrideRecovery?.replacement,
           pendingMessageId: overrideRecovery?.pendingMessageId,
           queuedSinceSendIds: queuedSinceSendRef.current,
           // She finished and took the next one on the same reply: her answer comes in, your next message follows.
           onQueueNext: async (next) => {
+            runningReplacement = undefined;
             presavedAfterRef.current = null;
-            queuedMessageId = next.id;
+            savedUserMessageId = next.userMessageId;
+            queuedMessageId = next.userMessageId ? undefined : next.id;
             runningText = next.text;
             runningContext = null;
             runningAttachments = [];
@@ -2797,7 +2857,9 @@ export function HomeProfessorMariChat({
             );
           },
           // Her reply so far and your message are saved rows now, so a failure from here on has nothing to give back.
-          onCheckpoint: async ({ ids, userMessageId }) => {
+          onCheckpoint: async ({ ids, userMessageId, text }) => {
+            runningReplacement = undefined;
+            savedUserMessageId = userMessageId;
             queuedMessageId = undefined;
             // The same run, so the same subject: a failure from here on must not lose it from the composer or Retry.
             runningContext = persistentResourceContext(runningContext);
@@ -2806,7 +2868,7 @@ export function HomeProfessorMariChat({
             localMessageId = undefined;
             lastSavedUserId = userMessageId;
             const loaded = await loadMessages(chat.id, { restoreFocus: false }).catch(() => undefined);
-            runningText = loaded?.find((message) => message.id === userMessageId)?.content ?? runningText;
+            runningText = loaded?.find((message) => message.id === userMessageId)?.content ?? text ?? "";
             setTurnStartMessageId(userMessageId);
             pendingWriteSeqRef.current += 1;
             setWorkspaceStatus(
@@ -2826,8 +2888,23 @@ export function HomeProfessorMariChat({
     } catch (error) {
       // Like Claude: your message stays where you sent it and one error card with Retry sits under the turn.
       // No toast over her header, and the text is not pushed back into the composer as a duplicate.
-      if (!isProfessorMariAbortError(error)) setHandoffContext(runningContext);
-      // Awaited so `sending` holds until the reload lands: a new send cannot start under it.
+      if (isProfessorMariAbortError(error)) {
+        await Promise.resolve(stopRequestRef.current).catch(() => undefined);
+        if (runChatId && activeChatIdRef.current === runChatId) {
+          await loadMessages(runChatId, {
+            restoreFocus: false,
+            timeoutMs: 10_000,
+            shouldApply: (items) => {
+              if (!localMessageId) return true;
+              // Stop can return before the original save. Keep the optimistic row until the thread has the question.
+              const saved = items.findLast(isSavedUserMessage);
+              return saved !== undefined && saved.id !== lastSavedUserId && saved.content === runningText;
+            },
+          }).catch(() => undefined);
+        }
+        return;
+      }
+      setHandoffContext(runningContext);
       await failRun(
         error,
         {
@@ -2835,6 +2912,9 @@ export function HomeProfessorMariChat({
           attachments: runningAttachments,
           context: runningContext,
           references: [...runningReferences],
+          mariPresetId: submittedPreset,
+          replacement: runningReplacement,
+          savedUserMessageId,
           localMessageId,
         },
         runChatId ?? undefined,
@@ -2848,7 +2928,13 @@ export function HomeProfessorMariChat({
           setRecoveryState((current) => (current && !saved ? { ...current, pendingMessageId } : null));
           return;
         }
-        if (!localMessageId || !loaded || loaded.findLast(isSavedUserMessage)?.id !== lastSavedUserId) return;
+        if (
+          savedUserMessageId ||
+          !localMessageId ||
+          !loaded ||
+          loaded.findLast(isSavedUserMessage)?.id !== lastSavedUserId
+        )
+          return;
         // The server refused before it saved your message (no admin secret, a 401/403, a dead connection),
         // so the reload took your bubble away. Give it back in the composer.
         returnToComposer();
@@ -2918,20 +3004,37 @@ export function HomeProfessorMariChat({
   // the user had typed so far; a flag that was already true would deliver no change
   // at all on the next handoff, and that query would silently never send.
   const handledSubmitRequestRef = useRef(0);
+  // #10545: what her box held when the request's text arrived. While the send waits, her box can change: a door that
+  // only fills it (Ctrl+J with a question in the search field) or your own typing. Then the box is yours again and the
+  // waiting send is dropped, so text nobody asked to send never goes out on its own.
+  const pendingSubmitRef = useRef<{ request: number; text: string } | null>(null);
   // An effect event, so the effect runs when the request or draft changes, not on
   // every render because handleSubmit is a new function each time. The context comes
   // in as a parameter rather than read from `handoffContext` state: the effect that
   // seeds `handoffContext` from `initialAskContext` can run in the same commit as
   // this one, and a state update scheduled by that effect is not visible here yet.
+  // #10545: it sends the door's text alone. Files in her composer (kept from before, or attached before you went back
+  // to Search) stay for your own next message: nobody attached them to this one, and it goes before you could look.
   const submitHandoffDraft = useEffectEvent(
-    (context: ProfessorMariAskContext | null) => void handleSubmit(undefined, undefined, context),
+    (context: ProfessorMariAskContext | null) =>
+      void handleSubmit(undefined, { attachments: [], context, references: composerReferences.references }, context),
   );
   useEffect(() => {
     if (!omnibarMode || !submitDraftRequest || handledSubmitRequestRef.current === submitDraftRequest) return;
     // Not marked handled yet: an empty, still-busy, or still-loading-connections
     // moment must retry, not drop it — connections load asynchronously, so
     // `effectiveConnectionId` can still be null here even once `draft` is set.
-    if (!draft.trim() || isBusy || workspaceTimelineActive || connectionsLoading) return;
+    // #10545: so must a file still reading in her composer (also one from before she closed), which holds every send.
+    // Trimmed: the omnibar writes the handoff text trimmed a render later, which is the same text. Checked before the
+    // empty wait below, so clearing her box ends the wait too.
+    if (pendingSubmitRef.current?.request === submitDraftRequest && draft.trim() !== pendingSubmitRef.current.text) {
+      handledSubmitRequestRef.current = submitDraftRequest;
+      return;
+    }
+    if (!draft.trim()) return;
+    if (pendingSubmitRef.current?.request !== submitDraftRequest)
+      pendingSubmitRef.current = { request: submitDraftRequest, text: draft.trim() };
+    if (isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
     handledSubmitRequestRef.current = submitDraftRequest;
     submitHandoffDraft(initialAskContext);
     keepKeyboardInWindow();
@@ -2940,13 +3043,14 @@ export function HomeProfessorMariChat({
     draft,
     initialAskContext,
     isBusy,
+    isReadingAttachments,
     keepKeyboardInWindow,
     omnibarMode,
     workspaceTimelineActive,
     submitDraftRequest,
   ]);
 
-  // M5b: an action card runs the same deterministic navigation as the omnibar rows, with no Mari round-trip.
+  // An action card runs the same deterministic navigation as the omnibar rows, with no Mari round-trip.
   const runSuggestionAction = (action: MariSuggestionAction) => {
     if (action.kind === "start-chat") {
       useUIStore.getState().openModal("start-character-chat", {
@@ -2966,8 +3070,8 @@ export function HomeProfessorMariChat({
   };
 
   /**
-   * N4: a Mari card sends at once; `draft` (Shift, or a long press on touch) puts it in the composer
-   * instead. `context` replaces the handoff for that one card (N6: an arrival Fix card's error).
+   * A Mari card sends at once; `draft` (Shift, or a long press on touch) puts it in the composer
+   * instead. `context` replaces the handoff for that one card (an arrival Fix card's error).
    */
   const handleSuggestionSelect = useStableCallback(
     (chip: MariSuggestionChip, draft = false, context?: ProfessorMariAskContext) => {
@@ -2990,18 +3094,36 @@ export function HomeProfessorMariChat({
     },
   );
 
-  // R14: Retry sends the failed turn's message again - from this session, or from the saved turn after a
+  // Retry sends the failed turn's message again - from this session, or from the saved turn after a
   // reload - reusing your message when the server already saved it.
   const retryRun = useStableCallback(() => {
-    const target = recovery ?? (savedRunError ? retryOf(lastUserMessage) : null);
+    const target =
+      recovery?.savedUserMessageId && recovery.savedUserMessageId === lastUserMessage?.id
+        ? { ...recovery, ...retryOf(lastUserMessage) }
+        : (recovery ?? (savedRunError ? retryOf(lastUserMessage) : null));
     if (!target?.text) return;
     setHandoffContext(target.context);
     // Your message went back to the composer: send it from there, edits included.
     if (recovery?.inComposer && (draft.trim() || attachments.length > 0)) {
-      void handleSubmit(undefined, undefined, target.context);
+      void handleSubmit(undefined, undefined, target.context, false, recovery.mariPresetId);
       return;
     }
-    void handleSubmit(target.text, { ...target, reuseSavedMessage: true });
+    const saved = savedRunError && failureRow && toMessageExtra(failureRow)?.mariFailedReplacement;
+    const local = recovery?.replacement;
+    // A partial reply adds its own ID to the stored confirmation. Never adopt a different tab's edit.
+    const replacement =
+      saved &&
+      lastUserMessage &&
+      (!recovery || (local?.userMessageId === lastUserMessage.id && local.editRevision === saved.editRevision))
+        ? { ...saved, userMessageId: lastUserMessage.id }
+        : local;
+    void handleSubmit(
+      target.text,
+      { ...target, replacement, reuseSavedMessage: true },
+      undefined,
+      false,
+      recovery?.mariPresetId,
+    );
   });
   const retryRunEvent = useEffectEvent(retryRun);
   // "Retry with another model" opens the composer's own connection menu. The retry waits for the menu to close,
@@ -3026,14 +3148,15 @@ export function HomeProfessorMariChat({
     const id = chatId;
     if (!id) return;
     try {
-      const saved = (await loadMessages(id, { restoreFocus: false }))?.at(-1);
+      const loaded = await loadMessages(id, { restoreFocus: false });
+      const saved = loaded?.find((row) => row.id === failureRow?.id) ?? loaded?.at(-1);
       const error = saved ? getMessageRunError(saved) : null;
       if (saved && error) {
         await api.patch(`/chats/${id}/messages/${saved.id}/extra`, { mariRunError: { ...error, dismissed: true } });
         await loadMessages(id, { restoreFocus: false });
       }
       // The server keeps the failure for the top-bar line until a run or a reset clears it.
-      // F12: keepRun so Dismiss never aborts a run that may genuinely be in flight.
+      // keepRun so Dismiss never aborts a run that may genuinely be in flight.
       if (workspaceStatus?.error) {
         await api.post("/professor-mari/workspace/reset", { keepRun: true });
         setWorkspaceStatus((current) => current && { ...current, error: null });
@@ -3046,7 +3169,7 @@ export function HomeProfessorMariChat({
   });
 
   const [requestedReviewId, setRequestedReviewId] = useState<string | null>(null);
-  // R9: a specific target (the per-approval omnibar row) wins; otherwise fall back to the
+  // A specific target (the per-approval omnibar row) wins; otherwise fall back to the
   // first visible review, as every other door into this pane already did.
   const openPendingApprovals = useCallback(
     (reviewId?: string | null) => {
@@ -3085,7 +3208,7 @@ export function HomeProfessorMariChat({
     else if (id === "skills") toggleSkillsMenu();
     else if (id === "memories") toggleMemoriesMenu();
     else if (id === "context") void handleOpenContextViewer();
-    else if (id === "attach") attachmentInputRef.current?.click();
+    else if (id === "attach") openAttachmentPicker();
     else if (id === "model") {
       setPermissionsMenuOpen(false);
       setConnectionMenuOpen(true);
@@ -3145,7 +3268,7 @@ export function HomeProfessorMariChat({
   });
 
   const answerApproval = useStableCallback(async (approval: MariWorkspacePendingApproval, keep: boolean) => {
-    // R10: the answered row stays where it was. It is listed before the call and shows as soon as the
+    // The answered row stays where it was. It is listed before the call and shows as soon as the
     // review leaves the pending list (the same render), so the row never blinks out; a failure drops it.
     const entry = { chatId, approval, outcome: keep ? ("applied" as const) : ("discarded" as const) };
     setResolvedPrompts((current) => [...current, entry]);
@@ -3158,7 +3281,7 @@ export function HomeProfessorMariChat({
   });
   // #9340: what the transcript renders from here down is memoized on what it reads, and its handlers are stable,
   // so a keystroke in the composer (the draft) does not re-render the transcript or any of its rows.
-  // Slice 13: a review renders inside the turn that asked for it, not after the whole transcript, and
+  // A review renders inside the turn that asked for it, not after the whole transcript, and
   // an answered install / file prompt folds to its line in the same place.
   const reviewsByTurn = useMemo(
     () =>
@@ -3180,7 +3303,7 @@ export function HomeProfessorMariChat({
       ),
     [chatId, displayMessages, resolvedPrompts, sending, visiblePendingChangeReviews, workspaceTimelineActive],
   );
-  // R9: a brief highlight on a review the jump below reached (declared here: the review cards read it).
+  // A brief highlight on a review the jump below reached (declared here: the review cards read it).
   const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
   const renderTurnPrompt = useCallback(
     ({ approval, outcome }: MariTurnReviewEntry) =>
@@ -3258,7 +3381,7 @@ export function HomeProfessorMariChat({
     },
   );
 
-  // Slice 5: her change to a character also shows in the editor's fields. The field's Keep and
+  // Her change to a character also shows in the editor's fields. The field's Keep and
   // Not this one send the same replies as her card; Undo answers the same reviews as her receipt.
   const fieldReviewActions = useRef<{
     keep: () => boolean;
@@ -3352,9 +3475,9 @@ export function HomeProfessorMariChat({
     pendingChangeReviews,
   ]);
   useEffect(() => () => useUIStore.getState().setMariFieldReview(null), []);
-  // M5a / slice 71 (F1): applied changes and answered prompts are "what changed"; everything still waiting
+  // Applied changes and answered prompts are "what changed"; everything still waiting
   // - a delete too, whose rows stay hidden until you choose - needs you. The deletes of one turn are one card.
-  // Slice 74: a change her message has a receipt for shows as that receipt, which answers its reviews.
+  // A change her message has a receipt for shows as that receipt, which answers its reviews.
   const receiptControls = useMemo<MariReceiptControls>(
     () => ({
       // All of them, also while a run is busy: a receipt must not read "Undo closed" mid-run.
@@ -3477,9 +3600,9 @@ export function HomeProfessorMariChat({
     [closeChatWindow, omnibarMode],
   );
 
-  // M9 / R10: she arrives knowing the screen she was opened from: her sprite and one line with its facts,
+  // She arrives knowing the screen she was opened from: her sprite and one line with its facts,
   // then ONE group - the things on that screen, then what to do. Nothing is sent until a row is picked
-  // or you type (R22); the composer's chips say what would go.
+  // or you type; the composer's chips say what would go.
   const renderArrival = useCallback(
     (data: MariArrival, component: string, ref?: RefObject<HTMLDivElement | null>, choice?: ReactNode) => {
       const strongAt = data.strong ? data.line.indexOf(data.strong) : -1;
@@ -3573,7 +3696,7 @@ export function HomeProfessorMariChat({
     setWorkspaceDestination("chat");
   }, [visiblePendingChangeReviews, workspaceStatus?.pendingApprovals]);
 
-  // R14: the newest unresolved failure is one card at the end of the turn: what broke, Retry, Retry with
+  // The newest unresolved failure is one card at the end of the turn: what broke, Retry, Retry with
   // another model, and Dismiss. Older failures are one quiet "Failed · reason" line (runFailedLine).
   const renderRunErrorCard = useCallback(
     (error: { kind?: ProfessorMariRecovery["kind"]; detail?: string }, retry: boolean) => (
@@ -3625,7 +3748,7 @@ export function HomeProfessorMariChat({
     [activeRunError, isBusy, latestMessage?.id, localizeUi],
   );
 
-  // R9: a brief highlight (highlightedReviewId, declared with the review cards) so a review that was already
+  // A brief highlight (highlightedReviewId, declared with the review cards) so a review that was already
   // on screen (not just-mounted, which already gets the mari-review-rise entrance) still visibly answers the
   // click. Driven by state rather than a direct DOM class mutation, so a React re-render (the refresh below
   // triggers one) cannot silently wipe it before the user sees it.
@@ -3650,7 +3773,7 @@ export function HomeProfessorMariChat({
         return;
       }
       setRequestedReviewId(null);
-      // UX-10: scroll the transcript only. scrollIntoView also scrolls clipped (overflow: hidden) wrappers
+      // Scroll the transcript only. scrollIntoView also scrolls clipped (overflow: hidden) wrappers
       // around it, which lifted the composer dock off the window's bottom.
       const transcript = scrollRef.current;
       if (transcript?.contains(review))
@@ -3669,7 +3792,7 @@ export function HomeProfessorMariChat({
     };
   }, [reduceMotion, requestedReviewId, visiblePendingChangeReviewKey, workspaceDestination]);
 
-  // #5740 / M5a: on the turn the latest mutating round produced, its first line is the goal Mari
+  // #5740: on the turn the latest mutating round produced, its first line is the goal Mari
   // reported acting on - user-visible by default so people can self-correct ("that wasn't a request!")
   // before filing reports. One record only (latest round), read from status, never a model call. The
   // server also reads the record back to Mari as context, so asking her "why did you treat that as
@@ -3681,9 +3804,9 @@ export function HomeProfessorMariChat({
         message.role === "assistant" && latestUnderstoodRequest?.messageId === message.id
           ? latestUnderstoodRequest
           : null;
-      // Slice 72: a goal line without her words ("No request phrase reported") told you nothing; no line then.
+      // A goal line without her words ("No request phrase reported") told you nothing; no line then.
       if (!understoodRequest?.text?.trim()) return null;
-      // UX-15: a goal that only repeats the Accept / Don't apply card action says nothing new.
+      // A goal that only repeats the Accept / Don't apply card action says nothing new.
       const goalText = understoodRequest.text.trim();
       if (goalText === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt || goalText === MARI_AUTHORIZATION_DECLINE_CHIP.prompt)
         return null;
@@ -3734,7 +3857,7 @@ export function HomeProfessorMariChat({
     [expandedUnderstoodRequestMessageId, latestUnderstoodRequest, localize, localizeUi],
   );
 
-  // R14 (item 7): a reply's run counts from your message before it.
+  // A reply's run counts from your message before it.
   const sentAtBefore = useCallback(
     (message: Message) => {
       const index = messages.findIndex((item) => item.id === message.id);
@@ -3746,7 +3869,7 @@ export function HomeProfessorMariChat({
 
   const renderDisplayMessage = useCallback(
     (message: Message) => {
-      const canManageMessage = true;
+      const canManageMessage = message.role !== "user" || isSavedUserMessage(message);
       const messageContext = getProfessorMariMessageContext(message);
       const messageCharacter = resolveContextCharacter(messageContext, characterPreviewById, characterFallbackName);
       const messageLorebook = resolveContextLorebook(messageContext, lorebookPreviewById, lorebookFallbackName);
@@ -3897,13 +4020,10 @@ export function HomeProfessorMariChat({
               className="flex min-h-0 w-full max-w-2xl flex-col justify-center gap-1 px-1 text-center text-[0.6875rem] leading-[1.35] text-[var(--muted-foreground)]"
               data-component="HomeProfessorMariChat.Welcome"
             >
-              {MARI_WELCOME.split("\n\n")
-                .slice(0, 2)
-                .map((paragraph, index) => (
-                  <p key={paragraph} className={cn(index === 0 && "font-semibold text-[var(--foreground)]")}>
-                    {paragraph}
-                  </p>
-                ))}
+              <p className="font-semibold text-[var(--foreground)]">
+                {t("ui.chat.homeprofessormarichat.welcomeTitle")}
+              </p>
+              <p>{t("ui.chat.homeprofessormarichat.welcomeIntro")}</p>
             </div>
             <button
               type="button"
@@ -3917,7 +4037,10 @@ export function HomeProfessorMariChat({
         </div>
       )}
 
-      <AnimatePresence onExitComplete={onChatWindowExitComplete}>
+      {/* presenceAffectsLayout off: by default each render of her window handed its presence a new context value,
+          and that re-rendered every step of every turn's timeline below (#10139), on each keystroke. Nothing
+          under it animates its layout. */}
+      <AnimatePresence onExitComplete={onChatWindowExitComplete} presenceAffectsLayout={false}>
         {chatWindowOpen && (
           <ProfessorMariMobilePortal disabled={embeddedTab}>
             <motion.div
@@ -4109,7 +4232,7 @@ export function HomeProfessorMariChat({
                           refreshWorkspaceStatus={refreshWorkspaceStatus}
                           attachComposerDock={attachComposerDock}
                           attachedContext={attachedContext}
-                          attachmentInputRef={attachmentInputRef}
+                          openAttachmentPicker={openAttachmentPicker}
                           attachments={attachments}
                           canSubmitMessage={canSubmitMessage}
                           chipRowChips={chipRowChips}
@@ -4248,11 +4371,9 @@ export function HomeProfessorMariChat({
                               draft={memoryDraft}
                               loading={memoriesLoading}
                               saving={memoriesSaving}
-                              fileInputRef={memoryFileInputRef}
                               onClose={() => setWorkspaceDestination("chat")}
                               onNew={handleNewMemory}
                               onUploadClick={handleMemoryUploadClick}
-                              onFileChange={handleMemoryFileChange}
                               onSelect={setSelectedMemoryId}
                               onDraftChange={setMemoryDraft}
                               onSave={() => void handleSaveMemory()}
@@ -4281,11 +4402,9 @@ export function HomeProfessorMariChat({
                               loading={skillsLoading}
                               saving={skillsSaving}
                               diagnostics={skillsDiagnostics}
-                              fileInputRef={skillFileInputRef}
                               onClose={() => setWorkspaceDestination("chat")}
                               onNew={handleNewSkill}
                               onUploadClick={handleSkillUploadClick}
-                              onFileChange={handleSkillFileChange}
                               onSelect={setSelectedSkillId}
                               onDraftChange={setSkillDraft}
                               onSave={() => void handleSaveSkill()}

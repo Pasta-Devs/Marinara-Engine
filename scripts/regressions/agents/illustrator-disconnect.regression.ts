@@ -1,15 +1,14 @@
 // Real HTTP disconnects must not cancel a reviewed Illustrator image, but the
 // existing Stop/Stop Agents endpoint must still cancel it before persistence.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer, request as httpRequest, type ServerResponse } from "node:http";
+import { readFileSync } from "node:fs";
+import { request as httpRequest, type ServerResponse } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-illustrator-disconnect-data-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("illustrator-disconnect-data");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
@@ -17,11 +16,12 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
 const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 replaceBuiltInAgentDefinitions([
@@ -52,15 +52,13 @@ replaceBuiltInAgentDefinitions([
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 let imageStarted = Promise.withResolvers<ServerResponse>();
 const providerRequests: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+const provider = await startFakeProvider((request, response, raw) => {
   providerRequests.push(request.url ?? "");
   if (!request.url?.endsWith("/images/generations") && !request.url?.endsWith("/chat/completions")) {
     response.writeHead(500).end("Unexpected provider call: fixture must not call an LLM");
     return;
   }
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
+  const body = JSON.parse(raw) as Record<string, unknown>;
   if (request.url.endsWith("/images/generations")) assert.equal(body.prompt, "A small synthetic laboratory");
   imageStarted.resolve(response);
 });
@@ -91,10 +89,7 @@ async function waitUntil(check: () => Promise<boolean>, description: string) {
 }
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const providerAddress = provider.address();
-  assert.ok(providerAddress && typeof providerAddress === "object");
-  const providerUrl = `http://127.0.0.1:${providerAddress.port}/v1`;
+  const providerUrl = `${provider.origin}/v1`;
   const textConnection = await connections.create({
     name: "Unused mock text provider",
     provider: "custom",
@@ -157,7 +152,11 @@ try {
         illustratorRetryTargets: ["illustration"],
         illustratorPromptReviewOverride: {
           prompt: "A small synthetic laboratory",
-          resultData: { shouldGenerate: true, prompt: "A small synthetic laboratory" },
+          resultData: {
+            shouldGenerate: true,
+            prompt: "A small synthetic laboratory",
+            reason: "The lab has just been revealed.",
+          },
         },
       }),
     });
@@ -185,6 +184,20 @@ try {
       }),
     ]);
     const stream = await sseResponse.promise;
+    if (!otherAgent) {
+      await waitUntil(async () => {
+        const events = sseOutput.split("\n\n").slice(0, -1);
+        return events.some((event) => {
+          if (!event.startsWith("data: ")) return false;
+          const { type, data } = JSON.parse(event.slice("data: ".length));
+          return (
+            type === "illustration_queued" &&
+            data.messageId === message.id &&
+            data.reason === "The lab has just been revealed."
+          );
+        });
+      }, "The queue event must carry the reason while the image provider is still running");
+    }
     const active = async () =>
       (await app.inject({ method: "GET", url: `/api/generate/status/${chat.id}` })).json().active === true;
     assert.equal(await active(), true);
@@ -213,7 +226,7 @@ try {
     assert.equal((JSON.parse(savedMessage!.extra).attachments ?? []).length, expectedAttachments);
     assert.equal((JSON.parse(savedSwipes[0]!.extra).attachments ?? []).length, expectedAttachments);
     if (!stop)
-      assert.deepEqual(readFileSync(join(fixtureDir, "gallery", savedImages[0]!.filePath)), Buffer.from(png, "base64"));
+      assert.deepEqual(readFileSync(join(store.dir, "gallery", savedImages[0]!.filePath)), Buffer.from(png, "base64"));
   }
   assert.equal(providerRequests.filter((url) => url.endsWith("/images/generations")).length, 3);
   assert.equal(providerRequests.filter((url) => url.endsWith("/chat/completions")).length, 1);
@@ -221,10 +234,8 @@ try {
 } finally {
   // Release outstanding provider sockets first so a failed assertion cannot
   // leave a preserved retry hanging while Fastify drains active requests.
-  provider.closeAllConnections();
+  await provider.close();
   app.server.closeAllConnections();
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await store.remove();
 }

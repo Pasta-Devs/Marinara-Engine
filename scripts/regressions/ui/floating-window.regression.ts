@@ -408,8 +408,8 @@ for (const variable of variables) {
 }
 assert.match(
   globals,
-  /\[data-marinara-chat-chrome-accent-mode="gradient"\] \.marinara-chat-popover:not\(\.mari-window\)/u,
-  "gradient chrome must not override the window variables",
+  /\[data-marinara-chat-chrome-accent-mode="gradient"\] \.marinara-chat-popover:not\(\.mari-window, \.mari-menu\)/u,
+  "gradient chrome must not override the window and menu variables",
 );
 assert.match(
   globals,
@@ -907,8 +907,63 @@ assert.deepEqual(selectWindowLayoutSnapshot(useFloatingWindowStore.getState()).b
   "chat-settings-button": { x: 420, y: 130 },
 });
 useFloatingWindowStore.getState().resetView();
-assert.deepEqual(useFloatingWindowStore.getState().phoneBubbles, {}, "Reset View puts phone bubbles back too");
 assert.deepEqual(useFloatingWindowStore.getState().bubbles, {}, "Reset View puts the Chat Settings button back");
+
+// #10268: Reset View clears only the viewport it runs on; the other keeps its saved places.
+{
+  const resetStore = useFloatingWindowStore;
+  const viewportDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const fillBothViewports = () =>
+    resetStore.setState({
+      layouts: { [CHAT_SETTINGS_WINDOW_ID]: valid },
+      detached: { [settingsDrawer]: true },
+      bubbles: { "chat-settings-button": { x: 400, y: 120 } },
+      buttonLayout: "horizontal",
+      phoneBubbles: { [settingsDrawer]: { x: 30, y: 60 } },
+      phoneMenu: { locked: true, order: [settingsDrawer] },
+    });
+  const asViewport = (phone: boolean) =>
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: { matchMedia: () => ({ matches: phone }) },
+    });
+  try {
+    fillBothViewports();
+    asViewport(false);
+    const beforeDesktopReset = resetStore.getState().resetRevision;
+    resetStore.getState().resetView();
+    let after = resetStore.getState();
+    assert.deepEqual([after.layouts, after.detached, after.bubbles, after.buttonLayout], [{}, {}, {}, undefined]);
+    assert.deepEqual(
+      after.phoneBubbles,
+      { [settingsDrawer]: { x: 30, y: 60 } },
+      "a computer reset keeps phone bubbles",
+    );
+    assert.deepEqual(
+      after.phoneMenu,
+      { locked: true, order: [settingsDrawer] },
+      "a computer reset keeps the phone menu",
+    );
+    assert.equal(after.resetRevision, beforeDesktopReset + 1);
+
+    fillBothViewports();
+    asViewport(true);
+    const beforePhoneReset = resetStore.getState().resetRevision;
+    resetStore.getState().resetView();
+    after = resetStore.getState();
+    assert.deepEqual([after.phoneBubbles, after.phoneMenu], [{}, undefined], "a phone reset clears phone places");
+    assert.deepEqual(after.layouts, { [CHAT_SETTINGS_WINDOW_ID]: valid }, "a phone reset keeps computer windows");
+    assert.deepEqual(after.detached, { [settingsDrawer]: true }, "a phone reset keeps popped-out drawers");
+    assert.deepEqual(after.bubbles, { "chat-settings-button": { x: 400, y: 120 } });
+    assert.equal(after.buttonLayout, "horizontal");
+    assert.equal(after.resetRevision, beforePhoneReset + 1);
+  } finally {
+    if (viewportDescriptor) Object.defineProperty(globalThis, "window", viewportDescriptor);
+    else Reflect.deleteProperty(globalThis, "window");
+    resetStore.setState({ phoneBubbles: {}, phoneMenu: undefined });
+    resetStore.getState().resetView();
+  }
+}
 
 // Phone menu preferences round-trip without discarding old individual or desktop placements.
 const menuSnapshot = parseWindowLayoutSnapshot({
@@ -957,8 +1012,9 @@ assert.equal(
   }).phoneMenu?.order.length,
   256,
 );
+// A computer reset keeps the phone state (the #10268 case above covers the phone reset), so clear it first.
+store.setState({ phoneBubbles: {}, phoneMenu: undefined });
 store.getState().resetView();
-assert.equal(store.getState().phoneMenu, undefined, "Reset View clears the menu's order and lock");
 assert.equal(isEmptyWindowLayoutSnapshot(selectWindowLayoutSnapshot(store.getState())), true);
 
 // The bubble draws with its theming hooks; the window keeps the header controls in order.
@@ -1107,14 +1163,15 @@ assert.match(windowBubbleSource, /data-minimized="true"/u);
 // A banner registers as movable, so placement moves it rather than a neighbour it grew into.
 assert.match(windowBubbleSource, /automatic: hasBanner \|\| point\.automatic \? true : undefined/u);
 assert.match(windowBubbleSource, /const origin = hasBanner \? getBannerPoint\(point, renderedSize\) : point;/u);
-// World State's popped-out window (computer) and its button (phone) show the banner once there is world state.
+// World State's popped-out window (computer) and its button (phone) show the banner once there is world state;
+// docked in the phone top bar (#10505) it always shows the full row.
 assert.match(
   read("packages/client/src/components/chat/RoleplayTrackerWindow.tsx"),
   /banner=\{worldDisplay\.hasWorldState && <WorldStateBanner world=\{world\} display=\{worldDisplay\} \/>\}/u,
 );
 assert.match(
   read("packages/client/src/components/chat/RoleplayHUD.tsx"),
-  /banner=\{display\.hasWorldState && <WorldStateBanner world=\{world\} display=\{display\} \/>\}/u,
+  /banner=\{\s*\(display\.hasWorldState \|\| dockHost\) && <WorldStateBanner world=\{world\} display=\{display\} full=\{!!dockHost\} \/>\s*\}/u,
 );
 // A tap is never read as a drag: touch needs a longer move before the bubble follows it.
 assert.match(windowBubbleSource, /DRAG_START_PX = \{ mouse: 4, touch: 10 \}/u);

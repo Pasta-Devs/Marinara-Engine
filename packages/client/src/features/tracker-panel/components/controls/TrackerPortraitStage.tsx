@@ -11,7 +11,7 @@ import {
   TRACKER_PORTRAIT_ZOOM_STEP,
   TRACKER_PROFILE_PORTRAIT_FRAME_STAGE_CLASS,
 } from "../../lib/tracker-panel.constants";
-import { clampNumber } from "../../lib/tracker-display";
+import { clamp } from "@marinara-engine/shared";
 import {
   TRACKER_PROFILE_PORTRAIT_FADE_CLASS_BY_OUTSIDE_SIDE,
   TRACKER_PROFILE_PORTRAIT_LOWER_OUTSIDE_FRAME_CLASS_BY_SIDE,
@@ -136,7 +136,7 @@ const EMPTY_AVATAR_STAGE_STYLE: TrackerPortraitStageStyle = {
 };
 
 function normalizeZoom(value: number) {
-  return Math.round(clampNumber(value, TRACKER_PORTRAIT_MIN_ZOOM, TRACKER_PORTRAIT_MAX_ZOOM) * 100) / 100;
+  return Math.round(clamp(value, TRACKER_PORTRAIT_MIN_ZOOM, TRACKER_PORTRAIT_MAX_ZOOM) * 100) / 100;
 }
 
 export function TrackerPortraitStage({
@@ -177,9 +177,9 @@ export function TrackerPortraitStage({
   const defaultY = view?.defaultY ?? TRACKER_PORTRAIT_DEFAULT_FOCUS_Y;
   const defaultZoom = normalizeZoom(view?.defaultZoom ?? TRACKER_PORTRAIT_DEFAULT_ZOOM);
   const focusYMax = isExpression ? TRACKER_PORTRAIT_EXPRESSION_FOCUS_Y_MAX : 100;
-  const focusX = clampNumber(typeof view?.x === "number" ? view.x : defaultX, 0, 100);
-  const focusY = clampNumber(typeof view?.y === "number" ? view.y : defaultY, 0, focusYMax);
-  const visualFocusY = clampNumber(focusY, 0, 100);
+  const focusX = clamp(typeof view?.x === "number" ? view.x : defaultX, 0, 100);
+  const focusY = clamp(typeof view?.y === "number" ? view.y : defaultY, 0, focusYMax);
+  const visualFocusY = clamp(focusY, 0, 100);
   const zoom = normalizeZoom(typeof view?.zoom === "number" ? view.zoom : defaultZoom);
   const zoomPercent = Math.round(zoom * 100);
   const expressionOverdragY = isExpression ? Math.max(0, focusY - 100) : 0;
@@ -192,8 +192,8 @@ export function TrackerPortraitStage({
   };
   const setPortraitView = (nextFocusX: number, nextFocusY: number, nextZoom = zoom) => {
     if (!view?.onChange) return;
-    const normalizedX = Math.round(clampNumber(nextFocusX, 0, 100));
-    const normalizedY = Math.round(clampNumber(nextFocusY, 0, focusYMax));
+    const normalizedX = Math.round(clamp(nextFocusX, 0, 100));
+    const normalizedY = Math.round(clamp(nextFocusY, 0, focusYMax));
     const normalizedZoom = normalizeZoom(nextZoom);
     if (normalizedX === Math.round(focusX) && normalizedY === Math.round(focusY) && normalizedZoom === zoom) return;
     view.onChange(normalizedX, normalizedY, normalizedZoom);

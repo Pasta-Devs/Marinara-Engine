@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { validateLocalGgufPath } from "../../../packages/server/src/services/sidecar/sidecar-model-files.js";
+import { validateLocalGgufPath } from "../../../packages/server/src/platform/local-models/sidecar-model-files.js";
 import { buildLlamaArgs } from "../../../packages/server/src/services/sidecar/sidecar-launch-plan.js";
 import { SidecarGpuMemoryReporter } from "../../../packages/server/src/services/sidecar/sidecar-gpu-memory.js";
 
@@ -167,7 +167,7 @@ if (process.argv.includes("--reload")) {
     const Fastify = requireServer("fastify") as typeof import("fastify").default;
     const { sidecarRoutes } = await import("../../../packages/server/src/routes/sidecar.routes.js");
     const { sidecarProcessService } =
-      await import("../../../packages/server/src/services/sidecar/sidecar-process.service.js");
+      await import("../../../packages/server/src/platform/local-models/sidecar-process.service.js");
     const stop = sidecarProcessService.stop;
     const sync = sidecarProcessService.syncForCurrentConfig;
     const downloadCustom = sidecarModelService.downloadCustomModel;

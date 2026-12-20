@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Chat Settings button: the way into Chat Settings, placed in the chat
 //
 // A bubble like the chat's other window buttons, shown while a chat is open. It
@@ -7,9 +6,10 @@
 // A click opens Chat Settings, or closes it, and focus comes back here when the
 // window closes. It never hides while the chat is open, and shows a dot while the
 // chat's agents run, and a steady accent dot while Advanced Memory needs attention.
-// A Roleplay chat shows a one-time tip beside it until dismissed.
-// ──────────────────────────────────────────────
-import { useId, useState } from "react";
+// A Roleplay chat shows a one-time tip beside it until dismissed. On a phone, Appearance can
+// dock it in the top bar instead (TopBarDock); Chat tools keep floating either way.
+import { useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Settings2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ChatMode } from "@marinara-engine/shared";
@@ -19,7 +19,7 @@ import { AgentsRunningDot } from "../agents/AgentsRunningDot";
 import { announceChatToolbarAction } from "./ChatToolbarControls";
 import { preloadChatSettingsDrawer } from "./ChatCommonOverlays";
 import { useTrackerPanelClearance } from "./chat-settings-window";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   PHONE_BUBBLE_SIZE_PX,
   WINDOW_BUBBLE_SIZE_PX,
@@ -31,13 +31,13 @@ import {
   CHAT_SETTINGS_WINDOW_ID,
   FLOATING_WINDOW_Z_BASE,
   PHONE_BUBBLE_Z_INDEX,
-  PHONE_LAYOUT_QUERY,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useAdvancedMemoryAttention } from "../../hooks/use-advanced-memory";
 import { ChatToolsMenu } from "./ChatToolsMenu";
+import { TOPBAR_ACCENT_ICON_CLASS, TopBarDockButton, useTopBarDockHost } from "../layout/TopBarDock";
 
 const TIP_WIDTH_PX = 240;
 
@@ -69,6 +69,8 @@ export function ChatSettingsBubble({
   const memoryAttentionId = useId();
   const memoryAttention = useAdvancedMemoryAttention(chatId, advancedMemory && mode === "roleplay", open);
   const label = t("chat.toolbar.settings");
+  const chatSettingsInTopBar = useUIStore((state) => state.chatSettingsInTopBar);
+  const dockHost = useTopBarDockHost("actions", phone && chatSettingsInTopBar);
   // A Tracker Panel docked on the right covers the top-right corner and its own buttons there, so the
   // default place moves left of it: the slot the control bubbles already leave for Chat Settings.
   const trackerClearance = Number.parseFloat(useTrackerPanelClearance(!phone)) || 0;
@@ -90,6 +92,53 @@ export function ChatSettingsBubble({
     if (windows.open[CHAT_SETTINGS_WINDOW_ID]) windows.dismissWindow(CHAT_SETTINGS_WINDOW_ID, { force: true });
     else windows.openWindow(CHAT_SETTINGS_WINDOW_ID, button);
   };
+
+  const describedBy =
+    [agentsRunning ? agentsRunningId : null, memoryAttention ? memoryAttentionId : null].filter(Boolean).join(" ") ||
+    undefined;
+  const dots: ReactNode = (
+    <>
+      {agentsRunning && <AgentsRunningDot id={agentsRunningId} className="right-0.5 top-0.5" />}
+      {memoryAttention && (
+        // The theme's accent held steady: a warning never pulses with Accent Pulse.
+        <span
+          data-advanced-memory-attention
+          className="pointer-events-none absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--marinara-app-accent-static)]"
+        >
+          <span id={memoryAttentionId} className="sr-only">
+            {t("chat.advancedMemory.fix.attention")}
+          </span>
+        </span>
+      )}
+    </>
+  );
+
+  if (dockHost) {
+    return (
+      <>
+        <ChatToolsMenu key={chatId} />
+        {createPortal(
+          <TopBarDockButton
+            dock="chat-settings"
+            open={open}
+            aria-label={label}
+            title={label}
+            aria-describedby={describedBy}
+            data-chat-help="settings"
+            data-chat-toolbar-panel-action="settings"
+            data-window-opener={CHAT_SETTINGS_WINDOW_ID}
+            data-chat-settings-button
+            data-open={open ? "true" : undefined}
+            onClick={(event) => toggle(event.currentTarget)}
+          >
+            <Settings2 size={15} className={TOPBAR_ACCENT_ICON_CLASS} />
+            {dots}
+          </TopBarDockButton>,
+          dockHost,
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -115,11 +164,7 @@ export function ChatSettingsBubble({
           "data-chat-settings-button": true,
           "data-open": open ? "true" : undefined,
         }}
-        describedBy={
-          [agentsRunning ? agentsRunningId : null, memoryAttention ? memoryAttentionId : null]
-            .filter(Boolean)
-            .join(" ") || undefined
-        }
+        describedBy={describedBy}
         onMove={(next) => {
           const windows = useFloatingWindowStore.getState();
           if (phone) windows.savePhoneBubble(CHAT_SETTINGS_BUTTON_ID, next);
@@ -127,25 +172,14 @@ export function ChatSettingsBubble({
         }}
         onOpen={toggle}
       >
-        {agentsRunning && <AgentsRunningDot id={agentsRunningId} className="right-0.5 top-0.5" />}
-        {memoryAttention && (
-          // The theme's accent held steady: a warning never pulses with Accent Pulse.
-          <span
-            data-advanced-memory-attention
-            className="pointer-events-none absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--marinara-app-accent-static)]"
-          >
-            <span id={memoryAttentionId} className="sr-only">
-              {t("chat.advancedMemory.fix.attention")}
-            </span>
-          </span>
-        )}
+        {dots}
       </WindowBubble>
       {showTip && (
         // A one-time tip under the button; presses go through it except on its close button.
         <span
           role="note"
           data-chat-settings-move-tip
-          className="pointer-events-none fixed flex items-start gap-2 rounded-lg bg-[var(--popover)] py-2 pl-3 pr-1.5 text-left text-[0.6875rem] leading-relaxed text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+          className="mari-menu mari-menu--solid pointer-events-none fixed flex items-start gap-2 py-2 pl-3 pr-1.5 text-left text-[0.6875rem] leading-relaxed"
           style={{
             left: tipLeft,
             top: point.y + size + 10,
@@ -156,7 +190,7 @@ export function ChatSettingsBubble({
         >
           <span
             aria-hidden="true"
-            className="absolute -top-1 h-2 w-2 rotate-45 bg-[var(--popover)] ring-1 ring-[var(--border)] [clip-path:polygon(0_0,100%_0,0_100%)]"
+            className="absolute -top-1 h-2 w-2 rotate-45 [background:inherit] [border:inherit] [clip-path:polygon(0_0,100%_0,0_100%)]"
             style={{ left: Math.max(8, point.x + size / 2 - 4 - tipLeft) }}
           />
           <span className="min-w-0 flex-1">{t("chat.settings.moveTip")}</span>

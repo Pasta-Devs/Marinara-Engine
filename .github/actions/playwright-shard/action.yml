@@ -44,7 +44,7 @@ runs:
     # No pnpm cache: the container's store path differs from the runner's, so the cache
     # would save a second copy for these jobs alone, and a fresh install takes about 11 s.
     - name: Set up Node.js
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
 
@@ -74,6 +74,34 @@ runs:
         # The json reporter writes every test's result here for the nightly-report job (scripts/nightly-matrix-report.mjs).
         PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/playwright-results/results.json
       run: |
+        # Deal spec files by measured time: --shard splits by test count in file order, so the slow game specs
+        # land together. The listing names the project's current files, including ones with no time recorded yet.
+        # A file longer than one shard's share comes in parts, as file:line arguments for its tests.
+        selection=()
+        if (( ${{ inputs.total-shards }} > 1 )); then
+          # The listing loads the spec files, and some import app code that needs the shared package built. The
+          # servers would build it only later, so build it here and let them skip it.
+          pnpm --filter @marinara-engine/shared build:preserve
+          export PLAYWRIGHT_SKIP_SHARED_BUILD=true
+          # Every shard must run the same deal, so a listing failure fails the job: a per-job --shard fallback would
+          # run a different partition, silently skipping the files the deal gave this shard and repeating others.
+          files=$(node scripts/e2e-shard.mjs \
+            --project=${{ inputs.project }} \
+            --shard=${{ inputs.shard }} \
+            --total=${{ inputs.total-shards }})
+          while IFS= read -r file; do
+            if [[ -n "$file" ]]; then selection+=("$file"); fi
+          done <<< "$files"
+          if (( ${#selection[@]} == 0 )); then
+            # The deal gives every file to exactly one shard, so this slice is empty only when the project has fewer
+            # files than shards. Idleness is not a failure; a broken listing already exited non-zero above.
+            echo "The deal gives ${{ inputs.project }} shard ${{ inputs.shard }}/${{ inputs.total-shards }} no files; nothing to run."
+            exit 0
+          fi
+        else
+          selection=(--shard=1/1)
+        fi
+        # Listing the files is part of the shard's work, so the budget is measured again right before Playwright runs.
         timeout_ms=0
         if (( GLOBAL_TIMEOUT_MINUTES > 0 )); then
           elapsed_seconds=$(( $(date +%s) - PLAYWRIGHT_SHARD_STARTED_AT ))
@@ -89,7 +117,7 @@ runs:
           --fully-parallel --workers=1 \
           --reporter=github,list,json \
           --global-timeout="$timeout_ms" \
-          --shard=${{ inputs.shard }}/${{ inputs.total-shards }}
+          "${selection[@]}"
 
     # Only a full run started by workflow_dispatch (the nightly or a manual run) reports, and its report compares the
     # results with the previous such run. The shard keeps only each test's status, or a placeholder when Playwright

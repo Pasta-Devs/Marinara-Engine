@@ -12,8 +12,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // the server. The export now streams one image at a time, so a server with a small heap exports ~64 MB galleries.
 // #8917: each image is also written as small base64 slices, never as one heap string of its own size; those strings
 // had pushed the old generation to this limit. The limit caps the old generation (young garbage is scavenged): the
-// loaded server holds ~88 MB and peaks near 100 MB while exporting, and the buffered control needs ~170 MB, so it OOMs.
-const HEAP_LIMIT_MB = 128;
+// loaded server holds ~100 MB and peaks at 109-119 MB while exporting, and the buffered control needs 192-208 MB, so it
+// OOMs. The limit sits midway so that neither side fails on a slow runner; recalibrate both numbers when the server grows.
+const HEAP_LIMIT_MB = 160;
 const IMAGE_COUNT = 16;
 const IMAGE_BYTES = 4 * 1024 * 1024;
 const role = process.env.NATIVE_EXPORT_ROLE;
@@ -215,7 +216,9 @@ try {
   };
   await writeFile(join(spriteDir, "catalog.json"), JSON.stringify(spriteCatalog));
 
-  const persona = (await characters.createPersona("Big Persona", "Large persona gallery"))!;
+  const persona = (await characters.createPersona({
+    persona: { name: "Big Persona", description: "Large persona gallery" },
+  }))!;
   const personaImages = await writeGallery("personas", persona.id);
   scratch.push(personaImages.dir);
   for (const filePath of personaImages.paths)

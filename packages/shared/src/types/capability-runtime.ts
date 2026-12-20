@@ -1,5 +1,5 @@
 import type { CapabilityAchievementHost } from "./achievement.js";
-import type { CapabilityIntegrationHost } from "./generation-integration.js";
+import type { CapabilityIntegrationHost, ChatOptions } from "./generation-integration.js";
 import type {
   ChatMode,
   ChatSummaryEntry,
@@ -9,7 +9,75 @@ import type {
   WeekSummaryEntry,
 } from "./chat.js";
 import type { SessionSummary } from "./game.js";
+import type { LorebookActivationSource } from "./lorebook.js";
 import type { SpatialContextSnapshot, SpatialSnapshotSource } from "./spatial-context.js";
+
+/** Capability API 1.850: Engine-owned placement of a package's claimed lore. */
+export type CapabilityLorebookEntryPosition = "before" | "after" | "depth" | "outlet";
+export type CapabilityLorebookRole = "system" | "user" | "assistant";
+
+export interface CapabilityLorebookContributionEntry {
+  entryId?: string;
+  id?: string;
+  lorebookId: string;
+  name?: string;
+  /** Raw template override for a DB entry; required for an inline entry. */
+  content?: string;
+  position?: CapabilityLorebookEntryPosition;
+  depth?: number;
+  role?: CapabilityLorebookRole;
+  outletName?: string;
+  order?: number;
+  /** Adjacent entries in the same placement share a wrapper after macro resolution. */
+  groupTag?: string | null;
+  score?: number;
+  source?: LorebookActivationSource | string;
+}
+
+export interface CapabilityLorebookProviderRequest {
+  chatId?: string;
+  chatMeta?: Record<string, unknown>;
+  mode?: string;
+  regenerateMessageId?: string | null;
+  currentLocation?: { locationId: string; path: string; lorebookEntryIds: string[] } | null;
+  characterIds: string[];
+  personaId?: string | null;
+  activeLorebookIds: string[];
+  excludedLorebookIds: string[];
+  scanMessages: Array<{ role: "user" | "assistant" | "system"; content: string }>;
+  presetOutletNames?: string[];
+  previewOnly?: boolean;
+  generationTriggers?: string[];
+}
+
+export interface CapabilityLorebookProviderResult {
+  entries: CapabilityLorebookContributionEntry[];
+  handledLorebookIds?: string[];
+  diagnostics?: Record<string, unknown>;
+}
+
+/** Per-call context. Packages retain their activation's runtime host. */
+export interface CapabilityRuntimeContext {
+  packageId: string;
+  version: string;
+  capabilityContext?: Record<string, unknown>;
+  userId?: string | null;
+  ownerScope?: unknown;
+}
+
+export type CapabilityLorebookProviderFn = (
+  request: CapabilityLorebookProviderRequest,
+  context: CapabilityRuntimeContext,
+) => Promise<CapabilityLorebookProviderResult> | CapabilityLorebookProviderResult;
+
+export interface CapabilityServerPackageApi {
+  runtime: CapabilityRuntimeHost;
+  /**
+   * Registering needs `prompt-context`. The Engine calls the handler only for a chat this package claims books in
+   * (`registerLorebookClaims`), with those books.
+   */
+  registerLorebookProvider?(handler: CapabilityLorebookProviderFn, options?: { timeoutMs?: number }): () => void;
+}
 
 export type CapabilityRuntimeLogArgument = unknown;
 
@@ -75,7 +143,14 @@ export interface CapabilityChatRecord {
   mode: ChatMode;
   characterIds: string[];
   groupId: string | null;
+  /** The stored Personas field. A card played from Characters is in `player` only; read `player` (1.844). */
   personaId: string | null;
+  /**
+   * Capability API 1.844. The card the user plays in this chat, from either library, or null when the chat has none
+   * or its card no longer exists. `library` is where the card lives now: a card moved to the other library keeps its
+   * id in the chat. Older Engines leave the field out.
+   */
+  player?: { id: string; library: "persona" | "character" } | null;
   connectionId: string | null;
   metadata: unknown;
   branch: {
@@ -144,15 +219,32 @@ export interface CapabilityCharacterSummary {
   conversationStatus?: string;
 }
 
+/**
+ * Capability API 1.838. A persona as storage holds it, like a character: `data` is the authored card
+ * (CharacterData object; persona-only values such as `personaStats` sit in `data.extensions`), and the
+ * record fields sit beside it. Before 1.838 `data` was the flat persona row, so read both shapes.
+ * `data.avatarPath` mirrors `avatarPath` for packages that still read the flat row; read the record field.
+ */
 export interface CapabilityPersonaRecord {
   id: string;
   data: unknown;
+  comment: string;
+  avatarPath: string | null;
+  /** Stored text flag: "true" for the active persona. */
+  isActive: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CapabilityLorebookRecord {
   id: string;
   data: unknown;
   entries: unknown[];
+  /**
+   * Capability API 1.847: the folders that are switched off, with every folder inside one (an entry whose `folderId`
+   * is here is skipped in play whatever its own `enabled` says). Older Engines leave it out.
+   */
+  disabledFolderIds?: string[];
 }
 
 export interface CapabilityLorebookEntryRecord {
@@ -187,6 +279,8 @@ export interface CapabilityPersonaUpdateInput {
   comment?: string;
   appearance?: string;
   tags?: string;
+  /** The avatar's URL, such as one `api.media.saveChatAvatar` returned (Capability API 1.867); null clears it. */
+  avatarPath?: string | null;
 }
 /** Lorebook categories the host understands. Spelled out here rather than left as a free string so a
  *  wrong value is a compile error in the package instead of a silent rejection at write time. */
@@ -216,6 +310,62 @@ export interface CapabilityLorebookEntryInput {
   [key: string]: unknown;
 }
 
+/** Capability API 1.849. One entry without its content: what routing, graphs and a librarian pass read. */
+export interface CapabilityLorebookEntrySummary {
+  id: string;
+  lorebookId: string;
+  name: string;
+  /** The short routing summary. */
+  description: string;
+  tag: string;
+  keys: string[];
+  secondaryKeys: string[];
+  enabled: boolean;
+  constant: boolean;
+  locked: boolean;
+  /** Bare entry ids or typed `<kind>:<id>` references (see `parseEntityRef`) mapped to a relation. */
+  relationships: Record<string, string>;
+  updatedAt: string;
+}
+
+/** Capability API 1.849. A lorebook's settings with its entries as summaries. */
+export interface CapabilityLorebookSummary {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  enabled: boolean;
+  isGlobal: boolean;
+  tokenBudget: number | null;
+  entries: CapabilityLorebookEntrySummary[];
+}
+
+/** Capability API 1.849. A stored entry as the Engine returns it (`data` is the full parsed entry). */
+export interface CapabilityLorebookEntryRow {
+  id: string;
+  lorebookId: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Capability API 1.849. Fields a package may change on one entry. Validated by the same schema as the lorebook
+ * editor's own save: a malformed field throws, an unknown one is dropped.
+ */
+export interface CapabilityLorebookEntryPatch {
+  name?: string;
+  content?: string;
+  description?: string;
+  keys?: string[];
+  secondaryKeys?: string[];
+  tag?: string;
+  enabled?: boolean;
+  constant?: boolean;
+  locked?: boolean;
+  relationships?: Record<string, string>;
+  dynamicState?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 export interface CapabilityResourceHost {
   listCharacters(characterIds?: string[]): Promise<CapabilityCharacterRecord[]>;
   listPersonas(personaIds?: string[]): Promise<CapabilityPersonaRecord[]>;
@@ -231,6 +381,21 @@ export interface CapabilityResourceHost {
   updateLorebook?(lorebookId: string, updates: CapabilityLorebookUpdateInput): Promise<void>;
   bulkCreateLorebookEntries?(lorebookId: string, entries: CapabilityLorebookEntryInput[]): Promise<void>;
   removeLorebookEntry?(entryId: string): Promise<void>;
+  // Capability API 1.849: entry-level reads and writes for packages that manage lorebooks (the Lorebook Manager).
+  // Optional like the writes above. Writes go through the same validation and embedded-character-book sync as the
+  // lorebook editor's saves.
+  /** Lorebooks with their entries as summaries (no content). No ids lists every lorebook. Unknown ids are left out. */
+  listLorebookSummaries?(lorebookIds?: string[]): Promise<CapabilityLorebookSummary[]>;
+  /** Create one entry and return it, id included. Throws when the lorebook does not exist. */
+  createLorebookEntry?(lorebookId: string, entry: CapabilityLorebookEntryInput): Promise<CapabilityLorebookEntryRow>;
+  /**
+   * Change one entry. A locked entry is refused unless the patch only unlocks it, so a package agent can't overwrite
+   * what the user locked. Resolves the updated entry, or null for an unknown id.
+   */
+  updateLorebookEntry?(
+    entryId: string,
+    patch: CapabilityLorebookEntryPatch,
+  ): Promise<CapabilityLorebookEntryRow | null>;
   // Capability API 1.819: characters as packages use them. Optional like the writes above; a package checks for
   // them, because `listCharacters` is older and an older Engine would answer it without these fields.
   /** Full rows. No ids lists every character, most recently updated first. Unknown ids are left out. */
@@ -254,12 +419,12 @@ export interface CapabilityLanguageModelMessage {
   content: string;
   /**
    * Capability API 1.814: cache everything up to and including this message. Set it on the last message of the part
-   * of the prompt that stays the same from call to call. Providers that take cache breakpoints (Anthropic) cache it
-   * whatever the connection's prompt-caching switch says, for the connection's cache time (1 hour when it asks for
-   * that, else 5 minutes). OpenAI, Gemini, xAI and DeepSeek cache identical prefixes on their own and ignore it.
-   * OpenRouter and custom OpenAI-compatible endpoints do not take it yet, so Claude reached through them is not
-   * cached. At most four count: the last four. A marked message with no text marks the message before it. Older
-   * Engines ignore it.
+   * of the prompt that stays the same from call to call. The call follows its connection's prompt caching (1.840):
+   * with it off, no caching is asked for and the mark is ignored. With it on, providers that take cache breakpoints
+   * (Anthropic) put theirs on the marked messages instead of where the connection puts them. OpenAI, Gemini, xAI and
+   * DeepSeek cache identical prefixes on their own and ignore it. OpenRouter ignores it and caches where the
+   * connection caches; custom OpenAI-compatible endpoints ignore it. At most four count: the last four. A marked
+   * message with no text marks the message before it. Older Engines ignore it.
    */
   cacheBreakpoint?: boolean;
 }
@@ -268,14 +433,16 @@ export interface CapabilityLanguageModelCompletionOptions {
   temperature?: number;
   maxTokens?: number;
   debugMode?: boolean;
-  reasoningEffort?: "none" | "low" | "medium" | "high" | "xhigh" | "max";
+  reasoningEffort?: ChatOptions["reasoningEffort"];
   verbosity?: "low" | "medium" | "high";
   signal?: AbortSignal;
   responseFormat?: Readonly<{ type: string; [key: string]: unknown }>;
   /**
-   * Capability API 1.815: how long the prompt up to the call's `cacheBreakpoint` messages stays cached on a provider
-   * with a cache time (Anthropic): "5m" or "1h". Left out, the connection's own cache time applies. A call with no
-   * marked message ignores it, and so does a provider that caches on its own.
+   * Capability API 1.815: how long the call's prompt stays cached on a provider with a cache time (Anthropic, Claude on
+   * OpenRouter, Claude (Subscription)): "5m" or "1h". Since 1.840 a connection with its 1-hour cache on caches for an
+   * hour whatever this asks; with it off, "1h" gives an hour and "5m" or nothing gives 5 minutes (on Claude
+   * (Subscription), nothing leaves its account default). With the connection's prompt caching off it has no effect,
+   * except on Claude (Subscription), which caches on its own. Other providers that cache on their own ignore it.
    */
   cacheTtl?: "5m" | "1h";
 }
@@ -566,7 +733,10 @@ export interface CapabilityPersistenceHost extends CapabilityPersistenceSession 
   /**
    * Capability API 1.341. The Engine's queued metadata patch: one queue per chat, the multiplayer room guard and
    * write ordinals. Keys in the patch replace those keys; every other key stays. Inside `withChatLock` for the same
-   * chat it runs within that lock. Requires `chat-write`.
+   * chat it runs within that lock: patches made there take turns, each reading the one before. A patch that a running
+   * patch's function awaits lands before that function's own write, so the outer function should return only the keys
+   * it changes. One it starts without awaiting has no set order against that write. The lock ends once every patch
+   * made in it has finished. Requires `chat-write`.
    */
   patchChatMetadata?(
     chatId: string,
@@ -680,6 +850,8 @@ export interface CapabilitySpriteRequest {
   /** An expression (faces) or pose (full body), such as "happy" or "wave". Left out: the resting picture. */
   expression?: string | null;
   outfit?: string | null;
+  /** Capability API 1.839. A wardrobe item id; its live sprite folder takes precedence over `outfit`. */
+  wardrobeItem?: string | null;
 }
 
 /** `exact`: the expression in the requested outfit (or in any, when none was asked); `outfit`: the outfit's resting
@@ -714,6 +886,104 @@ export interface CapabilitySpriteHost {
   /** One saved sprite's picture as base64, and whether it is already see-through; null when it is gone. */
   read(ownerId: string, handle: string): Promise<{ base64: string; mimeType: string; transparent: boolean } | null>;
 }
+
+/** Capability API 1.839. One authored wardrobe item, without storage paths. */
+export interface CapabilityWardrobeItem {
+  id: string;
+  name: string;
+  kind: "outfit" | "form";
+  /** The item's prose: what it looks like, sent with the card. */
+  description: string;
+  /**
+   * Capability API 1.853. The one-line description the Character Tracker and Persona Stats see when they pick outfits;
+   * empty when none (they read the start of `description` then). Older Engines leave it out.
+   */
+  summary?: string;
+  spriteFolder: string | null;
+  /** The item's reference pictures; read one with `readPicture(ownerId, id, index)`. */
+  pictures: { index: number; label?: string }[];
+  /** Capability API 1.841. The item's tags, empty when none. Older Engines leave it out. */
+  tags?: string[];
+  /**
+   * Capability API 1.843. The tags that work as keywords (#10176): when a recent message names one, the narrator is
+   * reminded the owner has this outfit or Form. A subset of `tags` (Forms since 1.845); empty when none. Older Engines leave it out.
+   */
+  triggerTags?: string[];
+  /** Capability API 1.842. The card's default outfit, worn while a chat picks none; absent on every other item. */
+  default?: true;
+}
+
+/** Capability API 1.839. Character and persona wardrobes; chat picks need chat permissions. */
+export interface CapabilityWardrobeHost {
+  list(ownerId: string): Promise<CapabilityWardrobeItem[]>;
+  readPicture(ownerId: string, itemId: string, index: number): Promise<{ base64: string; mimeType: string } | null>;
+  /** Requires `chat-read`. Missing chats and stale picks resolve to null slots. */
+  active(
+    ownerId: string,
+    options: { chatId: string },
+  ): Promise<{
+    outfit: CapabilityWardrobeItem | null;
+    form: CapabilityWardrobeItem | null;
+    /** Capability API 1.842. `outfit` is the card's default, worn because the chat picked none. */
+    outfitIsDefault?: true;
+    /** Capability API 1.842. The chat took the outfit off, default included: the card as written. */
+    outfitOff?: true;
+  }>;
+  /**
+   * Requires `chat-write`. Undefined leaves a slot alone; null clears it, which puts the card's default outfit back
+   * on (1.842). Capability API 1.842: `outfitOff: true` takes the outfit off, default included; don't pass an
+   * `outfitId` with it.
+   */
+  setActive(
+    ownerId: string,
+    options: { chatId: string; outfitId?: string | null; formId?: string | null; outfitOff?: true },
+  ): Promise<void>;
+  /**
+   * Capability API 1.841. Replace one item's tags on the card, nothing else, and resolve the tags as stored (trimmed,
+   * deduplicated ignoring case, at most 20 of 40 characters). `[]` clears them. Queued behind the Engine's own saves
+   * of that card; no card version is taken. Requires `character-write`. Throws for an unknown owner or item.
+   * Capability API 1.843: `options.triggerTags` sets which of the tags are keywords (entries that aren't tags are
+   * dropped; Forms take them since 1.845). Without it the stored keywords stay where their tag does. Older Engines ignore the options.
+   */
+  setTags?(ownerId: string, itemId: string, tags: string[], options?: { triggerTags?: string[] }): Promise<string[]>;
+  /**
+   * Capability API 1.853. Add an outfit or Form to the card and resolve it as `list` shows it, with its new id. Needs a
+   * name and a kind. `default: true` (outfits only) makes it the default outfit in place of any other. Requires
+   * `character-write`; queued behind the Engine's own saves of that card, no card version taken. Throws for an
+   * unknown owner, a bad field, or a full wardrobe.
+   */
+  addItem?(
+    ownerId: string,
+    item: CapabilityWardrobeItemInput & { name: string; kind: "outfit" | "form" },
+  ): Promise<CapabilityWardrobeItem>;
+  /**
+   * Capability API 1.853. Change one item and resolve it as `list` shows it. Fields left out stay; `null` clears
+   * `summary`, `description`, `tags` or `triggerTags`. The id never changes (chats store it). Same permission and
+   * queue as `addItem`; throws for an unknown owner or item, or a bad field.
+   */
+  updateItem?(ownerId: string, itemId: string, changes: CapabilityWardrobeItemChanges): Promise<CapabilityWardrobeItem>;
+}
+
+/** Capability API 1.853. The fields a package may write on a wardrobe item; pictures and sprite folders stay out. */
+export interface CapabilityWardrobeItemInput {
+  name?: string;
+  kind?: "outfit" | "form";
+  /** One line, at most 120 characters (longer is cut). */
+  summary?: string;
+  /** The prose. */
+  description?: string;
+  tags?: string[];
+  /** Which of `tags` are keywords; entries that aren't tags are dropped. */
+  triggerTags?: string[];
+  /** Outfits only. `true` makes it the default outfit; `false` stops it being the default. */
+  default?: boolean;
+}
+
+/** Capability API 1.853. `updateItem` changes: an input field, or `null` to clear an optional one. */
+export type CapabilityWardrobeItemChanges = {
+  [K in keyof CapabilityWardrobeItemInput]?:
+    CapabilityWardrobeItemInput[K] | (K extends "summary" | "description" | "tags" | "triggerTags" ? null : never);
+};
 
 export interface CapabilityRuntimeHost {
   /** Capability API 1.816. The Engine's supportedCapabilityApi; absent on older Engines. */
@@ -754,6 +1024,8 @@ export interface CapabilityRuntimeHost {
   resources: CapabilityResourceHost;
   /** Capability API 1.834. Saved sprites and the artwork rule; see CapabilitySpriteHost. */
   sprites?: CapabilitySpriteHost;
+  /** Capability API 1.839. Authored wardrobes and each chat's active outfit and form. */
+  wardrobe?: CapabilityWardrobeHost;
   /** Capability API 1.341. */
   services?: CapabilityServiceLookupHost;
   /** Capability API 1.341. */

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   DEFAULT_IMAGE_CAPTIONING_MAX_TOKENS,
@@ -6,6 +6,7 @@ import {
   DEFAULT_IMAGE_CAPTIONING_REQUEST,
   DEFAULT_IMAGE_CAPTIONING_TEMPERATURE,
   DEFAULT_IMAGE_READING_SETTINGS,
+  escapeXmlAttribute,
   extractLeadingThinkingBlocks,
   type ImageReadingSettings,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -23,7 +24,6 @@ import { withConnectionFallbackProvider } from "../llm/connection-fallback-provi
 import type { ConnectionAdmissionMode } from "./connection-admission.js";
 import {
   appendReadableAttachmentsToContent,
-  escapeXmlAttribute,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
   getAttachmentFilename,
@@ -32,6 +32,7 @@ import {
   type PromptAttachment,
 } from "./prompt-attachments.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
+import { pickFromRandomPool } from "../connections/random-pool.js";
 
 export type ImageCaptionConnection = {
   id: string;
@@ -117,7 +118,7 @@ type ImageCaptioningArgs = {
   chatMeta: Record<string, unknown>;
   fallbackConnectionId: string | null;
   connections: {
-    listRandomPool(): Promise<Array<{ id?: string | null }>>;
+    listRandomPool(): Promise<Array<{ id?: string | null; randomWeight?: unknown }>>;
     getWithKey(connectionId: string): Promise<ImageCaptionConnection | null>;
     getFallbackForAgents(): Promise<ImageCaptionConnection | null>;
     /** The saved model list of a Model's Connection; its input modalities say whether the Model reads images. */
@@ -233,7 +234,7 @@ async function captioningWith(
       logger.warn("[image-captioning] Random captioning connection requested but random pool is empty");
       return unavailableImageCaptioning("the random connection pool is empty");
     }
-    const randomCaptionConnectionId = pool[Math.floor(Math.random() * pool.length)]?.id;
+    const randomCaptionConnectionId = pickFromRandomPool(pool)?.id;
     if (!randomCaptionConnectionId) {
       logger.warn("[image-captioning] Random captioning connection resolved without an id");
       return unavailableImageCaptioning("the random connection pool is empty");
@@ -332,7 +333,7 @@ export function captionRequestFor(filename: string): string {
 /** Changes when the prompt or request does, so a new one makes new captions. The built-in request adds nothing. */
 function captionPromptKey(prompt: string, request = DEFAULT_IMAGE_CAPTIONING_REQUEST): string {
   const source = request === DEFAULT_IMAGE_CAPTIONING_REQUEST ? prompt : `${prompt}\n\u0000${request}`;
-  return createHash("sha256").update(source).digest("hex").slice(0, 16);
+  return sha256Hex(source).slice(0, 16);
 }
 
 /** A tag that opens a model's inline thinking; one left open means the answer was cut off while thinking. */
@@ -776,6 +777,10 @@ ${block}`
 
     override embed(texts: string[], model: string, signal?: AbortSignal) {
       return provider.embed(texts, model, signal);
+    }
+
+    override embedContent(documents: unknown[][], model: string, signal?: AbortSignal) {
+      return provider.embedContent(documents, model, signal);
     }
   }
   return new ImageCaptionFallbackProvider();

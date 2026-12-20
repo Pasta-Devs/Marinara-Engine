@@ -1,5 +1,5 @@
 /**
- * A world for a game made without one (worldgen W12): only when the player asks, through
+ * A world for a game made without one: only when the player asks, through
  * POST /game/:chatId/world, checked as a new game's world is.
  *
  *   - An older game takes a world: kept as its snapshot, named in its metadata, read back as made, and the
@@ -9,10 +9,6 @@
  *     snapshot is taken as it was made.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   WORLD_GENERATOR_VERSION,
@@ -24,10 +20,10 @@ import {
   parseWorldKit,
   worldSnapshot,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-old-games-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("world-old-games");
 process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
@@ -53,10 +49,8 @@ const world = {
 const made = compileGameWorld({ kit, ...world });
 
 const prompts: string[] = [];
-const standIn = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  prompts.push(Buffer.concat(chunks).toString());
+const standIn = await startFakeProvider((_req, res, rawBody) => {
+  prompts.push(rawBody);
   res.writeHead(200, { "content-type": "application/json" });
   res.end(
     JSON.stringify({
@@ -64,9 +58,6 @@ const standIn = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-const address = standIn.address();
-assert.ok(address && typeof address !== "string");
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
@@ -77,7 +68,7 @@ try {
     createConnectionSchema.parse({
       name: "Stand-in",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${standIn.origin}/v1`,
       model: "stand-in",
       apiKey: "sk-stand-in",
     }),
@@ -272,7 +263,7 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  await new Promise<void>((resolve) => standIn.close(() => resolve()));
-  rmSync(dataDir, { recursive: true, force: true });
+  await standIn.close();
+  await store.remove();
 }
 console.log("world-old-games regression passed");

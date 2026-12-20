@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Background agent candidates: what the Background agent is shown to pick from.
 //
 // The agent only reads text, so a picture it can't tell apart by text is a coin flip.
@@ -11,7 +10,6 @@
 //  - the chat's own pinned places, as places on the picture they pin.
 // The agent answers with a candidate's handle; resolveBackgroundAgentChoice turns it into
 // what the chat stores as its background (a library file name or a gallery picture's URL).
-// ──────────────────────────────────────────────
 
 import {
   galleryBackgroundUrl,
@@ -19,7 +17,7 @@ import {
   normalizeLocationBackgroundPins,
   splitLocationBackgroundNames,
 } from "@marinara-engine/shared";
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import { logger } from "../../lib/logger.js";
 import { isChatBackgroundWeatherVersion } from "../game/game-asset-generation.js";
 

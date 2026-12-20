@@ -5,7 +5,7 @@ import type { DirectedCombatView } from "../packages/shared/src/features/combat-
 import { openGame } from "./game-ruleset-fight-fixture.js";
 
 /**
- * Elements in the setting's own words (worldgen W6c), on screen. A wuxia game's fight marks an aura in
+ * Elements in the setting's own words, on screen. A wuxia game's fight marks an aura in
  * the colour the kit gives that phase, and a special maneuver tells the Game Master the setting's own
  * five phases to name, never the classic or anyone else's elements.
  */
@@ -126,9 +126,9 @@ test("a wuxia fight marks an aura in the phase's own colour and names its five p
   }
 });
 
-// A setting's battlefields (worldgen W6d): a cyberpunk rooftop is laid out as open ground, and the
+// A setting's battlefields: a cyberpunk rooftop is laid out as open ground, and the
 // board's tiles go by the setting's words.
-test("a cyberpunk rooftop fight is laid out as open ground and its tiles go by the setting's words", async ({
+test("a cyberpunk rooftop fight is laid out as open ground and its tiles go by the setting's words @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -286,7 +286,7 @@ async function directedCyberpunkFight(
   return { chatId, session: (await start.json()).session as DirectedCombatView };
 }
 
-test("a directed rooftop fight names its tiles in the setting's words", async ({ page, request }) => {
+test("a directed rooftop fight names its tiles in the setting's words @desktop-only", async ({ page, request }) => {
   test.setTimeout(120_000);
   const { chatId, session } = await directedCyberpunkFight(request, {
     scene: "Rooftop",

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: Haptic Feedback (Buttplug.io / Intiface Central)
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import type { HapticStatus } from "@marinara-engine/shared";

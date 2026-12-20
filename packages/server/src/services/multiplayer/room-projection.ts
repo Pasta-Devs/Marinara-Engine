@@ -1,3 +1,4 @@
+import { stripAdventureFields } from "./legacy-snapshot.js";
 import { gameNarrationForParticipant } from "./game-projection.js";
 import {
   getRoleplayWhispers,
@@ -8,6 +9,7 @@ import {
   type MultiplayerMessage,
   type MultiplayerSnapshot,
   type MultiplayerStoredRoom,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { RoleplayCommandStreamFilter } from "../generation/roleplay-commands.js";
 
@@ -60,11 +62,12 @@ export class MultiplayerSnapshotTooLargeError extends Error {
 
 /** The only shared transcript projection. No metadata, debug fields, assets or provider events cross this boundary. */
 /** A player's message as the room shows it: a fight's result keeps its words to the story and drops
- *  the recap written for the Game Master, rewards instruction and board counts included (laptop room
- *  playtest 2026-10-30). */
+ *  the recap written for the Game Master, rewards instruction and board counts included. */
 export function roomUserText(content: string): string {
+  // Engine results end the move. A player or item name can contain a closing tag, so
+  // removing just the first matched pair could reveal the private stats after that name.
   return content
-    .replace(/\[combat_result\][\s\S]*?(?:\[\/combat_result\]|$)/giu, "")
+    .replace(/\[(?:combat_result|item_used)\][\s\S]*$/iu, "")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
 }
@@ -76,15 +79,18 @@ export function projectRoomSnapshot(input: {
   connected: ReadonlySet<string>;
   messages: readonly MessageRow[];
   game?: import("@marinara-engine/shared").MultiplayerGameState | null;
-  /** The room's fight as this player sees it (2026-10-27). */
+  /** The room's fight as this player sees it. */
   fight?: import("@marinara-engine/shared").MultiplayerFight | null;
   /** Trusted local management must remain available to reduce an oversized shared update. */
   forLocalHost?: boolean;
+  legacy?: boolean;
+  scene?: MultiplayerSnapshot["scene"];
 }): MultiplayerSnapshot {
   const { room, chat, selfId, connected } = input;
   const self = room.participants.find((p) => p.id === selfId);
   if (!self) throw new Error("Participant is not admitted");
   const messages: MultiplayerMessage[] = [];
+  let suggestions: string[] = [];
   for (const row of input.messages.slice(-MULTIPLAYER_LIMITS.messages)) {
     const extra = record(row.extra);
     if (row.role === "system" || extra.hiddenFromUser === true || extra.commandOnly === true) continue;
@@ -104,8 +110,10 @@ export function projectRoomSnapshot(input: {
         ? (storedActor as { id: string | null; name: string; role: "character" | "gm" })
         : character;
     const actorId =
-      row.role === "user" && typeof attribution.participantId === "string"
-        ? attribution.participantId
+      row.role === "user"
+        ? typeof attribution.participantId === "string"
+          ? attribution.participantId
+          : null
         : (actor?.id ?? null);
     // Reject unattributed user messages: ordinary/private history is never made public by a room flag.
     if (row.role === "user" && !actorId) continue;
@@ -121,6 +129,18 @@ export function projectRoomSnapshot(input: {
       for (const { command } of whispers) text += `\n\n${command.text}`;
     }
     if (!text.trim()) continue;
+    if (chat.mode !== "game" && !event.success) {
+      suggestions =
+        row.role === "assistant" && Array.isArray(extra.cyoaChoices)
+          ? extra.cyoaChoices
+              .slice(0, 8)
+              .map((value) => record(value).text)
+              .filter(
+                (text): text is string =>
+                  typeof text === "string" && !!text.trim() && !text.trimStart().startsWith("/") && text.length <= 300,
+              )
+          : [];
+    }
     const reactions = (Array.isArray(extra.reactions) ? extra.reactions : []).slice(0, 12).flatMap((value) => {
       const reaction = record(value);
       if (typeof reaction.emoji !== "string" || !reaction.emoji || reaction.emoji.length > 64) return [];
@@ -150,6 +170,7 @@ export function projectRoomSnapshot(input: {
     });
   }
   const round = room.round;
+  const offer = round?.offers?.find((o) => o.sender === selfId || o.recipient === selfId);
   const snapshot = multiplayerSnapshotSchema.parse({
     version: 1,
     roomId: room.roomId,
@@ -160,6 +181,7 @@ export function projectRoomSnapshot(input: {
     nextSequence: self.lastSequence + 1,
     status: room.status,
     generation: room.generation,
+    scene: input.scene,
     usage: {
       generations: room.generations,
       maxGenerations: room.maxGenerations,
@@ -178,6 +200,7 @@ export function projectRoomSnapshot(input: {
     characters: room.characters,
     messages,
     game: input.game ?? null,
+    ...(suggestions.length ? { suggestions } : {}),
     ...(input.fight ? { fight: input.fight } : {}),
     round: round
       ? {
@@ -186,23 +209,52 @@ export function projectRoomSnapshot(input: {
           phase: round.phase,
           requiredParticipantIds: round.requiredParticipantIds,
           submittedParticipantIds: Object.keys(round.submissions),
+          ...(offer && {
+            offer: {
+              id: offer.id,
+              sender: offer.sender,
+              recipient: offer.recipient,
+              item: offer.item,
+              count: offer.count,
+            },
+          }),
           ownSubmission: round.submissions[selfId]
             ? {
                 revision: round.submissions[selfId]!.revision,
                 text: round.submissions[selfId]!.text,
                 pass: round.submissions[selfId]!.pass,
+                ...(round.submissions[selfId]!.itemResult && { itemUsed: true }),
               }
             : null,
         }
       : null,
   });
-  // Retain the most recent complete messages; never truncate serialized JSON or remove its ownership fields.
-  while (
-    Buffer.byteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512 &&
-    snapshot.messages.length
-  )
-    snapshot.messages.shift();
-  if (!input.forLocalHost && Buffer.byteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512)
-    throw new MultiplayerSnapshotTooLargeError();
+  // Budget only the fields this peer receives, before trimming any of its history.
+  if (input.legacy) stripAdventureFields(snapshot);
+  // Keep the latest complete move ahead of optional previews and large item pickers.
+  // Count each message once. A full roster must still fail closed if it cannot fit.
+  const limit = MULTIPLAYER_LIMITS.snapshotBytes - 512;
+  const bytes = (value: unknown) => utf8ByteLength(JSON.stringify(value));
+  let required = bytes({ ...snapshot, messages: snapshot.messages.slice(-1) });
+  if (required > limit && snapshot.scene?.current) {
+    required -= bytes(snapshot.scene.current) - 4;
+    snapshot.scene.current = null;
+  }
+  if (required > limit && snapshot.game) {
+    for (const { control } of [...snapshot.game.bag].reverse()) {
+      if (!control?.useOptions) continue;
+      const before = bytes(control);
+      delete control.useOptions;
+      control.actions = control.actions.filter((action) => action !== "use");
+      required -= before - bytes(control);
+      if (required <= limit) break;
+    }
+  }
+  let total = bytes(snapshot);
+  while (total > limit && snapshot.messages.length) {
+    const removed = snapshot.messages.shift()!;
+    total -= bytes(removed) + (snapshot.messages.length ? 1 : 0);
+  }
+  if (!input.forLocalHost && total > limit) throw new MultiplayerSnapshotTooLargeError();
   return snapshot;
 }

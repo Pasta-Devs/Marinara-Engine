@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: GM Prompt Building
-// ──────────────────────────────────────────────
-
 import type {
   RulesetClocks,
   GameActiveState,
@@ -36,6 +32,7 @@ import {
   storyScriptPromptText,
   type StoryScript,
   type GameIntro,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import type { CharacterSpriteInfo } from "./sprite.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
@@ -103,7 +100,6 @@ export interface GmPromptContext {
   playerNotes?: string;
   /** Active HUD widgets the model designed (so it can update them) */
   hudWidgets?: HudWidget[];
-  /** Content rating: sfw or nsfw */
   rating?: "sfw" | "nsfw";
   /** The player's own rating guidelines, used instead of the built-in text for `rating`. */
   ratingGuidelines?: string | null;
@@ -130,7 +126,7 @@ export interface GmPromptContext {
   /** Pre-computed party morale context */
   moraleContext?: string;
   /** Bestiary creatures the player's latest message names, by their labels: used as written there,
-   *  never made up again (laptop 2026-10-26: an "Enraged River Queen" for the SRD's Giant Crocodile). */
+   *  never made up again (an "Enraged River Queen" for the SRD's Giant Crocodile). */
   bestiaryNamed?: string[];
   /** Available sprite expressions per character (name → expressions + custom fullBody aliases) */
   characterSprites?: CharacterSpriteInfo[];
@@ -152,7 +148,7 @@ export interface GmPromptContext {
   /** Whose name the player's own bag goes by when it is not the player's (1.789 playtest): the first
    *  character card of a game with no persona, which plays as the player. */
   playerBagName?: string;
-  /** The party members who have not taken their ruleset's starting gear yet (laptop v3 2026-10-26: the
+  /** The party members who have not taken their ruleset's starting gear yet (the
    *  Game Master's opening handed out class gear, then the kit doubled it). */
   startingGearWaiting?: string[];
   partyInventory?: Array<{
@@ -193,15 +189,15 @@ export interface GmPromptContext {
   gameSpecialInstructions?: string | null;
   /** The game's resolved ruleset, for its stable GM rules reference. */
   ruleset?: import("@marinara-engine/shared").RulesetDefinition;
-  /** The game's setting kit (worldgen W0): the world's own words and the kinds of change it
+  /** The game's setting kit: the world's own words and the kinds of change it
    *  allows. Fixed for the game, so it sits in the cached system prompt. */
   worldKit?: WorldKit | null;
-  /** The game's generated world (worldgen W1), when it has one: its premise and outer places, fixed
+  /** The game's generated world, when it has one: its premise and outer places, fixed
    *  for the game and so in the cached system prompt. Where the party is goes in the reminder. */
   world?: GameWorld | null;
   /** Where the party is in that world and where it can go from there (`worldWhereYouAreText`). */
   whereYouAre?: string;
-  /** The world's story script (worldgen W10): what of it is the Game Master's own goes in the cached
+  /** The world's story script: what of it is the Game Master's own goes in the cached
    *  system prompt. */
   story?: StoryScript | null;
   /** What the story says this turn (`storyTurnPromptText`). */
@@ -230,10 +226,6 @@ function normalizePromptTextList(value: unknown): string[] {
   return text ? [text] : [];
 }
 
-function normalizePromptRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function derivePromptResumePointFallback(summary: string): string {
   const paragraphs = summary
     .split(/\n{2,}/)
@@ -244,7 +236,7 @@ function derivePromptResumePointFallback(summary: string): string {
 }
 
 function normalizePromptSessionSummary(value: unknown, index: number): SessionSummary {
-  const source = normalizePromptRecord(value);
+  const source = recordOrEmpty(value);
   const summary = normalizePromptText(source.summary, `Session ${index + 1} concluded.`);
 
   return {
@@ -259,7 +251,7 @@ function normalizePromptSessionSummary(value: unknown, index: number): SessionSu
     keyDiscoveries: [...normalizePromptTextList(source.keyDiscoveries), ...normalizePromptTextList(source.revelations)],
     characterMoments: normalizePromptTextList(source.characterMoments),
     littleDetails: normalizePromptTextList(source.littleDetails),
-    statsSnapshot: normalizePromptRecord(source.statsSnapshot),
+    statsSnapshot: recordOrEmpty(source.statsSnapshot),
     npcUpdates: normalizePromptTextList(source.npcUpdates),
     nextSessionRequest: normalizePromptText(source.nextSessionRequest) || null,
     timestamp: normalizePromptText(source.timestamp, new Date().toISOString()),
@@ -274,7 +266,7 @@ function normalizePromptSessionSummaries(value: unknown): SessionSummary[] {
 function normalizePromptNpcs(value: unknown): GameNpc[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item, index) => {
-    const source = normalizePromptRecord(item);
+    const source = recordOrEmpty(item);
     const name = normalizePromptText(source.name);
     if (!name) return [];
 
@@ -682,7 +674,7 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   const partyCards = Array.isArray(ctx.partyCards) ? ctx.partyCards : [];
   const sections: string[] = [];
 
-  // ── Core Role ──
+  // Core Role
   if (ctx.gmCharacterCard) {
     sections.push(
       `<role>`,
@@ -733,7 +725,7 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   }
 
-  // ── Rating Guidelines ──
+  // Rating Guidelines
   sections.push(
     `<rating_guidelines>`,
     resolveGameRatingGuidelines({
@@ -748,18 +740,18 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   const boundariesBlock = gameContentBoundariesBlock(ctx.contentBoundaries ?? []);
   if (boundariesBlock) sections.push(boundariesBlock);
 
-  // ── Current State ──
+  // Current State
   // Moved to buildGmFormatReminder() so the model sees the latest
-  // game state closest to generation (same rationale as active_widgets).
+  // game state closest to generation (same rationale as the HUD widgets below).
   // The scene's changing state (weather, perception, morale, map, NPCs, notes, the
   // tactical board) is buildGmSceneState(), sent in the turn reminder instead: anything that
   // changes here invalidates the provider's prompt cache for the whole history after it.
 
-  // ── Active HUD Widgets ──
-  // Moved to buildGmFormatReminder() so they sit next to <widget_commands>
+  // Active HUD Widgets
+  // Moved to buildGmFormatReminder() so they sit next to the widget commands
   // in the last user message, keeping current state closest to generation.
 
-  // ── World Overview (what the player was shown at setup) ──
+  // World Overview (what the player was shown at setup)
   // Setup writes it for the player; without it the Game Master opened the game knowing the secret arc
   // but not the world the player had just read about (#9084).
   const worldOverview = ctx.worldOverview?.trim();
@@ -767,12 +759,12 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     sections.push(`<world_overview>`, worldOverview, `</world_overview>`);
   }
 
-  // ── Story Arc (GM SECRET — never shared with party agent) ──
+  // Story Arc (GM SECRET — never shared with party agent)
   if (ctx.storyArc) {
     sections.push(`<story_arc_secret>`, ctx.storyArc, `</story_arc_secret>`);
   }
 
-  // ── Plot Twists (GM SECRET) ──
+  // Plot Twists (GM SECRET)
   if (plotTwists.length > 0) {
     sections.push(
       `<plot_twists_secret>`,
@@ -791,7 +783,7 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   }
 
-  // ── Previous Sessions (all summaries, latest session continuity in detail) ──
+  // Previous Sessions (all summaries, latest session continuity in detail)
   if (sessionSummaries.length > 0) {
     const sorted = [...sessionSummaries].sort((a, b) => a.sessionNumber - b.sessionNumber);
     const latest = sorted[sorted.length - 1]!;
@@ -811,7 +803,6 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   }
 
-  // ── Party ──
   const partyLines: string[] = [];
   if (ctx.playerCard) {
     partyLines.push(`Player:\n${ctx.playerCard}`);
@@ -859,7 +850,7 @@ export function buildGmSceneState(
   const npcs = normalizePromptNpcs(ctx.npcs);
   const sections: string[] = [];
 
-  // ── Server-Computed Context (narrate these, don't recalculate) ──
+  // Server-Computed Context (narrate these, don't recalculate)
   if (ctx.weatherContext) {
     sections.push(`<weather_update>`, ctx.weatherContext, `</weather_update>`);
   }
@@ -906,12 +897,12 @@ export function buildGmSceneState(
     );
   }
 
-  // ── Map (compact state summary) ──
+  // Map (compact state summary)
   if (ctx.map) {
     sections.push(`<map_state>`, ...buildMapStateLines(ctx.map, ctx.playerMoved, ctx.turnNumber), `</map_state>`);
   }
 
-  // ── NPCs ──
+  // NPCs
   if (npcs.length > 0) {
     sections.push(`<tracked_npcs>`, ...buildTrackedNpcLines(npcs), `</tracked_npcs>`);
   }
@@ -1582,13 +1573,18 @@ function renderRulesetSheetSection(
     (track.levels || track.boxes) && track.kinds ? [{ ...track, kinds: track.kinds }] : [],
   );
   const plainTracks = ruleset.sheet.live.tracks.filter((track) => !track.levels && !track.boxes);
+  // The conditions that hold a number (1.860), by the most each goes to. Nothing is said without one.
+  const numbered = ruleset.sheet.live.conditions.flatMap((condition) => {
+    const value = ruleset.combat?.conditions?.find((one) => one.condition === condition.id)?.value;
+    return value ? [`${condition.label} (up to ${value.max})`] : [];
+  });
   const lines = [
     ``,
     `CHARACTER SHEETS:`,
     `The Engine keeps every character sheet. Record each change with one command per change, written where it happens:`,
     `- [sheet: who="Name" op="spend" pool="Pool" amount="N"] - uses up a resource. Refused when not enough is left.`,
     `- [sheet: who="Name" op="restore" pool="Pool" amount="N"] - gives it back, up to the maximum (healing included).`,
-    // A pool only a rest gives back (laptop 2026-10-26: a cleric's spell slots restored after a short
+    // A pool only a rest gives back (a cleric's spell slots restored after a short
     // rest that gives back none of them).
     ...(ruleset.rests.length > 0
       ? [
@@ -1614,14 +1610,14 @@ function renderRulesetSheetSection(
             : []),
         ]
       : []),
-    `- [sheet: who="Name" op="condition" condition="Condition" state="on|off"]`,
+    `- [sheet: who="Name" op="condition" condition="Condition" state="on|off"]${numbered.length > 0 ? ` - value="2" sets the number of one that holds one: ${numbered.join(", ")}. Without it, one that goes on starts at 1 and one already on keeps its number; value="0" takes it off.` : ""}`,
     ...(ruleset.sheet.live.states.length > 0
       ? [`- [sheet: who="Name" op="state" state="State" value="Value"] - sets a state to one of its values.`]
       : []),
     `- [sheet: who="Name" op="note" field="Field" value="text"] - an empty value clears it.`,
     ...(ruleset.rests.length > 0
       ? [
-          // Narrated without the tag, a rest gives back nothing (laptop playtest 2026-10-25: "a full eight
+          // Narrated without the tag, a rest gives back nothing ("a full eight
           // hours... spells are prepared" twice, the sheets still at 1 health).
           `- [sheet: who="party" op="rest" rest="Rest"] - rests: ${names(ruleset.rests)}. Write it in the same reply whenever the story says they rest; a rest told without it restores nothing.`,
         ]
@@ -1684,7 +1680,7 @@ function renderRulesetSheetSection(
             : []),
         ]
       : []),
-    // A ritual (1.807) pays no pool (laptop 2026-10-26: a ritual Detect Magic spent a slot).
+    // A ritual (1.807) pays no pool (a ritual Detect Magic spent a slot).
     ...(() => {
       const marked = ruleset.sheet.lists.flatMap((list) => {
         const column = list.ritual ? list.columns.find((one) => one.id === list.ritual) : undefined;
@@ -1696,7 +1692,7 @@ function renderRulesetSheetSection(
           ]
         : [];
     })(),
-    // What a caster has ready (1.378's prepared mark), changed in the story (playtest 2026-10-26: a
+    // What a caster has ready (1.378's prepared mark), changed in the story (a
     // cleric swapping Sanctuary for Detect Magic after a long rest, with no command to write).
     ...(() => {
       const marked = ruleset.sheet.lists.flatMap((list) => {
@@ -1718,7 +1714,7 @@ function renderRulesetSheetSection(
           }), add recover="Pool:count, Pool:count" with the pools the player picks; the Engine checks what they may.`,
         ]
       : []),
-    // A creature its bestiary holds is never made up again under another name (laptop 2026-10-26: an
+    // A creature its bestiary holds is never made up again under another name (an
     // "Enraged River Queen" for the SRD's own Giant Crocodile).
     ...(ruleset.combat && ruleset.catalogs?.some((catalog) => catalog.holds === "creatures")
       ? [`- When the story or a player names a creature the bestiary holds, use that entry rather than inventing one.`]
@@ -1876,7 +1872,7 @@ export function buildRulesetRoleplayReminder(args: {
 }
 
 /** The ruleset rest the player's turn asks for by name ("we take a long rest"), the longest name that
- *  matches when several do, for the turn's reminder (laptop playtest 2026-10-25: a long rest the
+ *  matches when several do, for the turn's reminder (a long rest the
  *  player asked for was told with no rest command, and nothing came back). */
 export function rulesetRestAskedFor(
   ruleset: Pick<import("@marinara-engine/shared").RulesetDefinition, "rests">,
@@ -1932,6 +1928,7 @@ export function buildGmFormatReminder(
     | "rulesetLayerOptions"
     | "language"
     | "rating"
+    | "ratingGuidelines"
     | "storyStyle"
     | "contentBoundaries"
     | "enableQuickTimeEvents"
@@ -1944,10 +1941,10 @@ export function buildGmFormatReminder(
      *  with `[map:]`. Absent or false is Classic Game Mode, which never teaches the tag. */
     overworld?: boolean;
     /** A game on MRPG classes without a ruleset: a joiner's party_change may carry their level, growths
-     *  and stats (owner 2026-11-06). */
+     *  and stats. */
     mrpg?: boolean;
     /** An MRPG game shared in a room: room players' characters who are away, and newly seated players
-     *  the GM brings in with `[mrpg_join]` (owner 2026-11-06). */
+     *  the GM brings in with `[mrpg_join]`. */
     mrpgRoom?: { away: string[]; newcomers: string[]; partyLevel: number; underWay: boolean };
     /** Special non-scene-advancing address mode inferred from the current player turn prefix. */
     addressMode?: "party" | "gm";
@@ -1963,8 +1960,7 @@ export function buildGmFormatReminder(
      *  difficulty ladder replace the built-in skill-check lines. Absent is the Engine's own rules
      *  and renders today's reminder byte for byte. */
     ruleset?: import("@marinara-engine/shared").RulesetDefinition;
-    /** A game with no ruleset's money and market, built from its setting kit (worldgen W6b,
-     *  `worldKitItems`): taught as a ruleset's coins and market are, and nothing else of a ruleset. */
+    /** A game with no ruleset's money and market, built from its setting kit (`worldKitItems`): taught as a ruleset's coins and market are, and nothing else of a ruleset. */
     kitItems?: import("@marinara-engine/shared").RulesetDefinition;
     /** One rendered sheet block per party member (`renderRulesetSheetBlock`), current as of this
      *  turn. They live in this late reminder and never in the system prompt, because live state
@@ -2174,7 +2170,7 @@ export function buildGmFormatReminder(
         ]
       : [];
 
-  // ── Current State (closest to generation) ──
+  // Current State (closest to generation)
   if (T) {
     lines.push(
       `<current_state>`,
@@ -2226,7 +2222,14 @@ export function buildGmFormatReminder(
       `- Commands: [tag: params].`,
       `- NEVER mix narration and dialogue in the same line; output them separately.`,
       ...(ctx.rating === "nsfw"
-        ? [`- Adult rating: explicit content is allowed when the story calls for it.${gentle ? "" : " No plot armor."}`]
+        ? [
+            // The player's own rating text decides how far scenes go, so the turn line never overrides it.
+            `- Adult rating: ${
+              ctx.ratingGuidelines?.trim()
+                ? "follow the rating guidelines in the system prompt for how explicit scenes get."
+                : "don't fade to black or steer away from romantic or sexual threads the player or story opens."
+            }${gentle ? "" : " No plot armor."}`,
+          ]
         : []),
       // The player's hard limits, said again closest to generation (the full block is in the system prompt).
       ...(boundariesReminder ? [boundariesReminder] : []),
@@ -2266,7 +2269,7 @@ export function buildGmFormatReminder(
       ``,
     );
 
-  // ── Party Dialogue Instructions (inside output_format, closest to generation) ──
+  // Party Dialogue Instructions (inside output_format, closest to generation)
   if (hasParty) {
     if (S)
       lines.push(
@@ -2780,6 +2783,8 @@ export interface SetupPromptContext {
   playerName?: string | null;
   /** Full party member card texts */
   partyCards?: string[];
+  /** Other human players need cards too, but the GM does not write companion arcs for them. */
+  guestPlayerNames?: string[];
   /** Exact starting party member names selected by the user */
   partyNames?: string[];
   /** GM character card text (if using a character as GM) */
@@ -2794,9 +2799,9 @@ export interface SetupPromptContext {
    *  ruleset text world generation reads: everything else a ruleset says reaches the per-turn
    *  reminder instead, because the world is designed once and the sheets change every turn. */
   rulesetWorldGuidance?: string | null;
-  /** The game's setting kit (worldgen W0), so the world is designed in its words. */
+  /** The game's setting kit, so the world is designed in its words. */
   worldKit?: WorldKit | null;
-  /** The game's generated world (worldgen W1), so the story is set among its places. */
+  /** The game's generated world, so the story is set among its places. */
   world?: GameWorld | null;
   /** Language for natural-language JSON values */
   language?: string;
@@ -2849,7 +2854,7 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
   const normalizedLanguage = normalizePromptLanguage(ctx.language);
   const playerName = ctx.playerName?.trim() || (ctx.personaCard ? "the player character named in <user_player>" : null);
   const partyNames = (ctx.partyNames ?? []).map((name) => name.trim()).filter((name) => name.length > 0);
-  const characterCardTargets = [...(playerName ? [playerName] : []), ...partyNames];
+  const characterCardTargets = [...(playerName ? [playerName] : []), ...(ctx.guestPlayerNames ?? []), ...partyNames];
   const ratingBlock = [
     `<rating>`,
     resolveGameRatingGuidelines({
@@ -2887,7 +2892,7 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
     partyNames.length > 0
       ? `Allowed partyArcs names: ${partyNames.join(", ")}`
       : `Allowed partyArcs names: none. Use an empty partyArcs array.`,
-    `Hard rule: characterCards are only for the player persona and the starting party members selected by the user. Do NOT create characterCards for GM characters, love interests, antagonists, lorebook figures, factions, future recruits, or NPCs merely mentioned in preferences/canon. Put non-party people in startingNpcs instead.`,
+    `Hard rule: characterCards are only for ${ctx.guestPlayerNames?.length ? "the host player, all guest players," : "the player persona"} and the starting party members selected by the user. Only those starting companions get partyArcs. Do NOT create characterCards for GM characters, love interests, antagonists, lorebook figures, factions, future recruits, or NPCs merely mentioned in preferences/canon. Put non-party people in startingNpcs instead.`,
     `</character_card_scope>`,
   );
   if (ctx.lorebookContext?.trim()) {
@@ -3109,38 +3114,6 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
   ].join("\n");
 }
 
-/** Build a session summary prompt. */
-export function buildSessionSummaryPrompt(language?: string | null): string {
-  const normalizedLanguage = normalizePromptLanguage(language);
-  return [
-    `Summarize this completed game session as structured continuity data.`,
-    `Return JSON with exactly these keys and no others: summary, resumePoint, partyDynamics, partyState, keyDiscoveries, characterMoments, littleDetails, npcUpdates, statsSnapshot.`,
-    ``,
-    `1. **summary**: Chronological recap of the key events in 2–4 paragraphs. This is the only field that should read like a flowing narrative. Do not duplicate bullet-list items verbatim from the fields below.`,
-    `2. **resumePoint**: One short paragraph or 1–3 sentences stating the exact in-world situation at session end and where the next session must resume from. Name the location, present characters, current pressure, and the immediate unfinished action or decision when possible.`,
-    `3. **partyDynamics**: How party member relationships evolved this session. Relationship changes only.`,
-    `4. **partyState**: Current condition of the party after the session (HP, morale, injuries, resources, exhaustion, or readiness).`,
-    `5. **keyDiscoveries**: Array of durable, actionable continuity facts: important plot points, hidden truths, twists, quests, lore learned, locations, and newly opened leads that still matter next session. Use this single bucket for both discoveries and reveals. Do not include emotional moments or NPC stance changes unless that fact itself is the core continuity item.`,
-    `6. **characterMoments**: Array of notable personal moments between the player and specific characters. Use this only for bonding, romance, betrayal, confessions, arguments, or other interpersonal beats. Empty array if none.`,
-    `7. **littleDetails**: Array of small personal details to recall later: preferences, habits, favorite things, casual promises, private jokes, fears, motifs, or fragments of a character's past that are not major plot discoveries. Empty array if none.`,
-    `8. **npcUpdates**: Array of new NPCs, NPC reputation changes, and important shifts in an NPC's stance, allegiance, or immediate agenda.`,
-    `9. **statsSnapshot**: Current party stats, inventory, quest states, and any location / pressure details needed for continuity. This must be a JSON object, not prose.`,
-    ``,
-    `Cross-field dedupe rules:`,
-    `- Each fact belongs in the single best category only once. Do not repeat the same information across summary, keyDiscoveries, characterMoments, littleDetails, npcUpdates, or statsSnapshot.`,
-    `- If something is primarily a relationship or emotional beat, keep it out of keyDiscoveries and npcUpdates.`,
-    `- If something is primarily an NPC stance change, keep it out of keyDiscoveries unless that stance change is itself the core continuity fact.`,
-    `- If something is primarily a lore/quest lead, keep it out of characterMoments.`,
-    `- Use empty strings, empty arrays, or {} when a category has no meaningful content.`,
-    ``,
-    normalizedLanguage
-      ? `Language: write every natural-language value in ${normalizedLanguage}. Keep the JSON keys exactly as specified in English.`
-      : ``,
-    ``,
-    `Output valid JSON only.`,
-  ].join("\n");
-}
-
 /** Build a prompt for concluding a session in one pass. */
 export function buildSessionConclusionPrompt(args: {
   language?: string | null;
@@ -3208,30 +3181,6 @@ export function buildSessionConclusionPrompt(args: {
     `- Use empty strings, empty arrays, or {} when a category has no meaningful content.`,
     ``,
     `Output valid JSON only.`,
-  ].join("\n");
-}
-
-/** Build the prompt for adjusting party character cards at session end. */
-export function buildCardAdjustmentPrompt(): string {
-  return [
-    `You are the Game Master reviewing what happened during this session to decide how the party's character cards should evolve.`,
-    ``,
-    `Based on the session summary and current cards, decide for EACH character whether their card should change. Changes are OPTIONAL — only adjust what makes narrative sense:`,
-    `- **abilities**: Add new abilities the character learned or demonstrated. Remove abilities that were lost or superseded.`,
-    `- **strengths**: Update if the character developed new strengths or overcame weaknesses.`,
-    `- **weaknesses**: Update if the character gained new vulnerabilities or overcame old ones.`,
-    `- **shortDescription**: Update only if the character's identity meaningfully shifted.`,
-    `- **class**: Update only if the character evolved into a new class/role (e.g. "Apprentice Mage" → "Battlemage").`,
-    `- **rpgStats**: Adjust attribute values (±1–3 per session), HP max, etc. Small incremental changes only.`,
-    PARTY_TEMPERAMENT_CHANGE_RULE,
-    ``,
-    `RULES:`,
-    `- Return the FULL updated card for each character, even if only one field changed.`,
-    `- If a character needs NO changes, return their card unchanged.`,
-    `- Be conservative — only make changes that are clearly justified by session events.`,
-    `- This represents organic character growth, not sudden transformation.`,
-    ``,
-    `Output as a JSON array of character card objects, one per character, with the same structure as the input cards.`,
   ].join("\n");
 }
 

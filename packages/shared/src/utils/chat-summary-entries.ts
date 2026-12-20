@@ -3,8 +3,10 @@ import type {
   ChatSummaryEntryKind,
   ChatSummaryEntryOrigin,
   ChatSummaryEntrySource,
+  ChatSummaryPrivateNote,
 } from "../types/chat.js";
 import { estimateTextTokens } from "./token-estimator.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 const VALID_KINDS = new Set<ChatSummaryEntryKind>(["rolling"]);
 const VALID_ORIGINS = new Set<ChatSummaryEntryOrigin>(["manual", "automated", "legacy"]);
@@ -35,12 +37,54 @@ function fallbackId(prefix: string, seed: string) {
   return `${prefix}-${(hash >>> 0).toString(36)}`;
 }
 
-function trimString(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
+/** Longest story timeframe a summary entry keeps. */
+export const CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH = 120;
+
+/** A summary's story timeframe on one line, at most 120 characters; empty when there is none. */
+export function normalizeChatSummaryTimeframe(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/\s+/gu, " ").trim().slice(0, CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH).trim();
 }
 
+/** Longest private note an entry keeps, and the most notes it keeps. */
+export const CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH = 2_000;
+export const CHAT_SUMMARY_PRIVATE_NOTES_MAX = 50;
+const CHAT_SUMMARY_PRIVATE_NOTE_SOURCE_MAX_LENGTH = 300;
+
+/**
+ * An entry's private notes (#10960): trimmed text, unique character ids, a one-line source label. Notes without
+ * text or characters are dropped, and so are exact repeats.
+ */
+export function normalizeChatSummaryPrivateNotes(value: unknown): ChatSummaryPrivateNote[] {
+  if (!Array.isArray(value)) return [];
+  const notes: ChatSummaryPrivateNote[] = [];
+  const seen = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const record = raw as Record<string, unknown>;
+    const text = trimmedStringOrEmpty(record.text).slice(0, CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH).trim();
+    const characterIds = Array.isArray(record.characterIds)
+      ? Array.from(new Set(record.characterIds.map((id) => trimmedStringOrEmpty(id)).filter(Boolean)))
+      : [];
+    if (!text || characterIds.length === 0) continue;
+    const source = trimmedStringOrEmpty(record.source)
+      .replace(/\s+/gu, " ")
+      .slice(0, CHAT_SUMMARY_PRIVATE_NOTE_SOURCE_MAX_LENGTH)
+      .trim();
+    const key = JSON.stringify([[...characterIds].sort(), text]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    notes.push({ characterIds, text, ...(source ? { source } : {}) });
+    if (notes.length >= CHAT_SUMMARY_PRIVATE_NOTES_MAX) break;
+  }
+  return notes;
+}
+
+/** Longest source fingerprint an entry keeps (#10996); the server writes `v1:` plus 64 hex characters. */
+const CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH = 128;
+
 function normalizeIsoTimestamp(value: unknown, fallback: string) {
-  const text = trimString(value);
+  const text = trimmedStringOrEmpty(value);
   return text && !Number.isNaN(Date.parse(text)) ? text : fallback;
 }
 
@@ -76,7 +120,7 @@ export function createLegacyChatSummaryEntry(
   summary: string | null | undefined,
   options: ChatSummaryEntryNormalizeOptions = {},
 ): ChatSummaryEntry | null {
-  const content = trimString(summary);
+  const content = trimmedStringOrEmpty(summary);
   if (!content) return null;
   const now = options.now ?? defaultNow();
   const id = options.createId?.() ?? fallbackId("summary-legacy", content);
@@ -100,8 +144,10 @@ export function normalizeChatSummaryEntry(
 ): ChatSummaryEntry | null {
   if (!raw || typeof raw !== "object") return null;
   const value = raw as Record<string, unknown>;
-  const content = trimString(value.content);
-  if (!content) return null;
+  const content = trimmedStringOrEmpty(value.content);
+  const privateNotes = normalizeChatSummaryPrivateNotes(value.privateNotes);
+  // An entry may be private notes alone: a scene no one but its witnesses knows about.
+  if (!content && privateNotes.length === 0) return null;
 
   const now = options.now ?? defaultNow();
   const origin = VALID_ORIGINS.has(value.origin as ChatSummaryEntryOrigin)
@@ -111,10 +157,10 @@ export function normalizeChatSummaryEntry(
     ? (value.sourceMode as ChatSummaryEntrySource)
     : sourceFromOrigin(origin);
   const base: ChatSummaryEntry = {
-    id: trimString(value.id) || options.createId?.() || fallbackId("summary", `${origin}:${content}:${now}`),
+    id: trimmedStringOrEmpty(value.id) || options.createId?.() || fallbackId("summary", `${origin}:${content}:${now}`),
     kind: VALID_KINDS.has(value.kind as ChatSummaryEntryKind) ? (value.kind as ChatSummaryEntryKind) : "rolling",
     origin,
-    title: trimString(value.title),
+    title: trimmedStringOrEmpty(value.title),
     content,
     enabled: typeof value.enabled === "boolean" ? value.enabled : true,
     sourceMode,
@@ -126,6 +172,9 @@ export function normalizeChatSummaryEntry(
     updatedAt: normalizeIsoTimestamp(value.updatedAt, now),
   };
 
+  const timeframe = normalizeChatSummaryTimeframe(value.timeframe);
+  if (timeframe) base.timeframe = timeframe;
+  if (privateNotes.length > 0) base.privateNotes = privateNotes;
   const messageCount = normalizePositiveInteger(value.messageCount);
   if (messageCount !== undefined) base.messageCount = messageCount;
   const rangeStartIndex = normalizePositiveInteger(value.rangeStartIndex);
@@ -136,6 +185,12 @@ export function normalizeChatSummaryEntry(
   if (messageIds) base.messageIds = messageIds;
   const hiddenMessageIds = normalizeMessageIds(value.hiddenMessageIds);
   if (hiddenMessageIds) base.hiddenMessageIds = hiddenMessageIds;
+  const sourceFingerprint = trimmedStringOrEmpty(value.sourceFingerprint).slice(
+    0,
+    CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH,
+  );
+  if (sourceFingerprint) base.sourceFingerprint = sourceFingerprint;
+  if (value.editedByHand === true) base.editedByHand = true;
   if (typeof value.promptTemplateId === "string") {
     base.promptTemplateId = value.promptTemplateId.trim() || null;
   } else if (value.promptTemplateId === null) {
@@ -169,6 +224,36 @@ export function sortChatSummaryEntries(entries: ChatSummaryEntry[]): ChatSummary
   // Array order is persisted user intent. New summaries append to this order,
   // while combine/reorder operations deliberately place entries within it.
   return [...entries];
+}
+
+/**
+ * Return entry IDs ordered ascending by saved message range (start, then end),
+ * leaving entries without a range at the end in their existing relative order.
+ * Returns null when the entries are already in that order.
+ */
+export function sortChatSummaryEntryIdsByRange(entries: readonly ChatSummaryEntry[]): string[] | null {
+  if (entries.length < 2) return null;
+  const indexed = entries.map((entry, index) => {
+    const hasRange = entry.rangeStartIndex !== undefined || entry.rangeEndIndex !== undefined;
+    const rawStart = entry.rangeStartIndex ?? entry.rangeEndIndex;
+    const rawEnd = entry.rangeEndIndex ?? entry.rangeStartIndex;
+    return {
+      id: entry.id,
+      index,
+      hasRange,
+      start: hasRange ? Math.min(rawStart!, rawEnd!) : Infinity,
+      end: hasRange ? Math.max(rawStart!, rawEnd!) : Infinity,
+    };
+  });
+  indexed.sort((left, right) => {
+    if (left.hasRange !== right.hasRange) return left.hasRange ? -1 : 1;
+    if (left.start !== right.start) return left.start - right.start;
+    if (left.end !== right.end) return left.end - right.end;
+    return left.index - right.index;
+  });
+  const nextIds = indexed.map((item) => item.id);
+  const unchanged = nextIds.every((id, index) => id === entries[index]?.id);
+  return unchanged ? null : nextIds;
 }
 
 function pruneAutomatedChatSummaryEntries(entries: ChatSummaryEntry[]): ChatSummaryEntry[] {
@@ -242,6 +327,45 @@ export function getChatSummaryMessageIdsToUnhideAfterDelete(
   }
 
   return [...deletedCoverage].filter((messageId) => !retainedCoverage.has(messageId));
+}
+
+/**
+ * The entries a copy of a chat's first `count` messages keeps, as Branch from here copies them: an entry stays only
+ * while it covers messages and every message it covers or hid is `kept`, and its range ends within the copy.
+ */
+export function chatSummaryEntriesWithin(
+  entries: ChatSummaryEntry[],
+  kept: Pick<ReadonlySet<string>, "has">,
+  count: number,
+): ChatSummaryEntry[] {
+  return entries.filter((entry) => {
+    if (!entry.messageIds?.length || !entry.messageIds.every((id) => kept.has(id))) return false;
+    if (entry.rangeEndIndex && entry.rangeEndIndex > count) return false;
+    if (entry.hiddenMessageIds && !entry.hiddenMessageIds.every((id) => entry.messageIds!.includes(id))) return false;
+    return entry.hiddenMessageIds?.every((id) => kept.has(id)) ?? true;
+  });
+}
+
+/**
+ * The entries a chat keeps once some of its messages are deleted (#10270). `messageIds` is the chat before the delete,
+ * in order, and `kept` the messages that remain. An entry whose messages were all deleted goes. A delete that cuts off
+ * the end of the chat also drops each entry that covers or hides a cut-off message, though an entry written with no
+ * messages stays. Every other entry stays as it is.
+ */
+export function chatSummaryEntriesAfterDelete(
+  entries: ChatSummaryEntry[],
+  messageIds: readonly string[],
+  kept: ReadonlySet<string>,
+): ChatSummaryEntry[] {
+  let end = messageIds.length;
+  while (end > 0 && !kept.has(messageIds[end - 1]!)) end--;
+  const deleted = new Set(messageIds.filter((id) => !kept.has(id)));
+  const cut = new Set(messageIds.slice(end));
+  return entries.filter((entry) => {
+    const covered = entry.messageIds ?? [];
+    if (covered.some((id) => deleted.has(id)) && !covered.some((id) => kept.has(id))) return false;
+    return !covered.length || !cut.size || ![...covered, ...(entry.hiddenMessageIds ?? [])].some((id) => cut.has(id));
+  });
 }
 
 export function combineChatSummaryEntryHistory(

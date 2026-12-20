@@ -11,11 +11,11 @@
  *     reads the attacker where it would strike from, and an area hit reads cover from where it lands.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 import {
   applyAction,
   coverTier,
@@ -182,10 +182,7 @@ const arena = (paint: Record<string, TacticalTerrain>) => {
       permissions: [],
       restartRequired: false,
     });
-    const fiveE = readFileSync(
-      fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    );
+    const fiveE = fiveEText;
     const doc = (edit: (doc: Record<string, any>) => void) => {
       const parsed = JSON.parse(fiveE) as Record<string, any>;
       edit(parsed);
@@ -231,11 +228,11 @@ const arena = (paint: Record<string, TacticalTerrain>) => {
       feat.item = { use: { save: { save: "dex_save", onSuccess: "negates", ignoresCover: true } } };
     });
     assert.match(issue(72, scroll) ?? "", gate, "an item use's save that ignores cover");
-    // And height, 1.75 (combat C6b).
+    // And height, 1.75.
     const high = doc((d) => (d.combat.elevation = { levelHeight: 5 }));
     assert.match(issue(74, high) ?? "", /what a board's height does requires .*capabilityApi 1\.75/);
     assert.equal(issue(75, high), null);
-    // And the action economy conditions change, 1.76 (combat C6d): any of the new condition keys, or a
+    // And the action economy conditions change, 1.76: any of the new condition keys, or a
     // budget of no count.
     const economyGate = /change the action economy, or with a budget of no count, requires .*capabilityApi 1\.76/;
     const slowed = doc((d) => d.combat.conditions.push({ condition: "prone", attacksPerTurn: 1 }));
@@ -250,7 +247,7 @@ const arena = (paint: Record<string, TacticalTerrain>) => {
     });
     assert.match(issue(76, migrating) ?? "", /says how older sheets read on it requires .*capabilityApi 1\.77/);
     assert.equal(issue(77, migrating), null);
-    // And a rest that shares a pool group's fraction, 1.77 (C6e).
+    // And a rest that shares a pool group's fraction, 1.77.
     const sharing = doc((d) => {
       d.rests[0].restore.push({ poolGroup: "slots", by: { fractionOfMax: 0.5 }, shared: true });
     });

@@ -1,20 +1,19 @@
 // Actual API import/storage plus the shipped renderer: synthetic geometry and pictures, no model/provider calls.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import type { AvatarConfig, AvatarOwnerRef } from "@marinara-engine/shared";
 import { mmdPmx, mmdVmd } from "../scripts/regressions/fixtures/avatar-mmd-fixtures.js";
 import { paintPng, solid, zipFiles } from "../scripts/regressions/fixtures/avatar-2d-fixtures.js";
 import { chooseCharacter } from "./character-picker.js";
 import { serveWithServerCsp } from "./server-csp-fixture.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { chooseOption } from "./select-field.js";
+import { chooseFiles } from "./file-chooser.js";
 
 // Keep the controlled package registry visible after reload: a production PWA worker bypasses page.route.
 test.use({ serviceWorkers: "block" });
 
 const MODULE = process.env.MMD_RENDERER_URL ?? "/src/features/avatars/renderers/mmd/mmd-renderer.ts";
-const APP_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 interface Probe {
   renderer: {
     update(frame: unknown, dtMs: number): void;
@@ -42,21 +41,11 @@ declare global {
   }
 }
 async function prepare(page: Page, { blank = false, setup = false } = {}) {
-  await isolateSyncedUISettings(page);
-  await seedUIState(
-    page,
-    {
-      hasCompletedOnboarding: true,
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      chibiProfessorMariEnabled: false,
-      theme: "light",
-      ...(setup ? { agentDetailId: "3d-avatars" } : {}),
-    },
-    "if-missing",
-  );
-  await page.addInitScript((version) => {
-    localStorage.setItem("marinara:whats-new:seen-version", version);
+  await prepareApp(page, {
+    ui: { theme: "light", ...(setup ? { agentDetailId: "3d-avatars" } : {}) },
+    mode: "if-missing",
+  });
+  await page.addInitScript(() => {
     window.__mmdCsp = [];
     const raf = { pending: new Set<number>(), executed: 0 };
     window.__mmdRaf = raf;
@@ -78,7 +67,7 @@ async function prepare(page: Page, { blank = false, setup = false } = {}) {
     document.addEventListener("securitypolicyviolation", (event) =>
       window.__mmdCsp!.push(`${event.violatedDirective} ${event.blockedURI}`),
     );
-  }, APP_VERSION);
+  });
   await serveWithServerCsp(page, blank ? "<!doctype html><html><body></body></html>" : undefined);
 }
 async function bundle(motion = true) {
@@ -426,9 +415,11 @@ test("MMD setup imports, maps and removes model-specific motion for character an
       await setup.getByRole("radio", { name: /^MMD PMX model/u }).check();
       const panel = setup.locator("[data-avatar-mmd-setup]");
       await expect(panel.getByRole("button", { name: "Import PMX or ZIP", exact: true })).toBeVisible();
-      await panel
-        .locator('input[accept=".pmx,.zip"]')
-        .setInputFiles({ name: "fixture.zip", mimeType: "application/zip", buffer: await bundle(false) });
+      await chooseFiles(panel.getByRole("button", { name: "Import PMX or ZIP", exact: true }), {
+        name: "fixture.zip",
+        mimeType: "application/zip",
+        buffer: await bundle(false),
+      });
       await expect(panel.getByRole("button", { name: "Replace PMX model", exact: true })).toBeVisible();
       await expect(panel.getByLabel("Happy", { exact: true })).toHaveAttribute("data-value", "笑い");
       await chooseOption(page, panel.getByLabel("Happy", { exact: true }), "None");
@@ -447,9 +438,11 @@ test("MMD setup imports, maps and removes model-specific motion for character an
               ?.expressionMap.happy?.target,
         )
         .toBe("笑い");
-      await panel
-        .locator('input[accept=".vmd"]')
-        .setInputFiles({ name: "idle.vmd", mimeType: "application/octet-stream", buffer: mmdVmd() });
+      await chooseFiles(panel.getByRole("button", { name: "Add VMD motion", exact: true }), {
+        name: "idle.vmd",
+        mimeType: "application/octet-stream",
+        buffer: mmdVmd(),
+      });
       await expect(panel.getByText("Your VMD motion", { exact: true })).toBeVisible();
       await panel.getByRole("button", { name: "Remove VMD motion", exact: true }).click();
       await expect(panel.getByRole("button", { name: "Add VMD motion", exact: true })).toBeVisible();
@@ -457,6 +450,8 @@ test("MMD setup imports, maps and removes model-specific motion for character an
         if ((await page.locator("html").getAttribute("data-theme")) !== theme) {
           await clickTopbarPanel(page, "settings");
           await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+          // Settings opens on its topics (#10553); the color scheme is under App Style.
+          await page.locator("#settings-topic-app-style").click();
           await chooseOption(
             page,
             page.locator('#settings-control-theme-mode [role="combobox"]'),

@@ -1,4 +1,4 @@
-// The Setting kit choice of the Game setup wizard (worldgen W0): none, one of the starter kits, or
+// The Setting kit choice of the Game setup wizard: none, one of the starter kits, or
 // one the model writes for the player's own setting. A kit gives the Game Master the words this
 // kind of world uses and the kinds of change it allows. Every word can be changed here before the
 // game starts; the game keeps the kit it was created with.
@@ -31,7 +31,7 @@ import {
   type WorldFileWorld,
   type WorldSnapshot,
 } from "@marinara-engine/shared";
-import { ApiError, api } from "../../lib/api-client";
+import { ApiError, api, postGameStream } from "../../lib/api-client";
 import { downloadJsonFile } from "../../lib/download-json";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -40,6 +40,7 @@ import { GAME_SETUP_GHOST_BUTTON_CLASS, GAME_SETUP_INPUT_CLASS as INPUT } from "
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { ColorField } from "../ui/ColorPicker";
+import { pickFiles } from "../../lib/pick-files";
 
 export interface WorldKitWriteRequest {
   connectionId?: string;
@@ -174,7 +175,7 @@ export function GameSetupWorldKitChooser({
 }: {
   kit: WorldKitInput | null;
   onChange: (kit: WorldKitInput | null) => void;
-  /** A world file read (worldgen W9d): its kit and world, both taken. */
+  /** A world file read: its kit and world, both taken. */
   onImportWorld: (kit: WorldKit, world: WorldFileWorld, story?: StoryScript, snapshot?: WorldSnapshot) => void;
   /** What the model writes a kit for; null until a connection is chosen. */
   writeRequest: WorldKitWriteRequest | null;
@@ -185,15 +186,12 @@ export function GameSetupWorldKitChooser({
   const [writing, setWriting] = useState(false);
   const writingSeconds = useWritingSeconds(writing);
   const [writeError, setWriteError] = useState<string | null>(null);
-  // Kit and world files (worldgen W9d): what was read, or why it could not be.
+  // Kit and world files: what was read, or why it could not be.
   const [fileNote, setFileNote] = useState<{ error: boolean; text: string } | null>(null);
-  const kitFileRef = useRef<HTMLInputElement>(null);
-  const worldFileRef = useRef<HTMLInputElement>(null);
   // Only the file picked last is read in: an earlier one still reading never replaces it.
   const lastRead = useRef(0);
-  const readFile = async (input: HTMLInputElement, kind: "kit" | "world") => {
-    const file = input.files?.[0];
-    input.value = "";
+  const readFile = async (files: FileList, kind: "kit" | "world") => {
+    const file = files[0];
     if (!file) return;
     const turn = ++lastRead.current;
     let text: string;
@@ -230,7 +228,7 @@ export function GameSetupWorldKitChooser({
       text: [t("game.worldKit.setup.worldImported", { name: read.name }), ...read.notes.slice(0, 3)].join(" "),
     });
   };
-  // Worlds made outside any game (worldgen W9f): one picked comes in as a world file does.
+  // Worlds made outside any game: one picked comes in as a world file does.
   const library = useWorldLibrary();
   const pickLibraryWorld = async (id: string) => {
     if (!id) return;
@@ -296,11 +294,11 @@ export function GameSetupWorldKitChooser({
     try {
       const asked = kit;
       const start = kit ? parseWorldKit(kit) : null;
-      const { kit: written } = await api.post<{ kit: WorldKit }>("/game/world-kit", {
-        ...writeRequest,
-        ...(start?.ok ? { start: start.kit } : {}),
-        debugMode: useUIStore.getState().debugMode,
-      });
+      const { kit: written } = await postGameStream<{ kit: WorldKit }>(
+        "/game/world-kit",
+        { ...writeRequest, ...(start?.ok ? { start: start.kit } : {}), debugMode: useUIStore.getState().debugMode },
+        t("game.worldKit.setup.writeFailed"),
+      );
       if (latest.current === asked) onChange(written);
     } catch (error) {
       const reasons =
@@ -329,7 +327,9 @@ export function GameSetupWorldKitChooser({
       <div className="mb-2 flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => kitFileRef.current?.click()}
+          onClick={() =>
+            pickFiles({ accept: ".json,application/json", onSelect: (files) => void readFile(files, "kit") })
+          }
           className={cn(GAME_SETUP_GHOST_BUTTON_CLASS, "gap-2 ring-1 ring-[var(--border)]")}
         >
           <Upload size={13} />
@@ -337,7 +337,9 @@ export function GameSetupWorldKitChooser({
         </button>
         <button
           type="button"
-          onClick={() => worldFileRef.current?.click()}
+          onClick={() =>
+            pickFiles({ accept: ".json,application/json", onSelect: (files) => void readFile(files, "world") })
+          }
           className={cn(GAME_SETUP_GHOST_BUTTON_CLASS, "gap-2 ring-1 ring-[var(--border)]")}
         >
           <Upload size={13} />
@@ -373,22 +375,6 @@ export function GameSetupWorldKitChooser({
             }))}
           />
         ) : null}
-        <input
-          ref={kitFileRef}
-          type="file"
-          accept=".json,application/json"
-          aria-label={t("game.worldKit.setup.importKit")}
-          className="hidden"
-          onChange={(event) => void readFile(event.currentTarget, "kit")}
-        />
-        <input
-          ref={worldFileRef}
-          type="file"
-          accept=".json,application/json"
-          aria-label={t("game.worldKit.setup.importWorld")}
-          className="hidden"
-          onChange={(event) => void readFile(event.currentTarget, "world")}
-        />
       </div>
       {fileNote && (
         <p
@@ -1240,7 +1226,7 @@ export function GameSetupWorldKitChooser({
   );
 }
 
-/** The kit, and the maps when it ships any, an Experience's map pack (worldgen W9e) sets while the
+/** The kit, and the maps when it ships any, an Experience's map pack sets while the
  *  Experience is on: shown, not chosen. One of its maps is picked here. */
 export function MapPackLock({
   name,

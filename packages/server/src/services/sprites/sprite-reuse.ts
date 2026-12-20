@@ -1,25 +1,30 @@
-// ──────────────────────────────────────────────
 // Reusing a character's saved sprites
-// ──────────────────────────────────────────────
 // One rule for every feature and package that needs a character's picture: use what the user chose, else
 // a saved sprite that already shows the requested expression or outfit, else draw a new one with saved
 // sprites as references, else draw one from nothing. Packages reach it through `api.runtime.sprites`
 // (capability API) and the client through GET /api/sprites/:ownerId/match, so no package keeps its own copy.
-import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import {
   findSpriteExpressionFacetMatches,
   isSpriteTalkOrBlinkFrame,
   normalizeSpriteExpressionKey,
   spriteExpressionFacetKey,
+  narrowSpritesToFolder,
+  normalizeWardrobeItems,
+  parseCardData,
+  wardrobeSpriteLink,
   type CapabilitySpriteMatch,
   type CapabilitySpriteRecord,
   type CapabilitySpriteRequest,
   type CapabilitySpriteResolution,
   type CapabilitySpriteKind,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { hasSpriteTransparency } from "../image/sprite-background.service.js";
 import { listSpriteCatalog, spriteDirectory } from "./sprite-catalog.js";
+import { openMediaStore } from "../../platform/media-store.js";
+import { getDB, type DB } from "../../db/connection.js";
+import { createCharactersStorage } from "../storage/characters.storage.js";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".png": "image/png",
@@ -172,9 +177,12 @@ export async function readCharacterSprite(
   const filename = listSpriteCatalog(ownerId).sprites.find((sprite) => sprite.expression === handle)?.filename;
   if (!filename) return null;
   try {
-    const bytes = await readFile(join(spriteDirectory(ownerId), filename));
+    spriteDirectory(ownerId);
+    const read = await openMediaStore("sprites").read(`${ownerId}/${filename}`);
+    if (!read) return null;
+    const bytes = Buffer.from(read.buffer, read.byteOffset, read.byteLength);
     return {
-      base64: bytes.toString("base64"),
+      base64: bytesToBase64(bytes),
       mimeType: record.mimeType,
       transparent: await hasSpriteTransparency(bytes).catch(() => false),
     };
@@ -188,12 +196,35 @@ export async function readCharacterSprite(
  * such as an equipped outfit) wins when it still exists; then a saved sprite that already shows the request;
  * then saved sprites to draw it from; else nothing, and the caller draws from its description.
  */
-export function resolveCharacterSprite(
+export async function resolveCharacterSprite(
   ownerId: string,
   request: CapabilitySpriteRequest & { selected?: string | null; maxReferences?: number },
-): CapabilitySpriteResolution {
-  const records = listCharacterSpriteRecords(ownerId);
-  const selected = request.selected ? records.find((record) => record.handle === request.selected) : undefined;
+  db?: DB,
+): Promise<CapabilitySpriteResolution> {
+  const allRecords = listCharacterSpriteRecords(ownerId);
+  let records = allRecords;
+  // An explicit choice wins over an Outfit's folder; a Form's folder is locked, so only its own sprites can win.
+  let selectable = allRecords;
+  if (request.wardrobeItem) {
+    const row = await createCharactersStorage(db ?? (await getDB())).getById(ownerId);
+    const item = normalizeWardrobeItems(parseCardData(row?.data).extensions?.wardrobe).find(
+      (entry) => entry.id === request.wardrobeItem,
+    );
+    const link = item
+      ? wardrobeSpriteLink({
+          form: item.mode === "transformation" ? item : null,
+          outfit: item.mode === "outfit" ? item : null,
+        })
+      : null;
+    const catalog = listSpriteCatalog(ownerId);
+    if (link && catalog.folders.some((folder) => folder.id === link.folderId)) {
+      const handles = new Set(narrowSpritesToFolder(catalog, link).map((sprite) => sprite.expression));
+      records = records.filter((record) => handles.has(record.handle));
+      if (link.locked) selectable = records;
+      request = { ...request, outfit: null };
+    }
+  }
+  const selected = request.selected ? selectable.find((record) => record.handle === request.selected) : undefined;
   if (selected) return { source: "selected", sprite: selected };
   const found = findCharacterSprite(records, request);
   if (found) return { source: "library", sprite: found.sprite, match: found.match };

@@ -1,20 +1,18 @@
-// ──────────────────────────────────────────────
 // Server console window: the server's recent log lines, read-only, inside the app
 //
 // Opened from Settings → Advanced → Open Console on every platform, so installs without a terminal at
 // hand (NAS, VPS, Docker, a phone) can still see what the server logs. A window on a computer, a sheet
 // on a phone. It reads the server's in-memory buffer only while it is open (use-server-console-logs).
-// ──────────────────────────────────────────────
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Check, Copy, Download, Eraser, ExternalLink, Terminal, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { FloatingWindow, PHONE_FULL_SHEET_CLASS, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { ToggleSetting } from "../panels/settings/SettingControls";
+import { SettingsButton, ToggleSetting } from "../panels/settings/SettingControls";
 import { readCssPixels } from "../chat/chat-settings-window";
 import { useServerConsoleLogs } from "../../hooks/use-server-console-logs";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import {
   ANDROID_BRIDGE_READY_EVENT,
@@ -31,11 +29,7 @@ import {
   type LevelFilter,
 } from "../../lib/server-console";
 import { copyToClipboard, cn } from "../../lib/utils";
-import {
-  PHONE_LAYOUT_QUERY,
-  SERVER_CONSOLE_WINDOW_ID,
-  useFloatingWindowStore,
-} from "../../stores/floating-window.store";
+import { SERVER_CONSOLE_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useUIStore } from "../../stores/ui.store";
 import { SearchInput } from "../ui/SearchInput";
 
@@ -99,12 +93,10 @@ function formatFilenameStamp(date: Date): string {
 
 // Phone sizing follows the app's phone layout, not this window's width: popped out into a narrow
 // browser window, the console is still a desktop window.
-const TOOLBAR_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
-
 export function ServerConsoleWindow() {
   const { t } = useTranslation();
   const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
-  const toolbarButtonClass = cn(TOOLBAR_BUTTON_CLASS, phoneLayout && "min-h-11!");
+  const toolbarButtonPhoneClass = phoneLayout ? "min-h-11!" : undefined;
   const debugMode = useUIStore((s) => s.debugMode);
   const setDebugMode = useUIStore((s) => s.setDebugMode);
   const { rows, logLevel, error, loaded, clear } = useServerConsoleLogs(true);
@@ -242,15 +234,15 @@ export function ServerConsoleWindow() {
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--border)] px-2 py-2">
         <div role="group" aria-label={t("serverConsole.filters")} className="flex flex-wrap items-center gap-1">
           {LEVEL_FILTERS.map((level) => (
-            <button
+            <SettingsButton
               key={level}
-              type="button"
+              variant="chip"
               aria-pressed={enabledLevels.has(level)}
               onClick={() => toggleLevel(level)}
-              className={cn(toolbarButtonClass, "mari-chrome-control--chip", phoneLayout && "px-3")}
+              className={cn(toolbarButtonPhoneClass, phoneLayout && "px-3")}
             >
               {t(`serverConsole.level.${level}`)}
-            </button>
+            </SettingsButton>
           ))}
         </div>
         <SearchInput
@@ -261,11 +253,10 @@ export function ServerConsoleWindow() {
           className="mari-chrome-field--compact min-w-0 flex-1 basis-32"
         />
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <SettingsButton
             data-copy-result={copyResult ?? undefined}
             onClick={() => void handleCopy()}
-            className={toolbarButtonClass}
+            className={toolbarButtonPhoneClass}
           >
             {copyResult === "copied" ? (
               <Check size="0.75rem" className="shrink-0" />
@@ -283,7 +274,7 @@ export function ServerConsoleWindow() {
                     : "serverConsole.copy",
               )}
             </span>
-          </button>
+          </SettingsButton>
           {/* Outside the button: a button's children are presentational, so a status inside it is never
               announced and only lengthens the button's name. */}
           <span role="status" className="sr-only">
@@ -293,14 +284,14 @@ export function ServerConsoleWindow() {
                 ? t("serverConsole.copyFailed")
                 : ""}
           </span>
-          <button type="button" onClick={handleDownload} className={toolbarButtonClass}>
+          <SettingsButton onClick={handleDownload} className={toolbarButtonPhoneClass}>
             <Download size="0.75rem" className="shrink-0" />
             <span>{t("serverConsole.download")}</span>
-          </button>
-          <button type="button" onClick={clear} className={toolbarButtonClass}>
+          </SettingsButton>
+          <SettingsButton onClick={clear} className={toolbarButtonPhoneClass}>
             <Eraser size="0.75rem" className="shrink-0" />
             <span>{t("serverConsole.clear")}</span>
-          </button>
+          </SettingsButton>
         </div>
       </div>
 
@@ -334,14 +325,13 @@ export function ServerConsoleWindow() {
               )}
         </div>
         {!atBottom && (
-          <button
-            type="button"
+          <SettingsButton
             onClick={jumpToLatest}
-            className={cn(toolbarButtonClass, "absolute bottom-3 right-4 shadow-lg")}
+            className={cn(toolbarButtonPhoneClass, "absolute bottom-3 right-4 shadow-lg")}
           >
             <ArrowDown size="0.75rem" className="shrink-0" />
             <span>{t("serverConsole.jumpToLatest")}</span>
-          </button>
+          </SettingsButton>
         )}
       </div>
 
@@ -357,10 +347,10 @@ export function ServerConsoleWindow() {
             {logLevel ? t("serverConsole.logLevel", { level: logLevel }) : ""}
           </span>
           {canOpenTermux && (
-            <button type="button" onClick={handleOpenTermux} className={toolbarButtonClass}>
+            <SettingsButton onClick={handleOpenTermux} className={toolbarButtonPhoneClass}>
               <ExternalLink size="0.75rem" className="shrink-0" />
               <span>{t("serverConsole.openTermux")}</span>
-            </button>
+            </SettingsButton>
           )}
         </div>
       </div>

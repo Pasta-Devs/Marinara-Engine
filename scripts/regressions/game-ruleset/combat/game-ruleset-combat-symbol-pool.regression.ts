@@ -17,9 +17,7 @@
  *   - Every import refusal, the 1.382 install gate and the log lines.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -46,21 +44,20 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-symbol-fight-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-symbol-fight");
 
 try {
-  const [{ getCapabilityPackageInstallIssue }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
-    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-    import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
-  ]);
+  const { rulesetCombatEventLine, rulesetCombatNames } =
+    await import("../../../../packages/client/src/lib/ruleset-combat-log.js");
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const ember = JSON.parse(read("../../../../docs/examples/rulesets/ember-roads.json"));
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
   const guide = read("../../../../docs/extending/ruleset-checks.md").split("### `symbol-pool`")[1]!;
   const example = JSON.parse(`{${guide.split("```json\n")[1]!.split("```")[0]}}`).resolution;
 
@@ -235,6 +232,15 @@ try {
       "attack dice in a symbol fight",
     );
     refuses((document) => delete document.combat.symbols, /says what its symbols do in "symbols"/, "no symbols block");
+    refuses(
+      (document) => {
+        const grab = document.combat.contests[0];
+        delete grab.defender;
+        grab.defenderDc = { check: "brawn" };
+      },
+      /contests\.0\.defenderDc: A pool fight counts successes, so it has no total to meet the target's own DC with/,
+      "a contest against the target's own DC in a symbol fight",
+    );
     refuses(
       (document) => (document.combat.symbols.spends[2].max = 2),
       /A condition or a critical lands once/,
@@ -877,9 +883,5 @@ try {
 
   console.info("game ruleset combat symbol pool regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // "Already in your library": a card being imported that looks like a newer release of a character you have.
 // Each card gets one choice: update that character in place (it keeps its chats, memories, gallery, sprites and
 // folder; the old card goes to Version history), add it as a new character, or skip it. "Update another
 // character…" links a card to any character, for cards that came another way (a site, then SillyTavern).
 // Used by the Import Character window, the Card Browser and the editor's "Update from card file…".
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { User } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -55,7 +53,7 @@ export interface CardUpdateRow {
 
 const OTHER = "__other__";
 const FIELD_CLASS =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm text-[var(--foreground)] outline-none";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20";
 
 export function defaultCardUpdateDecision(matches: readonly CardUpdateMatch[]): CardUpdateDecision {
   return matches[0]?.id ?? "new";

@@ -227,6 +227,20 @@ assert.ok(
   installerSource.includes("Could not verify"),
   "install.bat must surface a distinguishable warning (not silence, not a block) when the format check itself fails",
 );
+// The .exe installer takes the same path when it updates an existing install (#10015): an older
+// installer re-run over newer data must stop before its checkout, not after.
+const nsisSource = readFileSync(join(repositoryRoot, "win/installer/installer.nsi"), "utf8");
+const nsisGuard = nsisSource.indexOf("protect-launcher-data.mjs check-target $3");
+assert.ok(nsisGuard >= 0, "installer.nsi must run the check-target downgrade guard on the release commit");
+assert.ok(
+  nsisGuard < nsisSource.indexOf("nsExec::ExecToLog 'git checkout $3'"),
+  "installer.nsi must run check-target BEFORE it checks out the release",
+);
+assert.match(
+  nsisSource.slice(nsisGuard, nsisSource.indexOf("nsExec::ExecToLog 'git checkout $3'")),
+  /\$\{If\} \$0 == 2[\s\S]*Abort[\s\S]*\$\{ElseIf\} \$0 != 0[\s\S]*Could not verify/u,
+  "installer.nsi must block only on exit code 2 and warn (not block) when the check itself fails",
+);
 for (const dockerfile of ["Dockerfile", "Dockerfile.lite"]) {
   const dockerfileSource = readFileSync(join(repositoryRoot, dockerfile), "utf8");
   assert.ok(
@@ -234,18 +248,21 @@ for (const dockerfile of ["Dockerfile", "Dockerfile.lite"]) {
     `${dockerfile} must ship protect-launcher-data.mjs — docs/TROUBLESHOOTING.md tells Docker users to run unshard in a one-off container`,
   );
 }
-const updatesRoutesSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/updates.routes.ts"), "utf8");
+const updateCheckoutSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/platform/update-checkout.ts"),
+  "utf8",
+);
 for (const pinnedFragment of ["checkTargetStorageFormat", ":storage-format.json", "targetFormat >= onDiskFormat"]) {
   assert.ok(
-    updatesRoutesSource.includes(pinnedFragment),
-    `updates.routes.ts must keep its twin of the launcher guard (missing: ${pinnedFragment}) — the server cannot import scripts/protect-launcher-data.mjs`,
+    updateCheckoutSource.includes(pinnedFragment),
+    `platform/update-checkout.ts must keep its twin of the launcher guard (missing: ${pinnedFragment}) — the server cannot import scripts/protect-launcher-data.mjs`,
   );
 }
 const launcherGuardSource = readFileSync(join(repositoryRoot, "scripts/protect-launcher-data.mjs"), "utf8");
 for (const pinnedFragment of [":storage-format.json", "targetFormat >= onDiskFormat"]) {
   assert.ok(
     launcherGuardSource.includes(pinnedFragment),
-    `protect-launcher-data.mjs guard drifted from its updates.routes.ts twin (missing: ${pinnedFragment})`,
+    `protect-launcher-data.mjs guard drifted from its platform/update-checkout.ts twin (missing: ${pinnedFragment})`,
   );
 }
 // The unshard command keeps private copies of the store's shard constants (it
@@ -273,7 +290,11 @@ assert.deepEqual(
   // BUILT_IN_FILE_BACKED_TABLES, not the widened FILE_BACKED_TABLES the store
   // exports: capability packages register their own tables into that list at
   // runtime, and an offline downgrade script can never know them.
-  parseTableList(storeSource, "BUILT_IN_FILE_BACKED_TABLES", "file-backed-store.ts"),
+  parseTableList(
+    readFileSync(join(repositoryRoot, "packages/server/src/db/file-table-rows.ts"), "utf8"),
+    "BUILT_IN_FILE_BACKED_TABLES",
+    "file-table-rows.ts",
+  ),
   "unshard's SHARDED_TABLES copy must match the store's — a new sharded table the script does not fold back " +
     "into a monolith would silently vanish for the downgraded build",
 );
@@ -286,8 +307,16 @@ const parseStringMap = (source, constantName) => {
 };
 const schemaPrimaryKeys = {};
 const schemaDir = join(repositoryRoot, "packages/server/src/db/schema");
-for (const filename of readdirSync(schemaDir).filter((name) => name.endsWith(".ts"))) {
-  const source = readFileSync(join(schemaDir, filename), "utf8");
+// The format-11 persona tables (#10015, retired in format 12) are defined beside the schema, not in it.
+const schemaFiles = [
+  ...readdirSync(schemaDir)
+    .filter((name) => name.endsWith(".ts"))
+    .map((name) => join(schemaDir, name)),
+  join(repositoryRoot, "packages/server/src/db/legacy-persona-tables.ts"),
+];
+for (const schemaFile of schemaFiles) {
+  const filename = schemaFile;
+  const source = readFileSync(schemaFile, "utf8");
   const tables = [...source.matchAll(/fileTable\(\s*["']([^"']+)["']\s*,/gu)];
   for (const [index, tableMatch] of tables.entries()) {
     const block = source.slice(tableMatch.index, tables[index + 1]?.index ?? source.length);
@@ -309,7 +338,9 @@ assert.deepEqual(
   "unshard's PRIMARY_KEY_COLUMNS must list every sharded table whose schema primary key is not id",
 );
 assert.ok(
-  storeSource.includes('SHARD_MIGRATION_SENTINEL = ".migrating"') && launcherGuardSource.includes('".migrating"'),
+  readFileSync(join(repositoryRoot, "packages/server/src/platform/file-table-disk.ts"), "utf8").includes(
+    'SHARD_MIGRATION_SENTINEL = ".migrating"',
+  ) && launcherGuardSource.includes('".migrating"'),
   "unshard's migration-sentinel literal must match the store's SHARD_MIGRATION_SENTINEL",
 );
 

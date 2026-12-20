@@ -1,10 +1,13 @@
+import { executeStateNavigation } from "../../../lib/state-navigation";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient, useQueries } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { type CastCharacter } from "../sections/cast-shared";
 import { type ChatConnectionOption } from "../sections/ConnectionSection";
 import {
+  isJsonRecord,
   AVATAR_AGENT_IDS,
   BUILT_IN_AGENTS,
   estimateTextTokens,
@@ -12,7 +15,7 @@ import {
 } from "@marinara-engine/shared";
 import { showAlertDialog, showConfirmDialog } from "../../../lib/app-dialogs";
 import { type AvatarLayoutControls } from "../../../components/chat/AvatarLayoutSettings";
-import { useCharacters, usePersonas, type SpriteInfo } from "../../../hooks/use-characters";
+import { useCharacters, usePersonas, type SpriteInfo, spriteKeys } from "../../../hooks/use-characters";
 import { lorebookKeys, useLorebooks } from "../../../hooks/use-lorebooks";
 import { useGenerate } from "../../../hooks/use-generate";
 import { useHasDecisionModel } from "../../../hooks/use-decision-model";
@@ -22,6 +25,7 @@ import {
   usePackageTurnGameCommands,
 } from "../../../hooks/use-capability-packages";
 import { useUpdateChatMetadata, useChatMessagePeek, useGenerationStatus, chatKeys } from "../../../hooks/use-chats";
+import { invalidateChatRecords } from "../../../lib/chat-keys";
 import { api } from "../../../lib/api-client";
 import { trackChatMetadataSave, waitForPendingChatMetadataSaves } from "../../../lib/chat-metadata-save-barrier";
 import { createSerializedMutationQueue } from "../../../lib/serialized-mutation-queue";
@@ -31,13 +35,7 @@ import { buildRoleplayAgentSettingsOrder, hasStandaloneRoleplayAgentSettings } f
 import { useUIStore } from "../../../stores/ui.store";
 import { backgroundVersionLabel } from "../../../lib/background-version-label";
 import { abortGenerationForChat, useChatStore } from "../../../stores/chat.store";
-import type {
-  AgentPhase,
-  ChatMode,
-  KnowledgeAgentSourceSettings,
-  Message,
-  MusicDjFolderSource,
-} from "@marinara-engine/shared";
+import type { ChatMode, KnowledgeAgentSourceSettings, Message, MusicDjFolderSource } from "@marinara-engine/shared";
 import {
   customAgentHasCapability,
   normalizeIllustratorImagesPerGeneration,
@@ -49,12 +47,9 @@ import {
 import { useCreateAgent, useUpdateAgent, type AgentConfigRow } from "../../../hooks/use-agents";
 import { useAgentStore } from "../../../stores/agent.store";
 import {
-  DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_TOOLS,
-  DEFAULT_AGENT_MAX_TOKENS,
   getDefaultAgentPrompt,
   GAME_VIDEO_PROMPT_TEMPLATE_ID,
-  MIN_AGENT_MAX_TOKENS,
   STORYBOARD_AGENT_ID,
   estimateAgentLoadCost,
   getAgentPromptTemplateOptions,
@@ -67,6 +62,8 @@ import {
   normalizeAgentPromptTemplateSelectionMap,
   resolveDefaultAgentPromptTemplateId,
   resolveAgentPromptTemplate,
+  chatPlayerCardId,
+  findChatPlayerCard,
 } from "@marinara-engine/shared";
 import type { Chat, Lorebook, SpriteCharacterVisualSettings } from "@marinara-engine/shared";
 import { normalizeSpritePlacements } from "../../../components/chat/sprite-placement";
@@ -85,25 +82,31 @@ import {
   SPRITE_DISPLAY_SCALE_PERCENT_MAX,
   SPRITE_DISPLAY_SCALE_PERCENT_MIN,
   normalizeSpriteDisplayModes,
+  normalizeSpriteDisplayValue,
   type SpriteDisplayMode,
 } from "../../../components/chat/sprite-display-modes";
 import {
-  applyAgentAddSetupToAgentSettings,
-  buildAgentAddMetadataPatch,
-  buildInitialAgentAddSetupState,
+  DEFAULT_PROSE_GUARDIAN_AVOID,
+  DEFAULT_PROSE_GUARDIAN_BANNED_WORDS,
   initialMusicFolderTarget,
   normalizeChatCustomMusicFolder,
   normalizeCustomMusicExternalFolder,
   normalizeCustomMusicFolder,
   normalizeCustomMusicSource,
-  type AgentAddSetupState,
   type AgentAddSpriteSubject,
   type CustomMusicSource,
   type MusicProvider,
 } from "../../../components/chat/AgentAddSetupFields";
 import { CHAT_RESOURCE_AGENT_SETUP_EVENT, takePendingChatAgentSetupIds } from "../../../lib/chat-resource-drag";
-import { isRecord } from "../lib/is-record";
+import { musicProviderForPlayerSource } from "@marinara-engine/shared";
 import { type KnowledgeAgentType, normalizeKnowledgeAgentSourceSettings } from "./knowledge-agent-settings";
+import {
+  buildAgentAddPreview,
+  buildAgentAddSave,
+  normalizePositiveInteger,
+  type AgentAddPreview,
+  type AvailableAgent,
+} from "./agent-add-preview";
 import { BUILT_IN_AGENT_CARDS, type BuiltInAgentCard, type BuiltInAgentCardId } from "./built-in-agent-cards";
 import {
   normalizeGameVideoPromptTemplates,
@@ -114,10 +117,8 @@ import {
   buildConversationCommandToggleOptions,
   readConversationCommandToggles,
 } from "../lib/conversation-command-toggles";
+import { spotifyKeys } from "../../../lib/query-keys";
 
-export const DEFAULT_PROSE_GUARDIAN_BANNED_WORDS = "ozone";
-export const DEFAULT_PROSE_GUARDIAN_AVOID =
-  "no repetition of any phrases or sentence structure from the last messages, if the last output started with dialogue line, this one needs to start with narration, no purple prose";
 const PROSE_GUARDIAN_TEXT_FIELDS = new Set<string>([
   "proseGuardianBannedWords",
   "proseGuardianAvoidInstructions",
@@ -142,46 +143,10 @@ export function getActiveAgentMenuDescription(description: string): string {
   return description.slice(0, cutoff).trim();
 }
 
-export type AvailableAgent = {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  phase: AgentPhase;
-  builtIn: boolean;
-  runtimeDisabled?: boolean;
-  execution?: "pipeline" | "feature" | "host";
-};
-
-type AgentAddPreview = {
-  agent: AvailableAgent;
-  config: AgentConfigRow | null;
-  contextSize: number;
-  maxTokens: number;
-  runInterval: number | null;
-  setup: AgentAddSetupState;
-};
-
 type CustomAgentImageSetting = {
   imageConnectionId?: string | null;
   styleProfileId?: string | null;
 };
-
-export function normalizePositiveInteger(value: unknown, fallback: number, max: number, min = 1): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.max(min, Math.min(max, Math.trunc(value)));
-}
-
-export function normalizeAgentMaxTokens(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_AGENT_MAX_TOKENS;
-  return Math.max(MIN_AGENT_MAX_TOKENS, Math.trunc(value));
-}
-
-function normalizeSpriteDisplayValue(value: unknown, fallback: number, min: number, max: number): number {
-  const numeric = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(numeric)) return fallback;
-  return Math.max(min, Math.min(max, numeric));
-}
 
 function normalizeNonNegativeInteger(value: unknown, fallback: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
@@ -333,7 +298,6 @@ export function useChatAgents({
   const imageStyleProfiles = useUIStore((s) => s.imageStyleProfiles);
   const openRightPanel = useUIStore((s) => s.openRightPanel);
   const openAgentCatalog = useUIStore((s) => s.openAgentCatalog);
-  const setSettingsTab = useUIStore((s) => s.setSettingsTab);
   const musicPlayerSource = useUIStore((s) => s.musicPlayerSource);
   const setMusicPlayerSource = useUIStore((s) => s.setMusicPlayerSource);
   const debugMode = useUIStore((s) => s.debugMode);
@@ -362,9 +326,7 @@ export function useChatAgents({
       const controller = useChatStore.getState().abortControllers.get(chat.id);
       await abortGenerationForChat(chat.id, controller);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.couldNotStopGeneration"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.couldNotStopGeneration"));
     } finally {
       await refetchGenerationStatus();
       setStoppingGeneration(false);
@@ -382,6 +344,14 @@ export function useChatAgents({
   );
   const conversationCommandsEnabled = metadata.characterCommands !== false;
   const selfieConnectionId = typeof metadata.imageGenConnectionId === "string" ? metadata.imageGenConnectionId : "";
+  // What selfies draw with: the chat's own Selfie model, else, once Selfies was turned on, the default Images model,
+  // as on the server (conversation-selfie-connection.ts, #10823).
+  const selfieImageConnectionId =
+    selfieConnectionId ||
+    (conversationCommandToggles.selfie === true
+      ? (connectionRows.find((c) => c.provider === "image_generation" && String(c.defaultForAgents) === "true")?.id ??
+        "")
+      : "");
   const selfieCommandAllowed = conversationCommandToggles.selfie !== false;
   const selfieSettingsOpen =
     selfieCommandAllowed && (conversationCommandToggles.selfie === true || selfieConnectionId.length > 0);
@@ -397,10 +367,9 @@ export function useChatAgents({
       },
     });
   }, [chat.id, conversationCommandToggles, selfieFeatureEnabled, updateMeta]);
-  const openGenerationSettings = useCallback(() => {
-    setSettingsTab("generations");
-    openRightPanel("settings");
-  }, [openRightPanel, setSettingsTab]);
+  const openGenerationSettings = useCallback((sectionId: "style-profiles" | "video-generation") => {
+    executeStateNavigation({ kind: "settings", tab: "generations", sectionId });
+  }, []);
   const openDownloadAgents = useCallback(() => {
     closeForSurface();
     openRightPanel("agents");
@@ -408,10 +377,10 @@ export function useChatAgents({
   }, [closeForSurface, openAgentCatalog, openRightPanel]);
   const refreshLorebooks = useCallback(() => qc.invalidateQueries({ queryKey: lorebookKeys.all }), [qc]);
   const openLorebookFromSettings = useCallback(
-    (lorebookId: string) => {
+    (lorebookId: string, entryId?: string) => {
       void refreshLorebooks();
       closeForSurface();
-      openLorebookDetail(lorebookId);
+      openLorebookDetail(lorebookId, entryId ? { initialTab: "entries", entryId } : undefined);
     },
     [closeForSurface, openLorebookDetail, refreshLorebooks],
   );
@@ -618,7 +587,7 @@ export function useChatAgents({
     : metadata.spritePlacements;
   const hasCustomSpritePlacements = Object.keys(normalizeSpritePlacements(spritePlacementSource)).length > 0;
   const spotifyPlaylistsQuery = useQuery({
-    queryKey: ["spotify", "playlists", 50],
+    queryKey: spotifyKeys.playlists(50),
     queryFn: () =>
       api.get<{
         playlists: Array<{
@@ -973,7 +942,7 @@ export function useChatAgents({
             .getState()
             .setChatBackground(`/api/backgrounds/file/${encodeURIComponent(result.filename)}?v=${Date.now()}`);
         }
-        qc.invalidateQueries({ queryKey: ["chats"] });
+        invalidateChatRecords(qc, [chat.id]);
         toast.success(
           localizeUi(
             part === "stencil" && result.stencil === "none"
@@ -1150,13 +1119,14 @@ export function useChatAgents({
   );
   const updateKnowledgeAgentSourceSettings = useCallback(
     (agentType: KnowledgeAgentType, patch: Partial<KnowledgeAgentSourceSettings>) => {
-      const currentSources = isRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
+      const currentSources = isJsonRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
       const nextEntry: KnowledgeAgentSourceSettings = {
         ...getKnowledgeAgentSourceSettings(agentType),
         ...patch,
       };
       if (agentType === "knowledge-router") {
         delete nextEntry.sourceFileIds;
+        delete nextEntry.searchFilesByPage;
       }
       updateMeta.mutate({
         id: chat.id,
@@ -1339,17 +1309,18 @@ export function useChatAgents({
     100,
   );
 
-  const activePersona = useMemo(
-    () => (chat.personaId ? (personas.find((persona) => persona.id === chat.personaId) ?? null) : null),
-    [chat.personaId, personas],
-  );
-  const activeIdentityCharacter = useMemo(
+  // The player card from either library, as the library it lives in now (#10015).
+  const chatPlayer = useMemo(
     () =>
-      chat.personaCharacterId
-        ? (characters.find((character) => character.id === chat.personaCharacterId) ?? null)
-        : null,
-    [chat.personaCharacterId, characters],
+      findChatPlayerCard(
+        { personaId: chat.personaId, personaCharacterId: chat.personaCharacterId },
+        characters,
+        personas,
+      ),
+    [chat.personaId, chat.personaCharacterId, characters, personas],
   );
+  const activePersona = chatPlayer?.library === "persona" ? chatPlayer.card : null;
+  const activeIdentityCharacter = chatPlayer?.library === "character" ? chatPlayer.card : null;
 
   const chatSpriteSubjects = useMemo(
     () => [
@@ -1364,7 +1335,7 @@ export function useChatAgents({
 
   const chatSpriteQueries = useQueries({
     queries: chatSpriteSubjects.map((subject) => ({
-      queryKey: ["sprites", subject.id],
+      queryKey: spriteKeys.list(subject.id),
       queryFn: () => api.get<SpriteInfo[]>(`/sprites/${subject.id}`),
       enabled: !!subject.id,
       staleTime: 5 * 60_000,
@@ -1377,8 +1348,8 @@ export function useChatAgents({
   });
   const chatSpriteSubjectsLoading =
     (chatCharIds.length > 0 && allCharacters == null) ||
-    (!!chat.personaId && allPersonas == null) ||
-    (!!chat.personaCharacterId && allCharacters == null);
+    // A player found in either list needs nothing more; an unresolved one waits for both (#10015).
+    (!!chatPlayerCardId(chat) && !chatPlayer && (allPersonas == null || allCharacters == null));
   const chatSpriteChoicesLoading =
     chatSpriteSubjects.length > 0 &&
     chatSpriteSubjectsWithSprites.length === 0 &&
@@ -1776,9 +1747,7 @@ export function useChatAgents({
           settings: { ...parseAgentSettingsRecord(config.settings), ...patch },
         });
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.customAgentBackfill.couldNotSaveSettings"),
-        );
+        toastError(error, localizeUi("ui.chat.customAgentBackfill.couldNotSaveSettings"));
       }
     },
     [agentConfigsByType, localizeUi, updateAgentConfig],
@@ -1973,37 +1942,17 @@ export function useChatAgents({
   const openAgentAddModal = useCallback(
     (agent: AvailableAgent) => {
       setAgentAddCadenceInputFocused(false);
-      const config = agentConfigsByType.get(agent.id) ?? null;
-      const mergedSettings = mergeBuiltInAgentSettings(agent.id, config?.settings);
-      const intervalMeta = getAgentRunIntervalMeta(agent.id, agent.builtIn);
-      setAgentAddPreview({
-        agent,
-        config,
-        contextSize: normalizePositiveInteger(mergedSettings.contextSize, DEFAULT_AGENT_CONTEXT_SIZE, 200),
-        maxTokens: normalizeAgentMaxTokens(mergedSettings.maxTokens),
-        runInterval: !intervalMeta
-          ? null
-          : agent.id === "illustrator"
-            ? // Illustrator's Run Interval belongs to this chat; the agent's value (maybe saved as text) is only its default.
-              (normalizeIllustratorRunInterval(metadata.illustratorRunInterval) ??
-              normalizeIllustratorRunInterval(mergedSettings.runInterval) ??
-              intervalMeta.defaultValue)
-            : normalizePositiveInteger(
-                mergedSettings.runInterval,
-                intervalMeta.defaultValue,
-                intervalMeta.max,
-                intervalMeta.min,
-              ),
-        setup: buildInitialAgentAddSetupState({
-          agentId: agent.id,
-          settings: mergedSettings,
+      setAgentAddPreview(
+        buildAgentAddPreview({
+          agent,
+          config: agentConfigsByType.get(agent.id) ?? null,
           metadata,
           musicPlayerSource,
           roleplaySpriteScale,
           allowSecretPlot: supportsNarrativeDirectorSecretPlot,
           chatCharacters: chatCharIds.map((id) => ({ id, name: charNameMap.get(id) ?? id })),
         }),
-      });
+      );
     },
     [
       agentConfigsByType,
@@ -2049,30 +1998,15 @@ export function useChatAgents({
   const confirmAddAgent = async () => {
     if (!agentAddPreview) return;
 
-    const { agent, config, contextSize, maxTokens, runInterval, setup } = agentAddPreview;
-    const normalizedMaxTokens = normalizeAgentMaxTokens(maxTokens);
+    const { agent, config, runInterval } = agentAddPreview;
     const builtInMeta = installedAgentManifests.find((entry) => entry.id === agent.id) ?? null;
-    let nextSettings: Record<string, unknown> = {
-      ...mergeBuiltInAgentSettings(agent.id, config?.settings),
-      contextSize,
-      maxTokens: normalizedMaxTokens,
-    };
-    const intervalMeta = getAgentRunIntervalMeta(agent.id, !!builtInMeta);
-    // Illustrator saves its Run Interval to this chat, so the agent's value stays the default for other chats.
-    if (intervalMeta && runInterval != null && agent.id !== "illustrator") {
-      nextSettings.runInterval = runInterval;
-    }
-    nextSettings = applyAgentAddSetupToAgentSettings(agent.id, setup, nextSettings, {
+    const { settings: nextSettings, metadataPatch } = buildAgentAddSave({
+      preview: agentAddPreview,
+      installed: !!builtInMeta,
+      metadata,
       allowSecretPlot: supportsNarrativeDirectorSecretPlot,
+      chatRunInterval: isRoleplayMode ? runInterval : null,
     });
-    const nextEnabledTools = nextSettings.enabledTools;
-    if (
-      builtInMeta &&
-      (!Array.isArray(nextEnabledTools) ||
-        (agent.id === "spotify" && nextSettings.musicProvider === "spotify" && nextEnabledTools.length === 0))
-    ) {
-      nextSettings.enabledTools = DEFAULT_AGENT_TOOLS[agent.id] ?? [];
-    }
 
     setAddingAgentToChat(true);
     try {
@@ -2096,18 +2030,7 @@ export function useChatAgents({
         id: chat.id,
         enableAgents: true,
         activeAgentIds: Array.from(new Set([...readLatestActiveAgentIds(), agent.id])),
-        ...buildAgentAddMetadataPatch(agent.id, setup, metadata, {
-          allowSecretPlot: supportsNarrativeDirectorSecretPlot,
-          defaultPromptTemplateId: resolveDefaultAgentPromptTemplateId(nextSettings),
-          runInterval: isRoleplayMode ? runInterval : null,
-          illustratorDefaults: {
-            includeCharacterAppearance: nextSettings.includeCharacterAppearance === true,
-            useAvatarReferences: nextSettings.useAvatarReferences === true,
-            runInterval: intervalMeta
-              ? (normalizeIllustratorRunInterval(nextSettings.runInterval) ?? intervalMeta.defaultValue)
-              : undefined,
-          },
-        }),
+        ...metadataPatch,
       });
       toast.success(
         localizeUi("ui.chat.chatsettingsdrawer.addedValue1YouCanAccessItsSettingsInAgents", { value1: agent.name }),
@@ -2134,7 +2057,7 @@ export function useChatAgents({
       const config = agentConfigsByType.get("spotify") ?? null;
       const nextSettings: Record<string, unknown> = {
         ...mergeBuiltInAgentSettings("spotify", config?.settings),
-        musicProvider: provider,
+        musicProvider: musicProviderForPlayerSource(provider),
         musicPlayerSource: provider,
         customMusicSource,
         customMusicFolder,
@@ -2370,6 +2293,7 @@ export function useChatAgents({
     conversationCommandToggles,
     conversationCommandsEnabled,
     selfieConnectionId,
+    selfieImageConnectionId,
     selfieSettingsOpen,
     selfieFeatureEnabled,
     toggleConversationSelfies,

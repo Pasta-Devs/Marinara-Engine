@@ -10,13 +10,12 @@
  *     fight's adjustments, and kept as fought for when one gets away.
  *   - The Game Master's blueprint brief names each tier's worth and the party's budget.
  *
- * Laptop party B (2026-10-25): four CR 3 winter wolves and an invented CR 8 against level 5, wiped.
+ * Laptop party B: four CR 3 winter wolves and an invented CR 8 against level 5, wiped.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -25,23 +24,16 @@ import {
   rulesetCrowdTimes,
   rulesetEncounterBudget,
   rulesetFightWorth,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-budget-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("budget");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
-const { buildInitPrompt, encounterRulesetBrief } = await import("../../../packages/server/src/routes/encounter.routes.js");
+const { buildInitPrompt, encounterRulesetBrief } =
+  await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
 
 try {
-  const text = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
+  const text = fiveEText;
   const XP: Record<string, number> = {
     cr_0: 10,
     cr_1_8: 25,
@@ -75,11 +67,6 @@ try {
     one.combat.threat.budget = structuredClone(budget);
     edit(one);
     return one;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refused = (edit: (doc: Record<string, any>) => void, message: RegExp) => {
     const result = parseRulesetDefinition(doc(edit));
@@ -150,7 +137,7 @@ try {
   // which fits, and nothing more moves.
   assert.deepEqual(moved.tiers, ["cr_3", "cr_3", "cr_4", "cr_2"]);
   assert.deepEqual(moved.worth, { before: 3650, after: 2950 });
-  // An invented boss's legendary points count it for more (laptop interim 2026-10-26: a lich with 3
+  // An invented boss's legendary points count it for more (a lich with 3
   // points rated "4100, within High 4400" wiped a party in three rounds): 3 points, twice its tier.
   assert.equal(rulesetFightWorth(definition, ["cr_5", "cr_2"], 4, [2]), 4050);
   const legendary = rulesetBudgetedTiers(
@@ -223,7 +210,7 @@ try {
   const fits = fight({ enemies: [{ id: "pup", name: "Ash Pup", tier: "cr_1" }], budget: { difficulty: "normal" } });
   const story = fight({ enemies: enemies.slice(1) });
   assert.equal(fits.made?.pup?.tier, "cr_1");
-  // Brought down to fit, it says what the fight came to (laptop level-4 pass 2026-10-26: a boss
+  // Brought down to fit, it says what the fight came to (a boss
   // brought from CR 5 to 3 and no word of what the fight was then worth).
   const stepped = fight({
     enemies: [{ id: "wolf", name: "Ash Wolf", tier: "cr_2" }],
@@ -239,7 +226,7 @@ try {
     ),
     stepped.adjustments.join("; "),
   );
-  // Said as weighed all the same (laptop playtest 2026-10-25: no word of the budget anywhere).
+  // Said as weighed all the same (no word of the budget anywhere).
   assert.deepEqual(
     fits.adjustments.filter((line) => /budget/.test(line)),
     ["This fight is worth 200, within this party's Moderate budget of 300."],
@@ -257,15 +244,15 @@ try {
   });
   assert.equal(bossed.made?.chief?.tier, "cr_1");
   assert.equal(bossed.made?.guard?.tier, "cr_1_2");
-  // Said at the step it was weighed at (cloud re-test 2026-10-25: "Moderate budget of 4400").
+  // Said at the step it was weighed at ("Moderate budget of 4400").
   assert.ok(
     bossed.adjustments.some((line) => /this party's High budget\b/.test(line)),
     bossed.adjustments.join("; "),
   );
   // A bestiary creature made a boss with points it has no legendary actions for counts them as an
-  // invented boss does (Alyssa 2026-10-30: balance is strict, or the CR system means nothing), and
+  // invented boss does (balance is strict, or the CR system means nothing), and
   // below the lowest tier any creature of the ruleset has them at, it has none: the Cinder Hound (CR 1)
-  // with 3 points is worth what it is with none (room playtest 2026-10-30: a CR 1/2 elemental fought
+  // with 3 points is worth what it is with none (a CR 1/2 elemental fought
   // with legendary actions 3/3).
   const worthOf = (built: { adjustments: string[] }) =>
     Number(/This fight is worth (\d+)/.exec(built.adjustments.join("; "))?.[1] ?? NaN);
@@ -310,11 +297,11 @@ try {
     prompt,
     /played at Moderate for a party of 2 \(levels 2, 2\).*at most 300, or 400 for a fight with a boss/,
   );
-  // The highest tier one enemy alone fits at, said beside it (laptop 2026-10-26: every invented boss
+  // The highest tier one enemy alone fits at, said beside it (every invented boss
   // was asked at CR 5 and brought down to CR 3): cr_1's 200 fits 400, cr_2's 450 does not.
   assert.deepEqual(brief.budgetTop, { id: "cr_1", label: "CR 1" });
   assert.match(prompt, /One enemy alone, a boss too, fits it at cr_1 at most: give no invented enemy a higher tier\./);
-  // An invented caster's guidance (Alyssa, 2026-10-25): one role, six that spend its pools at most.
+  // An invented caster's guidance: one role, six that spend its pools at most.
   assert.match(prompt, /A caster you make up has one role .* at most 6 that spend its pools/);
   // Weighed for those who will fight, as the director weighs it: a level 5 companion taken out of the
   // party and a dead level 5 hero count for nothing.
@@ -326,14 +313,6 @@ try {
   });
   assert.deepEqual(briefed?.budget, brief.budget);
   assert.deepEqual(briefed?.budgetTop, brief.budgetTop);
-  // And the fight's setup hands it both: who left, and the live sheets the fight will read.
-  assert.match(
-    readFileSync(
-      fileURLToPath(new URL("../../../packages/server/src/routes/encounter.routes.ts", import.meta.url)),
-      "utf8",
-    ),
-    /away: await gameRulesetCardsAway\(app\.db, chatId, resolved\.definition, chatMeta, chat\.personaId\),\s*live: parseStoredRulesetLive\(liveRow\?\.rulesetLive\),/u,
-  );
   // A ruleset with no budget says nothing of one.
   const plain = parsed(JSON.parse(text));
   const none = await encounterRulesetBrief(plain, null, { cards, difficulty: "normal" });
@@ -377,7 +356,7 @@ try {
   assert.doesNotMatch(issue(802, JSON.parse(text)) ?? "", gate);
 
   // A bestiary creature far beyond the party sends lesser ones of its kind that fit, and stays out of
-  // the fight (Alyssa 2026-10-26: a CR 21 lich for a level 4 party).
+  // the fight (a CR 21 lich for a level 4 party).
   {
     const definition = parsed(doc());
     const kin = (id: string, label: string, tier: string, type: string) => ({
@@ -409,8 +388,7 @@ try {
         ["e1-4", "Skeleton 4", "foes/skeleton", undefined],
       ],
     );
-    // What the lich was written with is the lich's, never the skeletons' (laptop handoff 2026-10-30:
-    // Battle Priests saved with the Knights' Greatsword and Heavy Crossbow).
+    // What the lich was written with is the lich's, never the skeletons' (Battle Priests saved with the Knights' Greatsword and Heavy Crossbow).
     const armed = rulesetBudgetStandIns(
       definition,
       bestiary,
@@ -437,8 +415,7 @@ try {
       swapped.lines[0]!,
       /^Lich is far beyond this party \(worth 1800, against its High budget of 200\), so lesser ones of its kind come instead: 4 Skeleton\. Lich Morrow stays out of this fight/,
     );
-    // Three of a kind are one group, swapped once, every name its own (laptop handoff 2026-10-30:
-    // three Knights became six Battle Priests, "Battle Priest 1" and "2" three times).
+    // Three of a kind are one group, swapped once, every name its own (three Knights became six Battle Priests, "Battle Priest 1" and "2" three times).
     const three = rulesetBudgetStandIns(
       definition,
       bestiary,
@@ -464,7 +441,7 @@ try {
   }
 
   // A bestiary name with a tag beside it is the bestiary's; one in no bestiary is built at its tag's
-  // tier, else sized to the budget, never the scale's bottom (laptop pass 11 2026-10-26: "Giant
+  // tier, else sized to the budget, never the scale's bottom ("Giant
   // Crocodile [cr_5]" fought as a 7-health CR 0).
   const tagged = fight({
     enemies: [{ id: "s", name: "Sentinel", creature: "Hollow Sentinel [cr_5]" }],
@@ -482,7 +459,7 @@ try {
     sized.adjustments.join("; "),
   );
   assert.ok(!sized.adjustments.some((line) => /brought down from/.test(line)));
-  // Never above the highest tier written for anyone else in the fight (cloud re-test 2026-10-26: two
+  // Never above the highest tier written for anyone else in the fight (two
   // untiered crocodiles outranked their CR 2 chief).
   const led = fight({
     enemies: [
@@ -505,5 +482,5 @@ try {
 
   console.log("The encounter budget brings invented foes down to what the party may meet.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

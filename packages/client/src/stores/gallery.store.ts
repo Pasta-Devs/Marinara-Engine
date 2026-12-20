@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Zustand Store: Pinned Gallery Media
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import type { ChatImage } from "../hooks/use-gallery";
 import type { GeneratedSceneVideo } from "@marinara-engine/shared";
+import { readStoredJson, writeStoredJson } from "../lib/stored-settings";
 
 const PINNED_GALLERY_IMAGES_STORAGE_KEY = "marinara-pinned-gallery-images";
 
@@ -76,26 +74,14 @@ function normalizeStoredMedia(value: unknown): PinnedGalleryMedia | null {
 }
 
 function loadPinnedImages(): PinnedGalleryMedia[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(PINNED_GALLERY_IMAGES_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.map(normalizeStoredMedia).filter((item): item is PinnedGalleryMedia => !!item)
-      : [];
-  } catch {
-    return [];
-  }
+  const parsed = readStoredJson(PINNED_GALLERY_IMAGES_STORAGE_KEY);
+  return Array.isArray(parsed)
+    ? parsed.map(normalizeStoredMedia).filter((item): item is PinnedGalleryMedia => !!item)
+    : [];
 }
 
 function savePinnedImages(images: PinnedGalleryMedia[]) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(PINNED_GALLERY_IMAGES_STORAGE_KEY, JSON.stringify(images));
-  } catch {
-    // Pinned images are a convenience overlay; storage failures should not break chat rendering.
-  }
+  writeStoredJson(PINNED_GALLERY_IMAGES_STORAGE_KEY, images);
 }
 
 interface GalleryState {

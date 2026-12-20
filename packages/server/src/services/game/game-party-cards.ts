@@ -47,11 +47,16 @@ export function buildFallbackGameCharacterCard(characterData: Record<string, any
 /**
  * Game cards for library characters added to a game on a ruleset outside the Game Master's own
  * recruiting (the Characters panel, Chat Settings' party), each with a copy of their card's sheet
- * for the ruleset, as recruiting gives them (laptop playtest 2026-10-24: they joined on a blank
+ * for the ruleset, as recruiting gives them (they joined on a blank
  * level-1 sheet). One who already has a card, a game not set up yet, and a game with no ruleset are
  * left as they are. Returns whether any card was added.
  */
-export async function addGamePartyCards(db: DB, chatId: string, characterIds: readonly string[]): Promise<boolean> {
+export async function addGamePartyCards(
+  db: DB,
+  chatId: string,
+  characterIds: readonly string[],
+  opts: { metadataQueueHeld?: boolean } = {},
+): Promise<boolean> {
   if (characterIds.length === 0) return false;
   const chats = createChatsStorage(db);
   const chat = await chats.getById(chatId);
@@ -88,17 +93,21 @@ export async function addGamePartyCards(db: DB, chatId: string, characterIds: re
   }
   if (joining.length === 0) return false;
   let added = false;
-  await chats.patchMetadata(chatId, (current) => {
-    const cards = Array.isArray(current.gameCharacterCards)
-      ? (current.gameCharacterCards as Array<Record<string, unknown>>)
-      : [];
-    const held = new Set(
-      cards.flatMap((card) => (typeof card.name === "string" ? [normalizeCharacterLookupName(card.name)] : [])),
-    );
-    const fresh = joining.filter((card) => !held.has(normalizeCharacterLookupName(card.name as string)));
-    added = fresh.length > 0;
-    return added ? { gameCharacterCards: [...cards, ...fresh] } : {};
-  });
+  await chats.patchMetadata(
+    chatId,
+    (current) => {
+      const cards = Array.isArray(current.gameCharacterCards)
+        ? (current.gameCharacterCards as Array<Record<string, unknown>>)
+        : [];
+      const held = new Set(
+        cards.flatMap((card) => (typeof card.name === "string" ? [normalizeCharacterLookupName(card.name)] : [])),
+      );
+      const fresh = joining.filter((card) => !held.has(normalizeCharacterLookupName(card.name as string)));
+      added = fresh.length > 0;
+      return added ? { gameCharacterCards: [...cards, ...fresh] } : {};
+    },
+    opts,
+  );
   return added;
 }
 
@@ -106,7 +115,7 @@ export async function addGamePartyCards(db: DB, chatId: string, characterIds: re
  * The game's party list (`gamePartyCharacterIds`) as members join or leave a game from the
  * Characters panel or Chat Settings: added ones join it and removed ones leave it, so the Game
  * Master's prompt and a fight read the party the chat holds before the next session's start
- * reconciles it (laptop playtest 2026-10-24: six in the chat, four in the party). The party's NPCs
+ * reconciles it (six in the chat, four in the party). The party's NPCs
  * stay, and a game with no list yet is left to build one as it always has.
  */
 export async function syncGamePartyIds(
@@ -114,18 +123,23 @@ export async function syncGamePartyIds(
   chatId: string,
   added: readonly string[],
   removed: readonly string[],
+  opts: { metadataQueueHeld?: boolean } = {},
 ): Promise<boolean> {
   if (added.length === 0 && removed.length === 0) return false;
   let changed = false;
-  await createChatsStorage(db).patchMetadata(chatId, (current) => {
-    if (!Array.isArray(current.gamePartyCharacterIds)) return {};
-    const ids = (current.gamePartyCharacterIds as unknown[]).filter(
-      (id): id is string => typeof id === "string" && id.trim().length > 0,
-    );
-    const gone = new Set(removed);
-    const next = [...new Set([...ids.filter((id) => !gone.has(id)), ...added])];
-    changed = next.length !== ids.length || next.some((id, index) => id !== ids[index]);
-    return changed ? { gamePartyCharacterIds: next } : {};
-  });
+  await createChatsStorage(db).patchMetadata(
+    chatId,
+    (current) => {
+      if (!Array.isArray(current.gamePartyCharacterIds)) return {};
+      const ids = (current.gamePartyCharacterIds as unknown[]).filter(
+        (id): id is string => typeof id === "string" && id.trim().length > 0,
+      );
+      const gone = new Set(removed);
+      const next = [...new Set([...ids.filter((id) => !gone.has(id)), ...added])];
+      changed = next.length !== ids.length || next.some((id, index) => id !== ids[index]);
+      return changed ? { gamePartyCharacterIds: next } : {};
+    },
+    opts,
+  );
   return changed;
 }

@@ -570,3 +570,21 @@ function isBroadCharacterClass(source: string): boolean {
     body.includes("\\D")
   );
 }
+
+/** The editor's message for a pattern the safety check turns down. */
+export const UNSAFE_REGEX_PATTERN_MESSAGE =
+  "Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.";
+
+/**
+ * What is wrong with a find pattern, for the regex script editor: a syntax error first (an unclosed "(" or "[" is
+ * also turned down by the safety check, which would hide the real mistake), then the safety check. Null when fine.
+ */
+export function describeRegexPatternProblem(source: string, flags: string): string | null {
+  if (!source) return null;
+  try {
+    new RegExp(source, flags);
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return isPatternSafe(source) ? null : UNSAFE_REGEX_PATTERN_MESSAGE;
+}

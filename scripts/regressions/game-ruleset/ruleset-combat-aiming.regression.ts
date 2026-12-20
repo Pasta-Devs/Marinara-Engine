@@ -1,5 +1,5 @@
 /**
- * Aiming a shape on the board, as the 5e playtest asked (aoe-spells F1, F4, F5, F6, F7, F8).
+ * Aiming a shape on the board, as the 5e playtest asked.
  *
  *   - A one-cell line runs at any angle it is aimed, not only the eight ways a grid runs.
  *   - A sphere is not centred inside solid rock; a lasting sphere held on its caster is aimed only
@@ -10,8 +10,7 @@
  *   - A higher payment's button says what it adds.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+
 import {
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -33,6 +32,7 @@ import {
 } from "../../../packages/client/src/lib/ruleset-combat-board.js";
 import { rulesetPayGainText } from "../../../packages/client/src/lib/ruleset-combat-menu.js";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 const t = ((key: string, params: Record<string, unknown> = {}) =>
   `${key}${Object.keys(params).length ? JSON.stringify(params) : ""}`) as never;
 
@@ -76,14 +76,7 @@ const flat = (width: number, height: number): TacticalGrid => ({
 
 // ── Where a shape may be aimed ──
 const definition = ((): RulesetDefinition => {
-  const parsed = parseRulesetDefinition(
-    JSON.parse(
-      readFileSync(
-        fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-        "utf8",
-      ),
-    ),
-  );
+  const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsed.ok);
   return parsed.definition;
 })();

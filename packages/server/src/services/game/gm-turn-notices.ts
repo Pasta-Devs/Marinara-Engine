@@ -2,17 +2,13 @@
  * The turn's own facts for the Game Master, said in the turn part of the reminder just before its
  * closing lines. A small model reads past a general rule ("an item the pack does not list does not
  * exist") but follows a plain fact about this turn: told the bags hold no torch, it stops handing one
- * over (2026-10-26 eval: Gemini Flash-Lite went from 0 to 4 clean replies of 6).
+ * over (Gemini Flash-Lite went from 0 to 4 clean replies of 6).
  */
 
-import { gameInventoryNameStem } from "@marinara-engine/shared";
+import { gameInventoryNameStem, escapeRegExp } from "@marinara-engine/shared";
 
 /** The most missing items one notice names. */
 const MAX_MISSING_NAMED = 8;
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /** Whether `text` names `name` as a whole word, singular or plural, ignoring case. */
 function namesItem(text: string, name: string): boolean {

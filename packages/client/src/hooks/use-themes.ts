@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hooks: Synced Custom Themes
-// ──────────────────────────────────────────────
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";

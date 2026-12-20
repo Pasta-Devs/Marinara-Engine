@@ -10,19 +10,14 @@
  *   - Import refusals, and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   RULESET_MOVE_OPTION,
   rulesetCombatant,
   rulesetFootprint,
   rulesetReachableCells,
-  supportedCapabilityApi,
   type RulesetCombatCell,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -30,21 +25,21 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-squeezing-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("squeezing");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { rankRulesetChoices } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 681);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fiveE = (squeezing = true, edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     doc.sheet.live.conditions.push({ id: "squeezed", label: "Squeezed" }, { id: "amorphous", label: "Amorphous" });
@@ -65,16 +60,6 @@ try {
     };
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (doc: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(doc);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   // A wall from top to bottom, x 8 to 12, with a corridor one cell high through it on row 5.
   const grid = (): TacticalGrid => {
@@ -187,19 +172,6 @@ try {
   {
     const gate =
       "A ruleset with squeezing, or a condition whose holder moves as a smaller size (sizes.squeezing, squeezesAs), requires schemaVersion 2 and capabilityApi 1.681 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(680) as never, fiveE()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(681) as never, fiveE()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(680) as never, JSON.parse(fiveEText)), gate);
@@ -341,8 +313,7 @@ try {
     assert.ok(best?.to && best.to.x >= 13, `from open ground: ${JSON.stringify(best?.to)}`);
   }
 
-  // ── A blow planned from a gap is reached from as much of it as fits there (cloud AI fights
-  //    2026-10-25: a Draft Horse walked up to strike beside the water, squeezed on arriving, could not
+  // ── A blow planned from a gap is reached from as much of it as fits there (a Draft Horse walked up to strike beside the water, squeezed on arriving, could not
   //    reach, and readied instead) ──
   {
     const definition = parsed(fiveE());
@@ -411,5 +382,5 @@ try {
     "Squeezing: double steps between walls as one size smaller, squeezed while there; Amorphous freely; a getaway never into a squeeze; a blow planned from a gap reaches from what fits there; gated at 1.681.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

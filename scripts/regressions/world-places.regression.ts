@@ -1,5 +1,5 @@
 /**
- * World places (worldgen W1): the compile of a world's ground, places and links.
+ * World places: the compile of a world's ground, places and links.
  *
  *   - Every starter kit, at every scale, compiles to a world that is whole: one tree of places down to
  *     the settlements, every settlement sized on the kit's ladder and reachable from every other, and
@@ -18,7 +18,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -43,6 +42,7 @@ import {
   type CompiledWorld,
   type WorldKit,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const kits = WORLD_STARTER_KITS.map((input) => {
   const parsed = parseWorldKit(input);
@@ -544,10 +544,8 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const replies: string[] = [];
 const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider((_req, res, raw) => {
+  const body = JSON.parse(raw);
   requests.push(body);
   res.writeHead(200, { "content-type": "application/json" });
   res.end(
@@ -558,9 +556,6 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
@@ -578,7 +573,7 @@ try {
     createConnectionSchema.parse({
       name: "Stand-in",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${server.origin}/v1`,
       model: "stand-in",
       apiKey: "sk-stand-in",
     }),
@@ -804,7 +799,7 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   rmSync(dataDir, { recursive: true, force: true });
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;

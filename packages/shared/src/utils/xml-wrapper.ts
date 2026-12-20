@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// XML Wrapper Utility
-// ──────────────────────────────────────────────
-
 /**
  * Convert a display name to a valid XML tag slug.
  * "World Info (Before)" → "world_info_before"
@@ -17,4 +13,9 @@ export function nameToXmlTag(name: string): string {
     .trim()
     .replace(/[\s-]+/g, "_")
     .replace(/_+/g, "_");
+}
+
+/** Escape a dynamic value before inserting it into XML element or attribute syntax, or an HTML attribute. */
+export function escapeXmlAttribute(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

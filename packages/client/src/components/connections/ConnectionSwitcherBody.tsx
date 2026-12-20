@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Connection Switcher Body — the one model chooser shared by the chat's
 // composer chip, the phone menu, Chat Settings, Professor Mari's composer and
 // every job's Model picker. Now strip and search on top, then two panes:
@@ -7,16 +6,28 @@
 // only; the star saves a model, and removing it can remove the saved Model
 // (decision 30). Starred also lists this device's recent picks; an account's
 // long list folds behind Browse and narrows by model family.
-// ──────────────────────────────────────────────
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type TouchEvent as ReactTouchEvent,
+} from "react";
 import {
   Check,
   ChevronLeft,
-  ArrowDown,
-  ArrowUp,
+  ChevronDown,
   ChevronRight,
   Dices,
+  GripVertical,
   House,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
@@ -30,6 +41,9 @@ import { toast } from "sonner";
 import {
   LOCAL_SIDECAR_CONNECTION_ID,
   PROVIDERS,
+  SHUFFLE_WEIGHT_MAX,
+  SHUFFLE_WEIGHT_MIN,
+  shuffleWeightOf,
   isChatProvider,
   type APIProvider,
   rankModelMatch,
@@ -62,6 +76,7 @@ import {
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useConnectionFolders } from "../../hooks/use-connection-folders";
+import { useFeatureEnabled } from "../../hooks/use-feature-settings";
 import {
   filterLanguageGenerationConnections,
   isConnectionFlagTrue,
@@ -69,8 +84,10 @@ import {
 } from "../../lib/connection-filters";
 import {
   accountStateLabel,
+  connectionGroupFolder,
   groupModelsByAccount,
   orderAccountGroups,
+  pickKeepsHost,
   roleBadges,
   viaName,
 } from "../../lib/connection-groups";
@@ -79,17 +96,27 @@ import { modelBrand, ProviderIcon } from "./ProviderIcon";
 import { ServiceRow } from "./ServiceRow";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { sortPanelFolders } from "../../lib/panel-sort";
+import { folderIndentStyle, folderPathLabel, folderTree, folderTreeRows } from "../../lib/folder-tree";
 import type { ConnectionModelRow } from "../../lib/connection-groups";
-import { modelRoleLabels } from "./ModelRow";
+import { menuAt, modelRoleLabels, type MenuAt } from "./ModelRow";
+import { useConnectionViewItems } from "../../hooks/use-connection-view-items";
+import { ContextMenu } from "../ui/ContextMenu";
+import type { MenuItem } from "../ui/Popover";
 import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ModelRow, ModelTile } from "./ModelRow";
 import { openAddConnection } from "../../lib/add-connection";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { ModelFamilyChips } from "./ModelFamilyChips";
 import { familyChipsFor, modelFamilyOf, type ModelFamily } from "../../lib/model-families";
-import { reorderStars, starAnchorOf, starsOfRows, useHiddenModelIds, useModelStar } from "../../hooks/use-model-star";
+import { starAnchorOf, starsOfRows, useHiddenModelIds, useModelStar } from "../../hooks/use-model-star";
+import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
+import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
+import { moveInStarOrder, sortByStarOrder, starOrderKey } from "../../lib/starred-order";
 import { useVoiceRowId } from "../../hooks/use-tts";
+import { FINE_POINTER_QUERY, MD_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { Button, IconButton } from "../ui/Button";
 
 type SwitcherRow = {
   id: string;
@@ -103,6 +130,7 @@ type SwitcherRow = {
   createdAt?: string | null;
   sortOrder?: number;
   useForRandom?: boolean | string | null;
+  randomWeight?: number | string | null;
   isDefault?: boolean | string | null;
   defaultForAgents?: unknown;
   fallbackForMain?: unknown;
@@ -159,7 +187,7 @@ function EntryRows({
       count={entries.length}
       getItemKey={(index) => entries[index]!.key}
       renderRow={(index) => render(entries[index]!)}
-      estimateSize={window.matchMedia?.("(min-width: 768px)").matches ? 64 : 47}
+      estimateSize={matchesMediaQuery(MD_UP_QUERY) ? 64 : 47}
       scrollToIndex={scrollToIndex}
     />
   );
@@ -218,8 +246,34 @@ const runsKey = (choice: ChatModelChoice, rows: readonly SwitcherRow[]) => {
   return `${row?.accountId ?? choice.connectionId}\n${choice.model ?? row?.model ?? ""}`;
 };
 
+/** A pool model's share of the picks, as a percent: whole numbers, one decimal under 1%, "<0.1" below 0.1%. */
+const sharePercent = (weight: number, total: number) => {
+  const percent = total > 0 ? (weight / total) * 100 : 0;
+  if (percent > 0 && percent < 0.1) return "<0.1";
+  return percent < 1 ? percent.toFixed(1) : String(Math.round(percent));
+};
+
+/**
+ * The Weighted Shuffle weight box. It sits over the gap the row's button leaves between the share and the checkbox:
+ * right-9 is the button's px-3 + checkbox + gap-2, on the left in right-to-left layouts. Touch screens get a bigger
+ * box; the global coarse-pointer input rule already gives it 16px text, so iOS Safari does not zoom in.
+ */
+const SHUFFLE_WEIGHT_BOX_CLASS =
+  "absolute right-9 top-1/2 h-6 w-12 -translate-y-1/2 rounded border border-foreground/20 bg-transparent px-1.5 text-right text-xs tabular-nums outline-none focus-visible:border-foreground/40 focus-visible:ring-1 focus-visible:ring-foreground/25 [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-14";
+
 export const ROW_CLASS =
   "relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait max-md:min-h-11 [@media(pointer:coarse)]:min-h-11";
+
+/** The current model's row: the connection screens' selection tint and a semibold name, beside the accent bar. */
+// The hover background is repeated so a pointer over the row does not swap the tint for the grey hover.
+const CURRENT_ROW =
+  "bg-[var(--mari-connection-tint)] hover:bg-[var(--mari-connection-tint)] [&_[data-model-title]]:font-semibold";
+
+/** The footer's buttons: an icon and a short label each, sharing the row; a pressed one wears the selection tint. */
+const FOOTER_BUTTON =
+  "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs max-sm:text-[13px] text-foreground/60 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait";
+const FOOTER_BUTTON_ON =
+  "bg-[var(--mari-connection-tint)] text-[var(--mari-connection-ink)] hover:text-[var(--mari-connection-ink)]";
 
 /** The accent bar at the left edge of the selected pane and the current model. */
 const ACCENT_BAR =
@@ -254,6 +308,8 @@ export function useChatModelPick(chatId: string | null) {
       const row = rows.find((candidate) => candidate.id === applied.connectionId);
       // Starring the chat's pick saves it and keeps the same model: no toast.
       if (!row || (previous && runsKey(previous, rows) === runsKey(applied, rows))) return;
+      // Main's settings can turn the notice off (#10474); the pick itself is done.
+      if (!useUIStore.getState().showChatModelPickNotice) return;
       const model = applied.model ? (applied.name ?? applied.model) : rowLabel(row);
       const makeMain = async () => {
         let id = row.id;
@@ -310,6 +366,8 @@ export function useChatModelPick(chatId: string | null) {
     const previous = current;
     // A failure throws to the caller, which reports it and keeps its menu open.
     await setChatModel.mutateAsync({ chatId, connectionId: null });
+    // Following Main again changes the chat's model too, so Main's setting covers this message (#10474).
+    if (!useUIStore.getState().showChatModelPickNotice) return;
     toast.success(t("connections.switcher.followingDefault"), {
       ...(previous
         ? {
@@ -461,6 +519,7 @@ export function ConnectionSwitcherBody({
   leadCatalog,
   rowState,
   confirmCurrent = false,
+  rememberAs,
 }: {
   /** The job this picker sets ("Agents"): rows leave that role pill out, since the title names it. */
   ownRole?: string;
@@ -477,12 +536,16 @@ export function ConnectionSwitcherBody({
    * shows the dice in its own header; with it the dice sits in the Now strip.
    */
   shuffle?: { active: boolean; onToggle?: () => void };
-  /** Follow Main: the host follows the Main model; absent where there is no such state (Professor Mari). */
+  /** Follow the default: the host follows Main (or `rowId`); absent where there is no such state (Professor Mari). */
   followDefault?: {
     active: boolean;
     onSelect: () => Promise<void>;
     label?: string;
     /** The unset state is its own row, not the Main model. */ own?: boolean;
+    /** The Model the unset state runs on when it is not Main (a job that follows the Agents default). */
+    rowId?: string;
+    /** A pick of the Model the unset state runs becomes the host's own choice (Chat Settings, #10933). */
+    pins?: boolean;
   };
   /** The slot's saved Model kind; without it the picker lists chat Models. */
   kind?: ConnectionPickerKind;
@@ -548,6 +611,8 @@ export function ConnectionSwitcherBody({
   catalogBrowse?: boolean;
   /** Job pickers also list provider models below the stars in the initial pane. */
   showUnstarred?: boolean;
+  /** The place this picker reopens where it was left, on this device (#10468): "chat", "chat-settings", a job… */
+  rememberAs?: string;
 }) {
   const { t } = useTranslation();
   const voiceRowId = useVoiceRowId();
@@ -568,7 +633,11 @@ export function ConnectionSwitcherBody({
   const accountManualOrder = useUIStore((state) => state.libraryManualOrders?.connection);
   const byFolder = useUIStore((state) => state.connectionsGroupBy) === "folder";
   const { data: folders } = useConnectionFolders();
+  // A folder folded in the Connections panel (or here) hides its subfolders here too (#10402).
+  const foldedFolders = useUIStore((state) => state.connectionsCollapsed);
+  const toggleFolderFolded = useUIStore((state) => state.toggleConnectionCollapsed);
   const updateConnection = useUpdateConnection();
+  const weightedShuffle = useFeatureEnabled("weightedShuffle");
   const updateAccount = useUpdateConnectionAccount();
   const modelStar = useModelStar();
   const hiddenIds = useHiddenModelIds();
@@ -576,10 +645,25 @@ export function ConnectionSwitcherBody({
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query.trim());
   const [highlight, setHighlight] = useState(0);
+  // Where this place was left on this device (#10468); read once, so the picker doesn't follow other windows.
+  const [remembered] = useState(() => (rememberAs ? useUIStore.getState().switcherPanes[rememberAs] : undefined));
+  const rememberSwitcherPane = useUIStore((state) => state.rememberSwitcherPane);
   /** The left pane's choice: "starred", an account's group key or "folder:<id>"; null opens the default pane. */
-  const [pane, setPane] = useState<string | null>(null);
+  const [pane, setPaneState] = useState<string | null>(remembered?.pane ?? null);
   /** One-pane hosts (phone, Chat Settings) show the right pane; Back shows the account list. */
-  const [drilled, setDrilled] = useState(true);
+  const [drilled, setDrilledState] = useState(remembered?.drilled ?? true);
+  // Only a choice of the user's is remembered: a pane picked, Back, Search all.
+  const setPane = (key: string) => {
+    setPaneState(key);
+    if (rememberAs) rememberSwitcherPane(rememberAs, { pane: key, drilled });
+  };
+  const setDrilled = (next: boolean) => {
+    setDrilledState(next);
+    if (rememberAs) rememberSwitcherPane(rememberAs, { pane: paneKey, drilled: next });
+  };
+  /** The Starred order across accounts, shared by Starred and each account's Starred section (#10468). */
+  const starredOrder = useUIStore((state) => state.starredModelOrder);
+  const setStarredOrder = useUIStore((state) => state.setStarredModelOrder);
   const searchRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -696,10 +780,12 @@ export function ConnectionSwitcherBody({
   );
   const catalogOf = (group: SwitcherGroup | undefined) => (group ? catalogs[groups.indexOf(group)] : undefined);
 
-  const mainRow = rows.find((row) => isConnectionFlagTrue(row.isDefault));
+  // What the host runs on while it follows its default: Main, unless the host names another Model.
+  const defaultRowId = followDefault?.rowId;
+  const defaultRow = rows.find((row) => (defaultRowId ? row.id === defaultRowId : isConnectionFlagTrue(row.isDefault)));
   const currentId = current?.connectionId ?? null;
   const currentRow = currentId ? rows.find((row) => row.id === currentId) : undefined;
-  const nowRow = currentRow ?? (followDefault?.active && !followDefault.own ? mainRow : undefined);
+  const nowRow = currentRow ?? (followDefault?.active && !followDefault.own ? defaultRow : undefined);
   const currentGroup = nowRow ? groupOfRow.get(nowRow.id) : undefined;
   // A catalog pick runs on the Model the chat already uses when it is in that Connection, else on its first one.
   const anchorOf = useCallback(
@@ -717,7 +803,7 @@ export function ConnectionSwitcherBody({
 
   // The search box shows once both lists are in, so it is focused then, not on the first frame.
   useEffect(() => {
-    if (!listsReady || !autoFocusSearch || !window.matchMedia?.("(pointer: fine)").matches) return;
+    if (!listsReady || !autoFocusSearch || !matchesMediaQuery(FINE_POINTER_QUERY)) return;
     const frame = window.requestAnimationFrame(() => searchRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusSearch, listsReady]);
@@ -727,7 +813,7 @@ export function ConnectionSwitcherBody({
     if (entry.group && unavailableOf(entry.group)) return fix(entry.group);
     setBusy(true);
     try {
-      const keeps = isNow(entry) || sameChoice(entry.choice, current);
+      const keeps = pickKeepsHost(isNow(entry), { current, followDefault });
       let applied: void | false = undefined;
       if (!keeps || (confirmCurrent && current)) applied = await onApply(entry.choice);
       // While the host follows its default, the current value is that default.
@@ -771,18 +857,17 @@ export function ConnectionSwitcherBody({
     openModal("connection-account", { accountId: account.id });
   };
   const fixButton = (group: SwitcherGroup) => (
-    <button
-      type="button"
+    <Button
       data-switcher-fix={group.key}
       onClick={() => fix(group)}
       aria-label={t(
         group.account?.state === "off" ? "connections.switcher.fixTurnOn" : "connections.switcher.fixAddKey",
         { connection: group.name },
       )}
-      className="mari-chrome-control shrink-0 whitespace-nowrap px-3 text-xs"
+      className="shrink-0 whitespace-nowrap px-3 text-xs"
     >
       {fixLabel(group)}
-    </button>
+    </Button>
   );
 
   // The star (decision 30): starring saves the model when it is not saved yet (and points the chat at the saved
@@ -813,40 +898,86 @@ export function ConnectionSwitcherBody({
     }
   };
   const starsOf = (group: SwitcherGroup) => starsOfRows(group.rows);
-  // Edit order: the Starred order is the anchor's pinnedModels order, so a move rewrites that list.
+  // Edit order (#10468): one order across accounts, kept in the synced UI settings. `pinnedModels` only say which
+  // models are starred. (A move used to rewrite pinnedModels on the chat's current Model, which Starred never reads.)
   const [editOrder, setEditOrder] = useState(false);
-  const moveStar = (group: SwitcherGroup, model: string, by: -1 | 1) => {
-    const next = reorderStars([...starsOf(group)], model, by);
-    if (next) updateConnection.mutate({ id: anchorOf(group).id, pinnedModels: next });
+  const orderKeyOf = (entry: Entry) =>
+    entry.group?.account && entry.model ? starOrderKey(entry.group.account.id, entry.model) : entry.key;
+  /** A saved key whose model is no longer starred (or whose account is gone) drops out on the next move. */
+  const stillStarred = (key: string) => {
+    const at = key.indexOf("\n");
+    const accountId = key.slice(0, at);
+    const ofAccount = ((connectionsRaw ?? []) as SwitcherRow[]).filter((row) => row.accountId === accountId);
+    return starsOfRows(ofAccount).has(key.slice(at + 1));
   };
-  const iconButtonClass =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-foreground/50 outline-none transition-[color,background-color,opacity] hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:opacity-30 disabled:hover:bg-transparent";
-  const orderButtons = (group: SwitcherGroup, model: string, title: string) => {
-    const stars = [...starsOf(group)];
-    const at = stars.indexOf(model);
+  /** Moves `list[from]` into gap `to` (0 = above the first row, `list.length` = below the last). */
+  const moveStarred = (list: readonly Entry[], from: number, to: number) => {
+    const next = moveInStarOrder(
+      starredOrder,
+      list.map(orderKeyOf),
+      from,
+      to,
+      stillStarred,
+      starredEntries.map(orderKeyOf),
+    );
+    if (next) setStarredOrder(next);
+  };
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const dragList = useRef<readonly Entry[]>([]);
+  // The Home tab menu's grip (HomeBrowserHub): one hook for mouse and touch, the drop read from the rows' places.
+  const { startTouchDrag: startOrderTouchDrag, startMouseDrag: startOrderMouseDrag } = useTouchFolderDrag({
+    onActivate: setDraggingKey,
+    onCancel: () => setDraggingKey(null),
+    onDrop: (key, x, y) => {
+      setDraggingKey(null);
+      const list = dragList.current;
+      const to = getTouchReorderDropIndex({
+        x,
+        y,
+        itemSelector: '[data-touch-reorder-item="starred-model"]',
+        // Past the last row (the list's padding, Recent below) counts as the end of Starred.
+        rootSelector: "[data-switcher-order-list], [data-connection-switcher-scroll]",
+        itemCount: list.length,
+      });
+      if (to !== null)
+        moveStarred(
+          list,
+          list.findIndex((entry) => entry.key === key),
+          to,
+        );
+    },
+  });
+  const orderGrip = (entry: Entry, list: readonly Entry[], at: number) => {
+    const start = (event: ReactMouseEvent<HTMLElement> | ReactTouchEvent<HTMLElement>) => {
+      dragList.current = list;
+      const options = {
+        allowInteractiveTarget: true,
+        sourceElement: event.currentTarget.closest<HTMLElement>("[data-switcher-row]"),
+      };
+      if ("touches" in event) startOrderTouchDrag(event, entry.key, options);
+      else startOrderMouseDrag(event, entry.key, options);
+    };
     return (
-      <>
-        <button
-          type="button"
-          className={iconButtonClass}
-          disabled={at <= 0 || updateConnection.isPending}
-          aria-label={t("connections.switcher.moveUp", { model: title })}
-          title={t("connections.switcher.moveUp", { model: title })}
-          onClick={() => moveStar(group, model, -1)}
-        >
-          <ArrowUp size="0.875rem" aria-hidden />
-        </button>
-        <button
-          type="button"
-          className={iconButtonClass}
-          disabled={at < 0 || at >= stars.length - 1 || updateConnection.isPending}
-          aria-label={t("connections.switcher.moveDown", { model: title })}
-          title={t("connections.switcher.moveDown", { model: title })}
-          onClick={() => moveStar(group, model, 1)}
-        >
-          <ArrowDown size="0.875rem" aria-hidden />
-        </button>
-      </>
+      <button
+        type="button"
+        data-switcher-order-grip={entry.model}
+        // Its touch is the drag, not the phone sheet's pull-to-close (Modal).
+        data-sheet-gesture
+        aria-label={t("connections.switcher.reorder", { model: entry.title })}
+        title={t("connections.switcher.reorderHint")}
+        className="flex h-11 w-11 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-foreground/50 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25 active:cursor-grabbing"
+        onMouseDown={start}
+        onTouchStart={start}
+        onKeyDown={(event) => {
+          // Alt, as on the Home tab grip: plain arrows move between rows.
+          if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          moveStarred(list, at, event.key === "ArrowUp" ? at - 1 : at + 2);
+        }}
+      >
+        <GripVertical size="0.875rem" aria-hidden />
+      </button>
     );
   };
   const orderToggle = (
@@ -854,7 +985,7 @@ export function ConnectionSwitcherBody({
       type="button"
       data-switcher-edit-order
       aria-pressed={editOrder}
-      className="mb-1 ml-auto flex min-h-11 items-center rounded-lg px-3 text-xs text-foreground/50 outline-none hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25"
+      className="-my-2 ms-auto flex min-h-11 shrink-0 items-center rounded-lg px-3 text-xs font-normal text-foreground/50 outline-none hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25"
       onClick={() => setEditOrder((on) => !on)}
     >
       {t(editOrder ? "connections.switcher.doneOrder" : "connections.switcher.editOrder")}
@@ -891,20 +1022,24 @@ export function ConnectionSwitcherBody({
     subtitle: localModelHint ?? (builtInReady ? undefined : t("connections.builtin.notDownloadedSetUp")),
     choice: { connectionId: LOCAL_SIDECAR_CONNECTION_ID },
   };
+  // An empty field that follows the Local Model (the agents' or Schedules default) shows it as Now.
+  const followsLocal =
+    !!followDefault?.active && !followDefault.own && followDefault.rowId === LOCAL_SIDECAR_CONNECTION_ID;
   const nowEntry: Entry | null =
-    currentId === LOCAL_SIDECAR_CONNECTION_ID
+    currentId === LOCAL_SIDECAR_CONNECTION_ID || followsLocal
       ? localEntry
       : currentRow && current
         ? entryOfRow(currentRow, currentGroup, current.model ? current : undefined)
-        : followDefault?.active && !followDefault.own && mainRow
-          ? entryOfRow(mainRow, groupOfRow.get(mainRow.id))
+        : followDefault?.active && !followDefault.own && defaultRow
+          ? entryOfRow(defaultRow, groupOfRow.get(defaultRow.id))
           : null;
   const nowRuns = nowEntry && nowEntry !== localEntry ? runsKey(nowEntry.choice, rows) : null;
   // Catalog choices name a model on an anchor row. Saved Models keep their own identity and tuning,
   // even when another saved Model under the same Connection has the same provider model id.
   const matchesNow = (choice: ChatModelChoice) =>
     sameChoice(choice, current) ||
-    (!!followDefault?.active && !followDefault.own && choice.connectionId === mainRow?.id && !choice.model) ||
+    (!!followDefault?.active && !followDefault.own && choice.connectionId === defaultRow?.id && !choice.model) ||
+    (followsLocal && choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID) ||
     (!!choice.model && !!nowRuns && runsKey(choice, rows) === nowRuns);
   const isNow = (entry: Entry) => matchesNow(entry.choice);
   const leads = (group: SwitcherGroup | undefined, model: string, facts?: CachedModelFacts) =>
@@ -948,17 +1083,39 @@ export function ConnectionSwitcherBody({
   );
 
   // Starred models of every provider: the left pane's first item.
-  const starredEntries = listed.flatMap((item) =>
-    item.group.account
-      ? [...starsOf(item.group)].flatMap((model) => item.entries.find((entry) => entry.model === model) ?? [])
-      : [],
+  const starredEntries = sortByStarOrder(
+    listed.flatMap((item) =>
+      item.group.account
+        ? [...starsOf(item.group)].flatMap((model) => item.entries.find((entry) => entry.model === model) ?? [])
+        : [],
+    ),
+    orderKeyOf,
+    starredOrder,
   );
   // The picker opens on Starred when it has something for this job, else on the current pick's account.
+  // A remembered pane whose account is gone, or whose folder has no pane (gone, nothing of this kind in it, or grouping
+  // by account), opens the default. A folder pane lists the rows of its folder and subfolders, as `folderPanes` does.
+  const folderHasRows = (key: string) => {
+    const known = new Set((folders ?? []).map((folder) => folder.id));
+    if (key === "folder:none") return rows.some((row) => !row.folderId || !known.has(row.folderId));
+    const id = key.slice("folder:".length);
+    if (!known.has(id)) return false;
+    const subtree = folderTree(folders ?? []).subtreeOf(id);
+    return rows.some((row) => !!row.folderId && subtree.has(row.folderId));
+  };
+  const paneExists = (key: string) =>
+    key === "starred" ||
+    groups.some((group) => group.key === key) ||
+    (byFolder && key.startsWith("folder:") && folderHasRows(key));
   const paneKey =
-    pane ??
+    (pane && paneExists(pane) ? pane : null) ??
     (starredEntries.length > 0 || knownGood
       ? "starred"
-      : ((currentGroup?.account ? currentGroup : groups.find((group) => group.account))?.key ?? "starred"));
+      : ((currentGroup?.account
+          ? currentGroup
+          : // Only an account the left list offers: the Voice picker opened on one that can't speak.
+            groups.find((group) => group.account && (!accountFilter || accountFilter(group.account)))
+        )?.key ?? "starred"));
   const paneGroup = groups.find((group) => group.key === paneKey);
   /** An account pane's long list: opened past Browse, and the one model family it shows (null = all). */
   const [browseOpen, setBrowseOpen] = useState(false);
@@ -980,13 +1137,17 @@ export function ConnectionSwitcherBody({
   const paneEntries = (group: SwitcherGroup) => {
     const anchor = anchorOf(group);
     const starred = group.account
-      ? [...starsOf(group)]
-          .filter(
-            (model) =>
-              !leadOnly(group, model, catalogOf(group)?.of(model)) &&
-              (kind === "chat" || !catalogFilter || acceptsCatalog(model, catalogOf(group)?.of(model))),
-          )
-          .map((model) => entryFor(group, anchor, model))
+      ? sortByStarOrder(
+          [...starsOf(group)]
+            .filter(
+              (model) =>
+                !leadOnly(group, model, catalogOf(group)?.of(model)) &&
+                (kind === "chat" || !catalogFilter || acceptsCatalog(model, catalogOf(group)?.of(model))),
+            )
+            .map((model) => entryFor(group, anchor, model)),
+          orderKeyOf,
+          starredOrder,
+        )
       : [];
     const seen = new Set(starred.map((entry) => entry.model));
     // A saved row without a model (an image server) is still a choice of its own.
@@ -1183,9 +1344,7 @@ export function ConnectionSwitcherBody({
   const limitReached = (group: SwitcherGroup | undefined, cost: string | null | undefined) => {
     if (!group?.account) return false;
     const usage = group.rows
-      .map((row) =>
-        usageQueryClient.getQueryData<SubscriptionUsage>([...connectionKeys.detail(row.id), "subscription-usage"]),
-      )
+      .map((row) => usageQueryClient.getQueryData<SubscriptionUsage>(connectionKeys.subscriptionUsage(row.id)))
       .find(Boolean);
     if (usage && !("windows" in usage) && cost !== "included" && !cost?.startsWith("multiplier:")) return false;
     return usageAtLimit(usage);
@@ -1198,14 +1357,14 @@ export function ConnectionSwitcherBody({
       now = false,
       star = "unstarred",
       away = false,
-      order = false,
+      order,
       pane = false,
     }: {
       index?: number;
       /** A row in the left pane: its tile takes the panes' 2rem column so it lines up with Starred and accounts. */
       pane?: boolean;
-      /** Only the Starred lists that show the Edit order toggle pass this. */
-      order?: boolean;
+      /** Only the Starred lists that show the Edit order toggle pass this: the list as shown and the row's place. */
+      order?: { list: readonly Entry[]; at: number };
       now?: boolean;
       star?: "all" | "unstarred" | "none";
       /** Shown outside its provider's list (Now, Starred, Recent): line 2 names the provider, and the upstream it goes via. */
@@ -1213,7 +1372,7 @@ export function ConnectionSwitcherBody({
     } = {},
   ) => {
     // The provider's own name when it has one; the id is the second line only when two rows would look the same.
-    const ordering = editOrder && order;
+    const ordering = editOrder && order && order.list.length > 1 ? order : null;
     const catalogFacts = rawEntry.group ? catalogOf(rawEntry.group) : undefined;
     const niceName =
       rawEntry.model && rawEntry.title === rawEntry.model ? catalogFacts?.nameOf(rawEntry.model) : undefined;
@@ -1260,7 +1419,15 @@ export function ConnectionSwitcherBody({
         key={entry.key}
         rowProps={{
           "data-switcher-row": true,
-          className: cn("rounded-lg", now ? "bg-transparent pe-0" : isCurrent && ACCENT_BAR),
+          ...(ordering && {
+            "data-touch-reorder-item": "starred-model",
+            "data-touch-reorder-index": String(ordering.at),
+          }),
+          className: cn(
+            "rounded-lg",
+            now ? "bg-transparent pe-0" : isCurrent && cn(ACCENT_BAR, CURRENT_ROW),
+            draggingKey === entry.key && "opacity-40",
+          ),
         }}
         data-switcher-entry={entry.choice.model ?? entry.choice.connectionId}
         data-switcher-model={entry.model}
@@ -1276,8 +1443,11 @@ export function ConnectionSwitcherBody({
           .join(", ")}
         disabled={busy}
         onClick={() => {
+          // While ordering, a tap on the row doesn't pick it: a missed grip shouldn't switch the model.
+          if (ordering) return;
           if (unavailable && group) return fix(group);
-          if (now && !confirmCurrent) return onDone();
+          // Tapping Now closes the list, but in Chat Settings it also saves the Main model the chat follows (#10933).
+          if (now && !confirmCurrent && pickKeepsHost(true, { current, followDefault })) return onDone();
           void apply(entry);
         }}
         onMouseEnter={index !== undefined ? () => setHighlight(index) : undefined}
@@ -1308,9 +1478,12 @@ export function ConnectionSwitcherBody({
           </span>
         }
         title={entry.title}
+        // The Now row's name may take two lines: many names differ only at their end ("… thinking low / max").
+        wrapTitle={now}
         routeId={routeId}
-        // The Now strip folds its heading into line 2 to stay one compact row.
-        subtitle={now ? [nowLabel, entry.subtitle].filter(Boolean).join(" · ") : entry.subtitle}
+        // The Now row keeps its job pills (Main, Agents) like the list rows; the name wraps beside them. Whether the
+        // host follows its default shows on the footer's pressed button.
+        subtitle={entry.subtitle}
         roles={roleLabels}
         status={
           rowStateOf
@@ -1322,21 +1495,20 @@ export function ConnectionSwitcherBody({
                 : null
         }
         customized={custom}
-        facts={facts}
+        // The Now row leaves the cost badge to the lists, where the model was picked.
+        facts={now && facts ? { ...facts, cost: undefined, pricing: undefined } : facts}
         showPaid={catalog?.showPaid}
         current={isCurrent}
         dim={!!unavailable}
         trailing={
-          isCurrent && !now ? (
-            <Check size="0.875rem" className="shrink-0 text-[var(--marinara-chat-chrome-accent)]" />
-          ) : isKnown ? (
+          isKnown ? (
             <Check size="0.75rem" aria-label={knownGood!.label} className="shrink-0 text-foreground/35" />
           ) : null
         }
         end={
           <>
             {now && unavailable && group && fixButton(group)}
-            {ordering && starred && group && orderButtons(group, entry.model!, entry.title)}
+            {ordering && starred && orderGrip(entry, ordering.list, ordering.at)}
             {starred && entry.row && !ordering && (
               <button
                 type="button"
@@ -1378,17 +1550,19 @@ export function ConnectionSwitcherBody({
     }
   }, [catalogBrowse, groups, anchorOf, loadCatalog, catalogQueryClient]);
 
-  // The Main model and where it runs, for the "Use default" tooltip.
-  const mainVia = mainRow ? viaName(mainRow.provider, mainRow.model) : null;
-  const mainLine = mainRow
+  // The default's Model and where it runs, for the "Use default" tooltip.
+  const defaultVia = defaultRow ? viaName(defaultRow.provider, defaultRow.model) : null;
+  const defaultLine = defaultRow
     ? [
-        rowLabel(mainRow),
-        groupOfRow.get(mainRow.id)?.name,
-        mainVia && t("connections.accounts.section.via", { service: mainVia }),
+        rowLabel(defaultRow),
+        groupOfRow.get(defaultRow.id)?.name,
+        defaultVia && t("connections.accounts.section.via", { service: defaultVia }),
       ]
         .filter(Boolean)
         .join(" · ")
-    : "";
+    : followsLocal
+      ? t("connections.switcher.localModel")
+      : "";
   const extraRows = (extras ?? []).map((extra) => (
     <button
       key={extra.value}
@@ -1421,6 +1595,7 @@ export function ConnectionSwitcherBody({
       {extra.active && <Check size="0.75rem" className="shrink-0 text-[var(--marinara-chat-chrome-accent)]" />}
     </button>
   ));
+  // With no models there are no panes: Add account stays in sight under the empty message.
   const addRow = onAdd && (
     <div className="shrink-0 border-t border-foreground/10 px-1 py-1">
       <button type="button" data-switcher-add onClick={onAdd} className={ROW_CLASS}>
@@ -1430,36 +1605,127 @@ export function ConnectionSwitcherBody({
     </div>
   );
 
-  // Shuffle on: the list becomes the pool, as before.
+  // The footer, near the thumb: the way back to the default and Shuffle (each pressed while on), and ⋯ with Add
+  // account and the Connections panel's view settings (the same settings, so both menus agree). Unlike the Now strip
+  // it stays while a pane is open on a narrow host.
+  const viewItems = useConnectionViewItems();
+  const [moreAt, setMoreAt] = useState<(MenuAt & { list: boolean }) | null>(null);
+  const accountsRef = useRef<HTMLDivElement | null>(null);
+  // Group by only changes the list of accounts, so it is offered while that list is on screen (a narrow host hides
+  // it behind an open pane, where Group by would change nothing you can see).
+  const moreItems: MenuItem[] = [
+    ...(onAdd
+      ? [{ label: t("connections.switcher.addProvider"), icon: <Plus size="0.75rem" />, onSelect: onAdd }]
+      : []),
+    ...(moreAt?.list ? viewItems.groupBy : []),
+    ...viewItems.badges,
+  ];
+  const pickDefault = () => {
+    if (!followDefault) return;
+    // Already following it: the pressed button closes, like a tap on the Now row.
+    if (followDefault.active && !confirmCurrent) return onDone();
+    setBusy(true);
+    void followDefault
+      .onSelect()
+      .then(onDone)
+      .catch((error) => toast.error(t("connections.switcher.pickFailed", { error: errorMessage(error) })))
+      .finally(() => setBusy(false));
+  };
+
+  // Shuffle on: the list becomes the pool, as before. With Weighted Shuffle on, each model in the pool also gets
+  // a weight box between its name and its checkbox, and its share of the pool. The server skips a pool model that
+  // waits for review or whose account is off, under review or without a key (listRandomPool), so only the models
+  // it can pick count toward the shares; the others say why they are skipped.
+  const accountStates = new Map(accounts?.map((account) => [account.id, account.state]));
+  const skipReason = (row: SwitcherRow): "review" | "off" | "needs_key" | null => {
+    if (isConnectionFlagTrue(row.profileImportReviewRequired)) return "review";
+    const state = accountStates.get(row.accountId ?? "");
+    return state && state !== "ok" ? state : null;
+  };
+  const pickable = (row: SwitcherRow) => isConnectionFlagTrue(row.useForRandom) && !skipReason(row);
+  const poolTotalWeight = weightedShuffle
+    ? rows.reduce((total, row) => total + (pickable(row) ? shuffleWeightOf(row.randomWeight) : 0), 0)
+    : 0;
   const poolList = (
     <>
       {[...rows]
         .sort((a, b) => rowLabel(a).localeCompare(rowLabel(b)))
         .map((row) => {
           const inPool = isConnectionFlagTrue(row.useForRandom);
+          const weight = shuffleWeightOf(row.randomWeight);
+          const weighted = weightedShuffle && inPool;
           return (
-            <button
-              type="button"
-              key={row.id}
-              onClick={() => updateConnection.mutate({ id: row.id, useForRandom: !inPool })}
-              aria-pressed={inPool}
-              className={ROW_CLASS}
-              title={t(
-                inPool
-                  ? "ui.chat.quickconnectionswitcher.inRandomPoolClickToRemove"
-                  : "ui.chat.quickconnectionswitcher.clickToAddToRandomPool",
-              )}
-            >
-              <span className="flex-1 truncate">{rowLabel(row)}</span>
-              <span
-                className={cn(
-                  "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
-                  inPool ? "border-foreground/35 bg-foreground/10 text-foreground/75" : "border-foreground/20",
+            <div key={row.id} className="relative">
+              <button
+                type="button"
+                onClick={() => updateConnection.mutate({ id: row.id, useForRandom: !inPool })}
+                aria-pressed={inPool}
+                className={ROW_CLASS}
+                title={t(
+                  inPool
+                    ? "ui.chat.quickconnectionswitcher.inRandomPoolClickToRemove"
+                    : "ui.chat.quickconnectionswitcher.clickToAddToRandomPool",
                 )}
               >
-                {inPool && <Check size="0.625rem" strokeWidth={3} />}
-              </span>
-            </button>
+                <span className="flex-1 truncate">{rowLabel(row)}</span>
+                {weighted && (
+                  <>
+                    {pickable(row) ? (
+                      <span className="shrink-0 tabular-nums text-[0.6875rem] text-[var(--muted-foreground)]">
+                        {t("connections.switcher.shuffleShare", { percent: sharePercent(weight, poolTotalWeight) })}
+                      </span>
+                    ) : (
+                      <span
+                        className="shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]"
+                        title={t(
+                          skipReason(row) === "off"
+                            ? "connections.switcher.shuffleSkippedAccountOff"
+                            : skipReason(row) === "needs_key"
+                              ? "connections.switcher.shuffleSkippedNeedsKey"
+                              : "connections.switcher.shuffleSkippedReview",
+                        )}
+                      >
+                        {t("connections.switcher.shuffleSkipped")}
+                      </span>
+                    )}
+                    {/* Room for the weight box, which sits over this gap as the button's sibling. It covers the
+                        row's full height (over the button's py-2) and ignores clicks, so a tap just above or below
+                        the box does not take the model out of the pool. */}
+                    <span
+                      aria-hidden
+                      className="-my-2 w-12 shrink-0 self-stretch [@media(pointer:coarse)]:w-14"
+                      onClick={(event) => event.stopPropagation()}
+                    />
+                  </>
+                )}
+                <span
+                  className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                    inPool ? "border-foreground/35 bg-foreground/10 text-foreground/75" : "border-foreground/20",
+                  )}
+                >
+                  {inPool && <Check size="0.625rem" strokeWidth={3} />}
+                </span>
+              </button>
+              {weighted && (
+                <DraftNumberInput
+                  value={weight}
+                  integer={false}
+                  min={SHUFFLE_WEIGHT_MIN}
+                  max={SHUFFLE_WEIGHT_MAX}
+                  selectOnFocus
+                  ariaLabel={t("connections.switcher.shuffleWeight", { name: rowLabel(row) })}
+                  title={t("connections.switcher.shuffleWeightHint")}
+                  className={SHUFFLE_WEIGHT_BOX_CLASS}
+                  onCommit={(randomWeight) => {
+                    // An unchanged weight needs no save, unless a save is still in flight: until its refetch
+                    // lands, `weight` is the value from before it, and skipping would let that save win.
+                    if (randomWeight === weight && !updateConnection.isPending) return;
+                    updateConnection.mutate({ id: row.id, randomWeight });
+                  }}
+                />
+              )}
+            </div>
           );
         })}
     </>
@@ -1519,20 +1785,24 @@ export function ConnectionSwitcherBody({
   };
 
   const openPane = (key: string) => {
-    setPane(key);
-    setDrilled(true);
+    setPaneState(key);
+    setDrilledState(true);
+    if (rememberAs) rememberSwitcherPane(rememberAs, { pane: key, drilled: true });
   };
-  const heading = (label: ReactNode, count?: number, id?: string) => (
+  const heading = (label: ReactNode, count?: number, id?: string, end?: ReactNode) => (
     <ListHeading className="flex items-baseline justify-between gap-2">
       <span id={id} className="min-w-0 truncate">
         {label}
       </span>
-      {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count}</span>}
+      <span className="flex shrink-0 items-center gap-1">
+        {count !== undefined && <span className="font-normal tabular-nums">{count}</span>}
+        {end}
+      </span>
     </ListHeading>
   );
   // On a narrow host each left item drills into its pane.
   const chevron = <ChevronRight size="0.875rem" className="shrink-0 text-foreground/35 @xl:hidden" aria-hidden />;
-  const paneButton = (key: string, tile: ReactNode, label: string, count: number) => {
+  const paneButton = (key: string, tile: ReactNode, label: string, count: number, className?: string) => {
     const selected = paneKey === key;
     return (
       <button
@@ -1541,7 +1811,12 @@ export function ConnectionSwitcherBody({
         data-switcher-pane={key}
         aria-pressed={selected}
         onClick={() => openPane(key)}
-        className={cn(ROW_CLASS, "min-h-11", selected && cn("bg-foreground/[0.07] font-semibold", ACCENT_BAR))}
+        className={cn(
+          ROW_CLASS,
+          "min-h-11",
+          className,
+          selected && cn("bg-foreground/[0.07] font-semibold", ACCENT_BAR),
+        )}
       >
         {tile}
         <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -1572,19 +1847,52 @@ export function ConnectionSwitcherBody({
       />
     );
   };
-  // Group by folder (the Connections panel's choice): each folder is a pane of its saved Models.
+  // Group by folder (the Connections panel's choice): each folder is a pane of its saved Models. A folder's subfolders
+  // (#10402) are listed under it, indented, and its pane also lists their Models, each subfolder under its own heading.
   const knownFolders = new Set((folders ?? []).map((folder) => folder.id));
-  const folderPanes = byFolder
-    ? [...sortPanelFolders(folders ?? [], sort), null]
-        .map((folder) => ({
-          key: `folder:${folder?.id ?? "none"}`,
-          folder,
-          entries: rows
-            .filter((row) => (folder ? row.folderId === folder.id : !row.folderId || !knownFolders.has(row.folderId)))
-            .map((row) => entryOfRow(row, groupOfRow.get(row.id))),
+  const folderTreeOf = folderTree(sortPanelFolders(folders ?? [], sort));
+  const folderEntries = (folderId: string | null) =>
+    rows
+      .filter((row) => (folderId ? row.folderId === folderId : !row.folderId || !knownFolders.has(row.folderId)))
+      .map((row) => entryOfRow(row, groupOfRow.get(row.id)));
+  const folderRows = byFolder ? folderTreeRows(folderTreeOf) : [];
+  const ownEntries = new Map(folderRows.map(({ folder }) => [folder.id, folderEntries(folder.id)]));
+  const noneEntries = byFolder ? folderEntries(null) : [];
+  const folderPanes = [
+    ...folderRows.map(({ folder, depth }) => {
+      const subtree = folderTreeOf.subtreeOf(folder.id);
+      // Headings name a subfolder by its path below this folder.
+      const inside = (folders ?? []).filter((other) => subtree.has(other.id) && other.id !== folder.id);
+      const sections = folderRows
+        .filter((at) => subtree.has(at.folder.id))
+        .map((at) => ({
+          id: at.folder.id,
+          label: at.folder.id === folder.id ? null : folderPathLabel(inside, at.folder.id),
+          entries: ownEntries.get(at.folder.id) ?? [],
         }))
-        .filter((item) => item.entries.length > 0)
-    : [];
+        .filter((section) => section.entries.length > 0);
+      return {
+        key: `folder:${folder.id}`,
+        folder,
+        depth,
+        sections,
+        entries: sections.flatMap((section) => section.entries),
+      };
+    }),
+    {
+      key: "folder:none",
+      folder: null,
+      depth: 0,
+      sections: [{ id: "none", label: null, entries: noneEntries }],
+      entries: noneEntries,
+    },
+  ].filter((item) => item.entries.length > 0);
+  /** A subfolder shows while every folder above it is open. */
+  const folderListed = (folderId: string) => {
+    for (let at = folderTreeOf.parentOf(folderId); at; at = folderTreeOf.parentOf(at))
+      if (foldedFolders.includes(`folder:${at}`)) return false;
+    return true;
+  };
   // A filtered job (embeddings) skips accounts with nothing it can use, as the old list did.
   const accountGroups = groups.filter((group) => {
     const account = group.account;
@@ -1597,9 +1905,50 @@ export function ConnectionSwitcherBody({
     return starred.length + lead.length + rest.length > 0;
   });
   const standaloneGroups = groups.filter((group) => !group.account);
+  // Group by folder (#10468): the left list follows the Connections panel, so each account sits under its folder
+  // (the panel's rule, `connectionGroupFolder`) instead of a second Accounts list above the folders. An account whose
+  // folder has no pane here (nothing of this kind saved in it) is listed after the folders.
+  const accountsInFolder = new Map<string | null, SwitcherGroup[]>();
+  const unplacedAccounts: SwitcherGroup[] = [];
+  if (byFolder) {
+    // All of each account's Models, grouped as the panel groups them (no catalog anchor, borrowed keys count): a
+    // picker that filters out an account's first Model must not move the account to another folder.
+    const panelRows = new Map(
+      groupModelsByAccount(
+        ((connectionsRaw ?? []) as SwitcherRow[]).filter((row) => !hiddenIds.has(row.id)),
+        accounts ?? [],
+      ).groups.map((item) => [item.account.id, item.rows]),
+    );
+    for (const group of accountGroups) {
+      const accountRows = panelRows.get(group.account!.id) ?? [];
+      const folderId = connectionGroupFolder({
+        account: group.account!,
+        rows: accountRows.length > 0 ? accountRows : group.rows,
+      });
+      const placed = folderId && knownFolders.has(folderId) ? folderId : null;
+      if (folderPanes.some((item) => (item.folder?.id ?? null) === placed)) {
+        accountsInFolder.set(placed, [...(accountsInFolder.get(placed) ?? []), group]);
+      } else unplacedAccounts.push(group);
+    }
+  }
+  const withAccounts = (item: (typeof folderPanes)[number], folderRow: ReactNode) => {
+    const inside = accountsInFolder.get(item.folder?.id ?? null) ?? [];
+    if (inside.length === 0) return folderRow;
+    return (
+      <Fragment key={item.key}>
+        {folderRow}
+        {inside.map((group) => (
+          <div key={group.key} style={folderIndentStyle(item.depth + 1)}>
+            {accountItem(group)}
+          </div>
+        ))}
+      </Fragment>
+    );
+  };
 
   const leftPane = (
     <div
+      ref={accountsRef}
       data-switcher-accounts
       className={cn(
         "flex min-h-0 w-full flex-col @xl:w-[15.5rem] @xl:shrink-0 @xl:border-r @xl:border-foreground/10",
@@ -1619,17 +1968,23 @@ export function ConnectionSwitcherBody({
           t("connections.switcher.starred"),
           starredEntries.length,
         )}
-        {accountGroups.length > 0 && (
+        {!byFolder && accountGroups.length > 0 && (
           <section data-switcher-section="accounts" aria-label={t("connections.switcher.accounts")}>
             {heading(t("connections.switcher.accounts"))}
             {accountGroups.map(accountItem)}
           </section>
         )}
-        {folderPanes.length > 0 && (
+        {(folderPanes.length > 0 || unplacedAccounts.length > 0) && (
           <section data-switcher-section="folders" aria-label={t("connections.switcher.folders")}>
             {heading(t("connections.switcher.folders"))}
-            {folderPanes.map((item) =>
-              paneButton(
+            {folderPanes.map((item) => {
+              if (item.folder && !folderListed(item.folder.id)) return null;
+              const folderId = item.folder?.id;
+              const hasSubfolders =
+                !!folderId &&
+                folderPanes.some((other) => !!other.folder && folderTreeOf.parentOf(other.folder.id) === folderId);
+              const name = item.folder?.name ?? t("connections.folders.none");
+              const button = paneButton(
                 item.key,
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden>
                   <span
@@ -1637,10 +1992,43 @@ export function ConnectionSwitcherBody({
                     style={item.folder?.color ? { backgroundColor: item.folder.color } : undefined}
                   />
                 </span>,
-                item.folder?.name ?? t("connections.folders.none"),
+                name,
                 item.entries.length,
-              ),
-            )}
+                item.depth > 0 || hasSubfolders ? "min-w-0 flex-1" : undefined,
+              );
+              if (item.depth === 0 && !hasSubfolders) return withAccounts(item, button);
+              const open = !foldedFolders.includes(item.key);
+              const toggleLabel = t(
+                open ? "connections.switcher.collapseFolder" : "connections.switcher.expandFolder",
+                {
+                  name,
+                },
+              );
+              return withAccounts(
+                item,
+                <div key={item.key} className="flex min-w-0 items-center" style={folderIndentStyle(item.depth)}>
+                  {button}
+                  {hasSubfolders && (
+                    <button
+                      type="button"
+                      data-switcher-folder-toggle={item.key}
+                      aria-expanded={open}
+                      aria-label={toggleLabel}
+                      title={toggleLabel}
+                      onClick={() => toggleFolderFolded(item.key)}
+                      className="flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25"
+                    >
+                      <ChevronDown
+                        size="0.875rem"
+                        aria-hidden
+                        className={cn("transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
+                      />
+                    </button>
+                  )}
+                </div>,
+              );
+            })}
+            {unplacedAccounts.map(accountItem)}
           </section>
         )}
         {standaloneGroups.flatMap((group) =>
@@ -1648,7 +2036,6 @@ export function ConnectionSwitcherBody({
         )}
         {showLocalModel && renderEntry(localEntry, { pane: true })}
       </ListFrame>
-      {addRow}
     </div>
   );
 
@@ -1707,10 +2094,11 @@ export function ConnectionSwitcherBody({
       if (listed) add(entryFor(group, anchorOf(group), pick.model));
     }
   }
-  const paneTitle = (title: ReactNode, summary: string) => (
+  const paneTitle = (title: ReactNode, summary: string, end?: ReactNode) => (
     <div className="flex min-w-0 shrink-0 items-baseline gap-2.5 px-3.5 pb-1 pt-2.5">
       <strong className="truncate text-[0.8125rem] font-semibold">{title}</strong>
       <span className="truncate text-[0.6875rem] max-sm:text-[13px] text-foreground/50">{summary}</span>
+      {end}
     </div>
   );
   // The overview is hidden during search and account browsing; avoid walking every catalog on those renders.
@@ -1758,8 +2146,7 @@ export function ConnectionSwitcherBody({
             catalogBrowse &&
             scopeAnchorId &&
             !unavailableOf(shownGroup) && (
-              <button
-                type="button"
+              <IconButton
                 data-model-refresh
                 onClick={() =>
                   refreshModels.mutate(scopeAnchorId, {
@@ -1768,16 +2155,15 @@ export function ConnectionSwitcherBody({
                   })
                 }
                 disabled={refreshModels.isPending || scopeModels.isFetching}
-                aria-label={t("connections.modelPicker.refresh")}
-                title={t("connections.modelPicker.refresh")}
-                className="mari-chrome-control mari-chrome-control--icon"
+                label={t("connections.modelPicker.refresh")}
+                className="mari-chrome-control--icon"
               >
                 <RefreshCw
                   size="0.875rem"
                   className={cn((refreshModels.isPending || scopeModels.isFetching) && "animate-spin")}
                   aria-hidden
                 />
-              </button>
+              </IconButton>
             )
           }
           end={unavailableOf(shownGroup) && fixButton(shownGroup)}
@@ -1794,6 +2180,7 @@ export function ConnectionSwitcherBody({
             models: t("connections.list.models", { count: starredEntries.length }),
             accounts: t("connections.switcher.accountCount", { count: starredAccounts }),
           }),
+          starredEntries.length > 1 && orderToggle,
         )
       )}
       {shownGroup && usageOf(shownGroup)}
@@ -1806,11 +2193,19 @@ export function ConnectionSwitcherBody({
         {shownEntries ? (
           <>
             {shownEntries.starred.length > 0 && (
-              <section data-switcher-section="starred" aria-label={t("connections.switcher.starred")}>
-                {heading(t("connections.switcher.starred"), shownEntries.starred.length)}
-                {shownEntries.starred.length > 1 && orderToggle}
-                {shownEntries.starred.map((entry) =>
-                  renderEntry(entry, { star: "all", order: shownEntries.starred.length > 1 }),
+              <section
+                data-switcher-section="starred"
+                data-switcher-order-list
+                aria-label={t("connections.switcher.starred")}
+              >
+                {heading(
+                  t("connections.switcher.starred"),
+                  shownEntries.starred.length,
+                  undefined,
+                  shownEntries.starred.length > 1 && orderToggle,
+                )}
+                {shownEntries.starred.map((entry, at) =>
+                  renderEntry(entry, { star: "all", order: { list: shownEntries.starred, at } }),
                 )}
               </section>
             )}
@@ -1889,11 +2284,25 @@ export function ConnectionSwitcherBody({
             )}
           </>
         ) : paneFolder ? (
-          <EntryRows
-            listKey={`folder:${paneKey}`}
-            entries={paneFolder.entries}
-            render={(entry) => renderEntry(entry, { star: "all" })}
-          />
+          paneFolder.sections.map((section) =>
+            section.label === null ? (
+              <EntryRows
+                key={section.id}
+                listKey={`folder:${paneKey}`}
+                entries={section.entries}
+                render={(entry) => renderEntry(entry, { star: "all" })}
+              />
+            ) : (
+              <section key={section.id} data-switcher-section={`folder:${section.id}`} aria-label={section.label}>
+                {heading(section.label, section.entries.length)}
+                <EntryRows
+                  listKey={`folder:${paneKey}:${section.id}`}
+                  entries={section.entries}
+                  render={(entry) => renderEntry(entry, { star: "all" })}
+                />
+              </section>
+            ),
+          )
         ) : (
           <>
             {knownEntries.length > 0 && (
@@ -1902,14 +2311,14 @@ export function ConnectionSwitcherBody({
                 {knownEntries.map((entry) => renderEntry(entry, { away: true }))}
               </section>
             )}
-            <section data-switcher-section="starred" aria-label={t("connections.switcher.starred")}>
-              {/* A list below needs the heading to tell Starred apart from it. */}
-              {(showUnstarred || recentEntries.length > 0) &&
-                starredEntries.length > 0 &&
-                heading(t("connections.switcher.starred"), starredEntries.length)}
-              {starredEntries.length > 1 && orderToggle}
-              {starredEntries.map((entry) =>
-                renderEntry(entry, { star: "all", away: true, order: starredEntries.length > 1 }),
+            {/* The pane title names Starred and holds Edit order; Recent and the lists below have their own headings. */}
+            <section
+              data-switcher-section="starred"
+              data-switcher-order-list
+              aria-label={t("connections.switcher.starred")}
+            >
+              {starredEntries.map((entry, at) =>
+                renderEntry(entry, { star: "all", away: true, order: { list: starredEntries, at } }),
               )}
             </section>
             {recentEntries.length > 0 && (
@@ -1987,11 +2396,12 @@ export function ConnectionSwitcherBody({
     <section
       data-switcher-section="now"
       aria-label={nowLabel}
+      // It stays while a pane is open on a narrow host too: a model picked outside Starred is still named here. Edit
+      // order is the exception: a narrow host gives the list the room (a drag near its edges scrolls it), and a tap
+      // picks nothing while ordering.
       className={cn(
         "mx-2 mt-1.5 shrink-0 rounded-[0.625rem] bg-foreground/[0.06] px-1 py-0.5",
-        // In Shuffle the pool list has no Back, so the strip with the dice stays the way out; with no models there
-        // are no panes and no Back either, so it keeps the way to the default.
-        drilled && !searching && !shuffle?.active && !nothing && "@max-xl:hidden",
+        editOrder && "@max-xl:hidden",
       )}
     >
       <div className="flex items-center gap-1">
@@ -2012,49 +2422,85 @@ export function ConnectionSwitcherBody({
             </>
           )}
         </div>
-        {followDefault && (!followDefault.active || confirmCurrent) && (
-          <button
-            type="button"
-            data-switcher-default
-            disabled={busy}
-            title={mainLine || followDefault.label || t("connections.switcher.useDefaultNone")}
-            onClick={() => {
-              setBusy(true);
-              void followDefault
-                .onSelect()
-                .then(onDone)
-                .catch((error) => toast.error(t("connections.switcher.pickFailed", { error: errorMessage(error) })))
-                .finally(() => setBusy(false));
-            }}
-            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[0.6875rem] max-sm:text-[13px] text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait @max-xl:w-11 @max-xl:px-0"
-          >
-            <House size="0.8125rem" className="shrink-0" aria-hidden />
-            <span className="@max-xl:sr-only">{followDefault.label ?? t("connections.switcher.useDefaultNone")}</span>
-          </button>
-        )}
-        {shuffle?.onToggle && (
-          <button
-            type="button"
-            data-switcher-shuffle
-            aria-pressed={shuffle.active}
-            aria-label={t("connections.switcher.shuffle")}
-            title={t(
-              shuffle.active
-                ? "ui.chat.quickconnectionswitcher.randomPoolActiveClickToDisable"
-                : "ui.chat.quickconnectionswitcher.useRandomConnectionFromPool",
-            )}
-            onClick={shuffle.onToggle}
-            className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25",
-              shuffle.active && "text-[var(--marinara-chat-chrome-accent)]",
-            )}
-          >
-            <Dices size="1rem" aria-hidden />
-          </button>
-        )}
       </div>
       {listHeader}
     </section>
+  );
+
+  const actionRow = (
+    <div
+      data-switcher-actions
+      // Like the Now row, it makes room for the list while Edit order is on in a narrow host.
+      className={cn("flex shrink-0 gap-1 border-t border-foreground/10 p-1.5", editOrder && "@max-xl:hidden")}
+    >
+      {followDefault && (
+        <button
+          type="button"
+          data-switcher-default
+          aria-pressed={followDefault.active}
+          disabled={busy}
+          title={defaultLine || followDefault.label || t("connections.switcher.useDefaultNone")}
+          onClick={pickDefault}
+          className={cn(FOOTER_BUTTON, followDefault.active && FOOTER_BUTTON_ON)}
+        >
+          <House size="0.875rem" className="shrink-0" aria-hidden />
+          <span className="truncate">{followDefault.label ?? t("connections.switcher.followMain")}</span>
+        </button>
+      )}
+      {shuffle?.onToggle && (
+        <button
+          type="button"
+          data-switcher-shuffle
+          aria-pressed={shuffle.active}
+          title={t(
+            shuffle.active
+              ? "ui.chat.quickconnectionswitcher.randomPoolActiveClickToDisable"
+              : "ui.chat.quickconnectionswitcher.useRandomConnectionFromPool",
+          )}
+          onClick={shuffle.onToggle}
+          className={cn(FOOTER_BUTTON, shuffle.active && FOOTER_BUTTON_ON)}
+        >
+          <Dices size="0.875rem" className="shrink-0" aria-hidden />
+          <span className="truncate">{t("connections.switcher.shuffle")}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        data-switcher-more
+        aria-haspopup="menu"
+        aria-expanded={!!moreAt}
+        // Opens above the button: the footer sits at the bottom of its host.
+        onClick={(event) =>
+          setMoreAt({
+            ...menuAt(event),
+            y: event.currentTarget.getBoundingClientRect().top,
+            list: (accountsRef.current?.getClientRects().length ?? 0) > 0,
+          })
+        }
+        className={FOOTER_BUTTON}
+      >
+        <MoreHorizontal size="0.875rem" className="shrink-0" aria-hidden />
+        <span className="truncate">{t("connections.accounts.header.more")}</span>
+      </button>
+      {moreAt && (
+        // Escape closes the menu only; the switcher's own Escape would step back a pane or close the host.
+        <span onKeyDown={(event) => event.stopPropagation()}>
+          <ContextMenu
+            x={moreAt.x}
+            y={moreAt.y}
+            align="end"
+            side="above"
+            // The switcher can sit inside Prof. Mari's omnibar, which is above the popover layer; one above hers
+            // works on every host, and the menu closes before anything it opens shows.
+            zIndex="calc(var(--mari-layer-omnibar) + 1)"
+            catchOutside
+            items={moreItems}
+            autoFocus={moreAt.keyboard}
+            onClose={() => setMoreAt(null)}
+          />
+        </span>
+      )}
+    </div>
   );
 
   return (
@@ -2078,16 +2524,16 @@ export function ConnectionSwitcherBody({
         listsFailed ? (
           <div role="alert" className="flex flex-col items-center gap-2 border-t border-foreground/10 px-3 py-3">
             <p className="text-center text-[0.6875rem] text-foreground/60">{t("connections.picker.loadFailed")}</p>
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 void connectionsQuery.refetch();
                 void accountsQuery.refetch();
               }}
-              className="mari-chrome-control mari-chrome-control--small text-xs"
+              size="small"
+              className="text-xs"
             >
               {t("connections.picker.retry")}
-            </button>
+            </Button>
           </div>
         ) : (
           <ListStatus className="border-t border-foreground/10">{t("connections.modelPicker.loading")}</ListStatus>
@@ -2117,6 +2563,7 @@ export function ConnectionSwitcherBody({
         </div>
       )}
       {listFooter}
+      {actionRow}
     </div>
   );
 }

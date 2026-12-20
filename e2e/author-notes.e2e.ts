@@ -1,9 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openChatSettingsTool } from "./chat-settings-tools.js";
-
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 function deferred() {
   let resolve!: () => void;
@@ -52,20 +49,7 @@ async function readNotes(request: APIRequestContext, id: string) {
 }
 
 async function prepare(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ id, version }) => {
-      if (!localStorage.getItem("marinara-active-chat-id")) localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { id: chatId, version },
-  );
+  await prepareApp(page, { chatId });
   await page.goto("/");
 }
 
@@ -137,6 +121,7 @@ test("Author's Notes saves stay ordered, remain per chat, and finish before gene
     }
     await page.locator("textarea.mari-chat-input-textarea").fill("Continue the experiment.");
     await page.locator("button.mari-chat-send-btn").click();
+    // A fixed wait: generation must not start in this time.
     await page.waitForTimeout(300);
     expect(generated, "Generation must wait for pending notes").toBe(false);
     releaseFirst.resolve();
@@ -178,7 +163,10 @@ test("Author's Notes saves stay ordered, remain per chat, and finish before gene
   }
 });
 
-test("Author's Notes preserves a newer draft when an earlier save fails", async ({ page, request }, testInfo) => {
+test("Author's Notes preserves a newer draft when an earlier save fails @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   const chatId = await seedChat(request, "Notes failure", "fixture-connection");
   const held = deferred();
   const release = deferred();
@@ -204,6 +192,7 @@ test("Author's Notes preserves a newer draft when an earlier save fails", async 
     );
     release.resolve();
     await rejected;
+    // A fixed wait: a failed save that put its own text back would do it in this time.
     await page.waitForTimeout(300);
     await expect(notes).toHaveValue("Newer draft must survive");
     await page.screenshot({ path: testInfo.outputPath("notes-draft-after-failed-save.png"), animations: "disabled" });

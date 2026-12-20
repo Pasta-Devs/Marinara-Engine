@@ -89,6 +89,29 @@ export function getTTSAutoplayRevision(message?: TTSAutoplayMessage | null): str
   return JSON.stringify([message.id, message.activeSwipeIndex ?? 0, message.content]);
 }
 
+/** Read only a take that is still in the group transcript and is not being replaced. */
+export function isCurrentGroupTTSReply(
+  queued: readonly TTSAutoplayMessage[],
+  pages: readonly (readonly TTSAutoplayMessage[])[] | undefined,
+  replacementId?: string,
+  hiddenIds?: ReadonlySet<string>,
+): boolean {
+  if (!pages) return false;
+  return queued.every((part) => {
+    if (part.id === replacementId || hiddenIds?.has(part.id)) return false;
+    for (const page of pages) {
+      const current = page.find((row) => row.id === part.id);
+      if (current)
+        return (
+          current.role === part.role &&
+          parseMessageExtraRecord(current.extra).hiddenFromUser !== true &&
+          getTTSAutoplayRevision(current) === getTTSAutoplayRevision(part)
+        );
+    }
+    return false;
+  });
+}
+
 export function shouldAutoplayGeneratedTTS(args: {
   beforeRevision: string | null;
   message?: TTSAutoplayMessage | null;

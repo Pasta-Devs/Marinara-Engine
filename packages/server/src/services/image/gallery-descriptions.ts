@@ -1,18 +1,16 @@
-// ──────────────────────────────────────────────
 // Gallery picture descriptions: read, write, and have the Image reading model write them.
 // One place for all six galleries (chat, character, persona, global, custom emojis, custom stickers).
-// ──────────────────────────────────────────────
-import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 
-import { normalizeGalleryDescription, type GalleryDescriptionScope } from "@marinara-engine/shared";
+import { normalizeGalleryDescription, type GalleryDescriptionScope, bytesToBase64 } from "@marinara-engine/shared";
 
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
-import { characterImages, chatImages, globalImages, personaImages } from "../../db/schema/gallery.js";
+import { characters } from "../../db/schema/characters.js";
+import { characterImages, chatImages, globalImages } from "../../db/schema/gallery.js";
 import { customEmojis } from "../../db/schema/custom-emojis.js";
 import { customStickers } from "../../db/schema/custom-stickers.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
+import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
 import { resolveFlatMediaFile } from "../../utils/media-file-security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { generateImageCaptionForDataUrl, type ImageCaptioningRuntime } from "../generation/image-captioning-runtime.js";
@@ -21,10 +19,13 @@ import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
 /** What a picture is used as; it decides what its description should say. */
 export type DescribedPictureKind = "emoji" | "sticker" | "background" | "picture";
 
+/** A picture's file: its media folder's store and its path there. */
+export type DescribablePictureFile = { store: MediaStore; path: string };
+
 export type DescribablePicture = {
   id: string;
-  /** Absolute path of the image file, or null when it cannot be found. */
-  absolutePath: string | null;
+  /** The image file, or null when its stored path cannot be used. */
+  file: DescribablePictureFile | null;
   kind: DescribedPictureKind;
   /** The emoji or sticker name, or a background's place names. */
   label: string | null;
@@ -46,7 +47,8 @@ type PictureRow = {
 const SCOPE_TABLES = {
   chat: chatImages,
   character: characterImages,
-  persona: personaImages,
+  // Persona gallery rows live in character_images since storage format 12 (#10015).
+  persona: characterImages,
   global: globalImages,
   emoji: customEmojis,
   sticker: customStickers,
@@ -55,14 +57,17 @@ const SCOPE_TABLES = {
 function ownerOf(scope: GalleryDescriptionScope, row: PictureRow): string | null {
   if (scope === "chat") return row.chatId ?? null;
   if (scope === "character") return row.characterId ?? null;
-  if (scope === "persona") return row.personaId ?? null;
+  if (scope === "persona") return row.characterId ?? null;
   return null;
 }
 
-function picturePath(scope: GalleryDescriptionScope, filePath: string): string | null {
-  if (scope === "emoji") return resolveFlatMediaFile(join(DATA_DIR, "custom-emojis"), filePath);
-  if (scope === "sticker") return resolveFlatMediaFile(join(DATA_DIR, "custom-stickers"), filePath);
-  return resolveStoredGalleryFile(filePath)?.absolutePath ?? null;
+function pictureFile(scope: GalleryDescriptionScope, filePath: string): DescribablePictureFile | null {
+  if (scope === "emoji" || scope === "sticker") {
+    const store = openMediaStore(scope === "emoji" ? "customEmojis" : "customStickers");
+    return resolveFlatMediaFile(store.root, filePath) ? { store, path: filePath } : null;
+  }
+  const stored = resolveStoredGalleryFile(filePath);
+  return stored ? { store: openMediaStore("gallery"), path: stored.path } : null;
 }
 
 function pictureKind(scope: GalleryDescriptionScope, row: PictureRow): DescribedPictureKind {
@@ -91,9 +96,14 @@ export async function loadDescribablePictures(
     if (!row) continue;
     const owner = ownerOf(scope, row);
     if (owner !== null && owner !== ownerId) continue;
+    // Both card galleries share character_images: the owner card must be filed in this scope's library.
+    if ((scope === "character" || scope === "persona") && owner !== null) {
+      const [card] = await db.select({ library: characters.library }).from(characters).where(eq(characters.id, owner));
+      if ((card?.library === "persona" ? "persona" : "character") !== scope) continue;
+    }
     found.set(id, {
       id,
-      absolutePath: picturePath(scope, row.filePath),
+      file: pictureFile(scope, row.filePath),
       kind: pictureKind(scope, row),
       label: scope === "emoji" || scope === "sticker" ? (row.name ?? null) : (row.customName ?? null),
       description: row.description ?? null,
@@ -160,26 +170,26 @@ const DESCRIBE_MAX_SIDE = 768;
 const RAW_FALLBACK_MAX_BYTES = 4 * 1024 * 1024;
 
 /** The picture as a data URL the model can read: first frame only, downscaled. Null when it cannot be read. */
-export async function readPictureForDescribing(absolutePath: string): Promise<string | null> {
+export async function readPictureForDescribing(file: DescribablePictureFile): Promise<string | null> {
   const sharp = await getSharp();
   if (sharp) {
     try {
-      const png = await sharp(absolutePath, { animated: false, limitInputPixels: 8192 * 8192 })
+      const png = await sharp(file.store.pathOf(file.path), { animated: false, limitInputPixels: 8192 * 8192 })
         .resize(DESCRIBE_MAX_SIDE, DESCRIBE_MAX_SIDE, { fit: "inside", withoutEnlargement: true })
         .png()
         .toBuffer();
-      return `data:image/png;base64,${png.toString("base64")}`;
+      return `data:image/png;base64,${bytesToBase64(png)}`;
     } catch {
       return null;
     }
   }
   // Without sharp (some Android installs), send small still pictures as they are.
-  const mime = MIME_BY_EXT[extname(absolutePath).toLowerCase()];
+  const mime = MIME_BY_EXT[extname(file.path).toLowerCase()];
   if (!mime || mime === "image/gif" || mime === "image/avif") return null;
   try {
-    const buffer = await readFile(absolutePath);
-    if (buffer.length > RAW_FALLBACK_MAX_BYTES) return null;
-    return `data:${mime};base64,${buffer.toString("base64")}`;
+    const buffer = await file.store.read(file.path);
+    if (!buffer || buffer.length > RAW_FALLBACK_MAX_BYTES) return null;
+    return `data:${mime};base64,${bytesToBase64(buffer)}`;
   } catch {
     return null;
   }
@@ -191,8 +201,8 @@ export async function describePicture(
   runtime: ImageCaptioningRuntime,
   signal: AbortSignal,
 ): Promise<string> {
-  if (!picture.absolutePath) throw new Error("The picture's file is missing");
-  const dataUrl = await readPictureForDescribing(picture.absolutePath);
+  if (!picture.file) throw new Error("The picture's file is missing");
+  const dataUrl = await readPictureForDescribing(picture.file);
   if (!dataUrl) throw new Error("The picture could not be read");
   const caption = await generateImageCaptionForDataUrl(
     describeFilename(picture),

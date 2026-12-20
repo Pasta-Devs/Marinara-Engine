@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar director: the speech clock (lip sync from visible dialogue text)
-// ──────────────────────────────────────────────
 // Dialogue characters go in as they appear on screen; the clock "speaks" them at about 14 characters a second
 // and turns each one into a mouth opening and a VRM viseme. When the typewriter runs ahead, the clock speeds up
 // to 1.5x, and past that it skips to the newest text, so the mouth never lags far behind what is shown. The

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -11,13 +12,14 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createServer, get } from "node:http";
+import { get } from "node:http";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import { dirname, join } from "node:path";
 import { runInNewContext } from "node:vm";
 import AdmZip from "adm-zip";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const workDir = mkdtempSync(join(os.tmpdir(), "marinara-extraction-security-"));
 process.env.DATA_DIR = join(workDir, "data");
@@ -29,7 +31,7 @@ const packageZip = new AdmZip();
 packageZip.addFile("native/runtime.dll", payload);
 const packageArchive = packageZip.toBuffer();
 let baseUrl = "";
-const server = createServer((request, response) => {
+const server = await startFakeProvider((request, response) => {
   if (request.url === "/index.json") {
     response.setHeader("content-type", "application/json");
     response.end(JSON.stringify({ resources: [{ "@type": "PackageBaseAddress/3.0.0", "@id": `${baseUrl}/flat/` }] }));
@@ -42,10 +44,7 @@ const server = createServer((request, response) => {
     response.end(body);
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
-baseUrl = `http://127.0.0.1:${address.port}`;
+baseUrl = server.origin;
 
 try {
   const outside = join(workDir, "outside");
@@ -111,7 +110,7 @@ try {
   );
 
   const { sidecarRuntimeService } =
-    await import("../../../packages/server/src/services/sidecar/sidecar-runtime.service.js");
+    await import("../../../packages/server/src/platform/local-models/sidecar-runtime.service.js");
   const { LLAMA_CPP_RUNTIME_MANIFEST } =
     await import("../../../packages/server/src/services/sidecar/runtime-integrity-manifest.js");
   const service = sidecarRuntimeService as unknown as {
@@ -178,8 +177,55 @@ try {
     [],
     "failed installs must clean private extraction directories",
   );
+
+  // The shared unpacker refuses an archive with an entry that leaves the target before writing anything, and
+  // unpacks a normal one. AdmZip and tar both clean "../" from names they write, so the bad entries are made by hand.
+  const { extractArchive: unpack } = await import("../../../packages/server/src/platform/archive.js");
+  const archives = join(workDir, "archives");
+  mkdirSync(join(archives, "files"), { recursive: true });
+  writeFileSync(join(archives, "escape.txt"), "escaped");
+  writeFileSync(join(archives, "files", "inside.txt"), "inside");
+  const normalZip = new AdmZip();
+  normalZip.addFile("bin/inside.txt", Buffer.from("inside"));
+  normalZip.writeZip(join(archives, "normal.zip"));
+  const escapingZip = new AdmZip();
+  escapingZip.addFile("xx/escape.txt", Buffer.from("escaped"));
+  const escapingZipBytes = escapingZip.toBuffer();
+  for (let at = escapingZipBytes.indexOf("xx/escape.txt"); at !== -1; at = escapingZipBytes.indexOf("xx/escape.txt"))
+    escapingZipBytes.write("../escape.txt", at);
+  writeFileSync(join(archives, "escaping.zip"), escapingZipBytes);
+  // -P keeps the "../" that tar would otherwise drop while writing.
+  execFileSync("tar", ["-czPf", join(archives, "escaping.tar.gz"), "../escape.txt"], { cwd: join(archives, "files") });
+  execFileSync("tar", ["-czf", join(archives, "normal.tar.gz"), "inside.txt"], { cwd: join(archives, "files") });
+  writeFileSync(join(archives, "escape.txt"), "untouched");
+  for (const name of ["escaping.zip", "escaping.tar.gz"]) {
+    const target = join(archives, `${name}-target`);
+    mkdirSync(target);
+    await assert.rejects(
+      unpack(join(archives, name), target, { timeoutMs: 30_000 }),
+      /escapes the allowed directory/,
+      `${name}: an entry outside the target is refused`,
+    );
+    assert.deepEqual(readdirSync(target), [], `${name}: nothing is unpacked`);
+    assert.equal(
+      readFileSync(join(archives, "escape.txt"), "utf8"),
+      "untouched",
+      `${name}: nothing is written outside`,
+    );
+  }
+  for (const [name, inside] of [
+    ["normal.zip", join("bin", "inside.txt")],
+    ["normal.tar.gz", "inside.txt"],
+  ] as const) {
+    const target = join(archives, `${name}-target`);
+    mkdirSync(target);
+    await unpack(join(archives, name), target, { timeoutMs: 30_000 });
+    assert.equal(readFileSync(join(target, inside), "utf8"), "inside", `${name} unpacks`);
+  }
+  await assert.rejects(unpack(join(archives, "escape.txt"), archives, { timeoutMs: 30_000 }), /Unsupported archive/);
+
   console.info("Archive extraction security regressions passed.");
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
   rmSync(workDir, { recursive: true, force: true });
 }

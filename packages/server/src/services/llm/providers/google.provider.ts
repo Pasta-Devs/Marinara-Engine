@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
-// LLM Provider — Google Gemini
-// ──────────────────────────────────────────────
-import { createHash, createSign } from "crypto";
+import { createHash, createSign } from "node:crypto";
 import {
   ASSISTANT_CONTINUATION_PROMPT,
   BaseLLMProvider,
@@ -20,7 +17,6 @@ import {
 import {
   capabilityModelId,
   isGeminiArgonOrCarbonModel,
-  isGeminiHydrogenOrNeonModel,
   isGeminiStrictRequestModel,
   isGeminiSamplingIgnoredModel,
   isGeminiThinkingLevelModel,
@@ -32,7 +28,7 @@ import {
 import { getEmbeddingRequestTimeoutMs, isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { debugJson, logDebugOverride } from "../../../lib/logger.js";
 import { decodePossiblyCompressedBody } from "../../../utils/security.js";
-import { isRecord } from "../../../utils/large-json.js";
+import { isRecord, parseJsonRecord } from "../../../utils/large-json.js";
 
 /** A single Gemini response part (text, thought summary, or signature-only). */
 interface GeminiFunctionCall {
@@ -322,24 +318,17 @@ export function resolveGeminiThinkingConfig(
     model,
     reasoningEffort: options.reasoningEffort,
   });
-  if (effort) options = { ...options, reasoningEffort: effort };
-  if (options.reasoningEffort === "none") {
+  if (!effort && options.reasoningEffort === "none") {
     return supportsGeminiThinkingDisable(model) ? { thinkingBudget: 0, includeThoughts: false } : undefined;
   }
-  if (!options.enableThinking && !options.reasoningEffort) return undefined;
+  if (!options.enableThinking && !effort) return undefined;
 
   if (isGeminiThinkingLevelModel(model)) {
-    // Hydrogen and Neon add xhigh; every other thinking-level model stops at high.
-    const top = isGeminiHydrogenOrNeonModel(model) ? "xhigh" : "high";
-    const levelMap = { low: "low", medium: "medium", high: "high", xhigh: top, max: top } as const;
-    return {
-      thinkingLevel: options.reasoningEffort ? levelMap[options.reasoningEffort] : "high",
-      includeThoughts: true,
-    };
+    // The shared resolver already maps the saved effort to a level this model accepts.
+    return { thinkingLevel: effort ?? "high", includeThoughts: true };
   }
 
-  const budgetMap = { low: 1024, medium: 8192, high: 24576, xhigh: 24576, max: 24576 } as const;
-  const requestedBudget = options.reasoningEffort ? budgetMap[options.reasoningEffort] : 8192;
+  const requestedBudget = !effort || effort === "medium" ? 8192 : effort === "low" ? 1024 : 24576;
   return {
     thinkingBudget: capGeminiThinkingBudget(requestedBudget, maxOutputTokens),
     includeThoughts: true,
@@ -446,15 +435,6 @@ function assertGeminiUsableResponse(
   if (finishError) throw finishError;
 
   if (!hasOutput) throw new Error("Gemini returned no content.");
-}
-
-function parseToolArguments(value: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
 }
 
 function sanitizeGeminiSchema(value: unknown, depth = 0): unknown {
@@ -573,7 +553,7 @@ function formatGoogleContents(
       for (const call of message.tool_calls) {
         emittedToolIds.add(call.id);
         parts.push({
-          functionCall: { id: call.id, name: call.function.name, args: parseToolArguments(call.function.arguments) },
+          functionCall: { id: call.id, name: call.function.name, args: parseJsonRecord(call.function.arguments) },
         });
       }
       contents.push({ role: "model", parts });
@@ -809,7 +789,7 @@ export class GoogleProvider extends BaseLLMProvider {
       };
     }
 
-    // ── SSE streaming path (tools attached, thinking off) ──
+    // SSE streaming path (tools attached, thinking off)
     if (options.signal?.aborted) {
       await response.body?.cancel().catch(() => {});
       return { content: null, toolCalls: [], finishReason: "abort", usage: undefined };
@@ -875,11 +855,9 @@ export class GoogleProvider extends BaseLLMProvider {
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {
-          // Thought summary part
           thoughtText += part.text;
           options.onThinking?.(part.text);
         } else if (part.text && !part.thought) {
-          // Regular text part
           responseText += part.text;
           if (options.onToken) await options.onToken(part.text);
         }
@@ -1067,7 +1045,7 @@ export class GoogleProvider extends BaseLLMProvider {
       throw llmHttpErrorFromResponse(`${label} error ${response.status}: ${sanitizeApiError(errorText)}`, response);
     }
 
-    // ── Non-streaming path (also used for proxy thinking turns) ──
+    // Non-streaming path (also used for proxy thinking turns)
     if (!useStreaming) {
       const json = JSON.parse(await readDecodedText()) as GeminiResponsePayload;
       const candidate = json.candidates?.[0];
@@ -1096,7 +1074,7 @@ export class GoogleProvider extends BaseLLMProvider {
       return;
     }
 
-    // ── SSE streaming path ──
+    // SSE streaming path
     if (options.signal?.aborted) {
       await response.body?.cancel().catch(() => {});
       return;
@@ -1146,11 +1124,9 @@ export class GoogleProvider extends BaseLLMProvider {
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {
-          // Thought summary part
           thoughtText += part.text;
           if (options.onThinking) options.onThinking(part.text);
         } else if (part.text && !part.thought) {
-          // Regular text part
           responseText += part.text;
           yield part.text;
         }

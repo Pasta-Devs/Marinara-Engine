@@ -2,17 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { AlertTriangle, ChevronDown, ChevronRight, MapPin, Sparkles } from "lucide-react";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
-import { type BudgetSkippedLorebookEntry, useActiveLorebookEntries } from "../../hooks/use-lorebooks";
+import {
+  type ActiveLorebookEntry,
+  type BudgetSkippedLorebookEntry,
+  useActiveLorebookEntries,
+} from "../../hooks/use-lorebooks";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Spinner } from "../ui/Spinner";
+import { formatNumber } from "../../lib/format";
 
 type LorebookEntryStatus = "normal" | "constant" | "selective";
 
-const LOREBOOK_ENTRY_STATUS_STYLE: Record<
+export const LOREBOOK_ENTRY_STATUS_STYLE: Record<
   LorebookEntryStatus,
   { labelKey: string; dot: string; row: string; badge: string }
 > = {
@@ -36,6 +41,26 @@ const LOREBOOK_ENTRY_STATUS_STYLE: Record<
   },
 };
 
+/** The cyan look of a semantic (vector) match, on lorebook rows and recalled Chat Summary rows (#11136). */
+export const SEMANTIC_MATCH_STYLE = {
+  dot: "bg-cyan-300",
+  row: "border border-cyan-300/25 bg-cyan-400/10 hover:bg-cyan-400/15",
+  badge: "bg-cyan-400/15 text-cyan-100 ring-1 ring-cyan-300/25",
+};
+
+/** The "Vector 0.208" chip of a semantic match; `label` is the formatted score, or null when none was kept. */
+export function SemanticScoreChip({ label }: { label: string | null }) {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-100 ring-1 ring-cyan-300/25">
+      <Sparkles size="0.55rem" />
+      {label
+        ? localizeUi("chat.activeContext.vectorScore", { score: label })
+        : localizeUi("ui.chat.activelorebookentryrow.vector")}
+    </span>
+  );
+}
+
 function getLorebookEntryStatus(entry: { constant?: boolean; selective?: boolean }): LorebookEntryStatus {
   if (entry.constant) return "constant";
   if (entry.selective) return "selective";
@@ -49,7 +74,7 @@ function parseSemanticScore(matchedKeys: string[]): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function formatSemanticScore(score: number | null | undefined) {
+export function formatSemanticScore(score: number | null | undefined) {
   return typeof score === "number" && Number.isFinite(score) ? score.toFixed(3) : null;
 }
 
@@ -60,26 +85,7 @@ function formatActivationSource(
   return t(`chat.activeContext.source.${source}`);
 }
 
-function ActiveLorebookEntryRow({
-  entry,
-}: {
-  entry: {
-    name: string;
-    keys: string[];
-    content: string;
-    constant: boolean;
-    selective: boolean;
-    order: number;
-    lorebookId: string;
-    lorebookName: string;
-    activationSources: Array<
-      "current_location" | "keyword" | "semantic" | "constant" | "sticky" | "recursive" | "decision"
-    >;
-    matchedKeys?: string[];
-    matchType?: "keyword" | "semantic" | "constant" | "sticky" | "decision";
-    semanticScore?: number;
-  };
-}) {
+function ActiveLorebookEntryRow({ entry }: { entry: ActiveLorebookEntry }) {
   const { t: localizeUi } = useUiTranslation();
   const [expanded, setExpanded] = useState(false);
   const status = getLorebookEntryStatus(entry);
@@ -95,24 +101,29 @@ function ActiveLorebookEntryRow({
     <div
       className={cn(
         "cursor-pointer rounded-lg p-2 text-xs transition-colors",
-        isSemanticMatch ? "border border-cyan-300/25 bg-cyan-400/10 hover:bg-cyan-400/15" : statusStyle.row,
+        isSemanticMatch ? SEMANTIC_MATCH_STYLE.row : statusStyle.row,
       )}
       onClick={() => setExpanded((prev) => !prev)}
     >
       <div className="flex items-center gap-2">
-        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", isSemanticMatch ? "bg-cyan-300" : statusStyle.dot)} />
-        <span className="truncate font-medium text-[var(--foreground)]/80">{entry.name}</span>
+        <span
+          className={cn(
+            "h-1.5 w-1.5 shrink-0 rounded-full",
+            isSemanticMatch ? SEMANTIC_MATCH_STYLE.dot : statusStyle.dot,
+          )}
+        />
+        {/* The keyboard's way to expand the entry; its click goes up to the row, which toggles. */}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          className="cursor-pointer truncate text-left font-medium text-[var(--foreground)]/80"
+        >
+          {entry.name}
+        </button>
         <span className={cn("shrink-0 rounded px-1 py-0.5 text-[0.5rem] font-semibold", statusStyle.badge)}>
           {localizeUi(statusStyle.labelKey)}
         </span>
-        {isSemanticMatch && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-100 ring-1 ring-cyan-300/25">
-            <Sparkles size="0.55rem" />
-            {semanticScoreLabel
-              ? localizeUi("chat.activeContext.vectorScore", { score: semanticScoreLabel })
-              : localizeUi("ui.chat.activelorebookentryrow.vector")}
-          </span>
-        )}
+        {isSemanticMatch && <SemanticScoreChip label={semanticScoreLabel} />}
         {isCurrentLocation && (
           <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-sky-400/15 px-1 py-0.5 text-[0.5rem] font-semibold text-sky-200 ring-1 ring-sky-400/25">
             <MapPin size="0.55rem" /> {localizeUi("ui.noodle.noodleprofilesurface.location")}
@@ -124,7 +135,7 @@ function ActiveLorebookEntryRow({
           className="min-h-8 shrink-0 rounded px-1.5 text-[0.625rem] text-[var(--muted-foreground)] hover:bg-white/10 hover:text-[var(--foreground)]"
           onClick={(event) => {
             event.stopPropagation();
-            useUIStore.getState().openLorebookDetail(entry.lorebookId);
+            useUIStore.getState().openLorebookDetail(entry.lorebookId, { initialTab: "entries", entryId: entry.id });
           }}
           aria-label={localizeUi("chat.activeContext.openEntry", {
             entry: entry.name,
@@ -175,21 +186,21 @@ function formatBudgetName(blockedBy: BudgetSkippedLorebookEntry["blockedBy"], t:
 
 function formatBudgetCap(entry: BudgetSkippedLorebookEntry, t: TFunction) {
   if (entry.blockedBy === "lorebook") {
-    return `${entry.lorebookUsedTokens.toLocaleString()} / ${entry.lorebookBudget.toLocaleString()}`;
+    return `${formatNumber(entry.lorebookUsedTokens)} / ${formatNumber(entry.lorebookBudget)}`;
   }
   if (entry.blockedBy === "chat") {
-    return `${entry.chatUsedTokens.toLocaleString()} / ${entry.chatBudget.toLocaleString()}`;
+    return `${formatNumber(entry.chatUsedTokens)} / ${formatNumber(entry.chatBudget)}`;
   }
   if (entry.blockedBy === "location") {
     return t("chat.activeContext.budget.locationUsage", {
-      count: entry.chatUsedTokens.toLocaleString(),
+      count: formatNumber(entry.chatUsedTokens),
     });
   }
   return t("chat.activeContext.budget.combinedUsage", {
-    lorebookUsed: entry.lorebookUsedTokens.toLocaleString(),
-    lorebookBudget: entry.lorebookBudget.toLocaleString(),
-    chatUsed: entry.chatUsedTokens.toLocaleString(),
-    chatBudget: entry.chatBudget.toLocaleString(),
+    lorebookUsed: formatNumber(entry.lorebookUsedTokens),
+    lorebookBudget: formatNumber(entry.lorebookBudget),
+    chatUsed: formatNumber(entry.chatUsedTokens),
+    chatBudget: formatNumber(entry.chatBudget),
   });
 }
 
@@ -209,16 +220,9 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
       <div className="flex items-center gap-1.5">
         {expanded ? <ChevronDown size="0.75rem" /> : <ChevronRight size="0.75rem" />}
         <span className="min-w-0 flex-1 truncate font-medium">{entry.name}</span>
-        {isSemanticMatch && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-100 ring-1 ring-cyan-300/25">
-            <Sparkles size="0.55rem" />
-            {semanticScoreLabel
-              ? localizeUi("chat.activeContext.vectorScore", { score: semanticScoreLabel })
-              : localizeUi("ui.chat.activelorebookentryrow.vector")}
-          </span>
-        )}
+        {isSemanticMatch && <SemanticScoreChip label={semanticScoreLabel} />}
         <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{entry.estimatedTokens.toLocaleString()}
+          ~{formatNumber(entry.estimatedTokens)}
         </span>
       </div>
       <p className="mt-0.5 truncate pl-5 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -245,7 +249,7 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
           )}
           <p>
             {localizeUi("ui.chat.budgetskippedentryrow.entryEstimate")}
-            {entry.estimatedTokens.toLocaleString()} {localizeUi("ui.agents.agenteditor.tokens")}
+            {formatNumber(entry.estimatedTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
           </p>
           <p>
             {localizeUi("ui.chat.budgetskippedentryrow.budgetUsedBeforeEntry")} {formatBudgetCap(entry, localizeUi)}
@@ -272,7 +276,7 @@ function budgetSkipHints(entries: BudgetSkippedLorebookEntry[], t: TFunction): s
   }
   const location = entries.find((entry) => entry.blockedBy === "location");
   if (location) {
-    hints.push(t("chat.activeContext.budgetHint.location", { tokens: location.chatBudget.toLocaleString() }));
+    hints.push(t("chat.activeContext.budgetHint.location", { tokens: formatNumber(location.chatBudget) }));
   }
   return hints;
 }
@@ -350,7 +354,7 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
       <p className="mb-2 text-[0.625rem] text-[var(--muted-foreground)]">
         {localizeUi("chat.activeContext.activeEntries", {
           count: entries.length,
-          tokens: (data?.totalTokens ?? 0).toLocaleString(),
+          tokens: formatNumber(data?.totalTokens ?? 0),
         })}
       </p>
       <BudgetSkippedEntriesNotice entries={skippedEntries} />

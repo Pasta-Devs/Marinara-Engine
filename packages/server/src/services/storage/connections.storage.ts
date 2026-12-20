@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: API Connections
-// ──────────────────────────────────────────────
 import { eq, desc, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, chats, connectionAccounts } from "../../db/schema/index.js";
@@ -9,7 +6,9 @@ import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
 import { maskConnectionHeaderSecrets, sealConnectionHeaderSecrets } from "../../utils/stored-secrets.js";
 import {
   MAX_PINNED_MODELS,
+  connectionAccountFolder,
   connectionBilling,
+  isAccountCatalogAnchor,
   CHAT_MODEL_OVERRIDE_KEY,
   CHAT_RECENT_MODELS_KEY,
   GENERATION_PARAMETER_KEYS,
@@ -28,6 +27,7 @@ import { sweepDanglingConnectionReferences } from "./connection-reference-cleanu
 import { withAllChatMetadataQueues } from "./chats.storage.js";
 import {
   ACCOUNT_MIRRORED_INPUT_KEYS,
+  accountAllowsLoadedModel,
   accountBlocksRows,
   credentialOrigin,
   credentialVendor,
@@ -44,7 +44,7 @@ import {
 } from "./connection-accounts.storage.js";
 import { clearConnectionRateLimit, setConnectionRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { logger } from "../../lib/logger.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { createLocalSidecarGenerationConnection } from "../generation/local-sidecar-generation-connection.js";
 import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 
@@ -239,6 +239,24 @@ function takenFromAccount(account: ConnectionAccountRow, provider: string): Part
   };
 }
 
+/**
+ * Where a Model joining an account goes (#10799): the account card's folder, after the account's other Models. A new
+ * row otherwise lands with no folder and sort order 0, ahead of the arranged ones, and takes the card out of its folder.
+ */
+function placementIn(
+  account: ConnectionAccountRow,
+  linked: readonly ConnectionRow[],
+): { folderId: string | null; sortOrder?: number } {
+  // The card is placed by the Models it lists, as the panel does: an anchor (never arranged) must not decide.
+  const loadedModel = accountAllowsLoadedModel(account);
+  const folderId = connectionAccountFolder(
+    account,
+    linked.filter((row) => !isAccountCatalogAnchor(row, loadedModel)),
+  );
+  if (!linked.length) return { folderId };
+  return { folderId, sortOrder: Math.max(0, ...linked.map((row) => row.sortOrder ?? 0)) + 1 };
+}
+
 /** The account row has no media source, so a media account's vendor comes from its oldest linked row. */
 function representativeOf(linked: ConnectionRow[]): ConnectionRow | undefined {
   return [...linked].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))[0];
@@ -315,6 +333,10 @@ async function moveAcrossServices(
     .update(apiConnections)
     .set({
       ...takenFromAccount(account, provider),
+      ...placementIn(
+        account,
+        linked.filter((candidate) => candidate.id !== row.id),
+      ),
       provider,
       baseUrl: account.baseUrl,
       // Another service's server: the old own address means nothing there.
@@ -322,7 +344,7 @@ async function moveAcrossServices(
       model,
       // An automatic name (the old id) becomes the new model's name; a typed name stays.
       name: row.name.trim() === row.model ? (entry?.name ?? model) : row.name,
-      ...(context ? { maxContext: context } : {}),
+      ...(context ? { maxContext: context, maxContextSource: "catalog" } : {}),
       ...(maxOutput && row.maxTokensOverride && row.maxTokensOverride > maxOutput
         ? { maxTokensOverride: maxOutput }
         : {}),
@@ -457,7 +479,7 @@ function cachesByDefault(provider: unknown): boolean {
 
 /** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 /**
- * Whether a saved Model has settings of its own (decision 30): a name, tuning or limits the user set. Such a Model
+ * Whether a saved Model has settings of its own: a name, tuning or limits the user set. Such a Model
  * stays in "Your models" without its star; a Model with only catalog values goes when its star is removed.
  */
 export function hasOwnModelSettings(
@@ -499,7 +521,7 @@ export function withoutSavedModels<T extends Record<string, unknown>>(row: T): O
 
 /** A connection row set as Main replaces the built-in model as Main. */
 function clearSidecarAsMain() {
-  if (sidecarModelService.getConfig().useAsMainDefault) sidecarModelService.updateConfig({ useAsMainDefault: false });
+  if (localModels.chat.getConfig().useAsMainDefault) localModels.chat.updateConfig({ useAsMainDefault: false });
 }
 
 /**
@@ -618,7 +640,7 @@ export function createConnectionsStorage(db: DB) {
 
     async getDefault() {
       // The built-in model is not a row: when it is Main, every Main fallback resolves to it.
-      if (sidecarModelService.getConfig().useAsMainDefault && sidecarModelService.getConfiguredModelRef() !== null) {
+      if (localModels.chat.getConfig().useAsMainDefault && localModels.chat.getConfiguredModelRef() !== null) {
         return createLocalSidecarGenerationConnection() as never;
       }
       const rows = await db
@@ -645,7 +667,7 @@ export function createConnectionsStorage(db: DB) {
     async getDefaultForAgents() {
       // The built-in model has no row to flag: while it is the agents default and has a model, it answers as one,
       // exactly as `getDefault()` does for Main and as agent runs resolve it (#5539). A stale row flag loses.
-      if (sidecarModelService.getConfig().useAsAgentsDefault && sidecarModelService.getConfiguredModelRef() !== null) {
+      if (localModels.chat.getConfig().useAsAgentsDefault && localModels.chat.getConfiguredModelRef() !== null) {
         return createLocalSidecarGenerationConnection() as never;
       }
       const rows = await db
@@ -864,9 +886,11 @@ export function createConnectionsStorage(db: DB) {
         imagePath: input.imagePath ?? null,
         icon: input.icon ?? null,
         maxContext: input.maxContext ?? 128000,
+        maxContextSource: input.maxContext === undefined ? "" : (input.maxContextSource ?? ""),
         isDefault: String(takesMainDefaults(input.provider) && (input.isDefault ?? false)),
         fallbackForMain: String(providerCategory === "language" && (input.fallbackForMain ?? false)),
         useForRandom: String(takesMainDefaults(input.provider) && (input.useForRandom ?? false)),
+        randomWeight: input.randomWeight ?? 1,
         defaultForAgents: String(input.defaultForAgents ?? false),
         fallbackForAgents: String(takesChatDefaults(input.provider) && (input.fallbackForAgents ?? false)),
         enableCaching: String(input.enableCaching ?? cachesByDefault(input.provider)),
@@ -910,6 +934,8 @@ export function createConnectionsStorage(db: DB) {
         claudeFastMode: String(input.claudeFastMode ?? false),
         treatAsLocalEndpoint: String(input.treatAsLocalEndpoint ?? false),
         accountId: null as string | null,
+        folderId: null as string | null,
+        sortOrder: 0,
         createdAt: timestamp,
         updatedAt: timestamp,
       };
@@ -929,7 +955,14 @@ export function createConnectionsStorage(db: DB) {
         values.profileImportReviewRequired = account.profileImportReviewRequired;
         if (sameType) values.baseUrl = account.baseUrl;
         // Models of one provider under an account share the pins; the catalog lives on the account.
-        const peer = (await db.select().from(apiConnections).where(eq(apiConnections.accountId, account.id)))
+        const linked = (await db
+          .select()
+          .from(apiConnections)
+          .where(eq(apiConnections.accountId, account.id))) as ConnectionRow[];
+        const placed = placementIn(account, linked);
+        values.folderId = placed.folderId;
+        values.sortOrder = placed.sortOrder ?? 0;
+        const peer = linked
           .filter((row) => row.provider === input.provider)
           .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))[0];
         // The schema defaults the pins to [], so an empty list also takes the shared one.
@@ -1012,7 +1045,10 @@ export function createConnectionsStorage(db: DB) {
           Object.entries(current).some(([key, value]) => value !== expected[key as keyof typeof expected])
         )
           return false;
-        await tx.update(apiConnections).set({ maxContext, updatedAt: now() }).where(eq(apiConnections.id, expected.id));
+        await tx
+          .update(apiConnections)
+          .set({ maxContext, maxContextSource: "server", updatedAt: now() })
+          .where(eq(apiConnections.id, expected.id));
         return true;
       });
     },
@@ -1136,6 +1172,10 @@ export function createConnectionsStorage(db: DB) {
         if (data.imagePath === undefined) updateFields.imagePath = null;
       }
       if (data.maxContext !== undefined) updateFields.maxContext = data.maxContext;
+      // A changed context size with no source given is one the user set, which the app-open refresh never replaces.
+      if (data.maxContextSource !== undefined) updateFields.maxContextSource = data.maxContextSource;
+      else if (data.maxContext !== undefined && data.maxContext !== existing.maxContext)
+        updateFields.maxContextSource = "user";
       if (data.isDefault !== undefined) {
         updateFields.isDefault = String(data.isDefault);
       }
@@ -1147,6 +1187,9 @@ export function createConnectionsStorage(db: DB) {
       }
       if (data.useForRandom !== undefined) {
         updateFields.useForRandom = String(data.useForRandom);
+      }
+      if (data.randomWeight !== undefined) {
+        updateFields.randomWeight = data.randomWeight;
       }
       if (data.defaultForAgents !== undefined) {
         updateFields.defaultForAgents = String(data.defaultForAgents);
@@ -1361,9 +1404,11 @@ export function createConnectionsStorage(db: DB) {
         imagePath: source.imagePath,
         icon: source.icon,
         maxContext: source.maxContext,
+        maxContextSource: source.maxContextSource,
         isDefault: "false",
         fallbackForMain: "false",
         useForRandom: "false",
+        randomWeight: source.randomWeight,
         defaultForAgents: "false",
         fallbackForAgents: "false",
         enableCaching: source.enableCaching,
@@ -1411,6 +1456,9 @@ export function createConnectionsStorage(db: DB) {
         showUsageWeekly: source.showUsageWeekly,
         claudeFastMode: source.claudeFastMode,
         treatAsLocalEndpoint: source.treatAsLocalEndpoint,
+        // The copy stays in the source's folder and place, so it never takes its account card out of a folder.
+        folderId: source.folderId,
+        sortOrder: source.sortOrder,
         createdAt: timestamp,
         updatedAt: timestamp,
       });
@@ -1434,7 +1482,7 @@ export function createConnectionsStorage(db: DB) {
       return Promise.all(available.map((r: any) => withKey(r)));
     },
 
-    /** `keepChatPicks`: chats that use this Model keep it as a catalog pick on a sibling Model (unstar, decision 30). */
+    /** `keepChatPicks`: chats that use this Model keep it as a catalog pick on a sibling Model (unstar). */
     async remove(id: string, keepChatPicks = false) {
       // The sweep rewrites chat metadata, so no metadata patch may write a merge read before it.
       const cleanup = await withAllChatMetadataQueues(db, async (tx) => {
@@ -1589,7 +1637,7 @@ export function createConnectionsStorage(db: DB) {
     },
 
     /**
-     * "Move to connection…" (decision 28): the Model joins another Connection of the same service and endpoint and
+     * "Move to connection…": the Model joins another Connection of the same service and endpoint and
      * takes that Connection's key, usage settings, review state and catalog. Its id stays, so chats, per-chat picks
      * and agents that point at it keep working. A Model under import review, one that borrows another row's key
      * or one that sends its key to a second host cannot move: that would hand a key across the review boundary.
@@ -1653,6 +1701,10 @@ export function createConnectionsStorage(db: DB) {
           .update(apiConnections)
           .set({
             ...takenFromAccount(account, row.provider),
+            ...placementIn(
+              account,
+              linked.filter((candidate) => candidate.id !== row.id),
+            ),
             ...(row.provider === account.provider ? { baseUrl: account.baseUrl } : {}),
             // The own address was a path on the old Connection's server.
             modelBaseUrl: null,

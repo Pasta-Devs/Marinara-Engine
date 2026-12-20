@@ -19,9 +19,7 @@
  *   - A packaged ruleset with wound tracks needs Capability API 1.30.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetSheetOp,
@@ -42,17 +40,14 @@ import {
   type RulesetSheetOp,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-wound-tracks-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-wound-tracks");
 
 try {
-  const [{ buildSkillCheckRulesetContext, resolveSkillCheckWithContext }, { getCapabilityPackageInstallIssue }] =
-    await Promise.all([
-      import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
-      import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-    ]);
+  const { buildSkillCheckRulesetContext, resolveSkillCheckWithContext } =
+    await import("../../../packages/server/src/services/game/skill-check-resolution.service.js");
 
   const gravewatchUrl = new URL("../../../docs/examples/rulesets/gravewatch.json", import.meta.url);
   const gravewatchText = readFileSync(fileURLToPath(gravewatchUrl), "utf8");
@@ -403,8 +398,7 @@ try {
 
   // ── A ruleset with a PLAIN track behaves exactly as it does today ──
   {
-    const fiveEUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-    const parsed = parseRulesetDefinition(JSON.parse(readFileSync(fileURLToPath(fiveEUrl), "utf8")));
+    const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
     assert.ok(parsed.ok, "the 5e example must still validate");
     const fiveE = parsed.definition;
     const fiveEBuild = defaultRulesetSheetBuild(fiveE);
@@ -695,7 +689,5 @@ try {
 
   console.info("game ruleset wound-track regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // State Editor — the contract between the shared editor and a data source.
 // The editor only knows sections of JSON; a source decides what they are and
 // how a set of changed sections is saved.
-// ──────────────────────────────────────────────
 
 /** One editable top-level part of a source's state, shown as an entry in the sections list. */
 export interface StateEditorSection {

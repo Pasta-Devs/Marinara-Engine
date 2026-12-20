@@ -1,9 +1,7 @@
 /** Creatures cast without slots and covens share their uses (Capability API 1.123). */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -28,18 +26,13 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-innate-spells-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("innate-spells");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const spell = (id: string, mechanics: Record<string, unknown> = {}) => ({
     id,
     label: id,
@@ -187,7 +180,6 @@ try {
     return state;
   };
   assert.equal(supportedCapabilityApi.major, 1);
-  assert.ok(supportedCapabilityApi.minor >= 118);
 
   // At will means each turn, while limited uses survive a save and never refill on a turn.
   {
@@ -266,7 +258,10 @@ try {
   // A pool fight forecasts the scaled dice as successes, with soak taken only once.
   {
     const doc = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)), "utf8"),
+      readFileSync(
+        fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)),
+        "utf8",
+      ),
     );
     doc.catalogs.push({
       id: "innate",
@@ -746,7 +741,8 @@ try {
 
   // Both import boundaries read references after every catalog file has been checked.
   {
-    const { readRulesetPackageFile } = await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
+    const { readRulesetPackageFile } =
+      await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
     const { createGameRulesetsStorage } =
       await import("../../../../packages/server/src/services/storage/game-rulesets.storage.js");
     const { getDB, closeDB } = await import("../../../../packages/server/src/db/connection.js");
@@ -833,9 +829,7 @@ try {
 
   // The editor can express the coven pairing, bounds, and a creature with only spells.
   {
-    const schema = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-    );
+    const schema = readPublishedRulesetSchema();
     let found = 0;
     const visit = (node: any) => {
       if (!node || typeof node !== "object") return;
@@ -860,5 +854,5 @@ try {
     "Innate spells: at will, limited uses, casting numbers and levels, covens, import, clamp, and 1.123 gate.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor: import entries from Markdown or CSV
 // Parses with the shared parser for a live preview (the server runs the
 // same parser), then posts the text to the import route.
-// ──────────────────────────────────────────────
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { AlertTriangle, FileUp, XCircle } from "lucide-react";
 import {
   detectLorebookTextFormat,
@@ -22,6 +21,7 @@ import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { cn } from "../../lib/utils";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { pickFiles } from "../../lib/pick-files";
 
 const PREVIEW_LIMIT = 200;
 
@@ -46,7 +46,6 @@ type ImportTarget = "current" | "new";
 export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
   const [format, setFormat] = useState<LorebookTextFormat>("markdown");
@@ -116,7 +115,7 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
       reset();
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("lorebook.textImport.failure"));
+      toastError(error, t("lorebook.textImport.failure"));
     } finally {
       setImporting(false);
     }
@@ -161,7 +160,12 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => fileRef.current?.click()}
+            onClick={() =>
+              pickFiles({
+                accept: ".md,.markdown,.txt,.csv,text/markdown,text/csv,text/plain",
+                onSelect: (files) => void handleFile(files[0]),
+              })
+            }
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--accent)]"
           >
             <FileUp size="0.8125rem" />
@@ -179,16 +183,6 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
               { value: "markdown", label: t("lorebook.textImport.formatMarkdown") },
               { value: "csv", label: t("lorebook.textImport.formatCsv") },
             ]}
-          />
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".md,.markdown,.txt,.csv,text/markdown,text/csv,text/plain"
-            className="hidden"
-            onChange={(event) => {
-              void handleFile(event.target.files?.[0]);
-              event.target.value = "";
-            }}
           />
         </div>
 

@@ -125,7 +125,7 @@ export function rulesetCombatPenalty(definition: RulesetDefinition, combatant: R
   return readRulesetWoundPenalty(definition, combatant.sheet.build, combatant.sheet.live, track);
 }
 
-// ── Chances ──
+// Chances
 
 /** Each face of this ruleset's die: its net worth (-1 for a cancelling face, 0, 1, or 2 for a doubled
  *  one; a face may both succeed and cancel, which nets to 0) and whether it throws another die. */

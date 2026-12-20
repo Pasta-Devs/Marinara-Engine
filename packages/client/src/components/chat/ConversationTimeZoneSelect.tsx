@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Check, Clock3, LocateFixed } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { api } from "../../lib/api-client";
 import { conversationStatusKeys } from "../../hooks/use-chats";
 import {
@@ -9,6 +9,7 @@ import {
   formatConversationTimeZone,
   listConversationTimeZones,
 } from "../../lib/conversation-time-zone";
+import { uiLocale } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -36,9 +37,11 @@ export function ConversationTimeZoneSelect({
   const requestIdRef = useRef(0);
   const detectedTimeZone = useMemo(() => detectConversationTimeZone(), []);
   const timeZones = useMemo(() => listConversationTimeZones(conversationTimeZone), [conversationTimeZone]);
+  // The offset labels follow the UI language, so they rebuild when it changes.
+  const locale = uiLocale();
   const timeZoneOptions = useMemo(
-    () => timeZones.map((timeZone) => ({ timeZone, label: formatConversationTimeZone(timeZone) })),
-    [timeZones],
+    () => timeZones.map((timeZone) => ({ timeZone, label: formatConversationTimeZone(timeZone, locale) })),
+    [timeZones, locale],
   );
   const saveTimeZone = useCallback(
     async (nextTimeZone: string, previousTimeZone: string) => {
@@ -56,11 +59,7 @@ export function ConversationTimeZoneSelect({
       } catch (error) {
         if (requestId === requestIdRef.current) {
           setConversationTimeZone(previousTimeZone);
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : localizeUi("ui.chat.conversationtimezoneselect.failedToSaveTheConversationTimezone"),
-          );
+          toastError(error, localizeUi("ui.chat.conversationtimezoneselect.failedToSaveTheConversationTimezone"));
         }
       } finally {
         if (requestId === requestIdRef.current) setIsSaving(false);

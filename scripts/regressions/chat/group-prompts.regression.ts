@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { type ChatMLMessage } from "../../../packages/shared/src/index.js";
 import {
   getMessageHiddenFromAICharacterIds,
+  groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
   isMessageHiddenFromAIForCharacter,
   stripSpeakerTagsExceptLastAssistant,
@@ -191,6 +192,15 @@ assert.deepEqual(
 
 const cases: RegressionCase[] = [
   {
+    // #10593: live generation lacked the names line Peek Prompt showed, so the model tagged first names or nothing.
+    name: "the merged group speaker instruction names every character and asks for their exact names",
+    run() {
+      const instruction = groupSpeakerInstruction(["Gon Freecss", "Killua Zoldyck"]);
+      assert.match(instruction, /Example: <speaker="Gon Freecss">"Hello there,"<\/speaker>/);
+      assert.match(instruction, /Available characters: Gon Freecss, Killua Zoldyck\. Use their exact names\.$/);
+    },
+  },
+  {
     name: "group speaker instructions prefer output format and otherwise use the last user turn",
     run() {
       const withOutputFormat: SimpleMessage[] = [
@@ -233,7 +243,7 @@ const cases: RegressionCase[] = [
     name: "manual group generation does not inject a duplicate recent transcript prompt",
     run() {
       const routeSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const forbiddenFragments = [
@@ -244,7 +254,7 @@ const cases: RegressionCase[] = [
       ];
 
       for (const fragment of forbiddenFragments) {
-        assert.equal(routeSource.includes(fragment), false, `${fragment} must not be present in generate.routes.ts`);
+        assert.equal(routeSource.includes(fragment), false, `${fragment} must not be present in run-generation.ts`);
       }
     },
   },

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Sheet command tag — `[sheet: op="spend" ...]`
 //
 // The Game Master writes what happened to a character
@@ -9,7 +8,6 @@
 // outcome can spend a slot it does not have simply by
 // saying it did. The Engine applies the command and
 // rewrites the tag with the outcome it actually got.
-// ──────────────────────────────────────────────
 
 import { RULESET_SHEET_OP_NAMES, type RulesetSheetOp } from "../features/rulesets/live-state.js";
 import { readGmTagAttributes } from "./skill-check-tag.js";
@@ -38,6 +36,10 @@ export interface ParsedSheetCommandTag {
   op: RulesetSheetOp | null;
   /** The value the Game Master said it leaves, as they wrote it. */
   claimed?: string;
+  /** The `value` of a condition command that puts one on, as written, where it says no whole number: it is
+   *  left out of `op`. Only the ruleset says whether that condition takes one (1.860), so whoever applies it
+   *  judges. */
+  badValue?: string;
 }
 
 /** Longest name a `who=` may carry, the same ceiling the check tag uses. */
@@ -97,8 +99,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
   const who = whoValue ? whoValue.slice(0, MAX_WHO_LENGTH) : undefined;
   const sheet = values.get("sheet");
   // A `now=` beside a `result=` is an Engine record the model copied into its own tag, not a claim
-  // about this command, so it never marks the command as already paid (cheap-GM playtest 2026-10-26:
-  // models copy the Engine's outcome fields into new tags). The command is read as a fresh request.
+  // about this command, so it never marks the command as already paid (models copy the Engine's outcome fields into new tags). The command is read as a fresh request.
   const claimed = values.has("result") ? undefined : values.get("now")?.trim().slice(0, MAX_ATTRIBUTE_LENGTH);
   const parsed: ParsedSheetCommandTag = {
     op: null,
@@ -128,7 +129,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     const pool = values.get("pool")?.trim();
     if (amount === null) return parsed;
     // Harm, a heal or a shield that names no pool is health's, which the sheet pass fills in from
-    // the ruleset (laptop 2026-10-25: an injury written as `op="damage" amount="1"` refused). A spend
+    // the ruleset (an injury written as `op="damage" amount="1"` refused). A spend
     // has to say what it spends.
     if (!pool && name === "spend") return parsed;
     return { ...parsed, op: { op: name, pool: pool ?? "", amount } };
@@ -189,7 +190,13 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     const condition = values.get("condition")?.trim();
     const active = readState(values.get("state"));
     if (!condition || active === null) return parsed;
-    return { ...parsed, op: { op: "condition", condition, active } };
+    // The number it is set to (1.860), which says nothing of one that comes off.
+    const value = active && values.has("value") ? readInteger(values.get("value")) : undefined;
+    return {
+      ...parsed,
+      op: { op: "condition", condition, active, ...(typeof value === "number" ? { value } : {}) },
+      ...(value === null ? { badValue: values.get("value") ?? "" } : {}),
+    };
   }
   if (name === "state") {
     // `state=` names the state here; on a condition it is on or off. The op decides which.
@@ -216,7 +223,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     // `spell=` is the word that goes with `cast=`; both are read as the general `name=`.
     const entry = (values.get("name") ?? values.get("spell"))?.trim();
     const pool = values.get("pool")?.trim();
-    // A use that names only the pool it pays is that pool's spend (cheap-GM playtest 2026-10-26: a
+    // A use that names only the pool it pays is that pool's spend (a
     // slot written as `op="use" pool="spell_slots_2"` was refused, so the spell cost nothing).
     if (!entry) {
       const amount = values.has("amount") ? readInteger(values.get("amount")) : 1;
@@ -345,7 +352,7 @@ export type SheetCommandTagOutcome = { ok: true; now: string } | { ok: false; re
  *  Engine read and did, never spliced out of what the model wrote — so a forged `result=` cannot
  *  survive a round trip, and an unreadable body keeps only a sanitized copy of itself. */
 export function serializeSheetCommandTag(
-  input: { sheet?: string; who?: string; op: RulesetSheetOp | null; raw: string },
+  input: { sheet?: string; who?: string; op: RulesetSheetOp | null; raw: string; badValue?: string },
   outcome: SheetCommandTagOutcome,
 ): string {
   const parts: string[] = [];
@@ -390,6 +397,11 @@ export function serializeSheetCommandTag(
     } else if (op.op === "condition") {
       attribute("condition", op.condition);
       attribute("state", op.active ? "on" : "off");
+      if (op.active && Number.isInteger(op.value)) attribute("value", String(op.value));
+      // A refused number is kept as written, so the record read again is refused again, not put on at 1. One
+      // that cleaning would turn into a number is written as one that is none.
+      else if (op.active && input.badValue !== undefined)
+        attribute("value", readInteger(sanitizeSheetTagValue(input.badValue)) === null ? input.badValue : "?");
     } else if (op.op === "state") {
       attribute("state", op.state);
       attribute("value", op.value);

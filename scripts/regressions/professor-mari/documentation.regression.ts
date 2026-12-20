@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
+  documentationOverview,
   formatDocumentationRead,
   formatDocumentationSearch,
   queryTerms,
@@ -115,7 +116,7 @@ try {
   const secretSearch = await searchCanonicalDocumentation(workspaceRoot, "internal secret", 3);
   assert.equal(secretSearch.results.length, 0);
 
-  // Slice 84: docs/development working plans are not user docs, so quick answers and Mari never cite them.
+  // docs/development working plans are not user docs, so quick answers and Mari never cite them.
   await mkdir(join(workspaceRoot, "docs", "development"), { recursive: true });
   await writeFile(join(workspaceRoot, "docs", "development", "omnibar-ux-plan.md"), "# Quokka plan\n", "utf8");
   await writeFile(join(workspaceRoot, "docs", "development", "architecture-map.md"), "# Quokka map\n", "utf8");
@@ -128,7 +129,7 @@ try {
     () => readCanonicalDocumentation(workspaceRoot, "docs/development/omnibar-ux-plan.md"),
     /canonical user documentation set/u,
   );
-  // UX-12: contributor notes under docs/contrib are not user docs either.
+  // Contributor notes under docs/contrib are not user docs either.
   await mkdir(join(workspaceRoot, "docs", "contrib"), { recursive: true });
   await writeFile(join(workspaceRoot, "docs", "contrib", "series.md"), "# A4c. Quokka shutdown\n", "utf8");
   const contribSearch = await searchCanonicalDocumentation(workspaceRoot, "quokka", 3);
@@ -139,6 +140,20 @@ try {
   assert.match(section.content, /packaged launcher/u);
   assert.doesNotMatch(section.content, /Store keys/u);
   assert.match(formatDocumentationRead(section), /Source: docs\/connections\/proxy\.md/u);
+
+  assert.equal(documentationOverview(section)?.introduction, undefined);
+  await writeFile(
+    join(workspaceRoot, "docs", "connections", "sessions.md"),
+    "# Sessions\n\nA session remembers the active user.\n\n## Expire\n\nEnd it from the menu.\n\n## Other\n\nSeparate section.",
+  );
+  const sub = await readCanonicalDocumentation(workspaceRoot, "docs/connections/sessions.md", "Expire");
+  assert.doesNotMatch(formatDocumentationRead(sub), /active user|Separate section/u);
+  assert.deepEqual(documentationOverview(sub)?.introduction, {
+    heading: "Sessions",
+    text: "A session remembers the active user.",
+  });
+  const whole = await readCanonicalDocumentation(workspaceRoot, "docs/connections/sessions.md");
+  assert.equal(documentationOverview(whole)?.introduction, undefined);
 
   const readmeResults = await searchCanonicalDocumentation(workspaceRoot, "install engine", 3);
   assert.equal(readmeResults.results[0]?.path, "README.md");
@@ -288,6 +303,6 @@ try {
   await rm(workspaceRoot, { recursive: true, force: true });
 }
 
-// UX-07: a plain question ranks on its content words, not on "why", "is" or "my".
+// A plain question ranks on its content words, not on "why", "is" or "my".
 assert.deepEqual(queryTerms("why is my lorebook empty"), ["lorebook", "empty"], "question words are not search terms");
 assert.deepEqual(queryTerms("the and of"), [], "a query of only stop words has no terms to rank by");

@@ -1,9 +1,8 @@
-import { GripVertical, Music2, Pause, Play, Volume2, VolumeX, X, type LucideIcon } from "lucide-react";
+import { Music2, Pause, Play, Volume2, VolumeX, X, type LucideIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -11,6 +10,22 @@ import {
 } from "react";
 import { encodeAssetPath } from "../game-assets/encode-asset-path";
 import { MusicSourceButton, MusicSourceGlyph } from "../music/MusicSourceButton";
+import { Slider } from "../ui/Slider";
+import {
+  MobileMusicWidget,
+  MUSIC_PLAYER_ACTION_BG_CLASS,
+  MUSIC_PLAYER_ACTION_TEXT_CLASS,
+  MUSIC_PLAYER_BUTTON_BG_CLASS,
+  MUSIC_PLAYER_ICON_CLASS,
+  MUSIC_PLAYER_ICON_HOVER_CLASS,
+  MUSIC_PLAYER_MUTED_CLASS,
+  MUSIC_PLAYER_PROGRESS_BG_CLASS,
+  MUSIC_PLAYER_SHELL_BG_CLASS,
+  MUSIC_PLAYER_SHELL_BORDER_CLASS,
+  MUSIC_PLAYER_TEXT_CLASS,
+  MUSIC_PLAYER_TILE_BG_CLASS,
+  MUSIC_PLAYER_TILE_RING_CLASS,
+} from "../music/MobileMusicWidget";
 import { createPortal } from "react-dom";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { api } from "../../lib/api-client";
@@ -19,82 +34,7 @@ import { playbackErrorMessage } from "../../lib/local-music-playback";
 import { useAgentStore } from "../../stores/agent.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
-
-const MUSIC_NEUTRAL_SHELL_BORDER_CLASS = "border-[var(--marinara-music-player-shell-border)]";
-const MUSIC_NEUTRAL_SHELL_BG_CLASS = "bg-[var(--marinara-music-player-shell-bg)]";
-const MUSIC_NEUTRAL_BUTTON_BG_CLASS = "bg-[var(--marinara-music-player-button-bg)]";
-const MUSIC_NEUTRAL_TILE_BG_CLASS = "bg-[var(--marinara-music-player-tile-bg)]";
-const MUSIC_NEUTRAL_TILE_RING_CLASS = "ring-[var(--marinara-music-player-tile-ring)]";
-const MUSIC_NEUTRAL_TEXT_CLASS = "text-[var(--marinara-music-player-text)]";
-const MUSIC_NEUTRAL_MUTED_CLASS = "text-[var(--marinara-music-player-muted)]";
-const MUSIC_NEUTRAL_ICON_CLASS = "text-[var(--marinara-music-player-icon)]";
-const MUSIC_NEUTRAL_ICON_HOVER_CLASS =
-  "hover:bg-[var(--marinara-music-player-button-bg-hover)] hover:text-[var(--marinara-music-player-icon-hover)]";
-const MUSIC_NEUTRAL_ACTION_BG_CLASS = "bg-[var(--marinara-music-player-action-bg)]";
-const MUSIC_NEUTRAL_ACTION_TEXT_CLASS = "text-[var(--marinara-music-player-action-text)]";
-const MUSIC_NEUTRAL_PROGRESS_BG_CLASS = "bg-[var(--marinara-music-player-progress-bg)]";
-const MOBILE_WIDGET_COLLAPSED_SIZE = 48;
-const MOBILE_WIDGET_EXPANDED_MAX_WIDTH = 320;
-const MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER = 24;
-const MOBILE_WIDGET_EXPANDED_HEIGHT = 132;
-const MOBILE_WIDGET_VIEWPORT_PADDING = 8;
-
-function clampMobilePosition(x: number, y: number, collapsed: boolean) {
-  if (typeof window === "undefined") return { x, y };
-  const width = collapsed
-    ? MOBILE_WIDGET_COLLAPSED_SIZE
-    : Math.min(MOBILE_WIDGET_EXPANDED_MAX_WIDTH, window.innerWidth - MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER);
-  const height = collapsed ? MOBILE_WIDGET_COLLAPSED_SIZE : MOBILE_WIDGET_EXPANDED_HEIGHT;
-  return {
-    x: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerWidth - width - MOBILE_WIDGET_VIEWPORT_PADDING, x),
-    ),
-    y: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerHeight - height - MOBILE_WIDGET_VIEWPORT_PADDING, y),
-    ),
-  };
-}
-
-function getMobileWidgetStyle(
-  position: { x: number; y: number },
-  collapsed: boolean,
-): Pick<CSSProperties, "left" | "top"> {
-  if (typeof window === "undefined") return { left: position.x, top: position.y };
-  return {
-    left: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerWidth - MOBILE_WIDGET_COLLAPSED_SIZE - MOBILE_WIDGET_VIEWPORT_PADDING, position.x),
-    ),
-    top: collapsed
-      ? position.y
-      : Math.max(
-          MOBILE_WIDGET_VIEWPORT_PADDING,
-          Math.min(window.innerHeight - MOBILE_WIDGET_EXPANDED_HEIGHT - MOBILE_WIDGET_VIEWPORT_PADDING, position.y),
-        ),
-  };
-}
-
-function getMobileExpandedPanelStyle(position: { x: number; y: number }): CSSProperties {
-  if (typeof window === "undefined") return {};
-  const width = Math.min(
-    MOBILE_WIDGET_EXPANDED_MAX_WIDTH,
-    window.innerWidth - MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER,
-  );
-  const opensLeft =
-    position.x + width > window.innerWidth - MOBILE_WIDGET_VIEWPORT_PADDING ||
-    position.x + MOBILE_WIDGET_COLLAPSED_SIZE / 2 > window.innerWidth / 2;
-  const preferredLeft = opensLeft ? position.x + MOBILE_WIDGET_COLLAPSED_SIZE - width : position.x;
-  const clampedLeft = Math.max(
-    MOBILE_WIDGET_VIEWPORT_PADDING,
-    Math.min(window.innerWidth - width - MOBILE_WIDGET_VIEWPORT_PADDING, preferredLeft),
-  );
-  return {
-    width,
-    transform: `translateX(${Math.round(clampedLeft - position.x)}px)`,
-  };
-}
+import { MD_UP_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 async function loadTrackSource(path: string): Promise<{ url: string; objectUrl: boolean }> {
   if (!path.startsWith("local-music:")) {
@@ -129,26 +69,13 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
   const playerVolume = useUIStore((s) => s.localMusicPlayerVolume);
   const setPlayerVolume = useUIStore((s) => s.setLocalMusicPlayerVolume);
   const musicPlayerActive = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "custom");
-  // spotifyMobileWidget* is a shared mobile floating-widget slot, not Spotify-only: SpotifyMiniPlayer,
-  // YouTubePlayer, and LocalMusicPlayer all read/write the same collapsed/position state here.
-  const collapsed = useUIStore((s) => s.spotifyMobileWidgetCollapsed);
-  const setCollapsed = useUIStore((s) => s.setSpotifyMobileWidgetCollapsed);
-  const mobilePosition = useUIStore((s) => s.spotifyMobileWidgetPosition);
-  const setMobilePosition = useUIStore((s) => s.setSpotifyMobileWidgetPosition);
-  const desktopViewport = useMediaQuery("(min-width: 768px)");
+  const desktopViewport = useMatchMedia(MD_UP_QUERY);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const sourceLoadIdRef = useRef(0);
   const lastNonceRef = useRef(0);
   const prevVolumeRef = useRef(70);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
 
   const [nowPlaying, setNowPlaying] = useState<{ path: string; title: string; mood: string } | null>(null);
   const [paused, setPaused] = useState(true);
@@ -280,68 +207,10 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
     }
   }, [playerVolume, setPlayerVolume]);
 
-  const startDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!mobile) return;
-      if (event.target instanceof Element && event.target.closest("button,a,input,textarea,select,[role='button']")) {
-        return;
-      }
-      event.preventDefault();
-      dragRef.current = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        originX: mobilePosition.x,
-        originY: mobilePosition.y,
-      };
-      try {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // Some mobile browsers deny capture if the pointer was already cancelled.
-      }
-    },
-    [mobile, mobilePosition.x, mobilePosition.y],
-  );
-
-  const moveDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      event.preventDefault();
-      const next = clampMobilePosition(
-        drag.originX + event.clientX - drag.startX,
-        drag.originY + event.clientY - drag.startY,
-        collapsed,
-      );
-      setMobilePosition(next);
-    },
-    [collapsed, setMobilePosition],
-  );
-
-  const endDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      const moved = Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY);
-      dragRef.current = null;
-      try {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-      } catch {
-        // Ignore browsers that already released capture.
-      }
-      if (moved < 6 && mobile && collapsed) setCollapsed(false);
-    },
-    [collapsed, mobile, setCollapsed],
-  );
-
   const hasPlayerContent = !!nowPlaying || !!error;
   const showPlayer = active;
   const displayTitle = error ? error : (nowPlaying?.title ?? "Custom Music");
   const displaySubtitle = error ? "Playback needs attention" : (nowPlaying?.mood ?? "Ready for Music DJ");
-  const mobileWidgetStyle = useMemo(() => getMobileWidgetStyle(mobilePosition, collapsed), [collapsed, mobilePosition]);
-  const mobileExpandedPanelStyle = useMemo(() => getMobileExpandedPanelStyle(mobilePosition), [mobilePosition]);
   const volumeMuted = playerVolume <= 0;
   const VolumeIcon = volumeMuted ? VolumeX : Volume2;
   const stopPointer = (event: ReactPointerEvent<HTMLElement>) => event.stopPropagation();
@@ -359,8 +228,8 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
         onClick={toggleMute}
         className={cn(
           "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors",
-          MUSIC_NEUTRAL_ICON_CLASS,
-          MUSIC_NEUTRAL_ICON_HOVER_CLASS,
+          MUSIC_PLAYER_ICON_CLASS,
+          MUSIC_PLAYER_ICON_HOVER_CLASS,
         )}
         title={volumeMuted ? localizeUi("ui.game.gamevolumemixer.unmute") : localizeUi("ui.game.gamevolumemixer.mute")}
         aria-label={
@@ -369,13 +238,13 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
       >
         <VolumeIcon size="0.75rem" />
       </button>
-      <input
-        type="range"
+      <Slider
+        accent={false}
         min={0}
         max={100}
         step={1}
         value={playerVolume}
-        onChange={(event) => setPlayerVolume(Number(event.target.value))}
+        onChange={(volume) => setPlayerVolume(volume)}
         className="mari-local-music-volume-slider w-full"
         title={localizeUi("game.toolbar.volume")}
         aria-label={localizeUi("ui.chat.localmusicplayer.customMusicVolume")}
@@ -387,19 +256,19 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
   const compactBody = (
     <>
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <MusicSourceButton source="custom" className={MUSIC_NEUTRAL_BUTTON_BG_CLASS} />
+        <MusicSourceButton source="custom" className={MUSIC_PLAYER_BUTTON_BG_CLASS} />
         <div
           className={cn(
             "flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[0.375rem] ring-1",
-            MUSIC_NEUTRAL_TILE_BG_CLASS,
-            MUSIC_NEUTRAL_TILE_RING_CLASS,
+            MUSIC_PLAYER_TILE_BG_CLASS,
+            MUSIC_PLAYER_TILE_RING_CLASS,
           )}
         >
           <LocalPlayerIcon icon={Music2} />
         </div>
         <div className="min-w-0">
           <p
-            className={cn("truncate text-[0.6875rem] font-semibold leading-tight", MUSIC_NEUTRAL_TEXT_CLASS)}
+            className={cn("truncate text-[0.6875rem] font-semibold leading-tight", MUSIC_PLAYER_TEXT_CLASS)}
             title={displayTitle}
           >
             {displayTitle}
@@ -410,9 +279,7 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
             // stays a plain line below, so it is never announced as "Scene mood: Playback needs attention".
             <MoodDisclosure text={nowPlaying.mood} />
           ) : (
-            <p className={cn("truncate text-[0.5625rem] leading-tight", MUSIC_NEUTRAL_MUTED_CLASS)}>
-              {displaySubtitle}
-            </p>
+            <p className={cn("truncate text-[0.5625rem] leading-tight", MUSIC_PLAYER_MUTED_CLASS)}>{displaySubtitle}</p>
           )}
         </div>
       </div>
@@ -422,8 +289,8 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
           onClick={togglePlay}
           className={cn(
             "inline-flex h-7 w-7 items-center justify-center rounded-full shadow-[0_1px_8px_color-mix(in_srgb,var(--primary)_45%,transparent)] transition-transform hover:scale-105 active:scale-95",
-            MUSIC_NEUTRAL_ACTION_BG_CLASS,
-            MUSIC_NEUTRAL_ACTION_TEXT_CLASS,
+            MUSIC_PLAYER_ACTION_BG_CLASS,
+            MUSIC_PLAYER_ACTION_TEXT_CLASS,
           )}
           aria-label={
             paused ? localizeUi("ui.chat.localmusicplayer.play") : localizeUi("ui.chat.localmusicplayer.pause")
@@ -438,8 +305,8 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
           onClick={close}
           className={cn(
             "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors active:scale-90",
-            MUSIC_NEUTRAL_ICON_CLASS,
-            MUSIC_NEUTRAL_ICON_HOVER_CLASS,
+            MUSIC_PLAYER_ICON_CLASS,
+            MUSIC_PLAYER_ICON_HOVER_CLASS,
           )}
           aria-label={localizeUi("ui.chat.summarypopover.stop")}
         >
@@ -454,63 +321,15 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
       <>
         <audio ref={audioRef} className="hidden" onPlaying={clearPlaybackError} />
         {showPlayer && (
-          <div
-            className="fixed z-[45] touch-none select-none md:hidden"
-            style={mobileWidgetStyle}
-            onPointerDown={startDrag}
-            onPointerMove={moveDrag}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
+          <MobileMusicWidget
+            className="md:hidden"
+            collapsedIcon={<MusicSourceGlyph source="custom" className="h-5 w-5 text-[var(--primary)]" />}
+            label={localizeUi("settings.notifications.customSound.status.custom")}
+            collapseTitle={localizeUi("ui.chat.localmusicplayer.closePlayer")}
+            volumeControls={volumeControls}
           >
-            {collapsed ? (
-              <div
-                className={cn(
-                  "flex h-12 w-12 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl",
-                  MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-                  MUSIC_NEUTRAL_SHELL_BG_CLASS,
-                )}
-              >
-                <MusicSourceGlyph source="custom" className="h-5 w-5 text-[var(--primary)]" />
-              </div>
-            ) : (
-              <div
-                className={cn(
-                  "rounded-xl border p-2 shadow-2xl backdrop-blur-xl",
-                  MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-                  MUSIC_NEUTRAL_SHELL_BG_CLASS,
-                )}
-                style={mobileExpandedPanelStyle}
-              >
-                <div className="mb-1 flex items-center gap-1">
-                  <GripVertical size="0.875rem" className={MUSIC_NEUTRAL_ICON_CLASS} />
-                  <span className={cn("flex-1 truncate text-[0.625rem] font-medium", MUSIC_NEUTRAL_ICON_CLASS)}>
-                    {localizeUi("settings.notifications.customSound.status.custom")}
-                  </span>
-                  <button
-                    type="button"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onPointerMove={(event) => event.stopPropagation()}
-                    onPointerUp={(event) => event.stopPropagation()}
-                    onPointerCancel={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setCollapsed(true);
-                    }}
-                    className={cn(
-                      "rounded-full p-1 transition-colors",
-                      MUSIC_NEUTRAL_ICON_CLASS,
-                      MUSIC_NEUTRAL_ICON_HOVER_CLASS,
-                    )}
-                    title={localizeUi("ui.chat.localmusicplayer.closePlayer")}
-                  >
-                    <X size="0.875rem" />
-                  </button>
-                </div>
-                <div className="flex items-center gap-2">{compactBody}</div>
-                <div className="mt-2">{volumeControls}</div>
-              </div>
-            )}
-          </div>
+            {compactBody}
+          </MobileMusicWidget>
         )}
       </>
     );
@@ -523,8 +342,8 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
         <div
           className={cn(
             "relative hidden h-10 min-w-0 max-w-[31rem] flex-1 items-center gap-2 overflow-hidden rounded-full border px-2.5 md:flex",
-            MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-            MUSIC_NEUTRAL_SHELL_BG_CLASS,
+            MUSIC_PLAYER_SHELL_BORDER_CLASS,
+            MUSIC_PLAYER_SHELL_BG_CLASS,
           )}
         >
           {compactBody}
@@ -532,7 +351,7 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
           <div
             className={cn(
               "pointer-events-none absolute bottom-0 left-3 right-3 h-px overflow-hidden rounded-full",
-              MUSIC_NEUTRAL_PROGRESS_BG_CLASS,
+              MUSIC_PLAYER_PROGRESS_BG_CLASS,
             )}
           >
             <div
@@ -595,7 +414,7 @@ function MoodDisclosure({ text }: { text: string }) {
     <span ref={wrapRef} className="relative block min-w-0">
       <button
         type="button"
-        className={cn("block max-w-full truncate text-left text-[0.5625rem] leading-tight", MUSIC_NEUTRAL_MUTED_CLASS)}
+        className={cn("block max-w-full truncate text-left text-[0.5625rem] leading-tight", MUSIC_PLAYER_MUTED_CLASS)}
         aria-expanded={open}
         aria-label={localizeUi("ui.chat.localmusicplayer.mood", { mood: text })}
         title={text}
@@ -628,9 +447,9 @@ function MoodDisclosure({ text }: { text: string }) {
               aria-hidden={!pos.ready}
               className={cn(
                 "fixed z-[60] max-w-[min(22rem,calc(100vw-1rem))] rounded-lg border px-2 py-1.5 text-[0.6875rem] leading-snug shadow-xl backdrop-blur-xl",
-                MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-                MUSIC_NEUTRAL_SHELL_BG_CLASS,
-                MUSIC_NEUTRAL_TEXT_CLASS,
+                MUSIC_PLAYER_SHELL_BORDER_CLASS,
+                MUSIC_PLAYER_SHELL_BG_CLASS,
+                MUSIC_PLAYER_TEXT_CLASS,
               )}
               // Measured on the frame it mounts, then placed; `visibility` keeps the one unmeasured frame unseen rather
               // than gating the mount on a measurement of the element that has not mounted yet.
@@ -650,26 +469,9 @@ function MoodDisclosure({ text }: { text: string }) {
 
 export function LocalMusicMobileWidget() {
   const enabled = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "custom");
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const isMobileViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   if (!enabled || !isMobileViewport) return null;
 
   return <LocalMusicPlayer mobile />;
-}
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia(query).matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
 }

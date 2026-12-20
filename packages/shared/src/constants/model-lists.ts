@@ -1,8 +1,7 @@
-// ──────────────────────────────────────────────────────────────
 // Known Model Lists per Provider
 // Copied from SillyTavern release branch (public/index.html)
 // https://github.com/SillyTavern/SillyTavern/blob/release/public/index.html
-// ──────────────────────────────────────────────────────────────
+import type { GenerationParameters } from "../types/prompt.js";
 import type { APIProvider } from "../types/connection.js";
 import { PROVIDERS } from "./providers.js";
 import { LOCAL_SIDECAR_CONNECTION_ID } from "./defaults.js";
@@ -242,7 +241,8 @@ export function supportsXhighReasoningEffort(model: string): boolean {
     normalized.startsWith("gpt-5.3-codex") ||
     /^grok-4\.[67](?:$|-)/.test(normalized.replace(/^x-ai\//, "")) ||
     normalized === "grok-4.20-multi-agent" ||
-    isClaudeAdaptiveOnlyNoSamplingModel(normalized)
+    isClaudeAdaptiveOnlyNoSamplingModel(normalized) ||
+    supportsGeminiXhighThinking(normalized)
   );
 }
 
@@ -301,8 +301,19 @@ export function isOpenAIGpt62OrLaterModel(model: string): boolean {
   );
 }
 
+/**
+ * GPT-5.6 and later, every tier (GPT-6.1 Terra and versions not listed yet included). On OpenRouter these read the
+ * prompt cache only at a request's own breakpoints (https://openrouter.ai/docs/guides/best-practices/prompt-caching).
+ * Caching only: isOpenAIGpt6Model also gates sampling and reasoning rules.
+ */
+export function isOpenAIGpt56OrLaterModel(model: string): boolean {
+  return /^(?:openai\/)?gpt-(?:5\.(?:[6-9]|[1-9]\d)|(?:[6-9]|[1-9]\d)(?:\.\d+)?)(?:$|[-:])/u.test(
+    capabilityModelId(model),
+  );
+}
+
 export function isOpenAIGpt6Model(model: string): boolean {
-  return /^(?:openai\/)?gpt-6(?:-(?:astra|sol|luna)|\.1-sol|\.2-(?:sol|astra))(?:$|[-:])/u.test(
+  return /^(?:openai\/)?gpt-6(?:-(?:astra|sol|luna)|\.1-sol|\.2-(?:sol|astra)|\.3-astra)(?:$|[-:])/u.test(
     capabilityModelId(model),
   );
 }
@@ -312,11 +323,13 @@ export function isOpenAIGpt6Model(model: string): boolean {
  * so these never take it at all. https://developers.openai.com/api/docs/models/gpt-6.1-sol
  * GPT-6.2 Sol and Astra: "The API rejects requests that set reasoning effort to `none`."
  * https://developers.openai.com/api/docs/models/gpt-6.2-sol and /gpt-6.2-astra
+ * GPT-6.3 Astra lists effort low through max, with no "none" or "minimal".
+ * https://developers.openai.com/api/docs/models/gpt-6.3-astra
  */
 export function isOpenAIGpt6AlwaysReasoningModel(model: string): boolean {
   return (
     isOpenAIGpt6AstraModel(model) ||
-    /^(?:openai\/)?gpt-6\.(?:1-sol|2-(?:sol|astra))(?:$|[-:])/u.test(capabilityModelId(model))
+    /^(?:openai\/)?gpt-6\.(?:1-sol|2-(?:sol|astra)|3-astra)(?:$|[-:])/u.test(capabilityModelId(model))
   );
 }
 
@@ -344,8 +357,8 @@ export function resolveOpenAIGpt56ModelForRequest(model: string): string {
   return isOpenAIGpt56SolProAlias(model) ? "gpt-5.6-sol" : model;
 }
 
-export type StoredReasoningEffort = "none" | "low" | "medium" | "high" | "xhigh" | "maximum" | "max" | null;
-export type ProviderReasoningEffort = "low" | "medium" | "high" | "xhigh" | "max" | null;
+export type StoredReasoningEffort = GenerationParameters["reasoningEffort"] | "none" | "max";
+export type ProviderReasoningEffort = Exclude<StoredReasoningEffort, "none" | "maximum">;
 
 export function resolveProviderReasoningEffort(args: {
   provider: string;
@@ -355,13 +368,17 @@ export function resolveProviderReasoningEffort(args: {
   const providerLower = args.provider.toLowerCase();
   const model = capabilityModelId(args.model);
   const bare = bareCapabilityModelId(model);
-  const effort = args.reasoningEffort;
+  // A chat can switch away from Helium while keeping its saved Minimal. Start from Low on other models.
+  if (args.reasoningEffort === "minimal" && supportsMinimalReasoningEffort(providerLower, model)) return "minimal";
+  const effort = args.reasoningEffort === "minimal" ? "low" : args.reasoningEffort;
+  // OpenRouter lists mandatory reasoning with a medium default for Helium. Google defaults to high.
+  if (providerLower === "openrouter" && isGeminiHeliumModel(model) && (!effort || effort === "none")) return "medium";
   // An omitted setting keeps existing provider defaults; null/none is a saved Off.
   if (
     effort === undefined &&
     !(
       (providerLower === "google" || providerLower === "google_vertex") &&
-      (isGeminiArgonOrCarbonModel(model) || isGeminiHydrogenOrNeonModel(model))
+      (isGeminiArgonOrCarbonModel(model) || supportsGeminiXhighThinking(model))
     )
   )
     return null;
@@ -381,6 +398,8 @@ export function resolveProviderReasoningEffort(args: {
       Math.abs(order.indexOf(level) - index) <= Math.abs(order.indexOf(best) - index) ? level : best,
     );
   };
+  // Generic OpenAI-compatible gateways cap inferred Gemini efforts at high.
+  if (providerLower === "custom" && isGeminiHeliumModel(model)) return nearest(["low", "medium", "high"]);
   if (isOpenAIGpt6AlwaysReasoningModel(model)) return nearest(["low", "medium", "high", "xhigh", "max"], "low");
   if (/^gpt-5\.[23]-codex(?:$|-)/u.test(bare)) return nearest(["low", "medium", "high", "xhigh"], "medium");
   // Every Codex model always reasons; none of them takes "none". https://platform.openai.com/docs/models
@@ -403,7 +422,7 @@ export function resolveProviderReasoningEffort(args: {
   }
   if (providerLower === "google" || providerLower === "google_vertex") {
     if (!supportsGeminiThinking(model)) return null;
-    if (isGeminiHydrogenOrNeonModel(model)) return nearest(["low", "medium", "high", "xhigh"], "high");
+    if (supportsGeminiXhighThinking(model)) return nearest(["low", "medium", "high", "xhigh"], "high");
     if (/gemini-3\.1-flash-(?:lite-)?image/u.test(model)) return off ? null : "high";
     if (usesGeminiMinimalDefault(model)) return nearest(["low", "medium", "high"]);
     if (isGeminiArgonOrCarbonModel(model) || /gemini-3\.[5-8]-flash(?:$|-)/u.test(model))
@@ -460,7 +479,7 @@ export function resolveProviderReasoningEffort(args: {
 
 /** Gemini 3 and later set thinking with `thinkingLevel`; Gemini 2.5 and older take `thinkingBudget`. */
 export function isGeminiThinkingLevelModel(model: string): boolean {
-  return /gemini-(?:[3-9]|[1-9]\d)(?!\d)/u.test(capabilityModelId(model));
+  return isGeminiHeliumModel(model) || /gemini-(?:[3-9]|[1-9]\d)(?!\d)/u.test(capabilityModelId(model));
 }
 
 /**
@@ -488,6 +507,21 @@ export function isGeminiHydrogenOrNeonModel(model: string): boolean {
   return /(?:^|\/)gemini-4-(?:hydrogen|neon)(?:$|-)/u.test(capabilityModelId(model));
 }
 
+/** Helium has no version number in its API id. https://docs.cloud.google.com/gemini/platform/models/guides/gemini-helium */
+export function isGeminiHeliumModel(model: string): boolean {
+  return /(?:^|\/)gemini-helium(?:$|[-:])/u.test(capabilityModelId(model));
+}
+
+export function supportsMinimalReasoningEffort(provider: string, model: string): boolean {
+  return (
+    (provider === "google" || provider === "google_vertex" || provider === "openrouter") && isGeminiHeliumModel(model)
+  );
+}
+
+export function supportsGeminiXhighThinking(model: string): boolean {
+  return isGeminiHydrogenOrNeonModel(model) || isGeminiHeliumModel(model);
+}
+
 /** Any Gemini model id, bare or with a router prefix such as OpenRouter's `google/`. */
 export function isGeminiModel(model: string): boolean {
   return /(?:^|\/)gemini-/u.test(capabilityModelId(model));
@@ -495,13 +529,14 @@ export function isGeminiModel(model: string): boolean {
 
 /**
  * Gemini models that ignore temperature, top-p and top-k and reject frequency and presence penalties and a request
- * ending on a model turn (a prefill): Gemini 4, 3.5 Flash-Lite and 3.6 to 3.8 Flash. OpenRouter variants such as
+ * ending on a model turn (a prefill): Helium, Gemini 4, 3.5 Flash-Lite and 3.6 to 3.8 Flash. OpenRouter variants such as
  * `:online` count too.
  * https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6
  * https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite
  * https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-6-flash (also 3-7, 3-8)
  */
 export function isGeminiStrictRequestModel(model: string, provider?: string): boolean {
+  if (isGeminiHeliumModel(model)) return true;
   if (provider === "google" && /^gemini-3\.5-flash(?:$|-preview)/u.test(capabilityModelId(model))) return true;
   return /(?:^|\/)gemini-(?:4-(?:argon|carbon|hydrogen|neon)|3\.5-flash-lite|3\.[6-8]-flash)(?:$|[-:])/u.test(
     capabilityModelId(model),
@@ -514,7 +549,7 @@ export function isGeminiStrictRequestModel(model: string, provider?: string): bo
  * https://firebase.google.com/docs/ai-logic/model-parameters
  */
 export function isGeminiSamplingIgnoredModel(model: string): boolean {
-  return /(?:^|\/)gemini-[34](?:$|[.-])/u.test(capabilityModelId(model));
+  return isGeminiHeliumModel(model) || /(?:^|\/)gemini-[34](?:$|[.-])/u.test(capabilityModelId(model));
 }
 
 export function isXaiConfigurableReasoningModel(model: string): boolean {
@@ -542,7 +577,7 @@ export function isXaiAutoReasoningModel(model: string): boolean {
   );
 }
 
-// ── OpenAI (from #model_openai_select) ──
+// OpenAI (from #model_openai_select)
 
 export const OPENAI_MODELS: KnownModel[] = [
   // GPT-5.6
@@ -552,6 +587,7 @@ export const OPENAI_MODELS: KnownModel[] = [
   { id: "gpt-5.6-terra", name: "gpt-5.6-terra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-5.6-luna", name: "gpt-5.6-luna", context: 1050000, maxOutput: 128000 },
   // GPT-6
+  { id: "gpt-6.3-astra", name: "gpt-6.3-astra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.2-sol", name: "gpt-6.2-sol", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.2-astra", name: "gpt-6.2-astra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.1-sol", name: "gpt-6.1-sol", context: 1050000, maxOutput: 128000 },
@@ -655,7 +691,7 @@ export const OPENAI_MODELS: KnownModel[] = [
   { id: "davinci-002", name: "davinci-002", context: 16384, maxOutput: 4096 },
 ];
 
-// ── Anthropic / Claude (from #model_claude_select) ──
+// Anthropic / Claude (from #model_claude_select)
 
 export const ANTHROPIC_MODELS: KnownModel[] = [
   { id: "claude-opus-5-5", name: "claude-opus-5-5", context: 1000000, maxOutput: 128000 },
@@ -696,7 +732,7 @@ export const ANTHROPIC_MODELS: KnownModel[] = [
   { id: "claude-3-haiku-20240307", name: "claude-3-haiku-20240307", context: 200000, maxOutput: 4096 },
 ];
 
-// ── Claude (Subscription via Claude Agent SDK) ──
+// Claude (Subscription via Claude Agent SDK)
 // Models reachable through the local `claude` CLI auth (Pro / Max). Anthropic
 // gates which model IDs are available per plan tier; the SDK surfaces a clear
 // error if the signed-in plan can't run the requested model. The model picker
@@ -712,6 +748,10 @@ export const CLAUDE_SUBSCRIPTION_MODELS: KnownModel[] = [
   { id: "claude-fable-5-2", name: "Claude Fable 5.2", context: 1000000, maxOutput: 128000 },
   { id: "claude-fable-5-1", name: "Claude Fable 5.1", context: 1000000, maxOutput: 128000 },
   { id: "claude-fable-5", name: "Claude Fable 5", context: 1000000, maxOutput: 128000 },
+  // Verified organizations only; an account without access gets Claude Code's own error.
+  { id: "claude-mythos-5-2", name: "Claude Mythos 5.2 (limited access)", context: 1000000, maxOutput: 128000 },
+  { id: "claude-mythos-5-1", name: "Claude Mythos 5.1 (limited access)", context: 1000000, maxOutput: 128000 },
+  { id: "claude-mythos-5", name: "Claude Mythos 5 (limited access)", context: 1000000, maxOutput: 128000 },
   { id: "claude-opus-4-8", name: "Claude Opus 4.8", context: 1000000, maxOutput: 128000 },
   { id: "claude-opus-4-7", name: "Claude Opus 4.7", context: 1000000, maxOutput: 128000 },
   { id: "claude-opus-4-6", name: "Claude Opus 4.6", context: 1000000, maxOutput: 128000 },
@@ -721,7 +761,7 @@ export const CLAUDE_SUBSCRIPTION_MODELS: KnownModel[] = [
   { id: "claude-haiku-4-5", name: "Claude Haiku 4.5", context: 200000, maxOutput: 64000 },
 ];
 
-// ── OpenAI (ChatGPT login via Codex auth) ──
+// OpenAI (ChatGPT login via Codex auth)
 // The ChatGPT-backed Codex endpoint can return an account-specific model
 // catalog when authenticated. This curated fallback keeps the selector useful
 // before the user has run `codex login`. GPT-6 and GPT-5.6 contexts are Codex's
@@ -752,7 +792,7 @@ export const OPENAI_CHATGPT_MODELS: KnownModel[] = [
   { id: "chatgpt-4o-latest", name: "ChatGPT 4o Latest", context: 128000, maxOutput: 16384 },
 ];
 
-// ── Google AI Studio (from #model_google_select) ──
+// Google AI Studio (from #model_google_select)
 
 export const GOOGLE_MODELS: KnownModel[] = [
   // Gemini 3.8. New Google and Vertex connections start on the first entry, so keep a widely available Flash here.
@@ -764,6 +804,8 @@ export const GOOGLE_MODELS: KnownModel[] = [
   { id: "gemini-4-hydrogen", name: "gemini-4-hydrogen", context: 1048576, maxOutput: 65536 },
   // Neon needs a paid tier and, on Vertex, the global, us or eu location.
   { id: "gemini-4-neon", name: "gemini-4-neon", context: 1048576, maxOutput: 65536 },
+  // Helium is available on Vertex in the global and us locations.
+  { id: "gemini-helium", name: "gemini-helium", context: 1048576, maxOutput: 65536 },
   // Gemini 3.7
   { id: "gemini-3.7-flash", name: "gemini-3.7-flash", context: 1000000, maxOutput: 65536 },
   // Gemini 3.6
@@ -893,11 +935,11 @@ export const GOOGLE_MODELS: KnownModel[] = [
   { id: "gemini-robotics-er-1.5-preview", name: "gemini-robotics-er-1.5-preview", context: 1000000, maxOutput: 8192 },
 ];
 
-// ── MistralAI (loaded dynamically from API in SillyTavern — no static list) ──
+// MistralAI (loaded dynamically from API in SillyTavern — no static list)
 
 export const MISTRAL_MODELS: KnownModel[] = [];
 
-// ── Cohere (from #model_cohere_select) ──
+// Cohere (from #model_cohere_select)
 
 export const COHERE_MODELS: KnownModel[] = [
   // Command A family
@@ -925,11 +967,11 @@ export const COHERE_MODELS: KnownModel[] = [
   { id: "command-nightly", name: "command-nightly", context: 128000, maxOutput: 4096 },
 ];
 
-// ── OpenRouter (loaded dynamically from API in SillyTavern — no static list) ──
+// OpenRouter (loaded dynamically from API in SillyTavern — no static list)
 
 export const OPENROUTER_MODELS: KnownModel[] = [];
 
-// ── xAI / Grok (OpenAI-compatible API) ──
+// xAI / Grok (OpenAI-compatible API)
 
 export const XAI_MODELS: KnownModel[] = [
   // https://docs.x.ai/developers/grok-4-7 and /grok-4-6: 500k context,
@@ -961,13 +1003,13 @@ export const XAI_MODELS: KnownModel[] = [
   { id: "grok-code-fast-1-0831", name: "Grok Code Fast 1 0831", context: 256000, maxOutput: 0 },
 ];
 
-// ── Grok CLI (Subscription via local Grok Build auth) ──
+// Grok CLI (Subscription via local Grok Build auth)
 // Account-tier availability is discovered from the installed CLI with
 // `grok models`. Keep this empty so Marinara does not hand the CLI stale API
 // aliases such as `grok-build-latest` that some Grok CLI installs reject.
 export const GROK_SUBSCRIPTION_MODELS: KnownModel[] = [];
 
-// ── Additional providers with static lists in SillyTavern ──
+// Additional providers with static lists in SillyTavern
 
 // Groq (from #model_groq_select)
 export const GROQ_MODELS: KnownModel[] = [
@@ -1083,7 +1125,7 @@ export const AI21_MODELS: KnownModel[] = [
   { id: "jamba-instruct-preview", name: "jamba-instruct-preview", context: 256000, maxOutput: 4096 },
 ];
 
-// ── Image Generation Sources (service metadata for base URLs) ──
+// Image Generation Sources (service metadata for base URLs)
 
 export interface ImageGenSource {
   id: string;
@@ -1414,6 +1456,7 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
     context: 0,
     maxOutput: 0,
   },
+  { id: "google/gemini-nano-banana-3", name: "Nano Banana 3 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-pro", name: "FLUX 2 Pro (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-flex", name: "FLUX 2 Flex (OpenRouter)", context: 0, maxOutput: 0 },
   {
@@ -1659,7 +1702,7 @@ export function isToAPIsMediaUrl(baseUrl: string): boolean {
   }
 }
 
-// ── Provider → Model map ──
+// Provider → Model map
 
 export const MODEL_LISTS: Record<APIProvider, KnownModel[]> = {
   openai: OPENAI_MODELS,
@@ -1825,7 +1868,7 @@ export function shouldSuppressUnknownModelParameters(
   return !findKnownModel(normalizedProvider, modelId.trim());
 }
 
-// ── Cost badges ──
+// Cost badges
 
 /** How a whole Connection is paid for, when one word says it: a plan, or a free community service. */
 export type ConnectionBilling = "plan" | "free" | null;

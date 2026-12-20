@@ -7,7 +7,9 @@ on:
     branches: [staging]
   schedule:
     # The default-branch scheduler dispatches testing in staging's own cache scope.
-    - cron: "17 2 * * *"
+    # The matrix starts 56 shard jobs at once and holds the runners for about half an hour, so it runs in the hours with
+    # the fewest pull request pushes (08 and 09 UTC, measured 2026-12-05 to 2026-12-12).
+    - cron: "17 8 * * *"
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -119,7 +121,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -200,23 +202,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Shard counts per lane: 16 desktop Chromium, 14 mobile Chromium, 18 mobile
-  # WebKit. Matrix wall time is the slowest single shard. --fully-parallel
-  # --shard splits by test COUNT in file order (Playwright has no duration-based
-  # sharding), so the slow game-* specs land together in a few shards. At
+  # Shard counts per lane: 18 desktop Chromium, 14 mobile Chromium, 16 mobile
+  # WebKit, so that each lane's shards hold about the same measured time (16 to
+  # 17 test-minutes each in the five full runs on staging from 2026-12-15 to
+  # 2026-12-17). Matrix wall time is the slowest single shard. The shard action
+  # deals spec files by measured time (scripts/e2e-timings.json, refreshed with
+  # scripts/update-e2e-timings.mjs), because Playwright's own --shard splits by
+  # test count in file order and that lands the slow game-* specs together. At
   # 10/8/10, run 39258556275 had 7 of 28 shards hit the old 30-minute timeout.
-  # Taking each test's cost from its shard log (the gap between consecutive
-  # results, failures included) and Playwright's own --list --shard
-  # assignment, plus ~2 minutes of setup and server boot per shard, the slowest
-  # shard is now about 25 min (desktop), 22 (mobile Chromium) and 24 (WebKit),
-  # and no boundary shift puts more than 27 min in one shard.
+  # In those five runs, at 16/14/18, the slowest shard job of a run took a
+  # median of 29 min (desktop), 26 (mobile Chromium) and 23 (WebKit), and at
+  # most 38, 32 and 37, image pull included. Replayed on the same runs, 18/14/16
+  # brings each lane's slowest shard to about 21, 20 and 20 test-minutes.
   # The 40-minute budget starts before checkout, after the runner has pulled the
   # Playwright image, and includes action setup.
   # Playwright gets only the remaining time, leaving five minutes of the
   # 45-minute job for reporting and failure evidence.
   # Re-measure before changing a count.
   desktop-chromium-shards:
-    name: desktop-chromium ${{ matrix.shard }}/16
+    name: desktop-chromium ${{ matrix.shard }}/18
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: revision
@@ -231,7 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 
     steps:
       - name: Start shard budget
@@ -248,7 +252,7 @@ jobs:
         with:
           project: desktop-chromium
           shard: ${{ matrix.shard }}
-          total-shards: 16
+          total-shards: 18
           server-project: desktop
           global-timeout-minutes: 40
 
@@ -308,8 +312,9 @@ jobs:
           retention-days: 7
 
   mobile-webkit-shards:
-    # WebKit-on-Linux is the slowest lane (#5637); see the shard count note above.
-    name: mobile-webkit ${{ matrix.shard }}/18
+    # WebKit on Linux runs the same tests as mobile Chromium about 10% slower
+    # (#5637); see the shard count note above.
+    name: mobile-webkit ${{ matrix.shard }}/16
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: revision
@@ -324,7 +329,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 
     steps:
       - name: Start shard budget
@@ -341,7 +346,7 @@ jobs:
         with:
           project: mobile-webkit
           shard: ${{ matrix.shard }}
-          total-shards: 18
+          total-shards: 16
           server-project: mobile
           global-timeout-minutes: 40
 
@@ -468,7 +473,7 @@ jobs:
           ref: ${{ github.sha }}
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 

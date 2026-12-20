@@ -2,10 +2,9 @@
  *  holy water's harm to fiends and undead, Animal Friendship's beasts only and Sleep's pass over the
  *  undead, with a character's type read off a field or the ruleset's default. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, getCapabilityPackageInstallIssue, manifest } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -17,25 +16,16 @@ import {
   rulesetCreatureKind,
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-types-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("creature-types");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 163);
-  const fiveE = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
+  const fiveE = fiveEText;
   const spell = (id: string, mechanics: Record<string, unknown>): RulesetCatalogEntry =>
     ({
       id,
@@ -279,19 +269,6 @@ try {
 
   // The gate.
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with creature types or target tests requires schemaVersion 2 and capabilityApi 1.168 or newer";
     assert.equal(getCapabilityPackageInstallIssue(manifest(167) as never, document()), gate);
@@ -316,7 +293,7 @@ try {
         { id: "cultist", name: "Cultist", tier: "cr_1" },
         { id: "wight", name: "Wight", tier: "cr_3", creatureType: "Undead" },
         { id: "rotter", name: "Rotting Zombie 2", tier: "cr_1" },
-        // A word that ends in a one-word creature's name is that creature (laptop 2026-10-26: an
+        // A word that ends in a one-word creature's name is that creature (an
         // Archlich with a Lich's legendary actions was a Humanoid); a short one is not.
         { id: "archzombie", name: "Archzombie Vel", tier: "cr_1" },
       ],
@@ -348,5 +325,5 @@ try {
 
   console.log("Creature types: slayer dice, holy water, beasts only, Sleep past the undead, gated at 1.168.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -1,8 +1,11 @@
-import { partialInput } from "@marinara-engine/shared";
+import { isJsonRecord, partialInput } from "@marinara-engine/shared";
 import { filterAudioGenerationConnections, matchesAudioGenerationConnectionId } from "./connection-filters";
 import {
   worldGeneratorReads,
   gameWorldSchema,
+  gameRouteSetupConfigSchema,
+  mergeGameSetupConfigPreservingDynamicPrompt,
+  resolveGameImageDynamicPromptEnabled,
   normalizeGameDifficulty,
   parseWorldKit,
   readWorldSnapshot,
@@ -28,11 +31,36 @@ import {
 } from "@marinara-engine/shared";
 
 import { isExperienceSeed } from "./game-experience-setup";
+import { chosenGameSetting } from "./game-setting";
 import { translate } from "../localization/i18n";
 import { generationLevelLabel } from "./generation-level-label";
 
 export const GAME_SETUP_SHARE_FORMAT = "marinara-game-setup";
 export const GAME_SETUP_SHARE_VERSION = 1;
+
+/** A reopened game uses its latest voice, including an explicit reset, over the creation snapshot. */
+export function setupGmVoice(value: unknown, initialVoice?: unknown): GameSetupConfig["gmVoice"] | null {
+  const voice = gameRouteSetupConfigSchema.shape.gmVoice.safeParse(value === undefined ? initialVoice : value);
+  return voice.success ? (voice.data ?? null) : null;
+}
+
+/** World creation retries keep the saved world inputs. Only a local edit can replace the Journal voice. */
+export function reopenedGameSetupMetadata(
+  stored: Partial<GameSetupConfig>,
+  submitted: GameSetupConfig,
+  hasExistingGameWorld: boolean,
+  gmVoiceEdited: boolean,
+) {
+  const setup = hasExistingGameWorld ? mergeGameSetupConfigPreservingDynamicPrompt(stored, submitted) : stored;
+  const gameSetupConfig = { ...setup, gmVoice: gmVoiceEdited ? submitted.gmVoice : stored.gmVoice };
+  return {
+    gameSetupConfig,
+    ...(gmVoiceEdited ? { gameGmVoice: submitted.gmVoice ?? null } : {}),
+    ...(hasExistingGameWorld
+      ? { gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(gameSetupConfig) }
+      : {}),
+  };
+}
 
 export interface GameSetupShareLabels {
   experienceName?: string;
@@ -127,10 +155,6 @@ const BATTLEFIELD_SIZE_SUMMARY_KEYS: Record<TacticalBattlefieldSize, string> = {
   colossal: "ui.game.gamesetupsummary.sizeColossal",
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 const importedGenerationParametersSchema = partialInput(generationParametersSchema).strict();
 
 function parseGenerationParameters(value: unknown): Partial<GenerationParameters> | undefined {
@@ -152,7 +176,7 @@ function requireString(record: Record<string, unknown>, key: string, label: stri
 }
 
 function optionalStringRecord(value: unknown): Record<string, string> | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isJsonRecord(value)) return undefined;
   const entries = Object.entries(value).filter(
     (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0,
   );
@@ -160,7 +184,7 @@ function optionalStringRecord(value: unknown): Record<string, string> | undefine
 }
 
 function parseShareLabels(value: unknown): GameInitialSetupLabels | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isJsonRecord(value)) return undefined;
   const labels: GameInitialSetupLabels = {
     experienceName: typeof value.experienceName === "string" ? value.experienceName.slice(0, 120) : undefined,
     rulesetName: typeof value.rulesetName === "string" ? value.rulesetName.slice(0, 120) : undefined,
@@ -174,7 +198,7 @@ function parseShareLabels(value: unknown): GameInitialSetupLabels | undefined {
 }
 
 function parseConnectionSnapshot(value: unknown): GameInitialSetupConnectionSnapshot | null {
-  if (!isRecord(value) || typeof value.name !== "string" || !value.name.trim()) return null;
+  if (!isJsonRecord(value) || typeof value.name !== "string" || !value.name.trim()) return null;
   return {
     name: value.name.trim(),
     provider: typeof value.provider === "string" ? value.provider : null,
@@ -184,7 +208,7 @@ function parseConnectionSnapshot(value: unknown): GameInitialSetupConnectionSnap
 }
 
 function parseShareConnections(value: unknown): GameInitialSetupSnapshot["connections"] {
-  if (!isRecord(value)) return undefined;
+  if (!isJsonRecord(value)) return undefined;
   return {
     gm: parseConnectionSnapshot(value.gm),
     scene: parseConnectionSnapshot(value.scene),
@@ -195,7 +219,7 @@ function parseShareConnections(value: unknown): GameInitialSetupSnapshot["connec
 }
 
 function parseShareConfig(value: unknown): GameSetupConfig {
-  if (!isRecord(value)) throw new Error("This file does not contain Game Mode setup settings.");
+  if (!isJsonRecord(value)) throw new Error("This file does not contain Game Mode setup settings.");
 
   const gmMode = value.gmMode;
   if (gmMode !== "standalone" && gmMode !== "character") {
@@ -268,7 +292,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     throw new Error("This file has an invalid combat style.");
   }
   if (value.tacticalBattlefield !== undefined) {
-    if (!isRecord(value.tacticalBattlefield)) {
+    if (!isJsonRecord(value.tacticalBattlefield)) {
       throw new Error(translate("ui.game.gamesetupshare.invalidTacticalBattlefieldSettings"));
     }
     const battlefield = value.tacticalBattlefield;
@@ -371,7 +395,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   // And its world: one without a kit, or one that is not one, refuses the file.
   const world = value.world == null ? undefined : gameWorldSchema.safeParse(value.world);
   if (world && (!world.success || !worldKit?.ok)) throw new Error(translate("game.world.setup.invalidImport"));
-  // A world another generator made comes with its snapshot (W11), checked whole; one without it would be
+  // A world another generator made comes with its snapshot, checked whole; one without it would be
   // made again by this generator as another world, so the file is refused instead.
   const worldSnapshot = value.worldSnapshot == null ? undefined : readWorldSnapshot(value.worldSnapshot);
   if (worldSnapshot && !worldSnapshot.ok) throw new Error(translate("game.world.setup.invalidImport"));
@@ -385,7 +409,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   if (world?.success && !worldGeneratorReads(world.data.generatorVersion) && !worldSnapshot?.ok) {
     throw new Error(translate("game.world.setup.otherGeneratorImport"));
   }
-  // And its story (worldgen W10), only ever with its world; whether it fits that world is the wizard's check.
+  // And its story, only ever with its world; whether it fits that world is the wizard's check.
   const story = value.story == null ? undefined : storyScriptSchema.safeParse(value.story);
   if (story && (!story.success || !world?.success)) throw new Error(translate("game.world.setup.invalidImport"));
   const generationParameters = parseGenerationParameters(value.generationParameters);
@@ -424,6 +448,8 @@ function parseShareConfig(value: unknown): GameSetupConfig {
 
 function normalizeShareConfig(config: GameSetupConfig): GameSetupConfig {
   let normalized = { ...config, difficulty: normalizeGameDifficulty(config.difficulty) };
+  // A GM voice can change where narration is sent. Keep it local on both export and import.
+  delete normalized.gmVoice;
   if (config.spatialMapDraftSize !== undefined || config.spatialMapTargetLocationCount !== undefined) {
     const options = resolveGameSpatialMapDraftOptions(config.spatialMapDraftSize, config.spatialMapTargetLocationCount);
     normalized = {
@@ -497,13 +523,13 @@ export function parseGameSetupShareFileJson(text: string): GameSetupShareFile {
   } catch {
     throw new Error("Choose a reusable Game Mode setup JSON file, not the readable text summary.");
   }
-  if (!isRecord(value) || value.format !== GAME_SETUP_SHARE_FORMAT) {
+  if (!isJsonRecord(value) || value.format !== GAME_SETUP_SHARE_FORMAT) {
     throw new Error("This is not a Marinara Game Mode setup file.");
   }
   if (value.version !== GAME_SETUP_SHARE_VERSION) {
     throw new Error(`This Game Mode setup file uses unsupported version ${String(value.version ?? "unknown")}.`);
   }
-  if (!isRecord(value.setup)) throw new Error("This file does not contain a saved setup snapshot.");
+  if (!isJsonRecord(value.setup)) throw new Error("This file does not contain a saved setup snapshot.");
 
   const setup = value.setup;
   if (setup.preferences != null && typeof setup.preferences !== "string") {
@@ -913,6 +939,8 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
         .join(", ") || `${config.activeLorebookIds.length} locally selected lorebooks`
     : "None";
 
+  const chosenSetting = chosenGameSetting(config);
+
   return [
     {
       title: "Adventure",
@@ -933,7 +961,8 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
             ]
           : []),
         { label: "Genre", value: config.genre },
-        { label: "Setting", value: config.setting },
+        // The empty Setting box's stand-in ("A fantasy world") is not the player's setting.
+        ...(chosenSetting ? [{ label: "Setting", value: chosenSetting }] : []),
         { label: "Tone", value: config.tone },
         ...(config.worldKit ? [{ label: translate("game.worldKit.setup.label"), value: config.worldKit.label }] : []),
         ...(config.world

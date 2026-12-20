@@ -4,6 +4,8 @@ const { buildApp } = await import("../../../packages/server/src/app.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { resolveChatUserIdentity } = await import("../../../packages/server/src/services/chat-user-identity.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { encodePersonaCreate } = await import("../../../packages/server/src/services/personas/persona-projector.js");
 const { expandMarker } = await import("../../../packages/server/src/services/prompt/marker-expander.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -17,7 +19,9 @@ try {
     description: "PERSONA DESCRIPTION",
     mes_example: 'Example Persona: "Observe {{char}} carefully."',
   });
-  const saved = await storage.createPersona(encoded.name, encoded.description, undefined, encoded.extra);
+  const saved = await storage.createPersona(
+    personaWriteFromEncoded({ name: encoded.name, description: encoded.description, ...encoded.extra }),
+  );
   assert.ok(saved);
   const identity = await resolveChatUserIdentity(storage, { personaId: saved.id });
   assert.equal(identity?.mesExample, 'Example Persona: "Observe {{char}} carefully."');
@@ -85,8 +89,10 @@ try {
   assert.match(game.gmCtx.playerCard ?? "", /Example dialogue: Example Persona/);
   assert.match(game.gmCtx.playerCard ?? "", /Observe/);
   await storage.updatePersona(saved.id, {
-    summary: "SUMMARY_METADATA_ONLY",
-    mes_example: '{{user}}: "PEEK_DIALOGUE {{char}}."\n{{char}}: "Acknowledged."',
+    persona: {
+      summary: "SUMMARY_METADATA_ONLY",
+      mes_example: '{{user}}: "PEEK_DIALOGUE {{char}}."\n{{char}}: "Acknowledged."',
+    },
   });
   const subject = await storage.create(characterDataSchema.parse({ name: "Subject", description: "A subject." }));
   assert.ok(subject);
@@ -152,10 +158,12 @@ try {
   for (const wrapFormat of ["xml", "markdown", "none"] as const) {
     for (const variant of stochasticCases) {
       await storage.updatePersona(saved.id, {
-        mes_example:
-          variant === "false conditional partial first line"
-            ? `{{user}}: Hello.\n${stochasticExample}`
-            : stochasticExample,
+        persona: {
+          mes_example:
+            variant === "false conditional partial first line"
+              ? `{{user}}: Hello.\n${stochasticExample}`
+              : stochasticExample,
+        },
       });
       await storage.update(subject.id, {
         description: variant === "nested character marker" ? "CHARACTER_MARKER_SECTION\n{{persona}}" : "A subject.",
@@ -282,6 +290,55 @@ try {
       }
     }
   }
+  // Peek Prompt shows the persona's outfit as generation sends it (#10239): `{{personaOutfit}}` and the persona's
+  // `<current_wardrobe>` line. It used to build the persona's fields by hand and leave the wardrobe out.
+  const dressed = await app.inject({
+    method: "POST",
+    url: "/api/characters/personas",
+    payload: {
+      name: "Dressed Persona",
+      description: "A dressed persona.",
+      wardrobe: { items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "PEEK_PERSONA_COAT" }] },
+    },
+  });
+  assert.equal(dressed.statusCode, 200, dressed.body);
+  const dressedId = dressed.json().id as string;
+  const outfitPreset = await presets.create({ name: "Persona outfit preview", wrapFormat: "xml" });
+  assert.ok(outfitPreset);
+  await presets.createSection({
+    presetId: outfitPreset.id,
+    name: "Outfit",
+    identifier: "outfit",
+    content: "PEEK_OUTFIT_SECTION [{{personaOutfit}}]",
+    role: "system",
+    enabled: true,
+    isMarker: false,
+    order: 0,
+  });
+  const outfitChat = await chats.create({
+    name: "Persona outfit preview",
+    mode: "roleplay",
+    characterIds: [subject.id],
+    personaId: dressedId,
+    promptPresetId: outfitPreset.id,
+  });
+  assert.ok(outfitChat);
+  await chats.patchMetadata(outfitChat.id, {
+    enableAgents: false,
+    enableTools: false,
+    enableMemoryRecall: false,
+    wardrobe: { [`persona:${dressedId}`]: { outfitId: "coat" } },
+  });
+  await chats.createMessage({ chatId: outfitChat.id, role: "user", content: "Hello." });
+  const outfitPeek = await app.inject({ method: "POST", url: `/api/chats/${outfitChat.id}/peek-prompt`, payload: {} });
+  assert.equal(outfitPeek.statusCode, 200, outfitPeek.body);
+  const outfitText = JSON.stringify(outfitPeek.json().messages);
+  assert.match(outfitText, /PEEK_OUTFIT_SECTION \[Outfit \(Coat\): PEEK_PERSONA_COAT\]/u, "{{personaOutfit}} resolves");
+  assert.match(
+    outfitText,
+    /<current_wardrobe>[^]*Dressed Persona[^]*PEEK_PERSONA_COAT/u,
+    "the persona's wardrobe line",
+  );
   console.info("Persona dialogue survives persistence, selected identity, macros, and the assembled persona marker.");
 } finally {
   await app.close();

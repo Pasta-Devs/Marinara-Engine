@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // ServiceRow — the one service (Connection account) row: its tile, its name and
 // one line of facts ("3 models · plan · host") with a problem or warning word.
 // The sidebar card head, the Move dialog, the Add window, the switcher and the
 // pickers all draw it; callers only choose the density and the end slots.
-// ──────────────────────────────────────────────
 import { useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectionAccountState, ConnectionBilling } from "@marinara-engine/shared";

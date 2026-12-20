@@ -1,17 +1,15 @@
 /** Levels of one sheet value that each add a weapon die on a critical hit read as one line, their
- *  dice summed (ship readiness 2026-10-25: Brutal Critical showed four "one more weapon die" lines). */
+ *  dice summed (Brutal Critical showed four "one more weapon die" lines). */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   parseRulesetDefinition,
   rulesetCheckSources,
   rulesetItemEffectFacts,
   rulesetSheetBuildSchema,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
-const doc = JSON.parse(
-  readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-);
+const doc = JSON.parse(fiveEText);
 const brutal = (at: number) => ({
   track: "death_save_successes",
   at,
@@ -49,9 +47,7 @@ assert.equal(sources(0).length, 0);
 // Levels that each add a plain number are one term too (laptop 0706 Party B: a revival's penalty read as
 // three -1s on one death save).
 {
-  const penalty = JSON.parse(
-    readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-  );
+  const penalty = JSON.parse(fiveEText);
   penalty.combat.levels.push(
     ...[1, 2, 3].map((at) => ({
       track: "death_save_successes",

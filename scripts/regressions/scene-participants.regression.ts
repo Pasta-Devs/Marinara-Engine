@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-scene-participants-"));
 process.env.DATA_DIR = dataDir;
@@ -18,8 +18,16 @@ const { resolveConversationPresenceRuntime } =
   await import("../../packages/server/src/routes/generate/conversation-presence-runtime.js");
 const { resolveSceneBusyCharacterIds } =
   await import("../../packages/server/src/services/generation/scene-context-runtime.js");
+const { BUILT_IN_AGENT_MANIFESTS, replaceBuiltInAgentDefinitions } =
+  await import("../../packages/shared/dist/index.js");
 const app = await buildApp();
-const requests: Array<{ messages: Array<{ content: string }> }> = [];
+const requests: Array<{
+  messages: Array<{ content: string }>;
+  max_tokens?: number;
+  max_completion_tokens?: number;
+  reasoning_effort?: string;
+  verbosity?: string;
+}> = [];
 const plan = {
   name: "Scene: Library",
   description: "A library.",
@@ -33,19 +41,19 @@ const plan = {
   participationGuide: "Explore the library.",
 };
 let providerContent = JSON.stringify(plan);
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+// What happens while the provider writes its next answer; runs once, before that answer is sent.
+let whileProviderAnswers: (() => Promise<void>) | null = null;
+const provider = await startFakeProvider(async (_req, res, raw) => {
+  requests.push(JSON.parse(raw));
+  const midAnswer = whileProviderAnswers;
+  whileProviderAnswers = null;
+  await midAnswer?.();
   res.writeHead(200, { "content-type": "application/json" });
   res.end(JSON.stringify({ choices: [{ message: { content: providerContent }, finish_reason: "stop" }] }));
 });
 try {
   await app.ready();
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
-  const api = async (method: "GET" | "POST" | "PATCH", url: string, payload?: object) => {
+  const api = async (method: "GET" | "POST" | "PATCH" | "PUT", url: string, payload?: object) => {
     const response = await app.inject({ method, url, payload });
     assert.equal(response.statusCode, 200, response.body);
     return response.json();
@@ -66,7 +74,7 @@ try {
     name: "Scene fixture",
     provider: "custom",
     model: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
   });
   const selected = { participantCharacterIds: ids.slice(0, 2), personaId: persona.id };
   const planned = await api("POST", "/api/scene/plan", {
@@ -684,15 +692,155 @@ try {
     url: "/api/generate/",
     payload: { chatId: origin.id, connectionId: conn.id, streaming: false, skipPresenceDelay: true },
   });
-  const collisionNotices = collisionReply.body
-    .split("\n")
-    .filter((line) => line.startsWith("data: "))
-    .map((line) => JSON.parse(line.slice(6)))
-    .filter((event) => event.type === "offline");
-  assert.deepEqual(collisionNotices, [
+  const sseEvents = (body: string, type: string) =>
+    body
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => JSON.parse(line.slice(6)))
+      .filter((event) => event.type === type);
+  const offlineEvents = (body: string) => sseEvents(body, "offline");
+  assert.deepEqual(offlineEvents(collisionReply.body), [
     { type: "offline", reason: "scene_busy", characters: ["Charlie"] },
     { type: "offline", characters: ["Charlie"] },
   ]);
+  // A reply that mixes an available speaker with a busy one keeps the available part and drops the busy one (#10125).
+  // The tags come encoded, so the cut works on the decoded text the segments were read from.
+  providerContent =
+    '&lt;speaker="Al"&gt;I am still here.&lt;/speaker&gt;\n&lt;speaker="Bob"&gt;Sneaking in from the scene.&lt;/speaker&gt;';
+  const partlyBusyReply = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: origin.id, connectionId: conn.id, streaming: false, skipPresenceDelay: true },
+  });
+  assert.deepEqual(offlineEvents(partlyBusyReply.body), [
+    { type: "offline", reason: "scene_busy", characters: ["Bob"] },
+  ]);
+  const partlyBusySaved = (await store.listMessages(origin.id)).findLast((message) => message.role === "assistant");
+  assert.equal(partlyBusySaved?.content, '<speaker="Al">I am still here.</speaker>', "only the busy part is dropped");
+  assert.equal(partlyBusySaved?.characterId, ids[0]);
+  // One merged turn: the reply it saved (null when it saved none), whether the client was sent a changed reply, its
+  // offline notices, and who ran a [selfie]. A selfie fails here for want of an image connection, and the failure
+  // names the character it was credited to.
+  const mergedTurn = async (reply: string) => {
+    const assistantReplies = async () =>
+      (await store.listMessages(origin.id)).filter((message) => message.role === "assistant");
+    const before = (await assistantReplies()).length;
+    providerContent = reply;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: origin.id, connectionId: conn.id, streaming: false, skipPresenceDelay: true },
+    });
+    const after = await assistantReplies();
+    return {
+      saved: after.length > before ? after.at(-1)!.content : null,
+      replaced: sseEvents(response.body, "content_replace").length > 0,
+      notices: offlineEvents(response.body),
+      selfies: sseEvents(response.body, "selfie_error").map((event) => event.data.characterId),
+    };
+  };
+  // [selfie] is an Illustrator command: it only counts while that package is installed.
+  const withSelfieCommand = async (run: () => Promise<void>) => {
+    const installed = [...BUILT_IN_AGENT_MANIFESTS];
+    replaceBuiltInAgentDefinitions([
+      ...installed,
+      {
+        id: "illustrator",
+        name: "Illustrator",
+        description: "Selfie fixture",
+        phase: "post_processing",
+        enabledByDefault: false,
+        category: "utility",
+        defaultTools: [],
+        defaultSettings: {},
+        defaultPromptTemplate: "",
+      },
+    ]);
+    try {
+      await run();
+    } finally {
+      replaceBuiltInAgentDefinitions(installed);
+    }
+  };
+  // A tagged reply can also hold `Name:` lines outside its tags. A busy speaker's lines are cut there too, after a
+  // tag or between two; an available speaker's line stays, and so does a tag's own text (#10131).
+  const busyBob = [{ type: "offline", reason: "scene_busy", characters: ["Bob"] }];
+  const mixedReplies = [
+    {
+      reply: 'Al: Keep this.\n<speaker="Bob">Remove this.</speaker>\nBob: Remove this too.',
+      saved: "Al: Keep this.",
+      notices: busyBob,
+    },
+    {
+      reply: '<speaker="Bob">Remove this.</speaker>\nAl: Keep this line.',
+      saved: "Al: Keep this line.",
+      notices: busyBob,
+    },
+    {
+      reply: '<speaker="Al">First.</speaker>\nBob: Remove this.\n<speaker="Al">Second.</speaker>',
+      saved: '<speaker="Al">First.</speaker>\n\n<speaker="Al">Second.</speaker>',
+      notices: busyBob,
+    },
+    {
+      reply: '<speaker="Narrator">A note on the door.\nBob: back in five.</speaker>\n<speaker="Al">He left.</speaker>',
+      saved: '<speaker="Narrator">A note on the door.\nBob: back in five.</speaker>\n<speaker="Al">He left.</speaker>',
+      notices: [],
+    },
+    // A command outside every tag is credited to the speaker before it. After a busy speaker's tag it is that
+    // speaker's, so it is cut with the tag and the available speaker left in the reply never runs it (#10131).
+    {
+      reply: '<speaker="Al">Keep.</speaker><speaker="Bob">Remove.</speaker>\n[selfie]',
+      saved: '<speaker="Al">Keep.</speaker>',
+      notices: busyBob,
+    },
+    // Narration after a busy speaker's tag keeps its words and loses its command.
+    {
+      reply: '<speaker="Al">Keep.</speaker>\n<speaker="Bob">Remove.</speaker>\nThe door closes. [selfie]',
+      saved: '<speaker="Al">Keep.</speaker>\n\nThe door closes.',
+      notices: busyBob,
+    },
+    // An available speaker's command after their own tag is still theirs and still runs.
+    {
+      reply: '<speaker="Bob">Remove.</speaker>\n<speaker="Al">Mine.</speaker>\n[selfie]',
+      saved: '<speaker="Al">Mine.</speaker>',
+      notices: busyBob,
+      selfies: [ids[0]],
+    },
+    // A busy speaker's command is not text: with nothing else left, nothing is saved and nothing runs.
+    { reply: '<speaker="Bob">Remove.</speaker>\n[selfie]', saved: null, notices: busyBob },
+  ];
+  const mixedResults: Array<Awaited<ReturnType<typeof mergedTurn>>> = [];
+  await withSelfieCommand(async () => {
+    for (const { reply } of mixedReplies) mixedResults.push(await mergedTurn(reply));
+  });
+  assert.deepEqual(
+    mixedResults,
+    mixedReplies.map(({ reply, saved, notices, selfies = [] }) => ({
+      saved,
+      replaced: saved !== reply,
+      notices,
+      selfies,
+    })),
+  );
+  // With an image connection, a reply that talks of a selfie without the command gets one by implicit recovery. A busy
+  // speaker's kept narration is not read for it, so their words never become the available speaker's selfie; the
+  // available speaker's own words still are (#10131).
+  await api("PATCH", `/api/chats/${origin.id}/metadata`, {
+    imageGenConnectionId: "regression-missing-image-connection",
+  });
+  await withSelfieCommand(async () => {
+    for (const [reply, selfies, why] of [
+      [
+        '<speaker="Al">Keep.</speaker>\n<speaker="Bob">Remove.</speaker>\nBob snaps a selfie. [selfie]',
+        [],
+        "busy prose",
+      ],
+      ['<speaker="Bob">Remove.</speaker>\n<speaker="Al">I snap a selfie for you.</speaker>', [ids[0]], "own prose"],
+    ] as const) {
+      assert.deepEqual((await mergedTurn(reply)).selfies, selfies, why);
+    }
+  });
+  await api("PATCH", `/api/chats/${origin.id}/metadata`, { imageGenConnectionId: null });
   await store.update(scene.id, { characterIds: selected.participantCharacterIds });
   await chars.update(ids[2], { extensions: { conversationStatusOverride: null } } as never, undefined, {
     skipVersionSnapshot: true,
@@ -744,6 +892,104 @@ try {
     (await resolveConversationPresenceRuntime({ ...presenceArgs, chatMeta: restored })).respondingCharacterIds,
     ids,
   );
+  // A spent daily limit stops autonomous turns, but not the exchange chain after the user's own message (#10936).
+  const { getAutonomousDailyBudget } =
+    await import("../../packages/server/src/services/conversation/autonomous.service.js");
+  const spentMeta = {
+    ...restored,
+    autonomousDailyCapOverride: 1,
+    autonomousDailyBudget: {
+      date: getAutonomousDailyBudget({}).date,
+      counts: Object.fromEntries(ids.map((id) => [id, 1])),
+    },
+  };
+  const autonomousArgs = { ...presenceArgs, chatMeta: spentMeta, shouldAccountAutonomousGeneration: true };
+  assert.deepEqual((await resolveConversationPresenceRuntime(autonomousArgs)).respondingCharacterIds, []);
+  assert.deepEqual(
+    (await resolveConversationPresenceRuntime({ ...autonomousArgs, skipDailyBudget: true })).respondingCharacterIds,
+    ids,
+  );
+  // A turn for one character keeps its text when the model also writes for an online character it didn't target,
+  // and that character isn't called offline (#10125).
+  providerContent = "Al: Just me this time.\nBob: I am here too.";
+  const targetedReply = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: {
+      chatId: origin.id,
+      connectionId: conn.id,
+      forCharacterId: ids[0],
+      streaming: false,
+      skipPresenceDelay: true,
+    },
+  });
+  assert.equal(targetedReply.statusCode, 200, targetedReply.body);
+  assert.deepEqual(offlineEvents(targetedReply.body), [], "an online character left out of the turn is not offline");
+  const targetedSaved = (await store.listMessages(origin.id)).findLast((message) => message.role === "assistant");
+  assert.equal(targetedSaved?.content, "Al: Just me this time.", "the target's text is saved without the other line");
+  assert.equal(targetedSaved?.characterId, ids[0]);
+
+  // With nobody unavailable a merged reply is saved as written: nothing is replaced and nobody is called offline.
+  const everyoneReplies = '<speaker="Al">One.</speaker>\n<speaker="Bob">Two.</speaker>';
+  assert.deepEqual(await mergedTurn(everyoneReplies), {
+    saved: everyoneReplies,
+    replaced: false,
+    notices: [],
+    selfies: [],
+  });
+  // A reply may write a character under their Conversation display name, in a tag or on a `Name:` line; their
+  // commands are still theirs. A card name wins over another character's identical display name: "Charlie" is
+  // Charlie, not Bob (#10131).
+  await withSelfieCommand(async () => {
+    for (const [reply, taker, why] of [
+      ['<speaker="Bob">Hi.</speaker>\n<speaker="Al">Look. [selfie]</speaker>', ids[0], "a display-name tag"],
+      ["Bob: Hi.\nAl: Look. [selfie]", ids[0], "a display-name line"],
+      ['<speaker="Al">Hi.</speaker>\n<speaker="Charlie">Look. [selfie]</speaker>', ids[2], "a card name first"],
+    ] as const) {
+      assert.deepEqual((await mergedTurn(reply)).selfies, [taker], why);
+    }
+  });
+  // Who may reply is decided before the provider call. A character put into a Scene while the reply is written is
+  // busy by the time it arrives: their part is cut and the client is told, whether or not somebody was already
+  // unavailable when the turn began. A reply that names nobody is the turn's own character's, here Alice's: with
+  // her busy by then, none of it is saved and its command does not run (#10131).
+  await withSelfieCommand(async () => {
+    for (const [charlieOffline, alicesPart, bobsPart, why] of [
+      [false, '<speaker="Al">Slipping away.</speaker>\n', '<speaker="Bob">Still here.</speaker>', "nobody was away"],
+      [true, '<speaker="Al">Slipping away.</speaker>\n', '<speaker="Bob">Only me, then.</speaker>', "one was away"],
+      [false, "Nobody is named here. [selfie]", null, "a reply that names nobody"],
+    ] as const) {
+      const status = charlieOffline
+        ? { status: "offline", activity: "Away", createdAt: new Date().toISOString(), expiresAt: null }
+        : null;
+      await chars.update(ids[2], { extensions: { conversationStatusOverride: status } } as never, undefined, {
+        skipVersionSnapshot: true,
+      });
+      let midReplyScene: { chatId: string } | undefined;
+      whileProviderAnswers = async () => {
+        midReplyScene = await api("POST", "/api/scene/create", { ...payload, participantCharacterIds: [ids[0]] });
+      };
+      assert.deepEqual(
+        await mergedTurn(alicesPart + (bobsPart ?? "")),
+        {
+          saved: bobsPart,
+          replaced: true,
+          notices: [{ type: "offline", reason: "scene_busy", characters: ["Al"] }],
+          selfies: [],
+        },
+        why,
+      );
+      assert.equal(
+        requests.at(-1)!.messages.some((message) => message.content.includes("may respond this turn")),
+        charlieOffline,
+        "the model is told who may respond only when somebody was unavailable before the call",
+      );
+      await api("POST", "/api/scene/abandon", { sceneChatId: midReplyScene!.chatId });
+    }
+  });
+  await chars.update(ids[2], { extensions: { conversationStatusOverride: null } } as never, undefined, {
+    skipVersionSnapshot: true,
+  });
 
   // A Scene opened while a Conversation reply waits must suppress that delayed reply.
   mock.timers.enable({ apis: ["setTimeout"] });
@@ -776,6 +1022,25 @@ try {
   assert.deepEqual(delayedResult.respondingCharacterIds, []);
   assert.deepEqual(delayEvents.find((event) => event.type === "offline")?.characters, ["Al"]);
   await api("POST", "/api/scene/conclude", { sceneChatId: laterScene.chatId, connectionId: conn.id });
+  // With no Scene Summary prompt saved, End Scene asks for exactly what it always did (#10854).
+  assert.ok(
+    requests
+      .at(-1)!
+      .messages.at(-1)!
+      .content.endsWith(
+        [
+          "",
+          "Write a vivid but concise narrative summary of what happened during this scene (max 200 words).",
+          "Write in past tense, third person. Include the emotional beats and key moments.",
+          "Use an outside narrator's point of view. Name the participant whose thoughts or feelings you describe, and do not present this recap as dialogue spoken by a character.",
+          "This summary will become a permanent memory for the character(s) involved.",
+          "Do NOT use asterisks, em-dashes, or markdown formatting. Write natural prose.",
+          'Start directly with the narrative — no preamble like "Here\'s a summary".',
+        ].join("\n"),
+      ),
+    "the scene summary keeps the old instructions by default",
+  );
+  assert.equal(requests.at(-1)!.max_tokens, 1024, "the default word limit keeps the 1,024-token summary");
   const returned = await api("GET", `/api/chats/${origin.id}/messages`);
   assert.ok(
     returned.at(-1).content.startsWith("*Scene persona and Alice returned"),
@@ -801,9 +1066,84 @@ try {
   );
   assert.deepEqual(stillActive.metadata.sceneBusyCharIds, [ids[1]]);
   assert.equal(stillActive.connectedChatId, automatic.chatId);
+
+  // A scene asks with the parameters a Roleplay chat would: the connection's, then the chat's own. It used to send
+  // 8192 tokens, Maximum and High whatever was set (#10809). Planning and the summary take the connection's too.
+  const thinking = await api("POST", "/api/connections", {
+    name: "Scene reasoning fixture",
+    provider: "custom",
+    model: "gpt-5.5",
+    baseUrl: `${provider.origin}/v1`,
+  });
+  await api("PUT", `/api/connections/${thinking.id}/default-parameters`, {
+    maxTokens: 1500,
+    reasoningEffort: "low",
+    verbosity: null,
+  });
+  const sceneTurn = async () => {
+    providerContent = "The scene goes on.";
+    const turn = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: automatic.chatId, connectionId: thinking.id, userMessage: "Look around.", streaming: false },
+    });
+    assert.equal(turn.statusCode, 200, turn.body);
+    const { max_completion_tokens, reasoning_effort, verbosity } = requests.at(-1)!;
+    return { max_completion_tokens, reasoning_effort, verbosity };
+  };
+  assert.deepEqual(
+    await sceneTurn(),
+    { max_completion_tokens: 1500, reasoning_effort: "low", verbosity: undefined },
+    "a scene reply uses the connection's parameters",
+  );
+  await api("PATCH", `/api/chats/${automatic.chatId}/metadata`, {
+    chatParameters: { maxTokens: 900, reasoningEffort: "medium" },
+  });
+  assert.deepEqual(
+    await sceneTurn(),
+    { max_completion_tokens: 900, reasoning_effort: "medium", verbosity: undefined },
+    "then the scene chat's own Advanced Parameters",
+  );
+  providerContent = JSON.stringify(plan);
+  await api("POST", "/api/scene/plan", { chatId: origin.id, connectionId: thinking.id, prompt: "Visit the library" });
+  assert.equal(requests.at(-1)!.reasoning_effort, "low", "planning uses the connection's reasoning");
+  assert.ok(requests.at(-1)!.max_completion_tokens! >= 16384, "the connection's 1500 does not cut the plan short");
+  providerContent = "They looked around the library.";
+  // A saved Scene Summary template replaces the instructions, with its own word limit in place of {{maxWords}}.
+  await api("PUT", "/api/app-settings/scene-summary-prompts", {
+    value: JSON.stringify({
+      templates: [
+        {
+          id: "relationships",
+          name: "Relationships",
+          prompt: "Keep what changed between them. Under {{maxWords}} words.",
+        },
+      ],
+      activeTemplateId: "relationships",
+      maxWords: 120,
+    }),
+  });
+  await api("POST", "/api/scene/conclude", { sceneChatId: automatic.chatId, connectionId: thinking.id });
+  assert.equal(requests.at(-1)!.reasoning_effort, "low", "the scene summary uses the connection's reasoning");
+  const savedSummaryRequest = requests.at(-1)!.messages.at(-1)!.content;
+  assert.ok(
+    savedSummaryRequest.endsWith("\n\nKeep what changed between them. Under 120 words."),
+    "the scene summary uses the saved instructions and word limit",
+  );
+  assert.ok(!savedSummaryRequest.includes("vivid but concise"), "the saved instructions replace the default ones");
+  // A long word limit raises the 1,024-token default, so the summary is not cut off.
+  await api("PUT", "/api/app-settings/scene-summary-prompts", { value: JSON.stringify({ maxWords: 1500 }) });
+  const longScene = await api("POST", "/api/scene/create", {
+    originChatId: origin.id,
+    plan: { ...plan, characterIds: [ids[1]] },
+    initiatorCharId: ids[1],
+  });
+  await api("POST", "/api/scene/conclude", { sceneChatId: longScene.chatId, connectionId: conn.id });
+  assert.ok(requests.at(-1)!.messages.at(-1)!.content.includes("(max 1500 words)"), "the default asks for 1500 words");
+  assert.equal(requests.at(-1)!.max_tokens, 3000, "a 1500-word summary gets 3,000 tokens");
 } finally {
   mock.timers.reset();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await app.close();
   rmSync(dataDir, { recursive: true, force: true });
 }

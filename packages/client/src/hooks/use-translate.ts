@@ -1,10 +1,7 @@
-// ──────────────────────────────────────────────
-// Hook: Translation — multi-provider message translation
-// ──────────────────────────────────────────────
 import { useCallback } from "react";
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import type { Message } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import { api } from "../lib/api-client";
 import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { useTranslationStore, type TranslationConfig } from "../stores/translation.store";
@@ -108,7 +105,9 @@ export function translateMessage(
           messageId,
           { translation: translatedText, translationSource: text, translationHidden: false },
           () => !attempt.invalidated,
-        ).catch(() => {});
+        ).catch(() => {
+          // The translation still shows; only keeping it for the next visit failed.
+        });
       }
       // Navigation can return to this chat while its extras are being saved.
       // Publish after persistence so a seeded, older translation cannot win.
@@ -123,11 +122,13 @@ export function translateMessage(
     .finally(() => {
       if (pendingTranslations.get(key)?.request === request) pendingTranslations.delete(key);
     })
-    .catch(() => {});
+    .catch(() => {
+      // The caller awaits request and handles its failure.
+    });
   return request;
 }
 
-// ── Hook ──
+// Hook
 export function useTranslate() {
   const queryClient = useQueryClient();
   const translations = useTranslationStore((s) => s.translations);
@@ -147,7 +148,9 @@ export function useTranslate() {
       if (store.translations[messageId] && translationMatchesCurrentText) {
         store.removeTranslation(messageId);
         if (chatId) {
-          enqueueTranslationPersistence(queryClient, chatId, messageId, { translationHidden: true }).catch(() => {});
+          enqueueTranslationPersistence(queryClient, chatId, messageId, { translationHidden: true }).catch(() => {
+            // The translation is hidden now; only keeping that for the next visit failed.
+          });
         }
         return;
       }
@@ -155,8 +158,8 @@ export function useTranslate() {
       try {
         await translateMessage(queryClient, messageId, text, store.config, chatId);
       } catch (err) {
-        console.error("Translation failed:", err);
-        if (isCurrentChat()) toast.error(err instanceof Error ? err.message : "Translation failed");
+        console.error("[translate] Translation failed:", err);
+        if (isCurrentChat()) toastError(err, "Translation failed");
       }
     },
     [queryClient],

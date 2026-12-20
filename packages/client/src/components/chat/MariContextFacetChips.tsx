@@ -18,7 +18,7 @@ const FACET_ICON: Record<ProfessorMariContextFacetKind, typeof Sparkles> = {
   asideAnswer: Wand2,
 };
 
-/** Q6: a facet that names a thing shows that kind's icon (the omnibar's); the rest keep their own. */
+/** A facet that names a thing shows that kind's icon (the omnibar's); the rest keep their own. */
 export function facetIcon(facet: ProfessorMariContextFacet) {
   return facet.type ? RESULT_TYPE_ICONS[facet.type] : FACET_ICON[facet.kind];
 }
@@ -26,9 +26,9 @@ export function facetIcon(facet: ProfessorMariContextFacet) {
 /**
  * The facets a handoff context carries (resource, chat, field, settings
  * location, error, aside answer), each as its own small pill. Used both in
- * the composer before sending and, unchanged, on the sent message (C2) so
+ * the composer before sending and, unchanged, on the sent message so
  * the user can see exactly what Mari received. With `onRemove` they are the
- * composer's (M7): an "Aware of" label, an X per facet, and a facet whose
+ * composer's: an "Aware of" label, an X per facet, and a facet whose
  * content only leaves on Send is outlined.
  */
 export function MariContextFacetChips({

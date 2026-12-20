@@ -1,10 +1,67 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-test("provider-aware controls narrow to model capabilities while presets omit token limits", async ({
+test("Google lists Gemini Helium and saves Minimal reasoning @desktop-only", async ({ page, request }) => {
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+  const created = await request.post("/api/connections", { data: { name: "Helium fixture", provider: "google" } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const open = async () => {
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openConnectionDetail(id);
+    }, id);
+    await expect(page.getByPlaceholder("Model name", { exact: true })).toHaveValue("Helium fixture");
+  };
+  try {
+    // An empty provider list makes the picker use Marinara's built-in catalog.
+    await page.route(`**/api/connections/${id}/models`, (route) => route.fulfill({ json: { models: [] } }));
+    await page.goto("/");
+    await open();
+    await page.getByRole("searchbox", { name: "Search models or type a model ID" }).fill("helium");
+    await page.locator('[data-model-id="gemini-helium"] [data-model-option]').click();
+    const defaults = page.getByRole("switch", { name: "Use custom defaults for this model", exact: true });
+    await defaults.scrollIntoViewIfNeeded();
+    await defaults.press("Space");
+    await expect(defaults).toBeChecked();
+    const reasoning = page.getByText("Reasoning Effort", { exact: true }).locator("../../..");
+    await expect(reasoning.locator("button[aria-pressed]")).toHaveText([
+      "Minimal",
+      "Low",
+      "Medium",
+      "High",
+      "Extra high",
+    ]);
+    await expect(page.getByRole("textbox", { name: /^(Temperature|Top P|Top K)$/ })).toHaveCount(0);
+    const minimal = reasoning.getByRole("button", { name: "Minimal", exact: true });
+    await minimal.click();
+    await expect(minimal).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect
+      .poll(async () => {
+        const row = await (await request.get(`/api/connections/${id}`)).json();
+        return {
+          model: row.model,
+          maxContext: row.maxContext,
+          effort: JSON.parse(row.defaultParameters)?.reasoningEffort,
+        };
+      })
+      .toEqual({ model: "gemini-helium", maxContext: 1_048_576, effort: "minimal" });
+    await page.reload();
+    await open();
+    await expect(minimal).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    await page.close();
+    await request.delete(`/api/connections/${id}`);
+  }
+});
+
+test("provider-aware controls narrow to model capabilities while presets omit token limits @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -83,6 +140,7 @@ test("provider-aware controls narrow to model capabilities while presets omit to
     }, preset.id);
     const editor = page.locator(".mari-editor-shell");
     await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
+    await openEditorSection(page, "Parameters");
     const presetParameters = editor.locator('[data-editor-section="parameters"]');
     await expect(presetParameters.getByRole("textbox", { name: "Max Output Tokens", exact: true })).toHaveCount(0);
     await expect(presetParameters.getByRole("textbox", { name: "Temperature", exact: true })).toBeVisible();
@@ -186,8 +244,10 @@ test("game chat inherits connection send switches after editing another value an
     await drawer.getByRole("button", { name: "Connection", exact: true }).click();
     // The chat's model field opens the composer's two-pane picker: the account on the left, its Models on the right.
     const field = drawer.locator("[data-chat-settings-model-field]");
+    // The field's own button: the open picker's footer has a More button with aria-expanded too (#10475).
+    const trigger = field.locator(":scope > button[aria-expanded]");
     const choose = async (connection: { name: string; accountId: string }) => {
-      await field.locator("button[aria-expanded]").click();
+      await trigger.click();
       // A narrow drawer opens on one pane (the current account's); its back button returns to the account list.
       const account = field.locator(`[data-switcher-pane="${connection.accountId}"]`);
       const back = field.locator("[data-switcher-back]");
@@ -199,7 +259,7 @@ test("game chat inherits connection send switches after editing another value an
         .filter({ hasText: connection.name })
         .first()
         .click();
-      await expect(field.locator("button[aria-expanded]")).toContainText(connection.name);
+      await expect(trigger).toContainText(connection.name);
     };
     await choose(connections[1]);
     await expect(reasoning).not.toBeChecked();

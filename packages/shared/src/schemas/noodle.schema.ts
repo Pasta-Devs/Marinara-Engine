@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { avatarCropSchema } from "./avatar-crop.schema.js";
@@ -64,7 +61,7 @@ export const AMBIENT_NOODLE_ENTITY_IDS = [
   "random_user:moth-hour",
   "random_user:brine-index",
 ] as const;
-// Exact `Title:\n` + `\n\n` + `Body:\n` framing overhead from serializeNoodlerPostGuide.
+// Exact `Title:\n` + `\n\n` + `Body:\n` framing overhead of a serialized post guide.
 export const NOODLER_POST_GUIDE_MAX_LENGTH = NOODLER_POST_TITLE_MAX_LENGTH + NOODLER_POST_CONTENT_MAX_LENGTH + 15;
 
 export const DEFAULT_NOODLE_SETTINGS = {

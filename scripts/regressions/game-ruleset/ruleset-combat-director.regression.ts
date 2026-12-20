@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C3a: the director's third style, driven with no database and no network.
+ * Ruleset combat: the director's third style, driven with no database and no network.
  *
  * What is pinned here:
  *   - ONE ledger. The ruleset fight is a style of the existing director session, and the Engine's
@@ -23,6 +23,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
+  createRulesetEncounter,
   currentRulesetActor,
   parseRulesetDefinition,
   planRulesetCombatCost,
@@ -44,6 +45,7 @@ import {
   RULESET_COMBAT_REASON_LIMIT,
   type RulesetDefinition,
   type RulesetSheetBuild,
+  type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
 import {
   createCombatDirector,
@@ -52,10 +54,13 @@ import {
 import {
   commandRulesetCombatDirector,
   createRulesetFight,
+  pickRulesetChoice,
   directedRulesetView,
   rankRulesetChoices,
+  rulesetClosingMove,
   rulesetCellTakenFor,
   rulesetDirectorStage,
+  rulesetBeginFight,
   rulesetFightLiveStates,
   rulesetWindowTargetOf,
   syncRulesetCombatants,
@@ -63,6 +68,7 @@ import {
   type RulesetFightOpponent,
 } from "../../../packages/server/src/services/game/ruleset-combat-director.service.js";
 import type { Combatant } from "../../../packages/shared/src/types/game.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const variant = (text: string, edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
@@ -75,7 +81,6 @@ const parsedOrThrow = (document: unknown, what: string): RulesetDefinition => {
   assert.ok(parsed.ok, `${what} must import cleanly: ${parsed.ok ? "" : parsed.issues.join("; ")}`);
   return parsed.definition;
 };
-const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
 const emberText = read("../../../docs/examples/rulesets/ember-roads.json");
 const fiveE = parsedOrThrow(variant(fiveEText), "the 5e example");
 const ember = parsedOrThrow(variant(emberText), "the 2d6 example");
@@ -214,6 +219,7 @@ interface StartInput {
   /** Whether this fight is fought on a board, which is what the game's Tactical preference asks
    *  for. The ruleset still has to say what a cell is worth. */
   positioned?: boolean;
+  deploy?: boolean;
 }
 type Started = { ok: true; state: CombatDirectorState } | { ok: false; error: string };
 
@@ -222,6 +228,7 @@ function start(input: StartInput): Started {
     definition: input.definition,
     seed: input.seed ?? 7,
     ...(input.positioned ? { positioned: true } : {}),
+    ...(input.deploy ? { deploy: true } : {}),
     party: input.party,
     enemies: input.enemies,
     cards: input.cards,
@@ -273,6 +280,60 @@ const emberParty = [
   { id: "pell", name: "Pell" },
 ];
 
+// #11117: inspecting a legal action exposes the ruleset's words and the resolved base effect,
+// never the source row or an unrestricted copy of the action.
+{
+  const encounter = started({
+    definition: ember,
+    cards: emberCards,
+    partyCatalogs: emberCatalogs,
+    party: [{ id: "juno", name: "Juno" }],
+    enemies: [{ id: "jackal", name: "Rust Jackal" }],
+    seed: 1,
+  });
+  if (view(ember, encounter).controller !== "manual") {
+    assert.ok(commandRulesetCombatDirector(ember, encounter, { type: "continue" }).ok);
+  }
+  const menu = view(ember, encounter).options!;
+  const toss = menu.find((option) => option.label === "Coldfire Toss");
+  assert.ok(toss, "Juno can throw the jar");
+  assert.equal(toss.details?.summary, "A jar of blue fire that burns cold and spreads.");
+  assert.deepEqual(toss.details.damage, { count: 2, sides: 6, flat: 0, type: "coldfire" });
+  assert.deepEqual(toss.details.conditions, [{ label: "Shaken", duration: 2 }]);
+  assert.doesNotMatch(JSON.stringify(toss), /"fromRow"|"filters"|"catalogs"|"rows"|"mechanics"/);
+  assert.equal(menu.find((option) => option.label === "Road axe")?.details?.damage?.type, "cut");
+  assert.equal(menu.find((option) => option.label === "Last Ember")?.details?.heal?.flat, 3);
+
+  // Give the player the Rust Jackal's Bite, plus a few riders that need a separate check.
+  const fight = encounter.rulesetFight!.encounter;
+  const juno = rulesetCombatant(fight, "juno")!;
+  const bite = structuredClone(rulesetCombatant(fight, "jackal")!.actions.find((one) => one.label === "Bite")!);
+  const flat = { count: 0, sides: 0, flat: 1 };
+  bite.damage!.plus!.push(
+    { ...flat, onCritical: true },
+    { ...flat, whileOn: 0 },
+    { ...flat, targetIs: { types: ["private"] } },
+    { ...flat, save: { save: "brawn", difficulty: 4, onSuccess: "none" } },
+    { count: 1, sides: 4, flat: 0 },
+  );
+  juno.actions.push(bite);
+  juno.actions.find((one) => one.label === "Last Ember")!.ends = { conditions: ["shaken", "wounded"], count: 1 };
+  const updated = view(ember, encounter).options!;
+  assert.deepEqual(updated.find((one) => one.label === "Bite")?.details?.damage, {
+    count: 1,
+    sides: 6,
+    flat: 0,
+    type: "cut",
+    plus: [
+      { ...flat, type: "rust" },
+      { count: 1, sides: 4, flat: 0, type: "cut" },
+    ],
+  });
+  assert.deepEqual(updated.find((one) => one.label === "Last Ember")?.details?.ends, [
+    { labels: ["Shaken", "Wounded"], count: 1 },
+  ]);
+}
+
 // ── The party comes off the sheets, and a member without one is refused by name ──
 {
   const state = started({
@@ -289,7 +350,7 @@ const emberParty = [
   assert.equal(unitOf(state, "brenna").maxHp, 60, "the Engine's own party array is kept in step");
   assert.equal(unitOf(state, "brenna").hp, 60);
 
-  // A member the setup invented, with no sheet, stays out of the fight (2026-10-23 playtest).
+  // A member the setup invented, with no sheet, stays out of the fight.
   {
     const without = started({
       definition: fiveE,
@@ -330,7 +391,7 @@ const emberParty = [
     enemies: [{ id: "moth", name: "Cinder Moth" }],
   });
   assert.equal(view(ember, rough).ruleset.id, "ember-roads");
-  // A member the setup invented, with no sheet, stays out of the fight (2026-10-23 playtest).
+  // A member the setup invented, with no sheet, stays out of the fight.
   {
     const without = started({
       definition: ember,
@@ -421,7 +482,7 @@ const emberParty = [
     1,
     "a tier gives one attack and nothing else",
   );
-  // Its one attack is named for what it is, not for whom (laptop playtest 2026-10-24: "Orc Raider 2
+  // Its one attack is named for what it is, not for whom ("Orc Raider 2
   // readies Orc Raider 2: attack"), and it walks as most of the bestiary does: with no speed a
   // tier-built ogre never left its cell and readied all fight.
   assert.equal(thing.actions.find((action) => action.kind !== "contest")?.label, "Attack");
@@ -827,6 +888,267 @@ for (const setup of [
   assert.equal(widest, 2, "an ability that may take three people took both members of a party of two");
 }
 
+// ── Dying kept as a value: what the screen is told, and who the Engine's own players go for ──
+{
+  const valueDoc = variant(fiveEText, (doc) => {
+    doc.sheet.live.tracks.push(
+      { id: "dying", label: "Dying", min: 0, max: 5 },
+      { id: "wounded", label: "Wounded", min: 0, max: 3 },
+      { id: "doomed", label: "Doomed", min: 0, max: 3 },
+    );
+    doc.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      doomed: "doomed",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+      movesInitiative: true,
+    };
+  });
+  const valueFive = parsedOrThrow(valueDoc, "the 5e text with dying kept as a value");
+  const downAtStart = { brenna: { pools: { hp: { value: 0 } }, tracks: { wounded: 1 } } };
+  const open = (seed: number, live: RulesetLiveStates = downAtStart, definition = valueFive, positioned = false) => {
+    const state = started({
+      positioned,
+      definition: definition,
+      cards: fiveECards,
+      partyCatalogs: spellCatalogs,
+      party: fiveEParty,
+      enemies: [{ id: "a", name: "Thorn Lurker" }],
+      seed,
+      live,
+    });
+    for (const member of fiveEParty) {
+      commandRulesetCombatDirector(definition, state, { type: "control", unitId: member.id, controller: "ai" });
+    }
+    return state;
+  };
+
+  // The same first aid check twice. A critical failure on one can kill the patient.
+  {
+    const doc = structuredClone(valueDoc);
+    doc.resolution.outcomes = {
+      by: "margin",
+      tiers: [
+        { id: "crit_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+        { id: "success", label: "Success", atLeast: 0, success: true },
+        { id: "failure", label: "Failure", atLeast: -9 },
+        { id: "crit_failure", label: "Critical failure", critical: true },
+      ],
+    };
+    Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+    const aid = {
+      budget: "action",
+      attacker: { checks: ["might"] },
+      targets: "ally",
+      targetDying: true,
+      recoveryDc: 5,
+      onWin: { stabilizes: true },
+    };
+    doc.combat.contests = [
+      { ...aid, id: "risky_aid", label: "Risky aid", onCriticalLoss: { raisesDying: 1 } },
+      { ...aid, id: "safe_aid", label: "Safe aid" },
+    ];
+    const definition = parsedOrThrow(doc, "two first aid options");
+    const state = open(3, { brenna: { pools: { hp: { value: 0 } }, tracks: { dying: 3 } } }, definition);
+    const encounter = state.rulesetFight!.encounter;
+    const choices = rankRulesetChoices(definition, state, encounter, "corwin", 200);
+    const safe = choices.find(({ candidate }) => candidate.action.option.label === "Safe aid");
+    const risky = choices.find(({ candidate }) => candidate.action.option.label === "Risky aid");
+    assert.ok(safe && risky, "both first aid options are available on Corwin’s turn");
+    assert.ok((risky.candidate.risk ?? 0) > (safe.candidate.risk ?? 0), "the risk includes killing the patient");
+    assert.ok(safe.score > risky.score, "the safer treatment ranks higher");
+  }
+
+  // What the fight screen is told: the number, the limit, and wounded and doomed above 0.
+  {
+    const state = open(1, {
+      brenna: { pools: { hp: { value: 0 } }, tracks: { dying: 2, wounded: 1 } },
+      corwin: { tracks: { doomed: 1 } },
+    });
+    const told = view(valueFive, state).combatants;
+    assert.equal(told.find((one) => one.id === "brenna")!.down, true);
+    assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, {
+      dying: 2,
+      diesAt: 4,
+      wounded: 1,
+      recoveryDc: 12,
+    });
+    assert.deepEqual(
+      told.find((one) => one.id === "corwin")!.deathTrack,
+      { dying: 0, diesAt: 3, doomed: 1 },
+      "doomed brings the limit down, and wounded is left out at 0",
+    );
+    assert.equal(told.find((one) => one.id === "a")!.deathTrack, undefined, "an opponent has none");
+    Object.assign(
+      state.rulesetFight!.encounter.combatants.find((one) => one.id === "brenna")!,
+      { dying: false, defeated: true },
+    );
+    assert.deepEqual(
+      view(valueFive, state).combatants.find((one) => one.id === "brenna")!.deathTrack,
+      { dying: 2, diesAt: 4, wounded: 1 },
+      "the dead make no recovery check",
+    );
+    const five = view(
+      fiveE,
+      started({
+        definition: fiveE,
+        cards: fiveECards,
+        partyCatalogs: spellCatalogs,
+        party: fiveEParty,
+        enemies: [{ id: "a", name: "Thorn Lurker" }],
+        seed: 1,
+      }),
+    );
+    assert.deepEqual(five.combatants.find((one) => one.id === "brenna")!.deathTrack, {
+      successes: 0,
+      failures: 0,
+      successesMax: 3,
+      failuresMax: 3,
+    });
+  }
+
+  // Whoever walks in dying and has the first turn starts it with their check, once, whether the fight
+  // begins at once or after the party is set down.
+  {
+    let begun = 0;
+    for (let seed = 1; seed <= 12; seed++)
+      for (const deploy of [false, true]) {
+        const state = started({
+          definition: valueFive,
+          cards: fiveECards,
+          partyCatalogs: spellCatalogs,
+          party: fiveEParty,
+          enemies: [{ id: "a", name: "Thorn Lurker" }],
+          seed,
+          live: downAtStart,
+          ...(deploy ? { positioned: true, deploy } : {}),
+        });
+        const fight = state.rulesetFight!;
+        const checks = () =>
+          fight.events.filter(({ event }) => event.type === "dyingValue" && event.cause === "recovery").length;
+        if (deploy) {
+          assert.ok(fight.deploy, "the party is set down first");
+          assert.equal(checks(), 0, "nobody's turn has begun");
+          assert.ok(commandRulesetCombatDirector(valueFive, state, { type: "deployed" }).ok);
+        }
+        const first = fight.encounter.order[fight.encounter.turn] === "brenna";
+        assert.equal(checks(), first ? 1 : 0, `seed ${seed}`);
+        if (!first) continue;
+        begun++;
+        const types = fight.events.map(({ event }) => event.type);
+        assert.ok(types.lastIndexOf("dyingValue") > types.lastIndexOf("turn"), "as that turn begins");
+        const cursor = fight.encounter.cursor;
+        assert.ok(commandRulesetCombatDirector(valueFive, state, { type: "orders", unitId: "corwin" } as never));
+        assert.equal(fight.encounter.cursor, cursor);
+        assert.equal(checks(), 1);
+      }
+    assert.ok(begun >= 4, `${begun} fights began with her turn`);
+
+    // With nobody left standing the fight is lost as it begins: no check, and the sheets stay as they were.
+    let lost = 0;
+    const fallen = { pools: { hp: { value: 0 } }, tracks: { dying: 3 }, conditions: ["unconscious"] };
+    for (const party of [fiveEParty.slice(0, 1), fiveEParty])
+      for (let seed = 1; seed <= 8; seed++)
+        for (const deploy of [false, true]) {
+          const state = started({
+            definition: valueFive,
+            cards: fiveECards,
+            partyCatalogs: spellCatalogs,
+            party,
+            enemies: [{ id: "a", name: "Thorn Lurker" }],
+            seed,
+            live: { brenna: fallen, corwin: fallen },
+            ...(deploy ? { positioned: true, deploy } : {}),
+          });
+          const fight = state.rulesetFight!;
+          // As where the Engine plays everybody: nobody is left to set them down.
+          if (fight.deploy) rulesetBeginFight(valueFive, state, fight);
+          syncRulesetCombatants(valueFive, state);
+          assert.equal(state.outcome, "defeat");
+          assert.deepEqual(
+            fight.events.filter(({ event }) => event.type === "dyingValue" || event.type === "outcome"),
+            [],
+            `seed ${seed}`,
+          );
+          for (const { id } of party)
+            assert.equal(rulesetFightLiveStates(fight)[id]!.tracks!.dying, 3, `seed ${seed}: ${id}`);
+          const turn = fight.encounter.order[fight.encounter.turn];
+          if (party.some((member) => member.id === turn)) lost++;
+          const { eventSeq } = fight;
+          assert.equal(commandRulesetCombatDirector(valueFive, state, { type: "continue" }).ok, false, "it is over");
+          assert.equal(fight.eventSeq, eventSeq);
+        }
+    assert.ok(lost >= 8, `${lost} of them opened on one of the fallen`);
+  }
+
+  // A companion who can mend heals the one who is down before anything else.
+  for (const definition of [fiveE, valueFive]) {
+    let healed = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = open(seed, { brenna: { pools: { hp: { value: 0 } } } }, definition);
+      assert.ok(rulesetCombatant(state.rulesetFight!.encounter, "brenna")!.dying, "she starts down and dying");
+      for (let turn = 0; turn < 12 && !state.outcome; turn++) {
+        const encounter = state.rulesetFight!.encounter;
+        const seen = state.rulesetFight!.eventSeq;
+        const actor = encounter.order[encounter.turn];
+        // Only where she is still lying there as his turn comes: a check of hers may have ended it.
+        const lying = rulesetCombatant(encounter, "brenna")!.down && !rulesetCombatant(encounter, "brenna")!.defeated;
+        assert.ok(commandRulesetCombatDirector(definition, state, { type: "continue" }).ok);
+        if (actor !== "corwin") continue;
+        if (!lying) break;
+        const fresh = state.rulesetFight!.events.filter((entry) => entry.seq > seen).map((entry) => entry.event);
+        const first = fresh.find(
+          (event) => event.type === "heal" || event.type === "attack" || event.type === "damage",
+        );
+        assert.equal(first?.type, "heal", `seed ${seed}: Corwin's first act was ${first?.type}`);
+        assert.equal(first.type === "heal" && first.targetId, "brenna");
+        healed++;
+        break;
+      }
+    }
+    assert.ok(healed >= 6, `${healed} of 12 fights reached Corwin's turn with Brenna down`);
+  }
+
+  // Opponents leave the fallen alone, unless they are cruel and the game allows it.
+  for (const definition of [fiveE, valueFive]) {
+    const target = (cruel: boolean) => {
+      const state = open(1, { brenna: { pools: { hp: { value: 0 } } } }, definition, true);
+      // Brenna lies beside it, and Corwin stands just as near.
+      const board = state.rulesetFight!.encounter;
+      const at = rulesetCombatant(board, "a")!;
+      const next = rulesetCombatant(board, "brenna")!;
+      next.x = at.x! + 1;
+      next.y = at.y!;
+      const other = rulesetCombatant(board, "corwin")!;
+      other.x = at.x!;
+      other.y = at.y! + 1;
+      // It is cruel either way: whether the game allows it is all that differs.
+      unitOf(state, "a").aiHints = { temperament: "cruel" };
+      state.cruel = cruel;
+      syncRulesetCombatants(definition, state);
+      const encounter = state.rulesetFight!.encounter;
+      assert.ok(rulesetCombatant(encounter, "brenna")!.down, "she starts down");
+      return {
+        picked: pickRulesetChoice(definition, state, encounter, "a")?.choice.targetIds[0],
+        considered: rankRulesetChoices(definition, state, encounter, "a", 200).flatMap(
+          (ranked) => ranked.candidate.action.choice.targetIds,
+        ),
+      };
+    };
+    assert.equal(target(false).picked, "corwin", "an opponent goes for somebody standing");
+    assert.ok(!target(false).considered.includes("brenna"), "and does not so much as weigh the one lying there");
+    assert.ok(
+      target(true).considered.includes("brenna"),
+      `${definition.name}: a cruel one, where the game allows it, weighs finishing her`,
+    );
+  }
+}
+
 // ── Whatever its temperament, an opponent that can strike does not stand there dodging ──
 {
   const temperaments = [
@@ -909,7 +1231,7 @@ for (const setup of [
 }
 
 // ── A boss on a board never walks onto somebody, and a pick that would is played anyway ──
-// (laptop playtest 2026-10-25: a war-chief offered only walks onto his own archer's cell stood on his
+// (a war-chief offered only walks onto his own archer's cell stood on his
 // turn for good.)
 {
   const state = started({
@@ -957,8 +1279,7 @@ for (const setup of [
   void home;
 }
 
-// ── A boss that walks onto a fallen friend's cell finishes its turn (laptop playtest 2026-10-25:
-// Grak's pick onto his dead archer's cell never answered, and the fight stood on his turn) ──
+// ── A boss that walks onto a fallen friend's cell finishes its turn (Grak's pick onto his dead archer's cell never answered, and the fight stood on his turn) ──
 {
   const state = started({
     definition: fiveE,
@@ -1114,8 +1435,7 @@ for (const setup of [
   assert.deepEqual(Object.keys(live).sort(), ["brenna", "corwin"]);
 }
 
-// ── A Game Master's boss with nobody in reach walks toward the fight before it is asked (laptop
-//    playtest 2026-10-24: a war-chief offered only readying, hiding and dodging readied three rounds
+// ── A Game Master's boss with nobody in reach walks toward the fight before it is asked (a war-chief offered only readying, hiding and dodging readied three rounds
 //    running), and what the Game Master chose says so on the debug log ──
 {
   const state = started({
@@ -1193,12 +1513,11 @@ for (const setup of [
     now.board!.grid!.tiles = tiles;
   }
   {
-    // A pick other than the Engine's first says what the first was (laptop pass 5 2026-10-26: "choice
+    // A pick other than the Engine's first says what the first was ("choice
     // number 3" told the player nothing).
     const first = state.window!.options.find((option) => option.suggested?.rank === 1);
     assert.ok(first?.label, "the Engine has a first choice");
-    // The same choice offered twice, picked as the second, is said as taking the first (laptop level-4
-    // pass 2026-10-26: "chose it over the Engine's first choice, Maul Smash on Garrick Thorne", 21 times).
+    // The same choice offered twice, picked as the second, is said as taking the first ("chose it over the Engine's first choice, Maul Smash on Garrick Thorne", 21 times).
     const twin = state.window!.options.find(
       (option) => option !== first && option.label === first!.label && option.targetId === first!.targetId,
     );
@@ -1214,7 +1533,7 @@ for (const setup of [
       );
       assert.deepEqual(said, [{ why: "gmPick", rank: 1 }]);
     }
-    // Another choice, not the same one offered twice (laptop level-4 pass 2026-10-26).
+    // Another choice, not the same one offered twice.
     const pick = state.window!.options.find(
       (option) => option.label !== first!.label || option.targetId !== first!.targetId,
     )!;
@@ -1230,7 +1549,7 @@ for (const setup of [
     assert.deepEqual((why[0] as { over?: unknown }).over, {
       label: first!.label,
       ...(first!.targetId ? { targetId: first!.targetId } : {}),
-      // A first choice to end the turn is said as such (laptop pass 6 2026-10-26).
+      // A first choice to end the turn is said as such.
       ...(first!.kind === "wait" ? { ends: true } : {}),
     });
   }
@@ -1423,7 +1742,7 @@ for (const setup of [
       const encounter = state.rulesetFight!.encounter;
       const grid = encounter.board!.grid;
       grid.tiles = grid.tiles.map((row) => row.map(() => "plains" as (typeof row)[number]));
-      // A bare board is level ground too: clear the generated foothills (combat C6b).
+      // A bare board is level ground too: clear the generated foothills.
       delete grid.elevation;
       const brenna = rulesetCombatant(encounter, "brenna")!;
       const hound = rulesetCombatant(encounter, "hound")!;
@@ -1431,7 +1750,7 @@ for (const setup of [
       Object.assign(hound, { x: far ? 11 : 5, y: 0 });
       return { state, encounter: () => state.rulesetFight!.encounter };
     };
-    // The screen is sent the board's heights with its tiles (combat C6b), and none on level ground.
+    // The screen is sent the board's heights with its tiles, and none on level ground.
     {
       const { state } = field(false);
       assert.equal(directedRulesetView(fiveE, state)!.grid!.elevation, undefined, "level ground");
@@ -1505,7 +1824,7 @@ for (const setup of [
     const encounter = state.rulesetFight!.encounter;
     const grid = encounter.board!.grid;
     grid.tiles = grid.tiles.map((row) => row.map(() => "plains" as (typeof row)[number]));
-    // A bare board is level ground too: clear the generated foothills (combat C6b).
+    // A bare board is level ground too: clear the generated foothills.
     delete grid.elevation;
     Object.assign(rulesetCombatant(encounter, "brenna")!, { x: 0, y: 0 });
     Object.assign(rulesetCombatant(encounter, "lurker")!, { x: grid.width - 1, y: 0 });
@@ -1667,6 +1986,237 @@ for (const setup of [
   }
 }
 
+// ── Where walking costs an action, an opponent pays for its walk out of the same three ──
+{
+  // Speed 25 on a 5-ft grid, three actions a turn, each walk of up to 25 ft one of them, a 1-action strike.
+  const priced = parsedOrThrow(
+    variant(fiveEText, (doc) => {
+      doc.combat.economy.budgets = [
+        { id: "action", label: "Action", per: "turn", count: 3 },
+        { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+        { id: "reaction", label: "Reaction", per: "round", count: 1 },
+      ];
+      doc.combat.economy.movementCosts = { budget: "action" };
+      // Nothing but walking and the claw to choose between: no shoves or trips.
+      delete doc.combat.contests;
+    }),
+    "a ruleset that prices walking in actions",
+  );
+  const claw = { id: "claw", name: "Claw", budget: "action", toHit: 6, reach: 5, damage: { count: 1, sides: 6 } };
+  const block = (speed: number, actions: unknown[] = [claw], more: Record<string, unknown> = {}) =>
+    ({ health: 500, defense: 12, initiativeModifier: 0, speed, actions, ...more }) as unknown as RulesetStatBlock;
+  type Brute = { speed?: number; actions?: unknown[]; more?: Record<string, unknown>; rules?: RulesetDefinition };
+  /** The brute about to take its turn with the hero `cells` squares east of it. */
+  const facing = (cells: number, brute: Brute = {}) => {
+    const encounter = createRulesetEncounter({
+      definition: brute.rules ?? priced,
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        { id: "brute", name: "Brute", side: "enemy", block: block(brute.speed ?? 25, brute.actions, brute.more) },
+        { id: "hero", name: "Hero", side: "party", block: block(25) },
+      ],
+      board: {
+        grid: { width: 30, height: 5, tiles: Array.from({ length: 5 }, () => Array(30).fill("plains")) },
+        placements: { brute: { x: 1, y: 2 }, hero: { x: 1 + cells, y: 2 } },
+      } as never,
+    });
+    encounter.order = ["brute", "hero"];
+    encounter.turn = 0;
+    const state = createCombatDirector({
+      id: "fight",
+      anchor: "anchor",
+      style: "ruleset",
+      party: [engineUnit("hero", "Hero", "player")],
+      enemies: [engineUnit("brute", "Brute", "enemy")],
+      gm: false,
+      difficulty: "normal",
+      seed: 3,
+    });
+    state.rulesetFight = {
+      encounter,
+      events: [],
+      eventSeq: 0,
+      controllers: { hero: "manual" },
+      bosses: [],
+      adjustments: [],
+    };
+    syncRulesetCombatants(brute.rules ?? priced, state);
+    state.stage = rulesetDirectorStage(state);
+    return state;
+  };
+  /** The brute's one turn with the hero `cells` squares east of it, and what it logged. */
+  const brutesTurn = (cells: number, made: Brute = {}) => {
+    const state = facing(cells, made);
+    assert.ok(commandRulesetCombatDirector(made.rules ?? priced, state, { type: "continue" }).ok);
+    const after = state.rulesetFight!.encounter;
+    const events = state.rulesetFight!.events.map((entry) => entry.event);
+    const brute = rulesetCombatant(after, "brute")!;
+    return {
+      ended: after.order[after.turn] === "hero",
+      gap: Math.abs(brute.x! - rulesetCombatant(after, "hero")!.x!),
+      walks: events.filter((event) => event.type === "move" && event.actorId === "brute").length,
+      bought: events.reduce(
+        (sum, event) => sum + (event.type === "move" && event.actorId === "brute" ? (event.bought ?? 0) : 0),
+        0,
+      ),
+      strikes: events.filter((event) => event.type === "attack" && event.actorId === "brute").length,
+      standards: events.flatMap((event) =>
+        event.type === "standard" && event.actorId === "brute" ? [event.action] : [],
+      ),
+      refused: events.filter((event) => event.type === "refused"),
+    };
+  };
+
+  // 30 ft to walk to the hero's side: two walks' worth of actions, and the one left is a strike.
+  const near = brutesTurn(7);
+  assert.deepEqual(near.refused, [], "nothing it chose was refused");
+  assert.ok(near.ended, "its turn ended");
+  assert.equal(near.gap, 1, "it ended beside the hero");
+  assert.equal(near.bought, 2, "two actions went on walking");
+  assert.equal(near.strikes, 1, "and the third on a strike");
+
+  // 55 ft to walk: all three actions, with nothing left to strike with, so no walk is weighed as a blow.
+  {
+    const state = facing(12);
+    const ranked = rankRulesetChoices(priced, state, state.rulesetFight!.encounter, "brute", 200);
+    assert.ok(ranked.length > 0, "it has choices");
+    const walkedBlows = ranked.filter(
+      ({ candidate }) => candidate.action.to && candidate.action.choice.optionId === "claw",
+    );
+    assert.ok(
+      walkedBlows.every(({ candidate }) => Math.abs(candidate.action.to!.x - 13) > 1),
+      "no claw is weighed from a cell it could only pay for with all three actions",
+    );
+  }
+
+  // 80 ft off, nothing is in reach this turn: it still closes rather than standing there.
+  const far = brutesTurn(17);
+  assert.deepEqual(far.refused, [], "nothing it chose was refused");
+  assert.ok(far.ended, "its turn ended");
+  assert.ok(far.gap < 17, `it came closer: ${far.gap} squares off`);
+  assert.ok(far.bought >= 1, "and paid for it");
+  assert.equal(far.strikes, 0);
+  // The ruleset keeps its sprint, but one out of the same three actions buys nothing a walk does not.
+  assert.deepEqual(far.standards, [], "no sprint out of the walking budget");
+  // Walking bought out of a budget of its own: the ordinary sprint is paid from the turn's action,
+  // which no walk spends, so it still sprints.
+  {
+    const ownBudget = parsedOrThrow(
+      variant(fiveEText, (doc) => {
+        doc.combat.economy.budgets = [
+          { id: "action", label: "Action", per: "turn", count: 1 },
+          { id: "move", label: "Move", per: "turn", count: 2 },
+          { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+          { id: "reaction", label: "Reaction", per: "round", count: 1 },
+        ];
+        doc.combat.economy.movementCosts = { budget: "move" };
+        delete doc.combat.contests;
+      }),
+      "a ruleset that prices walking in a budget of its own",
+    );
+    const sprinter = brutesTurn(17, { rules: ownBudget });
+    assert.deepEqual(sprinter.refused, [], "nothing it chose was refused");
+    assert.deepEqual(sprinter.standards, ["dash"], "it sprints with the action no walk spends");
+  }
+
+  // Closing in with nothing in reach, the walk that buys fewest actions comes first: one action's
+  // worth, not the farthest cell three would buy.
+  {
+    const state = facing(17);
+    const closing = rulesetClosingMove(priced, state.rulesetFight!.encounter, "brute");
+    assert.ok(closing?.walked !== undefined && closing.walked <= 5, `one walk's worth: ${closing?.walked}`);
+  }
+
+  // A skirmisher that has struck beside the hero, with a single action left, does not Disengage: getting
+  // away would leave it no action to walk off with. (Getting away is the only standard action here.)
+  {
+    const getaway = parsedOrThrow(
+      variant(fiveEText, (doc) => {
+        doc.combat.economy.budgets = [
+          { id: "action", label: "Action", per: "turn", count: 3 },
+          { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+          { id: "reaction", label: "Reaction", per: "round", count: 1 },
+        ];
+        doc.combat.economy.movementCosts = { budget: "action" };
+        delete doc.combat.contests;
+        doc.combat.standard = ["disengage"];
+        // And what else of the example names the others.
+        delete doc.combat.standardEffects;
+        doc.catalogs = doc.catalogs.map((catalog: { entries?: Array<{ mechanics?: { standard?: unknown } }> }) => ({
+          ...catalog,
+          entries: catalog.entries?.filter((entry) => !entry.mechanics?.standard),
+        }));
+      }),
+      "a ruleset that prices walking, with nothing to do but get away",
+    );
+    const heavy = { ...claw, id: "heavy", name: "Heavy", price: 2 };
+    const brute = { actions: [heavy], more: { behavior: { temperament: "cautious", role: "skirmisher" } } };
+    const wary = brutesTurn(1, { ...brute, rules: getaway });
+    assert.deepEqual(wary.refused, [], "nothing it chose was refused");
+    assert.equal(wary.strikes, 1, "one two-action blow");
+    assert.deepEqual(wary.standards, [], "no Disengage with no action left to walk off with");
+    assert.ok(wary.ended);
+  }
+
+  // A teleport it pays for is not spent where a walk it can still buy gets it there.
+  {
+    const misty = {
+      id: "misty",
+      name: "Misty Step",
+      budget: "bonus",
+      teleport: { distance: 40 },
+      uses: { per: "encounter", count: 1 },
+    };
+    const state = facing(4, { actions: [claw, misty] });
+    const ranked = rankRulesetChoices(priced, state, state.rulesetFight!.encounter, "brute", 400);
+    assert.ok(
+      !ranked.some(({ candidate }) => candidate.action.option.id === "misty"),
+      "it walks the 20 ft rather than blinking",
+    );
+  }
+
+  // A gift of an action is worth nothing where the walk to the blow and the blow cannot both be paid:
+  // one action left, one given, a walk of one and a two-action blow make three.
+  {
+    const heavy = { ...claw, id: "heavy", name: "Heavy", price: 2 };
+    const surge = {
+      id: "surge",
+      name: "Surge",
+      kind: "ability",
+      budget: "action",
+      free: true,
+      uses: { per: "encounter", count: 1 },
+      targets: { side: "self", count: 0 },
+      gives: [{ budget: "action", count: 1 }],
+    };
+    const state = facing(4, { actions: [heavy] });
+    const brute = rulesetCombatant(state.rulesetFight!.encounter, "brute")!;
+    brute.actions.push(surge as never);
+    brute.uses.surge = 1;
+    brute.budgets.action = 1;
+    const ranked = rankRulesetChoices(priced, state, state.rulesetFight!.encounter, "brute", 400);
+    assert.ok(
+      !ranked.some(({ candidate }) => candidate.action.option.id === "surge"),
+      "the gift buys no blow it can reach",
+    );
+  }
+
+  // Already beside the hero: three strikes, and no walk.
+  const beside = brutesTurn(1);
+  assert.deepEqual(beside.refused, [], "nothing it chose was refused");
+  assert.equal(beside.walks, 0, "it never walked");
+  assert.equal(beside.strikes, 3, "three strikes");
+  assert.ok(beside.ended);
+
+  // Speed 0: no walk to buy, and the turn still ends rather than trying to walk forever.
+  const rooted = brutesTurn(7, { speed: 0 });
+  assert.deepEqual(rooted.refused, [], "nothing it chose was refused");
+  assert.equal(rooted.walks, 0, "it never walked");
+  assert.equal(rooted.gap, 7);
+  assert.ok(rooted.ended, "its turn ended");
+}
+
 console.log(
   "Ruleset combat director: sheets, bestiaries, clamps, tiers, refusals, one turn per continue, the picker, the board, summaries and a JSON round trip passed.",
 );
@@ -1810,6 +2360,7 @@ console.log(
     const shield = {
       id: "shield",
       label: "Shield",
+      summary: "A sudden ward against the incoming blow.",
       rows: [{ list: "spells", values: { name: "Shield", level: 1, prepared: true } }],
       mechanics: {
         kind: "buff",
@@ -1878,7 +2429,7 @@ console.log(
     assert.ok(hits.shownRaised > 0, "and the screen showed the raised defense while Shield held");
 
     // A boss's blow that a player's Shield may answer is heldAsked of the player, never hidden under the
-    // boss's next decision (laptop playtest 2026-10-25: Mara's Hellish Rebuke never drew, and the
+    // boss's next decision (Mara's Hellish Rebuke never drew, and the
     // fight stood on Grak's turn).
     let heldAsked = 0;
     for (let seed = 1; seed <= 30 && heldAsked === 0; seed++) {
@@ -1938,8 +2489,7 @@ console.log(
 
     // A raise that lasts only through the hit it answers (a Parry's, gone once the attack is done) is
     // weighed by what the hit came to once looked at again, not by the defense left after it: taken
-    // when it turns the hit, and a hit no raise could turn is let go without a word (cloud AI fights
-    // 2026-10-25: "letGo" on a Longsword 24 against 16, which Parry's 19 could never turn).
+    // when it turns the hit, and a hit no raise could turn is let go without a word ("letGo" on a Longsword 24 against 16, which Parry's 19 could never turn).
     const parry = {
       ...shield,
       id: "parry-ward",
@@ -2025,6 +2575,8 @@ console.log(
           const answer = shown.options?.find((option) => option.label === "Shield");
           if (answer) {
             asked++;
+            assert.equal(answer.details?.summary, shield.summary, "the reaction carries its own catalog text");
+            assert.deepEqual(answer.details?.conditions, [{ label: "Shielded", duration: 1 }]);
             assert.equal(answer.raisesDefense?.to, held.trigger.defense + 5, `seed ${seed}: Shield's raised defense`);
             assert.equal(
               answer.raisesDefense?.misses === true,
@@ -2135,7 +2687,7 @@ console.log(
   assert.ok(seen.rethrown > 0, "initiative was thrown again as rounds began");
   assert.equal(seen.overspent, 0, "nobody spent past the limit");
 
-  // A blow counts as dropping whoever its dice could drop with every die a success (K7: a ghoul under
+  // A blow counts as dropping whoever its dice could drop with every die a success (a ghoul under
   // orders to spare shot a 4-dice pistol at one with 4 health left).
   {
     const state = started({
@@ -2409,7 +2961,7 @@ console.log(
     emberParty,
   );
   for (const events of [board, plain]) {
-    // Never a turn with nothing in it (laptop playtest 2026-10-23): each one shows a step of its
+    // Never a turn with nothing in it: each one shows a step of its
     // own, or says why it took none.
     events.forEach((event, index) => {
       if (event.type !== "turn") return;
@@ -2506,7 +3058,7 @@ console.log(
 }
 
 // The fight's events and the AI's reasons are cut back each to its own window: a reason never costs
-// the fight an event, and a long fight keeps its newest reasons (laptop playtest 2026-10-23).
+// the fight an event, and a long fight keeps its newest reasons.
 {
   const entry = (seq: number, type: string) => ({ seq, event: { type } });
   const real = Array.from({ length: RULESET_COMBAT_EVENT_LIMIT }, (_, index) => entry(index * 2, "attack"));
@@ -2523,7 +3075,7 @@ console.log(
   assert.equal(next.at(-1)!.seq, RULESET_COMBAT_EVENT_LIMIT * 2 + 1, "a new reason is never cut as it is written");
   const over = [...real, entry(RULESET_COMBAT_EVENT_LIMIT * 2, "attack")];
   assert.deepEqual(trimRulesetFightEvents(over), over.slice(1), "the oldest event of the fight goes");
-  // And a reason about a turn no longer shown goes with it (laptop playtest 2026-10-25: orphan "Why..."
+  // And a reason about a turn no longer shown goes with it (orphan "Why..."
   // lines for rounds 1 to 3).
   const orphan = [entry(-1, "reasoning"), ...over];
   assert.deepEqual(trimRulesetFightEvents(orphan), over.slice(1));

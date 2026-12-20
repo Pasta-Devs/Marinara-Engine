@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// SceneBanner — inline message-style indicators for active scenes
-// ──────────────────────────────────────────────
 import { Film, ArrowRight, ArrowLeft, Trash2, ArrowRightLeft } from "lucide-react";
 import { useState } from "react";
 import { useChatStore } from "../../stores/chat.store";
@@ -9,6 +6,7 @@ import { returnToSceneOrigin } from "../../lib/scene-generation";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
+import { EndSceneDialog } from "./EndSceneDialog";
 import type { SceneForkMode, ScenePackageOrigin } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -170,7 +168,7 @@ export function EndSceneBar({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const back = useSceneOriginBack(originChatId, packageOrigin);
-  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [endDialogOpen, setEndDialogOpen] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
 
@@ -181,6 +179,7 @@ export function EndSceneBar({
       await onConclude(sceneChatId);
     } finally {
       setIsEnding(false);
+      setEndDialogOpen(false);
     }
   };
 
@@ -212,59 +211,31 @@ export function EndSceneBar({
           {back.label}
         </button>
       )}
-      {!confirmEnd && (
-        <button
-          onClick={() => {
-            setConfirmDiscard(false);
-            setConfirmEnd(true);
-          }}
-          className="flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-all hover:opacity-80"
-          style={{
-            background: "var(--card)",
-            color: "var(--marinara-chat-chrome-text)",
-            border: "1px solid var(--border)",
-          }}
-          title={localizeUi("ui.chat.endscenebar.endTheSceneAndGenerateASummary")}
-        >
-          <Film size={14} />
-          {localizeUi("ui.chat.endscenebar.endScene")}
-        </button>
-      )}
-      {confirmEnd && (
-        <div className="flex items-center gap-1.5">
-          <span className="text-[0.6875rem] text-[var(--foreground)]">
-            {localizeUi("ui.chat.endscenebar.endAndSaveSummary")}
-          </span>
-          <button
-            onClick={handleConfirmEnd}
-            disabled={isEnding}
-            className="rounded-lg px-2 py-0.5 text-[0.6875rem] font-medium transition-all hover:opacity-80"
-            style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
-          >
-            {isEnding
-              ? localizeUi("ui.noodle.stageprofileform.saving")
-              : localizeUi("ui.game.gamesurfacecomponent.yes")}
-          </button>
-          <button
-            onClick={() => setConfirmEnd(false)}
-            disabled={isEnding}
-            className="rounded-lg px-2 py-0.5 text-[0.6875rem] font-medium transition-all hover:opacity-80"
-            style={{
-              background: "var(--card)",
-              color: "var(--card-foreground)",
-              border: "1px solid var(--border)",
-            }}
-          >
-            {localizeUi("ui.game.gamesurfacecomponent.no")}
-          </button>
-        </div>
-      )}
+      <button
+        onClick={() => {
+          setConfirmDiscard(false);
+          setEndDialogOpen(true);
+        }}
+        className="flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-all hover:opacity-80"
+        style={{
+          background: "var(--card)",
+          color: "var(--marinara-chat-chrome-text)",
+          border: "1px solid var(--border)",
+        }}
+        title={localizeUi("ui.chat.endscenebar.endTheSceneAndGenerateASummary")}
+      >
+        <Film size={14} />
+        {localizeUi("ui.chat.endscenebar.endScene")}
+      </button>
+      <EndSceneDialog
+        open={endDialogOpen}
+        ending={isEnding}
+        onClose={() => setEndDialogOpen(false)}
+        onEnd={handleConfirmEnd}
+      />
       {onAbandon && !confirmDiscard && (
         <button
-          onClick={() => {
-            setConfirmEnd(false);
-            setConfirmDiscard(true);
-          }}
+          onClick={() => setConfirmDiscard(true)}
           disabled={isEnding}
           className="flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-all hover:opacity-80"
           style={{

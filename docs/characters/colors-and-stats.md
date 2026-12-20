@@ -36,7 +36,7 @@ To change transparency, use **Settings → Appearance → Roleplay Presentation 
 
 The slider scales the transparency saved in your character's and persona's Message Box Color: a color that carries its own alpha, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, shows at that alpha times the slider. Your saved color values stay as they are. Name and dialogue colors are not affected.
 
-With **Apply preset colors** on, a background color you pick for the chat widget sets the bubble fill and the slider sets that fill's transparency outright.
+With **Use widget colors in chat** on, a background color you pick for the chat widget sets the bubble fill and the slider sets that fill's transparency outright.
 
 Custom-theme background hooks and card CSS can still override the app's bubble styling.
 
@@ -65,8 +65,19 @@ Click **Add** to create a pool or attribute, and the X on a row to remove it.
 
 A persona **Stats** tab has two separate blocks, each with its own switch.
 
-- **Persona Status Bars**, turned on with **Enable Persona Stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status Bars**, each bar has a name, current value, maximum and color. Click **Add** to create one and the X to remove one.
+- **Persona Status Bars**, turned on with **Enable Persona Stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status Bars**, each bar has a color, an icon, a name and a maximum. Click **Add** to create one and the X to remove one.
 - **Enable Roleplay Stats** works like a character card. It gives your persona **Pools** (starting with HP and MP at 100 of 100) and **Attributes** (starting with STR, DEX, CON, INT, WIS and CHA at 10).
+
+#### Copy or paste status bars as JSON
+
+JSON is a plain-text format for data. It lets you copy a whole set of status bars to another persona, or paste a set from a guide.
+
+1. On the persona's **Stats** tab, turn on **Enable Persona Stats**.
+2. Next to **Status Bars**, click **JSON**. The bars show as a list, each with a `name`, `value`, `max` and `color`. The `value` is where the bar starts in a new chat.
+3. Copy the text, or replace it with the list you want.
+4. Click **Save** in the header.
+
+If the text is not valid JSON, or a bar is missing one of those values or has a `max` below 1, an error shows above the box and the bars stay as they were until you fix it. To see the bars as rows again, click **Fields**.
 
 ### MRPG picks on a card
 
@@ -122,6 +133,7 @@ The **Stats** tab sets the chat's starting state. Agents update only tracker-own
 | --- | --- |
 | Character **Pools** such as HP | The **Character Tracker** agent, from combat, healing and story events. It does not track the player's persona. |
 | **Persona Status Bars** | The **Persona Stats** agent, after each message. |
+| Persona **Pools** such as HP | The **Persona Stats** agent, when **RPG pools** is on under its **Persona fields**. Each chat starts from the values here. |
 | **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
 
 If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Stats** tab alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).

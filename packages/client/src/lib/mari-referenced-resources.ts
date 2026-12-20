@@ -1,6 +1,6 @@
 import type { ProfessorMariNavigationTarget } from "./professor-mari-navigation";
 import type { OmnibarSettingsDestination } from "./omnibar-settings";
-import type { MariWorkspaceTraceItem } from "@marinara-engine/shared";
+import { escapeRegExp, recordOrNull, type MariWorkspaceTraceItem } from "@marinara-engine/shared";
 
 // What Professor Mari looked at during a run, so her reply can show it as cards (a character's avatar
 // and name, a lorebook, an agent and whether it is on, a chat, a lorebook entry, a setting) instead of
@@ -36,18 +36,14 @@ interface MariToolCallLike {
 
 const READ_ACTION = /^(character|lorebook|persona|agent|chat)\.(get|list|search|runs|entries|getEntry)$/u;
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
 /** The server always stores a string (or null) trace output on disk; a record with any other
  *  `output` is dropped here instead of trusting disk data and crashing downstream `string` ops. */
 export function isWorkspaceTraceItem(value: unknown): value is MariWorkspaceTraceItem {
-  const record = asRecord(value);
+  const record = recordOrNull(value);
   if (!record || typeof record.type !== "string") return false;
   if (["text", "thinking", "status", "blocked_draft"].includes(record.type)) return typeof record.content === "string";
   if (record.type !== "tool") return false;
-  const tool = asRecord(record.tool);
+  const tool = recordOrNull(record.tool);
   return (
     !!tool &&
     typeof tool.id === "string" &&
@@ -58,7 +54,7 @@ export function isWorkspaceTraceItem(value: unknown): value is MariWorkspaceTrac
 }
 
 function recordName(record: Record<string, unknown>): string | null {
-  const name = record.name ?? asRecord(record.data)?.name ?? record.title;
+  const name = record.name ?? recordOrNull(record.data)?.name ?? record.title;
   return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
@@ -84,8 +80,8 @@ const ID_NAME_PAIR = /"id"\s*:\s*"([^"]+)"\s*,\s*"name"\s*:\s*"((?:[^"\\]|\\.){1
 
 /** The first array in a list/search result: the result itself, or a field such as `items`. */
 function listRecords(parsed: unknown): Record<string, unknown>[] {
-  const list = Array.isArray(parsed) ? parsed : Object.values(asRecord(parsed) ?? {}).find(Array.isArray);
-  return (list ?? []).map(asRecord).filter((record): record is Record<string, unknown> => record !== null);
+  const list = Array.isArray(parsed) ? parsed : Object.values(recordOrNull(parsed) ?? {}).find(Array.isArray);
+  return (list ?? []).map(recordOrNull).filter((record): record is Record<string, unknown> => record !== null);
 }
 
 function recordDetail(record: Record<string, unknown>): string | undefined {
@@ -99,11 +95,11 @@ function agentState(record: Record<string, unknown>): MariReferencedResource["st
   return record.enabled === true || record.enabled === "true" ? "on" : "off";
 }
 
-/** Slice 72: how many records a list step returned ("3 entries"); null when the output is not a JSON list. */
+/** How many records a list step returned ("3 entries"); null when the output is not a JSON list. */
 export function countMariListOutput(output: string | null): number | null {
   const parsed = parseOutput(stdoutOf(output));
   if (parsed === null) return null;
-  return Array.isArray(parsed) || Object.values(asRecord(parsed) ?? {}).some(Array.isArray)
+  return Array.isArray(parsed) || Object.values(recordOrNull(parsed) ?? {}).some(Array.isArray)
     ? listRecords(parsed).length
     : null;
 }
@@ -113,14 +109,14 @@ export function countMariListOutput(output: string | null): number | null {
  * for the step row ("6 entries: The Docks, The Market, …"). Null when the call holds no batch.
  */
 export function mariBatchItems(input: unknown, cap = 2): { count: number; names: string } | null {
-  const items = asRecord(asRecord(input)?.data)?.entries;
+  const items = recordOrNull(recordOrNull(input)?.data)?.entries;
   if (!Array.isArray(items) || items.length === 0) return null;
   // A saved trace keeps the first ten items and ends on "… N more" (compactTraceValue on the server).
   const last = items.at(-1);
   const more = typeof last === "string" ? /^… (\d+) more$/u.exec(last) : null;
   const count = more ? items.length - 1 + Number(more[1]) : items.length;
   const names = items
-    .map((item) => asRecord(item)?.name)
+    .map((item) => recordOrNull(item)?.name)
     .filter((name): name is string => typeof name === "string" && name.trim() !== "")
     .slice(0, cap)
     .map((name) => name.trim());
@@ -128,7 +124,7 @@ export function mariBatchItems(input: unknown, cap = 2): { count: number; names:
   return { count, names: names.length > 0 && names.length < count ? [...names, "…"].join(", ") : names.join(", ") };
 }
 
-/** Slice 72: a read that found nothing (its stdout is `null`, or it says so). */
+/** A read that found nothing (its stdout is `null`, or it says so). */
 export function isMariNotFoundOutput(output: string | null): boolean {
   const stdout = stdoutOf(output).trim();
   return stdout === "null" || /not found|no such|does not exist/iu.test(output ?? "");
@@ -161,7 +157,7 @@ export function collectMariReferencedResources(tools: readonly MariToolCallLike[
   };
   for (const tool of tools) {
     if (tool.status !== "done" || !/app[ _-]?data/iu.test(tool.name)) continue;
-    const input = asRecord(tool.input);
+    const input = recordOrNull(tool.input);
     const match = typeof input?.action === "string" ? READ_ACTION.exec(input.action) : null;
     if (!match) continue;
     const resource = match[1]!;
@@ -176,7 +172,7 @@ export function collectMariReferencedResources(tools: readonly MariToolCallLike[
           state: runs[0]?.success === false ? "failed" : undefined,
         });
       } else if (verb === "get") {
-        const record = asRecord(parsed);
+        const record = recordOrNull(parsed);
         add("agent", record?.type ?? input?.type ?? input?.agentType, record ? recordName(record) : null, false, {
           state: record ? agentState(record) : undefined,
           detail: record ? recordDetail(record) : undefined,
@@ -192,9 +188,9 @@ export function collectMariReferencedResources(tools: readonly MariToolCallLike[
       continue;
     }
     if (resource === "lorebook" && (verb === "entries" || verb === "getEntry")) {
-      // Slice 72: reading a lorebook's entries is reading that lorebook (its face, a link to it in her answer).
+      // Reading a lorebook's entries is reading that lorebook (its face, a link to it in her answer).
       if (verb === "entries") add("lorebook", input?.lorebookId ?? input?.id, null, false);
-      const records = verb === "entries" ? listRecords(parsed) : [asRecord(parsed)].filter((r) => r !== null);
+      const records = verb === "entries" ? listRecords(parsed) : [recordOrNull(parsed)].filter((r) => r !== null);
       for (const record of records) {
         const parentId = record.lorebookId ?? input?.lorebookId ?? input?.id;
         const keys = record.keys ?? record.primaryKeys;
@@ -209,7 +205,7 @@ export function collectMariReferencedResources(tools: readonly MariToolCallLike[
     if (verb === "runs" || verb === "entries" || verb === "getEntry") continue;
     const kind = resource as MariReferencedResourceKind;
     if (verb === "get") {
-      const record = asRecord(parsed);
+      const record = recordOrNull(parsed);
       const outputName =
         (record && recordName(record)) ?? stdout.match(/"(?:name|title)"\s*:\s*"((?:[^"\\]|\\.){1,80})"/u)?.[1];
       add(kind, input?.id ?? input?.[`${kind}Id`] ?? record?.id, outputName ?? null, false);
@@ -244,15 +240,13 @@ export function findMariSettingReferences(
   return [...found.values()];
 }
 
-/** Slice 72: a name shorter than this never links on its own (it is likely an ordinary word). */
+/** A name shorter than this never links on its own (it is likely an ordinary word). */
 const MIN_LINK_TERM = 4;
 
-export function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-}
+export { escapeRegExp };
 
 /**
- * Slice 72: which names in her answer become links that open the record (no cards under the answer). A name
+ * Which names in her answer become links that open the record (no cards under the answer). A name
  * links when it is in bold; a record she read directly (not from a list or search) also links by its whole
  * name, or a character's or persona's first name ("Gandalf" for "Gandalf the Confused"), as whole words.
  * Never a substring: "the swamp" in her words is not the entry "The swamp" she only listed.
@@ -327,7 +321,7 @@ export function firstSentence(text: string | null | undefined): string | undefin
 type FactTranslate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
- * R10: a reference row's one fact. The slot already says what the thing is, so the fact says something
+ * A reference row's one fact. The slot already says what the thing is, so the fact says something
  * about THIS thing (a state, a count, where it lives) and never the type ("Chat", "Agent") or a tag.
  * Undefined when nothing useful is known: the row then shows its name only.
  */

@@ -1,5 +1,5 @@
 /**
- * Ruleset items, slice I1: the item format.
+ * Ruleset items: the item format.
  *
  * What is pinned here:
  *   - The `items` block declares the words every item is written in (categories, rarities, tags,
@@ -40,9 +40,7 @@
  *     slots or binding.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -57,19 +55,18 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-items-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-items");
 
 try {
-  const [{ buildGmFormatReminder }, { renderGameRulesetSheetBlocks }, { getCapabilityPackageInstallIssue }] =
-    await Promise.all([
-      import("../../../packages/server/src/services/game/gm-prompts.js"),
-      import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js"),
-      import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-    ]);
+  const [{ buildGmFormatReminder }, { renderGameRulesetSheetBlocks }] = await Promise.all([
+    import("../../../packages/server/src/services/game/gm-prompts.js"),
+    import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js"),
+  ]);
 
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const emberText = read("../../../docs/examples/rulesets/ember-roads.json");
@@ -528,7 +525,7 @@ try {
 
   // ── The published schema tells an editor the same ──
   {
-    const schema = JSON.parse(read("../../../docs/extending/ruleset.schema.json"));
+    const schema = readPublishedRulesetSchema();
     const catalogNode = schema.properties.catalogs.items;
     assert.deepEqual(catalogNode.properties.holds.enum, ["rows", "creatures", "items"]);
     assert.deepEqual(catalogNode.if, { properties: { holds: { enum: ["creatures", "items"] } }, required: ["holds"] });
@@ -660,18 +657,18 @@ try {
     assert.equal(book.entries.length, 9);
     assert.equal(book.itemNamed("  hand AXE ")?.item, "outfitter/hand-axe", "a label in any case");
     assert.equal(book.itemNamed("hand-axe"), undefined, "an entry's id is not its name");
-    // Its words in another order, or counted many, find it last (laptop playtest 2026-10-25: "Heavy
+    // Its words in another order, or counted many, find it last ("Heavy
     // Crossbow" given for 5e's "Crossbow, heavy" was no item).
     assert.equal(book.itemNamed("Axe, hand")?.item, "outfitter/hand-axe");
     assert.equal(book.itemNamed("hand axes")?.item, "outfitter/hand-axe");
     assert.equal(gameInventoryLooseNameKey("Crossbow, heavy"), gameInventoryLooseNameKey("Heavy Crossbows"));
     assert.equal(gameInventoryLooseNameKey("Potion of Healing"), gameInventoryLooseNameKey("healing potions"));
     assert.equal(gameInventoryLooseNameKey("Torches"), "torch");
-    // Without what a name says in brackets, last of all (cloud re-test 2026-10-25: "Arrows" for 5e's
+    // Without what a name says in brackets, last of all ("Arrows" for 5e's
     // "Arrow (bow)" was a new item).
     assert.equal(book.itemNamed("Hand axes (sharp)")?.item, "outfitter/hand-axe");
     // Of several a bare name finds, the one of the first rarity, where only one is: "Arrows" for 5e's
-    // "Arrow (bow)" beside "Arrow (+1)" (cloud re-test 2026-10-26).
+    // "Arrow (bow)" beside "Arrow (+1)".
     {
       const quivers = (magic: string) => {
         const doc = variant(emberText, (one) => {
@@ -755,7 +752,7 @@ try {
       "Gear, Storied; Lit; costs 2 cakes; carried: +1 on checks (Sway), resists burn",
     );
     // An item with rules of its own is read from them; one with none carries its description, cut at
-    // a sentence (playtest 2026-10-31: a family-named Arrow of Slaying got made-up effects).
+    // a sentence (a family-named Arrow of Slaying got made-up effects).
     const waystone = wordedBook.itemOf("outfitter/waystone")!;
     assert.equal(rulesetItemPromptFacts(waystone.facts, "A stone that glows."), rulesetItemPromptFacts(waystone.facts));
     const plain = { ...waystone.facts, carried: undefined };
@@ -1007,7 +1004,5 @@ try {
 
   console.info("game ruleset item regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

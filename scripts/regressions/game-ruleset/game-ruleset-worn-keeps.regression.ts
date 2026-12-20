@@ -10,34 +10,34 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  of,
+  parsed,
+  refused,
+} from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   liftRulesetFightEffects,
-  parseRulesetDefinition,
   readRulesetLive,
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetItemBook,
   rulesetLiveWornOff,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   useRulesetItemOutsideFight,
   type RulesetCatalogEntry,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetLiveState,
   type RulesetSheetItem,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-worn-keeps-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("worn-keeps");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -46,8 +46,6 @@ const { createGameStateStorage } = await import("../../../packages/server/src/se
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 const db = await getDB();
 const app = Fastify();
@@ -55,11 +53,6 @@ app.decorate("db", db);
 await app.register(gameInventoryRoutes, { prefix: "/game/inventory" });
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 664);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fiveE = (applies: Record<string, unknown> = { whileItemWorn: true }): Record<string, any> => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     doc.sheet.live.conditions.push({ id: "invulnerable", label: "Invulnerable" });
@@ -92,18 +85,6 @@ try {
     });
     return doc;
   };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (document: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(document);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
-  };
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
   const doc = fiveE();
   const definition = parsed(doc);
   const armor = definition.catalogs!.find((catalog) => catalog.id === "kit")!.entries![0]!.item!;
@@ -204,6 +185,93 @@ try {
     assert.deepEqual((knight.sheet!.live as RulesetLiveState).wornFrom, { invulnerable: "st-armor" });
   }
 
+  // ── Put on again by another worn item drawn in its place: its days are read with the new one on ──
+  // Two robes in one body slot, each putting on a Wisdom of 18 for days of the Wisdom modifier. Drawing the
+  // second puts the first away, so the condition is the second's as its days are read: 4, not the 1 a
+  // Wisdom of 12 gives. The same holds for a condition that holds a number.
+  for (const value of [undefined, { max: 4 }]) {
+    const document = fiveE();
+    document.items.drawOnUse = { categories: ["armor"] };
+    document.sheet.live.conditions.push({ id: "wise", label: "Wise" });
+    document.combat.conditions.push({
+      condition: "wise",
+      abilities: { wis: { set: 18 } },
+      ...(value ? { value } : {}),
+    });
+    const robe = (id: string) => ({
+      id,
+      label: id,
+      item: {
+        category: "armor",
+        slots: { body: 1 },
+        use: {
+          kind: "buff",
+          budget: "action",
+          label: "Wise",
+          targets: "self",
+          applies: [
+            {
+              condition: "wise",
+              duration: "until-dispelled",
+              whileItemWorn: true,
+              lastsDays: { abilityMod: "wis" },
+              ...(value ? { value: 2 } : {}),
+            },
+          ],
+        },
+      },
+    });
+    document.catalogs
+      .find((catalog: { id: string }) => catalog.id === "kit")
+      .entries.push(robe("robe-a"), robe("robe-b"));
+    const robed = parsed(document);
+    const robes = rulesetItemBook(
+      robed,
+      Object.fromEntries(
+        (robed.catalogs ?? []).flatMap((catalog) =>
+          catalog.entries && catalog.holds !== "rows" ? [[catalog.id, catalog.entries as RulesetCatalogEntry[]]] : [],
+        ),
+      ),
+    );
+    const sage = rulesetSheetBuildSchema.parse({
+      abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 12, cha: 10 },
+      fields: { level: 1, ac: 10, speed: 30, hp_max: 10 },
+    });
+    const draw = (points: Record<string, unknown>) =>
+      useRulesetItemOutsideFight({
+        definition: robed,
+        itemOf: robes.itemOf,
+        stacks: [
+          { id: "st-a", name: "robe-a", item: "kit/robe-a", quantity: 1, equipped: true },
+          { id: "st-b", name: "robe-b", item: "kit/robe-b", quantity: 1 },
+        ],
+        stackId: "st-b",
+        user: { name: "Sage", build: sage, live: { conditions: ["wise"], ...points, wornFrom: { wise: "st-a" } } },
+        roll: () => 1,
+      });
+    const used = draw(value ? { conditionPoints: { wise: 2 } } : {});
+    assert.ok(used.ok, used.ok ? "" : used.reason);
+    assert.deepEqual(used.said.drawn?.stowed.length, 1, "the first robe is put away");
+    assert.deepEqual(
+      { dayClocks: used.live.dayClocks, wornFrom: used.live.wornFrom },
+      { dayClocks: { wise: 4 }, wornFrom: { wise: "st-b" } },
+      value ? "holding a number" : "plain",
+    );
+    // A higher number the robe put away gave is gone with it, so the weaker robe's number is the one on.
+    if (value) {
+      const weaker = draw({ conditionPoints: { wise: 3 } });
+      assert.ok(weaker.ok, weaker.ok ? "" : weaker.reason);
+      assert.deepEqual(
+        {
+          conditionPoints: weaker.live.conditionPoints,
+          dayClocks: weaker.live.dayClocks,
+          wornFrom: weaker.live.wornFrom,
+        },
+        { conditionPoints: { wise: 2 }, dayClocks: { wise: 4 }, wornFrom: { wise: "st-b" } },
+      );
+    }
+  }
+
   // ── Through the inventory: taken off, it comes off the sheet ──
   {
     await createGameRulesetsStorage(db).put({
@@ -285,19 +353,6 @@ try {
   {
     const gate =
       "A ruleset with a condition that lasts while the item that put it on is worn (an applied condition's whileItemWorn) requires schemaVersion 2 and capabilityApi 1.664 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(663) as never, fiveE()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(664) as never, fiveE()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(663) as never, JSON.parse(fiveEText)), gate);
@@ -309,5 +364,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

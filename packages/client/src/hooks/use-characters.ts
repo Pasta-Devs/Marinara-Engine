@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Character, Group & Persona hooks
-// ──────────────────────────────────────────────
 import {
   useInfiniteQuery,
   useQueries,
@@ -11,13 +8,17 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { api } from "../lib/api-client";
+import { api, ApiError } from "../lib/api-client";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
-import { chatKeys } from "./use-chats";
+import { invalidateChatRecords } from "../lib/chat-keys";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
+  isJsonRecord,
+  personaViewOfCard,
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
+  type CardLibrary,
+  type Character,
   type CharacterSpriteCatalog,
 } from "@marinara-engine/shared";
 import type { ChatGalleryIndex } from "../lib/card-asset-links";
@@ -31,7 +32,8 @@ import {
 } from "../lib/list-pagination";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import { cleanTrackerCardColorConfig } from "../lib/tracker-card-colors";
-import { personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
+import { cardDetailKey, personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
+import { cardGalleryKeys } from "../lib/query-keys";
 import {
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
   type CharacterData,
@@ -48,11 +50,9 @@ import {
 import type { CustomTagPatch } from "../lib/custom-emoji";
 import type { GalleryTagKind } from "@marinara-engine/shared";
 import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
-export type { GalleryImageUploadInput, GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
+import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
+import { readBlobAsDataUrl } from "../lib/read-file";
+export type { GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 type TrackerCardPaintConfig = Omit<TrackerCardColorConfig, "statIcons">;
 
@@ -71,18 +71,19 @@ export const characterKeys = {
     search: string,
     sort: string,
     favoriteFilter: string,
-    filters: { tags?: string[]; excludeTags?: string[]; folder?: string } = {},
+    filters: { tags?: string[]; tagMode?: "all" | "any"; excludeTags?: string[]; folder?: string } = {},
   ) => [...characterKeys.list(), "page", includeBuiltIn, search, sort, favoriteFilter, filters] as const,
   summariesRoot: () => [...characterKeys.all, "summaries"] as const,
   summaries: (idsKey: string) => [...characterKeys.all, "summaries", idsKey] as const,
-  detail: (id: string) => [...characterKeys.all, "detail", id] as const,
+  detail: cardDetailKey,
   versions: (id: string) => [...characterKeys.detail(id), "versions"] as const,
-  gallery: (id: string) => [...characterKeys.all, "gallery", id] as const,
-  /** Every character's pictures labeled "background" (the background library's All characters). */
-  galleryBackgrounds: () => [...characterKeys.all, "gallery-backgrounds"] as const,
-  galleryClips: (id: string) => [...characterKeys.all, "gallery", id, "clips"] as const,
-  personaGallery: (id: string) => ["persona-gallery", id] as const,
-  personaGalleryClips: (id: string) => ["persona-gallery", id, "clips"] as const,
+  gallery: cardGalleryKeys.character,
+  galleryBackgrounds: () => cardGalleryKeys.characterBackgrounds,
+  galleryClips: (id: string) => [...cardGalleryKeys.character(id), "clips"] as const,
+  personaGallery: cardGalleryKeys.persona,
+  personaGalleryClips: (id: string) => [...cardGalleryKeys.persona(id), "clips"] as const,
+  cardFieldChats: (kind: string, entityId: string | null) => ["card-field-chats", kind, entityId] as const,
+  characterCallVideos: (id: string) => ["conversation-calls", "character-videos", id] as const,
   personaCallVideos: (id: string) => ["conversation-calls", "persona-videos", id] as const,
   personas: personaCacheKeys.list,
   personaPages: () => [...characterKeys.personas, "page"] as const,
@@ -90,7 +91,6 @@ export const characterKeys = {
   personaVersions: (id: string) => [...characterKeys.personaDetail(id), "versions"] as const,
   groups: ["character-groups"] as const,
   personaGroups: ["persona-groups"] as const,
-  personaGroupDetail: (id: string) => ["persona-groups", "detail", id] as const,
 };
 
 export type CharacterSummary = {
@@ -101,7 +101,7 @@ export type CharacterSummary = {
   conversationStatus?: string;
 };
 
-// ── Characters ──
+// Characters
 
 type UseCharactersOptions =
   | boolean
@@ -133,8 +133,9 @@ export function useCharacterPages(options: {
   search?: string;
   sort?: string;
   favoriteFilter?: string;
-  /** Any of these tags. Sent to the server so filters cover cards that are not loaded yet. */
+  /** Included tags. Sent to the server so filters cover cards that are not loaded yet. */
   tags?: string[];
+  tagMode?: "all" | "any";
   excludeTags?: string[];
   /** A folder id, or "none" for cards that are in no folder. */
   folder?: string;
@@ -148,6 +149,7 @@ export function useCharacterPages(options: {
   return useInfiniteQuery({
     queryKey: characterKeys.page(includeBuiltIn, search, sort, favoriteFilter, {
       tags: options.tags,
+      tagMode: options.tagMode,
       excludeTags: options.excludeTags,
       folder: options.folder,
     }),
@@ -162,6 +164,7 @@ export function useCharacterPages(options: {
       if (sort) params.set("sort", sort);
       if (favoriteFilter) params.set("favoriteFilter", favoriteFilter);
       for (const tag of options.tags ?? []) params.append("tag", tag);
+      if (options.tagMode) params.set("tagMode", options.tagMode);
       for (const tag of options.excludeTags ?? []) params.append("excludeTag", tag);
       if (options.folder) params.set("folder", options.folder);
       return api.get<CharacterCatalogPage>(`/characters/catalog?${params.toString()}`, { signal });
@@ -179,7 +182,9 @@ export function useCharacterPanelCatalog(options: {
   sort: string;
   favoriteFilter: string;
   tags: string[];
+  tagMode?: "all" | "any";
   excludeTags: string[];
+  /** A folder id or several comma-separated (their own cards), "none" (cards in no folder) or "any". */
   folder: string;
   enabled?: boolean;
 }) {
@@ -191,12 +196,13 @@ export function useCharacterPanelCatalog(options: {
       if (options.sort) params.set("sort", options.sort);
       if (options.favoriteFilter) params.set("favoriteFilter", options.favoriteFilter);
       for (const tag of options.tags) params.append("tag", tag);
+      if (options.tagMode) params.set("tagMode", options.tagMode);
       for (const tag of options.excludeTags) params.append("excludeTag", tag);
       return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
     },
     enabled: options.enabled ?? true,
-    placeholderData: (previousData, previousQuery) =>
-      (previousQuery?.queryKey[4] as typeof options | undefined)?.folder === options.folder ? previousData : undefined,
+    // Opening or closing one of several open folders (#10402) keeps the others' cards on screen while it loads.
+    placeholderData: (previousData) => previousData,
     staleTime: 5 * 60_000,
   });
 }
@@ -283,6 +289,8 @@ export function fetchAllCharacterPages<T = Record<string, unknown>>(
     includeBuiltIn?: boolean;
     search?: string;
     sort?: string;
+    /** Which card library to list; the route defaults to the character library. */
+    library?: CardLibrary;
   } = {},
 ) {
   const includeBuiltIn = options.includeBuiltIn === true;
@@ -300,6 +308,7 @@ export function fetchAllCharacterPages<T = Record<string, unknown>>(
     if (includeBuiltIn) params.set("includeBuiltIn", "true");
     if (search) params.set("search", search);
     if (sort) params.set("sort", sort);
+    if (options.library) params.set("library", options.library);
     return api.get<PaginatedList<T>>(`/characters?${params.toString()}`);
   }).then((rows) => {
     const seen = new Set<unknown>();
@@ -368,51 +377,47 @@ export function useUpdateCharacter() {
             paint: cleanTrackerCardPaintConfig(trackerCardPaint),
           })
         : api.patch(`/characters/${id}`, data),
-    onSuccess: (updatedCharacter, variables) => {
-      const updatedRow = isRecord(updatedCharacter) ? updatedCharacter : null;
-      const updatedId = typeof updatedRow?.id === "string" ? updatedRow.id : variables.id;
-      if (updatedRow) {
-        qc.setQueryData<unknown[] | undefined>(characterKeys.list(), (old) => {
-          if (!Array.isArray(old)) return old;
+    onSuccess: (updatedCharacter, variables) => reconcileUpdatedCard(qc, updatedCharacter, variables.id),
+  });
+}
 
-          return old.map((character) => {
-            if (!isRecord(character) || character.id !== updatedId) return character;
-            return { ...character, ...updatedRow };
-          });
+/**
+ * Adopts the answer of a card write (`PATCH /characters/:id` or its tracker colours) in either library. A persona
+ * card also refreshes the persona caches, which about 20 readers use and Agents packages mirror. Returned to
+ * `onSuccess`, so a caller that awaits the save finds them settled.
+ */
+export async function reconcileUpdatedCard(qc: QueryClient, updatedCharacter: unknown, requestedId: string) {
+  const updatedRow = isJsonRecord(updatedCharacter) ? updatedCharacter : null;
+  const updatedId = typeof updatedRow?.id === "string" ? updatedRow.id : requestedId;
+  const persona = updatedRow?.library === "persona";
+  if (updatedRow) {
+    if (!persona) {
+      qc.setQueryData<unknown[] | undefined>(characterKeys.list(), (old) => {
+        if (!Array.isArray(old)) return old;
+
+        return old.map((character) => {
+          if (!isJsonRecord(character) || character.id !== updatedId) return character;
+          return { ...character, ...updatedRow };
         });
-        qc.setQueryData(characterKeys.detail(updatedId), (old: unknown) => {
-          if (!isRecord(old)) return updatedRow;
-          return { ...old, ...updatedRow };
-        });
-      }
-      qc.invalidateQueries({ queryKey: characterKeys.list() });
-      qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
-      qc.invalidateQueries({ queryKey: characterKeys.detail(updatedId) });
-      qc.invalidateQueries({ queryKey: characterKeys.versions(updatedId) });
-    },
-  });
-}
-
-export interface CharacterSummaryDraft {
-  name?: string;
-  description?: string;
-  personality?: string;
-  scenario?: string;
-  backstory?: string;
-}
-
-/** Shared by the editor's single Generate action and the library's bulk run. */
-export function generateCharacterSummary(id: string, draft?: CharacterSummaryDraft) {
-  return api.post<{ summary: string }>(`/characters/${encodeURIComponent(id)}/summary/generate`, {
-    debugMode: useUIStore.getState().debugMode,
-    draft,
-  });
-}
-
-export function useGenerateCharacterSummary() {
-  return useMutation({
-    mutationFn: ({ id, draft }: { id: string; draft?: CharacterSummaryDraft }) => generateCharacterSummary(id, draft),
-  });
+      });
+    }
+    qc.setQueryData(characterKeys.detail(updatedId), (old: unknown) => {
+      if (!isJsonRecord(old)) return updatedRow;
+      return { ...old, ...updatedRow };
+    });
+  }
+  qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
+  qc.invalidateQueries({ queryKey: characterKeys.detail(updatedId) });
+  qc.invalidateQueries({ queryKey: characterKeys.versions(updatedId) });
+  if (persona) {
+    await syncCachedPersona(qc, personaViewOfCard(updatedRow as unknown as Character));
+    void invalidatePersonaPages(qc);
+    void invalidatePersonaVersions(qc, updatedId);
+    return;
+  }
+  qc.invalidateQueries({ queryKey: characterKeys.list() });
+  // A chat may play this card as its persona after a move to Characters (#10015).
+  qc.invalidateQueries({ queryKey: personaCacheKeys.inChat(updatedId), exact: true });
 }
 
 export type CharacterConvoProfileTarget = "aboutMe" | "behavior";
@@ -443,62 +448,6 @@ export function useGenerateCharacterConvoProfile() {
         draft,
         debugMode: useUIStore.getState().debugMode,
       }),
-  });
-}
-
-export function useCharacterVersions(id: string | null) {
-  return useQuery({
-    queryKey: characterKeys.versions(id ?? ""),
-    queryFn: () => api.get<CharacterCardVersion[]>(`/characters/${id}/versions`),
-    enabled: !!id,
-    staleTime: 60_000,
-  });
-}
-
-export function useRestoreCharacterVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.post(`/characters/${id}/versions/${versionId}/restore`, {}),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.list() });
-      qc.invalidateQueries({ queryKey: characterKeys.detail(variables.id) });
-      qc.invalidateQueries({ queryKey: characterKeys.versions(variables.id) });
-    },
-  });
-}
-
-export function useDeleteCharacterVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.delete(`/characters/${id}/versions/${versionId}`),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.versions(variables.id) });
-    },
-  });
-}
-
-export function useRenameCharacterVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId, version }: { id: string; versionId: string; version: string }) =>
-      api.patch<CharacterCardVersion>(`/characters/${id}/versions/${versionId}`, { version }),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.versions(variables.id) });
-    },
-  });
-}
-
-export function useResetCharacterVersions() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.post(`/characters/${id}/versions/reset`, {}),
-    onSuccess: (_data, id) => {
-      qc.invalidateQueries({ queryKey: characterKeys.list() });
-      qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
-      qc.invalidateQueries({ queryKey: characterKeys.versions(id) });
-    },
   });
 }
 
@@ -535,7 +484,8 @@ export function useDeleteCharacter() {
       qc.invalidateQueries({ queryKey: characterKeys.list() });
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       qc.invalidateQueries({ queryKey: characterKeys.groups });
-      qc.invalidateQueries({ queryKey: chatKeys.all });
+      // The server takes the card out of every chat's members and Game party.
+      invalidateChatRecords(qc);
     },
   });
 }
@@ -551,7 +501,7 @@ export function useDuplicateCharacter() {
   });
 }
 
-// ── Character Sprites ──
+// Character Sprites
 
 export interface SpriteInfo {
   expression: string;
@@ -597,9 +547,9 @@ export interface SpriteCleanupRestoreResult {
   error?: string;
 }
 
-export interface CharacterGalleryImage {
+/** A gallery picture of either library; the server adds the owner id (`characterId` or `personaId`). */
+export interface CardGalleryImage {
   id: string;
-  characterId: string;
   sourceChatImageId?: string | null;
   variantGroupId?: string | null;
   variantSelected?: number;
@@ -617,6 +567,10 @@ export interface CharacterGalleryImage {
   url: string;
   /** Clean up kept the picture this image had before, so "Undo clean up" can put it back. */
   hasCleanUpOriginal?: boolean;
+}
+
+export interface CharacterGalleryImage extends CardGalleryImage {
+  characterId: string;
 }
 
 export interface CharacterGalleryClip {
@@ -665,6 +619,7 @@ export type CharacterCallVideoGenerationInput = {
 
 export const spriteKeys = {
   list: (characterId: string) => ["sprites", characterId] as const,
+  catalog: (characterId: string) => ["sprites", characterId, "catalog"] as const,
   capabilities: () => ["sprites", "capabilities"] as const,
 };
 
@@ -686,7 +641,7 @@ export function useCharacterSprites(characterId: string | null) {
 
 export function useSpriteCatalog(characterId: string | null) {
   return useQuery({
-    queryKey: [...spriteKeys.list(characterId ?? ""), "catalog"],
+    queryKey: spriteKeys.catalog(characterId ?? ""),
     queryFn: () => api.get<CharacterSpriteCatalog>(`/sprites/${characterId}/catalog`),
     enabled: !!characterId,
   });
@@ -767,12 +722,7 @@ export function useImportSpriteFolder() {
               if (parts.length) destination = await getFolder(parts.join(" / ").slice(0, 100));
             }
           }
-          const image = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(file);
-          });
+          const image = await readBlobAsDataUrl(file);
           await api.post(`/sprites/${characterId}`, {
             expression: metadata?.label ?? normalizeSpriteExpressionLabel(handle, { fullBody }),
             image,
@@ -927,12 +877,7 @@ export function useRestoreSpriteCleanupBackup() {
 }
 
 export function useCharacterGalleryImages(characterId: string | null) {
-  return useQuery({
-    queryKey: characterKeys.gallery(characterId ?? ""),
-    queryFn: () => api.get<CharacterGalleryImage[]>(`/characters/${characterId}/gallery`),
-    enabled: !!characterId,
-    staleTime: 5 * 60_000,
-  });
+  return useCardGalleryImages<CharacterGalleryImage>("character", characterId);
 }
 
 /**
@@ -973,11 +918,139 @@ export function useChatGalleryFilenameIndex(characterIds: string[] | undefined):
   }, [enabled, idsKey, dataFingerprint]);
 }
 
-export function useCharacterGalleryClips(characterId: string | null) {
+// Card media: gallery images, videos and call clips
+// Characters and personas are one stored card, but each library keeps its own media routes and caches (the
+// persona gallery is its own storage). These hooks pick both by library, so one gallery component serves either
+// editor. The older per-library hook names below are thin wrappers over them.
+
+/** Some of a gallery upload's files failed; the ones that uploaded stay. The UI translates `failedCount`. */
+export class CardGalleryUploadError extends Error {
+  constructor(readonly failedCount: number) {
+    super(failedCount === 1 ? "One image failed to upload." : `${failedCount} images failed to upload.`);
+    this.name = "CardGalleryUploadError";
+  }
+}
+
+function cardRoute(library: CardLibrary, id: string) {
+  return library === "persona" ? `/characters/personas/${id}` : `/characters/${id}`;
+}
+
+export function cardGalleryKey(library: CardLibrary, id: string) {
+  return library === "persona" ? characterKeys.personaGallery(id) : characterKeys.gallery(id);
+}
+
+export function cardGalleryClipsKey(library: CardLibrary, id: string) {
+  return library === "persona" ? characterKeys.personaGalleryClips(id) : characterKeys.galleryClips(id);
+}
+
+function cardCallVideosKey(library: CardLibrary, id: string) {
+  return library === "persona" ? characterKeys.personaCallVideos(id) : characterKeys.characterCallVideos(id);
+}
+
+/** The Clean up button's replace route for one picture. */
+export function cardGalleryReplacePath(library: CardLibrary, id: string, imageId: string) {
+  return `${cardRoute(library, id)}/gallery/${imageId}/replace`;
+}
+
+function invalidateCardGallery(qc: QueryClient, library: CardLibrary, id: string) {
+  qc.invalidateQueries({ queryKey: cardGalleryKey(library, id) });
+  // Only character pictures feed the background library.
+  if (library === "character") qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
+}
+
+function invalidateCardClips(qc: QueryClient, library: CardLibrary, id: string, { callVideos = true } = {}) {
+  qc.invalidateQueries({ queryKey: cardGalleryClipsKey(library, id) });
+  if (callVideos) qc.invalidateQueries({ queryKey: cardCallVideosKey(library, id) });
+}
+
+export function useCardGalleryImages<T extends CardGalleryImage = CardGalleryImage>(
+  library: CardLibrary,
+  id: string | null,
+) {
   return useQuery({
-    queryKey: characterKeys.galleryClips(characterId ?? ""),
-    queryFn: () => api.get<CharacterGalleryClipsResponse>(`/characters/${characterId}/gallery/clips`),
-    enabled: !!characterId,
+    queryKey: cardGalleryKey(library, id ?? ""),
+    queryFn: () => api.get<T[]>(`${cardRoute(library, id ?? "")}/gallery`),
+    enabled: !!id,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useUploadCardGalleryImage<T extends CardGalleryImage = CardGalleryImage>(
+  library: CardLibrary,
+  id: string,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: GalleryImageUploadInput) => {
+      const files = Array.isArray(input) ? input : input.files;
+      const metadata = Array.isArray(input) ? undefined : input;
+      const uploads = await Promise.allSettled(
+        files.map((file) =>
+          api.upload<T>(`${cardRoute(library, id)}/gallery/upload`, galleryImageUploadForm(file, metadata)),
+        ),
+      );
+
+      const successfulUploads = uploads.filter(
+        (result): result is PromiseFulfilledResult<Awaited<T>> => result.status === "fulfilled",
+      );
+
+      if (successfulUploads.length !== uploads.length) {
+        const failedCount = uploads.length - successfulUploads.length;
+        throw new CardGalleryUploadError(failedCount);
+      }
+
+      return successfulUploads.map((result) => result.value);
+    },
+    onSettled: () => invalidateCardGallery(qc, library, id),
+  });
+}
+
+export function useDeleteCardGalleryImage(library: CardLibrary, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (imageId: string) => api.delete(`${cardRoute(library, id)}/gallery/${imageId}`),
+    onSuccess: () => invalidateCardGallery(qc, library, id),
+  });
+}
+
+/** The persona route answers with the updated persona (the persona editor adopts it); the character route's answer is unused. */
+export function useSetCardGalleryImageAsAvatar<T = unknown>(library: CardLibrary, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (imageId: string) => api.post<T>(`${cardRoute(library, id)}/gallery/${imageId}/avatar`),
+    onSuccess: async (updated) => {
+      if (library === "persona") {
+        const persona = updated as unknown as Persona;
+        await syncCachedPersona(qc, persona, { awaitCardRead: true });
+        invalidatePersonaPages(qc);
+        invalidatePersonaVersions(qc, persona.id);
+        return;
+      }
+      qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: characterKeys.list() });
+      qc.invalidateQueries({ queryKey: characterKeys.listWithBuiltIns() });
+    },
+  });
+}
+
+export function useTagCardGalleryImage<T extends CardGalleryImage = CardGalleryImage>(
+  library: CardLibrary,
+  id: string,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ imageId, patch }: { imageId: string; patch: CustomTagPatch }) =>
+      api.patch<T>(`${cardRoute(library, id)}/gallery/${imageId}/tag`, patch),
+    onSuccess: () => invalidateCardGallery(qc, library, id),
+  });
+}
+
+export function useCardGalleryClips(library: CardLibrary, id: string | null) {
+  return useQuery({
+    queryKey: cardGalleryClipsKey(library, id ?? ""),
+    queryFn: () => api.get<CharacterGalleryClipsResponse>(`${cardRoute(library, id ?? "")}/gallery/clips`),
+    enabled: !!id,
+    // Poll while a clip is still generating, so it shows up without a reload.
     refetchInterval: (query) =>
       query.state.data?.callVideoGenerating || query.state.data?.clips.some((clip) => clip.status === "generating")
         ? 15_000
@@ -986,11 +1059,15 @@ export function useCharacterGalleryClips(characterId: string | null) {
   });
 }
 
-export function useGenerateCharacterCallVideoClips(characterId: string) {
+function cardCallVideosRoute(library: CardLibrary, id: string) {
+  return `/conversation-calls/${library === "persona" ? "persona" : "character"}-videos/${id}`;
+}
+
+export function useGenerateCardCallVideoClips(library: CardLibrary, id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input?: CharacterCallVideoGenerationInput) =>
-      api.post(`/conversation-calls/character-videos/${characterId}/generate`, {
+      api.post(`${cardCallVideosRoute(library, id)}/generate`, {
         debugMode: useUIStore.getState().debugMode,
         ...(input?.clipKind ? { clipKind: input.clipKind } : {}),
         ...(input?.clipKinds?.length ? { clipKinds: input.clipKinds } : {}),
@@ -998,21 +1075,18 @@ export function useGenerateCharacterCallVideoClips(characterId: string) {
         ...(input?.connectionId ? { connectionId: input.connectionId } : {}),
         ...(input?.includeAvatarReference === false ? { includeAvatarReference: false } : {}),
       }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.galleryClips(characterId) });
-      qc.invalidateQueries({ queryKey: ["conversation-calls", "character-videos", characterId] });
-    },
+    onSuccess: () => invalidateCardClips(qc, library, id),
   });
 }
 
-export function useGenerateCharacterCustomCallVideoClip(characterId: string) {
+export function useGenerateCardCustomCallVideoClip(library: CardLibrary, id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CharacterCallVideoGenerationInput) => {
       if (!input.customClip?.label.trim() || !input.customClip.prompt.trim()) {
         throw new Error("Custom clips need a name and action.");
       }
-      return api.post(`/conversation-calls/character-videos/${characterId}/custom/generate`, {
+      return api.post(`${cardCallVideosRoute(library, id)}/custom/generate`, {
         debugMode: useUIStore.getState().debugMode,
         label: input.customClip.label.trim(),
         prompt: input.customClip.prompt.trim(),
@@ -1020,67 +1094,19 @@ export function useGenerateCharacterCustomCallVideoClip(characterId: string) {
         ...(input.includeAvatarReference === false ? { includeAvatarReference: false } : {}),
       });
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.galleryClips(characterId) });
-      qc.invalidateQueries({ queryKey: ["conversation-calls", "character-videos", characterId] });
-    },
+    onSuccess: () => invalidateCardClips(qc, library, id),
   });
 }
 
-export function useGeneratePersonaCallVideoClips(personaId: string) {
+export function useDeleteCardGalleryClip(library: CardLibrary, id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input?: CharacterCallVideoGenerationInput) =>
-      api.post(`/conversation-calls/persona-videos/${personaId}/generate`, {
-        debugMode: useUIStore.getState().debugMode,
-        ...(input?.clipKind ? { clipKind: input.clipKind } : {}),
-        ...(input?.clipKinds?.length ? { clipKinds: input.clipKinds } : {}),
-        ...(input?.clipCount ? { clipCount: input.clipCount } : {}),
-        ...(input?.connectionId ? { connectionId: input.connectionId } : {}),
-        ...(input?.includeAvatarReference === false ? { includeAvatarReference: false } : {}),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGalleryClips(personaId) });
-      qc.invalidateQueries({ queryKey: characterKeys.personaCallVideos(personaId) });
-    },
+    mutationFn: (clipId: string) => api.delete(`${cardRoute(library, id)}/gallery/clips/${encodeURIComponent(clipId)}`),
+    onSuccess: () => invalidateCardClips(qc, library, id),
   });
 }
 
-export function useGeneratePersonaCustomCallVideoClip(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: CharacterCallVideoGenerationInput) => {
-      if (!input.customClip?.label.trim() || !input.customClip.prompt.trim()) {
-        throw new Error("Custom clips need a name and action.");
-      }
-      return api.post(`/conversation-calls/persona-videos/${personaId}/custom/generate`, {
-        debugMode: useUIStore.getState().debugMode,
-        label: input.customClip.label.trim(),
-        prompt: input.customClip.prompt.trim(),
-        ...(input.connectionId ? { connectionId: input.connectionId } : {}),
-        ...(input.includeAvatarReference === false ? { includeAvatarReference: false } : {}),
-      });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGalleryClips(personaId) });
-      qc.invalidateQueries({ queryKey: characterKeys.personaCallVideos(personaId) });
-    },
-  });
-}
-
-export function useDeleteCharacterGalleryClip(characterId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (clipId: string) =>
-      api.delete(`/characters/${characterId}/gallery/clips/${encodeURIComponent(clipId)}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.galleryClips(characterId) });
-      qc.invalidateQueries({ queryKey: ["conversation-calls", "character-videos", characterId] });
-    },
-  });
-}
-
-export function useUpdateCharacterGalleryClipTrim(characterId: string) {
+export function useUpdateCardGalleryClipTrim(library: CardLibrary, id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -1092,18 +1118,15 @@ export function useUpdateCharacterGalleryClipTrim(characterId: string) {
       trimStartSeconds: number | null;
       trimEndSeconds: number | null;
     }) =>
-      api.patch(`/characters/${characterId}/gallery/clips/${encodeURIComponent(clipId)}/trim`, {
+      api.patch(`${cardRoute(library, id)}/gallery/clips/${encodeURIComponent(clipId)}/trim`, {
         trimStartSeconds,
         trimEndSeconds,
       }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.galleryClips(characterId) });
-      qc.invalidateQueries({ queryKey: ["conversation-calls", "character-videos", characterId] });
-    },
+    onSuccess: () => invalidateCardClips(qc, library, id),
   });
 }
 
-export function useUploadCharacterGalleryClip(characterId: string) {
+export function useUploadCardGalleryClip(library: CardLibrary, id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ file, label, kind }: CharacterGalleryClipUploadInput) => {
@@ -1111,63 +1134,29 @@ export function useUploadCharacterGalleryClip(characterId: string) {
       formData.append("file", file);
       if (label?.trim()) formData.append("label", label.trim());
       if (kind?.trim()) formData.append("kind", kind.trim());
-      return api.upload<CharacterGalleryClipsResponse>(`/characters/${characterId}/gallery/clips/upload`, formData);
+      return api.upload<CharacterGalleryClipsResponse>(`${cardRoute(library, id)}/gallery/clips/upload`, formData);
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.galleryClips(characterId) });
-      qc.invalidateQueries({ queryKey: ["conversation-calls", "character-videos", characterId] });
-    },
+    onSuccess: () => invalidateCardClips(qc, library, id),
   });
 }
 
-export function useUploadCharacterGalleryVideo(characterId: string) {
+export function useUploadCardGalleryVideo(library: CardLibrary, id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ file, label }: CharacterGalleryClipUploadInput) => {
       const formData = new FormData();
       formData.append("file", file);
       if (label?.trim()) formData.append("label", label.trim());
-      return api.upload<CharacterGalleryClip>(`/characters/${characterId}/gallery/videos/upload`, formData);
+      return api.upload<CharacterGalleryClip>(`${cardRoute(library, id)}/gallery/videos/upload`, formData);
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.galleryClips(characterId) });
-    },
+    onSuccess: () => invalidateCardClips(qc, library, id, { callVideos: false }),
   });
 }
 
+// Per-library names, kept for the callers that only ever handle one library.
+
 export function useUploadCharacterGalleryImage(characterId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: GalleryImageUploadInput) => {
-      const files = Array.isArray(input) ? input : input.files;
-      const metadata = Array.isArray(input) ? undefined : input;
-      const uploads = await Promise.allSettled(
-        files.map((file) => {
-          const formData = galleryImageUploadForm(file, metadata);
-          return api.upload<CharacterGalleryImage>(`/characters/${characterId}/gallery/upload`, formData);
-        }),
-      );
-
-      const successfulUploads = uploads.filter(
-        (result): result is PromiseFulfilledResult<CharacterGalleryImage> => result.status === "fulfilled",
-      );
-
-      if (successfulUploads.length !== uploads.length) {
-        const failedCount = uploads.length - successfulUploads.length;
-        throw new Error(
-          failedCount === 1
-            ? "One character gallery image failed to upload."
-            : `${failedCount} character gallery images failed to upload.`,
-        );
-      }
-
-      return successfulUploads.map((result) => result.value);
-    },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.gallery(characterId) });
-      qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
-    },
-  });
+  return useUploadCardGalleryImage<CharacterGalleryImage>("character", characterId);
 }
 
 export type GreetingImageBakeResult = { url: string; file?: string; error?: string };
@@ -1211,195 +1200,37 @@ export function useBakeCharacterGalleryImages(characterId: string) {
   });
 }
 
-export function useDeleteCharacterGalleryImage(characterId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (imageId: string) => api.delete(`/characters/${characterId}/gallery/${imageId}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.gallery(characterId) });
-      qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
-    },
-  });
-}
-
 export function useSetCharacterGalleryImageAsAvatar(characterId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (imageId: string) => api.post(`/characters/${characterId}/gallery/${imageId}/avatar`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) });
-      qc.invalidateQueries({ queryKey: characterKeys.list() });
-      qc.invalidateQueries({ queryKey: characterKeys.listWithBuiltIns() });
-    },
-  });
+  return useSetCardGalleryImageAsAvatar("character", characterId);
 }
 
 export function useTagCharacterGalleryImage(characterId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ imageId, patch }: { imageId: string; patch: CustomTagPatch }) =>
-      api.patch<CharacterGalleryImage>(`/characters/${characterId}/gallery/${imageId}/tag`, patch),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.gallery(characterId) });
-      qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
-    },
-  });
+  return useTagCardGalleryImage<CharacterGalleryImage>("character", characterId);
 }
 
-// ── Persona Gallery ──
+// Persona Gallery
 
-export interface PersonaGalleryImage {
-  id: string;
+export interface PersonaGalleryImage extends CardGalleryImage {
   personaId: string;
-  sourceChatImageId?: string | null;
-  variantGroupId?: string | null;
-  variantSelected?: number;
-  generation?: string | null;
-  filePath: string;
-  prompt: string;
-  provider: string;
-  model: string;
-  width: number | null;
-  height: number | null;
-  customKind: GalleryTagKind | null;
-  customName: string | null;
-  description?: string | null;
-  createdAt: string;
-  url: string;
 }
 
 export function usePersonaGalleryImages(personaId: string | null) {
-  return useQuery({
-    queryKey: characterKeys.personaGallery(personaId ?? ""),
-    queryFn: () => api.get<PersonaGalleryImage[]>(`/characters/personas/${personaId}/gallery`),
-    enabled: !!personaId,
-    staleTime: 5 * 60_000,
-  });
-}
-
-export function usePersonaGalleryClips(personaId: string | null) {
-  return useQuery({
-    queryKey: characterKeys.personaGalleryClips(personaId ?? ""),
-    queryFn: () => api.get<CharacterGalleryClipsResponse>(`/characters/personas/${personaId}/gallery/clips`),
-    enabled: !!personaId,
-    staleTime: 15_000,
-  });
-}
-
-export function useDeletePersonaGalleryClip(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (clipId: string) =>
-      api.delete(`/characters/personas/${personaId}/gallery/clips/${encodeURIComponent(clipId)}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGalleryClips(personaId) });
-    },
-  });
-}
-
-export function useUploadPersonaGalleryClip(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ file, label, kind }: CharacterGalleryClipUploadInput) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      if (label?.trim()) formData.append("label", label.trim());
-      if (kind?.trim()) formData.append("kind", kind.trim());
-      return api.upload<CharacterGalleryClipsResponse>(
-        `/characters/personas/${personaId}/gallery/clips/upload`,
-        formData,
-      );
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGalleryClips(personaId) });
-      qc.invalidateQueries({ queryKey: characterKeys.personaCallVideos(personaId) });
-    },
-  });
-}
-
-export function useUploadPersonaGalleryVideo(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ file, label }: CharacterGalleryClipUploadInput) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      if (label?.trim()) formData.append("label", label.trim());
-      return api.upload<CharacterGalleryClip>(`/characters/personas/${personaId}/gallery/videos/upload`, formData);
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGalleryClips(personaId) });
-    },
-  });
+  return useCardGalleryImages<PersonaGalleryImage>("persona", personaId);
 }
 
 export function useUploadPersonaGalleryImage(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: GalleryImageUploadInput) => {
-      const files = Array.isArray(input) ? input : input.files;
-      const metadata = Array.isArray(input) ? undefined : input;
-      const uploads = await Promise.allSettled(
-        files.map((file) => {
-          const formData = galleryImageUploadForm(file, metadata);
-          return api.upload<PersonaGalleryImage>(`/characters/personas/${personaId}/gallery/upload`, formData);
-        }),
-      );
-
-      const successfulUploads = uploads.filter(
-        (result): result is PromiseFulfilledResult<PersonaGalleryImage> => result.status === "fulfilled",
-      );
-
-      if (successfulUploads.length !== uploads.length) {
-        const failedCount = uploads.length - successfulUploads.length;
-        throw new Error(
-          failedCount === 1
-            ? "One persona gallery image failed to upload."
-            : `${failedCount} persona gallery images failed to upload.`,
-        );
-      }
-
-      return successfulUploads.map((result) => result.value);
-    },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGallery(personaId) });
-    },
-  });
-}
-
-export function useDeletePersonaGalleryImage(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (imageId: string) => api.delete(`/characters/personas/${personaId}/gallery/${imageId}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGallery(personaId) });
-    },
-  });
+  return useUploadCardGalleryImage<PersonaGalleryImage>("persona", personaId);
 }
 
 export function useSetPersonaGalleryImageAsAvatar(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (imageId: string) => api.post<Persona>(`/characters/personas/${personaId}/gallery/${imageId}/avatar`),
-    onSuccess: async (updatedPersona) => {
-      await syncCachedPersona(qc, updatedPersona);
-      invalidatePersonaPages(qc);
-      invalidatePersonaVersions(qc, updatedPersona.id);
-    },
-  });
+  return useSetCardGalleryImageAsAvatar<Persona>("persona", personaId);
 }
 
 export function useTagPersonaGalleryImage(personaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ imageId, patch }: { imageId: string; patch: CustomTagPatch }) =>
-      api.patch<PersonaGalleryImage>(`/characters/personas/${personaId}/gallery/${imageId}/tag`, patch),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaGallery(personaId) });
-    },
-  });
+  return useTagCardGalleryImage<PersonaGalleryImage>("persona", personaId);
 }
 
-// ── Personas ──
+// Personas
 
 type PersonaSheetUpdateFields = {
   characterSheetImageId?: string | null;
@@ -1438,14 +1269,45 @@ function invalidatePersonaVersions(qc: QueryClient, id: string) {
   return qc.invalidateQueries({ queryKey: characterKeys.personaVersions(id), exact: true });
 }
 
+/**
+ * Every persona, read as cards from the persona library (#10015) and shown as the flat `Persona` the
+ * persona routes answer (`personaViewOfCard` is the same projection the server uses). Same order as before:
+ * most recently updated first.
+ */
+export async function fetchPersonaList(): Promise<Persona[]> {
+  const cards = await fetchAllCharacterPages<Character>({ library: "persona" });
+  return cards.map(personaViewOfCard);
+}
+
+/**
+ * One persona card as the flat `Persona`. A card filed in the character library answers 404, as the persona route
+ * did, unless `inChat`: a chat's own persona stays its player after the card moved to Characters (#10015).
+ */
+export async function fetchPersona(id: string, options: { inChat?: boolean } = {}): Promise<Persona> {
+  const card = await api.get<Character>(`/characters/${encodeURIComponent(id)}`);
+  if (card.library !== "persona" && !options.inChat) throw new ApiError(404, "Persona not found");
+  return personaViewOfCard(card);
+}
+
 const personaListQuery = {
   queryKey: characterKeys.personas,
-  queryFn: () => api.get<Persona[]>("/characters/personas/list"),
+  queryFn: fetchPersonaList,
   staleTime: 5 * 60_000,
 };
 
 export function usePersonas(enabled = true) {
   return useQuery({ ...personaListQuery, enabled });
+}
+
+/** Persona-library cards as full rows, extensions included (the flat `Persona` drops them). Under the persona list
+ *  key, so its invalidations reach it. */
+export function usePersonaCardRows(enabled = true) {
+  return useQuery({
+    queryKey: personaCacheKeys.cardRows,
+    queryFn: () => fetchAllCharacterPages<Character>({ library: "persona" }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
 }
 
 /**
@@ -1498,10 +1360,12 @@ export function fetchAllPersonaPages(options: { search?: string; sort?: string }
   });
 }
 
-export function usePersona(id: string | null) {
+/** `inChat`: the id is a chat's own persona (`chat.personaId`), found in either library. Editors leave it off. */
+export function usePersona(id: string | null, options: { inChat?: boolean } = {}) {
+  const inChat = options.inChat === true;
   return useQuery({
-    queryKey: characterKeys.personaDetail(id ?? ""),
-    queryFn: () => api.get<Persona>(`/characters/personas/${id}`),
+    queryKey: inChat ? personaCacheKeys.inChat(id ?? "") : characterKeys.personaDetail(id ?? ""),
+    queryFn: () => fetchPersona(id!, { inChat }),
     enabled: !!id,
     retry: false,
     staleTime: 5 * 60_000,
@@ -1555,59 +1419,73 @@ export function useUpdatePersonaTrackerCard() {
   });
 }
 
-export function usePersonaVersions(id: string | null) {
+// Card versions, both libraries
+
+export function cardVersionsKey(library: CardLibrary, id: string) {
+  return library === "persona" ? characterKeys.personaVersions(id) : characterKeys.versions(id);
+}
+
+/** Restore and reset change the card itself, so its list and detail caches refresh too. The card read refreshes
+ *  for both libraries: it is what an open editor reads. */
+function invalidateCardAfterVersionChange(qc: QueryClient, library: CardLibrary, id: string) {
+  if (library === "persona") {
+    qc.invalidateQueries({ queryKey: characterKeys.personas });
+    qc.invalidateQueries({ queryKey: characterKeys.personaDetail(id) });
+  } else {
+    qc.invalidateQueries({ queryKey: characterKeys.list() });
+  }
+  qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
+  qc.invalidateQueries({ queryKey: cardVersionsKey(library, id) });
+}
+
+export function useCardVersions<T = CharacterCardVersion | PersonaCardVersion>(
+  library: CardLibrary,
+  id: string | null,
+) {
   return useQuery({
-    queryKey: characterKeys.personaVersions(id ?? ""),
-    queryFn: () => api.get<PersonaCardVersion[]>(`/characters/personas/${id}/versions`),
+    queryKey: cardVersionsKey(library, id ?? ""),
+    queryFn: () => api.get<T[]>(`${cardRoute(library, id ?? "")}/versions`),
     enabled: !!id,
     staleTime: 60_000,
   });
 }
 
-export function useRestorePersonaVersion() {
+export function useRestoreCardVersion(library: CardLibrary) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.post<Persona>(`/characters/personas/${id}/versions/${versionId}/restore`, {}),
+      api.post(`${cardRoute(library, id)}/versions/${versionId}/restore`, {}),
+    onSuccess: (_data, variables) => invalidateCardAfterVersionChange(qc, library, variables.id),
+  });
+}
+
+export function useDeleteCardVersion(library: CardLibrary) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
+      api.delete(`${cardRoute(library, id)}/versions/${versionId}`),
     onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personas });
-      qc.invalidateQueries({ queryKey: characterKeys.personaDetail(variables.id) });
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(variables.id) });
+      qc.invalidateQueries({ queryKey: cardVersionsKey(library, variables.id) });
     },
   });
 }
 
-export function useDeletePersonaVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.delete(`/characters/personas/${id}/versions/${versionId}`),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(variables.id) });
-    },
-  });
-}
-
-export function useRenamePersonaVersion() {
+export function useRenameCardVersion(library: CardLibrary) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, versionId, version }: { id: string; versionId: string; version: string }) =>
-      api.patch<PersonaCardVersion>(`/characters/personas/${id}/versions/${versionId}`, { version }),
+      api.patch(`${cardRoute(library, id)}/versions/${versionId}`, { version }),
     onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(variables.id) });
+      qc.invalidateQueries({ queryKey: cardVersionsKey(library, variables.id) });
     },
   });
 }
 
-export function useResetPersonaVersions() {
+export function useResetCardVersions(library: CardLibrary) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.post<Persona>(`/characters/personas/${id}/versions/reset`, {}),
-    onSuccess: (_data, id) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personas });
-      qc.invalidateQueries({ queryKey: characterKeys.personaDetail(id) });
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(id) });
-    },
+    mutationFn: (id: string) => api.post(`${cardRoute(library, id)}/versions/reset`, {}),
+    onSuccess: (_data, id) => invalidateCardAfterVersionChange(qc, library, id),
   });
 }
 
@@ -1618,6 +1496,7 @@ export function useDeletePersona() {
     onSuccess: (_data, id) => {
       qc.invalidateQueries({ queryKey: characterKeys.personas });
       qc.removeQueries({ queryKey: characterKeys.personaDetail(id) });
+      qc.removeQueries({ queryKey: characterKeys.detail(id) });
     },
   });
 }
@@ -1636,7 +1515,7 @@ export function useUploadPersonaAvatar() {
     mutationFn: ({ id, avatar, filename }: { id: string; avatar: string; filename?: string }) =>
       api.post<Persona>(`/characters/personas/${id}/avatar`, { avatar, filename }),
     onSuccess: async (updatedPersona) => {
-      await syncCachedPersona(qc, updatedPersona);
+      await syncCachedPersona(qc, updatedPersona, { awaitCardRead: true });
       invalidatePersonaPages(qc);
       void invalidatePersonaVersions(qc, updatedPersona.id);
     },
@@ -1648,14 +1527,14 @@ export function useRemovePersonaAvatar() {
   return useMutation({
     mutationFn: (id: string) => api.delete<Persona>(`/characters/personas/${id}/avatar`),
     onSuccess: async (updatedPersona) => {
-      await syncCachedPersona(qc, updatedPersona);
+      await syncCachedPersona(qc, updatedPersona, { awaitCardRead: true });
       invalidatePersonaPages(qc);
       void invalidatePersonaVersions(qc, updatedPersona.id);
     },
   });
 }
 
-// ── Character Groups ──
+// Character Groups
 
 export function useCharacterGroups() {
   const pendingEdits = useMutationState({
@@ -1690,7 +1569,7 @@ function invalidateGroupsAndCatalog(qc: ReturnType<typeof useQueryClient>) {
 export function useCreateGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; description?: string; characterIds?: string[] }) =>
+    mutationFn: (data: { name: string; description?: string; characterIds?: string[]; parentId?: string | null }) =>
       api.post("/characters/groups", data),
     onSuccess: () => invalidateGroupsAndCatalog(qc),
   });
@@ -1699,9 +1578,20 @@ export function useCreateGroup() {
 export function useUpdateGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; characterIds?: string[] }) =>
-      api.patch(`/characters/groups/${id}`, data),
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string;
+      name?: string;
+      description?: string;
+      characterIds?: string[];
+      /** The folder it moves inside (#10402); null: the top level. */
+      parentId?: string | null;
+    }) => api.patch(`/characters/groups/${id}`, data),
     mutationKey: characterGroupEditKey,
+    // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
+    scope: { id: "character-group-updates" },
     // A refused edit just stops showing; refetch so the list matches the server.
     onError: () => invalidateGroupsAndCatalog(qc),
     onSuccess: (_data, edit) => {
@@ -1725,19 +1615,28 @@ export function useDeleteGroup() {
   });
 }
 
-// ── Persona Groups ──
+// Persona Groups
+
+/** Mutation key of persona group updates, so usePersonaGroups can show a move while it is saving (#10402). */
+const personaGroupUpdateKey = ["persona-group-update"] as const;
 
 export function usePersonaGroups() {
+  const pending = useMutationState({
+    filters: { mutationKey: personaGroupUpdateKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as PendingFolderMove,
+  });
   return useQuery({
     queryKey: characterKeys.personaGroups,
     queryFn: () => api.get<unknown[]>("/characters/persona-groups/list"),
+    select: (groups): unknown[] =>
+      withPendingParents(groups as Array<{ id: string; parentId?: string | null }>, pending),
   });
 }
 
 export function useCreatePersonaGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; description?: string; personaIds?: string[] }) =>
+    mutationFn: (data: { name: string; description?: string; personaIds?: string[]; parentId?: string | null }) =>
       api.post("/characters/persona-groups", data),
     onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
   });
@@ -1746,9 +1645,23 @@ export function useCreatePersonaGroup() {
 export function useUpdatePersonaGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; personaIds?: string[] }) =>
-      api.patch(`/characters/persona-groups/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string;
+      name?: string;
+      description?: string;
+      personaIds?: string[];
+      parentId?: string | null;
+    }) => api.patch(`/characters/persona-groups/${id}`, data),
+    // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
+    scope: { id: "persona-group-updates" },
+    mutationKey: personaGroupUpdateKey,
+    onSuccess: async (_data, input) => {
+      await commitFolderParent(qc, characterKeys.personaGroups, input);
+      return qc.invalidateQueries({ queryKey: characterKeys.personaGroups });
+    },
   });
 }
 
@@ -1760,7 +1673,7 @@ export function useDeletePersonaGroup() {
   });
 }
 
-// ── Library maintenance: bulk tags ──
+// Library maintenance: bulk tags
 
 export function useBulkEditCharacterTags() {
   const qc = useQueryClient();

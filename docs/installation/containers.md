@@ -124,7 +124,7 @@ Containers do not update themselves. Make a backup first (see [Backing Up and Re
 docker compose pull && docker compose up -d
 ```
 
-With Podman, use `podman compose` instead. In the app, **Settings → Advanced → Updates → Check for Updates** shows the image tag and this command. The app cannot apply the update itself for a container.
+With Podman, use `podman compose` instead. In the app, **Settings → Advanced → Server & Updates → Check for Updates** shows the image tag and this command. The app cannot apply the update itself for a container.
 
 To go back to an older release, set its tag on the `image:` line of `docker-compose.yml`, then run `docker compose up -d`. See [Going back to an older version](../UPGRADING.md#downgrading-to-an-older-version) first. Older builds cannot open data that newer builds saved.
 

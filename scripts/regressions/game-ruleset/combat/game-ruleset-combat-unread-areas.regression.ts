@@ -1,41 +1,28 @@
 /**
- * An area whose effect the Engine cannot weigh (K5: Exalted's withering volleys, which take
+ * An area whose effect the Engine cannot weigh (Exalted's withering volleys, which take
  * initiative, not health): each friend it catches takes off what a foe adds, and one over friends
  * and no foe is never thrown as support. Ruleset-neutral: any area whatever it does.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetWindowOptions,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-unread-areas-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const store = makeTempStore("unread-areas");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const definition = parsed(JSON.parse(fiveEText));
   const combat = definition.combat!;
   const block = (actions: unknown[], extra: Record<string, unknown> = {}): RulesetStatBlock =>
@@ -180,7 +167,7 @@ try {
     assert.notEqual(picked?.option.id, "volley", `over friends alone: ${JSON.stringify(picked?.choice)}`);
   }
   // A foe in the corner beside it: every aim that catches the foe catches the archer too, which
-  // counts as a friend caught (AI pass 2026-10-24: Exalted fire-arrow volleys over their own archer).
+  // counts as a friend caught (Exalted fire-arrow volleys over their own archer).
   {
     const { encounter, state } = scene([], { x: 0, y: 0 });
     const picked = pickRulesetChoice(definition, state, encounter, "archer");
@@ -188,5 +175,5 @@ try {
   }
   console.info("Unread areas: thrown at a foe, kept off friends and its maker, never over friends alone.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

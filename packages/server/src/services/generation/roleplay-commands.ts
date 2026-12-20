@@ -8,6 +8,7 @@ import {
   getRoleplayDocuments,
   getRoleplayCommandContentOffset,
   ROLEPLAY_COMMAND_KEYS,
+  ROLEPLAY_NARRATOR_NOTES_OWNER,
   normalizeChatSummaryEntries,
   readMessagePrivateNote,
   readMessagePrivateNoteRecipientId,
@@ -17,10 +18,16 @@ import {
   type RoleplayWhisperRecipient,
   type WrapFormat,
 } from "@marinara-engine/shared";
-import { parseQuotedParam } from "../conversation/character-commands.js";
+import {
+  directMessageSpans,
+  directMessageTagStart,
+  parseQuotedParam,
+  readDirectMessageTag,
+} from "../conversation/character-commands.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { normalizeCharacterLookupName } from "../game/name-normalization.js";
 import { parseExtra } from "./prompt-attachments.js";
+import { galleryPictureListLines, type GalleryPictureOffer } from "./gallery-picture-command.js";
 import {
   dropPromptHistoryMessages,
   WHISPER_ONLY_PLACEHOLDER,
@@ -33,6 +40,19 @@ const COMMAND_NAMES = [...ROLEPLAY_COMMAND_KEYS, "dismiss_notes", "dismiss_memor
 const COMMAND_START = new RegExp(`\\[(${COMMAND_NAMES.join("|")})(?=\\s|:|\\]|$)\\s*:?\\s*`, "giu");
 const PREFIXES = COMMAND_NAMES.map((name) => `[${name}`);
 const MAX_COMMAND_LENGTH = 32_000;
+/** A bare `<commands>` or `</commands>`: the prompt's block wrapper, which some models copy into the reply (#10820). */
+const COMMANDS_WRAPPER = /<\/?commands\s*>/giu;
+
+/** Drop the wrapper from reply text, never from inside a DM's values (the DM parser reads those later). */
+function stripCommandsWrapper(text: string): string {
+  let out = "";
+  let cursor = 0;
+  for (const span of directMessageSpans(text)) {
+    out += text.slice(cursor, span.start).replace(COMMANDS_WRAPPER, "") + text.slice(span.start, span.end);
+    cursor = span.end;
+  }
+  return out + text.slice(cursor).replace(COMMANDS_WRAPPER, "");
+}
 
 export function roleplayCommandKey(command: RoleplayCommand): RoleplayCommandKey {
   if (command.type === "dismiss_notes") return "notes";
@@ -63,18 +83,31 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
     return value.length <= limit ? value : "";
   };
   const content = field("content", type === "notes" ? 8_000 : type === "memory" ? 1_000 : 16_000);
+  // Only the Merged narrator's notes name a character; the save loop resolves it (resolveRoleplayNoteOwner).
+  // An overlong name is invalid rather than unnamed, so it can't turn into the narrator's own note.
+  const noteCharacter = (): { character?: string } | null => {
+    const character = parseQuotedParam(body, "character")?.trim() ?? "";
+    if (character.length > 200) return null;
+    return character ? { character } : {};
+  };
   switch (type) {
-    case "notes":
-      return content ? { type, content } : null;
-    case "dismiss_notes":
-      return { type };
+    case "notes": {
+      const target = noteCharacter();
+      return content && target ? { type, content, ...target } : null;
+    }
+    case "dismiss_notes": {
+      const target = noteCharacter();
+      return target ? { type, ...target } : null;
+    }
     case "memory": {
       const id = field("id", 80);
-      return id && content ? { type, id, content } : null;
+      const target = noteCharacter();
+      return id && content && target ? { type, id, content, ...target } : null;
     }
     case "dismiss_memory": {
       const id = field("id", 80);
-      return id ? { type, id } : null;
+      const target = noteCharacter();
+      return id && target ? { type, id, ...target } : null;
     }
     case "illustrate": {
       const subject = field("subject", 4_000);
@@ -144,6 +177,10 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
       const text = field("text", 16_000);
       return character && text ? { type, character, text } : null;
     }
+    case "gallery": {
+      const id = field("id", 80);
+      return id ? { type, id } : null;
+    }
     default:
       return null;
   }
@@ -185,7 +222,9 @@ function parseCommands(
   while ((match = starts.exec(text))) {
     // DMs retain their existing resolver and visible fallback for invalid targets.
     if (match[1]!.toLowerCase() === "dm") continue;
-    content += text.slice(cursor, match.index);
+    content += userPrivateOnly
+      ? text.slice(cursor, match.index)
+      : stripCommandsWrapper(text.slice(cursor, match.index));
     const end = commandEnd(text, match.index);
     if (end < 0) {
       recordInvalid(match[1]!.toLowerCase(), text.slice(match.index));
@@ -208,7 +247,7 @@ function parseCommands(
     cursor = end;
     starts.lastIndex = end;
   }
-  content += text.slice(cursor);
+  content += userPrivateOnly ? text.slice(cursor) : stripCommandsWrapper(text.slice(cursor));
   const lastBracket = content.lastIndexOf("[");
   const suffix = content.slice(lastBracket).toLowerCase();
   if (
@@ -279,6 +318,18 @@ export function prepareUserRoleplayCommands(args: {
   };
 }
 
+/**
+ * `<`, `<d`, `<dm` or the start of `<commands>` / `</commands>` at the end of a chunk: the next one may make it a
+ * tag-form DM command or the copied block wrapper.
+ */
+function isHeldTagPrefix(text: string): boolean {
+  const lower = text.toLowerCase();
+  if (!lower) return false;
+  if ("<dm".startsWith(lower)) return true;
+  const trimmed = lower.trimEnd();
+  return ["<commands", "</commands"].some((tag) => tag.startsWith(lower) || trimmed === tag);
+}
+
 /** Hold possible prefixes across chunks so private command text never flashes in the chat. */
 export class RoleplayCommandStreamFilter {
   private pending = "";
@@ -292,6 +343,32 @@ export class RoleplayCommandStreamFilter {
     let visible = "";
     while (this.pending) {
       const match = new RegExp(COMMAND_START).exec(this.pending);
+      // A DM written as a tag (`<dm: … />`, #10820) is hidden like `[dm: …]`; a `<dm …>` without a
+      // character or message is prose and passes through.
+      const tagStart = directMessageTagStart(this.pending);
+      COMMANDS_WRAPPER.lastIndex = 0;
+      const wrapper = COMMANDS_WRAPPER.exec(this.pending);
+      if (wrapper && (!match || wrapper.index < match.index) && (tagStart < 0 || wrapper.index < tagStart)) {
+        visible += this.pending.slice(0, wrapper.index);
+        this.pending = this.pending.slice(wrapper.index + wrapper[0].length);
+        continue;
+      }
+      if (tagStart >= 0 && (!match || tagStart < match.index)) {
+        visible += this.pending.slice(0, tagStart);
+        this.pending = this.pending.slice(tagStart);
+        const tag = readDirectMessageTag(this.pending, 0, false);
+        if (tag === "incomplete") {
+          if (this.pending.length > MAX_COMMAND_LENGTH) {
+            this.dropping = true;
+            this.pending = "";
+          }
+          return visible;
+        }
+        const end = tag ? tag.end : 1;
+        if (!tag?.isCommand) visible += this.pending.slice(0, end);
+        this.pending = this.pending.slice(end);
+        continue;
+      }
       if (match) {
         visible += this.pending.slice(0, match.index);
         this.pending = this.pending.slice(match.index);
@@ -319,9 +396,12 @@ export class RoleplayCommandStreamFilter {
             (prefix) =>
               prefix.startsWith(suffix) || (suffix.startsWith(prefix) && /^\s*$/.test(suffix.slice(prefix.length))),
           );
-        if (keep) {
-          visible += this.pending.slice(0, lastBracket);
-          this.pending = this.pending.slice(lastBracket);
+        const lastAngle = this.pending.lastIndexOf("<");
+        const keepAngle = lastAngle >= 0 && isHeldTagPrefix(this.pending.slice(lastAngle));
+        const holdFrom = Math.min(keep ? lastBracket : Infinity, keepAngle ? lastAngle : Infinity);
+        if (holdFrom !== Infinity) {
+          visible += this.pending.slice(0, holdFrom);
+          this.pending = this.pending.slice(holdFrom);
         } else {
           visible += this.pending;
           this.pending = "";
@@ -333,8 +413,19 @@ export class RoleplayCommandStreamFilter {
   }
 
   flush(): string {
+    // A `<dm …>` still waiting for its `</dm>` ends at its `>` once the reply is over, and the prose held after it
+    // is let through (the multiplayer room view runs a finished message through push and flush, #10820).
+    if (!this.dropping && directMessageTagStart(this.pending) === 0) {
+      const tag = readDirectMessageTag(this.pending, 0, true);
+      if (tag && tag !== "incomplete") {
+        const head = tag.isCommand ? "" : this.pending.slice(0, tag.end);
+        const rest = this.pending.slice(tag.end);
+        this.pending = "";
+        return head + this.push(rest) + this.flush();
+      }
+    }
     // An incomplete reserved command is private too.
-    const visible = this.pending === "[" ? "[" : "";
+    const visible = this.pending === "[" || isHeldTagPrefix(this.pending) ? this.pending : "";
     this.pending = "";
     return visible;
   }
@@ -344,6 +435,30 @@ const USER_NOTES_OWNER = Symbol("user personal notes");
 
 type PersonalState = { notes: string; reminders: Map<string, string> };
 type HistoryMessage = { id?: unknown; role?: unknown; characterId?: unknown; content?: unknown; extra?: unknown };
+
+/**
+ * Who a Merged narrator's note or reminder belongs to: the one chat character it names, or the narrator's own notepad
+ * when it names none. Null when the name matches no single character.
+ */
+export function resolveRoleplayNoteOwner(
+  command: { character?: string },
+  characters: readonly { id: string; name: string }[],
+): string | null {
+  const name = typeof command.character === "string" ? command.character.trim() : "";
+  if (!name) return ROLEPLAY_NARRATOR_NOTES_OWNER;
+  const key = normalizeCharacterLookupName(name);
+  const matches = characters.filter((character) => normalizeCharacterLookupName(character.name) === key);
+  return matches.length === 1 ? matches[0]!.id : null;
+}
+
+/** The characters a Merged narrator's notes can belong to: the active cast, whose notes the narrator reads back. */
+export function activeRoleplayNoteCharacters<T extends { id: string }>(
+  characters: readonly T[],
+  metadata: Record<string, unknown>,
+): T[] {
+  const inactive = new Set(Array.isArray(metadata.inactiveCharacterIds) ? metadata.inactiveCharacterIds : []);
+  return characters.filter((character) => !inactive.has(character.id));
+}
 
 export function resolveRoleplayWhisperRecipient(
   name: string,
@@ -472,14 +587,18 @@ export function appendRoleplayWhispers(
   narratorId: string | null,
 ): boolean {
   const sources = new Map(history.map((message) => [message.id, message]));
-  // A whisper-only stand-in delivers only the viewer's own whispers, never the narrator's view.
+  // A whisper-only stand-in delivers only the viewer's own whispers, never the narrator's or sender's view.
   const whispersFor = (message: GenerationPromptMessage) => {
     const source = sources.get(message.whisperSourceId ?? message.id);
     if (!viewer || (source?.role !== "assistant" && source?.role !== "user")) return [];
+    const narrates = viewer.kind === "character" && viewer.id === narratorId;
+    const sentIt =
+      source.role === "assistant"
+        ? viewer.kind === "character" && source.characterId === viewer.id
+        : viewer.kind === "persona"; // the user's own whisper, while impersonating
+    const sees = !message.whisperSourceId && (narrates || sentIt);
     return getRoleplayWhispers(parseExtra(source.extra)).filter(
-      ({ recipient }) =>
-        (!message.whisperSourceId && viewer.kind === "character" && viewer.id === narratorId) ||
-        (viewer.kind === recipient.kind && viewer.id === recipient.id),
+      ({ recipient }) => sees || (viewer.kind === recipient.kind && viewer.id === recipient.id),
     );
   };
   // A message that is only a whisper is not there at all for anyone it does not reach, unless the user shared
@@ -503,7 +622,7 @@ export function appendRoleplayWhispers(
     if (!source || !whispers.length) continue;
     const positioned = placeRoleplayWhispers(message.content, source, whispers, !!message.whisperSourceId);
     for (const { command, offset } of positioned.reverse()) {
-      const fragment = `\n\n[Private whisper to ${command.character} (known only to this recipient and the appointed narrator)]\n${command.text}\n[End of private whisper]\n\n`;
+      const fragment = `\n\n[Private whisper to ${command.character} (known only to its sender, this recipient and the appointed narrator)]\n${command.text}\n[End of private whisper]\n\n`;
       message.content = message.content.slice(0, offset) + fragment + message.content.slice(offset);
     }
     added = true;
@@ -682,6 +801,8 @@ export function readRoleplayPersonalState(
   messages: readonly HistoryMessage[],
   audienceCharacterId?: string,
   summaryHiddenIds: ReadonlySet<string> = new Set(),
+  /** The selected narrator: the Merged narrator's own notepad is read as its notes. */
+  narratorId?: string | null,
 ): Map<string | symbol, PersonalState> {
   const states = new Map<string | symbol, PersonalState>();
   for (const message of messages) {
@@ -710,19 +831,24 @@ export function readRoleplayPersonalState(
       metadata.hiddenFromAICharacterIds.includes(audienceCharacterId)
     )
       continue;
-    const owner = message.role === "user" ? USER_NOTES_OWNER : message.characterId;
+    const messageOwner = message.role === "user" ? USER_NOTES_OWNER : message.characterId;
     if (
       (message.role !== "assistant" && message.role !== "user") ||
-      (typeof owner !== "string" && owner !== USER_NOTES_OWNER)
+      (typeof messageOwner !== "string" && messageOwner !== USER_NOTES_OWNER)
     )
       continue;
     const commands = getRoleplayPrivateCommands(metadata).filter(
       (command) => message.role !== "user" || command.type === "notes" || command.type === "dismiss_notes",
     );
     if (message.role === "user" && !commands.length) continue;
-    const state = states.get(owner) ?? { notes: "", reminders: new Map<string, string>() };
+    if (!states.has(messageOwner)) states.set(messageOwner, { notes: "", reminders: new Map<string, string>() });
     for (const command of commands) {
       if (!command || typeof command !== "object") continue;
+      // A Merged narrator's command carries its owner; the user's notes are always the user's own.
+      const named = message.role === "user" ? messageOwner : (command.owner ?? messageOwner);
+      const owner = named === ROLEPLAY_NARRATOR_NOTES_OWNER && narratorId ? narratorId : named;
+      const state = states.get(owner) ?? { notes: "", reminders: new Map<string, string>() };
+      states.set(owner, state);
       if (command.type === "notes" && typeof command.content === "string" && command.content.length <= 8_000)
         state.notes = command.content;
       if (command.type === "dismiss_notes") state.notes = "";
@@ -738,43 +864,59 @@ export function readRoleplayPersonalState(
       }
       if (command.type === "dismiss_memory" && typeof command.id === "string") state.reminders.delete(command.id);
     }
-    states.set(owner, state);
   }
   return states;
 }
 
+/**
+ * The private notes and reminders a reply may read. A solo or Individual character reads its own (the selected
+ * narrator reads everyone's); the Merged narrator voices everyone, so it reads every note, each marked with who
+ * knows it, plus its own narrator notes.
+ */
 export function buildRoleplayPersonalContext(args: {
   messages: readonly HistoryMessage[];
   metadata: Record<string, unknown>;
   characters: readonly { id: string; name: string }[];
   characterId: string | null;
   individual: boolean;
+  /**
+   * A Merged group reply, as the caller reads it from the roster: a cast whose cards don't all resolve
+   * (`characters` shorter than the roster) is still Merged.
+   */
+  merged: boolean;
   format: WrapFormat;
 }): string {
-  if (!args.characterId || (args.characters.length > 1 && !args.individual)) return "";
-  const inactive = new Set(Array.isArray(args.metadata.inactiveCharacterIds) ? args.metadata.inactiveCharacterIds : []);
-  const activeCharacters = args.characters.filter((character) => !inactive.has(character.id));
+  const merged = args.merged && !args.individual;
+  if (!merged && !args.characterId) return "";
+  const activeCharacters = activeRoleplayNoteCharacters(args.characters, args.metadata);
+  const narratorId = args.metadata.roleplayCommandNarratorId;
   const narrator =
-    args.individual && activeCharacters.some((character) => character.id === args.metadata.roleplayCommandNarratorId)
-      ? args.metadata.roleplayCommandNarratorId
+    (merged || args.individual) &&
+    typeof narratorId === "string" &&
+    activeCharacters.some((character) => character.id === narratorId)
+      ? narratorId
       : null;
   const summaryHiddenIds = new Set(
     normalizeChatSummaryEntries(args.metadata.summaryEntries).flatMap((entry) => entry.hiddenMessageIds ?? []),
   );
-  const states = readRoleplayPersonalState(args.messages, args.characterId, summaryHiddenIds);
+  const states = readRoleplayPersonalState(
+    args.messages,
+    merged ? undefined : args.characterId!,
+    summaryHiddenIds,
+    narrator,
+  );
+  const notesEnabled = isRoleplayCommandEnabled(args.metadata, "notes");
+  const memoryEnabled = isRoleplayCommandEnabled(args.metadata, "memory");
   const blocks: string[] = [];
-  for (const character of activeCharacters) {
-    if (character.id !== args.characterId && args.characterId !== narrator) continue;
-    const state = states.get(character.id);
-    if (!state) continue;
+  const addBlock = (name: string, state: PersonalState | undefined, withReminders = true, knownOnlyTo?: string) => {
     const lines: string[] = [];
-    if (isRoleplayCommandEnabled(args.metadata, "notes") && state.notes) lines.push(state.notes);
-    if (isRoleplayCommandEnabled(args.metadata, "memory") && state.reminders.size)
+    if (notesEnabled && state?.notes) lines.push(state.notes);
+    if (withReminders && memoryEnabled && state?.reminders.size)
       lines.push(
         "Pending reminders:\n" + [...state.reminders].map(([id, content]) => `- ${id}: ${content}`).join("\n"),
       );
-    if (!lines.length) continue;
-    const name = `${character.name}'s Personal Notes`;
+    if (!lines.length) return;
+    if (knownOnlyTo) lines.unshift(`Known only to ${knownOnlyTo}.`);
     blocks.push(
       args.format === "none"
         ? `${name}:\n${lines.join("\n\n")}`
@@ -782,18 +924,26 @@ export function buildRoleplayPersonalContext(args: {
           ? `### ${name}\n${lines.join("\n\n")}`
           : wrapContent(lines.join("\n\n"), name, args.format, 1),
     );
+  };
+  const userNotes = states.get(USER_NOTES_OWNER);
+  if (merged) {
+    addBlock("Narrator's Personal Notes", states.get(narrator ?? ROLEPLAY_NARRATOR_NOTES_OWNER));
+    for (const character of activeCharacters) {
+      if (character.id === narrator) continue;
+      addBlock(`${character.name}'s Personal Notes`, states.get(character.id), true, character.name);
+    }
+    addBlock("User's Personal Notes", userNotes, false, "the user");
+    if (!blocks.length) return "";
+    return [
+      "Private notes. You narrate and voice every character, so you see all of their notes, but each is known only to whoever it names. Do not reveal them to the reader, and let a character act only on their own notes and what they have learned in the story. Narrator's Personal Notes are your own. Use those intentions to create plausible opportunities, obstacles, and consequences. Do not guarantee success, control the players' choices, or expose secrets without in-world discovery.",
+      ...blocks,
+    ].join("\n\n");
   }
-  const userNotes = states.get(USER_NOTES_OWNER)?.notes;
-  if (args.characterId === narrator && isRoleplayCommandEnabled(args.metadata, "notes") && userNotes) {
-    const name = "User's Personal Notes";
-    blocks.push(
-      args.format === "none"
-        ? `${name}:\n${userNotes}`
-        : args.format === "markdown"
-          ? `### ${name}\n${userNotes}`
-          : wrapContent(userNotes, name, args.format, 1),
-    );
+  for (const character of activeCharacters) {
+    if (character.id !== args.characterId && args.characterId !== narrator) continue;
+    addBlock(`${character.name}'s Personal Notes`, states.get(character.id));
   }
+  if (args.characterId === narrator) addBlock("User's Personal Notes", userNotes, false);
   if (!blocks.length) return "";
   return [
     "Private character state, do not reveal those notes to the reader or treat them as knowledge other characters posses." +
@@ -807,13 +957,24 @@ export function buildRoleplayPersonalContext(args: {
 export function buildRoleplayCommandsReminder(args: {
   metadata: Record<string, unknown>;
   privateAvailable: boolean;
+  /** A Merged group reply: its narrator keeps notes and reminders for itself and for the characters it voices. */
+  mergedNarrator?: boolean;
   availableAgentIds: ReadonlySet<string>;
   format: WrapFormat;
   characterNames: string[];
+  /** The cast a Merged narrator may keep notes for; inactive members are left out, as the notes reader skips them. */
+  noteCharacters?: readonly { id: string; name: string }[];
+  /**
+   * The linked Conversation and its characters: only they text there, anyone else texts privately. Null: no linked
+   * chat, every text is private. Undefined: unknown (not passed, or the read failed), so where texts go is left out.
+   */
+  linkedChat?: { name: string; characterNames: string[] } | null;
   characterId?: string | null;
   interruptAvailable?: boolean;
   /** Set when a clip may be made now: a video connection exists and the Video Run Interval has passed. */
   video?: { instructions: string } | null;
+  /** The Gallery pictures the reply's characters can send (see loadGalleryPictureOffers). */
+  gallery?: readonly GalleryPictureOffer[];
 }): string {
   const lines: string[] = [];
   const enabled = (key: RoleplayCommandKey) => isRoleplayCommandAllowed(args.metadata, key, args.characterId);
@@ -833,6 +994,11 @@ export function buildRoleplayCommandsReminder(args: {
         `  Write motion following these video-model instructions; they are guidance, not text to copy: ${args.video.instructions}`,
       );
   }
+  if (enabled("gallery") && args.gallery?.length)
+    lines.push(
+      '- [gallery: id="picture id"] shows the user a picture that is already in a character\'s Gallery, chosen from the list below by its description. Use it when a listed picture fits the moment, at most once per reply.',
+      ...galleryPictureListLines(args.gallery, "  "),
+    );
   if (enabled("document"))
     lines.push(
       '- [document: kind="note|letter|journal|report|poster|terminal" title="title" content="full text"] creates an in-world document. Supply plain text only; the Engine applies the built-in style for that kind. Do not generate HTML or CSS or repeat the document contents in narration.',
@@ -846,9 +1012,22 @@ export function buildRoleplayCommandsReminder(args: {
     lines.push(
       '- [music: mood="scene mood and musical direction"] asks Music DJ to change the soundtrack when the scene calls for it.',
     );
+  // The exact names, as [dm] lists them: a title ("Captain Mara") names no one, and the note is dropped.
+  const noteNames =
+    activeRoleplayNoteCharacters(args.noteCharacters ?? [], args.metadata)
+      .map((character) => character.name.replace(/"/g, "'"))
+      .join(" | ") || "name";
+  if (args.mergedNarrator && !args.privateAvailable && enabled("notes"))
+    lines.push(
+      `- [notes: content="brief private state and plans"] keeps your own narrator notes that guide future turns: open threads, planned twists, pacing, things to bring back later. Add character="${noteNames}" (one exact name) to keep one character's private state instead: their unspoken thoughts, changed attitudes, secrets, and pending plans, known only to that character. Do not recap scenes or repeat chat history. Each owner has one set of notes; to edit them, send their full updated contents (with the same character, if any) to replace the previous ones. Keep only still-relevant details in 1–3 short bullets, under 80 words per set. [dismiss_notes] clears your own notes, [dismiss_notes: character="name"] a character's, when no longer needed.`,
+    );
   if (args.privateAvailable && enabled("notes"))
     lines.push(
       '- [notes: content="brief private state and plans"] keeps private state that should guide future turns: reasoning decisions you want to pass to future turns, unspoken thoughts, changed attitudes, secrets, and pending plans. Do not recap scenes or repeat chat history. To edit existing notes, send their full updated contents to replace the previous ones. Keep only still-relevant details in 1–3 short bullets, under 80 words total. Notes are available to you and the narrator alone. [dismiss_notes] clears them when no longer needed.',
+    );
+  if (args.mergedNarrator && !args.privateAvailable && enabled("memory"))
+    lines.push(
+      `- [memory: id="short-stable-id" content="what to revisit and when"] adds or updates one of your own reminders; add character="${noteNames}" (one exact name) for a reminder that only that character knows about. Keep it short; each owner can have up to three reminders at the same time; if you create more, their oldest one will be removed. [dismiss_memory: id="id"] (with the same character, if any) removes it when fulfilled or no longer relevant.`,
     );
   if (args.privateAvailable && enabled("memory"))
     lines.push(
@@ -856,7 +1035,7 @@ export function buildRoleplayCommandsReminder(args: {
     );
   if (args.privateAvailable && enabled("whisper"))
     lines.push(
-      '- [whisper: character="name" text="text hidden from anyone but the specified character"] Hides a part of the message and makes it available only to a selected character. No one else will be able to access it, except for the appointed narrator. This can be used to whisper secrets, show visions, etc. Name exactly one chat character or the user\'s persona. Put the command where the secret belongs in the message, and do not repeat its text in public narration. The text may span several lines and quote dialogue as is, for example text=""I love you."".',
+      '- [whisper: character="name" text="text hidden from anyone but the specified character"] Hides a part of the message and makes it available only to a selected character. No one else will be able to access it, except for you (the sender) and the appointed narrator. This can be used to whisper secrets, show visions, etc. Name exactly one chat character or the user\'s persona. Put the command where the secret belongs in the message, and do not repeat its text in public narration. The text may span several lines and quote dialogue as is, for example text=""I love you."".',
     );
   if (enabled("roll"))
     lines.push(
@@ -874,14 +1053,23 @@ export function buildRoleplayCommandsReminder(args: {
     );
   if (enabled("dm"))
     lines.push(
-      `- [dm: character="${args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ")}" message="short text"] sends the user an in-world direct message from a listed character. Use an appropriate phone, letter or terminal; do not repeat the message in narration.`,
+      `- [dm: character="${args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ")}" message="short text"] sends the user an in-world direct message from a listed character. Use an appropriate phone, letter or terminal; do not repeat the message in narration.${roleplayDmRouting(args.linkedChat)}`,
     );
   if (!lines.length) return "";
   const body = [
-    'Optional, user-hidden commands you may include in your response, if appropriate. Put text values in double quotes; escape embedded quotes as \\" and newlines as \\n. You may issue one, many, or no commands.',
+    'Optional, user-hidden commands you may include in your response, if appropriate. Put text values in double quotes; escape embedded quotes as \\" and newlines as \\n. Write each command exactly in the square-bracket form shown, never as an XML or HTML tag. You may issue one, many, or no commands.',
     ...lines,
   ].join("\n");
   return args.format === "none" ? `Commands:\n${body}` : wrapContent(body, "Commands", args.format);
+}
+
+/** Where the narrator's text lands: the shared chat for its own members, a private 1:1 chat for everyone else. */
+function roleplayDmRouting(linkedChat: { name: string; characterNames: string[] } | null | undefined): string {
+  if (linkedChat === undefined) return "";
+  if (linkedChat === null) return " It arrives in a private 1:1 chat with that character.";
+  const quote = (value: string) => value.replace(/"/g, "'");
+  const members = linkedChat.characterNames.length ? linkedChat.characterNames.map(quote).join(", ") : "no characters";
+  return ` It arrives in the shared chat "${quote(linkedChat.name)}" if the character is in it (${members}); a text from anyone else arrives in a private 1:1 chat with them. Add to="private" for a private 1:1 chat even with a member.`;
 }
 
 export function appendRoleplayPromptTail(

@@ -1,4 +1,4 @@
-import { type Chat, type ChatMode, type Persona } from "@marinara-engine/shared";
+import { chatPlayerCardId, findChatPlayerCard, type Chat, type ChatMode, type Persona } from "@marinara-engine/shared";
 import {
   type CastCardLike,
   type CastCharacter,
@@ -10,7 +10,8 @@ import { useTranslation as useUiTranslation, useTranslation } from "react-i18nex
 import { useUpdateChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useRef } from "react";
 import { VenetianMask, Pencil, X, Plus, UserPlus } from "lucide-react";
-import { getAvatarCropStyle, cn } from "../../../lib/utils";
+import { cn } from "../../../lib/utils";
+import { Avatar } from "../../../components/ui/Avatar";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
 import { PersonaHistoryReassignDropdown } from "./PersonaHistoryReassignDropdown";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
@@ -34,6 +35,7 @@ interface PersonaSectionProps {
   showPersonaPicker: boolean;
   setShowPersonaPicker: React.Dispatch<React.SetStateAction<boolean>>;
   colorPersonaInlineNames: boolean;
+  personaPublicFaceEnabled: boolean;
   toggleInlineResourceEditor: (kind: "character" | "persona", id: string) => void;
   renderInlineCardEditor: (kind: "character" | "persona", id: string, displayName: string) => React.ReactNode;
 }
@@ -54,6 +56,7 @@ export function PersonaSection({
   showPersonaPicker,
   setShowPersonaPicker,
   colorPersonaInlineNames,
+  personaPublicFaceEnabled,
   toggleInlineResourceEditor,
   renderInlineCardEditor,
 }: PersonaSectionProps) {
@@ -61,6 +64,12 @@ export function PersonaSection({
   const { t } = useTranslation();
   const updateMeta = useUpdateChatMetadata();
   const personaBtnRef = useRef<HTMLDivElement>(null);
+  // The player card from either library, read as the library it lives in now (#10015). Until the lists load,
+  // the field it is filed under says which.
+  const playerId = chatPlayerCardId(chat);
+  const player = findChatPlayerCard(chat, characters, personas);
+  const playerLibrary = player?.library ?? (chat.personaCharacterId ? "character" : "persona");
+  const playerName = player ? (player.library === "persona" ? player.card.name : charName(player.card)) : null;
   return (
     <ChatSettingsSection
       id={`${chatMode}-persona`}
@@ -70,7 +79,7 @@ export function PersonaSection({
     >
       <div ref={personaBtnRef} tabIndex={-1} className="outline-none">
         {/* Currently selected persona */}
-        {chat.personaId || chat.personaCharacterId ? (
+        {playerId ? (
           <>
             <div className="flex items-center gap-2.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2">
               <button
@@ -80,25 +89,18 @@ export function PersonaSection({
                 title={localizeUi("ui.chat.chatsettingsdrawer.changePersona")}
               >
                 {(() => {
-                  const character = chat.personaCharacterId
-                    ? characters.find((candidate) => candidate.id === chat.personaCharacterId)
-                    : null;
-                  const p = personas.find((p) => p.id === chat.personaId);
+                  const character = player?.library === "character" ? player.card : null;
+                  const p = player?.library === "persona" ? player.card : null;
                   if (character) {
                     return (
                       <>
-                        <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent)] text-xs font-semibold">
-                          {character.avatarPath ? (
-                            <img
-                              src={character.avatarPath}
-                              alt=""
-                              className="h-full w-full object-cover"
-                              style={getAvatarCropStyle(getCharacterInfo(character).avatarCrop)}
-                            />
-                          ) : (
-                            charName(character)[0]
-                          )}
-                        </div>
+                        <Avatar
+                          src={character.avatarPath}
+                          crop={getCharacterInfo(character).avatarCrop}
+                          size="lg"
+                          className="bg-[var(--accent)] text-xs font-semibold"
+                          fallback={charName(character)[0]}
+                        />
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-xs">{charName(character)}</span>
                           <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
@@ -130,11 +132,7 @@ export function PersonaSection({
               <div className="ml-auto flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    chat.personaCharacterId
-                      ? toggleInlineResourceEditor("character", chat.personaCharacterId)
-                      : toggleInlineResourceEditor("persona", chat.personaId!)
-                  }
+                  onClick={() => toggleInlineResourceEditor(playerLibrary, playerId)}
                   className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                   title={t("chat.settings.actions.editPersonaCard")}
                   aria-label={t("chat.settings.actions.editPersonaCard")}
@@ -143,7 +141,7 @@ export function PersonaSection({
                 </button>
                 <button
                   type="button"
-                  onClick={() => updateChat.mutate({ id: chat.id, personaId: null, personaCharacterId: null })}
+                  onClick={() => updateChat.mutate({ id: chat.id, playerCardId: null })}
                   className={CHAT_RESOURCE_REMOVE_BUTTON_CLASS}
                   data-chat-settings-remove-resource="persona"
                   title={localizeUi("ui.chat.chatsettingsdrawer.removePersona")}
@@ -152,17 +150,17 @@ export function PersonaSection({
                 </button>
               </div>
             </div>
-            {chat.personaCharacterId
-              ? renderInlineCardEditor(
-                  "character",
-                  chat.personaCharacterId,
-                  charNameMap.get(chat.personaCharacterId) ?? "Unknown character",
-                )
-              : renderInlineCardEditor(
-                  "persona",
-                  chat.personaId!,
-                  personas.find((persona) => persona.id === chat.personaId)?.name ?? "Unknown persona",
-                )}
+            {renderInlineCardEditor(
+              playerLibrary,
+              playerId,
+              playerName ??
+                charNameMap.get(playerId) ??
+                localizeUi(
+                  playerLibrary === "character"
+                    ? "ui.chat.chatsettingsdrawer.unknownCharacter"
+                    : "ui.chat.chatsettingsdrawer.unknownPersona",
+                ),
+            )}
           </>
         ) : (
           <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -171,7 +169,7 @@ export function PersonaSection({
         )}
 
         {/* Persona picker */}
-        {!(chat.personaId || chat.personaCharacterId) && (
+        {!playerId && (
           <button
             onClick={() => setShowPersonaPicker((open) => !open)}
             className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
@@ -187,18 +185,11 @@ export function PersonaSection({
           open={showPersonaPicker}
           onOpenChange={setShowPersonaPicker}
           anchorRef={personaBtnRef}
-          value={
-            chat.personaId
-              ? { persona: chat.personaId }
-              : chat.personaCharacterId
-                ? { character: chat.personaCharacterId }
-                : null
-          }
+          value={playerId ? (playerLibrary === "character" ? { character: playerId } : { persona: playerId }) : null}
           onChange={(next) =>
             updateChat.mutate({
               id: chat.id,
-              personaId: next && "persona" in next ? next.persona : null,
-              personaCharacterId: next && "character" in next ? next.character : null,
+              playerCardId: next ? ("persona" in next ? next.persona : next.character) : null,
             })
           }
           exclude={PICKER_EXCLUDED_IDS}
@@ -220,21 +211,15 @@ export function PersonaSection({
                     }}
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-[var(--accent)]"
                   >
-                    {character.avatarPath ? (
-                      <span className="relative block h-6 w-6 shrink-0 overflow-hidden rounded-full">
-                        <img
-                          src={character.avatarPath}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(getCharacterInfo(character).avatarCrop)}
-                        />
-                      </span>
-                    ) : (
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[0.625rem] font-semibold">
-                        {name[0]}
-                      </span>
-                    )}
+                    <Avatar
+                      src={character.avatarPath}
+                      crop={getCharacterInfo(character).avatarCrop}
+                      size="sm"
+                      loading="lazy"
+                      fallbackFrameClassName="bg-[var(--accent)]"
+                      fallbackClassName="text-[0.625rem] font-semibold"
+                      fallback={name[0]}
+                    />
                     <div className="min-w-0 flex-1">
                       <span className="flex items-center gap-1 truncate text-xs font-medium">
                         <UserPlus size="0.625rem" className="shrink-0 text-[var(--primary)]" />
@@ -253,14 +238,7 @@ export function PersonaSection({
         />
       </div>
 
-      <PersonaHistoryReassignDropdown
-        chatId={chat.id}
-        targetName={
-          chat.personaCharacterId
-            ? (charNameMap.get(chat.personaCharacterId) ?? null)
-            : (personas.find((persona) => persona.id === chat.personaId)?.name ?? null)
-        }
-      />
+      <PersonaHistoryReassignDropdown chatId={chat.id} targetName={playerName} />
       {isRoleplayMode && (
         <SettingsSwitch
           label={localizeUi("ui.chat.chatsettingsdrawer.colorPersonaNameInText")}
@@ -271,6 +249,26 @@ export function PersonaSection({
           className={cn(
             "mt-2 justify-between rounded-md px-3 py-2.5 text-left",
             colorPersonaInlineNames
+              ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
+              : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
+          )}
+          labelClassName="text-[0.6875rem] font-medium"
+        />
+      )}
+      {isRoleplayMode && (
+        <SettingsSwitch
+          label={localizeUi("ui.chat.chatsettingsdrawer.sendPersonaPublicFace")}
+          description={
+            personaPublicFaceEnabled
+              ? localizeUi("ui.chat.chatsettingsdrawer.sendPersonaPublicFaceOn")
+              : localizeUi("ui.chat.chatsettingsdrawer.sendPersonaPublicFaceOff")
+          }
+          checked={personaPublicFaceEnabled}
+          onChange={(checked) => updateMeta.mutate({ id: chat.id, personaPublicFaceEnabled: checked })}
+          labelPosition="start"
+          className={cn(
+            "mt-2 justify-between rounded-md px-3 py-2.5 text-left",
+            personaPublicFaceEnabled
               ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
               : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
           )}

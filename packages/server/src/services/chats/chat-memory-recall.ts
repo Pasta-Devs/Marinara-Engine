@@ -1,0 +1,354 @@
+// A chat's Memory Recall: its chunks, their export and import between chats, and rebuilding them from the messages.
+import { logger } from "../../lib/logger.js";
+import { steppedLimitFloor } from "@marinara-engine/shared";
+import type {
+  ChatMemoryChunk,
+  ChatMemoryRecallExportChunk,
+  ChatMemoryRecallExportPayload,
+  ChatMemoryRecallImportResult,
+  ExportEnvelope,
+} from "@marinara-engine/shared";
+import { createCharactersStorage } from "../storage/characters.storage.js";
+import { resolveChatUserIdentity } from "../chat-user-identity.js";
+import { insertMemoryChunks, rebuildMemoryChunks } from "../memory-recall.js";
+import { newId } from "../../utils/id-generator.js";
+import { memoryChunks } from "../../db/schema/index.js";
+import { and, desc, eq, inArray } from "../../db/file-query.js";
+import { parseExtra, chatHistoryDropStep } from "../../routes/generate/generate-route-utils.js";
+import {
+  isMemoryRecallVectorizerAvailable,
+  resetMemoryRecallVectorizerCache,
+  resolveMemoryRecallEmbeddingSource,
+} from "../memory-recall-embedding.js";
+import { isLocalEmbedderAvailable } from "../../platform/local-models/local-embedder.js";
+import { isRecord } from "../../utils/large-json.js";
+import { ChatRequestError } from "./chat-request-error.js";
+import type { DB } from "../../db/connection.js";
+import { isUsableTimestamp, type ChatsStorage } from "./chat-records.js";
+
+const MEMORY_RECALL_IMPORT_BATCH_SIZE = 500;
+
+function toSafeExportName(name: string, fallback: string) {
+  const safe = name
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
+    .replace(/\s+/g, "-")
+    .slice(0, 80);
+  return safe || fallback;
+}
+
+function normalizeMemoryEmbedding(value: unknown): number[] | null {
+  if (!Array.isArray(value)) return null;
+  if (value.length === 0) return null;
+  const vector: number[] = [];
+  for (const item of value) {
+    if (typeof item !== "number" || !Number.isFinite(item)) return null;
+    vector.push(item);
+  }
+  return vector;
+}
+
+function parseMemoryEmbedding(raw: string | Float64Array | null): number[] | null {
+  if (!raw) return null;
+  // Projected selects hand back the store's packed vector (#5592); the
+  // export payload keeps its plain-array JSON shape either way.
+  if (raw instanceof Float64Array) return normalizeMemoryEmbedding(Array.from(raw));
+  try {
+    return normalizeMemoryEmbedding(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+function normalizeMemoryRecallImportChunk(value: unknown, importedAt: string): ChatMemoryRecallExportChunk | null {
+  if (!isRecord(value) || typeof value.content !== "string" || value.content.trim().length === 0) return null;
+  const messageCount =
+    Number.isInteger(value.messageCount) && Number(value.messageCount) > 0 ? Number(value.messageCount) : 1;
+  const firstMessageAt = isUsableTimestamp(value.firstMessageAt) ? value.firstMessageAt : importedAt;
+  const lastMessageAt = isUsableTimestamp(value.lastMessageAt) ? value.lastMessageAt : firstMessageAt;
+  const createdAt = isUsableTimestamp(value.createdAt) ? value.createdAt : importedAt;
+
+  return {
+    content: value.content,
+    embedding: normalizeMemoryEmbedding(value.embedding),
+    embeddingSpaceId:
+      typeof value.embeddingSpaceId === "string" && value.embeddingSpaceId.trim()
+        ? value.embeddingSpaceId.trim()
+        : null,
+    messageCount,
+    firstMessageAt,
+    lastMessageAt,
+    createdAt,
+  };
+}
+
+/** A Memory Recall chunk in a chat's native JSONL export: text only, since the importing install makes the vectors. */
+export type ChatTranscriptMemoryChunk = Omit<ChatMemoryRecallExportChunk, "embedding" | "embeddingSpaceId"> & {
+  /** Set on a chunk the chat imported from another chat. */
+  sourceChatId?: string;
+};
+
+function getMemoryRecallChunkImportKey(
+  chunk: Pick<ChatMemoryRecallExportChunk, "content" | "firstMessageAt" | "lastMessageAt">,
+): string {
+  return JSON.stringify([chunk.firstMessageAt, chunk.lastMessageAt, chunk.content]);
+}
+
+function readMemoryRecallImportPayload(
+  body: unknown,
+): { chunks: ChatMemoryRecallExportChunk[]; skipped: number; sourceChatId: string | null } | null {
+  if (!isRecord(body) || body.type !== "marinara_memory_recall" || body.version !== 1) return null;
+  const data = body.data;
+  if (!isRecord(data) || !Array.isArray(data.chunks)) return null;
+  const sourceChat = data.sourceChat;
+  if (!isRecord(sourceChat) || typeof sourceChat.id !== "string" || sourceChat.id.trim().length === 0) {
+    return null;
+  }
+  const sourceChatId = sourceChat.id.trim();
+
+  const importedAt = new Date().toISOString();
+  const chunks: ChatMemoryRecallExportChunk[] = [];
+  for (const chunk of data.chunks) {
+    const normalized = normalizeMemoryRecallImportChunk(chunk, importedAt);
+    if (normalized) chunks.push(normalized);
+  }
+  return { chunks, skipped: data.chunks.length - chunks.length, sourceChatId };
+}
+
+export async function memoryRecallEmbeddingSource(db: DB, storage: ChatsStorage, chatId: string) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+  const source = await resolveMemoryRecallEmbeddingSource(db, {
+    chatMetadata: chat.metadata,
+    connectionId: chat.connectionId,
+  });
+  return { ownSearch: !source && isLocalEmbedderAvailable(), model: source?.model ?? null };
+}
+
+export async function listChatMemoryChunks(db: DB, storage: ChatsStorage, chatId: string) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+  const vectorizerAvailable = await isMemoryRecallVectorizerAvailable(db, {
+    chatMetadata: chat.metadata,
+    connectionId: chat.connectionId,
+  });
+
+  const chunks = await db
+    .select({
+      id: memoryChunks.id,
+      chatId: memoryChunks.chatId,
+      content: memoryChunks.content,
+      embedding: memoryChunks.embedding,
+      messageCount: memoryChunks.messageCount,
+      firstMessageAt: memoryChunks.firstMessageAt,
+      lastMessageAt: memoryChunks.lastMessageAt,
+      createdAt: memoryChunks.createdAt,
+    })
+    .from(memoryChunks)
+    .where(eq(memoryChunks.chatId, chatId))
+    .orderBy(desc(memoryChunks.lastMessageAt));
+
+  return chunks.map(
+    ({ embedding, ...chunk }) =>
+      ({
+        ...chunk,
+        hasEmbedding: !!embedding,
+        embeddingStatus: embedding ? "vectorized" : vectorizerAvailable ? "pending" : "unavailable",
+      }) satisfies ChatMemoryChunk,
+  );
+}
+
+/** A chat's Memory Recall chunks in story order, for its Memory Recall export and its native chat file. */
+export function listMemoryRecallChunks(db: DB, chatId: string) {
+  return db
+    .select({
+      content: memoryChunks.content,
+      embedding: memoryChunks.embedding,
+      embeddingSpaceId: memoryChunks.embeddingSpaceId,
+      messageCount: memoryChunks.messageCount,
+      sourceChatId: memoryChunks.sourceChatId,
+      firstMessageAt: memoryChunks.firstMessageAt,
+      lastMessageAt: memoryChunks.lastMessageAt,
+      createdAt: memoryChunks.createdAt,
+    })
+    .from(memoryChunks)
+    .where(eq(memoryChunks.chatId, chatId))
+    .orderBy(memoryChunks.firstMessageAt);
+}
+
+/** The Memory Recall export of a chat, and the name its file is saved under. */
+export async function exportChatMemoryRecall(db: DB, storage: ChatsStorage, chatId: string) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+
+  const chunks = await listMemoryRecallChunks(db, chatId);
+
+  const payload: ChatMemoryRecallExportPayload = {
+    sourceChat: {
+      id: chat.id,
+      name: chat.name,
+      mode: chat.mode,
+      memoryCount: chunks.length,
+    },
+    chunks: chunks.map((chunk) => ({
+      content: chunk.content,
+      embedding: parseMemoryEmbedding(chunk.embedding),
+      embeddingSpaceId: chunk.embeddingSpaceId,
+      messageCount: chunk.messageCount,
+      firstMessageAt: chunk.firstMessageAt,
+      lastMessageAt: chunk.lastMessageAt,
+      createdAt: chunk.createdAt,
+    })),
+  };
+  const envelope: ExportEnvelope<ChatMemoryRecallExportPayload> = {
+    type: "marinara_memory_recall",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: payload,
+  };
+
+  return { envelope, filename: `${toSafeExportName(chat.name || "chat", "chat")}-memory-recall.marinara.json` };
+}
+
+export async function importChatMemoryRecall(
+  db: DB,
+  storage: ChatsStorage,
+  chatId: string,
+  body: unknown,
+  query: { replace?: string },
+) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+
+  const parsed = readMemoryRecallImportPayload(body);
+  if (!parsed) {
+    logger.warn("[memory-recall] Rejected invalid import payload for chat %s", chatId);
+    throw new ChatRequestError(400, { error: "Invalid Memory Recall export file" });
+  }
+  if (parsed.chunks.length === 0) {
+    logger.warn("[memory-recall] Rejected import with no usable chunks for chat %s", chatId);
+    throw new ChatRequestError(400, { error: "No usable memory chunks found in this export file" });
+  }
+
+  const replace = query.replace === "true";
+  const importedSourceChatId = parsed.sourceChatId && parsed.sourceChatId !== chatId ? parsed.sourceChatId : null;
+  const existingChunkIds = replace
+    ? await db.select({ id: memoryChunks.id }).from(memoryChunks).where(eq(memoryChunks.chatId, chatId))
+    : [];
+
+  const existing = replace
+    ? []
+    : await db
+        .select({
+          content: memoryChunks.content,
+          firstMessageAt: memoryChunks.firstMessageAt,
+          lastMessageAt: memoryChunks.lastMessageAt,
+        })
+        .from(memoryChunks)
+        .where(eq(memoryChunks.chatId, chatId));
+  const existingKeys = new Set(existing.map(getMemoryRecallChunkImportKey));
+
+  let skipped = parsed.skipped;
+  const rowsToInsert: Array<typeof memoryChunks.$inferInsert> = [];
+  for (const chunk of parsed.chunks) {
+    const key = getMemoryRecallChunkImportKey(chunk);
+    if (existingKeys.has(key)) {
+      skipped++;
+      continue;
+    }
+
+    rowsToInsert.push({
+      id: newId(),
+      chatId,
+      content: chunk.content,
+      embedding: chunk.embedding ? JSON.stringify(chunk.embedding) : null,
+      embeddingSpaceId: chunk.embedding ? (chunk.embeddingSpaceId ?? null) : null,
+      messageCount: chunk.messageCount,
+      sourceChatId: importedSourceChatId,
+      firstMessageAt: chunk.firstMessageAt,
+      lastMessageAt: chunk.lastMessageAt,
+      createdAt: chunk.createdAt,
+    });
+    existingKeys.add(key);
+  }
+
+  await insertMemoryChunks(db, rowsToInsert);
+
+  if (replace && existingChunkIds.length > 0) {
+    for (let i = 0; i < existingChunkIds.length; i += MEMORY_RECALL_IMPORT_BATCH_SIZE) {
+      const ids = existingChunkIds.slice(i, i + MEMORY_RECALL_IMPORT_BATCH_SIZE).map((chunk) => chunk.id);
+      await db.delete(memoryChunks).where(and(eq(memoryChunks.chatId, chatId), inArray(memoryChunks.id, ids)));
+    }
+  }
+
+  const imported = rowsToInsert.length;
+  logger.info(
+    "[memory-recall] Imported %d memory chunks into chat %s (skipped %d, replaced=%s)",
+    imported,
+    chatId,
+    skipped,
+    replace,
+  );
+
+  return {
+    imported,
+    skipped,
+    replaced: replace,
+  } satisfies ChatMemoryRecallImportResult;
+}
+
+export async function refreshChatMemoryRecall(db: DB, storage: ChatsStorage, chatId: string) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+  resetMemoryRecallVectorizerCache();
+
+  const characterIds: string[] = Array.isArray(chat.characterIds)
+    ? chat.characterIds
+    : typeof chat.characterIds === "string"
+      ? JSON.parse(chat.characterIds)
+      : [];
+  const charactersStore = createCharactersStorage(db);
+  const characterNames: Record<string, string> = {};
+  for (const characterId of characterIds) {
+    const row = await charactersStore.getById(characterId);
+    if (!row) continue;
+    try {
+      const data = JSON.parse(row.data as string) as { name?: unknown };
+      characterNames[characterId] = typeof data.name === "string" && data.name.trim() ? data.name : "Character";
+    } catch {
+      characterNames[characterId] = "Character";
+    }
+  }
+
+  const identity = await resolveChatUserIdentity(charactersStore, chat);
+  const userName = identity?.name ?? "User";
+
+  const embeddingSource = await resolveMemoryRecallEmbeddingSource(db, {
+    chatMetadata: chat.metadata,
+    connectionId: chat.connectionId,
+  });
+  const chatMeta = parseExtra(chat.metadata) as Record<string, unknown>;
+  const contextMessageLimit = chatMeta.contextMessageLimit;
+  const rebuilt = await rebuildMemoryChunks(
+    db,
+    chatId,
+    { userName, characterNames },
+    {
+      embeddingSource,
+      readBehindMessageCount: steppedLimitFloor(contextMessageLimit, chatHistoryDropStep(chatMeta, chat.mode)),
+    },
+  );
+  return { rebuilt };
+}
+
+export async function clearChatMemoryRecall(db: DB, storage: ChatsStorage, chatId: string) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+  await db.delete(memoryChunks).where(eq(memoryChunks.chatId, chatId));
+}
+
+export async function deleteChatMemoryChunk(db: DB, storage: ChatsStorage, chatId: string, memoryId: string) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+  await db.delete(memoryChunks).where(and(eq(memoryChunks.chatId, chatId), eq(memoryChunks.id, memoryId)));
+}

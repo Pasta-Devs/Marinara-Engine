@@ -1,21 +1,32 @@
-import dotenv from "dotenv";
-import { REQUEST_TIMEOUTS, requestTimeoutSettingsSchema, type RequestTimeoutSettings } from "@marinara-engine/shared";
+import { REQUEST_TIMEOUTS, type RequestTimeoutSettings } from "@marinara-engine/shared";
 import { logger as sharedLogger } from "../lib/logger.js";
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import {
+  DEFAULT_DATA_DIR,
+  detectSteamOs,
+  getTlsFilePaths,
+  resolveFromRepoRoot,
+  resolveFromServerRoot,
+  resolvePath,
+} from "../platform/env.js";
+import { isDisabledFlag, isEnabledFlag, normalizeEnvValue } from "./env-values.js";
+import { DATA_FOLDERS } from "../platform/data-layout.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// platform/env.ts loads .env when it is imported, so the load still runs before any getter below and before
+// multiplayerAvailable is read. The names that moved there and to env-values.ts stay importable from here.
+export {
+  detectSteamOs,
+  getEnvFilePath,
+  getMonorepoRoot,
+  loadMultiplayerTlsOptions,
+  loadTlsOptions,
+  reloadRuntimeEnv,
+  saveRequestTimeoutSettings,
+  type EnvReloadResult,
+} from "../platform/env.js";
+export { isDockerRuntime, normalizeRuntimeTimezoneEnv } from "./env-values.js";
 
-const SERVER_ROOT = resolve(__dirname, "../..");
-const MONOREPO_ROOT = resolve(__dirname, "../../../..");
-const STARTUP_DATA_DIR = process.env.DATA_DIR;
-const DEFAULT_DOCKER_DATA_DIR = "/app/data";
 const DEFAULT_PORT = 7860;
 const DEFAULT_HOST = "127.0.0.1";
-const DEFAULT_DATA_DIR = resolve(SERVER_ROOT, "data");
 const DEFAULT_MAX_TOOL_ROUNDS = 100;
 /** The most tool rounds a Game Mode turn gets before it must narrate (MAX_TOOL_ROUNDS when lower). */
 export const GAME_TURN_MAX_TOOL_ROUNDS = 4;
@@ -31,6 +42,7 @@ const MIN_CHAT_GENERATION_TIMEOUT_MS = 10_000;
 const MAX_CHAT_GENERATION_TIMEOUT_MS = 3_600_000;
 export const DEFAULT_AGENT_CALL_TIMEOUT_MS = 300_000;
 export const DEFAULT_GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS = 45_000;
+export const DEFAULT_FALLBACK_FIRST_OUTPUT_TIMEOUT_MS = 90_000;
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 function createValidatedTimeoutGetter(envVar: string, defaultMs: number, minMs: number, maxMs: number) {
@@ -79,206 +91,24 @@ const readGameDynamicImagePromptTimeoutMs = createValidatedTimeoutGetter(
   MAX_CHAT_GENERATION_TIMEOUT_MS,
 );
 
-let envLoaded = false;
-// Keys that the .env file currently contributes to process.env. Tracked so a
-// reload can remove keys that were deleted from the file.
-let envFileKeys = new Set<string>();
-
-export function getEnvFilePath() {
-  const explicit = normalizeEnvValue(process.env.MARINARA_ENV_FILE);
-  if (explicit) return resolveFromRepoRoot(explicit);
-
-  const repoEnvPath = resolve(MONOREPO_ROOT, ".env");
-  if (!isDockerRuntime()) return repoEnvPath;
-
-  const dataEnvPath = resolve(
-    resolveFromServerRoot(normalizeEnvValue(STARTUP_DATA_DIR) ?? DEFAULT_DOCKER_DATA_DIR),
-    ".env",
-  );
-  if (existsSync(repoEnvPath) && !existsSync(dataEnvPath)) {
-    return repoEnvPath;
-  }
-
-  return dataEnvPath;
-}
-
-const EMPTY_ENV_HEADER = `# Marinara Engine - runtime configuration.
-# This file is empty by design. Copy any setting you want to change from
-# .env.example (same folder) and edit the value here. Most changes take
-# effect within ~2 seconds without a restart.
-`;
+const readFallbackFirstOutputTimeoutMs = createValidatedTimeoutGetter(
+  "FALLBACK_FIRST_OUTPUT_TIMEOUT_MS",
+  DEFAULT_FALLBACK_FIRST_OUTPUT_TIMEOUT_MS,
+  MIN_CHAT_GENERATION_TIMEOUT_MS,
+  MAX_CHAT_GENERATION_TIMEOUT_MS,
+);
 
 /**
- * Create an empty .env at the runtime config path if one doesn't exist so users
- * can find the file without having to copy .env.example first. The write
- * is best-effort: read-only filesystems (some Docker images, locked-down
- * installs) silently fall back to "no .env" mode, which dotenv handles
- * the same as today.
+ * How long a model with an "If it fails" model may stay silent before its first words, before the fallback
+ * answers instead. Only calls with a fallback have this limit; the rest keep
+ * CHAT_GENERATION_TIMEOUT_MS. Read per request so .env hot reloads apply without a restart.
  */
-function ensureEnvFileExists(envPath: string) {
-  if (existsSync(envPath)) {
-    if (process.platform !== "win32") {
-      try {
-        if ((statSync(envPath).mode & 0o077) !== 0) chmodSync(envPath, 0o600);
-      } catch (error) {
-        // Read-only mounts may reject chmod even when the mounted file is
-        // already private. Only fail when the resulting mode is unsafe.
-        try {
-          if ((statSync(envPath).mode & 0o077) === 0) return;
-        } catch {
-          // The original chmod failure remains the useful startup error.
-        }
-        throw new Error(`Cannot enforce private permissions on ${envPath}`, { cause: error });
-      }
-      if ((statSync(envPath).mode & 0o077) !== 0) {
-        throw new Error(`Cannot enforce private permissions on ${envPath}`);
-      }
-    }
-    return;
-  }
-  try {
-    mkdirSync(dirname(envPath), { recursive: true });
-    // 'wx' = exclusive create. Race-safe across concurrent startups: a second
-    // process that loses the race gets EEXIST, which we ignore.
-    writeFileSync(envPath, EMPTY_ENV_HEADER, { flag: "wx", mode: 0o600 });
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException | null)?.code;
-    if (code === "EEXIST") return;
-    // Defer the warn one tick. ensureEnvFileExists runs from top-level
-    // loadRuntimeEnv(), which fires while the runtime-config ↔ logger import
-    // cycle is still resolving — when index.ts imports logger.ts first, the
-    // logger module hasn't finished evaluating yet and sharedLogger is in
-    // TDZ. Synchronous access throws ReferenceError and crashes startup,
-    // masking the real "couldn't write .env" error. setImmediate runs after
-    // both modules finish evaluating so the diagnostic survives intact.
-    setImmediate(() => {
-      sharedLogger.warn({ err, envPath }, "[runtime-config] Could not auto-create .env file; continuing without it");
-    });
-  }
+export function getFallbackFirstOutputTimeoutMs() {
+  return readFallbackFirstOutputTimeoutMs();
 }
-
-export function loadRuntimeEnv() {
-  if (envLoaded) return;
-
-  const envPath = getEnvFilePath();
-  ensureEnvFileExists(envPath);
-  if (existsSync(envPath)) {
-    const result = dotenv.config({ path: envPath, quiet: true });
-    if (result.parsed) {
-      envFileKeys = new Set(Object.keys(result.parsed));
-    }
-  } else {
-    dotenv.config({ quiet: true });
-  }
-
-  applySavedRequestTimeouts();
-  normalizeRuntimeTimezoneEnv();
-
-  envLoaded = true;
-}
-
-loadRuntimeEnv();
 
 // Deliberately restart-only: a hot reload or a saved UI preference cannot open peer networking.
 export const multiplayerAvailable = process.env.MULTIPLAYER_ENABLED === "true";
-
-export interface EnvReloadResult {
-  added: string[];
-  updated: string[];
-  removed: string[];
-  unchanged: string[];
-}
-
-/**
- * Re-read the .env file and propagate changes to process.env with override
- * semantics. Keys removed from the file are deleted from process.env so that
- * unsetting a value (e.g. clearing BASIC_AUTH_PASS) takes effect immediately.
- *
- * Returns a diff so callers can log or react to specific changes. Throws when
- * the .env file is missing or unreadable so the caller can decide how to
- * surface the failure.
- */
-export function reloadRuntimeEnv(): EnvReloadResult {
-  const envPath = getEnvFilePath();
-  if (!existsSync(envPath)) {
-    // No .env to read — clear any keys we previously set from a now-missing file.
-    const removed = [...envFileKeys];
-    for (const key of removed) {
-      delete process.env[key];
-    }
-    envFileKeys = new Set();
-    applySavedRequestTimeouts();
-    return { added: [], updated: [], removed, unchanged: [] };
-  }
-
-  const fileContent = readFileSync(envPath);
-  const parsed = dotenv.parse(fileContent);
-  const newKeys = new Set(Object.keys(parsed));
-
-  const added: string[] = [];
-  const updated: string[] = [];
-  const unchanged: string[] = [];
-  const removed: string[] = [];
-
-  for (const [key, value] of Object.entries(parsed)) {
-    const previous = process.env[key];
-    if (!envFileKeys.has(key)) {
-      added.push(key);
-      process.env[key] = value;
-    } else if (previous !== value) {
-      updated.push(key);
-      process.env[key] = value;
-    } else {
-      unchanged.push(key);
-    }
-  }
-
-  for (const key of envFileKeys) {
-    if (!newKeys.has(key)) {
-      removed.push(key);
-      delete process.env[key];
-    }
-  }
-
-  applySavedRequestTimeouts();
-  normalizeRuntimeTimezoneEnv();
-  envFileKeys = newKeys;
-  return { added, updated, removed, unchanged };
-}
-
-/**
- * Node interprets an explicitly empty TZ as Etc/Unknown (UTC), which is not
- * equivalent to leaving TZ unset. Treat whitespace-only values as absent so
- * schedules continue to inherit the host timezone.
- */
-export function normalizeRuntimeTimezoneEnv(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (!("TZ" in env) || env.TZ?.trim()) return false;
-  delete env.TZ;
-  return true;
-}
-
-function normalizeEnvValue(value: string | undefined | null) {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
-}
-
-function resolveFromRepoRoot(targetPath: string) {
-  if (isAbsolute(targetPath)) return targetPath;
-  return resolve(MONOREPO_ROOT, targetPath);
-}
-
-function resolveFromServerRoot(targetPath: string) {
-  if (isAbsolute(targetPath)) return targetPath;
-  return resolve(SERVER_ROOT, targetPath);
-}
-
-function isDisabledFlag(value: string | undefined | null) {
-  return ["0", "false", "no", "off"].includes((value ?? "").trim().toLowerCase());
-}
-
-function isEnabledFlag(value: string | undefined | null) {
-  return ["1", "true", "yes", "on"].includes((value ?? "").trim().toLowerCase());
-}
 
 /**
  * An on/off environment variable that pins a feature switch: null when unset or blank (the saved
@@ -289,6 +119,20 @@ export function readEnvFlagOverride(envVar: string): boolean | null {
   return raw === null ? null : isEnabledFlag(raw);
 }
 
+/** A poll interval in ms: the variable as a positive number cut to a whole one, else fallbackMs. Video and Atlas Cloud. */
+export function readPositiveIntervalEnv(name: string, fallbackMs: number) {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallbackMs;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallbackMs;
+}
+
+/** The variable as a positive number, fractions kept, else fallback. Professor Mari's wiki client. */
+export function readPositiveNumberEnv(name: string, fallback: number) {
+  const parsed = Number(process.env[name]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 function parsePositiveIntEnv(value: string | undefined | null, fallback: number, max: number) {
   const raw = normalizeEnvValue(value);
   if (!raw || !/^\d+$/.test(raw)) return fallback;
@@ -297,27 +141,11 @@ function parsePositiveIntEnv(value: string | undefined | null, fallback: number,
   return Number.isSafeInteger(parsed) && parsed > 0 ? Math.min(parsed, max) : fallback;
 }
 
-export function isDockerRuntime() {
-  return (
-    isEnabledFlag(process.env.MARINARA_DOCKER) ||
-    normalizeEnvValue(process.env.MARINARA_DOCKER_USER) !== null ||
-    normalizeEnvValue(process.env.MARINARA_DOCKER_GROUP) !== null
-  );
-}
-
 function parseCsv(value: string | undefined | null): string[] {
   return (value ?? "")
     .split(",")
     .map((entry) => entry.trim())
     .filter(Boolean);
-}
-
-export function getMonorepoRoot() {
-  return MONOREPO_ROOT;
-}
-
-export function getServerRoot() {
-  return SERVER_ROOT;
 }
 
 export function getHost() {
@@ -402,7 +230,7 @@ export function getDataDir() {
 export function getFileStorageDir() {
   const raw = normalizeEnvValue(process.env.FILE_STORAGE_DIR ?? process.env.MARINARA_FILE_STORAGE_DIR);
   if (raw) return resolveFromServerRoot(raw);
-  return resolve(getDataDir(), "storage");
+  return resolvePath(getDataDir(), DATA_FOLDERS.storage);
 }
 
 export function getIpAllowlist() {
@@ -505,6 +333,11 @@ export function isDebugAgentsEnabled() {
   return value === "1" || value?.toLowerCase() === "true";
 }
 
+/** The lite build: MARINARA_LITE is exactly "true" or "1", with no trimming and no other spellings. */
+export function isLiteBuild() {
+  return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+}
+
 export function getGifApiKey() {
   return normalizeEnvValue(process.env.GIPHY_API_KEY);
 }
@@ -577,9 +410,17 @@ export function isStorageSkipUnchangedWritesEnabled() {
   return isEnabledFlag(process.env.STORAGE_SKIP_UNCHANGED_WRITES);
 }
 
-/** Opt-in: large shards serialize in short slices that yield the event loop instead of one blocking call. */
+/**
+ * On unless set to 0/false/no/off: large shards serialize and write in short slices that yield the event loop
+ * instead of blocking it for the whole save (#10574).
+ */
 export function isStorageYieldingSerializeEnabled() {
-  return isEnabledFlag(process.env.STORAGE_YIELDING_SERIALIZE);
+  return !isDisabledFlag(process.env.STORAGE_YIELDING_SERIALIZE);
+}
+
+/** MARINARA_EAGER_STORAGE is exactly "1" or "true": every chat loads at startup. Read once, when the store loads. */
+export function isEagerStorageEnabled() {
+  return process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true";
 }
 
 /**
@@ -592,7 +433,15 @@ export function isWindowsBootIdCacheEnabled() {
 
 /** The Windows boot id cache file: inside DATA_DIR, never in a per-user application or install folder. */
 export function getWindowsBootIdCachePath() {
-  return resolve(getDataDir(), ".writer-boot-id.json");
+  return resolvePath(getDataDir(), ".writer-boot-id.json");
+}
+
+/**
+ * MARINARA_DOCKER is exactly "true": on Linux the writer lease proves its writer alive through a socket. Stricter than
+ * isDockerRuntime(), which also takes 1, yes and on, and MARINARA_DOCKER_USER or MARINARA_DOCKER_GROUP. Read per lease.
+ */
+export function isWriterLeaseDockerFlagSet() {
+  return process.env.MARINARA_DOCKER === "true";
 }
 
 /** Opt-in, Windows only: Ctrl+Break and closing the console window also start the graceful shutdown. */
@@ -665,19 +514,6 @@ const DESKTOP_DEFAULT_MAX_RESIDENT_CHATS = 32;
 
 let cachedSteamOsDetection: boolean | null = null;
 
-/** Exported for the regression lane; production goes through the cached path. */
-export function detectSteamOs(
-  osReleasePath = "/etc/os-release",
-  platform: NodeJS.Platform = process.platform,
-): boolean {
-  if (platform !== "linux") return false;
-  try {
-    return /^ID=["']?steamos["']?\s*$/mu.test(readFileSync(osReleasePath, "utf8"));
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Android means Termux - the only way this server runs there. Its launcher
  * already exports 8 when the variable is unset, so this engine-side default
@@ -696,7 +532,7 @@ export function platformDefaultMaxResidentChatUnits(constrained = constrainedPla
 }
 
 /**
- * Resident chat-unit cap for the lazy file store (#5592 Phase 2 PR-B).
+ * Resident chat-unit cap for the lazy file store (#5592).
  * When unset or invalid, the platform default applies: 8 on SteamOS (#5838)
  * and Termux, otherwise 32. An explicit 0 disables eviction entirely and
  * restores load-and-keep behavior. Read per sweep so .env hot reloads apply without a restart. The
@@ -748,6 +584,144 @@ export function getCustomToolTimeoutMs() {
   return parsePositiveIntEnv(process.env.CUSTOM_TOOL_TIMEOUT_MS, DEFAULT_CUSTOM_TOOL_TIMEOUT_MS, MAX_TIMEOUT_MS);
 }
 
+// A getter named ...Setting returns the variable as written, or a bare Number() of it: its caller validates the value
+// and supplies the default.
+
+/** IMAGE_GEN_TIMEOUT_MS as a number, 30 minutes when unset. Not validated. */
+export function getImageGenTimeoutMs() {
+  return Number(process.env.IMAGE_GEN_TIMEOUT_MS ?? 1_800_000);
+}
+
+/** COMFYUI_GEN_TIMEOUT (seconds) as written: image generation and RunPod parse it differently. */
+export function getComfyUiGenTimeoutSetting() {
+  return process.env.COMFYUI_GEN_TIMEOUT;
+}
+
+export function getImageGenMaxResponseBytesSetting() {
+  return Number(process.env.IMAGE_GEN_MAX_RESPONSE_BYTES);
+}
+
+export function getRunPodPollIntervalSetting() {
+  return process.env.RUNPOD_POLL_INTERVAL_MS;
+}
+
+export function getMediaGenerationConcurrencySetting() {
+  return process.env.MARINARA_MEDIA_GENERATION_CONCURRENCY;
+}
+
+export function getMediaGenerationWaitTimeoutSetting() {
+  return process.env.MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS;
+}
+
+/** SPRITE_BACKGROUND_REMOVAL_ENGINE, else BACKGROUND_REMOVAL_ENGINE. */
+export function getBackgroundRemovalEngineSetting() {
+  return process.env.SPRITE_BACKGROUND_REMOVAL_ENGINE ?? process.env.BACKGROUND_REMOVAL_ENGINE;
+}
+
+export function getBackgroundRemoverCommandSetting() {
+  return process.env.BACKGROUNDREMOVER_COMMAND?.trim();
+}
+
+export function getBackgroundRemoverPythonSetting() {
+  return process.env.BACKGROUNDREMOVER_PYTHON?.trim();
+}
+
+export function getBackgroundRemoverTimeoutSetting() {
+  return process.env.BACKGROUNDREMOVER_TIMEOUT_MS;
+}
+
+export function isBackgroundRemoverDisabled() {
+  return isEnabledFlag(process.env.BACKGROUNDREMOVER_DISABLED);
+}
+
+/** SPRITE_GENERATION_TIMEOUT_MS as written; unset means sprites follow the image timeout. */
+export function getSpriteGenerationTimeoutSetting() {
+  return process.env.SPRITE_GENERATION_TIMEOUT_MS;
+}
+
+export function getSpriteAnimatedFfmpegTimeoutMs() {
+  return Number(process.env.SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS ?? 180_000);
+}
+
+/** FFMPEG_PATH, else FFMPEG_COMMAND, trimmed. */
+export function getFfmpegCommandSetting() {
+  return process.env.FFMPEG_PATH?.trim() || process.env.FFMPEG_COMMAND?.trim();
+}
+
+export function getVideoGenTimeoutMs() {
+  return Number(process.env.VIDEO_GEN_TIMEOUT_MS ?? 1_800_000);
+}
+
+export function getVideoGenMaxResponseBytes() {
+  return Number(process.env.VIDEO_GEN_MAX_RESPONSE_BYTES ?? 160 * 1024 * 1024);
+}
+
+export function getVideoReferencePublicBaseUrl() {
+  return process.env.VIDEO_REFERENCE_PUBLIC_BASE_URL?.trim();
+}
+
+export function getToApisPollIntervalMs() {
+  const interval = Number(process.env.TOAPIS_POLL_INTERVAL_MS || 5000);
+  return Number.isFinite(interval) && interval > 0 ? interval : 5000;
+}
+
+export function getProfileExportJsonLimitSetting() {
+  return Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
+}
+
+export function getMarinaraNoticesUrlSetting() {
+  return process.env.MARINARA_NOTICES_URL?.trim();
+}
+
+export function getAgentCatalogUrlSetting() {
+  return process.env.MARINARA_AGENT_CATALOG_URL;
+}
+
+export function getDocsI18nBaseUrlSetting() {
+  return process.env.DOCS_I18N_BASE_URL?.trim();
+}
+
+export function getEnvWatchSetting() {
+  return process.env.MARINARA_ENV_WATCH;
+}
+
+export function getAndroidSecretSetting() {
+  return process.env.MARINARA_ANDROID_SECRET?.trim();
+}
+
+export function getDecisionCudaDeviceSetting() {
+  return process.env.MARINARA_DECISION_CUDA_DEVICE?.trim();
+}
+
+export function getSharedGpuHostsSetting() {
+  return process.env.MARINARA_SHARED_GPU_HOSTS ?? "";
+}
+
+/** MODEL_CATALOG_REFRESH is exactly "false". */
+export function isModelCatalogRefreshDisabled() {
+  return process.env.MODEL_CATALOG_REFRESH === "false";
+}
+
+/** The wake-lock outcome the Termux launcher exports, or null. */
+export function getWakeLockStatus() {
+  return process.env.MARINARA_WAKE_LOCK_STATUS || null;
+}
+
+/** The process id of the launcher that starts a new server on exit code 75, as the launcher exports it. Read per call. */
+export function getRestartSupervisorSetting() {
+  return process.env.MARINARA_RESTART_SUPERVISOR;
+}
+
+/** MARINARA_GIT_COMMIT, else GitHub Actions' GITHUB_SHA. */
+export function getBuildCommitSetting() {
+  return process.env.MARINARA_GIT_COMMIT ?? process.env.GITHUB_SHA;
+}
+
+/** MARINARA_GIT_BRANCH, else GitHub Actions' GITHUB_REF_NAME. */
+export function getBuildBranchSetting() {
+  return process.env.MARINARA_GIT_BRANCH ?? process.env.GITHUB_REF_NAME;
+}
+
 export function isImageLocalUrlsEnabled() {
   return isEnabledFlag(process.env.IMAGE_LOCAL_URLS_ENABLED);
 }
@@ -787,6 +761,14 @@ export function isExternalExtensionsEnvEnabled() {
 
 export function isSidecarRuntimeInstallEnabled() {
   return isEnabledFlag(process.env.SIDECAR_RUNTIME_INSTALL_ENABLED);
+}
+
+/** Either variable on: the local model's automatic runtime choice prefers the system llama.cpp. */
+export function isSidecarSystemLlamaPreferred() {
+  return (
+    isEnabledFlag(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA) ||
+    isEnabledFlag(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA_SERVER)
+  );
 }
 
 export function isHapticsRemoteAllowed() {
@@ -852,10 +834,6 @@ export function buildSpotifyRedirectUri(req: RedirectUriRequest): string {
   return getLoopbackFallbackRedirectUri();
 }
 
-export function getSpotifyRedirectUri() {
-  return getSpotifyRedirectUriOverride() ?? getLoopbackFallbackRedirectUri();
-}
-
 /**
  * Cross-origin browser frontends. None by default: Marinara's own pages are same-origin, and so is the
  * Vite dev server, which proxies /api. A default origin would let any program that serves a page on it
@@ -880,41 +858,6 @@ export function getCorsConfig(): { origin: string | string[]; credentials: boole
   };
 }
 
-export function getTlsFilePaths() {
-  const cert = normalizeEnvValue(process.env.SSL_CERT);
-  const key = normalizeEnvValue(process.env.SSL_KEY);
-  if (!cert || !key) return null;
-
-  return {
-    certPath: resolveFromRepoRoot(cert),
-    keyPath: resolveFromRepoRoot(key),
-  };
-}
-
-export function loadTlsOptions() {
-  const tlsPaths = getTlsFilePaths();
-  if (!tlsPaths) return null;
-
-  try {
-    return {
-      cert: readFileSync(tlsPaths.certPath),
-      key: readFileSync(tlsPaths.keyPath),
-    };
-  } catch (err) {
-    throw new Error(
-      `Failed to load TLS certificate/key files.\n` +
-        `  SSL_CERT=${process.env.SSL_CERT}\n` +
-        `  SSL_KEY=${process.env.SSL_KEY}\n` +
-        `  ${err instanceof Error ? err.message : String(err)}\n` +
-        `Please ensure the paths are correct and the files are readable.`,
-    );
-  }
-}
-
-export function isAutoOpenBrowserDisabled(value = process.env.AUTO_OPEN_BROWSER) {
-  return isDisabledFlag(value);
-}
-
 export function isAutoCreateDefaultConnectionDisabled(value = process.env.AUTO_CREATE_DEFAULT_CONNECTION) {
   return isDisabledFlag(value);
 }
@@ -922,24 +865,6 @@ export function isAutoCreateDefaultConnectionDisabled(value = process.env.AUTO_C
 export function logStorageDiagnostics(logger: { info(...args: any[]): void } = sharedLogger) {
   logger.info("[storage] DATA_DIR=%s", getDataDir());
   logger.info("[storage] FILE_STORAGE_DIR=%s", getFileStorageDir());
-}
-
-/** Kept beside the active .env, so server-wide preferences survive profile changes. */
-function requestTimeoutSettingsPath() {
-  return `${getEnvFilePath()}.timeouts.json`;
-}
-
-function applySavedRequestTimeouts() {
-  const path = requestTimeoutSettingsPath();
-  if (!existsSync(path)) return;
-  try {
-    const settings = requestTimeoutSettingsSchema.parse(JSON.parse(readFileSync(path, "utf8")));
-    for (const [key, spec] of Object.entries(REQUEST_TIMEOUTS)) {
-      process.env[spec.env] = String(settings[key as keyof RequestTimeoutSettings] * spec.unit);
-    }
-  } catch (error) {
-    setImmediate(() => sharedLogger.warn(error, "Ignoring invalid saved request timeout settings"));
-  }
 }
 
 export function getRequestTimeoutSettings(): RequestTimeoutSettings {
@@ -952,13 +877,4 @@ export function getRequestTimeoutSettings(): RequestTimeoutSettings {
       ];
     }),
   ) as RequestTimeoutSettings;
-}
-
-export function saveRequestTimeoutSettings(input: unknown): RequestTimeoutSettings {
-  const settings = requestTimeoutSettingsSchema.parse(input);
-  const path = requestTimeoutSettingsPath();
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileAtomicSync(path, JSON.stringify(settings, null, 2) + "\n", { mode: 0o600 });
-  applySavedRequestTimeouts();
-  return settings;
 }

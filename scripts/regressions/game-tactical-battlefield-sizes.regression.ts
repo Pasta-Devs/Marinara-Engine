@@ -1,5 +1,5 @@
 /**
- * The larger boards (2026-10-24, Alyssa: a fireball took up most of the board; some fights are in a
+ * The larger boards (a fireball took up most of the board; some fights are in a
  * dragon's castle ruins or on a war's battlefield).
  *
  *   - Huge 24x16, vast 40x26 and colossal 64x40 boards generate, a brief may name them, and past 20
@@ -10,17 +10,17 @@
  *   - A ruleset fight left to the Engine whose board has no room for the gaps its blasts need grows
  *     to a size that has, up to the vast one; one the Game Master or the player sized stays as named.
  *   - A turn on the colossal board still takes a moment, not a minute.
- *   - Shaped boards (2026-10-24, Alyssa: why are all the maps rectangular?): a round tower, a cavern,
+ *   - Shaped boards (why are all the maps rectangular?): a round tower, a cavern,
  *     a valley and a broken ruin, each its place's by default (a cave a cavern). Off the map is a wall
  *     drawn as nothing; the strips the sides line up on stay on the map, all of it is one piece, and
  *     nobody is placed off it. A saved board whose cells off the map are not walls is refused, and
  *     nothing that changes the ground changes them.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -44,6 +44,7 @@ import {
 } from "../../packages/shared/src/features/tactical-combat/grid-gen.js";
 import { deterministicRng } from "../../packages/shared/src/features/tactical-combat/rng.js";
 
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-battlefield-sizes-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -82,7 +83,7 @@ try {
     const across =
       Math.min(...units.filter((u) => u.side === "enemy").map((u) => u.x)) -
       Math.max(...units.filter((u) => u.side === "party").map((u) => u.x));
-    // No farther apart than on a large board, whatever the size (re-test B1).
+    // No farther apart than on a large board, whatever the size.
     assert.ok(across <= 12, `${size}: the sides start ${across} apart, as on a large board`);
   }
   assert.deepEqual(tacticalArena({ width: 14, height: 10 }), { x: 0, y: 0, width: 14, height: 10 });
@@ -171,10 +172,6 @@ try {
   assert.equal((ground as any).board.grid.tiles[offCell.y][offCell.x], "wall", "the ground off the map never changes");
 
   // ── A ruleset fight that needs room ──
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const slam = { id: "slam", name: "Slam", budget: "action", toHit: 5, reach: 5, damage: { dice: "1d6" } };
   const fireball = {
     id: "fireball",

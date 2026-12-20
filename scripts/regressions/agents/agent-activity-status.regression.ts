@@ -4,10 +4,39 @@
 // own, so an old reply's agents finishing leaves a newer reply's agents shown as busy.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { formatTrackerAgentBubble } from "../../../packages/client/src/lib/tracker-agent-bubble.ts";
 import type { AgentFailure } from "../../../packages/client/src/lib/agent-failures.ts";
 import { selectUnseenAgentFailureCount, useAgentStore } from "../../../packages/client/src/stores/agent.store.ts";
 
 const agents = () => useAgentStore.getState();
+assert.equal(
+  formatTrackerAgentBubble("persona-stats", {
+    stats: { updates: [{ name: "Mana", value: 120 }] },
+    status: "Charging",
+  }),
+  "📊 Charging · Mana: 120",
+);
+assert.equal(
+  formatTrackerAgentBubble("persona-stats", {
+    stats: [{ name: "Mana", value: 120, max: 200 }],
+  }),
+  "📊 Mana: 120/200",
+);
+assert.equal(formatTrackerAgentBubble("persona-stats", { stats: { updates: [] } }), null);
+assert.equal(formatTrackerAgentBubble("persona-stats", { stats: {}, status: "Resting" }), "📊 Resting");
+assert.equal(formatTrackerAgentBubble("persona-stats", { stats: [null, { value: 4 }] }), null);
+assert.equal(
+  formatTrackerAgentBubble("character-tracker", {
+    presentCharacters: { updates: [{ characterId: "rin", name: "Rin", emoji: "🙂" }] },
+  }),
+  "🙂 Rin",
+);
+assert.equal(
+  formatTrackerAgentBubble("character-tracker", {
+    presentCharacters: [{ characterId: "rin", name: "Rin" }],
+  }),
+  "👤 Rin",
+);
 const dot = (chatId: string) => selectUnseenAgentFailureCount(agents(), chatId);
 const failure = (agentType: string): AgentFailure => ({
   agentType,

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // CreatorNotesCssInjector — extracts CSS from the
 // active characters' creator_notes, sanitizes +
 // scopes it, and injects a single <style> element
 // into <head>. Renders nothing.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo } from "react";
 import { extractCreatorNotesCss } from "../../lib/creator-notes-css";
 import { scopeChatCss, filterCssByMode, type ChatModeFilter } from "../../lib/card-css";

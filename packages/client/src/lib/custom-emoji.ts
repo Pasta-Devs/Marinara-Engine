@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Custom emoji / sticker tagging — shared model + client-side validation
-// ──────────────────────────────────────────────
-
 import type { GalleryTagKind } from "@marinara-engine/shared";
 
 export type CustomKind = "emoji" | "sticker";

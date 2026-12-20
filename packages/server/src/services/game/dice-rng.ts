@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: the secure die
 //
 // The roller now lives with the dice grammar in
@@ -8,6 +7,5 @@
 //
 // Deliberately not the macro engine's seeded randomness:
 // that seed is derived from data the model can see.
-// ──────────────────────────────────────────────
 
 export { rollDieSecurely, type DieRoller } from "@marinara-engine/shared";

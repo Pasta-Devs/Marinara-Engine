@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Interactive onboarding ("skeleton persona")
 //
 // A card's `extensions.onboarding` holds the five persona Card fields as prose
@@ -6,7 +5,6 @@
 // answers. Everything here leans on the macro engine — there is no onboarding
 // parser: which questions are relevant is whatever the engine actually reads
 // while resolving the fields with the answers given so far.
-// ──────────────────────────────────────────────
 import { characterOnboardingSchema } from "../schemas/character.schema.js";
 import type { CharacterOnboarding, CharacterOnboardingVariable } from "../types/character.js";
 import { CHAT_VARIABLE_NAME_RE, MAX_CHAT_VARIABLE_VALUE_LENGTH, isReservedMacroName } from "./chat-variables.js";
@@ -446,15 +444,13 @@ export function resolveOnboardingGreeting(
   return blankOnboardingNames(onboardingNames(onboarding), resolveMacros(greeting, ctx, { trimResult: false }));
 }
 
-// ──────────────────────────────────────────────
 // Card variables (#7434)
 //
 // A second list of questions whose answers become CHAT variables instead of
 // persona text. A card field can then carry a permanent `{{relationshipToUser}}`
 // that each chat fills in during setup, so the card stays modular and is never
 // modified. The prompt path needs nothing new: a card field already resolves a
-// chat variable (measured 2026-10-11).
-// ──────────────────────────────────────────────
+// chat variable.
 
 /** True when the block has any question or field text to work from. */
 function hasQuestion(variables: CharacterOnboardingVariable[] | undefined): boolean {
@@ -472,13 +468,18 @@ export interface OnboardingCardFields {
   backstory?: string;
   appearance?: string;
   scenario?: string;
+  /** Convo tab: the card's About me, read by the Conversation prompt. */
+  aboutMe?: string;
+  /** Convo tab: the card's Conversation behavior instruction. */
+  convoBehavior?: string;
 }
 
 /**
  * The fields the prompt actually macro-resolves for a character. Kept in step
- * with the Character Info marker's default field list; a name used only outside
- * these (a greeting, say) is not offered as a question, because the prompt would
- * never resolve it.
+ * with the Character Info marker's default field list, plus the Convo tab's
+ * About me and behavior, which the Conversation prompt resolves the same way
+ * (#10001). A name used only outside these (a greeting, say) is not offered as a
+ * question, because the prompt would never resolve it.
  */
 export const ONBOARDING_CARD_FIELDS = [
   "description",
@@ -486,7 +487,16 @@ export const ONBOARDING_CARD_FIELDS = [
   "backstory",
   "appearance",
   "scenario",
+  "aboutMe",
+  "convoBehavior",
 ] as const satisfies readonly (keyof OnboardingCardFields)[];
+
+/** The text of a card's Conversation behavior, from its `extensions.convoBehavior` object. */
+export function readConvoBehaviorInstruction(value: unknown): string | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const instruction = (value as { instruction?: unknown }).instruction;
+  return typeof instruction === "string" ? instruction : undefined;
+}
 
 /** What a card's data tells onboarding: who it is, what it asks, and what its fields read. */
 export interface CardOnboarding {
@@ -542,6 +552,9 @@ export function readCardOnboarding(data: unknown): CardOnboarding | null {
       backstory: extensionText("backstory"),
       appearance: extensionText("appearance"),
       scenario: topLevel("scenario"),
+      // The Convo tab's fields also live on `extensions`.
+      aboutMe: extensionText("aboutMe"),
+      convoBehavior: readConvoBehaviorInstruction(extensions.convoBehavior),
     },
   };
 }
@@ -1067,8 +1080,7 @@ export function validateOnboarding(onboarding: CharacterOnboarding, card?: Onboa
   const cardNames = new Set((onboarding.cardVariables ?? []).map((variable) => variable.variableName));
   // Every name either list defines is known to the persona's own text: a card
   // answer is saved as a chat variable, and a persona field keeps its `{{name}}`
-  // through persona creation, so the prompt resolves it from the chat (measured
-  // 2026-10-11). A card field is different — it is read from the chat, where
+  // through persona creation, so the prompt resolves it from the chat. A card field is different — it is read from the chat, where
   // only card names exist.
   const personaKnown = new Set([ONBOARDING_PLAYER_VARIABLE, ...seen]);
   const isUnknown = (known: Set<string>, name: string) => !known.has(name) && !isReservedMacroName(name);

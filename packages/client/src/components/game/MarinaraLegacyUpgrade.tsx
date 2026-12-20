@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
-// Journal: a Legacy game's way to Classic classes (owner 2026-11-06). Legacy sheets stay for as long as
+// Journal: a Legacy game's way to Classic classes. Legacy sheets stay for as long as
 // the players want them; this moves the party over when they choose to: one class each, the sister tree
 // from their temperament, starting at the top of that class. One-way.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Swords } from "lucide-react";
 import {
   MARINARA_ARCHETYPES,
@@ -22,6 +21,7 @@ import { api } from "../../lib/api-client";
 import { chatKeys, useChat } from "../../hooks/use-chats";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { gameKeys } from "../../hooks/use-game";
 
 type GearOffer = { stackId: string; holder: string; from: string; to: string; slot: "weapon" | "armor" };
 
@@ -68,13 +68,13 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
   );
   const offered = marinaraLegacyUpgradeOffered(meta);
   // What the upgrade offers: the starting tree a library card picked in its Game Mode section (before a
-  // guess from the class), and the MRPG piece for each Legacy weapon and armour (owner 2026-11-06).
+  // guess from the class), and the MRPG piece for each Legacy weapon and armour.
   const {
     data: preview,
     isError: previewFailed,
     refetch: retryPreview,
   } = useQuery({
-    queryKey: ["game", "marinara", "upgrade-legacy", "preview", chatId],
+    queryKey: gameKeys.marinaraUpgradePreview(chatId),
     queryFn: () =>
       api.get<{ trees: Record<string, MarinaraArchetype>; gear: GearOffer[] }>(
         `/game/marinara/upgrade-legacy/preview?chatId=${encodeURIComponent(chatId)}`,
@@ -128,7 +128,7 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
       if (result.temperamentReadFailed) toast.warning(t("game.combat.marinara.legacy.readFailed"));
       setOpen(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.combat.marinara.legacy.failed"));
+      toastError(error, t("game.combat.marinara.legacy.failed"));
     } finally {
       setBusy(false);
     }

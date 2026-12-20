@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 
 export function quickEditFingerprint(value: string) {
-  return createHash("sha256").update(value, "utf8").digest("hex");
+  return sha256Hex(value);
 }
 
 export function validateQuickEditProposal(

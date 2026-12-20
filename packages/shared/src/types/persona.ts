@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
-// User Persona Types
-// ──────────────────────────────────────────────
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
+import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
 import type { CombatIconChoice, ConvoBehaviorConfig, RPGStatsConfig } from "./character.js";
 import type { AvatarCrop } from "./avatar-crop.js";
 
 /** A user persona (the player's character/identity). */
 export interface Persona {
   cardFieldAlternatives?: CardFieldAlternative[];
+  wardrobe?: { items: WardrobeItem[] };
   id: string;
   name: string;
   /** Short comment shown under the name (for disambiguation) */
@@ -37,6 +36,8 @@ export interface Persona {
   imageAppearanceEnabled?: boolean;
   /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
   imageAppearance?: string;
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags?: string;
   /** Avatar image path */
   avatarPath: string | null;
   /** Persona gallery image selected as the optional character sheet. */

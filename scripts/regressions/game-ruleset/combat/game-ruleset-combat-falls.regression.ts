@@ -4,10 +4,6 @@
  * fall lands as before. Each fall from an area is asked about separately, even across a save/load.
  */
 import assert from "node:assert/strict";
-import { tmpdir } from "node:os";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   RULESET_PASS_OPTION,
   applyRulesetCombatChoice,
@@ -21,29 +17,21 @@ import {
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
   type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-falls-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("falls");
 const { rulesetWindowTargetOf } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 120);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const feather = (reaction: Record<string, unknown> = { on: "falls" }, targets = "ally") => ({
     id: "feather-fall",
     label: "Feather Fall",
@@ -68,11 +56,6 @@ try {
     doc.combat.conditions.push({ condition: "feather_falling", fallsSafely: true });
     doc.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: [feather()] });
     return doc;
-  };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refused = (doc: unknown, pattern: RegExp) => {
     const result = parseRulesetDefinition(doc);
@@ -519,9 +502,7 @@ try {
   }
   // ── The editor schema says the same thing, for both moment shapes ──
   {
-    const schema = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-    );
+    const schema = readPublishedRulesetSchema();
     let main = 0,
       also = 0,
       conditions = 0;
@@ -549,5 +530,5 @@ try {
   }
   console.log("Falls: Feather Fall catches a ledge or grounded flier, with imports gated at 1.124.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

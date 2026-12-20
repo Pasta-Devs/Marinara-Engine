@@ -1,11 +1,8 @@
 /** Typed hides from conditions, levels, sheet rows and items (Capability API 1.132).
  *  Real blows prove the sources and their exceptions; the sheet and battle projection tell the same story. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -22,27 +19,18 @@ import {
   rulesetItemFacts,
   rulesetItemPromptFacts,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetSheetItem,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as original, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-typed-hides-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("typed-hides");
 const { directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 127);
-  const original = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const hide = { type: "bludgeoning", except: ["magical"] };
   const armor: RulesetSheetItem = {
     name: "Armor of invulnerability",
@@ -108,11 +96,6 @@ try {
     const copy = structuredClone(doc);
     edit(copy);
     return copy;
-  };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parsed(document());
   const fight = (
@@ -366,7 +349,7 @@ try {
   for (const word of ["bludgeoning (not from magical)", "poison", "fire", "Frightened"])
     assert.ok(prompt.includes(word), word);
   assert.match(rulesetItemPromptFacts(rulesetItemFacts(definition, armor.item)), /bludgeoning except magical/);
-  // Several tags read as words, by the ruleset's labels where it gives them (ship readiness 2026-10-25).
+  // Several tags read as words, by the ruleset's labels where it gives them.
   assert.equal(rulesetTagWords(undefined, ["magic_weapon", "silvered"]), "magic weapon or silvered");
   assert.equal(rulesetTagWords(undefined, ["a", "b", "c"]), "a, b or c");
   const view = directedRulesetView(definition, {
@@ -388,7 +371,7 @@ try {
   const { createElement } = React;
   const { renderToStaticMarkup } = clientRequire("react-dom/server");
   const { I18nextProvider } = await import("../../../../packages/client/node_modules/react-i18next/dist/es/index.js");
-  // The sheet loads the catalogs its rows point at (2026-10-24), so it renders under a query client.
+  // The sheet loads the catalogs its rows point at, so it renders under a query client.
   const { QueryClient, QueryClientProvider } =
     await import("../../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
   const queryClient = new QueryClient();
@@ -398,13 +381,17 @@ try {
     resources: {
       en: {
         translation: JSON.parse(
-          readFileSync(new URL("../../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+          readFileSync(
+            new URL("../../../../packages/client/src/localization/locales/en.json", import.meta.url),
+            "utf8",
+          ),
         ),
       },
     },
   });
   const { GameRulesetSheet } = await import("../../../../packages/client/src/components/game/GameRulesetSheet.js");
-  const { RulesetCombatStatus } = await import("../../../../packages/client/src/components/game/RulesetCombatStatus.js");
+  const { RulesetCombatStatus } =
+    await import("../../../../packages/client/src/components/game/RulesetCombatStatus.js");
   for (const component of [
     createElement(GameRulesetSheet, {
       definition,
@@ -554,5 +541,5 @@ try {
   );
   console.info("Typed hides: all sources, exceptions, immunity endings, lists, imports and the 1.132 gate passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

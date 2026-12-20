@@ -26,8 +26,14 @@ for (const crop of [
     "already-written double-encoded snapshots recover their exact crop",
   );
   assert.equal(normalizeAvatarCrop(JSON.stringify(JSON.stringify(encoded))), null, "decoding is bounded");
+  const personaRow = {
+    id: "persona-a",
+    library: "persona",
+    data: { name: "Persona", extensions: { avatarCrop: encoded } },
+  };
   const storage = {
-    listPersonas: async () => [{ id: "persona-a", name: "Persona", avatarCrop: encoded }],
+    getById: async () => personaRow,
+    getPersona: async () => personaRow,
   } as unknown as Parameters<typeof resolveChatUserIdentity>[0];
   const identity = await resolveChatUserIdentity(storage, { personaId: "persona-a", mode: "roleplay" });
   assert.deepEqual(identity?.avatarCrop, crop, "new snapshots receive the decoded database crop");

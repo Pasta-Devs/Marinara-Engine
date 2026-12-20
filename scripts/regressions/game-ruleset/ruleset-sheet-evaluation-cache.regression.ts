@@ -10,9 +10,6 @@
  *   - Work that returns a promise is refused, at the top or nested, and the scope still closes.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   evaluateRulesetSheet,
   holdRulesetSheetHealth,
@@ -21,11 +18,9 @@ import {
   rulesetSheetBuildSchema,
   withRulesetSheetEvaluationCache,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const parsed = parseRulesetDefinition(
-  JSON.parse(readFileSync(join(repositoryRoot, "docs/development/ruleset-5e-2014.example.json"), "utf8")),
-);
+const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
 assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
 const definition = parsed.definition;
 const build = rulesetSheetBuildSchema.parse({ fields: { hp_max: 200 } });

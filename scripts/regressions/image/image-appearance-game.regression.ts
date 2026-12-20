@@ -2,16 +2,14 @@
 // image appearance into the actual provider prompt, not merely load its record.
 // #7419: Character Tracker portraits carry the tracked outfit to the provider too.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-game-image-appearance-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
-process.env.MARINARA_ENV_FILE = join(fixtureDir, ".env");
+const store = makeTempStore("game-image-appearance");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 writeFileSync(process.env.MARINARA_ENV_FILE, "");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -20,7 +18,7 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const { avatarsRoutes } = await import("../../../packages/server/src/routes/avatars.routes.js");
 const { buildTrackerPortraitPrompt, generateTrackerPortrait, trackerPortraitRewriteOption } =
@@ -49,6 +47,8 @@ const { createAgentsStorage } = await import("../../../packages/server/src/servi
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAppSettingsStorage } =
@@ -177,11 +177,15 @@ try {
   const chats = createChatsStorage(db);
   const appearance = "Copper curls, a moss-green coat, and a silver walking stick.";
   const override = "silver hair, azure eyes, embroidered white coat";
-  const persona = await characters.createPersona("Fel Lockheart", "Persona fixture", undefined, {
-    appearance,
-    imageAppearanceEnabled: "true",
-    imageAppearance: override,
-  });
+  const persona = await characters.createPersona(
+    personaWriteFromEncoded({
+      name: "Fel Lockheart",
+      description: "Persona fixture",
+      appearance,
+      imageAppearanceEnabled: "true",
+      imageAppearance: override,
+    }),
+  );
   assert.ok(persona);
 
   for (const scenario of [
@@ -191,10 +195,13 @@ try {
     { name: "setup fallback", enabled: "true", text: override, selection: "setup", expected: override },
     { name: "unselected", enabled: "true", text: override, selection: "none", expected: null },
   ] as const) {
-    await characters.updatePersona(persona.id, {
-      imageAppearanceEnabled: scenario.enabled,
-      imageAppearance: scenario.text,
-    });
+    await characters.updatePersona(
+      persona.id,
+      personaWriteFromEncoded({
+        imageAppearanceEnabled: scenario.enabled,
+        imageAppearance: scenario.text,
+      }),
+    );
     const chat = await chats.create({
       name: `Game image appearance: ${scenario.name}`,
       mode: "game",
@@ -247,11 +254,15 @@ try {
   }
 
   // #8402: appearance macros use the selected chat's variables before preview or dispatch.
-  const macroPersona = await characters.createPersona("Macro Mari", "Macro fixture", undefined, {
-    appearance: "An ordinary blue cloak.",
-    imageAppearanceEnabled: "true",
-    imageAppearance: "silver {{getvar::coat}} armor",
-  });
+  const macroPersona = await characters.createPersona(
+    personaWriteFromEncoded({
+      name: "Macro Mari",
+      description: "Macro fixture",
+      appearance: "An ordinary blue cloak.",
+      imageAppearanceEnabled: "true",
+      imageAppearance: "silver {{getvar::coat}} armor",
+    }),
+  );
   assert.ok(macroPersona);
   const macroChat = await chats.create({
     name: "Game appearance macro proof",
@@ -297,8 +308,10 @@ try {
   // Each card owns {{char}}; {{user}} and variables belong to the selected chat.
   // A local setter can affect its own appearance without writing chat variables or other cards.
   await characters.updatePersona(macroPersona.id, {
-    appearance: "{{user}} wears a {{getvar::coat}} cloak",
-    imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes",
+    persona: {
+      appearance: "{{user}} wears a {{getvar::coat}} cloak",
+      imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes",
+    },
   });
   const macroCards = await Promise.all(
     ["Aster", "Boreal"].map((name) =>
@@ -356,12 +369,15 @@ try {
       await characters.update(id, {
         extensions: { imageAppearanceEnabled: scenario.enabled, imageAppearance: scenario.override },
       });
-    await characters.updatePersona(macroPersona.id, {
-      imageAppearanceEnabled: scenario.enabled ? "true" : "false",
-      ...(scenario.name === "blank"
-        ? { imageAppearance: " " }
-        : { imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes" }),
-    });
+    await characters.updatePersona(
+      macroPersona.id,
+      personaWriteFromEncoded({
+        imageAppearanceEnabled: scenario.enabled ? "true" : "false",
+        ...(scenario.name === "blank"
+          ? { imageAppearance: " " }
+          : { imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes" }),
+      }),
+    );
     const beforeCards = await Promise.all(cardIds.map((id) => characters.getById(id)));
     const beforePersona = await characters.getPersona(macroPersona.id);
     for (const { chat, coat } of scopedChats) {
@@ -515,7 +531,9 @@ try {
       },
     });
   await characters.updatePersona(macroPersona.id, {
-    appearance: "{{user}} wears a {{getvar::coat}} cloak on {{date.world_state}} at {{time.world_state}}",
+    persona: {
+      appearance: "{{user}} wears a {{getvar::coat}} cloak on {{date.world_state}} at {{time.world_state}}",
+    },
   });
   const states = createGameStateStorage(db);
   await states.create({
@@ -563,11 +581,14 @@ try {
             "{{char}} wears {{getvar::coat}} armor beside {{user}} on {{date.world_state}} at {{time.world_state}}",
         },
       });
-    await characters.updatePersona(macroPersona.id, {
-      imageAppearanceEnabled: enabled ? "true" : "false",
-      imageAppearance:
-        "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes on {{date.world_state}} at {{time.world_state}}",
-    });
+    await characters.updatePersona(
+      macroPersona.id,
+      personaWriteFromEncoded({
+        imageAppearanceEnabled: enabled ? "true" : "false",
+        imageAppearance:
+          "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes on {{date.world_state}} at {{time.world_state}}",
+      }),
+    );
     const beforeStoryboardCards = await Promise.all(cardIds.map((id) => characters.getById(id)));
     const beforeStoryboardPersona = await characters.getPersona(macroPersona.id);
     const beforeStoryboardVariables = JSON.parse((await chats.getById(storyboardChat.id))!.metadata).macroVariables;
@@ -733,7 +754,7 @@ try {
     assert.match(imagePrompts.at(-1)!, /brown beard/);
     assert.equal(imagePrompts.at(-1)!.includes("simple red tunic"), includeOutfit, `includeOutfit=${includeOutfit}`);
   }
-  const portraitFile = join(fixtureDir, "avatars", "npc", trackerChat.id, "brannoc.png");
+  const portraitFile = join(store.dir, "avatars", "npc", trackerChat.id, "brannoc.png");
   writeFileSync(portraitFile, "old portrait");
   failImages = true;
   const failed = await app.inject({ method: "POST", url: portraitUrl, payload: { ...npc, includeOutfit: true } });
@@ -792,7 +813,7 @@ try {
 
   // Card-backed tracker scene portraits: override tags verbatim + tracker Look + optional Outfit,
   // unique per-scene filenames, concurrent 409 lock, and the off-by-default reference image toggle.
-  const avatarsDir = join(fixtureDir, "avatars");
+  const avatarsDir = join(store.dir, "avatars");
   mkdirSync(avatarsDir, { recursive: true });
   writeFileSync(join(avatarsDir, "kitty-ref.png"), Buffer.from(png, "base64"));
   const kittyOverride = "kitty_pryde, 1girl, brown hair, ponytail, x-men";
@@ -849,8 +870,8 @@ try {
   const secondSceneUrl = kittyOverrideOnly.json().avatarPath as string;
   assert.match(secondSceneUrl, new RegExp(`^/api/avatars/npc/${trackerChat.id}/scene-kitty-pryde-[a-f0-9]{8}\\.png$`));
   assert.notEqual(secondSceneUrl, firstSceneUrl, "each card scene portrait writes a unique file");
-  const firstDiskFile = join(fixtureDir, "avatars", "npc", trackerChat.id, firstSceneUrl.split("/").pop()!);
-  const secondDiskFile = join(fixtureDir, "avatars", "npc", trackerChat.id, secondSceneUrl.split("/").pop()!);
+  const firstDiskFile = join(store.dir, "avatars", "npc", trackerChat.id, firstSceneUrl.split("/").pop()!);
+  const secondDiskFile = join(store.dir, "avatars", "npc", trackerChat.id, secondSceneUrl.split("/").pop()!);
   assert.ok(existsSync(firstDiskFile) && existsSync(secondDiskFile), "earlier scene portrait stays on disk");
   const secondScenePrompt = imagePrompts.at(-1)!;
   assert.ok(secondScenePrompt.includes(kittyOverride));
@@ -1437,6 +1458,57 @@ try {
   assert.match(imagePrompts.at(-1)!, /hazel eyes/);
   assert.match(imagePrompts.at(-1)!, /Character portrait, head and shoulders, detailed face, high quality/);
 
+  // The card's negative tags reach the portrait's negative prompt, which OpenAI appends as "Do not include" prose.
+  assert.doesNotMatch(imagePrompts.at(-1)!, /NEG_TAG_X/, "no tags, nothing added");
+  await generateTrackerPortrait({
+    db,
+    connectionId: connection.id,
+    chatId: trackerChat.id,
+    styleProfileId: "auto",
+    character: { name: "Tagged Portrait", appearance: "hazel eyes" },
+    includeOutfit: false,
+    negativeTags: "NEG_TAG_X",
+  });
+  assert.match(
+    imagePrompts.at(-1)!,
+    /\n\nDo not include: [^\n]*NEG_TAG_X/,
+    "the card's negative tags join the portrait's negative",
+  );
+  assert.doesNotMatch(
+    imagePrompts.at(-1)!.split("\n\nDo not include:")[0]!,
+    /NEG_TAG_X/,
+    "the negative tags stay out of the positive",
+  );
+
+  // Auto-generate avatars passes no negativeTags: a card-backed row reads them from its card.
+  const negativeCard = await characters.create(
+    characterDataSchema.parse({
+      name: "Card Negatives",
+      description: "Tracker card.",
+      extensions: { appearance: "grey eyes", imageAppearanceEnabled: true, imageNegativeTags: "NEG_CARD_Y" },
+    }),
+  );
+  assert.ok(negativeCard);
+  await generateTrackerPortrait({
+    db,
+    connectionId: connection.id,
+    chatId: trackerChat.id,
+    styleProfileId: "auto",
+    character: { name: "Card Negatives", appearance: "grey eyes", characterId: negativeCard.id },
+    includeOutfit: false,
+  });
+  assert.match(imagePrompts.at(-1)!, /\n\nDo not include: [^\n]*NEG_CARD_Y/, "an auto-drawn card row keeps its tags");
+  await generateTrackerPortrait({
+    db,
+    connectionId: connection.id,
+    chatId: trackerChat.id,
+    styleProfileId: "auto",
+    character: { name: "Card Negatives", appearance: "grey eyes", characterId: negativeCard.id },
+    includeOutfit: false,
+    negativeTags: null,
+  });
+  assert.doesNotMatch(imagePrompts.at(-1)!, /NEG_CARD_Y/, "an explicit null (manual route, no card) reads nothing");
+
   console.info(
     "Game image appearance route regression passed (5 plain-text and 8 macro preview/dispatch pairs; 2 historical storyboard planner cases).",
   );
@@ -1447,6 +1519,5 @@ try {
   await app.close();
   provider.closeAllConnections(); // a failed assertion can leave a held image request open
   await new Promise<void>((resolve, reject) => provider.close((error) => (error ? reject(error) : resolve())));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await store.remove();
 }

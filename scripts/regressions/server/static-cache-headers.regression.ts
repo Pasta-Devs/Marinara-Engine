@@ -8,7 +8,7 @@ import { precompressDirectory } from "../../../packages/client/scripts/precompre
 import {
   createClientNotFoundHandler,
   createClientStaticOptions,
-} from "../../../packages/server/src/config/client-static-config.js";
+} from "../../../packages/server/src/platform/client-static-config.js";
 import { securityHeadersHook } from "../../../packages/server/src/middleware/security-headers.js";
 
 const requireFromServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
@@ -50,6 +50,14 @@ try {
     const response = await app.inject({ method: "GET", url: route });
     assert.equal(response.statusCode, 200);
     assert.equal(response.headers["cache-control"], "no-cache, must-revalidate");
+    // Package client scripts run on this page: they may compile WebAssembly (#10847), but never eval() code.
+    const policy = String(response.headers["content-security-policy"]).split(/\s*;\s*/u);
+    assert.equal(
+      policy.find((directive) => directive.startsWith("script-src ")),
+      "script-src 'self' 'wasm-unsafe-eval' https://sdk.scdn.co https://www.youtube.com https://s.ytimg.com",
+      route,
+    );
+    assert.ok(!policy.some((directive) => directive.split(/\s+/u).includes("'unsafe-eval'")), route);
   }
 
   for (const route of ["/manifest.json", "/sw.js", "/registerSW.js"]) {

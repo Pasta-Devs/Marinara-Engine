@@ -33,22 +33,23 @@ import { parseExtra } from "../generation/prompt-attachments.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createGameWorldSnapshotsStorage } from "../storage/game-world-snapshots.storage.js";
 import type { ResolvedGameRuleset } from "./ruleset-registry.service.js";
-import { gameRulesetLayerOptions, readMetadata } from "./game-inventory.service.js";
+import { gameRulesetLayerOptions } from "./game-inventory.service.js";
 import { loadGameRulesetSheetContext } from "./ruleset-sheet-turn.service.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** The Game Master's own replies before the telling a regeneration replaces, oldest first. */
 export interface GameRepliesBefore {
   /** Since the latest conversation start, as the Game Master's own context is scoped: what the place,
    *  and the history asked for, are read from. */
   scoped: string[];
-  /** All of them: what the world's ledger is read from (worldgen W4), since a conversation start
+  /** All of them: what the world's ledger is read from, since a conversation start
    *  scopes what the model reads, not what the story did to the world. */
   all: string[];
-  /** What earlier sessions carried in (W10-0), read first in `all` as one reply; null in a first session. */
+  /** What earlier sessions carried in, read first in `all` as one reply; null in a first session. */
   carried: WorldLedgerCarry | null;
-  /** The player's message the reply answers: the last one before it (worldgen W10, a fight's recap). */
+  /** The player's message the reply answers: the last one before it (a fight's recap). */
   player: string | null;
-  /** The world's ledger to fold (worldgen W4): from the living world earlier sessions left (W11) when the
+  /** The world's ledger to fold: from the living world earlier sessions left when the
    *  session keeps one, then this session's replies; else every reply in `all`. */
   ledger: WorldLedgerEntry[];
   /** For each of `scoped`, the market place its turn was at when the world put the party there and no
@@ -84,14 +85,14 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
   const end = replacing ? messages.findIndex((message) => message.id === replacing) : -1;
   const before = end >= 0 ? messages.slice(0, end) : messages;
   // Each session is its own chat: what the earlier ones did to the world comes first, as one reply.
-  const meta = readMetadata(chat?.metadata);
+  const meta = parseJsonRecord(chat?.metadata);
   const carried = worldLedgerCarry(meta.gameLedgerCarry);
   const all: string[] = carried?.tags ? [carried.tags] : [];
   const places: Array<string | null> = carried?.tags ? [null] : [];
   const ids: Array<string | null> = carried?.tags ? [null] : [];
   let scopedFrom = all.length;
   let player: string | null = null;
-  // A world given to a game made without one (worldgen W12) starts after the message it was given at: the
+  // A world given to a game made without one starts after the message it was given at: the
   // replies before it are of no place in the world, nor of its ledger.
   const startsAfter = typeof meta.gameWorldStartsAfter === "string" ? meta.gameWorldStartsAfter : null;
   let started = !startsAfter || !before.some((message) => message.id === startsAfter);
@@ -169,7 +170,7 @@ export async function gameMarketDayFor(
   replacing: string | null | undefined,
   reply: string | undefined,
   book: Pick<RulesetItemBook, "coinNamed" | "coins">,
-  /** Where the game's world has put the party (worldgen W7/W8), when it says. */
+  /** Where the game's world has put the party, when it says. */
   inForce?: GamePlace | null,
 ): Promise<{ place: GamePlace | null; day: RulesetMarketDay; worldPlace?: string }> {
   const replies = await gameRepliesBefore(db, chatId, replacing);
@@ -314,7 +315,7 @@ export async function loadGameMarket(
 }
 
 /**
- * The market of a game with no ruleset, from its setting kit's money and shop (worldgen W6b): the same
+ * The market of a game with no ruleset, from its setting kit's money and shop: the same
  * quoter at the place in force, with no seller to ask anything of the buyer. Undefined when the kit
  * has no market.
  */

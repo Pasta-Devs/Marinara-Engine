@@ -1,26 +1,30 @@
-// ──────────────────────────────────────────────
 // About Me profile popout (Conversation mode) — opened by clicking an avatar.
 // A Discord-style card anchored next to the avatar (no dimmed backdrop): blown-up
 // avatar + status, then the effective about-me (per-chat override, else the
 // card/persona default), with set / edit / clear of the chat-specific override.
-// ──────────────────────────────────────────────
+import { withChatPersona } from "../../lib/chat-cards";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pencil, RotateCcw, Save, Smile, Trash2, Undo2, User, X } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import type { Chat } from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { useCharacter, usePersonas } from "../../hooks/use-characters";
+import { useCharacter, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useConversationCustomEmojis } from "../../hooks/use-conversation-custom-emojis";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useChatStore } from "../../stores/chat.store";
 import { BOTTOM_SHEET_CLASS } from "../ui/neutral-surface-styles";
 import type { AvatarCrop } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
+import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import { EmojiPicker } from "../ui/EmojiPicker";
+import { Avatar } from "../ui/Avatar";
 import { CustomEmojiTab } from "../chat/CustomEmojiTab";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 interface AnchorRect {
   top: number;
@@ -46,36 +50,6 @@ interface AboutMeViewerModalProps {
 }
 
 const CARD_WIDTH = 320;
-
-/** Matches the app's composer breakpoint — below it, the popout becomes a full sheet. */
-function useIsMobileViewport() {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(max-width: 767px)").matches,
-  );
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return isMobile;
-}
-
-function statusDotClass(status?: string | null) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
-}
-
-function statusLabel(status?: string | null) {
-  return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
-}
 
 /** Style for a name that may be a solid color or a CSS gradient string. */
 function nameStyle(nameColor?: string | null) {
@@ -132,9 +106,11 @@ export function AboutMeViewerModal({
   const activeChatId = useChatStore((s) => s.activeChatId);
   const { data: chat } = useChat(activeChatId);
   const { data: character } = useCharacter(kind === "character" ? id : null);
-  const { data: personas } = usePersonas(kind === "persona");
+  const { data: libraryPersonas } = usePersonas(kind === "persona");
+  const { data: chatPersona } = usePersona(kind === "persona" ? (chat?.personaId ?? null) : null, { inChat: true });
+  const personas = withChatPersona(libraryPersonas, chatPersona);
   const updateMeta = useUpdateChatMetadata();
-  const isMobile = useIsMobileViewport();
+  const isMobile = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   const profile: CharacterConvoProfile =
     kind === "character"
@@ -204,22 +180,17 @@ export function AboutMeViewerModal({
       try {
         el.selectionStart = el.selectionEnd = caret;
       } catch {
-        /* ignore */
+        // The field may be gone by the next frame; the text was inserted either way.
       }
     });
   };
 
-  // Close the emoji panel when clicking outside it (it's embedded in the card).
-  useEffect(() => {
-    if (!emojiOpen) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (emojiPanelRef.current?.contains(t) || emojiBtnRef.current?.contains(t)) return;
-      setEmojiOpen(false);
-    };
-    document.addEventListener("mousedown", onDown, true);
-    return () => document.removeEventListener("mousedown", onDown, true);
-  }, [emojiOpen]);
+  // Escape or a press outside closes the emoji panel (it's embedded in the card); its button toggles it.
+  useDismiss(emojiPanelRef, emojiOpen, () => setEmojiOpen(false), {
+    openerRef: emojiBtnRef,
+    openerInside: true,
+    back: false,
+  });
 
   // Escape: back out of the emoji panel, then edit mode, then close.
   useEffect(() => {
@@ -284,7 +255,7 @@ export function AboutMeViewerModal({
           : localizeUi("ui.modals.aboutmeviewermodal.revertedToTheDefaultAboutMe"),
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.modals.aboutmeviewermodal.failedToSave"));
+      toastError(err, localizeUi("ui.modals.aboutmeviewermodal.failedToSave"));
     }
   };
 
@@ -297,7 +268,7 @@ export function AboutMeViewerModal({
       setEditing(false);
       toast.success(localizeUi("ui.modals.aboutmeviewermodal.revertedToTheDefaultAboutMe"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.modals.aboutmeviewermodal.failedToClear"));
+      toastError(err, localizeUi("ui.modals.aboutmeviewermodal.failedToClear"));
     }
   };
 
@@ -318,12 +289,12 @@ export function AboutMeViewerModal({
 
   return createPortal(
     <div
-      // Inline z-index (Tailwind didn't emit an arbitrary z-[9990]); far above chat UI.
+      // Inline z-index on the profile card layer (globals.css); far above chat UI.
       // `mari-card-css` recreates the card-CSS scope root here (the popout portals to
       // body, outside the chat area), so a card's/persona's custom CSS can theme it.
       // Desktop: transparent (Discord-style, no dim). Mobile: dim behind the sheet.
       className={cn("mari-card-css fixed inset-0", isMobile && "bg-black/60")}
-      style={{ zIndex: 9990 }}
+      style={{ zIndex: "var(--mari-layer-profile-card)" }}
       data-component="AboutMeProfilePopout"
       // Click outside closes, but NOT while editing (protects the draft; use
       // Cancel / Save / Escape / ✕). On mobile only the strip above the sheet is
@@ -378,20 +349,14 @@ export function AboutMeViewerModal({
           {/* Blown-up avatar overlapping the banner */}
           <div className="-mt-9 mb-2 flex shrink-0 items-end justify-between">
             <div className="mari-about-me-avatar relative">
-              <div className="relative h-[4.5rem] w-[4.5rem] overflow-hidden rounded-full border-4 border-[var(--card)] bg-[var(--accent)]">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    className="h-full w-full object-cover"
-                    style={getAvatarCropStyle(avatarCrop)}
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xl font-bold text-[var(--muted-foreground)]">
-                    {kind === "persona" ? <User size="1.5rem" /> : displayName[0]?.toUpperCase()}
-                  </div>
-                )}
-              </div>
+              <Avatar
+                src={avatarUrl}
+                alt={displayName}
+                crop={avatarCrop}
+                className="h-[4.5rem] w-[4.5rem] border-4 border-[var(--card)] bg-[var(--accent)]"
+                fallbackClassName="text-xl font-bold text-[var(--muted-foreground)]"
+                fallback={kind === "persona" ? <User size="1.5rem" /> : displayName[0]?.toUpperCase()}
+              />
               {kind === "character" && (
                 <span
                   title={statusLabel(status)}
@@ -474,7 +439,7 @@ export function AboutMeViewerModal({
                   {!isMobile && emojiOpen && (
                     <div
                       ref={emojiPanelRef}
-                      className="absolute bottom-full right-0 z-30 mb-2 flex h-[22rem] w-[21rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl"
+                      className="mari-menu absolute bottom-full right-0 z-30 mb-2 flex h-[22rem] w-[21rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden"
                     >
                       {emojiPickerNode}
                     </div>

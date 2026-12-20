@@ -1,9 +1,6 @@
+import { recordOrNull } from "./json-record.js";
 // Prof. Mari's editor fields as the client and the server both read them: which patch keys name which
 // editor field, and how a held update call splits into per-field edits.
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
 
 /** `data.extensions.backstory` -> `extensions.backstory`. */
 export function editorFieldId(path: string): string {
@@ -87,16 +84,25 @@ export const MARI_EDITOR_KINDS = {
       "backstory",
       "appearance",
       "imageAppearance",
+      "imageNegativeTags",
       "scenario",
       "publicFace",
       "mes_example",
     ]),
-    // `persona.update` columns are camelCase; a snake_case key names the same column.
+    // The persona editor's field ids are the flat names. `persona.update` takes the character card shape
+    // too (`patch.extensions.backstory`), so both name the same field. Keys are looked up snake_cased.
     aliases: {
       phonetic_name: "phoneticName",
       creator_notes: "creatorNotes",
       image_appearance: "imageAppearance",
+      image_negative_tags: "imageNegativeTags",
       public_face: "publicFace",
+      "extensions.backstory": "backstory",
+      "extensions.appearance": "appearance",
+      "extensions.public_face": "publicFace",
+      "extensions.phonetic_name": "phoneticName",
+      "extensions.image_appearance": "imageAppearance",
+      "extensions.image_negative_tags": "imageNegativeTags",
     } as Record<string, string>,
     reviewOrder: [
       "name",
@@ -206,7 +212,7 @@ export function mariPatchFieldId(kind: MariEditorKind, key: string): string | nu
 
 /** The record an update app_data call edits, with the patch it sends; null for other calls. */
 export function mariUpdateCall(name: unknown, input: unknown) {
-  const args = asRecord(input);
+  const args = recordOrNull(input);
   if (!args || name !== "app_data") return null;
   const kind = mariEditorKindForAction(args.action);
   if (!kind) return null;
@@ -220,8 +226,8 @@ export function mariUpdateCall(name: unknown, input: unknown) {
  * wrappers; an `extensions` object counts as `extensions.<key>` fields. */
 function patchValues(args: Record<string, unknown>, wrappers: readonly string[]): Record<string, unknown> {
   const fields: Record<string, unknown> = { ...args };
-  for (const wrapper of wrappers) Object.assign(fields, asRecord(args[wrapper]));
-  for (const [key, value] of Object.entries(asRecord(fields.extensions) ?? {})) fields[`extensions.${key}`] = value;
+  for (const wrapper of wrappers) Object.assign(fields, recordOrNull(args[wrapper]));
+  for (const [key, value] of Object.entries(recordOrNull(fields.extensions) ?? {})) fields[`extensions.${key}`] = value;
   return fields;
 }
 
@@ -253,7 +259,7 @@ export function withoutDeclinedMariFields<T extends { name: unknown; arguments: 
     const strip = (record: Record<string, unknown>) => {
       const next = { ...record };
       for (const key of Object.keys(next)) if (isDeclined(key)) delete next[key];
-      const extensions = asRecord(next.extensions);
+      const extensions = recordOrNull(next.extensions);
       if (extensions) {
         next.extensions = Object.fromEntries(
           Object.entries(extensions).filter(([key]) => !isDeclined(`extensions.${key}`)),
@@ -263,14 +269,14 @@ export function withoutDeclinedMariFields<T extends { name: unknown; arguments: 
     };
     const args = strip(call.arguments);
     for (const wrapper of MARI_EDITOR_KINDS[kind].wrappers as readonly string[]) {
-      const inner = asRecord(args[wrapper]);
+      const inner = recordOrNull(args[wrapper]);
       if (inner) args[wrapper] = strip(inner);
     }
     // A call still runs while it writes anything besides the action, the record id and the wrappers (`aboutMe`, `comment`...).
     const { idArgs, wrappers } = MARI_EDITOR_KINDS[kind];
     const meta = new Set<string>(["action", "apply", "reason", "dryRun", ...idArgs, ...wrappers]);
     const left = Object.keys(patchValues(args, wrappers)).some(
-      (key) => !meta.has(key) && !(key === "extensions" && Object.keys(asRecord(args[key]) ?? {}).length === 0),
+      (key) => !meta.has(key) && !(key === "extensions" && Object.keys(recordOrNull(args[key]) ?? {}).length === 0),
     );
     return left ? [{ ...call, arguments: args }] : [];
   });

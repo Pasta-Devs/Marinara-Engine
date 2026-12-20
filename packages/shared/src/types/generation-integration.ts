@@ -14,6 +14,22 @@ export interface ChatMessage {
   content: string;
   /** Internal context-fitting hint: prompt data is preserved before chat history. */
   contextKind?: "prompt" | "history" | "injection";
+  /**
+   * Internal context-fitting hint: another speaker's history reply that individual group scoping sends with the user
+   * role. It is never taken for the person's newest message.
+   */
+  scopedToUserRole?: boolean;
+  /**
+   * Internal context-fitting hint: where other speakers' scoped replies sit in this message after strict formatting
+   * merged them into the person's turn (start offset and current text), so fitting can shorten them and keep the
+   * person's own words whole.
+   */
+  scopedParts?: Array<{ start: number; text: string }>;
+  /**
+   * Internal context-fitting hint: this user message holds the person's own turn, though formatting merged other
+   * content into it (a post-history section or another speaker's reply) and it is no longer plain history.
+   */
+  holdsPersonTurn?: boolean;
   /** For tool result messages */
   tool_call_id?: string;
   /** For assistant messages with tool calls */
@@ -34,9 +50,15 @@ export interface ChatMessage {
   providerMetadata?: Record<string, unknown>;
   /**
    * Cache the prompt up to and including this message (Capability API 1.814). Anthropic puts a cache breakpoint
-   * here whether or not `enableCaching` is on, keeping the last four, and then adds none of its own.
+   * here whether or not `enableCaching` is on, keeping the last four, and then adds none of its own. A package call
+   * through `api.runtime.languageModels` drops it when its connection's caching is off (1.840).
    */
   cacheBreakpoint?: boolean;
+  /**
+   * Internal: the last message of the older history part when a preset splits the history with Recent History. When
+   * the connection caches, its history cache breakpoint goes here instead of Cache depth messages back.
+   */
+  historyCacheBreakpoint?: boolean;
 }
 
 export interface ChatMediaAttachment {
@@ -81,6 +103,13 @@ export interface ChatOptions {
   maxContext?: number;
   /** Managed context must fail visibly instead of silently trimming scene history or instructions. */
   preserveContext?: boolean;
+  /**
+   * A chat send: context fitting never cuts the newest user message, and a prompt that cannot fit with it whole stops
+   * with an error instead of going out without it.
+   */
+  keepLatestUserTurn?: boolean;
+  /** When history must be trimmed to fit, drop it in whole steps of this many messages (chat `historyDropStep`). */
+  historyDropStep?: number;
   topP?: number;
   topK?: number;
   minP?: number;
@@ -96,6 +125,11 @@ export interface ChatOptions {
   enableCaching?: boolean;
   /** Anthropic, Claude Subscription and Claude on OpenRouter: request a 1-hour prompt-cache TTL. */
   anthropicExtendedCacheTtl?: boolean;
+  /**
+   * Claude Subscription: the cache time a capability package call asked for (1.815). `anthropicExtendedCacheTtl`
+   * wins; with neither, Claude's default for the account applies.
+   */
+  promptCacheTtl?: "5m" | "1h";
   /** Anthropic (and Claude or Qwen on OpenRouter) cache breakpoint depth from the newest message. 0 = newest message. */
   cachingAtDepth?: number;
   /** Callback for streaming thinking/reasoning content */
@@ -116,7 +150,7 @@ export interface ChatOptions {
    * `none` is an explicit request to disable thinking; `undefined` leaves the
    * provider/model default untouched.
    */
-  reasoningEffort?: "none" | "low" | "medium" | "high" | "xhigh" | "max";
+  reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
   /** When true, previous provider-native reasoning state is not reused. */
   excludePastReasoning?: boolean;
   /** Output verbosity for GPT-5+ models */
@@ -245,6 +279,15 @@ export type GenerationFallbackNotice = {
     /** The HTTP status the failure came with, when it had one. */
     status?: number;
   };
+  /** The agents whose request failed over, every one of them for a batched request (#10017). */
+  agents?: GenerationFallbackAgent[];
+};
+
+export type GenerationFallbackAgent = {
+  id: string;
+  type: string;
+  name: string;
+  custom: boolean;
 };
 
 export type GenerationFallbackNotifier = (notice: GenerationFallbackNotice) => void | Promise<void>;
@@ -275,6 +318,15 @@ export interface ImageAnimation {
   frameDurationMs?: number;
 }
 
+/**
+ * What a reference picture is for NovelAI V5 Precise Reference:
+ * - `identity`: who the character is (avatar, Character Sheet, a Form's picture). "Prefer same outfit" off, so the
+ *   prompt dresses them.
+ * - `outfit`: the worn outfit on the character. "Prefer same outfit" on.
+ * - `outfit-only`: only the clothes, worn by someone else in the picture. Sent as NovelAI's Outfit type.
+ */
+export type NovelAiReferenceRole = "identity" | "outfit" | "outfit-only";
+
 export interface ImageGenRequest {
   prompt: string;
   /** OpenAI GPT Image generation quality. Ignored by unsupported services and models. */
@@ -304,6 +356,11 @@ export interface ImageGenRequest {
    * for callers whose prompt names the outfit. Default true keeps the reference's outfit, as V4.5 does.
    */
   preferReferenceOutfit?: boolean;
+  /**
+   * NovelAI V5 Precise Reference: what each picture in `referenceImages` is (same index), which picks its type and
+   * "Prefer same outfit". A missing entry is sent as today (Character & Style, outfit on).
+   */
+  referenceRoles?: Array<NovelAiReferenceRole | null | undefined>;
   /** The reference image already is the requested canvas (an in-place edit such as a blink picture), so
    *  providers must keep its framing rather than compose a new picture around it. */
   referenceIsCanvas?: boolean;
@@ -375,10 +432,12 @@ export interface ImageGenResult {
   ext: string;
   /** Provider seed used for this generation when known (e.g. native NovelAI). */
   seed?: number;
-  /** Actual pixel width sent/produced by the provider when adjusted (e.g. NovelAI edit canvas). */
+  /** Pixel width measured from the returned image, when readable. */
   width?: number;
-  /** Actual pixel height sent/produced by the provider when adjusted (e.g. NovelAI edit canvas). */
+  /** Pixel height measured from the returned image, when readable. */
   height?: number;
+  /** Resolved canvas sent by adapters that record their chosen request size. */
+  requestSize?: { width: number; height: number };
   /** The provider-specific prompt used when a fallback connection rendered the image. */
   effectivePrompt?: string;
   effectiveNegativePrompt?: string;

@@ -19,6 +19,8 @@ An agent package may contribute one or more declarative agents and optional trus
 
 Packages target a versioned Marinara capability API. They must not import private source paths from the engine.
 
+Client entry points run under the Engine page's Content Security Policy, which lets them compile and run WebAssembly but refuses `eval()` and `new Function()`. A package that uses WebAssembly declares Capability API 1.861, because older Engines refuse it.
+
 Client capability elements receive the Engine's selected UI locale through their `lang` and `dir` attributes and the
 `capabilityProps.localization` object. Package-owned interfaces keep their own locale files and fall back to package
 English; the Engine does not translate package prompts or package-authored machine values. Locale changes reuse the
@@ -97,27 +99,33 @@ update, for example), each package shows its existing load error and the rest of
 TypeScript type is `MarinaraHostV1` in `packages/client/src/lib/marinara-host-contract.ts`, together with the lists on
 this page. Package builds declare matching structural types instead of importing Engine source.
 
-| Member                                     | Value                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `version`                                  | `1`. It changes only when the shape breaks.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `capabilityApi`                            | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                                                                                                                                                                                                                                                                                   |
-| `stores`                                   | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.                                                                                                                                                                                                                                                                    |
-| `services.tts`                             | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                                                                                                                                                                                                                                                                        |
-| `services.audio`                           | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection. See [Package audio](#package-audio).                                                                                                                                                                                                                                                         |
-| `services.dialogs`                         | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                                                                                                                                                                                                                                                                                |
-| `services.imageDownloads`                  | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                                                                                                                                                                                                                                                                                   |
-| `modules`                                  | Library modules, keyed by bare specifier (below).                                                                                                                                                                                                                                                                                                                                                                                                |
-| `queryClient`                              | The one React Query `QueryClient` the Engine renders with.                                                                                                                                                                                                                                                                                                                                                                                       |
-| `components.Modal`                         | The Engine's `Modal`, with its overlay order, Escape and back-button handling.                                                                                                                                                                                                                                                                                                                                                                   |
-| `components.Switch`, `components.Checkbox` | From capability API 1.830, the Engine's shared switch and checkbox, so a package matches the host look.                                                                                                                                                                                                                                                                                                                                          |
-| `components.Spinner`                       | From capability API 1.830, the Engine's shared loading ring. It is hidden from screen readers unless you pass a `label`, which makes it a status region.                                                                                                                                                                                                                                                                                         |
-| `components.Tabs`                          | From capability API 1.832, the Engine's shared tab bar. `variant="pill"` is the segmented track for switching views; `variant="underline"` is text tabs for sections inside a sheet or dialog. Arrow keys, Home and End move between tabs.                                                                                                                                                                                                       |
-| `components.SearchInput`                   | From capability API 1.832, the Engine's search field. Pass `value`, `onChange` and a screen-reader `label`. It has a clear button, and Escape clears the text first. `resultCount` shows "4 found", `busy` shows a spinner, `size="compact"` fits dense toolbars, and `slashShortcut` lets "/" focus the field.                                                                                                                                  |
-| `components.showConfirmDialog`             | From capability API 1.830, the Engine's confirm dialog, the same function as `services.dialogs.showConfirmDialog`.                                                                                                                                                                                                                                                                                                                               |
-| `components.Select`                        | From capability API 1.831, the Engine's dropdown: pass `value` (a string or `null`), `options` (`{ value, label, description?, icon?, group?, disabledReason? }`), `onChange(next)` and a `label`; optional `placeholder`, `disabled`, `id`, `title`, `aria-describedby`, `className`, `searchable` and `buttonRef`. It opens a popover on desktop and a sheet on phones, with search from eight options. Use it instead of a native `<select>`. |
-| `components.Popover` | From capability API 1.836, the Engine's anchored layer: pass `open`, `onClose`, `anchorRef` and the content; optional `side` (`top` / `bottom`), `align` (`start` / `center` / `end`), `gap`, `matchAnchorWidth`, `role`, `className` and `dismiss` (for example `{ outsideClick: false }`). It flips when there is no room, stays inside the window, and closes on Escape, an outside press and back, topmost layer first, so a popover inside a dialog closes before the dialog. |
-| `data.emojiCatalog`                        | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `api`                                      | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                                                                                                                                                                                                                                                                                   |
+| Member                                                                                              | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                                                                                           | `1`. It changes only when the shape breaks.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `capabilityApi`                                                                                     | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `stores`                                                                                            | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.                                                                                                                                                                                                                                                                                                      |
+| `services.tts`                                                                                      | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `services.audio`                                                                                    | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection; from 1.857 it also registers a package-provided music source. See [Package audio](#package-audio).                                                                                                                                                                                                                               |
+| `services.dialogs`                                                                                  | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                                                                                                                                                                                                                                                                                                                  |
+| `services.imageDownloads`                                                                           | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                                                                                                                                                                                                                                                                                                                     |
+| `modules`                                                                                           | Library modules, keyed by bare specifier (below).                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `queryClient`                                                                                       | The one React Query `QueryClient` the Engine renders with.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `components.Modal`                                                                                  | The Engine's `Modal`, with its overlay order, Escape and back-button handling.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `components.Switch`, `components.Checkbox`                                                          | From capability API 1.830, the Engine's shared switch and checkbox, so a package matches the host look.                                                                                                                                                                                                                                                                                                                                                                            |
+| `components.Spinner`                                                                                | From capability API 1.830, the Engine's shared loading ring. It is hidden from screen readers unless you pass a `label`, which makes it a status region.                                                                                                                                                                                                                                                                                                                           |
+| `components.Tabs`                                                                                   | From capability API 1.832, the Engine's shared tab bar. `variant="pill"` is the segmented track for switching views; `variant="underline"` is text tabs for sections inside a sheet or dialog. Arrow keys, Home and End move between tabs.                                                                                                                                                                                                                                         |
+| `components.SearchInput`                                                                            | From capability API 1.832, the Engine's search field. Pass `value`, `onChange` and a screen-reader `label`. It has a clear button, and Escape clears the text first. `resultCount` shows "4 found", `busy` shows a spinner, `size="compact"` fits dense toolbars, and `slashShortcut` lets "/" focus the field.                                                                                                                                                                    |
+| `components.showConfirmDialog`                                                                      | From capability API 1.830, the Engine's confirm dialog, the same function as `services.dialogs.showConfirmDialog`.                                                                                                                                                                                                                                                                                                                                                                 |
+| `components.Select`                                                                                 | From capability API 1.831, the Engine's dropdown: pass `value` (a string or `null`), `options` (`{ value, label, description?, icon?, group?, disabledReason? }`), `onChange(next)` and a `label`; optional `placeholder`, `disabled`, `id`, `title`, `aria-describedby`, `className`, `searchable` and `buttonRef`. It opens a popover on desktop and a sheet on phones, with search from eight options. Use it instead of a native `<select>`.                                   |
+| `components.Popover`                                                                                | From capability API 1.836, the Engine's anchored layer: pass `open`, `onClose`, `anchorRef` and the content; optional `side` (`top` / `bottom`), `align` (`start` / `center` / `end`), `gap`, `matchAnchorWidth`, `role`, `className` and `dismiss` (for example `{ outsideClick: false }`). It flips when there is no room, stays inside the window, and closes on Escape, an outside press and back, topmost layer first, so a popover inside a dialog closes before the dialog. |
+| `components.CharacterSelect`                                                                        | From capability API 1.848, the Engine's shared character and persona picker (`kind`: `"character"` or `"persona"`, `multiple`, `variant`, `value`, `onChange`, `exclude`, `allowNone`; `variant: "controlled"` has no trigger and takes `open`, `onOpenChange`, `anchorRef`). Opens a searchable popover on desktop and bottom sheet on phones with avatars and chips.                                                                                                                                                                                                   |
+| `components.LorebookPickerField`, `components.LorebookListField`, `components.LorebookPickerWindow` | From capability API 1.848, the Engine's shared single- and multi-lorebook searchable pickers (with folder `"Add all"` and saved lorebook sets support).                                                                                                                                                                                                                                                                                                                            |
+| `components.PickerField`, `components.PickerListField`, `components.PickerListWindow`               | From capability API 1.848, the generic searchable pickers underneath `LorebookPickerField` / `LorebookListField` for any foldered or custom list of items.                                                                                                                                                                                                                                                                                                                         |
+| `components.FloatingWindow`                                                                         | From capability API 1.848, the Engine's shared floating window (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), with move, resize, pin, lock, minimize bubble, and pop-out support.                                                                                                                                                                                                                                                                                  |
+| `components.HelpTooltip`                                                                            | From capability API 1.851, the Engine's `?` help icon (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). Hover or tap shows the help; only one is open at a time.                                                                                                                                                                                                                                                                                                    |
+| `components.ContextMenu`                                                                            | From capability API 1.859, the Engine's shared right-click menu (`x`, `y`, `items`, `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`, `targetDocument`). Clamps to stay inside the viewport, supports `dividerBefore` section separators, keyboard navigation, and mobile bottom-sheet layout.                                                                                                                                      |
+| `data.emojiCatalog`                                                                                 | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `api`                                                                                               | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...). Its `api.post` also refreshes a chat's messages after a turn-game move or resign saves a result.                                                                                                                                                                                                                                                                                                    |
 
 A package reads a member only after checking it, for example
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.
@@ -144,7 +152,9 @@ read the namespace, so the package renders with the Engine's one React and share
   toast position. The Engine's query defaults (30-second `staleTime`, one retry, no refetch on window focus) apply
   unless a query sets its own options, and a new package-owned query key starts with the package id.
 - A package keeps its own i18next instance from `i18next.createInstance()` inside `<I18nextProvider>`. It never uses
-  `initReactI18next`, `setI18n` or `setDefaults`, which would replace the Engine's instance.
+  `initReactI18next`, `setI18n` or `setDefaults`, which would replace the Engine's instance. Host components
+  translate their own labels with the Engine's instance inside that provider; what a package passes them as children
+  keeps the package's.
 - `lucide-react`, `chess.js`, `scheduler` and `@marinara-engine/shared` are not host modules; packages bundle what they
   use of them.
 - Packages are built against these majors: `react` 19, `react-dom` 19, `@tanstack/react-query` 5, `zustand` 5,
@@ -348,6 +358,14 @@ the contributor which agent-data sections the preset already placed, so it can a
 duplicating its context. The host retains each contribution's package identity in
 `packageBlocks` to place package-owned text at the corresponding agent section. A
 contributor returning audience-specific text should respect the supplied target character IDs.
+From capability API 1.849, `api.registerPromptContext(contributor, { timeoutMs })` may ask for a longer deadline
+than the default 2 s, up to 5 s (see [Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)).
+From 1.849 the request also carries `regenerateMessageId` on a regenerate or swipe: the message being replaced. The
+Engine's own lorebook scan leaves it and everything after it out, so a contributor that reads the chat should too.
+It also carries `currentLocation` (`locationId`, breadcrumb `path`, linked `lorebookEntryIds`) when World Maps is
+added to the chat and its map belongs to the chat's mode. A package that claims lorebooks should inject those
+linked entries itself: a claim skips them in the Engine's scan too. Peek Prompt's live preview and the dry run
+call contributors as well, with `preview: true`: return the same text, but record nothing.
 
 A server entrypoint may also register its own post-processing lifecycle service through
 `api.registerService("agent-runtime:<package-id>", service)`. It needs the `agent-runtime`
@@ -834,7 +852,223 @@ A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<
 - **Runtime copies.** A copy holds every verified manifest file except the client entrypoint. The server never loads it, and the browser gets it from `versions/`. Assets stay, so a server can read files beside its `server.mjs`, as Quartermaster does with `icons/`. The copied files are read-only.
 - **Startup sweep.** A crash or a forced stop skips a copy's cleanup. At every start, before any package activates, the Engine deletes every entry in `capability-runtime-snapshots` except the shared `node_modules` links, because none of them can be in use by the new process. It makes read-only files writable first, which Windows needs, and never follows links. Only the process that holds the storage writer lease reaches this step, so a second Engine started on the same data folder stops when it opens storage and never deletes a running Engine's copies.
 - **Kept versions.** `versions/<id>` keeps the current version and `previousVersion`, which rollback restores when a new server runtime fails to start. Older versions, and a version a failed update was rolled back from, are deleted after an activation or an update succeeds and at startup. A package whose update waits for a restart (`restart-required`), or whose runtime has not started yet (`readiness: "pending"`), keeps every version until it has started.
-- **Never deleted:** package data (folders such as `DATA_DIR/long-term-memory` and the package's tables in `storage`), chats, settings, `installed.json`, update decisions, `.install-*` folders, and `versions/` folders of ids missing from the registry. Uninstall still removes the package's code and keeps its data.
+- **Never deleted:** package data (folders such as `DATA_DIR/package-data/<id>` and `DATA_DIR/long-term-memory`, and the package's tables in `storage`), chats, settings, `installed.json`, update decisions, `.install-*` folders, and `versions/` folders of ids missing from the registry. Uninstall still removes the package's code and keeps its data.
+
+### Capability API 1.866: package files and web routes
+
+A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is the Fastify instance, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the native app will not have (#10605), so new code uses two members that take and return only web-standard values:
+
+- `api.files`: the package's own folder, `DATA_DIR/package-data/<package id>`.
+- `api.registerRoutes(routes, { prefix })`: routes on standard `Request` and `Response`.
+
+Both are a soft seam. Check `typeof api.registerRoutes === "function"` and `api.files`, and declare 1.866 only when the package cannot work without them. The Engine still sets `process.env.DATA_DIR` for the Engine utilities a package bundles.
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+#### Package files
+
+`api.files` needs the `storage` permission. Paths are relative to the package's folder and use `/` between folders.
+
+| Method                          | What it does                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read(path)`                    | The file's bytes as a `Uint8Array`, or `null` when there is no file.                                                                                                                                                                                                                                                              |
+| `readText(path)`                | The file as UTF-8 text, or `null`.                                                                                                                                                                                                                                                                                                |
+| `write(path, data)`             | Replaces the whole file with a string or `Uint8Array` in one step, so a reader sees the old or the new content. Creates its folders.                                                                                                                                                                                              |
+| `append(path, data)`            | Adds to the end of the file and creates it when needed. Unlike `write`, a reader may see part of an addition, so use it for logs.                                                                                                                                                                                                 |
+| `move(from, to)`                | Renames a file or folder inside the package's folder.                                                                                                                                                                                                                                                                             |
+| `remove(path)`                  | Deletes a file or a whole folder. Returns `false` when there was nothing to delete.                                                                                                                                                                                                                                               |
+| `list(prefix)`                  | Every file whose path starts with `prefix` (every file when left out), sorted by path, each with `path`, `kind`, `size` and `lastModified` (milliseconds, as `File.lastModified`).                                                                                                                                                |
+| `stat(path)`                    | The same fields for one file or folder, or `null`.                                                                                                                                                                                                                                                                                |
+| `serve(path, request, options)` | A `Response` that sends the file, with byte ranges, `HEAD` and `304` answers, or `404` when there is no file. `options.contentType` defaults to `application/octet-stream` and `options.cacheControl` to `private, max-age=0`. The answer forbids scripts, so a stored file opened on its own cannot run as a page of the Engine. |
+
+A method throws for a path that is absolute, has an empty, `.` or `..` part, contains `\` or `:`, or starts with `.marinara/` in any letter case, where the Engine keeps its own records. It also throws for a path that passes through a link, and a listing skips links. Backups copy `package-data`, and uninstalling a package keeps its folder.
+
+#### Move files from an old folder
+
+`api.files.adoptLegacyFolder(folder, { into })` copies a folder the package kept its files in before 1.866 into its own folder, once. `folder` is relative to the data folder, such as `long-term-memory`. `into` is a folder inside the package's folder, its top level when left out.
+
+1. List the folder in the manifest's `legacyDataFolders` (at most 8 entries, names joined by `/`). A manifest that lists any declares capability API 1.866.
+2. Call `adoptLegacyFolder` in `activate()` before the package reads or writes its files, and switch the package's reads and writes to `api.files`.
+
+The call returns `{ status, files, bytes, skipped }`:
+
+- `copied` means the Engine finished the copy. It kept the date of each file it copied and checked its size and SHA-256 against the original. `files` and `bytes` count only what it copied.
+- `nothing-to-copy` means the old folder does not exist.
+- `already-done` means a previous call finished. The Engine keeps the result in the package folder.
+
+Check `skipped` before deleting any old files. It lists paths the Engine left out, including links. The Engine leaves the old folder intact.
+
+Normally `into` must be empty apart from the Engine's records. If you imported a profile from an installation where the package had already copied its folder, the next call adds missing local files. It skips files that already exist at the destination and unchanged copies left behind by the other installation. Both appear in `skipped`, even if the call copied zero files. A later call returns the same list.
+
+If a read or a check fails, the call throws. Try again after fixing the cause. The Engine keeps restored files and retries the missing ones. It refuses paths that `api.files` cannot use, such as a name with `\` or `:` or a top-level `.marinara` folder. Choose a subfolder for `into` to avoid that last conflict.
+
+A package may adopt a folder only when all of these hold:
+
+- Its manifest lists the folder in `legacyDataFolders`.
+- The folder is not an Engine data folder, inside one, or around one, unless the Engine records that this package kept its files there: `long-term-memory` for Long-Term Memory, `conversation-call-character-videos` for Conversation Calls, `gallery/quartermaster` for Quartermaster and `gallery/slurp2-media` for Slurp. The package may also adopt a folder inside the one it kept.
+- Under `capability-package-data`, the folder is the package's own `capability-package-data/<package id>`.
+- No other installed package lists the folder, a folder inside it or a folder around it.
+
+These checks ignore letter case, as Windows and macOS do, so `Gallery/quartermaster` counts as `gallery/quartermaster`.
+
+Package servers run as trusted code, so this rule catches mistakes. It is not a sandbox.
+
+#### Web routes
+
+`api.registerRoutes(routes, { prefix })` needs the `routes` permission and a prefix of `/api/<package id>` or a path below it. It registers through the same code as `registerPrivilegedRoutes`, so its routes get the same sign-in and admin-secret checks, CSRF check, body limits, error answers, `runInternalRoute` calls and restart rules. Since 1.869, a media route takes the access of the Engine's own media files instead (see [Capability API 1.869](#capability-api-1869-media-routes)). It returns a promise of a cleanup function, which the Engine also calls when the package stops. Each route is an object:
+
+| Field                          | Meaning                                                                                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`                       | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. A `GET` route also answers `HEAD`.                                                                                                |
+| `path`                         | The path below the prefix, with `:name` parameters.                                                                                                                          |
+| `bodyLimit`                    | The largest request body in bytes. The Engine's own limit when left out.                                                                                                     |
+| `handler(request, { params })` | Gets a `Request` and the path's parameters, and returns a `Response` or a promise of one. The request's `signal` aborts when the client goes away before the answer is sent. |
+
+The request body is one the Engine accepts on its own routes: JSON (passed on as JSON text, so `request.json()` and `request.text()` work), plain text, or multipart form data (`request.formData()`), which streams in and is held to the body limit. Before 1.868, other content types get the Engine's `415` answer before the handler runs (see [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). A JSON response is compressed like the Engine's own answers. Any other body streams, so a large file can be sent from a `ReadableStream`. A handler that throws gets the Engine's error answer.
+
+### Capability API 1.867: Engine pictures and private files
+
+Some packages read pictures the Engine keeps (avatars, gallery pictures and Professor Mari's sprites), save a picture into a chat's avatar folder to make it a persona's avatar, or keep backups only the user's account should read. Before 1.867 they needed `node:fs` and a folder path (`context.dataDir`, or the app's own folder) for that. Two additions replace them:
+
+- `api.media`: the Engine's pictures by the URL the Engine serves them at, read-only, and the pictures a package saves into a chat's avatar folder.
+- `api.files.write` and `api.files.append` take `{ private: true }` for a file only its owner can read.
+
+Both are a soft seam: check `api.media` before you use it, and declare 1.867 only when the package cannot work without it. Neither needs a new permission.
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+#### Read the Engine's pictures
+
+`api.media.read(url)` takes the URL a card, a chat or a post already holds and returns `{ bytes, mimeType, size, lastModified }`, or `null` when there is no picture there. `bytes` is a `Uint8Array`, `mimeType` is the type the bytes show, and `lastModified` is in milliseconds, as `File.lastModified`. `api.media.stat(url)` returns the same without `bytes`, so a package can check the size before it reads. A query such as `?v=2` is ignored.
+
+| URL                                                 | Picture                                                                            | Permission  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------- |
+| `/api/avatars/file/<name>`                          | A character's or persona's avatar                                                  | None        |
+| `/api/avatars/npc/<chat id>/<name>`                 | A chat's avatar: a portrait of someone in that chat, or one `saveChatAvatar` saved | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>`                | A picture in the chat's gallery                                                    | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>`          | A picture in a character's gallery                                                 | None        |
+| `/api/characters/personas/<id>/gallery/file/<name>` | A picture in a persona's gallery                                                   | None        |
+| `/api/global-gallery/file/<name>`                   | A picture in the Global Gallery                                                    | None        |
+| `/sprites/<path>`                                   | A sprite that ships with the app, such as `/sprites/mari/Mari_profile.png`         | None        |
+
+The calls make the checks the Engine's own file routes make. With links followed, the file must be inside the data folder (the app's own folder for a bundled sprite), and its bytes must be a PNG, JPEG, WebP, GIF or AVIF picture that matches its extension. A gallery picture is read from its owner's folder, or from the gallery's shared folder, even when the gallery lists no entry for it. Any other URL, such as a full `https://` address, returns `null`. Without `chat-read`, reading a chat's picture throws, as reading its messages does. The pictures a card or the Global Gallery holds need no permission, like `api.runtime.resources` and `api.runtime.sprites`.
+
+#### Save a picture as a chat's avatar
+
+`api.media.saveChatAvatar(chatId, bytes)` saves a picture into the chat's avatar folder, `DATA_DIR/avatars/npc/<chat id>`, under a new name, and returns its URL, such as `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Pass that URL as `avatarPath` to `api.runtime.resources.updatePersona` to make it the persona's avatar. That changes the persona itself, so the new avatar shows in every chat, not only in the one whose folder holds the file. The picture must be a PNG, JPEG, WebP, GIF or AVIF, and its extension comes from its bytes. The call throws for a chat id with `/`, `\` or `..`.
+
+The Engine keeps these pictures until the package removes them. `api.media.removeChatAvatar(url)` deletes a picture the package saved and returns `false` when it is already gone. It throws for any other picture, so a package cannot delete the Engine's portraits or another package's pictures. Both calls need the `storage` permission, like `api.runtime.integrations.images.save`.
+
+#### Private files
+
+`api.files.write(path, data, { private: true })` and `api.files.append(path, data, { private: true })` leave a file that only the account running Marinara can read and write (mode `0600`), for backups and checkpoints. `append` makes a file that is already there private too. On Windows, which has no such modes, the file gets the same access as the rest of the data folder.
+
+### Capability API 1.868: Fastify routes on web routes
+
+Routes added with `registerPrivilegedRoutes`, the older way, read the body and query Fastify parsed, return objects for Fastify to send as JSON, and may add a content-type parser for a body such as a backup `.zip`. Since 1.868, `api.registerRoutes` does each of these too, and the table after the list shows what replaces the rest of a Fastify route:
+
+- The handler's second argument also holds `query` and `body`. `query` is the query string, with an array for a name given more than once, as Fastify's `request.query` had it. `body` is a JSON body parsed or a `text/plain` body's text, as Fastify's `request.body` had it, and `undefined` for any other body. The `Request` still carries the body.
+- A handler may return any value instead of a `Response`. The Engine sends it as JSON with status 200, and `undefined` as an empty 200 answer. For another status or headers, return a `Response`.
+- A body of a type the Engine has no parser for, such as `application/zip` or `application/octet-stream`, reaches the handler unread instead of getting a `415` answer. Read it with `request.arrayBuffer()`, or stream it from `request.body`. It is held to the route's `bodyLimit`: reading past it fails with a `413` error, which the Engine sends when the handler lets it throw. Routes added the older way keep the `415` answer for such a body.
+
+It is not a soft seam. An Engine before 1.868 passes no `query` or `body`, fails a handler that returns anything but a `Response`, and refuses other body types, so a package that relies on them declares 1.868 or checks `api.runtime.capabilityApi`.
+
+| Fastify route                                     | Route for `api.registerRoutes`                      |
+| ------------------------------------------------- | --------------------------------------------------- |
+| `request.body`, `request.query`, `request.params` | `body`, `query` and `params` in the second argument |
+| `request.headers["x-name"]`                       | `request.headers.get("x-name")`                     |
+| Return an object                                  | Return it the same way                              |
+| `reply.code(404).send(body)`                      | `return Response.json(body, { status: 404 })`       |
+| `reply.header(name, value)`                       | The `headers` of the `Response` the handler returns |
+| `{ bodyLimit }` in the route options              | `bodyLimit` on the route                            |
+| `addContentTypeParser` for the route's body       | Nothing: read the body from the `Request`           |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+### Capability API 1.869: media routes
+
+A route from `api.registerRoutes` needs a browser signed in with Marinara's login, this computer, or the admin secret. A page sends the admin secret with its API calls, but `<video>`, `<audio>`, `new Audio()` and `<img>` send neither the secret nor the CSRF header the remembered admin access needs. On a device that entered only the admin secret, or on a trusted network with no login, a file such a route sends gets a `403` answer, while the Engine's own avatars, gallery pictures and videos load there.
+
+Set `media: true` on a `GET` route that sends such a file. The route then takes the access the Engine's own media file routes take, such as `/api/avatars/file/<name>`: any device that may open the app may load it, and a device that may not open the app is refused as before. `HEAD` requests to the route get the same access.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Only a route that sends a file for a page to load should use it. The route must not change anything, because any page the device opens can load it.
+- `media: true` on a route of any other method makes `registerRoutes` throw.
+- A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
+- It is a soft seam. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
 ## Compatibility migration
 
@@ -1824,35 +2058,18 @@ declare capability API 1.376 or newer; older packages can keep their existing la
 
 ### Capability API 1.814: cache the stable part of a package prompt
 
-A package that writes with `api.runtime.languageModels` can mark where the part of its prompt that is
-the same on every call ends: set `cacheBreakpoint: true` on a message passed to `chatComplete`. The
-prompt up to and including that message is cached, so later calls that start with the same text pay
-less for it. Put the instructions, character sheets and story so far first, keep them byte for byte
-the same from call to call, and put what changes after the marked message.
+A package that writes with `api.runtime.languageModels` can mark where the part of its prompt that is the same on every call ends: set `cacheBreakpoint: true` on a message passed to `chatComplete`. The prompt up to and including that message is cached, so later calls that start with the same text pay less for it. Put the instructions, character sheets and story so far first, keep them byte for byte the same from call to call, and put what changes after the marked message.
 
-- Anthropic: the Engine puts a cache breakpoint on each marked message, system messages included, even
-  when the connection's prompt caching is off, and adds none of its own. The cache lasts 5 minutes, or
-  1 hour when the connection asks for the longer cache time. A cache write costs more than the input
-  price, once, and a read costs a fraction of it; the exact rates depend on the model, so see
-  Anthropic's model pricing. Anthropic takes at most four breakpoints:
-  with more marked messages, the last four count. A marked message with no text marks the message
-  before it instead. A prefix shorter than the model's minimum is not cached and costs as usual.
+The call follows its connection's **Enable prompt caching** like any other call on that connection (1.840). With it off, the Engine asks for no caching and ignores the marker, though providers that cache on their own, Claude (Subscription) included, still do. With it on:
+
+- Anthropic: the Engine puts a cache breakpoint on each marked message, system messages included, and adds none of its own. A call with no marked message is cached where the connection caches: the last system message and the message at **Cache depth**. The cache lasts 5 minutes, or 1 hour (see 1.815). A cache write costs more than the input price, once, and a read costs a fraction of it; the exact rates depend on the model, so see Anthropic's model pricing. Anthropic takes at most four breakpoints: with more marked messages, the last four count. A marked message with no text marks the message before it instead. A prefix shorter than the model's minimum is not cached and costs as usual.
 - OpenAI, Gemini, xAI and DeepSeek cache identical prefixes on their own: the marker changes nothing.
-- OpenRouter and custom OpenAI-compatible endpoints do not take the marker yet: the call goes out as
-  without it, so a Claude model reached that way is not cached.
-- Claude (Subscription): the Agent SDK caches on its own and the marker is not sent; the connection's
-  cache time applies.
+- OpenRouter does not take the marker: the call is cached where the connection caches. Custom OpenAI-compatible endpoints ignore it.
+- Claude (Subscription): the Agent SDK caches on its own and the marker is not sent.
 
-`usage` reports `cachedPromptTokens` (read from the cache) and `cacheWritePromptTokens` (written to it)
-when the provider reports them. `promptTokens` stays counted the provider's way. On Anthropic and Claude
-(Subscription) it is only the input neither read from nor written to the cache, so the whole prompt is
-`promptTokens + cachedPromptTokens + cacheWritePromptTokens`, and `promptTokens` drops to the uncached
-tail once a package marks a prefix. OpenAI-compatible routes (OpenRouter included) and Gemini already
-count the cached tokens in `promptTokens`, so adding them again counts them twice. A call without a
-marked message is unchanged.
+`usage` reports `cachedPromptTokens` (read from the cache) and `cacheWritePromptTokens` (written to it) when the provider reports them. `promptTokens` stays counted the provider's way. On Anthropic and Claude (Subscription) it is only the input neither read from nor written to the cache, so the whole prompt is `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, and `promptTokens` drops to the uncached tail once a call is cached. OpenAI-compatible routes (OpenRouter included) and Gemini already count the cached tokens in `promptTokens`, so adding them again counts them twice.
 
-Older Engines ignore the field, so a package can always set it. Declare 1.814 when the package relies
-on the caching or on the cache usage.
+Older Engines ignore the field, so a package can always set it. Declare 1.814 when the package relies on the caching or on the cache usage.
 
 ```ts
 const model = await api.runtime.languageModels.resolveForRequest({ connectionId });
@@ -1865,17 +2082,330 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-### Capability API 1.815: choose how long a marked prompt stays cached
+### Capability API 1.815: choose how long a package prompt stays cached
 
-`chatComplete` takes `cacheTtl: "5m" | "1h"`: how long the prompt up to the call's `cacheBreakpoint`
-messages (1.814) stays cached on Anthropic. Left out, the connection's own cache time applies, as before. Ask
-for `"1h"` when the same prefix comes back more than five minutes apart, for example a story's context that
-each scene reuses while the player reads. A 1-hour cache write costs more than a 5-minute one, so it pays only
-when the prefix is read again in that hour. A call with no marked message ignores the option, and so do
-providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) and Claude (Subscription), where the
-connection's cache time applies.
+`chatComplete` takes `cacheTtl: "5m" | "1h"`: how long the call's prompt stays cached on Anthropic and on Claude through OpenRouter. When the connection's **Extended token caching (1 hour)** is on, the cache lasts an hour whatever the call asks (1.840). When it is off, `"1h"` asks for an hour, and `"5m"` or leaving it out gives 5 minutes. Ask for `"1h"` when the same prefix comes back more than five minutes apart, for example a story's context that each scene reuses while the player reads. A 1-hour cache write costs more than a 5-minute one, so it pays only when the prefix is read again in that hour.
+
+On a connection with **Enable prompt caching** off the option changes nothing, since nothing is cached. Providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) ignore it. Claude (Subscription) caches either way: `"1h"` or the connection's 1-hour cache asks the Agent SDK for an hour, `"5m"` asks for 5 minutes, and with no `cacheTtl` Claude's default for the account applies, as in its chats.
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
+
+### Capability API 1.851: help icon
+
+`__MARINARA_HOST__.components.HelpTooltip` is the Engine's shared `?` help icon: pass `text` (and optionally
+`label`, `ariaLabel`, `side`, `wide`, or `icon: "info"`). It shows on hover or tap, and opening one closes any other.
+Feature-detect it; no permission is required.
+
+### Capability API 1.859: right-click context menu
+
+`__MARINARA_HOST__.components.ContextMenu` is the Engine's shared point-anchored right-click menu: pass `x`, `y`,
+`items` (each `{ label, onSelect, icon?, disabled?, destructive?, hint?, checked?, toggle?, dividerBefore? }`), and
+`onClose`, plus optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`, or `targetDocument`
+for popped-out windows. Feature-detect it; no permission is required.
+
+### Capability API 1.850: runtime lorebook placement and grouping
+
+`api.registerLorebookProvider(handler, { timeoutMs })` lets a package return lorebook entries for Engine placement. The options argument is optional. It requires
+the `prompt-context` and `chat-read` permissions (the handler receives message text in `scanMessages`) and a
+`registerLorebookClaims` claim for the current chat. Feature-detect the
+optional method, or declare capability API 1.850 when the package requires it. Registration returns a cleanup
+function; deactivation removes the provider and rejects registrations from the ended activation.
+
+The handler receives `(request, context)` and returns `{ entries, handledLorebookIds?, diagnostics? }`.
+`request` contains `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`,
+`scanMessages`, `presetOutletNames`, `previewOnly` and `generationTriggers`. Exclusions here contain user and host
+exclusions, without package claims. `presetOutletNames` lists unique, trimmed names from `{{outlet::name}}` macros
+in enabled preset sections; disabled sections and groups are omitted. Names remain case-sensitive.
+`context` identifies the package and version and carries the caller's capability context. Each provider gets its own
+copy of `request`, arrays and `chatMeta` included, so changing it affects neither the Engine's scan nor another
+provider; the claim lists and other host scan state are not part of it.
+`request.mode` is the authoritative chat mode, ahead of `chatMeta.chatMode` and `chatMeta.mode`. `regenerateMessageId`
+identifies the message a swipe replaces, and is always `null` (never `undefined`) when there is none: a new reply, or a
+scan with no reply at all such as the preset editor's preview. `currentLocation` is null without a map owned
+by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
+Previews run the same provider with `previewOnly: true`; the handler should return its picks without recording state.
+Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists. A Conversation chat's
+Peek Prompt does not run lorebook providers yet (it passes no provider scan), so provider lore shows in generation but
+not there.
+
+Every contribution requires `lorebookId`, which must be claimed by the returning package. Engine warns and drops
+unclaimed contributions. With `entryId`, Engine resolves the enabled stored entry and verifies that it belongs to
+that lorebook. Disabled books, entries and ancestor folders, excluded source agents and user exclusions still win.
+Without `entryId`, supply `content`; `id` and `name` are optional, and Engine namespaces the inline id by package.
+Inline contributions also require an existing, enabled, claimed book and respect user and source exclusions.
+All contributions respect the book's chat scope. Stored entries with missing or inactive source-message swipes are excluded.
+
+| Entry field       | Behavior                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`         | Overrides the raw template of an inline or stored entry. Omission uses the stored content. Engine expands includes and resolves macros before placement.                                                                                                                                                         |
+| `position`        | `before`, `after`, `depth` or `outlet`. Defaults to the stored position, or `before` for inline entries.                                                                                                                                                                                                         |
+| `depth`, `role`   | Defaults to the stored values, or depth `4` and role `system`. Roles are `system`, `user` and `assistant`.                                                                                                                                                                                                       |
+| `outletName`      | Named outlet target. Defaults to the stored name. An unnamed outlet has no injection target.                                                                                                                                                                                                                     |
+| `order`           | Interleaves with native entries in the same placement; defaults to the stored order or `100`.                                                                                                                                                                                                                    |
+| `groupTag`        | Adjacent visible entries sharing a trimmed, non-empty tag get one wrapper in the preset's `xml`, `markdown` or `none` format. Each Before, After and named outlet bucket groups separately; depth groups also require equal depth and role. Empty content is dropped after macros, so empty groups emit nothing. |
+| `score`, `source` | Optional activation metadata retained in scan results.                                                                                                                                                                                                                                                           |
+
+Provider entries are deduplicated by entry id, with provider placement taking precedence, and retain stored images.
+Image-only stored entries remain active when resolved text is empty. Stored provider entries use per-chat ephemeral
+overrides and consume one count when included in a live turn; previews leave countdowns unchanged. Inline entries
+have no persisted countdown. Providers do not advance native sticky, cooldown or delay state, and keep the existing state of their covered books' entries. Provider entries don't
+count against the Engine's lorebook token budget: the package chose them and budgets its own retrieval.
+
+Providers share prompt-context's default 2 s deadline. The registration's `timeoutMs` can extend it to 5 s; a caller's
+explicit timeout takes precedence, with the same limits.
+A throw, timeout, malformed non-array `entries`, or a provider released or replaced before its turn, or while its
+handler ran (a stale result is discarded), restores only that package's claimed books to the native scan.
+Providers answer for the claims the scan itself excluded, not a fresh resolver answer. The one exception to the native
+hand-back: a book that a package without a provider also claims stays with that package's prompt-context contributor
+(and its claimed-book fallback if it fails), so a failing provider doesn't put it in the prompt a second time. The preset preview runs no
+contributors and no fallback, so it selects the claims of packages that have a provider once, for both the exclusion and
+the dispatch: books claimed by a package without a provider stay in its native scan, a provider registered after the
+selection is not run for this scan, and one released after it hands its books back. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
+without a fallback scan. `handledLorebookIds` defaults to all of the package's claims; an explicit subset leaves the
+other claimed books to native scanning. API 1.849 prompt-context contributors keep their existing claimed-book rescan.
+
+### Capability API 1.849: lorebook management for packages
+
+For packages that manage lorebooks themselves, such as the Lorebook Manager: its graph, its retrieval and its
+post-turn updater.
+
+**Entry reads and writes** on `api.runtime.resources` (all optional, so feature-detect them):
+
+- `listLorebookSummaries(lorebookIds?)` returns lorebooks with their entries as summaries: `name`, `description`,
+  `tag`, `keys`, `secondaryKeys`, `enabled`, `constant`, `locked`, `relationships` and `updatedAt`, with no
+  content. Use it for routing, graphs and a cheap model pass over many entries.
+- `createLorebookEntry(lorebookId, entry)` creates one entry and returns it, id included.
+- `updateLorebookEntry(entryId, patch)` changes only the fields the patch names and returns the entry, or `null`
+  for an unknown id. A locked entry is refused unless the patch only unlocks it.
+- Both writes are validated by the lorebook editor's schema (a malformed field throws, an unknown one is dropped)
+  and keep a character's embedded book in sync, like the editor's own saves.
+
+**Lorebook claims.** `api.registerLorebookClaims(resolver)` needs the `prompt-context` permission. On every scan the
+Engine calls `resolver({ chatId, chatMode, chatMeta })`, and the lorebook ids it returns are skipped by the Engine's
+own scan in that chat. A claimed book drops out however it is attached (chat, character, persona or global), and so
+do its World Maps `current_location` entries. Use it when the package injects those books itself, through its
+prompt-context contributor, so they aren't injected twice.
+
+- The resolver must be synchronous and cheap, so answer from state the package keeps in memory (for example its
+  chat bindings). A resolver that throws or returns a promise claims nothing.
+- Nothing is written to the chat. Claims end when the package is disabled or uninstalled, and they don't apply in
+  hosted multiplayer rooms, where package context doesn't run.
+- Claims apply to the scans that build the prompt (generation, a chat's Peek Prompt, retries, the lorebook test
+  scan) and to the lorebook context agents read there. The preset editor's own preview builds the prompt directly
+  and runs no package context, so it keeps claimed books in its native scan. A Roleplay chat with Advanced Memory
+  on is the exception: its preview goes through the dry run, which runs package context and applies claims. They don't hide a book from membership checks, `{{include::}}`,
+  agent lorebook triggers, or entries the user picks explicitly (Game setup, Game lore picks).
+- The scan runs before contributors, so a claimed book is injected only by the package. If its contributor throws,
+  times out or isn't registered when the turn runs, the Engine re-scans that package's claimed books the way it would
+  have without the claim (keywords, constants, current-location entries; no embeddings or decision statements),
+  within what the turn's scan left of the lorebook token budget, and puts the result where the package's text would
+  have gone, so no lore is lost. A book another claimant delivered that turn is not re-scanned, nor is one a 1.850
+  lorebook provider covered in the scan (placed it, or handed it back to the native scan). The restored entries
+  count as the turn's own: an Individual group turn still drops those limited to another character, and their images
+  go in. One exception: an Individual group conversation that scans lorebooks per responder gets no re-scan that
+  turn. Still return your local result when an optional model call fails: the fallback is a safety net, not the
+  plan.
+- The chat's Lorebooks section shows "Handled by <package name>" on a claimed book.
+  `GET /api/chats/:id/lorebook-claims` returns `{ claims: [{ packageId, packageName, lorebookIds }] }`.
+
+**Longer contributor deadline.** `api.registerPromptContext(contributor, { timeoutMs })` may ask for a deadline
+between the default 2 s and 5 s, for a contributor that makes one model call over its candidates. Every second
+delays the reply, so return a local fallback when the call runs long, and ask only for what it needs.
+
+**EntityRef.** `LorebookEntry.relationships` keys are bare entry ids, or typed `<kind>:<id>` references to other
+things: `char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`. `@marinara-engine/shared`
+exports `parseEntityRef`, `formatEntityRef`, `toRelationshipKey` (store entries bare, everything else typed; an entry id that would read back as something else,
+such as `loc:5` or `lore:abc`, keeps the explicit `lore:` prefix) and
+`remapEntryRelationships`. Duplicating a lorebook now remaps links between its own entries and keeps every other
+link, where it used to drop card, persona and cross-book links.
+
+### Capability API 1.848: host pickers, floating window, and editor deep-links
+
+`__MARINARA_HOST__.components` adds the shared searchable pickers (`CharacterSelect`, `LorebookPickerField`,
+`LorebookListField`, `LorebookPickerWindow`, `PickerField`, `PickerListField`, `PickerListWindow`) and
+`FloatingWindow`. Packages rendered in an agent detail view also receive `onOpenCharacter(characterId)` and
+`onOpenPersona(personaId)` alongside `onOpenLorebook(lorebookId, entryId?)`, where passing `entryId` jumps straight
+to and expands that lorebook entry. No permission required.
+
+### Capability API 1.847: switched-off lorebook folders
+
+Each record from `runtime.resources.listLorebooks()` carries `disabledFolderIds`: the ids of the folders that are
+switched off, and of every folder inside one. Play skips an entry whose `folderId` is in the list, whatever the
+entry's own `enabled` says, so a package that builds prompts from lorebook entries should skip it too. Older Engines
+leave the field out: treat a missing list as no folder switched off, or declare 1.847.
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
+### Capability API 1.853: add and change wardrobe items
+
+Packages can add an outfit or Form to a character or persona card, and change one item. Both need `character-write`,
+take their turn with the editor's saves of that card, and take no card version. Older Engines leave the methods out,
+so check for them. There is no delete: chats store item ids.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` adds the item at
+  the end and resolves it as `list` shows it, with its new id. `kind` is `"outfit"` or `"form"`.
+- `wardrobe.updateItem(ownerId, itemId, changes)` changes the fields given and resolves the item. `null` clears
+  `summary`, `description`, `tags` or `triggerTags`. The id never changes, and `itemId` must be an id, not a name.
+- `summary` is new on `list` too: the one-line description the Character Tracker and Persona Stats see when they pick
+  outfits, empty when none (they then read the start of `description`). It is cut to 120 characters.
+- `default: true` (outfits only) makes the item the default outfit in place of any other; `false` stops it being the
+  default. `triggerTags` entries that aren't among `tags` are dropped, as with `setTags`.
+- Pictures and sprite folders can't be written. Fields an item has that packages can't see stay as stored, and so do
+  the items a call doesn't touch.
+- Both throw for an unknown owner or item, an unknown or malformed field, a missing name or kind (`addItem`), a Form
+  marked default, or a full wardrobe. Nothing is saved then.
+
+### Capability API 1.846: open package guides from an agent page
+
+Every installed package detail view (`view="detail"`) receives `onOpenDocs?: (guideId?: string) => void`
+in `capabilityProps`. Call `onOpenDocs()` to open the package's documentation modal on its overview,
+or pass a registered topic ID (such as `onOpenDocs("setup")`) to open that topic directly. Missing or
+invalid slugs fall back to `"overview"`. Older Engines leave `onOpenDocs` undefined, so check
+`props.onOpenDocs?.(...)` before calling it or declare `1.846`.
+
+Packages using `"header": "engine"` also show the Engine's **Read how this agent works** book button in
+the header next to **Manage package** automatically.
+
+### Capability API 1.845: Forms and the default outfit, Form keywords
+
+- A worn Form whose prose replaces Appearance takes the card's default outfit off. `wardrobe.active(ownerId, { chatId })`
+  then returns `outfit: null` with no `outfitIsDefault`, unless the chat picked an outfit to wear over the Form. A
+  Form without prose leaves the default on. A pick of the default outfit where it would be worn anyway reports
+  `outfitIsDefault: true`.
+- Forms take keyword tags too: `wardrobe.list` gives Forms their `triggerTags`, and `wardrobe.setTags` keeps them.
+  Older Engines drop keywords on Forms.
+
+### Capability API 1.844: the chat's player
+
+A chat's player can be a card from Personas or a card played from Characters, and a card can move between the two
+libraries without leaving its chats. `getChat` and `listChats` now give each chat `player`: the card's `id` and the
+`library` it lives in now, or `null` when the chat has no player or its card no longer exists.
+
+`personaId` stays the stored Personas field. It is empty when the user plays a card from Characters, and it still
+holds a persona's id after that card moves to Characters, so read `player` to know who the user plays. Older Engines
+leave `player` out; fall back to `personaId` there.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
+### Capability API 1.843: keyword tags
+
+An outfit's tags can work as keywords (a Form's too, since 1.845). When one of the last two messages names a keyword (whole word, ignoring case), `<current_wardrobe>` reminds the narrator that the owner has that outfit or Form, at most three per person and turn. The tags themselves are never sent to the model.
+
+- `wardrobe.list(ownerId)` gives each item `triggerTags`: the tags that are keywords, a subset of `tags`, empty when none (and on forms before 1.845). Older Engines leave the field out.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` sets which tags are keywords. Entries that aren't in `tags` are dropped. Forms take them since 1.845. Without `triggerTags`, the stored keywords stay wherever their tag is still there, so removing a tag removes its keyword. The call still resolves the tags as stored; read `list` for the keywords. Older Engines ignore the options.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: the default outfit
+
+A card can mark one outfit as its default: what a chat wears while it picks no outfit. It works like a picked outfit in the prompt and for images and sprites, but adds no post-history reminder.
+
+- `wardrobe.list(ownerId)` marks that item with `default: true`. Other items, and older Engines, leave the field out.
+- `wardrobe.active(ownerId, { chatId })` returns the default as `outfit` when the chat picked none, with `outfitIsDefault: true`. When the chat took the outfit off, default included, `outfit` is `null` and `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` clears the pick, which puts the default back on. `setActive(ownerId, { chatId, outfitOff: true })` takes the outfit off, default included. Passing both `outfitOff` and an `outfitId` throws. Older Engines ignore `outfitOff`, so check `capabilityApi` first when it matters.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841: wardrobe tags
+
+Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add them in the card editor to label outfits, and they are never sent to a model, so a package can pick or sort outfits by tag without a model call.
+
+- `wardrobe.list(ownerId)` items have `tags`: an array of strings, empty when the item has none. Older Engines leave the field out.
+- `wardrobe.setTags(ownerId, itemId, tags)` replaces one item's tags and leaves the rest of the card alone. It resolves the tags as stored: trimmed, at most 40 characters each and 20 per item, with duplicates dropped ignoring case (the first spelling stays). `[]` clears them. It takes its turn with the editor's saves of that card and takes no card version. It needs `character-write`, and throws for an unknown owner or item. Older Engines leave it out, so check for it.
+
+Like every package write to a card, a tag change can be overwritten when the user saves an editor draft of that card opened before it; the editor sends its whole wardrobe. Use `setTags` rather than `resources.updateCharacterExtensions` for tags: that call replaces the whole `wardrobe` value, so any item the package didn't send back is lost.
+
+For example, an app agent dresses two villagers for a date with one of their `date` outfits, and a manager package tags an untagged wardrobe once:
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
+### Capability API 1.840: package calls follow the connection's prompt caching
+
+A `chatComplete` call through `api.runtime.languageModels` follows its connection's **Enable prompt caching**, **Cache depth** and **Extended token caching (1 hour)** like any other call on that connection. Sections 1.814 and 1.815 say what each setting does to a package call.
+
+Before 1.840, Anthropic cached a marked call even with the connection's caching off but never an unmarked one, OpenRouter got no `cache_control` on a package call, Claude (Subscription) took the connection's 1-hour cache only on marked calls and never `"5m"`, and `cacheTtl` won over the connection's 1-hour cache. A package needs no change. Declare 1.840 only when it relies on this behavior.
+
+### Capability API 1.839: wardrobe
+
+`api.runtime.wardrobe` reads a character's or persona's authored wardrobe. A missing `wardrobe` means an older Engine. An app agent can keep clothing choices in its own save without changing a chat's picks.
+
+- `list(ownerId)` returns `{ id, name, kind, description, spriteFolder, pictures }` items. `kind` is `"outfit"` or `"form"`, `description` is the item's prose, and `spriteFolder` is the linked folder's name or null when unlinked or deleted. Pictures carry an `index` and an optional `label` from the saved caption, never a storage path. Unknown owners return an empty list.
+- `readPicture(ownerId, itemId, index)` returns `{ base64, mimeType }`, or null when the picture is gone. These reads need no permission.
+- `active(ownerId, { chatId })` reads the chat's `{ outfit, form }` with `chat-read`. Missing chats and stale item ids return null slots.
+- `setActive(ownerId, { chatId, outfitId?, formId? })` changes the chat's picks with `chat-write`. Omitted slots stay as they are; null clears a slot. Each id must name an existing item of the matching kind. The narrator, Illustrator and sprites follow the new pick from the next reply on. An open chat shows it once it reloads the chat, which it does after every reply, so a change made during a turn (a tracker agent) appears with that reply; a change made while the chat sits idle appears on the next one.
+
+`sprites.resolve` also takes `wardrobeItem`, the item's id. Its live folder takes precedence over `outfit`; an unknown item or deleted folder leaves the usual outfit matching in place. It uses the same folder rule as chat: Outfits allow stand-ins for missing expressions, while a Form stays within its folder for a sprite family that the folder contains. The client `/api/sprites/:ownerId/match` route accepts the same parameter.
+
+For example, an app agent dresses a villager in "Rain gear" in its own save and shows that outfit's happy sprite. If no saved sprite matches, it reads the wardrobe pictures as references for image generation:
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
+
+### Capability API 1.838: persona records carry the card
+
+`runtime.resources.listPersonas()` and `createPersona()` return a persona the way `listCharacters()` returns a character:
+
+- `data` is the persona's authored card (a CharacterData object). Name, description, personality, scenario, example dialogue and tags sit at its top level; backstory, appearance, About Me, colors, image appearance and the status bars (`personaStats`) sit in `data.extensions`.
+- `comment`, `avatarPath`, `isActive` (the stored text `"true"` / `"false"`), `createdAt` and `updatedAt` sit on the record.
+- `data.avatarPath` repeats the record's `avatarPath`, so a package that still reads the flat row keeps the real portrait path. It is a compatibility copy, not part of the card: read `avatarPath` from the record.
+
+Before 1.838, `data` was the flat persona row (`data.appearance`, `data.tags` as JSON text). Read both shapes, preferring the record fields and `data.extensions.<key>`, so one package version works on older and newer Engines. The writes (`createPersona`, `updatePersona`) take the same fields as before.
+
+### Capability API 1.858: clean speech text the way Speak does
+
+`services.tts.ttsService.cleanSpeechText(text)` returns the text a line should speak after the user's saved text to speech settings clean it. Speak and auto-play run every line through the same cleanup, so a package that voices its own lines with `speak` or `speakSequence` skips what the user chose to skip there, such as bracketed text, tag content and code blocks, and drops markdown and scene tags. It returns `""` when nothing is left to say, so skip that line.
+
+- It is synchronous. It reads the settings Speak has already loaded and never calls the server. Until they have loaded, the default settings apply.
+- The result is plain text on one line for synthesis. Keep showing the original text.
+- It cleans text only. It does not pick out dialogue for **Only read dialogues**, and it does not split a reply into speakers or choose voices; Speak does those separately. With **Only read dialogues** on, `cleanSpeechText('She walks. "Hello."')` still returns the narration, so a package that voices narration decides for itself whether to skip it.
+- Pass the cleaned text to both `prepareAudio` and the later `speak` or `speakSequence`. The cache finds a clip by its `cacheKey` alone, so a clip prepared from the raw text would play in place of the cleaned line.
+
+It needs no permission. Older Engines leave the method out, so check `typeof ttsService.cleanSpeechText === "function"` and keep your own cleanup as the fallback. Declare 1.858 only when the package cannot work without it.
 
 ### Capability API 1.835: prepare voice clips ahead
 
@@ -2079,7 +2609,8 @@ const scenes = (await api.runtime.persistence.listChatSummaries?.(chatId))?.adva
 
 A package with `contributions.agentDetail` can set `"header": "engine"`. The Engine then draws the
 same header as on every other agent page: Back, the store banner and logo, the name, the Active
-toggle for the open chat and Manage package. The `detail` view gets two extra props:
+toggle for the open chat, the **Read how this agent works** book button (since 1.846) and Manage
+package. The `detail` view gets two extra props:
 `engineHeader: true` and `headerSlot`, an element in the header actions. Hide your own header when
 `engineHeader` is set, and render extra header buttons (for example "Add memories" or help) into
 `headerSlot`, with a React portal or `appendChild`. `headerSlot` is `null` on the first render, so
@@ -2433,6 +2964,8 @@ connection. Packages that require a particular connection should validate the sa
 
 To make voice clips before their lines play, see [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
 
+To clean a line's text the way Speak does before you voice it, see [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does).
+
 - `createPlayer()` returns an independent player with `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,
   `setMuted(boolean)` and `dispose()`. Volumes range from 0 to 1. `assets` is a record keyed by tag,
@@ -2451,6 +2984,19 @@ To make voice clips before their lines play, see [Capability API 1.835](#capabil
   tracks are excluded. Pass the current tag to keep fitting music stable. Choose again when the cue
   changes, rather than on volume changes. Stock cues can share a track: this helper does not generate
   music or promise a distinct composition for each mood.
+
+From capability API **1.857**, `registerMusicSource(packageId, source)` lets a package be the music player
+itself, instead of only playing clips. The Engine lists the source in the music-source picker as
+`package:<id>`, where `<id>` also names the package's Music DJ prompt template in the Music DJ agent's
+settings. Music DJ then runs without Spotify or YouTube tools and hands each `local_music_control`
+intent to `source.play(intent)`; in Game Mode the Engine calls `source.setScene({ state, tier })`
+whenever the scene changes. The source is `{ id, label, play(intent), stop() }` plus optional
+`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` and `setScene(scene)`. The package keeps
+the audio and the player state; the Engine only shows the shared mini player and forwards what the user
+chose. `registerMusicSource` returns an unregister function; registering the same id again from the same
+package replaces it, and another package registering it is refused. When the user turns the player off
+or picks another source, the Engine calls `setActive(false)` and then `stop()`. An error thrown by a source
+method is logged rather than passed on. Feature-detect the function for older Engines.
 
 For a generated `{ tag, path }` returned by the Engine, play it with
 `player.playMusic(tag, { [tag]: { path } })`. Generation/provider selection stays server-side; packages
@@ -2476,7 +3022,11 @@ servers take a few libraries from the Engine instead of bundling them. Every new
 - `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` is the Engine's queued metadata patch,
   with one queue per chat shared with the Engine's own writers, the shared-room guard and write ordinals. Keys in the
   patch replace those keys and every other key stays. `patch` may be a function of the current metadata. Inside
-  `withChatLock` for the same chat it runs within that lock. Like `updateChatMetadata`, it refuses a new reference to
+  `withChatLock` for the same chat it runs within that lock: patches made there take turns, each reading the one
+  before, and the lock ends once all of them have finished. A patch that a running patch's function awaits (for
+  example `await wardrobe.setActive(...)`) lands before that function's own write, so return only the keys you
+  changed. A patch started there without `await` has no set order against that write: await it.
+  Like `updateChatMetadata`, it refuses a new reference to
   a Global Gallery image that no longer exists.
 - `runtime.persistence.appendMessages(chatId, messages)` adds messages, each with its first swipe, in one batch and
   returns them. `createChatNote` and `createChatInfluence` add a note or a one-time influence from a conversation to

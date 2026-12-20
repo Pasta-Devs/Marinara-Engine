@@ -1,157 +1,43 @@
-import { rm, mkdir, readFile, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
 import type {
   MariWorkspaceSkillDetail,
   MariWorkspaceSkillSummary,
   MariWorkspaceSkillsResponse,
 } from "@marinara-engine/shared";
-import { DATA_DIR } from "../../utils/data-dir.js";
 import { now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
 import { BUILTIN_SKILL_ID_PREFIX, builtinSkillTimestamp, loadBuiltinSkills } from "./builtin-skills.js";
+import { parseSkillFrontmatter as parseFrontmatter, skillInstructions } from "./skill-frontmatter.js";
 import {
-  parseSkillFrontmatter as parseFrontmatter,
-  skillInstructions,
-  stripSkillFrontmatter as stripFrontmatter,
-} from "./skill-frontmatter.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
-
-type SkillRecord = {
-  id: string;
-  name: string;
-  description: string;
-  enabled: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-type SkillDraft = {
-  name?: string | null;
-  description?: string | null;
-  content: string;
-  fileName?: string | null;
-  enabled?: boolean;
-};
-
-type SkillUpdate = {
-  name?: string | null;
-  description?: string | null;
-  content?: string | null;
-  enabled?: boolean;
-};
-
-const MAX_SKILL_CONTENT_LENGTH = 200_000;
-const MAX_SKILL_DESCRIPTION_LENGTH = 1024;
-const SAFE_SKILL_ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
-
-// Seeded once, disabled, on an install with no skill index yet. A normal user skill after that:
-// editing or deleting it sticks, and nothing re-seeds or overrides it.
-const EXAMPLE_SKILL = {
-  id: "ask-before-building",
-  description: "Example skill: ask a few short questions with quick-reply chips before creating or changing something.",
-  content: `# Ask before building
-
-This is an example skill. Turn it on if you want Professor Mari to check with you before she builds. Edit it or delete it as you like.
-
-While this skill is on, ask before you create or change something whenever a missing detail would change the result (a name, a tone, a genre, which item to edit). This replaces the default of building first with your best guess.
-
-- Ask one short question at a time. Give 2-5 likely answers as \`suggestions\`, one chip per answer, and make each chip's prompt the full answer. The user can still type their own.
-- When a create request leaves several fields open, send one \`ask\` card with those fields and 2-4 options each, instead of asking turn by turn.
-- Ask about three things at most. Fill in the rest with your best guess and say what you guessed.
-- Skip the questions when the request already has what you need, or when the user says to just do it.
-- Do not stage or apply changes while a question waits for an answer.`,
-};
+  makeSkillFolder,
+  makeSkillsFolder,
+  readSkillFile,
+  readSkillIndex,
+  removeSkillFolder,
+  skillFilePath,
+  skillIndexExists,
+  titleFromFileName,
+  writeSkillFile,
+  writeSkillIndex,
+} from "../../platform/mari-skill-files.js";
+import {
+  appendSkillIdSuffix,
+  assertSafeSkillId,
+  buildSkillContent,
+  EXAMPLE_SKILL,
+  MAX_SKILL_CONTENT_LENGTH,
+  MAX_SKILL_DESCRIPTION_LENGTH,
+  normalizeDescription,
+  normalizeSkillId,
+  normalizeSkillName,
+  titleFromBody,
+  type SkillDraft,
+  type SkillRecord,
+  type SkillUpdate,
+} from "./workspace-skill-format.js";
+import { utf8ByteLength } from "@marinara-engine/shared";
 
 // One seed per process, so two first calls cannot both seed and the late one overwrite a user edit.
 let seeding: Promise<void> | null = null;
-
-function rootDir() {
-  return join(DATA_DIR, ".mari-workspace", "skills");
-}
-
-function indexPath() {
-  return join(rootDir(), "skills.json");
-}
-
-function skillDir(id: string) {
-  return join(rootDir(), id);
-}
-
-function skillFilePath(id: string) {
-  return join(skillDir(id), "SKILL.md");
-}
-
-function normalizeSkillName(value: string | null | undefined, fallback = "custom-skill") {
-  const source = value?.trim() || fallback;
-  const normalized = source
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/-{2,}/g, "-")
-    .slice(0, 64)
-    .replace(/^-+|-+$/g, "");
-  return normalized || "custom-skill";
-}
-
-function normalizeSkillId(value: string | null | undefined, fallback = "skill") {
-  return normalizeSkillName(value, fallback);
-}
-
-function assertSafeSkillId(id: string) {
-  if (!SAFE_SKILL_ID_PATTERN.test(id)) {
-    throw new Error("Invalid skill id");
-  }
-  return id;
-}
-
-function appendSkillIdSuffix(baseId: string, suffix: number) {
-  const suffixText = `-${suffix}`;
-  const prefix = baseId.slice(0, 64 - suffixText.length).replace(/-+$/g, "") || "skill";
-  return `${prefix}${suffixText}`;
-}
-
-function titleFromFileName(fileName: string | null | undefined) {
-  const base = fileName ? basename(fileName).replace(/\.[^.]+$/, "") : "";
-  return base.replace(/[-_]+/g, " ").trim();
-}
-
-function titleFromBody(content: string) {
-  const match = stripFrontmatter(content).match(/^#\s+(.+)$/m);
-  return match?.[1]?.trim() ?? "";
-}
-
-function firstBodyLine(content: string) {
-  return (
-    stripFrontmatter(content)
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .find((line) => line && !line.startsWith("#")) ?? ""
-  );
-}
-
-function normalizeDescription(value: string | null | undefined, content: string) {
-  const frontmatter = parseFrontmatter(content);
-  const candidate =
-    value?.trim() || frontmatter.description?.trim() || firstBodyLine(content) || "User-defined Professor Mari skill.";
-  return candidate.slice(0, MAX_SKILL_DESCRIPTION_LENGTH);
-}
-
-function buildSkillContent(input: { name: string; description: string; content: string }) {
-  const body = skillInstructions(input.content);
-  const fallbackBody = `# ${input.name}
-
-Add focused instructions for when Professor Mari should use this skill.`;
-  return [
-    "---",
-    `name: ${JSON.stringify(input.name)}`,
-    `description: ${JSON.stringify(input.description)}`,
-    "---",
-    "",
-    body || fallbackBody,
-    "",
-  ].join("\n");
-}
 
 function summarizeRecord(record: SkillRecord, content: string): MariWorkspaceSkillSummary {
   return {
@@ -161,7 +47,7 @@ function summarizeRecord(record: SkillRecord, content: string): MariWorkspaceSki
     enabled: record.enabled,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    size: Buffer.byteLength(content, "utf8"),
+    size: utf8ByteLength(content),
     filePath: skillFilePath(record.id),
     origin: "user",
   };
@@ -197,7 +83,7 @@ export class ProfessorMariWorkspaceSkillsService {
         enabled: true,
         createdAt: builtinSkillTimestamp(),
         updatedAt: builtinSkillTimestamp(),
-        size: Buffer.byteLength(skill.content, "utf8"),
+        size: utf8ByteLength(skill.content),
         filePath: skill.filePath,
         origin: "builtin",
         content: skill.content,
@@ -206,7 +92,7 @@ export class ProfessorMariWorkspaceSkillsService {
 
     for (const record of records) {
       try {
-        const content = await readFile(skillFilePath(record.id), "utf8");
+        const content = await readSkillFile(record.id);
         skills.push({ ...summarizeRecord(record, content), content: skillInstructions(content) });
       } catch (err) {
         diagnostics.push(`Skill ${record.name} could not be read: ${err instanceof Error ? err.message : String(err)}`);
@@ -214,11 +100,6 @@ export class ProfessorMariWorkspaceSkillsService {
     }
 
     return { skills, diagnostics };
-  }
-
-  async listSummaries(): Promise<MariWorkspaceSkillSummary[]> {
-    const response = await this.list();
-    return response.skills.map(({ content: _content, ...summary }) => summary);
   }
 
   async create(input: SkillDraft): Promise<MariWorkspaceSkillDetail> {
@@ -242,8 +123,8 @@ export class ProfessorMariWorkspaceSkillsService {
       updatedAt: timestamp,
     };
     const content = buildSkillContent({ name, description, content: input.content });
-    await mkdir(skillDir(id), { recursive: true });
-    await writeFile(skillFilePath(id), content, "utf8");
+    await makeSkillFolder(id);
+    await writeSkillFile(id, content);
     await this.writeRecords([...records, record]);
     return { ...summarizeRecord(record, content), content: skillInstructions(content) };
   }
@@ -257,7 +138,7 @@ export class ProfessorMariWorkspaceSkillsService {
     if (index < 0) throw new Error("Skill not found");
     const current = records[index]!;
 
-    const previousContent = await readFile(skillFilePath(current.id), "utf8");
+    const previousContent = await readSkillFile(current.id);
     const nextContentSource = input.content ?? skillInstructions(previousContent);
     if (input.content !== undefined && input.content !== null) this.assertContent(input.content);
     const name = normalizeSkillName(
@@ -273,7 +154,7 @@ export class ProfessorMariWorkspaceSkillsService {
       updatedAt: now(),
     };
     const nextContent = buildSkillContent({ name, description, content: nextContentSource });
-    await writeFile(skillFilePath(current.id), nextContent, "utf8");
+    await writeSkillFile(current.id, nextContent);
     const nextRecords = [...records];
     nextRecords[index] = nextRecord;
     await this.writeRecords(nextRecords);
@@ -287,7 +168,7 @@ export class ProfessorMariWorkspaceSkillsService {
     const records = await this.readRecords();
     const record = records.find((entry) => entry.id === safeId);
     if (!record) throw new Error("Skill not found");
-    await rm(skillDir(record.id), { recursive: true, force: true });
+    await removeSkillFolder(record.id);
     await this.writeRecords(records.filter((entry) => entry.id !== record.id));
   }
 
@@ -300,12 +181,12 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private async seedExample() {
-    await mkdir(rootDir(), { recursive: true });
-    if (existsSync(indexPath())) return;
+    await makeSkillsFolder();
+    if (skillIndexExists()) return;
     const { id, description, content } = EXAMPLE_SKILL;
     const timestamp = now();
-    await mkdir(skillDir(id), { recursive: true });
-    await writeFile(skillFilePath(id), buildSkillContent({ name: id, description, content }), "utf8");
+    await makeSkillFolder(id);
+    await writeSkillFile(id, buildSkillContent({ name: id, description, content }));
     await this.writeRecords([
       { id, name: id, description, enabled: false, createdAt: timestamp, updatedAt: timestamp },
     ]);
@@ -336,9 +217,9 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private async readRecords(): Promise<SkillRecord[]> {
-    if (!existsSync(indexPath())) return [];
+    if (!skillIndexExists()) return [];
     try {
-      const parsed = JSON.parse(await readFile(indexPath(), "utf8")) as unknown;
+      const parsed = JSON.parse(await readSkillIndex()) as unknown;
       if (!Array.isArray(parsed)) return [];
       const records: SkillRecord[] = [];
       const usedIds = new Set<string>();
@@ -373,9 +254,7 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private async writeRecords(records: SkillRecord[]) {
-    await mkdir(rootDir(), { recursive: true });
-    // Write then rename, so a crash never leaves a half-written index.
-    await writeFileAtomic(indexPath(), JSON.stringify(records, null, 2));
+    await writeSkillIndex(JSON.stringify(records, null, 2));
   }
 
   private uniqueId(baseName: string, records: SkillRecord[]) {

@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createServer } from "node:http";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-boss-provider-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+import { readFileSync } from "node:fs";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
+const store = makeTempStore("boss-provider");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
@@ -26,9 +23,7 @@ let payload: {
   },
   replyText = '{"candidateId":"0"}',
   broken = false;
-const server = createServer(async (req, res) => {
-  let raw = "";
-  for await (const chunk of req) raw += chunk;
+const server = await startFakeProvider((req, res, raw) => {
   payload = JSON.parse(raw);
   if (broken) {
     res.statusCode = 400;
@@ -51,17 +46,11 @@ const server = createServer(async (req, res) => {
   );
 });
 try {
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const addr = server.address();
-  assert.ok(addr && typeof addr !== "string");
   const db = await getDB();
   const connection = await createConnectionsStorage(db).create({
     name: "Local GM fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${addr.port}/v1`,
+    baseUrl: `${server.origin}/v1`,
     model: "fixture-model",
     treatAsLocalEndpoint: true,
   });
@@ -235,7 +224,7 @@ try {
     const argon = await createConnectionsStorage(db).create({
       name: "Argon fixture",
       provider: "google",
-      baseUrl: `http://127.0.0.1:${addr.port}`,
+      baseUrl: server.origin,
       apiKey: "synthetic",
       model: "gemini-4-argon",
     });
@@ -275,8 +264,6 @@ try {
     "GM provider adapter: configured connection, actual outbound context, legal candidate parsing and malformed-output rejection passed against a local HTTP fixture.",
   );
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }

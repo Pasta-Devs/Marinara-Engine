@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Branch graph window: every branch of a chat as a lane, joined where it forked
 //
 // Opened from the Chat Branches header (inline or popped out). The Chat Branches list stays the
 // quick switcher; this is the bigger picture, in its own resizable window.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useLayoutEffect,
@@ -22,7 +20,7 @@ import { FloatingWindow, PHONE_FULL_SHEET_CLASS, PHONE_SHEET_CLASS } from "../ui
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { useCharacterSummaries } from "../../hooks/use-characters";
 import { chatKeys, useChatBranchGraph, useChatGroup } from "../../hooks/use-chats";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { getChatDisplayName } from "../../lib/chat-display";
 import { buildChatBranchRows } from "../../lib/chat-branch-tree";
 import {
@@ -89,7 +87,7 @@ export function ChatBranchGraphButton() {
 
 export function ChatBranchGraphWindow({ chatId, groupId }: { chatId: string; groupId: string | null }) {
   const { t: localizeUi } = useUiTranslation();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const open = useFloatingWindowStore((state) => state.open[CHAT_BRANCH_GRAPH_WINDOW_ID] === true);
   if (!open) return null;
 
@@ -350,7 +348,7 @@ function BranchGraph({ chatId, groupId, compact }: { chatId: string; groupId: st
       {pointer && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-20 w-max max-w-64 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-2.5 py-1.5 text-[0.6875rem] leading-snug text-[var(--popover-foreground)] shadow-xl"
+          className="mari-menu pointer-events-none absolute z-20 w-max max-w-64 space-y-1 px-2.5 py-1.5 text-[0.6875rem] leading-snug"
           style={{
             // Centred on the dot, but never past the window's edges (half of max-w-64, plus a margin).
             left: `clamp(8.5rem, ${pointer.left}px, calc(100% - 8.5rem))`,
@@ -542,6 +540,7 @@ function BranchGraphCanvas({
                 tabIndex={0}
                 role="img"
                 aria-label={describePoint(point)}
+                // eslint-disable-next-line marinara/focus-visible-ring -- its ring circle thickens on focus (group-focus-visible below)
                 className="group outline-none"
                 onMouseEnter={(event) => onShowPoint(point, event)}
                 onMouseLeave={onHidePoint}

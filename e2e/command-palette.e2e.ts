@@ -1,22 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
-
-async function prepareFreshClient(page: Page) {
-  await page.addInitScript((appVersion) => {
-    localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-  }, APP_VERSION);
-  // The Professor Mari navigation hint would take the first key press.
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-  });
-}
+import { prepareApp } from "./ui-state-fixture.js";
 
 async function openOmnibar(page: Page) {
   // The shortcut needs page focus, which a fresh load or reload does not have.
@@ -38,7 +21,7 @@ const RESULT_ROWS = '[data-command-center-result-row]:not([data-result-id="ask-p
 test.beforeEach(async ({ page }) => {
   const resetUiSettings = await page.request.put("/api/app-settings/ui", { data: { value: "" } });
   expect(resetUiSettings.ok()).toBeTruthy();
-  await prepareFreshClient(page);
+  await prepareApp(page);
   await page.goto("/");
 });
 
@@ -52,7 +35,7 @@ test("desktop shortcut opens a focused command palette with useful initial optio
   await expect(omnibar.getByRole("dialog", { name: "Search Marinara" })).toBeVisible();
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("");
-  // Slice 78: a fresh client gets the first-use examples and the what-to-type line. Slice 79b: Mari's head
+  // A fresh client gets the first-use examples and the what-to-type line. Mari's head
   // in the search bar is her one door (the footer pill is gone), so exactly one "Ask Prof. Mari" button.
   await expect(omnibar.locator('[data-result-id="try:search"]')).toBeVisible();
   await expect(omnibar.getByText(/^Type a name, a setting/)).toBeVisible();
@@ -68,19 +51,17 @@ test("desktop command palette can toggle a setting without closing", async ({ pa
   await openOmnibar(page);
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill("reduced effects");
-  await omnibar
+  // The setting's own row carries its switch, under the setting's name (#10553).
+  const toggle = omnibar
     .locator("[data-command-center-result-row]")
-    .filter({ hasText: "Reduced ambient effects" })
-    .getByRole("button", { name: /Reduced ambient effects/ })
-    .first()
-    .click();
-  const toggle = omnibar.getByRole("switch", { name: "Reduced ambient effects" });
+    .filter({ hasText: "Reduce motion and effects" })
+    .getByRole("switch", { name: /^Reduce motion and effects/ });
   await expect(toggle).toBeVisible();
   const wasOn = await toggle.isChecked();
   // The switch input is visually hidden; its label takes the click.
   await omnibar
     .locator("label")
-    .filter({ has: page.getByRole("switch", { name: "Reduced ambient effects" }) })
+    .filter({ has: page.getByRole("switch", { name: /^Reduce motion and effects/ }) })
     .click();
   await expect(toggle).toBeChecked({ checked: !wasOn });
   await expect(omnibar).toBeVisible();
@@ -259,8 +240,10 @@ test("Command Center can add a character to the active chat", async ({ page, req
     const omnibar = page.locator('[data-component="GlobalOmnibar"]');
     await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill(name);
     const row = omnibar.locator(RESULT_ROWS).filter({ hasText: name });
+    await expect(row).toBeVisible();
     // A tap on a phone row opens the record itself, so the row action is reached from the keyboard on both projects.
     await row.hover();
+    await expect(row.locator('button[data-selected="true"]')).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(omnibar.getByRole("button", { name: "Add to this chat", exact: true })).toBeVisible();
     await omnibar.getByRole("button", { name: "Add to this chat", exact: true }).click();
@@ -443,6 +426,6 @@ test("Professor Mari consolidates privileged bootstrap failures", async ({ page 
     hasText: "Some of Professor Mari's tools are unavailable.",
   });
   await expect(toolsNote).toHaveCount(1);
-  await expect(toolsNote).toContainText("Settings → Advanced → Admin Access");
+  await expect(toolsNote).toContainText("Settings → Advanced → Server & Updates → Admin Access");
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "workspace tools" })).toHaveCount(0);
 });

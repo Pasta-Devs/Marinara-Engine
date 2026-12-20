@@ -1,13 +1,10 @@
-// ──────────────────────────────────────────────
-// Expanded Textarea — Fullscreen editing overlay
-// ──────────────────────────────────────────────
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Minimize2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { handleTextareaTab } from "../../lib/textarea-editing";
-import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
+import { useDismiss } from "../../hooks/use-dismiss";
 import {
   NEUTRAL_PANEL_HEADER,
   NEUTRAL_PANEL_SCROLL_AREA,
@@ -47,15 +44,10 @@ export function ExpandedTextarea({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isChatSurface = surface === "chat";
 
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      // Escape in a browser extension's card (Grammarly's) closes that card, not this editor.
-      if (e.key === "Escape" && !isBrowserExtensionUi(e.target)) onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose]);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  // Escape closes it (not in a browser extension's card, such as Grammarly's). It covers the page, so there is no press
+  // outside it, and it never closed on Back.
+  useDismiss(overlayRef, open, onClose, { outsideClick: false, back: false });
 
   // Focus textarea when opened
   useEffect(() => {
@@ -68,6 +60,7 @@ export function ExpandedTextarea({
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={overlayRef}
           // This overlay portals to <body> and sits above any chat drawer that
           // opened it. Mark it as a chat floating panel so the drawer's
           // outside-pointerdown close handler treats clicks inside the editor as

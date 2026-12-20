@@ -21,6 +21,7 @@ import {
   rowsFromCatalogEntry,
   RULESET_CATALOG_ROW_KEY,
   RULESET_BUILDER_STEPS_MAX,
+  RULESET_BUILDER_STACKED_COPIES_MAX,
   type RulesetBuilderStep,
   type RulesetBuilderChoice,
   type RulesetBuilderConstraint,
@@ -35,6 +36,7 @@ import {
   type RulesetSheetBuild,
 } from "../../schemas/ruleset.schema.js";
 import { defaultRulesetSheetBuild, evaluateRulesetSheet, namesPhrase, resolveRulesetValueRef } from "./sheet-math.js";
+import { clamp } from "../../utils/clamp.js";
 
 type Scalar = number | string | boolean;
 type StepOf<K extends RulesetBuilderStep["kind"]> = Extract<RulesetBuilderStep, { kind: K }>;
@@ -133,6 +135,8 @@ export interface RulesetBuilderState {
   made?: "builder";
 }
 
+/** The most catalog rows a builder state records as its own: one ref per copy it wrote. */
+const RULESET_BUILDER_APPLIED_ROWS_MAX = 1000;
 const idList = z.array(z.string().max(80)).max(120);
 const purchaseSchema = z.object({
   from: z.number().finite().min(-100000).max(100000),
@@ -235,7 +239,7 @@ const stateShape = {
       skills: z.record(z.string(), z.string().max(40)).prefault({}),
       saves: z.record(z.string(), z.string().max(40)).prefault({}),
       fields: z.record(z.string(), z.union([z.number().finite(), z.string().max(4000), z.boolean()])).prefault({}),
-      rows: z.array(z.string().max(200)).max(1000).default([]),
+      rows: z.array(z.string().max(200)).max(RULESET_BUILDER_APPLIED_ROWS_MAX).default([]),
       typedFields: z.array(z.string().max(200)).max(500).optional().catch(undefined),
       marks: z.array(z.string().max(300)).max(1000).optional().catch(undefined),
       trainingBefore: z
@@ -297,7 +301,9 @@ export function rulesetBuilderUsesChoiceConstraints(
           entry.grants?.ratings?.length ||
           entry.grants?.abilities?.choose?.some((choice) => choice.from || choiceUses(choice)) ||
           entry.grants?.trained?.choose?.some(choiceUses) ||
-          entry.grants?.entries?.choose?.some(choiceUses),
+          entry.grants?.trained?.fromChoices ||
+          entry.grants?.entries?.add?.some((given) => given.applyGrants || given.stacks) ||
+          entry.grants?.entries?.choose?.some((choice) => choice.applyGrants || choiceUses(choice)),
       ),
     )
   );
@@ -924,14 +930,57 @@ export function rulesetItemAccess(
   return [...refs];
 }
 
-/** Every pick that counts, with the step that made it, in step order. */
+/** A pick that counts, or an entry a grant gives whose own grants apply (Capability API 1.871). */
+export interface RulesetBuilderGrant {
+  /** The catalog step it was picked at, or for a given entry the step of the pick its grant came from. */
+  step: StepOf<"catalog">;
+  entry: RulesetCatalogEntry;
+  /** The entry's own catalog: the step's, for a pick. */
+  catalog: string;
+  /** What its choices are kept under, in place of an entry id: a pick's id; for a given entry
+   *  `<catalog>:<id>`, and for a copy a grant `stacks`, the key of the grant that gave it before that. */
+  key: string;
+  /** Given by another entry's grant rather than picked: that grant writes its rows. */
+  given?: true;
+  /** The keys of the entry choices it was chosen through, first to last. */
+  via?: string[];
+}
+
+/** Whether any entry gives entries whose own grants apply (1.871), per set of catalogs. */
+const chainsGrants = new WeakMap<RulesetCatalogEntriesById, boolean>();
+function catalogsChainGrants(catalogs: RulesetCatalogEntriesById): boolean {
+  let found = chainsGrants.get(catalogs);
+  if (found === undefined) {
+    found = Object.values(catalogs).some((entries) =>
+      entries.some(
+        (entry) =>
+          entry.grants?.entries?.add?.some((given) => given.applyGrants) ||
+          entry.grants?.entries?.choose?.some((choice) => choice.applyGrants),
+      ),
+    );
+    chainsGrants.set(catalogs, found);
+  }
+  return found;
+}
+
+/** Every pick that counts, with the step that made it, in step order, and after them the entries their
+ *  grants give whose own grants apply (1.871), each after the grant that gave it. */
 export function rulesetBuilderGranting(
   definition: RulesetDefinition,
   state: RulesetBuilderState,
   catalogs: RulesetCatalogEntriesById,
   /** The sheet as it stands, which a step's `upTo` reads; no limit without it. */
   build?: RulesetSheetBuild,
-): { step: StepOf<"catalog">; entry: RulesetCatalogEntry }[] {
+): RulesetBuilderGrant[] {
+  return grantPlan(definition, state, catalogs, build).granting;
+}
+
+function grantPlan(
+  definition: RulesetDefinition,
+  state: RulesetBuilderState,
+  catalogs: RulesetCatalogEntriesById,
+  build: RulesetSheetBuild | undefined,
+) {
   return rulesetPlanMemo([builderGrantingMemo, definition, state, catalogs, build, judgingKey()], () =>
     builderGranting(definition, state, catalogs, build),
   );
@@ -942,10 +991,10 @@ function builderGranting(
   state: RulesetBuilderState,
   catalogs: RulesetCatalogEntriesById,
   build: RulesetSheetBuild | undefined,
-): { step: StepOf<"catalog">; entry: RulesetCatalogEntry }[] {
+): { granting: RulesetBuilderGrant[]; slots?: RulesetBuilderEntrySlot[] } {
   // One entry picked at two steps on one catalog (a feat and a bonus feat) grants once.
   const seen = new Set<string>();
-  return (definition.sheet.builder?.steps ?? []).flatMap((step) =>
+  const picked = (definition.sheet.builder?.steps ?? []).flatMap((step): RulesetBuilderGrant[] =>
     step.kind === "catalog"
       ? rulesetBuilderPicks(definition, step.id, state, catalogs, build)
           .filter((entry) => {
@@ -954,9 +1003,63 @@ function builderGranting(
             seen.add(ref);
             return true;
           })
-          .map((entry) => ({ step, entry }))
+          .map((entry) => ({ step, entry, catalog: step.catalog, key: entry.id }))
       : [],
   );
+  if (!catalogsChainGrants(catalogs)) return { granting: picked };
+
+  // Index only catalogs reached by a grant. Each ordinary entry applies once, and its entire tree of
+  // stacked copies shares the schema's per-entry limit, even for an unchecked circular catalog.
+  const indexes = new Map<string, Map<string, RulesetCatalogEntry>>();
+  const copies = new Set<string>();
+  const budgets = new Map<RulesetBuilderGrant, { remaining: number }>();
+  const granting = picked;
+  function give(giver: RulesetBuilderGrant, catalog: string, id: string, stacks: boolean, via = giver.via) {
+    let index = indexes.get(catalog);
+    if (!index) {
+      index = new Map((catalogs[catalog] ?? []).map((entry) => [entry.id, entry]));
+      indexes.set(catalog, index);
+    }
+    const entry = index.get(id);
+    if (!entry) return;
+    const own = `${catalog}:${id}`;
+    const key = stacks ? `${giver.key}>${own}` : own;
+    const grant: RulesetBuilderGrant = { step: giver.step, entry, catalog, key, given: true, ...(via ? { via } : {}) };
+    if (stacks) {
+      const copy = `${giver.step.id}/${key}`;
+      const budget = budgets.get(giver) ?? { remaining: RULESET_BUILDER_STACKED_COPIES_MAX };
+      if (!budget.remaining || copies.has(copy)) return;
+      copies.add(copy);
+      budget.remaining--;
+      budgets.set(giver, budget);
+      budgets.set(grant, budget);
+    } else {
+      const ref = catalogRowRef(catalog, id);
+      if (seen.has(ref)) return;
+      seen.add(ref);
+    }
+    granting.push(grant);
+  }
+
+  // Drain outright additions before the first choice, then only the new ones after each answer.
+  let next = 0;
+  function expand() {
+    while (next < granting.length) {
+      const giver = granting[next++]!;
+      for (const add of giver.entry.grants?.entries?.add ?? []) {
+        if (add.applyGrants) for (const id of add.ids) give(giver, add.catalog, id, !!add.stacks);
+      }
+    }
+  }
+  expand();
+  const slots = entrySlotsOf(definition, state, catalogs, build, granting, (giver, slot) => {
+    const start = granting.length;
+    const via = [...(giver.via ?? []), slot.key];
+    for (const id of slot.chosen) give(giver, slot.catalog, id, false, via);
+    expand();
+    return granting.slice(start);
+  });
+  return { granting, slots };
 }
 
 /** One choice a player still has to make or has made, and which step shows it. */
@@ -1004,6 +1107,8 @@ export interface RulesetBuilderAbilitySlot extends RulesetBuilderChoiceSlot {
 
 export interface RulesetBuilderTrainedSlot extends RulesetBuilderChoiceSlot {
   what: "skills" | "saves";
+  /** The choice as a later grant's `fromChoices` names it, `source_step/choice_id`, when it has an id. */
+  ref?: string;
   tier: string;
   only?: "any" | "trained" | "untrained";
   replaced?: string[];
@@ -1014,6 +1119,8 @@ export interface RulesetBuilderTrainedSlot extends RulesetBuilderChoiceSlot {
 export interface RulesetBuilderEntrySlot extends RulesetBuilderChoiceSlot {
   /** The catalog the entries are chosen from; `from` holds their ids. */
   catalog: string;
+  /** The chosen entries' own grants apply (Capability API 1.871). */
+  appliesGrants?: true;
 }
 
 /** The tier a grant trains to: its own, the builder's, or the first above untrained the sheet offers
@@ -1059,7 +1166,10 @@ function orderedGrants(
   catalogs: RulesetCatalogEntriesById,
   build?: RulesetSheetBuild,
 ) {
-  const granted = rulesetBuilderGranting(definition, state, catalogs, build);
+  return grantsInOrder(rulesetBuilderGranting(definition, state, catalogs, build), catalogs);
+}
+
+function grantsInOrder(granted: readonly RulesetBuilderGrant[], catalogs: RulesetCatalogEntriesById) {
   if (
     !granted.some(({ entry }) =>
       [entry.grants?.abilities, entry.grants?.trained, entry.grants?.entries].some((grant) =>
@@ -1068,12 +1178,18 @@ function orderedGrants(
     )
   )
     return granted;
-  // A copy: what the grants are is read again, in their own order, elsewhere in the pass.
-  return [...granted].sort((a, b) => {
-    if (a.step !== b.step) return 0;
-    const entries = catalogs[a.step.catalog] ?? [];
-    return entries.indexOf(a.entry) - entries.indexOf(b.entry);
-  });
+  // A copy: what the grants are is read again, in their own order, elsewhere in the pass. Given entries
+  // keep the order they were given in, after the picks.
+  return [
+    ...granted
+      .filter((grant) => !grant.given)
+      .sort((a, b) => {
+        if (a.step !== b.step) return 0;
+        const entries = catalogs[a.step.catalog] ?? [];
+        return entries.indexOf(a.entry) - entries.indexOf(b.entry);
+      }),
+    ...granted.filter((grant) => grant.given),
+  ];
 }
 
 /** Every ability choice the picks offer. Each is shown at the abilities step, or where the entry was
@@ -1090,9 +1206,9 @@ export function rulesetBuilderAbilitySlots(
   const host = hostStep?.id;
   const all = definition.sheet.abilities.map((ability) => ability.id);
   const earlier = new Map<string, string[]>();
-  return orderedGrants(definition, state, catalogs, build).flatMap(({ step, entry }) =>
+  return orderedGrants(definition, state, catalogs, build).flatMap(({ step, entry, key: entryKey }) =>
     (entry.grants?.abilities?.choose ?? []).map((choice, index) => {
-      const key = rulesetBuilderChoiceKey(step.id, entry.id, choice.id ?? index);
+      const key = rulesetBuilderChoiceKey(step.id, entryKey, choice.id ?? index);
       const from = all.filter((id) => (!choice.from || choice.from.includes(id)) && !choice.except?.includes(id));
       const slot = chosenSlot(
         definition,
@@ -1136,10 +1252,10 @@ function builderTrainingBase(
           }))
         : [],
     ),
-    ...grants.flatMap(({ step, entry }) =>
+    ...grants.flatMap(({ step, entry, key: entryKey }) =>
       (entry.grants?.trained?.choose ?? []).map((choice, index) => ({
         choice,
-        key: rulesetBuilderChoiceKey(step.id, entry.id, choice.id ?? index),
+        key: rulesetBuilderChoiceKey(step.id, entryKey, choice.id ?? index),
       })),
     ),
   ];
@@ -1211,10 +1327,54 @@ export function rulesetBuilderTrainedSlots(
         outright[what].set(id, Math.max(tier, outright[what].get(id) ?? -1));
     }
   }
+  // What a grant raises an earlier choice's skills to (1.871), by the choice it raises: a choice never
+  // qualifies through its own raise.
+  const raises = { skills: new Map<string, Map<string, number>>(), saves: new Map<string, Map<string, number>>() };
+  const trainedTo = (what: "skills" | "saves", id: string, except?: string) =>
+    Math.max(
+      outright[what].get(id) ?? -1,
+      ...[...(raises[what].get(id) ?? [])].flatMap(([ref, tier]) => (ref === except ? [] : [tier])),
+    );
+  const slotByRef = new Map<string, RulesetBuilderTrainedSlot>();
   // Explicit duplicate replacement keeps the original answer and opens a separate choice (1.151).
   const replacing = new Set<string>();
   const earlier = new Map<string, string[]>();
   const slots: RulesetBuilderTrainedSlot[] = [];
+  // A pick may raise a choice that its own grant gives later in the same step. Wait for the
+  // choice and any replacement before counting the raise against subsequent slots.
+  const pendingRaises = new Map<string, RulesetCatalogEntry[]>();
+  const raise = (ref: string, entry: RulesetCatalogEntry) => {
+    const source = slotByRef.get(ref);
+    if (!source) {
+      pendingRaises.set(ref, [...(pendingRaises.get(ref) ?? []), entry]);
+      return;
+    }
+    const { what } = source;
+    const tier = rank(grantTier(definition, entry.grants, what));
+    for (const id of earlier.get(ref) ?? []) {
+      // Exclusions see both answers, but the writer trains only the replacement.
+      if (source.replaced?.includes(id)) continue;
+      if (source.held !== undefined) {
+        const floor = rank(source.held);
+        if (
+          trainedTo(what, id, ref) < floor &&
+          !slots.some(
+            (other) =>
+              other !== source &&
+              other.what === what &&
+              rank(other.tier) >= floor &&
+              rank(other.tier) < rank(source.tier) &&
+              other.chosen.includes(id),
+          )
+        )
+          continue;
+      }
+      const byRef = raises[what].get(id) ?? new Map<string, number>();
+      byRef.set(ref, Math.max(tier, byRef.get(ref) ?? -1));
+      raises[what].set(id, byRef);
+      have[what].add(id);
+    }
+  };
   // Training upgrades must leave the lower choice they build on intact.
   const over = (other: RulesetBuilderTrainedSlot, each: Pick<RulesetBuilderTrainedSlot, "what" | "tier">) =>
     other.what === each.what &&
@@ -1226,15 +1386,16 @@ export function rulesetBuilderTrainedSlots(
   const slot = (
     step: RulesetBuilderStep,
     entry: RulesetCatalogEntry | null,
+    entryKey: string | null,
     choice: RulesetBuilderTrainedChoice,
     index: number,
   ) => {
-    const key = rulesetBuilderChoiceKey(step.id, entry?.id ?? null, choice.id ?? index);
+    const key = rulesetBuilderChoiceKey(step.id, entryKey, choice.id ?? index);
     const tier = choice.tier ?? grantTier(definition, entry?.grants, choice.what);
     const from = known[choice.what].filter(
       (id) =>
         (!choice.from || choice.from.includes(id)) &&
-        (choice.onDuplicate === "replace" || (outright[choice.what].get(id) ?? -1) < rank(tier)),
+        (choice.onDuplicate === "replace" || trainedTo(choice.what, id) < rank(tier)),
     );
     if (choice.onDuplicate === "replace") replacing.add(key);
     const common = chosenSlot(definition, choice, state.trainedChoices?.[key] ?? [], from, earlier, build);
@@ -1262,6 +1423,7 @@ export function rulesetBuilderTrainedSlots(
       entry,
       what: choice.what,
       tier,
+      ...(choice.id ? { ref: `${step.id}/${choice.id}` } : {}),
       ...(choice.held !== undefined ? { held: choice.held } : {}),
       ...(choice.only ? { only: choice.only } : {}),
       ...(enhanced
@@ -1269,7 +1431,7 @@ export function rulesetBuilderTrainedSlots(
         : {}),
     };
     slots.push(result);
-    if (choice.id) earlier.set(`${step.id}/${choice.id}`, result.chosen);
+    if (result.ref) earlier.set(result.ref, result.chosen);
     for (const id of result.chosen) have[choice.what].add(id);
     if (duplicates.length) {
       const replacementKey = `${key}/replacement`;
@@ -1299,18 +1461,24 @@ export function rulesetBuilderTrainedSlots(
         unresolved: true,
       });
       for (const id of replacement.chosen) have[choice.what].add(id);
-      if (choice.id) earlier.set(`${step.id}/${choice.id}`, [...result.chosen, ...replacement.chosen]);
+      if (result.ref) earlier.set(result.ref, [...result.chosen, ...replacement.chosen]);
+    }
+    if (result.ref) {
+      slotByRef.set(result.ref, result);
+      for (const giver of pendingRaises.get(result.ref) ?? []) raise(result.ref, giver);
+      pendingRaises.delete(result.ref);
     }
   };
   for (const step of steps) {
     if (!rulesetBuilderStepVisible(definition, step, build)) continue;
-    for (const { entry } of grants.filter((grant) => grant.step === step)) {
+    for (const { entry, key } of grants.filter((grant) => grant.step === step)) {
       for (const what of ["skills", "saves"] as const)
         for (const id of entry.grants?.trained?.[what] ?? []) have[what].add(id);
       if (!hostStep || rulesetBuilderStepVisible(definition, hostStep, build))
-        (entry.grants?.trained?.choose ?? []).forEach((choice, index) => slot(step, entry, choice, index));
+        (entry.grants?.trained?.choose ?? []).forEach((choice, index) => slot(step, entry, key, choice, index));
+      for (const ref of entry.grants?.trained?.fromChoices ?? []) raise(ref, entry);
     }
-    if (step.kind === "trained") (step.choose ?? []).forEach((choice, index) => slot(step, null, choice, index));
+    if (step.kind === "trained") (step.choose ?? []).forEach((choice, index) => slot(step, null, null, choice, index));
   }
   const enhanced = slots.some((slot) => slot.unresolved);
   const ordered = enhanced ? slots : [...slots.filter((slot) => slot.entry), ...slots.filter((slot) => !slot.entry)];
@@ -1338,7 +1506,7 @@ export function rulesetBuilderTrainedSlots(
           )
           .flatMap((other) => other.chosen),
       );
-      from = from.filter((id) => (outright[each.what].get(id) ?? -1) >= floor || below.has(id));
+      from = from.filter((id) => trainedTo(each.what, id, each.ref) >= floor || below.has(id));
     }
     return { ...each, from, chosen: each.chosen.filter((id) => from.includes(id)) };
   });
@@ -1355,26 +1523,49 @@ export function rulesetBuilderEntrySlots(
   /** The sheet as it stands, which a step's `upTo` reads; no limit without it. */
   build?: RulesetSheetBuild,
 ): RulesetBuilderEntrySlot[] {
+  const plan = grantPlan(definition, state, catalogs, build);
+  return plan.slots ?? entrySlotsOf(definition, state, catalogs, build, plan.granting);
+}
+
+/** Resolve choices in order. An outright grant from a pick always wins. A choice can reserve rows
+ *  for later slots, but cannot undo the choice that produced it or a choice already accepted. */
+function entrySlotsOf(
+  definition: RulesetDefinition,
+  state: RulesetBuilderState,
+  catalogs: RulesetCatalogEntriesById,
+  build: RulesetSheetBuild | undefined,
+  granted: readonly RulesetBuilderGrant[],
+  apply?: (giver: RulesetBuilderGrant, slot: RulesetBuilderEntrySlot) => RulesetBuilderGrant[],
+): RulesetBuilderEntrySlot[] {
   const steps = definition.sheet.builder?.steps ?? [];
-  const granting = orderedGrants(definition, state, catalogs, build);
-  // What the picks give outright (1.788) is held already, so no choice offers it again.
-  const given = new Set<string>(
-    granting.flatMap(({ entry }) =>
-      (entry.grants?.entries?.add ?? []).flatMap((add) => add.ids.map((id) => `${add.catalog}/${id}`)),
-    ),
-  );
+  const granting: RulesetBuilderGrant[] = [];
+  const givenBy = new Map<string, (string[] | undefined)[]>();
+  function register(grant: RulesetBuilderGrant) {
+    if (grant.entry.grants?.entries?.choose?.length) granting.push(grant);
+    for (const add of grant.entry.grants?.entries?.add ?? [])
+      for (const id of add.ids) {
+        const ref = catalogRowRef(add.catalog, id);
+        const sources = givenBy.get(ref) ?? [];
+        sources.push(grant.via);
+        givenBy.set(ref, sources);
+      }
+  }
+  for (const grant of grantsInOrder(granted, catalogs)) register(grant);
+  const givenElsewhere = (ref: string, key: string) => (givenBy.get(ref) ?? []).some((via) => !via?.includes(key));
   const taken = new Set<string>();
   const earlier = new Map<string, string[]>();
-  const slots = granting.flatMap(({ step, entry }) =>
+  const slots: RulesetBuilderEntrySlot[] = [];
+  for (const giver of granting) {
+    const { step, entry } = giver;
     (entry.grants?.entries?.choose ?? [])
       .filter((choice) => {
         const host = steps.find((each) => each.kind === "choices" && each.catalog === choice.catalog);
         return !host || rulesetBuilderStepVisible(definition, host, build);
       })
-      .map((choice): RulesetBuilderEntrySlot => {
+      .forEach((choice) => {
         const key = rulesetBuilderChoiceKey(
           step.id,
-          entry.id,
+          giver.key,
           choice.id ?? entry.grants!.entries!.choose!.indexOf(choice),
         );
         const host = steps.find(
@@ -1388,11 +1579,11 @@ export function rulesetBuilderEntrySlots(
             (option) =>
               (option.rows?.length ?? 0) > 0 &&
               // A variant is used through its parent's row, never picked on its own (1.769), here as
-              // in a catalog step: "Produce Flame (held)" is Produce Flame's (laptop class builds 2026-10-24).
+              // in a catalog step: "Produce Flame (held)" is Produce Flame's.
               option.variantOf === undefined &&
               Object.entries(choice.filters ?? {}).every(([filterId, value]) => filterHas(option, filterId, value)) &&
               (!choice.ids || choice.ids.includes(option.id)) &&
-              !given.has(`${choice.catalog}/${option.id}`) &&
+              !givenElsewhere(`${choice.catalog}/${option.id}`, key) &&
               (!option.offeredWhen || !build || resolveRulesetValueRef(definition, build, option.offeredWhen) > 0),
           )
           .map((option) => option.id);
@@ -1413,13 +1604,14 @@ export function rulesetBuilderEntrySlots(
             const reason = entryLimitReason(entry, picked, choice);
             if (reason) disabled[entry.id] = reason;
           }
-        return {
+        const slot: RulesetBuilderEntrySlot = {
           ...common,
           key,
           stepId: host ?? step.id,
           entry,
           catalog: choice.catalog,
           chosen,
+          ...(choice.applyGrants ? { appliesGrants: true as const } : {}),
           ...(enhanced
             ? {
                 stored: state.entryChoices?.[key] ?? [],
@@ -1437,15 +1629,18 @@ export function rulesetBuilderEntrySlots(
               }
             : {}),
         };
-      }),
-  );
-  // What another slot holds is not this one's to offer.
-  return slots.map((slot) => {
-    const elsewhere = new Set(
-      slots.filter((other) => other !== slot && other.catalog === slot.catalog).flatMap((other) => other.chosen),
-    );
-    return { ...slot, from: slot.from.filter((id) => slot.chosen.includes(id) || !elsewhere.has(id)) };
-  });
+        slots.push(slot);
+        if (apply && slot.appliesGrants && chosen.length) for (const grant of apply(giver, slot)) register(grant);
+      });
+  }
+  // Remove options taken or given by later answers without changing the selections they depended on.
+  return slots.map((slot) => ({
+    ...slot,
+    from: slot.from.filter((id) => {
+      const ref = catalogRowRef(slot.catalog, id);
+      return slot.chosen.includes(id) || (!taken.has(ref) && !givenElsewhere(ref, slot.key));
+    }),
+  }));
 }
 
 /** The abilities an abilities step sets. */
@@ -1529,10 +1724,6 @@ export function rulesetBuilderBaseScores(
   return base;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
 /** The text or enum value a catalog step writes to its field for these picks, or undefined for none. */
 function stepFieldValue(
   definition: RulesetDefinition,
@@ -1582,8 +1773,8 @@ function desired(
   catalogs: RulesetCatalogEntriesById,
   /** The sheet as it stands, which a step's `upTo` reads; no limit without it. */
   build?: RulesetSheetBuild,
-): RulesetBuilderApplied & { capped: CappedIncrease[] } {
-  const out: RulesetBuilderApplied & { capped: CappedIncrease[] } = {
+): RulesetBuilderApplied & { capped: CappedIncrease[]; raised: Set<string> } {
+  const out: RulesetBuilderApplied & { capped: CappedIncrease[]; raised: Set<string> } = {
     increases: {},
     scores: {},
     skills: {},
@@ -1591,6 +1782,7 @@ function desired(
     fields: {},
     rows: [],
     capped: [],
+    raised: new Set(),
   };
   const abilities = new Set(definition.sheet.abilities.map((ability) => ability.id));
   const known = {
@@ -1607,13 +1799,15 @@ function desired(
   const train = (what: "skills" | "saves", id: string, tier: string) => {
     if (known[what].has(id) && tierRank(tier) >= tierRank(out[what][id])) out[what][id] = tier;
   };
-  for (const { step, entry } of rulesetBuilderGranting(definition, state, catalogs, build)) {
+  const granting = rulesetBuilderGranting(definition, state, catalogs, build);
+  for (const { step, entry, given } of granting) {
     const grants = entry.grants;
     for (const [id, by] of Object.entries(grants?.abilities?.add ?? {})) bump(id, by);
     for (const what of ["skills", "saves"] as const)
       for (const id of grants?.trained?.[what] ?? []) train(what, id, grantTier(definition, grants, what));
     for (const [id, value] of Object.entries(grants?.sets ?? {})) if (fieldIds.has(id)) out.fields[id] = value;
-    if (entry.rows) out.rows.push(catalogRowRef(step.catalog, entry.id));
+    // A given entry's rows are its grant's to write, below.
+    if (entry.rows && !given) out.rows.push(catalogRowRef(step.catalog, entry.id));
   }
   for (const step of definition.sheet.builder?.steps ?? []) {
     if (step.kind !== "catalog") continue;
@@ -1638,22 +1832,46 @@ function desired(
       } else bump(id, slot.amount);
     }
   }
-  for (const slot of rulesetBuilderTrainedSlots(definition, state, catalogs, build)) {
+  const trainedSlots = rulesetBuilderTrainedSlots(definition, state, catalogs, build);
+  for (const slot of trainedSlots) {
     for (const id of slot.chosen) if (!slot.replaced?.includes(id)) train(slot.what, id, slot.tier);
   }
+  // What an earlier choice holds, trained again to a grant's tier (1.871); `train` never lowers it.
+  const holds = new Map<string, { what: "skills" | "saves"; ids: string[] }>();
+  for (const slot of trainedSlots) {
+    if (!slot.ref) continue;
+    const held = holds.get(slot.ref) ?? { what: slot.what, ids: [] };
+    held.ids.push(...slot.chosen.filter((id) => !slot.replaced?.includes(id)));
+    holds.set(slot.ref, held);
+  }
+  for (const { entry } of granting)
+    for (const ref of entry.grants?.trained?.fromChoices ?? []) {
+      const held = holds.get(ref);
+      if (!held) continue;
+      const tier = grantTier(definition, entry.grants, held.what);
+      for (const id of held.ids) {
+        train(held.what, id, tier);
+        if (out[held.what][id] === tier) out.raised.add(`${held.what}/${id}`);
+      }
+    }
   for (const slot of rulesetBuilderEntrySlots(definition, state, catalogs, build)) {
     for (const id of slot.chosen) {
       const ref = catalogRowRef(slot.catalog, id);
       if (!out.rows.includes(ref)) out.rows.push(ref);
     }
   }
-  // Entries given outright (1.788): an elf's Common and Elvish.
-  for (const { entry } of rulesetBuilderGranting(definition, state, catalogs, build))
-    for (const given of entry.grants?.entries?.add ?? [])
-      for (const id of given.ids) {
-        const ref = catalogRowRef(given.catalog, id);
-        if ((catalogs[given.catalog] ?? []).some((each) => each.id === id) && !out.rows.includes(ref))
-          out.rows.push(ref);
+  // Entries given outright (1.788): an elf's Common and Elvish. A grant that `stacks` (1.871) writes its
+  // own copy however many others give the entry: Multilingual from a background and from a lineage.
+  // Ordinary grants first, so a stacked copy never stands in for one, whichever giver comes first.
+  for (const stacked of [false, true])
+    for (const { entry } of granting)
+      for (const given of entry.grants?.entries?.add ?? []) {
+        if (!!given.stacks !== stacked) continue;
+        for (const id of given.ids) {
+          const ref = catalogRowRef(given.catalog, id);
+          if ((catalogs[given.catalog] ?? []).some((each) => each.id === id) && (stacked || !out.rows.includes(ref)))
+            out.rows.push(ref);
+        }
       }
   // An improvement check that raised an ability (1.209) stays an increase while its step shows.
   for (const step of definition.sheet.builder?.steps ?? []) {
@@ -2141,7 +2359,7 @@ function applyRulesetBuilderLegacy(
     fields: {},
     rows: [],
   };
-  const { capped, ...want } = desired(definition, state, catalogs, readingBuild);
+  const { capped, raised, ...want } = desired(definition, state, catalogs, readingBuild);
   /** The increase capped choices add to a score that stands at `from` before them, each stopping at
    *  its own cap and never taking away (1.96). */
   const cappedOn = (id: string, from: number) => {
@@ -2244,6 +2462,7 @@ function applyRulesetBuilderLegacy(
   // Training: a tier the builder gave is set when its answer changes, and taken back only while the
   // sheet still shows it; a tier the player set by hand is theirs.
   const untrained = definition.resolution.proficiencyTiers[0]!.id;
+  const tierRank = (tier: string) => definition.resolution.proficiencyTiers.findIndex((each) => each.id === tier);
   const retrained = new Set(
     state.trainingBase
       ? rulesetBuilderTrainedSlots(definition, state, catalogs, readingBuild)
@@ -2270,11 +2489,31 @@ function applyRulesetBuilderLegacy(
         if (before !== undefined) remember(before);
         continue;
       }
+      // The builder lowering its own rank never goes below a rank the player had set: that rank is
+      // theirs again, as when a raise goes and the choice it raised still trains lower.
+      const ours = previous[what][id];
+      if (
+        ours !== undefined &&
+        current === ours &&
+        before !== undefined &&
+        tierRank(ours) > tierRank(tier) &&
+        tierRank(before) > tierRank(tier)
+      ) {
+        out[id] = before;
+        continue;
+      }
+      // A raise of what a choice holds (1.871) lifts a lower rank the player set, whoever trained it
+      // before, and gives it back when it goes; a higher one stays theirs.
+      const lifted =
+        raised.has(`${what}/${id}`) &&
+        current !== undefined &&
+        current !== untrained &&
+        current !== ours &&
+        tierRank(current) < tierRank(tier);
       const retrain =
-        previous[what][id] === undefined &&
         current !== tier &&
-        current === state.trainingBase?.[what][id] &&
-        retrained.has(`${what}/${id}`);
+        ((ours === undefined && current === state.trainingBase?.[what][id] && retrained.has(`${what}/${id}`)) ||
+          lifted);
       if (
         current === undefined ||
         current === untrained ||
@@ -2283,7 +2522,9 @@ function applyRulesetBuilderLegacy(
       ) {
         out[id] = tier;
         next[what][id] = tier;
-        if (before !== undefined) remember(before);
+        // A rank the player typed since is the one to give back, not an older one.
+        if (lifted && current !== undefined) remember(current);
+        else if (before !== undefined) remember(before);
         else if (retrain && current !== undefined) remember(current);
       }
     }
@@ -2322,26 +2563,21 @@ function applyRulesetBuilderLegacy(
   }
 
   // Rows: an entry's rows go when it is unpicked and come when it is picked, never twice. A row the
-  // player had already added from the catalog is theirs.
+  // player had already added from the catalog is theirs. An entry a grant `stacks` (1.871) comes once
+  // for each copy the builder wants, below.
   let lists: RulesetSheetBuild["lists"] = { ...build.lists };
-  const gone = new Set(previous.rows.filter((ref) => !want.rows.includes(ref)));
-  if (gone.size > 0) {
-    lists = Object.fromEntries(
-      Object.entries(lists).map(([listId, rows]) => [
-        listId,
-        Array.isArray(rows) ? rows.filter((row) => !gone.has(String(row?.[RULESET_CATALOG_ROW_KEY] ?? ""))) : rows,
-      ]),
-    );
-  }
-  const has = (ref: string) =>
-    Object.values(lists).some(
-      (rows) => Array.isArray(rows) && rows.some((row) => row?.[RULESET_CATALOG_ROW_KEY] === ref),
-    );
+  const tally = (refs: readonly string[]) => {
+    const counts = new Map<string, number>();
+    for (const ref of refs) counts.set(ref, (counts.get(ref) ?? 0) + 1);
+    return counts;
+  };
+  const wantedRows = tally(want.rows);
+  const owned = tally(previous.rows);
   const entriesByRef = new Map<string, RulesetCatalogEntry>();
   const stampsByRef = new Map<string, Record<string, Scalar>>();
-  for (const { step, entry } of rulesetBuilderGranting(definition, state, catalogs, readingBuild)) {
-    entriesByRef.set(catalogRowRef(step.catalog, entry.id), entry);
-    if (step.stamp) {
+  for (const { step, entry, catalog, given } of rulesetBuilderGranting(definition, state, catalogs, readingBuild)) {
+    entriesByRef.set(catalogRowRef(catalog, entry.id), entry);
+    if (step.stamp && !given) {
       stampsByRef.set(
         catalogRowRef(step.catalog, entry.id),
         rulesetBuilderStamp(definition, step, entry, state, catalogs, readingBuild),
@@ -2360,26 +2596,172 @@ function applyRulesetBuilderLegacy(
         const entry = (catalogs[given.catalog] ?? []).find((each) => each.id === id);
         if (entry) entriesByRef.set(catalogRowRef(given.catalog, id), entry);
       }
-  for (const ref of want.rows) {
-    if (previous.rows.includes(ref)) {
-      next.rows.push(ref);
-      continue;
-    }
-    if (has(ref)) continue;
-    const entry = entriesByRef.get(ref);
-    if (!entry) continue;
+  // The entry a ref names: one still granted, else one unpicked, read off its catalog.
+  const entryOf = (ref: string) => {
     const catalogId = ref.slice(0, ref.indexOf("/"));
-    let wrote = false;
-    for (const { list, row } of rowsFromCatalogEntry(catalogId, entry)) {
+    const id = ref.slice(ref.indexOf("/") + 1);
+    return entriesByRef.get(ref) ?? (catalogs[catalogId] ?? []).find((each) => each.id === id);
+  };
+  // The rows one copy of an entry writes to each list; one a list for an entry no longer in its catalog.
+  const rowsPerList = (ref: string) => {
+    const entry = entryOf(ref);
+    const perList = new Map<string, number>();
+    for (const { list } of entry ? rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry) : [])
+      perList.set(list, (perList.get(list) ?? 0) + 1);
+    return perList;
+  };
+  // The copies of an entry on the sheet: the most any list holds, a copy missing some rows counted.
+  const copiesOf = (ref: string) => {
+    const perList = rowsPerList(ref);
+    return Math.max(
+      0,
+      ...Object.entries(lists).map(([listId, rows]) =>
+        Array.isArray(rows)
+          ? Math.ceil(rows.filter((row) => row?.[RULESET_CATALOG_ROW_KEY] === ref).length / (perList.get(listId) ?? 1))
+          : 0,
+      ),
+    );
+  };
+  // The columns any catalog step stamps on the rows it writes, which an untouched row may carry.
+  const stampColumns = new Set(
+    (definition.sheet.builder?.steps ?? []).flatMap((step) =>
+      step.kind === "catalog" ? Object.keys(step.stamp ?? {}) : [],
+    ),
+  );
+  // Whether a row is still as the entry writes it: nobody has edited it since. Its stamp is compared too
+  // while a step still stamps it; once none does, any stamp column passes.
+  const untouched = (ref: string, listId: string, row: Record<string, unknown>) => {
+    const entry = entryOf(ref);
+    if (!entry) return false;
+    const stamp = stampsByRef.get(ref);
+    return rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry).some((written) => {
+      if (written.list !== listId) return false;
+      const want: Record<string, unknown> = { ...written.row, ...stamp };
+      return (
+        Object.entries(want).every(([key, value]) => row[key] === value) &&
+        Object.keys(row).every((key) => key in want || (!stamp && stampColumns.has(key)))
+      );
+    });
+  };
+  // `count` of the builder's copies of an entry go, whole: a copy is the nth row of the entry in each list
+  // it writes to. While none of the copies is the player's, the latest go. Otherwise the builder's cannot
+  // be told from the player's, so only copies nobody has edited go, the latest first, and an edited one
+  // stays on the sheet as the player's.
+  const dropCopies = (ref: string, count: number, players: number) => {
+    const perList = rowsPerList(ref);
+    const at = new Map<string, number[]>();
+    for (const [listId, rows] of Object.entries(lists))
+      if (Array.isArray(rows))
+        at.set(
+          listId,
+          rows.flatMap((row, index) => (row?.[RULESET_CATALOG_ROW_KEY] === ref ? [index] : [])),
+        );
+    const copyRows = (copy: number) =>
+      [...at].flatMap(([listId, indices]) => {
+        const each = perList.get(listId) ?? 1;
+        return indices.slice(copy * each, copy * each + each).map((index) => ({ listId, index }));
+      });
+    const copies = Math.max(
+      0,
+      ...[...at].map(([listId, indices]) => Math.ceil(indices.length / (perList.get(listId) ?? 1))),
+    );
+    const clean = (copy: number) =>
+      copyRows(copy).every(({ listId, index }) =>
+        untouched(ref, listId, (lists[listId] as Record<string, unknown>[])[index]!),
+      );
+    const all = Array.from({ length: copies }, (_, copy) => copy).reverse();
+    const order = players > 0 ? all.filter(clean) : all;
+    const dropped = new Set(
+      order.slice(0, count).flatMap((copy) => copyRows(copy).map(({ listId, index }) => `${listId}:${index}`)),
+    );
+    lists = Object.fromEntries(
+      Object.entries(lists).map(([listId, rows]) => [
+        listId,
+        Array.isArray(rows) ? rows.filter((_, index) => !dropped.has(`${listId}:${index}`)) : rows,
+      ]),
+    );
+  };
+  // An entry's rows go on whole or wait: while one list they go to is full, none is written, and they are
+  // tried again on the next change.
+  const writeCopy = (ref: string, entry: RulesetCatalogEntry) => {
+    const catalogId = ref.slice(0, ref.indexOf("/"));
+    const written = rowsFromCatalogEntry(catalogId, entry);
+    const fits = ({ list }: { list: string }) => {
       const spec = definition.sheet.lists.find((each) => each.id === list);
       const rows = Array.isArray(lists[list]) ? lists[list]! : [];
-      // A full list takes no more; the pick still counts for everything else it grants, and its rows
-      // are tried again on the next change.
-      if (!spec || rows.length >= spec.maxItems) continue;
-      lists = { ...lists, [list]: [...rows, { ...row, ...stampsByRef.get(ref) }] };
-      wrote = true;
+      return !!spec && rows.length + written.filter((each) => each.list === list).length <= spec.maxItems;
+    };
+    if (!written.length || !written.every(fits)) return false;
+    for (const { list, row } of written)
+      lists = {
+        ...lists,
+        [list]: [...(Array.isArray(lists[list]) ? lists[list]! : []), { ...row, ...stampsByRef.get(ref) }],
+      };
+    return true;
+  };
+  const has = (ref: string) =>
+    Object.values(lists).some(
+      (rows) => Array.isArray(rows) && rows.some((row) => row?.[RULESET_CATALOG_ROW_KEY] === ref),
+    );
+  const refs = [...new Set([...owned.keys(), ...wantedRows.keys()])];
+  // An entry no grant of the ruleset stacks has one copy at most: its rows are the builder's or the
+  // player's, whole.
+  const stackable = new Set(
+    Object.entries(catalogs).flatMap(([, entries]) =>
+      entries.flatMap((entry) =>
+        (entry.grants?.entries?.add ?? []).flatMap((given) =>
+          given.stacks ? given.ids.map((id) => catalogRowRef(given.catalog, id)) : [],
+        ),
+      ),
+    ),
+  );
+  const single = (ref: string) => !stackable.has(ref);
+  const gone = new Set(refs.filter((ref) => single(ref) && owned.has(ref) && !wantedRows.has(ref)));
+  if (gone.size > 0) {
+    lists = Object.fromEntries(
+      Object.entries(lists).map(([listId, rows]) => [
+        listId,
+        Array.isArray(rows) ? rows.filter((row) => !gone.has(String(row?.[RULESET_CATALOG_ROW_KEY] ?? ""))) : rows,
+      ]),
+    );
+  }
+  // More: the player's own copies (those past the builder's) stand for as many as they are, and the
+  // builder keeps or writes the rest. A copy the player took off the sheet stays off.
+  const target = new Map<string, number>();
+  for (const ref of refs) {
+    if (single(ref)) continue;
+    const had = owned.get(ref) ?? 0;
+    const players = Math.max(0, copiesOf(ref) - had);
+    const builders = Math.max(0, (wantedRows.get(ref) ?? 0) - players);
+    target.set(ref, builders);
+    if (had > builders) dropCopies(ref, had - builders, players);
+  }
+  // What the builder owns is kept within what its state holds (RULESET_BUILDER_APPLIED_ROWS_MAX).
+  const own = (ref: string) => {
+    if (next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX) return false;
+    next.rows.push(ref);
+    return true;
+  };
+  for (const ref of refs) {
+    const entry = entriesByRef.get(ref);
+    if (single(ref)) {
+      if (!wantedRows.has(ref)) continue;
+      if (owned.has(ref)) {
+        own(ref);
+        continue;
+      }
+      if (has(ref) || !entry || next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX) continue;
+      if (writeCopy(ref, entry)) own(ref);
+      continue;
     }
-    if (wrote) next.rows.push(ref);
+    const builders = target.get(ref) ?? 0;
+    const kept = Math.min(builders, owned.get(ref) ?? 0);
+    for (let copy = 0; copy < kept; copy++) own(ref);
+    if (!entry) continue;
+    for (let missing = builders - kept; missing > 0; missing--) {
+      if (next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX || !writeCopy(ref, entry)) break;
+      own(ref);
+    }
   }
 
   // Marks (1.767): a row newly marked has its column ticked, and one unmarked has it cleared, as far as
@@ -2499,7 +2881,7 @@ function rowsStepLimit(definition: RulesetDefinition, step: StepOf<"rows">): num
 
 /** How many of the player's own rows a rows step's `countFrom` asks for (Capability API 1.799): what
  *  it reads off the sheet, never above what the step lets the player add, 0 with none. 5e's hit point
- *  rolls read one per level after 1st (5e ship-readiness re-test 2026-10-24). */
+ *  rolls read one per level after 1st. */
 export function rulesetBuilderRowsCountFrom(
   definition: RulesetDefinition,
   step: StepOf<"rows">,
@@ -2608,7 +2990,7 @@ export function rulesetBuilderRemaining(
         (step.required ?? []).some((id) => row[id] === undefined || row[id] === ""),
       ).length;
       // countFrom (1.799) asks for that many whole rows as min does, the larger of the two: the rows
-      // still to add, and each one there not yet whole, counted once (laptop 2026-10-25: four unrolled
+      // still to add, and each one there not yet whole, counted once (four unrolled
       // hit-point rows read "8 choices left").
       add(step.id, rulesetBuilderRowsMin(definition, step, build) - rows.length);
       add(step.id, missing);

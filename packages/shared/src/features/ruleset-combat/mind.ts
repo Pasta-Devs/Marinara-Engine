@@ -39,7 +39,7 @@ export function rulesetCombatantMind(
 }
 
 /**
- * Whether it thinks ahead about an opponent's blast (combat AI S1, 2026-10-24): keeping as far from
+ * Whether it thinks ahead about an opponent's blast: keeping as far from
  * its own side as the blast reaches, no farther, when it deploys and as it closes in. A tactical or a
  * genius one always does, and one nothing gives a mind as it always did; a cunning one only
  * sometimes, about one in three, fixed for the fight by its seed and the combatant's id, so a replay
@@ -96,8 +96,7 @@ export function rulesetActionIsSpell(action: RulesetCombatant["actions"][number]
 }
 
 /**
- * What a combatant is for in a fight, read off what it can do, for one whose data names no `role`
- * (combat AI A2): one with moves of its own between turns or legendary resistance a `solo`, one
+ * What a combatant is for in a fight, read off what it can do, for one whose data names no `role`: one with moves of its own between turns or legendary resistance a `solo`, one
  * that heals others a `supporter`, one with spells that only put things on people a `controller`,
  * one with spells a `spellcaster`, one whose best blow is a shot a `marksman`, one with a reaction
  * that keeps a friend from harm or turns a blow aside (a Shield Guardian's Shield, a knight's
@@ -141,7 +140,7 @@ export function rulesetCombatantRole(
   const raisesDefense = (condition: string) =>
     !!definition?.combat?.conditions
       ?.find((rule) => rule.condition === condition)
-      ?.modifiers?.some((modifier) => modifier.to === "defense" && (modifier.flat ?? 0) > 0);
+      ?.modifiers?.some((modifier) => modifier.to === "defense" && (modifier.perValue ?? modifier.flat ?? 0) > 0);
   if (
     actions.some(
       (action) =>

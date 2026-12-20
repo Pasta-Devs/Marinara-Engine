@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Agent Loadout Cost Estimator
-// ──────────────────────────────────────────────
 // Pure function that estimates the per-turn cost of an enabled agent set,
 // so the UI can show "~N tokens · ~M extra calls" alongside the agent picker.
 //
@@ -21,7 +19,6 @@
 //     its own request (`ownRequest`) is one call of its own. v1 ignores
 //     the tool-extraction nuance (tool-using agents technically run alone,
 //     adding 1 call each beyond the batch) — fine for a soft signal.
-// ──────────────────────────────────────────────
 
 import type { AgentPhase } from "../types/agent.js";
 import { estimateTextTokens } from "./token-estimator.js";

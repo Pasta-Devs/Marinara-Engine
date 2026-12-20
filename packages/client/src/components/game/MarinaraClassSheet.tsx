@@ -1,11 +1,11 @@
-// A party member's Classic Marinara sheet, between fights (combat overhaul). The owner's pick of
-// 2026-11-05 (mockup "Sheet 2"): the fight pools on top, then tabs for Status, Classes (both trees as
+// A party member's Classic Marinara sheet, between fights (combat overhaul). Mockup "Sheet 2": the fight pools on top, then tabs for Status, Classes (both trees as
 // a ladder), Skills (the class's own and the four carried) and Gear. Growth rates stay hidden, as in
 // Fire Emblem; with Debug on, each stat shows its exact growth (class growth plus hidden aptitude).
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   MARINARA_ARCHETYPE_ROWS,
   MARINARA_ACCESSORY_SLOTS,
@@ -106,16 +106,16 @@ export function MarinaraClassSheet({ chatId, name, stored }: Props) {
         ...change,
       });
       await qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
-      // Say what a class change or carry change took away (playtest 2026-11-01).
+      // Say what a class change or carry change took away.
       if (result?.dropped?.length)
         toast.warning(t("game.combat.marinara.sheet.dropped", { skills: result.dropped.join(", ") }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.combat.marinara.sheet.failed"));
+      toastError(error, t("game.combat.marinara.sheet.failed"));
     } finally {
       setBusy(false);
     }
   };
-  // The primary tree is the player's pick (Alyssa 2026-10-31): before the first fight, and until they
+  // The primary tree is the player's pick: before the first fight, and until they
   // have gained any experience in it.
   const fresh =
     !progression ||
@@ -146,7 +146,7 @@ export function MarinaraClassSheet({ chatId, name, stored }: Props) {
     );
 
   // What they fight with: the body plus gear and passives, so the sheet matches the battle bars
-  // (owner 2026-11-05: HP on the sheet is the fight's HP, not the stored body value).
+  // (HP on the sheet is the fight's HP, not the stored body value).
   const fighter = marinaraPartyFighter(name, name, progression);
 
   return (
@@ -304,7 +304,7 @@ function StatusTab({
   );
 }
 
-/** Tamed beasts (Tracker, Alyssa 2026-11-01): one active, swapped outside battle; a full stable asks which
+/** Tamed beasts (Tracker): one active, swapped outside battle; a full stable asks which
  *  one to let go. */
 function Companions({ progression, busy, save }: { progression: MarinaraCardProgression; busy: boolean; save: Save }) {
   const { t } = useTranslation();
@@ -388,7 +388,7 @@ function ClassesTab({
 }) {
   const { t } = useTranslation();
   // The class picked on the ladder: its skills show below it, and a button takes it (a click never
-  // switches class at once; Haiku panel 2026-11-01 picked blind).
+  // switches class at once; a test panel picked blind).
   const [picked, setPicked] = useState<string | null>(null);
   const trees = marinaraTrees(progression.primary, progression.temperament);
   const shown = marinaraClass(picked ?? progression.activeClass);
@@ -651,7 +651,7 @@ function GearTab({
   const owned = marinaraOwnedGear(normalizeGameInventoryStacks(meta.gameInventory), place);
   const equipment = progression.equipment ?? {};
   // An empty weapon or armour slot fights with the class's standard piece for their tier; a piece worth
-  // less than it is marked, so a looted dagger isn't worn by mistake (items playtest I1).
+  // less than it is marked, so a looted dagger isn't worn by mistake.
   const archetype = marinaraClass(progression.activeClass)?.archetype ?? progression.primary;
   const tier = marinaraTierForLevel(progression.level);
   const standard = marinaraStandardEquipment(archetype, tier);
@@ -753,7 +753,7 @@ function GearTab({
 /**
  * One class's role, where it comes from and every skill it teaches, with a button to take it. A
  * promotion names the class it grows from, so a second promotion off the same class (a sibling) reads
- * as that and not as skipping a gate (Haiku panel 2026-11-01).
+ * as that and not as skipping a gate.
  */
 function ClassDetails({
   def,
@@ -775,11 +775,11 @@ function ClassDetails({
   const level = trained ?? 0;
   const traits = marinaraClassTraits(def.id);
   const tree = t(`game.combat.marinara.archetype.${def.archetype}`);
-  // The row this class would fight from: front-only skills sit idle in the back (Alyssa 2026-11-02).
+  // The row this class would fight from: front-only skills sit idle in the back.
   const row = progression.row ?? def.row ?? MARINARA_ARCHETYPE_ROWS[def.archetype];
   // What taking this class up would leave behind, said before the button is pressed.
   const leftBehind = current ? [] : marinaraSkillsLeftBehind(progression, def.id);
-  // A change that loses skills asks first, with the list (Sonnet panel r5, 2026-11-03: a line under the
+  // A change that loses skills asks first, with the list (a line under the
   // button went unread and testers still lost Element Mastery, Weaken and Wither).
   const [confirming, setConfirming] = useState(false);
   const blockParams = def.from

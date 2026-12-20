@@ -5,8 +5,14 @@
 // anyway and send only the trailing instruction, which reaches the model as a request with no
 // content to work from — and no error anywhere.
 import assert from "node:assert/strict";
-import { estimateMessagesTokens, fitMessagesToContext } from "../../packages/server/src/services/llm/base-provider.js";
+import {
+  ContextFitError,
+  estimateMessagesTokens,
+  fitMessagesToContext,
+} from "../../packages/server/src/services/llm/base-provider.js";
 import type { ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
+import { scopeIndividualGroupMessagesForTarget } from "../../packages/server/src/services/generation/prompt-message-scope.js";
+import { postProcessMessages } from "../../packages/server/src/routes/generate/generate-route-utils.js";
 
 const filler = (approximateTokens: number) => "word ".repeat(approximateTokens);
 
@@ -101,5 +107,169 @@ assert.ok(
   "the next older message would not have fit",
 );
 assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
+
+// A preset section after the history (depth 0 or post-history) made the newest user message "removable" history,
+// so it was dropped and the provider sent "Continue." instead. Every caller keeps the latest turn now; a chat send also
+// keeps it whole.
+{
+  const chat: ChatMessage[] = [
+    { role: "system", content: `<instructions>\n${filler(300)}\n</instructions>` },
+    { role: "system", content: `<npc_playbook>\n${filler(300)}\n</npc_playbook>` },
+    ...Array.from({ length: 6 }, (_, index) => ({
+      role: (index % 2 ? "assistant" : "user") as ChatMessage["role"],
+      content: `old ${index} ${filler(400)}`,
+      contextKind: "history" as const,
+    })),
+    { role: "user", content: `NEWEST ${filler(200)}`, contextKind: "history" },
+    { role: "system", content: `<post_history>\n${filler(50)}\n</post_history>`, contextKind: "injection" },
+  ];
+  for (const keepLatestUserTurn of [false, true]) {
+    const fit = fitMessagesToContext(chat, { maxContext: 2200, maxTokens: 300, keepLatestUserTurn });
+    assert.ok(
+      fit.messages.some((message) => message.content.startsWith("NEWEST")),
+      "the newest user message is never dropped",
+    );
+    assert.ok(fit.messages.some((message) => message.content.startsWith("<post_history>")));
+  }
+  const kept = fitMessagesToContext(chat, { maxContext: 2200, maxTokens: 300, keepLatestUserTurn: true });
+  assert.equal(
+    kept.messages.find((message) => message.content.startsWith("NEWEST"))!.content,
+    chat.at(-2)!.content,
+    "a chat send keeps the newest user message whole",
+  );
+
+  // Even when preset sections have to go, the newest user message stays.
+  const tight = fitMessagesToContext(chat, { maxContext: 1300, maxTokens: 200, keepLatestUserTurn: true });
+  assert.ok(tight.messages.some((message) => message.content.startsWith("NEWEST")));
+
+  // When even the newest message cannot fit, a chat send stops with a clear error instead of cutting it.
+  const huge: ChatMessage[] = [
+    { role: "system", content: filler(100) },
+    { role: "user", content: filler(4000), contextKind: "history" },
+    { role: "system", content: filler(20), contextKind: "injection" },
+  ];
+  assert.throws(
+    () => fitMessagesToContext(huge, { maxContext: 2000, maxTokens: 200, keepLatestUserTurn: true }),
+    // A distinct error type: the Game dice rewrite recovers from this one only, not from other failures.
+    (error: unknown) => error instanceof ContextFitError && /Max context window/.test(error.message),
+  );
+  // Other callers (agents, one-off prompts) keep their last-resort truncation.
+  assert.doesNotThrow(() => fitMessagesToContext(huge, { maxContext: 2000, maxTokens: 200 }));
+}
+
+// Individual group replies: scoping sends the other character's newest reply with the user role. The person's message
+// is the turn being answered, so it is the one kept, and the other reply gives way instead of the send failing.
+{
+  const scoped = scopeIndividualGroupMessagesForTarget(
+    [
+      { role: "system", content: filler(100) },
+      { role: "user", content: `PERSON ${filler(100)}`, contextKind: "history" },
+      { role: "assistant", content: `ALICE ${filler(1500)}`, contextKind: "history", characterId: "alice" },
+    ],
+    "bob",
+    [
+      { id: "alice", name: "Alice" },
+      { id: "bob", name: "Bob" },
+    ],
+  );
+  const alice = scoped.find((message) => message.content.startsWith("ALICE"))!;
+  assert.equal(alice.role, "user");
+  assert.equal(alice.scopedToUserRole, true, "another character's reply is marked when it is sent as user");
+  assert.equal(scoped.find((message) => message.content.startsWith("PERSON"))!.scopedToUserRole, undefined);
+
+  const chat: ChatMessage[] = scoped.map((message) => ({
+    role: message.role,
+    content: message.content,
+    contextKind: message.contextKind,
+    ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+  }));
+  const fit = fitMessagesToContext(chat, { maxContext: 1200, maxTokens: 200, keepLatestUserTurn: true });
+  assert.equal(
+    fit.messages.find((message) => message.content.startsWith("PERSON"))?.content,
+    chat[1]!.content,
+    "the person's message is kept whole",
+  );
+  const aliceAfter = fit.messages.find((message) => message.content.startsWith("ALICE"));
+  assert.ok(!aliceAfter || aliceAfter.content.length < alice.content.length, "the other reply gives way instead");
+}
+
+// Strict formatting merges the person's message and another character's scoped reply into one user message. A smaller
+// fallback connection fits that merged message again: the other reply still gives way, in either order, and the
+// person's words stay whole instead of the send failing, even when the person quotes the other reply word for word.
+for (const personFirst of [true, false]) {
+  for (const quote of [false, true]) {
+    const other: ChatMessage = {
+      role: "user",
+      content: `ALICE ${filler(quote ? 500 : 1500)}`,
+      contextKind: "history",
+      scopedToUserRole: true,
+    };
+    const person: ChatMessage = {
+      role: "user",
+      content: `PERSON ${quote ? other.content : filler(100)}`,
+      contextKind: "history",
+    };
+    const formatted = postProcessMessages([
+      { role: "system", content: filler(100) },
+      { role: "assistant", content: "Bob earlier", contextKind: "history" },
+      ...(personFirst ? [person, other] : [other, person]),
+    ]);
+    const turn = formatted.at(-1)!;
+    assert.equal(formatted.length, 3, "the two user-role turns were merged");
+    assert.equal(turn.scopedToUserRole, undefined, "the merged message is the person's turn");
+    assert.equal(turn.scopedParts?.length, 1);
+    assert.equal(turn.content.slice(turn.scopedParts![0]!.start).startsWith(other.content), true);
+
+    const maxContext = quote ? 1600 : 1200;
+    const fit = fitMessagesToContext(formatted, { maxContext, maxTokens: 200, keepLatestUserTurn: true });
+    const sent = fit.messages.at(-1)!.content;
+    assert.ok(sent.includes(person.content), "the person's message is kept whole");
+    assert.ok(sent.length < turn.content.length, "the other reply gives way instead");
+    assert.ok(estimateMessagesTokens(fit.messages) <= fit.inputBudget, "the merged message now fits");
+
+    // A later fit of the same messages (the Game dice rewrite) can shorten the other reply further.
+    const refit = fitMessagesToContext(fit.messages, {
+      maxContext: maxContext - 150,
+      maxTokens: 200,
+      keepLatestUserTurn: true,
+    });
+    const resent = refit.messages.at(-1)!.content;
+    assert.ok(resent.includes(person.content), "the person's message is still whole");
+    assert.ok(resent.length < sent.length, "the other reply was shortened again");
+  }
+}
+
+// A post-history section appended to the newest message must not make an older message look like the person's turn:
+// the older turn is dropped to fit, and the newest is sent whole.
+{
+  const newest = `NEWEST ${filler(100)}`;
+  const formatted = postProcessMessages([
+    { role: "system", content: filler(100) },
+    { role: "user", content: `OLDER ${filler(400)}`, contextKind: "history" },
+    { role: "assistant", content: "reply", contextKind: "history" },
+    { role: "user", content: newest, contextKind: "history" },
+    { role: "system", content: `POST ${filler(30)}` },
+  ]);
+  assert.equal(formatted.at(-1)!.holdsPersonTurn, true, "the merged newest message is still the person's turn");
+  const fit = fitMessagesToContext(formatted, { maxContext: 1000, maxTokens: 100, keepLatestUserTurn: true });
+  assert.ok(!fit.messages.some((message) => message.content.startsWith("OLDER")), "the older turn gives way");
+  assert.ok(fit.messages.at(-1)!.content.startsWith(newest), "the newest message is sent whole");
+}
+
+// Single user message merges the turns into one labelled transcript, which the provider fits again. A chat send never
+// cuts that transcript: the system prompt gives way first, then the send stops with the clear error.
+{
+  const merged: ChatMessage[] = [
+    { role: "system", content: filler(600) },
+    { role: "user", content: `[USER]\nold ${filler(300)}\n\n[ASSISTANT]\nreply\n\n[USER]\nNEWEST ${filler(300)}` },
+  ];
+  const fit = fitMessagesToContext(merged, { maxContext: 2000, maxTokens: 200, keepLatestUserTurn: true });
+  assert.equal(fit.messages.at(-1)!.content, merged[1]!.content, "the transcript with the newest turn is whole");
+  assert.ok(fit.messages[0]!.content.length < merged[0]!.content.length, "the system prompt was shortened instead");
+  assert.throws(
+    () => fitMessagesToContext(merged, { maxContext: 700, maxTokens: 200, keepLatestUserTurn: true }),
+    /Max context window/,
+  );
+}
 
 process.stdout.write("Context fit regression passed.\n");

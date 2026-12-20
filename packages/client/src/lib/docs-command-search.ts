@@ -119,7 +119,7 @@ const DOCS_QUESTION_STOPWORDS = new Set([
  * ("how do lorebooks work?") searches docs on its real content words
  * ("lorebooks work") instead of the literal phrase, which full-text search
  * rarely matches verbatim — a fresh install with no model otherwise gets no
- * docs rows at all for a question (O4 task 9). Falls back to the original
+ * docs rows at all for a question. Falls back to the original
  * query when stripping would leave nothing to search.
  */
 export function extractDocsSearchQuery(query: string): string {
@@ -134,26 +134,25 @@ export function extractDocsSearchQuery(query: string): string {
 export function toDocsCommandPassages(search: DocsSearchResponse | undefined): DocsCommandSearchPassage[] {
   // One row per doc — the best snippet — not one per matching line. A single doc
   // with many hits used to explode into dozens of identical-titled rows.
-  return (search?.results ?? [])
-    .slice()
-    .sort((a, b) => b.matches - a.matches)
-    .slice(0, DOCS_COMMAND_SEARCH_MAX_RESULTS)
-    .map((result) => {
-      const snippet = result.snippets[0] ?? { line: null, text: result.title };
-      return {
+  // The server ranks title, heading and phrase matches above raw hit counts: keep its order, and score the rows so the
+  // omnibar keeps it too. Sorting by hit count again dropped the guide the search was about.
+  const ranked = (search?.results ?? []).slice(0, DOCS_COMMAND_SEARCH_MAX_RESULTS);
+  return ranked.map((result, rank) => {
+    const snippet = result.snippets[0] ?? { line: null, text: result.title };
+    return {
+      id: `docs:${result.path}`,
+      title: result.title,
+      source: result.path,
+      snippet: snippet.text,
+      path: result.path,
+      line: snippet.line,
+      command: {
         id: `docs:${result.path}`,
         title: result.title,
-        source: result.path,
-        snippet: snippet.text,
-        path: result.path,
-        line: snippet.line,
-        command: {
-          id: `docs:${result.path}`,
-          title: result.title,
-          kind: "resource" as const,
-          icon: "documentation" as const,
-        },
-        score: 100 + result.matches,
-      };
-    });
+        kind: "resource" as const,
+        icon: "documentation" as const,
+      },
+      score: 100 + ranked.length - rank,
+    };
+  });
 }

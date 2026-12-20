@@ -1,13 +1,9 @@
 // A mode's starred arrangement is a default for future chats, separate from profiles and existing chats.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { openChatSettings } from "./chat-settings-tools.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 
 type Mode = "conversation" | "roleplay" | "game";
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const favoritePath = (mode: Mode) => `/api/app-settings/chat-window-default-${mode}`;
 
 async function readFavorite(request: APIRequestContext, mode: Mode) {
@@ -21,23 +17,8 @@ async function readMetadata(request: APIRequestContext, id: string) {
   return (typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata) as Record<string, unknown>;
 }
 
-async function prepare(page: Page, id: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatSettingsMoveTipDismissed: true,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId: id, version: APP_VERSION },
-  );
-}
+const prepare = (page: Page, chatId: string) =>
+  prepareApp(page, { chatId, ui: { chatSettingsMoveTipDismissed: true } });
 
 for (const mode of ["conversation", "roleplay", "game"] as const) {
   test(`${mode}: starring a layout affects new chats only and profiles remain independent`, async ({
@@ -244,7 +225,7 @@ test("the upgraded default stays starred until an automatically placed button is
   }
 });
 
-test("roleplay: starring after turning on Scoped Regex Scripts keeps it on in new chats (#8676)", async ({
+test("roleplay: starring after turning on Scoped Regex Scripts keeps it on in new chats (#8676) @desktop-only", async ({
   page,
   request,
 }) => {

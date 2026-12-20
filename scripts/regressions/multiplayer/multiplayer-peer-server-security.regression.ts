@@ -11,7 +11,7 @@ import {
   startMultiplayerPeerServer,
   multiplayerPeerSocketKey,
   MULTIPLAYER_PEER_SERVER_LIMITS,
-} from "../../../packages/server/src/services/multiplayer/peer-server.js";
+} from "../../../packages/server/src/platform/multiplayer/peer-server.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-room-listener-"));
 const listeners: Array<Awaited<ReturnType<typeof startMultiplayerPeerServer>>> = [];
@@ -119,15 +119,19 @@ try {
   let enabled = true;
   let calls = 0;
   let contextSession: string | null = null;
+  let uploads = false;
+  let legacyPeer: boolean | undefined;
   let output: unknown = valid;
   const listener = await startMultiplayerPeerServer({
     tls,
     port: 0,
     host: "127.0.0.1",
     enabled: () => enabled,
+    canUploadScene: (token) => uploads && token === session,
     handle: async (_message, context) => {
       calls++;
       contextSession = context.session;
+      legacyPeer = context.legacy;
       assert.equal(context.address, "127.0.0.1");
       return output as MultiplayerPeerResponse;
     },
@@ -138,6 +142,34 @@ try {
   const session = "s".repeat(43);
   await post(listener.port, message, { headers: { authorization: `Bearer ${session}` } });
   assert.equal(contextSession, session);
+  const photo = {
+    version: 1,
+    type: "action",
+    roomId: message.roomId,
+    action: {
+      type: "share-scene",
+      operationId: "operation_scene",
+      sequence: 0,
+      replaces: null,
+      media: { kind: "image", data: Buffer.alloc(224 * 126 * 3).toString("base64") },
+    },
+  };
+  const upload = (token: string) =>
+    post(listener.port, photo, {
+      headers: { authorization: `Bearer ${token}`, "x-marinara-scene": "1" },
+    });
+  const denied = async (token: string) =>
+    upload(token).then(
+      (response) => assert.equal(response.data.code, "restricted-command"),
+      (error: Error) => assert.match(error.message, /socket hang up|reset|aborted|EPIPE/iu),
+    );
+  const prior = calls;
+  await denied(session);
+  uploads = true;
+  await denied("f".repeat(43));
+  assert.equal(calls, prior, "sharing must be enabled for an approved session before a large body is parsed");
+  assert.deepEqual((await upload(session)).data, valid);
+  assert.equal(calls, prior + 1);
   const beforeInvalid = calls;
   for (const path of ["/api/settings", "/api/admin", "/", "/room?path=/api/admin"]) {
     assert.equal((await post(listener.port, message, { path })).status, 404);
@@ -199,6 +231,41 @@ try {
     "snapshot-too-large",
     "A valid but oversized snapshot is withheld",
   );
+  const snapshot = (output as { state: { snapshot: Record<string, unknown> } }).state.snapshot;
+  snapshot.messages = [];
+  snapshot.suggestions = ["Follow the river"];
+  snapshot.game = {
+    state: "exploration",
+    location: null,
+    weather: null,
+    time: null,
+    choices: [],
+    rolls: [],
+    trackers: [],
+    bag: [
+      {
+        name: "Rope",
+        quantity: 1,
+        equipped: false,
+        control: { version: "I".repeat(43), bound: false, on: false, gear: false, actions: [] },
+      },
+    ],
+    adventure: { date: null, temperature: null, places: ["Bridge"], quests: [] },
+  };
+  snapshot.scene = { guests: false, current: null };
+  const legacy = (await post(listener.port)).data.state.snapshot;
+  assert.equal(legacyPeer, true, "the host knows the legacy shape before projecting history");
+  assert.equal(legacy.scene, undefined);
+  assert.equal(legacy.game.adventure, undefined);
+  assert.deepEqual(legacy.game.bag, [{ name: "Rope", quantity: 1, equipped: false }]);
+  assert.equal(legacy.suggestions, undefined);
+  const updated = (await post(listener.port, message, { headers: { "x-marinara-adventure": "1" } })).data.state
+    .snapshot;
+  assert.equal(legacyPeer, false, "capability is negotiated on every request");
+  assert.deepEqual(updated.scene, { guests: false, current: null });
+  assert.deepEqual(updated.game.adventure.places, ["Bridge"]);
+  assert.equal(updated.game.bag[0].control.version, "I".repeat(43));
+  assert.deepEqual(updated.suggestions, ["Follow the river"]);
   output = valid;
   enabled = false;
   const disabledCalls = calls;

@@ -89,12 +89,16 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     };
     await send();
     const dialog = page.getByRole("dialog", { name: "Review Image Prompt", exact: true });
+    // A closing review dialog switches to the plural title at once and hands focus back a frame later, which can take
+    // focus from the composer during a fill. Wait until the dialog, under either title, has left the page.
+    const reviewGone = () => expect(page.getByRole("dialog", { name: /^Review Image Prompts?$/ })).toHaveCount(0);
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("textbox")).toHaveValue("cup of tea");
     expect(calls).toHaveLength(0);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).not.toBeVisible();
     expect(calls).toHaveLength(0);
+    await reviewGone();
     await send();
     await dialog.getByRole("textbox").fill("cup of green tea");
     await dialog.getByRole("button", { name: "Generate", exact: true }).click();
@@ -105,6 +109,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
       resultData: { characters: [] },
     });
     await expect(dialog).not.toBeVisible();
+    await reviewGone();
     await input.fill("/illustrate range=1 cup of tea");
     // WebKit once sent an empty composer here (37469221766). Fail on the composer, not on the missing review dialog.
     await expect(input).toHaveValue("/illustrate range=1 cup of tea");
@@ -117,6 +122,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     await expect.poll(() => calls.length).toBe(2);
     expect(calls[1]?.illustratorMessageRange).toEqual([historicalMessage.id, historicalMessage.id]);
     await expect(dialog).not.toBeVisible();
+    await reviewGone();
 
     await page.route("**/api/generate/retry-agents", (route) => {
       const body = route.request().postDataJSON();
@@ -129,6 +135,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
       });
     });
     await input.fill("/illustrate range=1");
+    await expect(input).toHaveValue("/illustrate range=1");
     await page.locator(".mari-chat-send-btn").click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Generate", exact: true }).click();
@@ -136,6 +143,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     expect(calls[2]?.illustratorMessageRange).toEqual([historicalMessage.id, historicalMessage.id]);
     expect(calls[3]?.illustratorMessageRange).toEqual([historicalMessage.id, historicalMessage.id]);
     await expect(dialog).not.toBeVisible();
+    await reviewGone();
     // template=: the server writes the prompt with that Prompt Mode first, and the resume keeps references.
     await input.fill("/illustrate template=default range=1 cup of tea");
     await expect(input).toHaveValue("/illustrate template=default range=1 cup of tea");
@@ -190,7 +198,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
   }
 });
 
-test("prompt controls persist and preview preserves the selected history shape", async ({
+test("prompt controls persist and preview preserves the selected history shape @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

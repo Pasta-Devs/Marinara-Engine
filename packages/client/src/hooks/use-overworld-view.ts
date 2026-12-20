@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// What the overworld and the town views share (worldgen W8): the game's clock running in real time as
-// Pixelforge's world does, and a setting family's tiles (its tile pack, W9a).
-// ──────────────────────────────────────────────
+// What the overworld and the town views share: the game's clock running in real time as
+// Pixelforge's world does, and a setting family's tiles (its tile pack).
 import {
   createContext,
   useCallback,
@@ -111,7 +109,7 @@ export function useOverworldClock(
   return { pendingMinutes, flush };
 }
 
-// ── Tile packs (worldgen W9a) ──
+// Tile packs
 
 /** The stored tile packs, the families with a built-in pack, and the pack each family is drawn with. */
 export interface TilePackLibrary {
@@ -124,6 +122,8 @@ export const tilePackKeys = {
   library: ["game", "tile-packs"] as const,
   pack: (family: string, chosen: string | null, version: number | null) =>
     ["game", "tile-packs", "pack", family, chosen, version] as const,
+  dungeon: (set: string | undefined, version: number | null) =>
+    ["game", "tile-packs", "dungeon", set, version] as const,
 };
 
 export function useTilePackLibrary() {
@@ -245,7 +245,7 @@ export function useOverworldAtlas(
       if (!builtIn) return null;
       return (await api.get<{ pack: TilePack }>(`/game-tile-packs/builtin/${encodeURIComponent(family!)}`)).pack;
     },
-    // A game with its own tiles (an Experience's map pack, worldgen W9e) draws with them.
+    // A game with its own tiles (an Experience's map pack) draws with them.
     enabled: Boolean(family && library) && !own,
     staleTime: Infinity,
   });
@@ -683,6 +683,6 @@ export function useRemoveTilePack() {
   return useMutation({
     mutationFn: (packId: string) =>
       api.delete<{ removed: number }>(`/game-tile-packs?id=${encodeURIComponent(packId)}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["game", "tile-packs"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: tilePackKeys.library }),
   });
 }

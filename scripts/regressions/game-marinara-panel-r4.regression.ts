@@ -1,5 +1,5 @@
 /**
- * Sonnet panel round 4 (2026-11-03): passives that worked with no sign now say so in the log.
+ * Sonnet panel round 4: passives that worked with no sign now say so in the log.
  */
 import assert from "node:assert/strict";
 import {

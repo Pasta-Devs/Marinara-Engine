@@ -28,17 +28,17 @@ import {
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { logger } from "../../lib/logger.js";
 import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../sidecar/sidecar-process.service.js";
+import { sidecarProcessService } from "../../platform/local-models/sidecar-process.service.js";
 import { resolveSidecarRequestModel } from "../sidecar/sidecar-request-model.js";
-import { decisionProcessService } from "../sidecar/decision-process.service.js";
+import { decisionProcessService } from "../../platform/local-models/decision-process.service.js";
 import {
   decisionRuntimeInstalled,
   decisionRuntimeNeedsUpdate,
   decisionRuntimeService,
   isDecisionRuntimeSupported,
-} from "../sidecar/decision-runtime.service.js";
-import { utilitySidecarService } from "../utility-sidecar/utility-sidecar.service.js";
-import { decisionServerInstall } from "../sidecar/decision-server-runtimes.js";
+} from "../../platform/local-models/decision-runtime.service.js";
+import { utilitySidecarService } from "../../platform/local-models/utility-sidecar.service.js";
+import { decisionServerInstall } from "../../platform/local-models/decision-server-runtimes.js";
 
 /** A slot that is ready to answer, with everything a request needs. */
 export interface ResolvedDecisionSlot {
@@ -403,7 +403,7 @@ export function decisionTiming(model: SidecarDecisionModelInfo): {
     firstAnswerMs: clamp(msPerToken * model.maxLengthTokens * 1.25 + 2_000, DECISION_TIMEOUT_MS.sidecar, 180_000),
     // A model with recurrent layers (JevK5, d1) rewinds its cache to the last saved
     // checkpoint rather than to the exact end of the scene, so each further question
-    // re-reads a few hundred tokens: about 520 on JevK5 4B, measured 2026-11-18.
+    // re-reads a few hundred tokens: about 520 on JevK5 4B.
     perQuestionMs: model.perQuestionMs ?? clamp(msPerToken * 800 + 500, 250, 30_000),
   };
 }

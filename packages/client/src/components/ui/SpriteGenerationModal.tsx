@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Sprite Generation Modal
-// ──────────────────────────────────────────────
 // Generates a character expression sheet via image generation,
 // slices it into individual sprites, and lets the user label/save them.
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
@@ -10,10 +8,12 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from
 import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { cn } from "../../lib/utils";
+import { Slider } from "./Slider";
 import { useConnections } from "../../hooks/use-connections";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import {
   imageConnectionMakesTransparentPicture,
@@ -23,12 +23,14 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
+import { clampPercent, cropSpriteDataUrl, percentToPixels } from "./SpriteFrameEditor";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
+import { pickFiles } from "../../lib/pick-files";
 
-// ── Types ──
+// Types
 
 interface SpriteGenerationModalProps {
   open: boolean;
@@ -182,7 +184,7 @@ class SpriteGenerationRequestTimeoutError extends Error {
   }
 }
 
-// ── Constants ──
+// Constants
 
 const EXPRESSION_PRESETS = {
   "1 (1×1)": {
@@ -524,56 +526,21 @@ function createGeneratedSpritesFromResult(
   };
 }
 
-function percentToPixels(size: number, value: number): number {
-  return Math.round((size * value) / 100);
-}
-
-function clampPercent(value: number): number {
-  return Math.max(0, Math.min(80, Number.isFinite(value) ? value : 0));
-}
-
-function cropSpriteDataUrl(dataUrl: string, frame: SpriteFrameAdjustments): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const width = image.naturalWidth;
-      const height = image.naturalHeight;
-      const cropLeft = percentToPixels(width, frame.left);
-      const cropRight = percentToPixels(width, frame.right);
-      const cropTop = percentToPixels(height, frame.top);
-      const cropBottom = percentToPixels(height, frame.bottom);
-      const outputWidth = width - cropLeft - cropRight;
-      const outputHeight = height - cropTop - cropBottom;
-
-      if (outputWidth <= 0 || outputHeight <= 0) {
-        reject(new Error("Frame settings leave no usable sprite area"));
-        return;
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = outputWidth;
-      canvas.height = outputHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        reject(new Error("Canvas is unavailable"));
-        return;
-      }
-
-      ctx.drawImage(image, cropLeft, cropTop, outputWidth, outputHeight, 0, 0, outputWidth, outputHeight);
-      resolve(canvas.toDataURL("image/png"));
-    };
-    image.onerror = () => reject(new Error("Sprite image could not be loaded"));
-    image.src = dataUrl;
-  });
-}
-
 function clampBoundaries(boundaries: number[], minSpan: number): number[] {
   const next = [...boundaries];
   for (let i = 1; i < next.length; i++) {
-    next[i] = Math.max(next[i], next[i - 1] + minSpan);
+    const current = next[i];
+    const previous = next[i - 1];
+    if (current !== undefined && previous !== undefined) {
+      next[i] = Math.max(current, previous + minSpan);
+    }
   }
   for (let i = next.length - 2; i >= 0; i--) {
-    next[i] = Math.min(next[i], next[i + 1] - minSpan);
+    const current = next[i];
+    const following = next[i + 1];
+    if (current !== undefined && following !== undefined) {
+      next[i] = Math.min(current, following - minSpan);
+    }
   }
   return next;
 }
@@ -614,7 +581,7 @@ function getMatchedFullBodyGrid(count: number): { cols: number; rows: number } {
   return { cols: 4, rows: 4 };
 }
 
-// ── Component ──
+// Component
 
 export function SpriteGenerationModal({
   open,
@@ -682,7 +649,6 @@ export function SpriteGenerationModal({
   /** The failed picture's prompt is loading or open for an edit before its retry. */
   const [failedBatchReview, setFailedBatchReview] = useState<"loading" | "open" | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const promptReviewResolveRef = useRef<((overrides: ImagePromptOverride[] | null) => void) | null>(null);
   /** The prompts reviewed for a run of faces, and a failed picture's edited ones, which a Retry sends again. */
   const facePromptOverridesRef = useRef<ImagePromptOverride[] | undefined>(undefined);
@@ -693,7 +659,6 @@ export function SpriteGenerationModal({
   const previousEntityIdRef = useRef(entityId);
   const reviewImagePromptsBeforeSend = useUIStore((s) => s.reviewImagePromptsBeforeSend);
 
-  // Connections
   const { data: connectionsList } = useConnections();
   const { data: spriteCapabilities } = useSpriteCapabilities();
   const imageConnections = useMemo(() => {
@@ -1054,19 +1019,18 @@ export function SpriteGenerationModal({
     };
   }, [activeFrameCell, frameAdjustments]);
 
-  // ── Handlers ──
+  // Handlers
 
   const handleReferenceUpload = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
+    (files: FileList) => {
+      const file = files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () =>
-        setReferenceImages((prev) =>
-          prev.length < maxUploadedReferenceImages ? [...prev, reader.result as string] : prev,
-        );
-      reader.readAsDataURL(file);
-      e.target.value = "";
+      // A file that can't be read adds no reference.
+      void readBlobAsDataUrl(file).then(
+        (dataUrl) =>
+          setReferenceImages((prev) => (prev.length < maxUploadedReferenceImages ? [...prev, dataUrl] : prev)),
+        () => undefined,
+      );
     },
     [maxUploadedReferenceImages],
   );
@@ -2210,7 +2174,7 @@ export function SpriteGenerationModal({
 
   const selectedCount = cells.filter((c) => c.selected).length;
 
-  // ── Render ──
+  // Render
 
   return (
     <>
@@ -2294,8 +2258,6 @@ export function SpriteGenerationModal({
           ) : undefined
         }
       >
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceUpload} />
-
         {/* Step 0: Configuration */}
         {step === 0 && (
           <div className="space-y-4">
@@ -2475,7 +2437,7 @@ export function SpriteGenerationModal({
                   ))}
                   {referenceImages.length < maxUploadedReferenceImages && (
                     <button
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => pickFiles({ accept: "image/*", onSelect: handleReferenceUpload })}
                       className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-[var(--border)] text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
                     >
                       <ImagePlus size={18} />
@@ -2989,14 +2951,13 @@ export function SpriteGenerationModal({
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
                       <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
-                      <input
-                        type="range"
+                      <Slider
                         min={min}
                         max={max}
                         step={step}
                         value={sliceAdjustments[key]}
-                        onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                        onChange={(value) => handleSliceAdjustmentChange(key, value)}
+                        className="min-w-0 flex-1"
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -3009,14 +2970,13 @@ export function SpriteGenerationModal({
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
                       <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
-                      <input
-                        type="range"
+                      <Slider
                         min={min}
                         max={max}
                         step={step}
                         value={sliceAdjustments[key]}
-                        onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                        onChange={(value) => handleSliceAdjustmentChange(key, value)}
+                        className="min-w-0 flex-1"
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -3032,14 +2992,13 @@ export function SpriteGenerationModal({
                         <span className="w-28 shrink-0 text-[var(--foreground)]">
                           {localizeUi("ui.ui.spritegenerationmodal.rowCut")} {index + 1}
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           min={-12}
                           max={12}
                           step={0.1}
                           value={value}
-                          onChange={(e) => handleSliceCutChange("rowCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          onChange={(next) => handleSliceCutChange("rowCuts", index, next)}
+                          className="min-w-0 flex-1"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3052,14 +3011,13 @@ export function SpriteGenerationModal({
                         <span className="w-28 shrink-0 text-[var(--foreground)]">
                           {localizeUi("ui.ui.spritegenerationmodal.columnCut")} {index + 1}
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           min={-12}
                           max={12}
                           step={0.1}
                           value={value}
-                          onChange={(e) => handleSliceCutChange("colCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          onChange={(next) => handleSliceCutChange("colCuts", index, next)}
+                          className="min-w-0 flex-1"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3103,14 +3061,13 @@ export function SpriteGenerationModal({
                           <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.soft")}
                           </span>
-                          <input
-                            type="range"
+                          <Slider
                             min={0}
                             max={100}
                             step={1}
                             value={cleanupStrength}
-                            onChange={(e) => setCleanupStrength(Number(e.target.value))}
-                            className="w-full accent-[var(--primary)]"
+                            onChange={setCleanupStrength}
+                            className="w-full"
                           />
                           <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.aggressive")}
@@ -3188,14 +3145,13 @@ export function SpriteGenerationModal({
                         {SPRITE_FRAME_CONTROLS.map(({ key, label }) => (
                           <label key={key} className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px]">
                             <span className="w-12 shrink-0 text-[var(--foreground)]">{label}</span>
-                            <input
-                              type="range"
+                            <Slider
                               min={0}
                               max={80}
                               step={0.5}
                               value={frameAdjustments[key]}
-                              onChange={(e) => handleFrameAdjustmentChange(key, Number(e.target.value))}
-                              className="min-w-0 flex-1 accent-[var(--primary)]"
+                              onChange={(value) => handleFrameAdjustmentChange(key, value)}
+                              className="min-w-0 flex-1"
                             />
                             <span className="w-12 text-right tabular-nums text-[var(--muted-foreground)]">
                               {frameAdjustments[key].toFixed(1)}%

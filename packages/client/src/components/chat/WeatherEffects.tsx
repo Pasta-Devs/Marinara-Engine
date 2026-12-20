@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Chat: Dynamic Weather Effects — ambient particles
 // that change based on roleplay weather + time of day
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useMemo, useState, type CSSProperties } from "react";
 import type { SceneShelter } from "@marinara-engine/shared";
 import { advanceWeatherFrameClock } from "../../lib/weather-frame-clock";
@@ -70,9 +68,7 @@ function useLoadedMask(url: string | null): string | null {
   return url && loaded === url ? loaded : null;
 }
 
-// ═══════════════════════════════════════════════
 // Main component
-// ═══════════════════════════════════════════════
 
 export function WeatherEffects({
   weather,
@@ -314,7 +310,7 @@ export function WeatherEffects({
         }
       }
 
-      // ── Celestial bodies (sun / moon) ──
+      // Celestial bodies (sun / moon)
       const cw = canvas.width / canvasScale;
       const ch = canvas.height / canvasScale;
       if (shouldDrawCelestial && config.isClearSky) {

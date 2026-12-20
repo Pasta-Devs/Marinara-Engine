@@ -17,6 +17,7 @@ import { cn, generateClientId } from "../../lib/utils";
 import {
   AppearanceTabHint,
   AppearanceTabs,
+  NegativeImageTagsField,
   shouldAutoTick,
   type AppearanceImageTagsState,
   type AppearanceTab,
@@ -26,6 +27,7 @@ import { MacroTextarea } from "../ui/MacroTextarea";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { CardFieldWand } from "./CardFieldWand";
 import { Checkbox } from "../ui/Checkbox";
+import { characterKeys } from "../../hooks/use-characters";
 
 type ChatChoice = { id: string; name: string };
 type Props = {
@@ -37,7 +39,7 @@ type Props = {
   alternatives: CardFieldAlternative[];
   onChange: (alternatives: CardFieldAlternative[]) => void;
   /** Appearance only: the card's image tags, copied into a new alternative with its prose (#9605). */
-  imageAppearance?: Pick<AppearanceImageTagsState, "enabled" | "value">;
+  imageAppearance?: Pick<AppearanceImageTagsState, "enabled" | "value" | "negative">;
 };
 
 /** An alternative's author-given name, or "{field} alternative {n}" counted among that field's alternatives. */
@@ -57,7 +59,7 @@ export function CardFieldAlternatives(props: Props) {
   const { t } = useTranslation();
   const own = props.alternatives.filter((alternative) => alternative.field === props.field);
   const chats = useQuery({
-    queryKey: ["card-field-chats", props.kind, props.entityId],
+    queryKey: characterKeys.cardFieldChats(props.kind, props.entityId),
     queryFn: ({ signal }) =>
       api.get<ChatChoice[]>(
         `/characters/${props.kind === "persona" ? "personas/" : ""}${encodeURIComponent(props.entityId!)}/card-field-chats`,
@@ -93,17 +95,21 @@ export function CardFieldAlternatives(props: Props) {
               field: props.field,
               value: props.card[props.field],
               chatIds: [],
-              ...(props.imageAppearance && props.imageAppearance.value.trim()
+              ...(props.imageAppearance && (props.imageAppearance.value.trim() || props.imageAppearance.negative.trim())
                 ? {
                     imageAppearance: props.imageAppearance.value,
                     imageAppearanceEnabled: props.imageAppearance.enabled,
+                    ...(props.imageAppearance.negative.trim()
+                      ? { imageNegativeTags: props.imageAppearance.negative }
+                      : {}),
                   }
                 : {}),
             },
           ])
         }
       >
-        <Plus size="0.875rem" aria-hidden />
+        {/* The Plus glyph has blank space on each side; the negative margin keeps the icon and label centred. */}
+        <Plus size="0.875rem" className="-ms-0.5" aria-hidden />
         {t("ui.cardFields.alternativeAdd")}
       </button>
     </div>
@@ -193,12 +199,19 @@ function AlternativeField({
           value: alternative.imageAppearance ?? "",
           onToggle: (enabled) => update({ imageAppearanceEnabled: enabled }),
           onChange: (value) => update({ imageAppearance: value }),
+          negative: alternative.imageNegativeTags ?? "",
+          onNegativeChange: (value) => update({ imageNegativeTags: value }),
         }
       : null;
   // One write: two `update`s in a row map the same list, so the second would drop the first.
   const changeTags = (value: string) =>
     update({
       imageAppearance: value,
+      ...(imageTags && shouldAutoTick(imageTags, value) ? { imageAppearanceEnabled: true } : {}),
+    });
+  const changeNegative = (value: string) =>
+    update({
+      imageNegativeTags: value,
       ...(imageTags && shouldAutoTick(imageTags, value) ? { imageAppearanceEnabled: true } : {}),
     });
   const showImageTags = imageTags !== null && tab === "imageTags";
@@ -249,7 +262,7 @@ function AlternativeField({
             onClick={() => void remove()}
             aria-label={t("ui.cardFields.alternativeDeleteLabel", { name: title, field: props.label, index })}
             title={t("ui.cardFields.alternativeDeleteTitle")}
-            className="mari-editor-action inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--destructive)]"
+            className="mari-editor-action mari-editor-action--danger inline-flex h-10 w-10 items-center justify-center rounded-lg"
           >
             <Trash2 size="0.875rem" aria-hidden />
           </button>
@@ -270,13 +283,22 @@ function AlternativeField({
         }
         showMarkdownPreview
         showTokenCount
+        tokenCountFooter={imageTags ? <AppearanceTabHint tab={tab} state={imageTags} inFooter /> : undefined}
+        tokenCountAlign="start"
         selfCharacterId={props.kind === "character" ? props.entityId : undefined}
         className={cn(
           "w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20",
           showImageTags && !imageTags.enabled && "opacity-60",
         )}
       />
-      {imageTags && <AppearanceTabHint tab={tab} state={imageTags} />}
+      {showImageTags && (
+        <NegativeImageTagsField
+          enabled={imageTags.enabled}
+          value={imageTags.negative}
+          onChange={changeNegative}
+          label={t("ui.cards.appearanceImageTags.alternativeNegativeTextareaLabel", { name: title })}
+        />
+      )}
       <details
         className="group/chats rounded-lg border border-[var(--border)] text-xs"
         onToggle={(event) => {

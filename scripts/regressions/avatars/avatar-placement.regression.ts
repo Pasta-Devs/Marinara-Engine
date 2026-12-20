@@ -1,6 +1,5 @@
 // Exercise ChatArea's actual layout callbacks with React's state commits held back, rather than mounting the chat.
-// Roleplay, Visual Novel and Game avatars and Chat Settings' Avatars drawer all save through them (maintainer
-// decision, 2026-10-19: avatars are arranged, sized and framed from the drawer, not from buttons on the stage).
+// Roleplay, Visual Novel and Game avatars and Chat Settings' Avatars drawer all save through them (avatars are arranged, sized and framed from the drawer, not from buttons on the stage).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
@@ -52,17 +51,15 @@ const data = new Map<string, string>();
 let phase = "event";
 let rejectWrites = false;
 const writes: string[] = [];
-const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-Object.defineProperty(globalThis, "window", {
+const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
   value: {
-    localStorage: {
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem(key: string, value: string) {
-        writes.push(phase);
-        if (rejectWrites) throw new Error("quota exceeded");
-        data.set(key, value);
-      },
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem(key: string, value: string) {
+      writes.push(phase);
+      if (rejectWrites) throw new Error("quota exceeded");
+      data.set(key, value);
     },
   },
 });
@@ -207,7 +204,7 @@ try {
   );
   assert.deepEqual(unsaved.avatarFramings, { a: "full-body" }, "and so does the framing");
 } finally {
-  if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
-  else Reflect.deleteProperty(globalThis, "window");
+  if (previousStorage) Object.defineProperty(globalThis, "localStorage", previousStorage);
+  else Reflect.deleteProperty(globalThis, "localStorage");
 }
 console.log("avatar placement regression passed");

@@ -6,6 +6,7 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { ChatSettingsSection as Section } from "../ChatSettingsSection";
 import { StickyNote, Trash2 } from "lucide-react";
 import { formatMemoryDate } from "../lib/memory-format";
+import { formatNumber } from "../../../lib/format";
 
 export function ConversationNotesSection({ chatId }: { chatId: string }) {
   const { t: localizeUi } = useUiTranslation();
@@ -59,7 +60,7 @@ export function ConversationNotesSection({ chatId }: { chatId: string }) {
                         notes.length === 1
                           ? localizeUi("ui.chat.conversationnotessection.note")
                           : localizeUi("ui.chat.conversationnotessection.notes"),
-                      value3: totalChars.toLocaleString(),
+                      value3: formatNumber(totalChars),
                     })}
           </span>
           {notes.length > 0 && !notesQuery.isLoading && !notesQuery.error && (
@@ -86,7 +87,7 @@ export function ConversationNotesSection({ chatId }: { chatId: string }) {
         ) : notes.length === 0 ? (
           <p className="rounded-lg bg-[var(--secondary)]/50 px-3 py-3 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.conversationnotessection.charactersInTheConnectedConversationCanSaveThingsThey")}{" "}
-            <code className="rounded bg-[var(--accent)]/60 px-1">{"<note>...</note>"}</code>
+            <code className="rounded bg-[var(--accent)]/60 px-1">{"[note]"}</code>
             {localizeUi("ui.chat.conversationnotessection.savedNotesWillAppearHere")}
           </p>
         ) : (

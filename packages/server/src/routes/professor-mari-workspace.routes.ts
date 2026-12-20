@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Professor Mari Workspace Agent
-// ──────────────────────────────────────────────
 import { redactStoredSecretsDeep } from "../utils/stored-secrets.js";
 import {
   chatIdForMariSession,
@@ -89,7 +86,7 @@ export function reviewActionFailure(err: unknown, action: "keep" | "restore"): s
 }
 
 /**
- * Slice 74: Keep / Undo writes its outcome onto the receipt of the Mari message that made the change, so
+ * Keep / Undo writes its outcome onto the receipt of the Mari message that made the change, so
  * the card says "Kept" / "Undone" after a reload. Newest message first; never fails the answer.
  */
 export async function recordMariReceiptOutcome(
@@ -183,7 +180,10 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
         attachments: input.attachments,
         references: input.references,
         context: input.context,
-        steer: input.steer && (await getProfessorMariWorkspaceService(app).canSteerNow(input.chatId, input.context)),
+        mariPresetId: input.mariPresetId,
+        steer:
+          input.steer &&
+          (await getProfessorMariWorkspaceService(app).canSteerNow(input.chatId, input.context, input.mariPresetId)),
       });
     } catch (err) {
       return sendPendingError(reply, err);
@@ -198,7 +198,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
       const row = (await listPendingSummaries(req.params.chatId)).find((message) => message.id === req.params.id);
       const promoted =
         !!row &&
-        (await getProfessorMariWorkspaceService(app).canSteerNow(req.params.chatId, row.context)) &&
+        (await getProfessorMariWorkspaceService(app).canSteerNow(req.params.chatId, row.context, row.mariPresetId)) &&
         (await promotePendingToSteer(req.params.chatId, req.params.id));
       if (!promoted) return reply.status(409).send({ error: "That message can't go now. Send it from the queue." });
       return { pending: await listPendingSummaries(req.params.chatId) };
@@ -282,7 +282,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     if (!privileged(req, reply)) return;
     const input = mariWorkspacePermissionsModeSchema.parse(req.body);
     if (input.chatId) {
-      // Per-chat override (#5725 maintainer call): stored in chat metadata via
+      // Per-chat override (#5725): stored in chat metadata via
       // the queued patch (#5076), null clears it. isMariPermissionsMode treats
       // a null/absent value as "no override" on every read path.
       const patched = await createChatsStorage(app.db).patchMetadata(input.chatId, {
@@ -418,9 +418,9 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     try {
       send({ type: "metadata", data: { phase: "starting" } });
       const runPrompt = (
-        message: Pick<MariPendingMessage, "text" | "attachments" | "references" | "context">,
+        message: Pick<MariPendingMessage, "text" | "attachments" | "references" | "context" | "mariPresetId">,
         existingUserMessageId?: string,
-        onUserMessageSaved?: () => void,
+        onUserMessageSaved?: (id: string) => void,
       ) =>
         service.prompt({
           chatId: body.chatId,
@@ -430,21 +430,30 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
           attachments: message.attachments,
           references: message.references,
           existingUserMessageId,
+          replacement: existingUserMessageId ? body.replacement : undefined,
+          retrySavedMessage: body.retrySavedMessage,
           context: message.context,
-          seasonalPackId: body.seasonalPackId,
+          mariPresetId: message.mariPresetId ?? body.mariPresetId ?? body.seasonalPackId,
           onUserMessageSaved,
           onEvent: send,
         });
       // A queued message left the file before it reached the thread. If the run is refused in that gap (no
       // connection, a failed save), it goes back to the front of the queue instead of vanishing.
-      const runQueued = async (message: MariPendingMessage) => {
+      const runQueued = async (message: MariPendingMessage, advancing = false) => {
         let saved = false;
+        const announce = (userMessageId?: string) => {
+          if (advancing) send({ type: "queue_next", data: { id: message.id, text: message.text, userMessageId } });
+        };
         try {
-          return await runPrompt(message, undefined, () => {
+          return await runPrompt(message, undefined, (id) => {
             saved = true;
+            announce(id);
           });
         } catch (err) {
-          if (!saved) await restorePending(body.chatId, message);
+          if (!saved) {
+            announce();
+            await restorePending(body.chatId, message);
+          }
           throw err;
         }
       };
@@ -479,8 +488,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
               logger.warn(err, "[professor-mari] Could not read the queued messages for chat %s", body.chatId);
               return null;
             }),
-          runPrompt: runQueued,
-          onNext: (message) => send({ type: "queue_next", data: { id: message.id, text: message.text } }),
+          runPrompt: (message) => runQueued(message, true),
           putBack: (message) => restorePending(body.chatId, message),
         });
       }
@@ -542,7 +550,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     }
     if (!result) return notFound(reply, "Applied change review not found");
     if ("outcome" in result && result.outcome === "state_changed") {
-      // #4852 F2: the row changed after Mari staged this review, so the restore was a no-op that
+      // #4852: the row changed after Mari staged this review, so the restore was a no-op that
       // left the newer data intact. Return 200 with ok:false (a non-2xx would land in the client's
       // generic "could not restore" catch instead of rendering the state_changed notice), and skip
       // the extension reload below since nothing was reverted.
@@ -559,7 +567,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     const result = await getMariDbService(app.db).rejectRows(req.params.id, rows);
     if (!result) return notFound(reply, "Applied change review not found");
     if ("outcome" in result) {
-      // state_changed (#4852 F2) or invalid_selection: nothing was reverted. Return 200 with
+      // state_changed (#4852) or invalid_selection: nothing was reverted. Return 200 with
       // ok:false so the client shows result.error inline instead of a generic catch, mirroring the
       // whole-batch reject's convention.
       return { ok: false, ...result };

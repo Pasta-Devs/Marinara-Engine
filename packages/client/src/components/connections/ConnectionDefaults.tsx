@@ -1,11 +1,8 @@
-// ──────────────────────────────────────────────
 // ConnectionDefaults — the jobs' Models. The Jobs card at the top of the Connections panel shows Main, one
 // sentence on what the other jobs follow, and their problems; the Jobs page lists every job: the ones with a
 // Model of their own as rows (with "If it fails"), the ones that follow Main or Agents or are off as chips. A row
 // or chip opens the job's one picker; a job with settings of its own keeps them behind a gear.
-// ──────────────────────────────────────────────
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -16,15 +13,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertTriangle, ChevronRight, Shuffle, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { ChevronRight, Shuffle, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
   isAgentConfigDeleted,
   isChatProvider,
   parseConnectionImageCaptioningDefaults,
+  TTS_SOURCE_CONNECTION_PREFIX,
   type TTSSource,
   isRetiredBuiltInAgentId,
   type ConnectionAccountListItem,
@@ -55,11 +54,14 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { i18n } from "../../localization/i18n";
 import { openAddConnection, type SetupItem } from "../../lib/add-connection";
 import { createLocalSidecarConnectionOption, isConnectionFlagTrue } from "../../lib/connection-filters";
+import { preloadedLazy } from "../../lib/preloaded-lazy";
+import { ConnectionEditorLoading } from "./ConnectionEditorLoading";
 import { cn } from "../../lib/utils";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { SpeechToTextCard } from "../panels/settings/SpeechToTextCard";
 import { TTSConfigCard } from "../panels/settings/TTSConfigCard";
 import { Modal } from "../ui/Modal";
+import type { ConnectionEditorProps } from "./ConnectionEditor";
 import { ConnectionSelect } from "./ConnectionSelect";
 import {
   FLAG_JOBS,
@@ -73,7 +75,7 @@ import {
   type Job,
   type JobKey,
 } from "../../lib/connection-jobs";
-import { summarizeJobs, type JobBucket } from "../../lib/connection-jobs-summary";
+import { hasProblem, summarizeJobs, type JobBucket } from "../../lib/connection-jobs-summary";
 import { MARI_QUICK_CONNECTION } from "../../lib/omnibar-aside-text";
 import { EmbeddingDefaultControl } from "./EmbeddingDefaultControl";
 import { DecisionDefaultControl } from "./DecisionDefaultControl";
@@ -83,6 +85,8 @@ import { ROW_BUTTON, type ConnectionRowData } from "./ConnectionRow";
 import { JobRow, isUnset } from "./JobRow";
 import { mediaSources } from "../../lib/media-source";
 import { Spinner } from "../ui/Spinner";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { Button } from "../ui/Button";
 
 function JobIcon({ job }: { job: JobKey }) {
   const Icon = JOB[job].icon;
@@ -93,6 +97,7 @@ function JobIcon({ job }: { job: JobKey }) {
 const FEATURE_EXTRA_OPTIONS: Partial<Record<JobKey, Array<{ value: string; key: string; icon: LucideIcon }>>> = {
   quick: [{ value: MARI_QUICK_CONNECTION, key: "connections.defaults.featureOption.sameAsMari", icon: JOB.mari.icon }],
   impersonate: [{ value: "random", key: "connections.defaults.featureOption.random", icon: Shuffle }],
+  schedules: [{ value: "random", key: "connections.defaults.featureOption.random", icon: Shuffle }],
 };
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]";
@@ -191,7 +196,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
       short: t("connections.defaults.warning.needsKeyShort"),
       fix: {
         label: t("connections.defaults.fix.addKey"),
-        run: () => openModal("connection-account", { accountId: account.id }),
+        // The Jobs page shows in the Connections panel: a model opened from the account steps its window aside.
+        run: () => openModal("connection-account", { accountId: account.id, stepAside: true }),
       },
     };
   };
@@ -423,8 +429,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
       fallbackHint: fallbackRow ? describe(fallbackRow).hint : undefined,
     };
     if (!value) {
-      // What the server runs when unset: Quick answers use the built-in model; Prof. Mari the agents
-      // default, then Main; Impersonate the chat's model, which is Main in a new chat; Image reading nothing.
+      // Professor Mari needs an explicit choice. Quick answers can use the built-in model.
+      if (job.key === "mari") return { ...tile, value: t("connections.defaults.chooseModel"), muted: true };
       if (job.follows === "sidecar") return { ...tile, ...sidecarModel, warning: builtInWarning };
       const from =
         job.follows === "agents"
@@ -439,7 +445,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     if (extra) return { ...tile, value: t(extra.key) };
     if (value === LOCAL_SIDECAR_CONNECTION_ID) return { ...tile, ...sidecarModel, warning: builtInWarning };
     // A blocked model names who answers instead, as the server falls back: Impersonate uses the chat's model,
-    // which is Main in a new chat; Image reading has no fallback; the rest use the agents default, then Main.
+    // which is Main in a new chat. Image reading and Professor Mari have no fallback.
     if (row)
       return {
         ...tile,
@@ -503,7 +509,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
 }
 
 /** Voice job picker values for a built-in text to speech source, not a Model. */
-export const DEVICE_VOICE = "tts-source:";
+export const DEVICE_VOICE = TTS_SOURCE_CONNECTION_PREFIX;
 
 type RoleField = (typeof FLAG_JOBS)[number]["flag"] | (typeof FLAG_JOBS)[number]["fallback"];
 
@@ -519,40 +525,56 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   const updateSidecarConfig = useSidecarStore((s) => s.updateConfig);
   const featureModels = useFeatureModels();
   const setFeatureModels = useSetFeatureModels();
-  const lite = import.meta.env.VITE_MARINARA_LITE === "true";
 
+  // Resolves true once saved; a failed save says so and resolves false, so the picker doesn't say "now uses" (#10474).
   const setRole = (field: RoleField, current: { id: string } | null, nextId: string | null) => {
     if (nextId === (current?.id ?? null)) return;
-    if (!nextId) {
-      if (current) updateConnection.mutate({ id: current.id, [field]: false });
-      return;
-    }
-    updateConnection.mutate({ id: nextId, [field]: true });
+    if (!nextId && !current) return;
+    const save = nextId
+      ? updateConnection.mutateAsync({ id: nextId, [field]: true })
+      : updateConnection.mutateAsync({ id: current!.id, [field]: false });
+    return save.then(
+      () => true,
+      () => {
+        toast.error(t("connections.defaults.saveFailed"));
+        return false;
+      },
+    );
   };
+  // The sidecar store reverts a failed save quietly; say so here, so no "now uses" follows (#10474).
+  const saveSidecar = (partial: Parameters<typeof updateSidecarConfig>[0]) =>
+    updateSidecarConfig(partial).then((saved) => {
+      if (!saved) toast.error(t("connections.defaults.saveFailed"));
+      return saved;
+    });
+  // A job change that takes two saves makes the second only once the first worked, so a failure leaves the old
+  // model in place instead of none.
+  const thenSave = (first: Promise<boolean> | undefined, next: () => Promise<boolean> | undefined) =>
+    Promise.resolve(first).then((ok) => (ok === false ? false : (next() ?? true)));
   // Read the sidecar flags fresh: an Undo can run after the window that set the job closed.
   const setMainDefault = (current: { id: string } | null, nextId: string | null) => {
     const mainIsBuiltIn = useSidecarStore.getState().config.useAsMainDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (mainIsBuiltIn) return;
-      void updateSidecarConfig({ useAsMainDefault: true });
       // The built-in model replaces any row-level Main; keep one source.
-      if (current) updateConnection.mutate({ id: current.id, isDefault: false });
-      return;
+      return thenSave(saveSidecar({ useAsMainDefault: true }), () =>
+        current ? setRole("isDefault", current, null) : undefined,
+      );
     }
-    if (mainIsBuiltIn) void updateSidecarConfig({ useAsMainDefault: false });
-    setRole("isDefault", current, nextId);
+    const row = setRole("isDefault", current, nextId);
+    return mainIsBuiltIn ? thenSave(row, () => saveSidecar({ useAsMainDefault: false })) : row;
   };
   const setAgentsDefault = (current: { id: string } | null, nextId: string | null) => {
     const sidecarAsAgentsDefault = useSidecarStore.getState().config.useAsAgentsDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (sidecarAsAgentsDefault) return;
-      void updateSidecarConfig({ useAsAgentsDefault: true });
       // The sidecar default replaces any row-flag default; keep one source.
-      if (current) updateConnection.mutate({ id: current.id, defaultForAgents: false });
-      return;
+      return thenSave(saveSidecar({ useAsAgentsDefault: true }), () =>
+        current ? setRole("defaultForAgents", current, null) : undefined,
+      );
     }
-    if (sidecarAsAgentsDefault) void updateSidecarConfig({ useAsAgentsDefault: false });
-    setRole("defaultForAgents", current, nextId);
+    const row = setRole("defaultForAgents", current, nextId);
+    return sidecarAsAgentsDefault ? thenSave(row, () => saveSidecar({ useAsAgentsDefault: false })) : row;
   };
 
   /** What a job's picker needs: its two slots' values and setters. */
@@ -563,20 +585,32 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       return {
         kind: job.kind ?? "chat",
         value: featureModels.data?.[feature] ?? null,
-        onChange: (id: string | null) => setFeatureModels.mutate({ [feature]: id }),
+        onChange: (id: string | null) =>
+          setFeatureModels.mutateAsync({ [feature]: id }).then(
+            () => true,
+            () => false,
+          ),
         fallback: fallbackKey
           ? {
               value: featureModels.data?.[fallbackKey] ?? null,
-              onChange: (id: string | null) => setFeatureModels.mutate({ [fallbackKey]: id }),
+              onChange: (id: string | null) =>
+                setFeatureModels.mutateAsync({ [fallbackKey]: id }).then(
+                  () => true,
+                  () => false,
+                ),
             }
           : undefined,
-        defaultLabel: t(`connections.defaults.featureDefault.${feature}`),
+        required: job.key === "mari",
+        defaultLabel:
+          job.key === "mari"
+            ? t("connections.defaults.warning.noMainShort")
+            : t(`connections.defaults.featureDefault.${feature}`),
         extraOptions: (FEATURE_EXTRA_OPTIONS[job.key as JobKey] ?? []).map((extra) => ({
           value: extra.value,
           label: t(extra.key),
           icon: <extra.icon size="0.875rem" className="mx-[0.3125rem] shrink-0 text-foreground/55" aria-hidden />,
         })),
-        includeLocalSidecar: !lite && job.key !== "vision",
+        includeLocalSidecar: !IS_LITE_BUILD && job.key !== "vision",
       };
     }
     const role = FLAG_JOBS.find((entry) => entry.key === job.key);
@@ -644,11 +678,28 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
             label: t("connections.defaults.onThisDevice", { name: t(`connections.device.ttsSource.${source}`) }),
           }))
         : [],
-      includeLocalSidecar: (isAgents || isMain) && !lite,
+      includeLocalSidecar: (isAgents || isMain) && !IS_LITE_BUILD,
       required: isMain,
     };
   };
   return modelFor;
+}
+
+/** The rest of the Main job: whether a chat's own model pick says so (#10474). */
+function MainSettings() {
+  const { t } = useTranslation();
+  const show = useUIStore((s) => s.showChatModelPickNotice);
+  const setShow = useUIStore((s) => s.setShowChatModelPickNotice);
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <ToggleSetting
+        label={t("connections.defaults.pickNotice")}
+        help={t("connections.defaults.pickNoticeHelp")}
+        checked={show}
+        onChange={setShow}
+      />
+    </div>
+  );
 }
 
 /** The rest of the Agents job: the paid-model warning and a reset of every agent's own Model. */
@@ -685,7 +736,7 @@ function AgentsSettings() {
       if (rejected) throw rejected.reason;
       toast.success(t("connections.defaults.resetAgentsDone", { count: toReset.length }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.defaults.resetAgentsFailed"));
+      toastError(error, t("connections.defaults.resetAgentsFailed"));
     } finally {
       setResetting(false);
     }
@@ -705,9 +756,15 @@ function AgentsSettings() {
   );
 }
 
-const ConnectionEditor = lazy(() =>
-  import("./ConnectionEditor").then((module) => ({ default: module.ConnectionEditor })),
+// A plain lazy() suspended on its first render even with the code loaded, and React held the part back for its 300 ms
+// fallback throttle: a Decision model picked in its settings window grew the window under the next tap (#10105). Rows
+// with a settings window preload it, so the part opens with the window or the pick.
+const ConnectionEditor = preloadedLazy<ConnectionEditorProps>(() =>
+  import("./ConnectionEditor").then((module) => module.ConnectionEditor),
 );
+
+/** Loads the editor's code ahead, for a settings window opened from outside the Jobs list (ModalRenderer). */
+export const preloadConnectionEditor = () => ConnectionEditor.preload().catch(() => undefined);
 
 /** Chat Models whose own row overrides the Embeddings or Image reading job. */
 function overridesOf(key: JobKey, rows: readonly ConnectionRowData[]) {
@@ -727,7 +784,7 @@ function overridesOf(key: JobKey, rows: readonly ConnectionRowData[]) {
 }
 
 /** Jobs with behaviour of their own: a gear opens the job's settings window. */
-const JOB_SETTINGS = new Set<JobKey>(["voice", "stt", "decision", "agents", "vision"]);
+const JOB_SETTINGS = new Set<JobKey>(["main", "voice", "stt", "decision", "agents", "vision"]);
 
 /** A titled box in the job settings window. */
 function JobSettingsSection({ title, children }: { title: string; children: ReactNode }) {
@@ -752,10 +809,10 @@ export function DictationSettings() {
         checked={speechToTextEnabled}
         onChange={setSpeechToTextEnabled}
       />
-      {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes in S4. */}
+      {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes later. */}
       {callsInstalled && <SpeechToTextCard inDictation />}
       {/* The same Local Whisper card as the This device page, so Dictation can download its model here. */}
-      {callsInstalled && import.meta.env.VITE_MARINARA_LITE !== "true" && <LocalWhisper />}
+      {callsInstalled && !IS_LITE_BUILD && <LocalWhisper />}
     </>
   );
 }
@@ -801,6 +858,7 @@ function DefaultsJobRow({
   // A settings window that no longer applies (Embeddings' last override cleared) must not hold the job as busy.
   useEffect(() => {
     if (!hasSettings) setSettingsOpen(false);
+    else ConnectionEditor.preload().catch(() => undefined);
   }, [hasSettings]);
   const model = embeddings || decision || job.device ? null : modelFor(job);
   const title = t(jobLabelKey(job));
@@ -858,13 +916,9 @@ function DefaultsJobRow({
           end={
             <>
               {tile.find && (
-                <button
-                  type="button"
-                  onClick={onClick}
-                  className="mari-chrome-control mari-chrome-control--primary shrink-0 !min-h-7 !px-3 !py-1 !text-xs"
-                >
+                <Button onClick={onClick} variant="primary" className="shrink-0 !min-h-7 !px-3 !py-1 !text-xs">
                   {t(tile.find.count || tile.find.unknown ? "connections.defaults.pick" : "connections.defaults.add")}
-                </button>
+                </Button>
               )}
               {settingsButton}
             </>
@@ -921,11 +975,18 @@ function DefaultsJobRow({
                 <JobRow tile={tile} onClick={() => setOpen(true)} aria-haspopup="dialog" trailing={chevron} />
               </JobSettingsSection>
             )}
-            {job.key === "voice" && <VoiceJobSettings />}
+            {job.key === "voice" && (
+              <VoiceJobSettings
+                onChooseModel={() => {
+                  setSettingsOpen(false);
+                  setOpen(true);
+                }}
+              />
+            )}
             {job.key === "stt" && <DictationSettings />}
             {decision && <DecisionDefaultControl settings />}
             {decision && tile.source?.provider === "decision" && (
-              <Suspense fallback={null}>
+              <Suspense fallback={<ConnectionEditorLoading />}>
                 <ConnectionEditor connectionId={tile.source.id} part="decision" />
               </Suspense>
             )}
@@ -939,7 +1000,7 @@ function DefaultsJobRow({
                 {overrides.map((row) => (
                   <div key={row.id} className="space-y-2">
                     <p className="text-xs font-medium">{row.name}</p>
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<ConnectionEditorLoading />}>
                       <ConnectionEditor
                         connectionId={row.id}
                         part={job.key === "vision" ? "captioning" : "embeddings"}
@@ -949,6 +1010,7 @@ function DefaultsJobRow({
                 ))}
               </JobSettingsSection>
             )}
+            {job.key === "main" && <MainSettings />}
             {job.key === "agents" && <AgentsSettings />}
           </div>
         </Modal>
@@ -973,15 +1035,27 @@ export async function closeIfClean(close: () => void) {
 }
 
 /** Voice settings in both "Voice settings" windows: the card, then the Voice job's own row. */
-export function VoiceJobSettings() {
+export function VoiceJobSettings({ onChooseModel }: { onChooseModel: () => void }) {
+  const { t } = useTranslation();
+  const connectionSaving = useUIStore((s) => s.connectionSaving);
   const connectionsList = (useConnections().data ?? []) as ConnectionRowData[];
   const { data: tts } = useTTSConfig();
   const row = voiceRowOf(connectionsList, tts?.connectionId).row;
   return (
     <>
+      {tts && !tts.enabled && (
+        <Button
+          variant="primary"
+          className="self-start !text-xs"
+          disabled={connectionSaving}
+          onClick={() => void closeIfClean(onChooseModel)}
+        >
+          {t("connections.defaults.chooseModel")}
+        </Button>
+      )}
       <TTSConfigCard />
       {row?.provider === "audio" && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ConnectionEditorLoading />}>
           <ConnectionEditor connectionId={row.id} part="voice" />
         </Suspense>
       )}
@@ -1002,14 +1076,12 @@ export function JobPickerWindow({ job, onClose }: { job: Job; onClose: () => voi
       open
       onOpenChange={(open) => !open && onClose()}
       job={t(jobLabelKey(job))}
+      jobKey={job.key as JobKey}
       showJobSettings={job.key === "vision"}
       {...model}
     />
   );
 }
-
-/** The card shows this many problems; "+N more" opens the Jobs page for the rest. */
-const PROBLEMS_SHOWN = 3;
 
 /** The tiles, sorted for the card and the page (lib/connection-jobs-summary.ts). */
 function useJobsSummary(connectionsList: ConnectionRowData[]) {
@@ -1018,122 +1090,16 @@ function useJobsSummary(connectionsList: ConnectionRowData[]) {
   return summarizeJobs(tiles, t("connections.defaults.followsAgents"));
 }
 
-/** One job's problem on the card: "Job: short warning", and its fix when it has one, in the row fix's look. */
-function JobProblemLine({ tile }: { tile: DefaultsTile }) {
-  const { t } = useTranslation();
-  const textId = useId();
-  const warning = tile.warning;
-  if (!warning) return null;
-  return (
-    <li className="flex min-h-9 min-w-0 items-center gap-2 px-1.5 text-xs max-md:min-h-11">
-      <AlertTriangle size="0.75rem" aria-hidden className="shrink-0 text-[var(--warning)]" />
-      <span id={textId} title={warning.text} className="min-w-0 flex-1 truncate text-[var(--foreground)]">
-        {t("connections.defaults.jobLabel", { role: tile.title, value: warning.short ?? warning.text })}
-      </span>
-      {warning.fix && (
-        <button
-          type="button"
-          onClick={warning.fix.run}
-          title={warning.text}
-          aria-describedby={textId}
-          className="group flex min-h-9 shrink-0 items-center rounded-md outline-none focus-visible:[&>span]:ring-1 focus-visible:[&>span]:ring-[var(--ring)] max-md:min-h-11"
-        >
-          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-[color-mix(in_srgb,var(--warning)_10%,transparent)] px-1.5 py-0.5 text-[0.625rem] text-[var(--warning)] transition-colors group-hover:bg-[color-mix(in_srgb,var(--warning)_20%,transparent)]">
-            <AlertTriangle size="0.625rem" aria-hidden className="shrink-0" />
-            {warning.fix.label}
-          </span>
-        </button>
-      )}
-    </li>
-  );
-}
-
-/** A quiet text button on the card, such as "All jobs". */
-const CARD_LINK = cn(
-  "inline-flex min-h-9 w-fit items-center gap-1 rounded-md px-1.5 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] max-md:min-h-11",
-  FOCUS,
-);
-
-/**
- * The Jobs card at the top of the Connections panel: Main (one tap to change), one sentence on what the other jobs
- * follow, their problems, and the way to the Jobs page.
- */
-export function ConnectionJobsSummary({
-  connectionsList,
-  onOpenJobs,
-  onOpenDevice,
-  current = false,
-}: {
-  connectionsList: ConnectionRowData[];
-  onOpenJobs: () => void;
-  onOpenDevice: (item: DeviceItem) => void;
-  /** The Jobs page shows beside the list (a wide panel), so its row reads as the current one. */
-  current?: boolean;
-}) {
-  const { t } = useTranslation();
+/** Whether Main or any other job currently has a problem (used by the Jobs tab attention dot). */
+export function useJobsHasAttention(connectionsList: ConnectionRowData[]): boolean {
   useMigrateVoiceJob();
   const summary = useJobsSummary(connectionsList);
-  const modelFor = useJobModels(connectionsList);
-  const titleId = useId();
-  // Off jobs are not named: the sentence says what runs, and the Jobs page lists them.
-  const sentence = summary.exceptions.length
-    ? t("connections.jobs.followMainExcept", {
-        jobs: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
-          summary.exceptions.map((tile) => tile.title),
-        ),
-      })
-    : t("connections.jobs.allFollowMain");
-  const shown = summary.problems.slice(0, PROBLEMS_SHOWN);
-  const more = summary.problems.length - shown.length;
-  return (
-    <section aria-labelledby={titleId} className="mari-connection-group mari-connection-defaults-box">
-      <button
-        type="button"
-        data-connections-row="defaults"
-        onClick={onOpenJobs}
-        aria-current={current || undefined}
-        aria-label={t("connections.jobs.openWithSummary", { summary: sentence })}
-        className={cn(
-          "relative flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-start",
-          current && "bg-foreground/[0.06]",
-          FOCUS,
-        )}
-      >
-        <span id={titleId} className="min-w-0 flex-1 text-base font-semibold leading-6 text-[var(--foreground)]">
-          {t("connections.defaults.title")}
-        </span>
-        <ChevronRight size="1rem" aria-hidden className="shrink-0 text-[var(--muted-foreground)]" />
-      </button>
-      <div className="flex flex-col gap-1 pt-0.5">
-        {summary.main && (
-          <div className="mari-connection-model-well">
-            <div className="mari-connection-model-slot min-w-0">
-              <DefaultsJobRow tile={summary.main} job={JOB.main} modelFor={modelFor} onOpenDevice={onOpenDevice} />
-            </div>
-          </div>
-        )}
-        <p className="px-1.5 pt-1 text-xs text-[var(--muted-foreground)]">{sentence}</p>
-        {shown.length > 0 && (
-          <ul aria-label={t("connections.jobs.problems", { count: summary.problems.length })} className="flex flex-col">
-            {shown.map((tile) => (
-              <JobProblemLine key={tile.key} tile={tile} />
-            ))}
-            {more > 0 && (
-              <li>
-                <button type="button" onClick={onOpenJobs} className={CARD_LINK}>
-                  {t("connections.jobs.moreProblems", { count: more })}
-                </button>
-              </li>
-            )}
-          </ul>
-        )}
-        <button type="button" data-connections-jobs-open onClick={onOpenJobs} className={CARD_LINK}>
-          {t("connections.jobs.all")}
-          <ChevronRight size="0.875rem" aria-hidden className="shrink-0" />
-        </button>
-      </div>
-    </section>
+  // Main drops `shownWarning` when `find` is set so its empty tile doesn't duplicate Pick/Add, so read its raw
+  // warning too — keeping quiet optional warnings excluded.
+  const mainHasAttention = Boolean(
+    summary.main && (hasProblem(summary.main) || (summary.main.warning && !summary.main.warning.quiet)),
   );
+  return mainHasAttention || summary.problems.length > 0;
 }
 
 /** One part of the Jobs page under its own small heading. */

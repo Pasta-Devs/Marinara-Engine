@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
 // A lorebook entry's decision statement, read with the chat's newest pictures
-// ──────────────────────────────────────────────
 import { MAX_DECISION_MEDIA_WITHIN, MAX_DECISION_PICTURES } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 import { cn } from "../../lib/utils";
+import { Select } from "../ui/Select";
 import { VisionDecisionHint } from "../ui/VisionDecisionHint";
 
 interface Props {
@@ -49,46 +48,41 @@ export function LorebookDecisionPictureFields({ pictures, mediaWithin, onChange,
         <div className={overhaul ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
           <label className={labelClass}>
             <span>{t("agents.activation.picturesLabel")}</span>
-            <select
+            <Select
+              label={t("agents.activation.picturesLabel")}
               className={selectClass}
-              value={pictures}
-              onChange={(event) => {
-                const count = Number(event.target.value);
+              value={String(pictures)}
+              onChange={(next) => {
+                const count = Number(next);
                 // No pictures, nothing to wait for: the ask-within window goes with them.
                 onChange(
                   count === 0 ? { decisionPictures: 0, decisionMediaWithin: null } : { decisionPictures: count },
                 );
               }}
-            >
-              {Array.from({ length: (readsPictures ? MAX_DECISION_PICTURES : pictures) + 1 }, (_, count) => (
-                <option key={count} value={count}>
-                  {count === 0 ? t("agents.activation.noPictures") : t("agents.activation.pictures", { count })}
-                </option>
-              ))}
-            </select>
+              options={Array.from({ length: (readsPictures ? MAX_DECISION_PICTURES : pictures) + 1 }, (_, count) => ({
+                value: String(count),
+                label: count === 0 ? t("agents.activation.noPictures") : t("agents.activation.pictures", { count }),
+              }))}
+            />
           </label>
           <label className={labelClass}>
             <span>{t("ui.lorebooks.decisionPictures.withinLabel")}</span>
-            <select
+            <Select
+              label={t("ui.lorebooks.decisionPictures.withinLabel")}
               className={selectClass}
-              value={mediaWithin ?? ""}
+              value={mediaWithin === null ? "" : String(mediaWithin)}
               // Kept open while a window is saved, even with no pictures, so it can be set back to every turn.
               disabled={pictures === 0 && mediaWithin === null}
-              onChange={(event) =>
-                onChange({ decisionMediaWithin: event.target.value === "" ? null : Number(event.target.value) })
-              }
-            >
-              <option value="">{t("agents.activation.mediaAlways")}</option>
-              {[...new Set([1, 2, 3, 5, 10, 20, ...(mediaWithin === null ? [] : [mediaWithin])])]
-                // Without a model that sees, only the saved window and "every turn" are offered.
-                .filter((count) => count <= MAX_DECISION_MEDIA_WITHIN && (readsPictures || count === mediaWithin))
-                .sort((a, b) => a - b)
-                .map((count) => (
-                  <option key={count} value={count}>
-                    {t("agents.activation.mediaWithin", { count })}
-                  </option>
-                ))}
-            </select>
+              onChange={(next) => onChange({ decisionMediaWithin: next === "" ? null : Number(next) })}
+              options={[
+                { value: "", label: t("agents.activation.mediaAlways") },
+                ...[...new Set([1, 2, 3, 5, 10, 20, ...(mediaWithin === null ? [] : [mediaWithin])])]
+                  // Without a model that sees, only the saved window and "every turn" are offered.
+                  .filter((count) => count <= MAX_DECISION_MEDIA_WITHIN && (readsPictures || count === mediaWithin))
+                  .sort((a, b) => a - b)
+                  .map((count) => ({ value: String(count), label: t("agents.activation.mediaWithin", { count }) })),
+              ]}
+            />
           </label>
         </div>
       </fieldset>

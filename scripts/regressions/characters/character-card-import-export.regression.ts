@@ -2,10 +2,8 @@
 // and their limits, gallery references on update, validating card data on save and on native import, and card JSON
 // stored in compressed zTXt PNG chunks.
 import assert from "node:assert/strict";
-import {
-  buildCompatibleCharacterExport,
-  validateCharacterGalleryReferences,
-} from "../../../packages/server/src/routes/characters.routes.js";
+import { buildCompatibleCharacterExport } from "../../../packages/server/src/services/characters/card-export.js";
+import { validateCharacterGalleryReferences } from "../../../packages/server/src/services/characters/card-extensions.js";
 import {
   embeddedSpriteSizesAreWithinLimits,
   MAX_EMBEDDED_SPRITE_COUNT,
@@ -14,7 +12,10 @@ import { takeEmbeddedMarinaraSprites } from "../../../packages/server/src/servic
 import { characterDataSchema, updateCharacterSchema } from "../../../packages/shared/src/schemas/character.schema.js";
 import { MAX_FILE_SIZES } from "../../../packages/shared/src/constants/defaults.js";
 import { normalizeNativeCharacterData } from "../../../packages/server/src/services/import/marinara.importer.js";
-import { mergeEmbeddedCharacterCardFields } from "../../../packages/client/src/lib/character-import.js";
+import {
+  listEmbeddedCardChanges,
+  mergeEmbeddedCharacterCardFields,
+} from "../../../packages/client/src/lib/character-import.js";
 import { type CharacterData } from "../../../packages/shared/src/index.js";
 
 const existingCharacterCard = {
@@ -61,6 +62,54 @@ assert.equal(replacedCharacterCard.extensions.backstory, "Updated backstory");
 assert.equal(replacedCharacterCard.extensions.appearance, "Updated appearance");
 assert.equal(replacedCharacterCard.personality, "Keep this personality", "Missing card fields must remain untouched");
 assert.equal(replacedCharacterCard.extensions.nameColor, "#123456", "Local display extensions must be preserved");
+
+// Avatar upload asks before applying an embedded card (#10056), and only when applying it would change something.
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, {
+    spec: "chara_card_v3",
+    data: {
+      name: "Updated name",
+      description: "Updated description",
+      scenario: "",
+      tags: ["updated-tag"],
+      extensions: { backstory: "Updated backstory", appearance: "Updated appearance" },
+    },
+  }),
+  ["name", "description", "scenario", "tags", "backstory", "appearance"],
+  "The question must list exactly the fields the card would change",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, {
+    spec: "chara_card_v2",
+    data: {
+      name: "Old name",
+      description: "Old description",
+      tags: ["old-tag"],
+      alternate_greetings: ["Old alternate"],
+      extensions: { world: "Old world", depth_prompt: { prompt: "Keep depth", depth: 4, role: "system" } },
+    },
+  }),
+  [],
+  "Re-uploading the card's own picture must not ask",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, { char_name: "Old name", char_persona: "Legacy persona" }),
+  ["description"],
+  "Legacy V1 field names count as changes too",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, { spec: "chara_card_v2", data: { unrelated: true } }),
+  [],
+  "A card with no known fields changes nothing",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(
+    { ...existingCharacterCard, tags: ["old-tag", "my-own-tag"] },
+    { spec: "chara_card_v2", data: { tags: ["old-tag"] } },
+  ),
+  [],
+  "The card update keeps your own tags, so card tags you already have are no change",
+);
 const portableSprites = [
   { filename: "happy.png", data: "data:image/png;base64,iVBORw0KGgo=" },
   { filename: "full_idle.webp", data: "data:image/webp;base64,UklGRg==" },
@@ -203,7 +252,8 @@ assert.equal(
 {
   const { deflateSync, crc32: zlibCrc32 } = await import("node:zlib");
   const { parsePngCharacterCard } = await import("../../../packages/client/src/lib/png-parser.js");
-  const { extractCharaFromPng } = await import("../../../packages/server/src/routes/import.routes.js");
+  const { createMinimalPng, extractCharaFromPng, injectTextChunk } =
+    await import("../../../packages/server/src/utils/png-chunks.js");
 
   const pngChunk = (type: string, data: Buffer) => {
     const typeBytes = Buffer.from(type, "ascii");
@@ -285,11 +335,98 @@ assert.equal(
     "Client import must accept valid zTXt card metadata below the decompression limit",
   );
 
-  const { injectTextChunk } = await import("../../../packages/server/src/routes/characters.routes.js");
   const reExported = injectTextChunk(ztxtPng, "chara", Buffer.from(JSON.stringify({ fresh: true })).toString("base64"));
   assert.equal(
     reExported.includes(deflateSync(Buffer.from(base64Card, "ascii"))),
     false,
     "Export must strip stale zTXt chara chunks instead of shipping outdated data",
+  );
+
+  // A card written into the blank export picture reads back whole, and every chunk written carries zlib's CRC.
+  const writtenPng = injectTextChunk(createMinimalPng(), "chara", base64Card);
+  assert.deepEqual(extractCharaFromPng(writtenPng), card, "A written chara chunk must read back as the same card");
+  for (let at = 8; at < writtenPng.length;) {
+    const length = writtenPng.readUInt32BE(at);
+    assert.equal(
+      writtenPng.readUInt32BE(at + 8 + length),
+      zlibCrc32(writtenPng.subarray(at + 4, at + 8 + length)),
+      `The written ${writtenPng.toString("ascii", at + 4, at + 8)} chunk must carry a valid CRC`,
+    );
+    at += 12 + length;
+  }
+
+  // Issue #10438 — Batch ZIP exports (including binary PNG cards) round-trip through client ZIP unpacking,
+  // while single .marinara packages (with data.json at root) are detected as packages rather than batch archives.
+  const { singleChunk, streamExportZip } = await import("../../../packages/server/src/utils/export-stream.js");
+  const { isMarinaraPackageZip, readFilesFromZip } = await import("../../../packages/client/src/lib/read-zip-text.js");
+  const collectStream = async (readable: NodeJS.ReadableStream) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of readable) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    return Buffer.concat(chunks);
+  };
+
+  const batchZipBuffer = await collectStream(
+    streamExportZip(
+      (async function* () {
+        yield { stem: "Alice", extension: "png", content: singleChunk(ztxtPng) };
+        yield { stem: "Bob", extension: "json", content: singleChunk(JSON.stringify({ name: "Bob" })) };
+      })(),
+    ),
+  );
+  const batchZipFile = new File([new Uint8Array(batchZipBuffer)], "compatible-png-characters.zip", {
+    type: "application/zip",
+  });
+  assert.equal(
+    await isMarinaraPackageZip(batchZipFile),
+    false,
+    "A batch export ZIP without data.json at root must not be mistaken for a single .marinara package",
+  );
+  const unpacked = await readFilesFromZip(batchZipFile, [".json", ".png", ".charx", ".marinara"]);
+  assert.deepEqual(
+    unpacked.map((file) => file.name),
+    ["Alice.png", "Bob.json"],
+  );
+  assert.deepEqual(
+    Buffer.from(await unpacked[0]!.arrayBuffer()),
+    ztxtPng,
+    "Binary PNG card bytes must survive batch ZIP export and client unpack intact",
+  );
+  assert.deepEqual(JSON.parse(await unpacked[1]!.text()), { name: "Bob" });
+
+  const packageZipBuffer = await collectStream(
+    streamExportZip(
+      (async function* () {
+        yield {
+          stem: "data",
+          extension: "json",
+          content: singleChunk(JSON.stringify({ version: 1, type: "marinara_character" })),
+        };
+      })(),
+    ),
+  );
+  const packageZipFile = new File([new Uint8Array(packageZipBuffer)], "Alice.marinara", {
+    type: "application/zip",
+  });
+  assert.equal(
+    await isMarinaraPackageZip(packageZipFile),
+    true,
+    "A single .marinara package with a native envelope in data.json must be recognized as a package",
+  );
+
+  const batchWithDataCardBuffer = await collectStream(
+    streamExportZip(
+      (async function* () {
+        yield { stem: "data", extension: "json", content: singleChunk(JSON.stringify({ name: "Data" })) };
+        yield { stem: "Alice", extension: "json", content: singleChunk(JSON.stringify({ name: "Alice" })) };
+      })(),
+    ),
+  );
+  const batchWithDataCardFile = new File([new Uint8Array(batchWithDataCardBuffer)], "compatible-characters.zip", {
+    type: "application/zip",
+  });
+  assert.equal(
+    await isMarinaraPackageZip(batchWithDataCardFile),
+    false,
+    "A batch export ZIP containing a card named data.json must not be mistaken for a single .marinara package",
   );
 }

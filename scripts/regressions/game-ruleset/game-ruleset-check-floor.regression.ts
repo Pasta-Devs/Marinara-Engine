@@ -9,38 +9,24 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed, refused } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetLiveStates,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-check-floor-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const [{ buildSkillCheckRulesetContext, resolveSkillCheckWithContext }, { getCapabilityPackageInstallIssue }] =
-  await Promise.all([
-    import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-  ]);
+const store = makeTempStore("check-floor");
+const { buildSkillCheckRulesetContext, resolveSkillCheckWithContext } =
+  await import("../../../packages/server/src/services/game/skill-check-resolution.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 418);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const document = (edit: (doc: Record<string, any>) => void = () => {}) => {
     const doc = JSON.parse(fiveEText);
     doc.sheet.derived.push({ id: "class_level", label: "Class level", op: "sum", of: [{ field: "level" }] });
@@ -51,16 +37,6 @@ try {
     ];
     edit(doc);
     return doc;
-  };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (doc: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(doc);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const definition = parsed(document());
   const build = (level: number) =>
@@ -168,19 +144,6 @@ try {
   {
     const gate =
       "A ruleset whose conditions or levels put a floor under their holder's checks (checkFloor) requires schemaVersion 2 and capabilityApi 1.418 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const floorOnly = document((doc) => {
       doc.combat.levels = doc.combat.levels.map((level: Record<string, unknown>) => {
         const { notWhile: _notWhile, ...rest } = level;
@@ -196,5 +159,5 @@ try {
     "Check floors: Reliable Talent lifts a d20 below 10 on a fully proficient skill, never a save, held off as notWhile says; Indomitable Might lifts a Strength check's total to the score, outside a fight and in a contest; gated at 1.418.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

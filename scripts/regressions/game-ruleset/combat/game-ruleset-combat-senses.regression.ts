@@ -3,11 +3,6 @@
  * Target menus, the director and resolution agree; nothing rolls against a target it cannot affect.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -19,26 +14,27 @@ import {
   rulesetOptionTargets,
   rulesetItemUseSchema,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  parsed as parsedOrThrow,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-senses-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("senses");
 
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, syncRulesetCombatants, rulesetDirectorStage } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 122);
-  const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
-  const base = read("../../../../docs/development/ruleset-5e-2014.example.json");
+  const base = JSON.parse(fiveEText);
   const spell = (id: string, needs?: string[], area = false) => ({
     id: id.toLowerCase(),
     label: id,
@@ -89,11 +85,6 @@ try {
     });
     doc.catalogs.push({ id: "singers", label: "Singers", holds: "creatures", entries: [creature(needs, area)] });
     return doc;
-  };
-  const parsedOrThrow = (doc: unknown): RulesetDefinition => {
-    const parsed = parseRulesetDefinition(doc);
-    assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
-    return parsed.definition;
   };
   const definition = parsedOrThrow(document());
   const block: RulesetStatBlock = { health: 80, defense: 12, initiativeModifier: 0, speed: 30, actions: [] };
@@ -385,7 +376,7 @@ try {
       if (!parsed.ok) assert.match(parsed.issues.join("; "), kind === "condition" ? /lacks/ : /needs/);
     }
   }
-  const schema = read("../../../../docs/extending/ruleset.schema.json");
+  const schema = readPublishedRulesetSchema();
   const found = { needs: 0, lacks: 0 };
   const walk = (node: any): void => {
     if (!node || typeof node !== "object") return;
@@ -481,5 +472,5 @@ try {
     "Senses: Deafened removes hearing targets, areas skip them without saves or damage, and the install gate requires 1.127.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -1,5 +1,5 @@
 /**
- * What the class re-test found the AI still never did, or did wrong (cloud class re-test 2026-10-24).
+ * What the class re-test found the AI still never did, or did wrong.
  *
  *   - A burst that turns only one kind of creature (Turn the Unholy) is weighed by those it may take,
  *     not the friends it is read out around, and the turns it takes from them count as a hold's do.
@@ -14,20 +14,17 @@
  *   - A summons held is not let go for a lesser held spell, nor for a held blow worth less than it.
  *   - A potion that ends on its drinker's next attack is worth one blow, not an hour of them.
  *   - A spell that grows with its slot is cast from the lowest slot that drops its target, and an
- *     aura that harms the foes in it is not let go for a buff (laptop playtest 2026-10-24).
+ *     aura that harms the foes in it is not let go for a buff.
  *   - A held buff is not cast again over itself, and nothing is paid for on its own side while every
- *     foe is sealed away (cloud batch 2026-10-25).
+ *     foe is sealed away.
  *   - A form held is not turned back from on its first turn to strike harder in its own shape.
  *   - A hold on the strongest foe is not traded for one on a lesser foe, and a rage is not entered
- *     with nothing to strike this turn (cloud AI fights 2026-10-25).
+ *     with nothing to strike this turn.
  *   - A creature called after the fight began is weighed like any other, not handed the first thing
- *     on its menu, and a bolt along a line is not thrown through a friend (cloud AI fights 2026-10-25).
+ *     on its menu, and a bolt along a line is not thrown through a friend.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   RULESET_SHAPE_REVERT_ID,
   applyRulesetCombatChoice,
@@ -47,18 +44,15 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { rulesetTakeShape } from "../../../../packages/shared/src/features/ruleset-combat/shape.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ai-class-retest-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("ai-class-retest");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, pickRulesetChoice, rankRulesetChoices, rulesetEffectWorth } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const features = [
     {
       id: "lay-on-hands",
@@ -317,7 +311,7 @@ try {
     assert.ok((hands.candidate.healing ?? 0) > 0.5, `weighed at the points that heal her: ${hands.candidate.healing}`);
   }
 
-  // ── Never a slot or a use on a creature somebody called (laptop playtest 2026-10-25: Wren spent two
+  // ── Never a slot or a use on a creature somebody called (Wren spent two
   //    1st level slots healing the Draft Horses she had conjured) ──
   {
     const scene = fight(
@@ -364,7 +358,7 @@ try {
     );
   }
 
-  // ── One that can harm nobody keeps out of the fight (laptop party A 2026-10-25: the owl) ──
+  // ── One that can harm nobody keeps out of the fight (the owl) ──
   {
     const scene = fight(
       [
@@ -387,7 +381,7 @@ try {
     );
   }
 
-  // ── A cast of many rounds is not begun in a fight (re-test 2026-10-24: Animate Dead's 10) ──
+  // ── A cast of many rounds is not begun in a fight (Animate Dead's 10) ──
   {
     const doom = { id: "doom", name: "Doom", budget: "action", toHit: 10, reach: 5, damage: { count: 10, sides: 10 } };
     const scene = (rounds: number) => {
@@ -402,7 +396,7 @@ try {
     assert.notEqual(scene(10), "doom", "one of ten rounds is not");
   }
 
-  // ── Held helpless, its turn says it could not act (cloud AI fights 2026-10-25: "risk") ──
+  // ── Held helpless, its turn says it could not act ("risk") ──
   {
     const scene = fight([
       { id: "o1", name: "o1", side: "enemy", block: block([smash]), at: { x: 5, y: 5 } },
@@ -416,7 +410,7 @@ try {
     });
     assert.deepEqual(said, ["cannotAct"]);
   }
-  // ── Caught unaware, the same (laptop playtest 2026-10-25: a surprised Serath "nothing worth the price") ──
+  // ── Caught unaware, the same (a surprised Serath "nothing worth the price") ──
   {
     const scene = fight([
       { id: "o1", name: "o1", side: "enemy", block: block([smash]), at: { x: 5, y: 5 } },
@@ -429,7 +423,7 @@ try {
       return event.type === "reasoning" && event.actorId === "o1" ? event.reasons!.map((one) => one.why) : [];
     });
     assert.deepEqual(said, ["cannotAct"]);
-    // In danger where it stands, too (laptop playtest 2026-10-25: a surprised High Priest's first turn
+    // In danger where it stands, too (a surprised High Priest's first turn
     // read "worth the danger it puts itself in").
     const ringed = fight([
       { id: "o1", name: "o1", side: "enemy", block: block([smash], { health: 6 }), at: { x: 5, y: 5 } },
@@ -620,7 +614,7 @@ try {
       "storm",
       "the wolves are kept",
     );
-    // Nor for a hold on the foe (cloud AI fights 2026-10-25: five Draft Horses sent away for a Hold
+    // Nor for a hold on the foe (five Draft Horses sent away for a Hold
     // Person on the Assassin, who saved).
     const hold = {
       id: "hold",
@@ -637,7 +631,7 @@ try {
     assert.notEqual(pickRulesetChoice(definition, scene.state, next, "mira")?.option.id, "hold", "the wolves are kept");
   }
 
-  // ── A bolt along a line is not thrown through a friend (cloud AI fights 2026-10-25: a Javelin of
+  // ── A bolt along a line is not thrown through a friend (a Javelin of
   //    Lightning's bolt through Vex and the called horses) ──
   {
     const javelin = {
@@ -681,7 +675,7 @@ try {
     );
   }
   // ── A creature called after the fight began is weighed, not handed the first thing it could do
-  //    (cloud AI fights 2026-10-25: Draft Horses idled two cells from the Gladiator) ──
+  //    (Draft Horses idled two cells from the Gladiator) ──
   {
     const call = {
       id: "call",
@@ -730,8 +724,7 @@ try {
     assert.ok(choice?.to ?? choice?.choice.to, "after a walk");
   }
 
-  // ── A hold on the strongest foe is kept, not traded for a hold on a lesser one (cloud AI fights
-  //    2026-10-25: a Hold Person on the paralysed Gladiator let go to hold a Bandit) ──
+  // ── A hold on the strongest foe is kept, not traded for a hold on a lesser one (a Hold Person on the paralysed Gladiator let go to hold a Bandit) ──
   {
     const hold = {
       id: "hold",
@@ -772,8 +765,7 @@ try {
     );
   }
 
-  // ── Rage is not entered when nothing this turn can strike a foe: it ends with the turn (cloud AI
-  //    fights 2026-10-25: a Frenzy entered for a one-cell step) ──
+  // ── Rage is not entered when nothing this turn can strike a foe: it ends with the turn (a Frenzy entered for a one-cell step) ──
   {
     const fury = {
       id: "fury",
@@ -806,7 +798,7 @@ try {
       "fury beside a foe",
     );
     // Already furious, raging again puts on nothing new: what goes with the fury (its damage) is
-    // the fury's own (laptop playtest 2026-10-25: Ulfgar raged again while raging).
+    // the fury's own (Ulfgar raged again while raging).
     const again = fight([
       { id: "grak", name: "grak", side: "party", block: block([smash]), at: { x: 2, y: 5 } },
       { id: "orc", name: "orc", side: "enemy", block: block([smash]), at: { x: 3, y: 5 } },
@@ -823,8 +815,7 @@ try {
     const choices = ranked(again, "grak");
     assert.equal(choices.find((one) => one.candidate.action.option.id === "fury")?.candidate.setup ?? 0, 0);
     assert.notEqual(choices[0]?.candidate.action.option.id, "fury", "no fury while furious");
-    // Nor another way into it while it holds, a foe in reach or not (laptop playtest 2026-10-25:
-    // Ulfgar, raging by Frenzy, raged again in round 4, and the rage ended with the turn).
+    // Nor another way into it while it holds, a foe in reach or not (Ulfgar, raging by Frenzy, raged again in round 4, and the rage ended with the turn).
     for (const at of [
       { x: 3, y: 5 },
       { x: 15, y: 9 },
@@ -853,8 +844,7 @@ try {
     }
   }
 
-  // ── A spell that grows with its slot is cast from the lowest slot that drops its target (laptop
-  //    playtest 2026-10-24: a Guiding Bolt from a 3rd-level slot at a wolf, four 1st-level slots free) ──
+  // ── A spell that grows with its slot is cast from the lowest slot that drops its target (a Guiding Bolt from a 3rd-level slot at a wolf, four 1st-level slots free) ──
   {
     const lance = {
       id: "lance",
@@ -904,7 +894,7 @@ try {
     };
     assert.equal(paid(11), "slots_1", "4d6 drops a wolf at 11: the 1st-level slot");
     // One that grows no bigger, with no 1st-level slot left, comes out of the least slot that can pay
-    // (laptop 2026-10-25: an Entangle from a 3rd-level slot with 2nd-level ones free).
+    // (an Entangle from a 3rd-level slot with 2nd-level ones free).
     const flat = {
       ...lance,
       id: "flat",
@@ -940,8 +930,7 @@ try {
     );
   }
 
-  // ── A heal comes out of the least slot that pays for it, grown or not (cloud caster re-test
-  //    2026-10-26: Healing Word from 8th, 5th and 4th level slots with 2nd and 3rd left, and from a
+  // ── A heal comes out of the least slot that pays for it, grown or not (Healing Word from 8th, 5th and 4th level slots with 2nd and 3rd left, and from a
   //    2nd with a 1st left) ──
   {
     const mend = {
@@ -1010,8 +999,7 @@ try {
     paidFrom(0);
   }
 
-  // ── One that grows every second step is never paid one step up for nothing (cloud pass
-  //    2026-10-25: a Spiritual Weapon out of a 3rd-level slot, every 2nd-level one free) ──
+  // ── One that grows every second step is never paid one step up for nothing (a Spiritual Weapon out of a 3rd-level slot, every 2nd-level one free) ──
   {
     const every = {
       id: "every",
@@ -1061,8 +1049,7 @@ try {
     assert.ok(!pools.includes("slots_2"), `a 2nd-level slot adds nothing: ${pools.join(", ")}`);
   }
 
-  // ── An aura held that harms the foes in it, not let go for a buff (laptop playtest 2026-10-24:
-  //    Spirit Guardians around the goblins dropped for a Bless) ──
+  // ── An aura held that harms the foes in it, not let go for a buff (Spirit Guardians around the goblins dropped for a Bless) ──
   {
     const triggers = ["enter", "turn-start"];
     const guardians = {
@@ -1132,8 +1119,7 @@ try {
       return ranked(scene, "mira").find((one) => one.candidate.action.option.id === "rally");
     })();
     assert.ok(empty && full && full.score < empty.score, "dearer to let go of with foes in it");
-    // One that may be moved onto a foe is dear to let go of though nobody stands in it now (laptop
-    // playtest 2026-10-25: Wren let her Moonbeam go in round 2 for Conjure Animals).
+    // One that may be moved onto a foe is dear to let go of though nobody stands in it now (Wren let her Moonbeam go in round 2 for Conjure Animals).
     const beam = {
       ...guardians,
       id: "beam",
@@ -1161,7 +1147,7 @@ try {
   }
 
   // ── A lasting area that harms whoever is in it each turn is worth more than one round of its harm
-  //    (laptop playtest 2026-10-25: a druid with Moonbeam cast only cantrips) ──
+  //    (a druid with Moonbeam cast only cantrips) ──
   {
     const flash = {
       id: "flash",
@@ -1218,7 +1204,7 @@ try {
   }
 
   // ── A held buff is not cast again over itself, nor any paid buff while every foe is sealed away
-  //    (cloud batch 2026-10-25: Bless cast again on the same three, and over a Resilient Sphere) ──
+  //    (Bless cast again on the same three, and over a Resilient Sphere) ──
   {
     const bless = {
       id: "bless",
@@ -1275,7 +1261,7 @@ try {
     assert.equal(blessing(sealed), undefined, "no Bless while the only foe is sealed in a sphere");
   }
 
-  // ── Sealed in a sphere, a burst it throws is worth nothing to it (cloud batch 2026-10-26: a mage in a
+  // ── Sealed in a sphere, a burst it throws is worth nothing to it (a mage in a
   //    Bead of Force's sphere cast Fireball twice at a party it could not reach) ──
   {
     const burst = {
@@ -1309,7 +1295,7 @@ try {
   }
 
   // ── A form kept from before the fight is not turned back from on its first turn to strike harder
-  //    in its own (cloud probes 2026-10-25: a druid's Wolf let go at once for Conjure Animals) ──
+  //    in its own (a druid's Wolf let go at once for Conjure Animals) ──
   {
     const storm = {
       id: "storm",
@@ -1352,7 +1338,7 @@ try {
       RULESET_SHAPE_REVERT_ID,
     );
     // Nearly spent, the form still has its holder's own health behind it: it goes on biting rather
-    // than hiding or dodging (cloud batch 2026-10-25: a kept Wolf at 2 of 5 hid, then dodged).
+    // than hiding or dodging (a kept Wolf at 2 of 5 hid, then dodged).
     rowan.shape!.health!.value = 2;
     // As a beast thinks: it minds itself once it is hurt.
     (scene.state.party.find((unit) => unit.id === "rowan") as { tactics?: unknown }).tactics = { mind: "instinct" };
@@ -1360,8 +1346,7 @@ try {
     assert.equal(pick?.option.id, "bite", JSON.stringify(pick?.option.id));
   }
 
-  // ── One who heals does not walk up for a blow worth next to nothing (cloud neutral pass 2026-10-26:
-  //    a Doctor out of First Aid crossed the board 25 times to punch for 1d3) ──
+  // ── One who heals does not walk up for a blow worth next to nothing (a Doctor out of First Aid crossed the board 25 times to punch for 1d3) ──
   {
     const fist = {
       id: "fist",
@@ -1394,8 +1379,7 @@ try {
     assert.equal(walked([fist, mend]), false, "one who heals keeps back");
   }
 
-  // ── A party half held helpless is not finished off through the held at a usual table (laptop pass 6
-  //    2026-10-26: ghoul paralysis and a Hold Person wiped a party in a Moderate fight) ──
+  // ── A party half held helpless is not finished off through the held at a usual table (ghoul paralysis and a Hold Person wiped a party in a Moderate fight) ──
   {
     const scene = fight([
       { id: "pell", name: "pell", side: "party", block: block([poke]), at: { x: 5, y: 5 } },
@@ -1412,7 +1396,7 @@ try {
     assert.equal(struck(), "fen", "the one still free");
     scene.state.difficulty = "hard" as never;
     assert.equal(struck(), "pell", "a hard table's foe takes the critical");
-    // A cruel one at a usual table eases off too (laptop interim 2026-10-26: the SRD's cruel ghouls).
+    // A cruel one at a usual table eases off too (the SRD's cruel ghouls).
     scene.state.difficulty = "normal" as never;
     rulesetCombatant(scene.encounter, "orc")!.temperament = "cruel" as never;
     assert.equal(struck(), "fen", "a cruel foe at a usual table");
@@ -1437,7 +1421,7 @@ try {
     assert.ok(rulesetGap(rulesetCombatant(after, "orc"), rulesetCombatant(after, "fen")) < gap, "it walked for fen");
   }
 
-  // ── Nothing put on a hero already down is worth anything (cloud re-test 2026-10-26: a legendary
+  // ── Nothing put on a hero already down is worth anything (a legendary
   //    Frightening Gaze spent twice on an unconscious hero) ──
   {
     const gaze = {
@@ -1458,7 +1442,7 @@ try {
     assert.equal(rulesetEffectWorth(definition, definition.combat!, scene.encounter, orc, action, pell), 0);
   }
 
-  // ── A thinking foe goes for the healer first (Alyssa 2026-10-26: "No point in focusing Ulfgar if a
+  // ── A thinking foe goes for the healer first ("No point in focusing Ulfgar if a
   //    Cleric is just going to Healing Word him every round and pick him right back up") ──
   {
     const mend = {
@@ -1484,7 +1468,7 @@ try {
   }
 
   // ── What ends with another put on with it lasts as that one does: Hideous Laughter's incapacitated,
-  //    as long as its laughing (laptop 2026-10-25: a Counterspell let it go at its own caster) ──
+  //    as long as its laughing (a Counterspell let it go at its own caster) ──
   {
     const scene = fight([
       { id: "vyre", name: "vyre", side: "party", block: block([poke]), at: { x: 2, y: 5 } },
@@ -1516,5 +1500,5 @@ try {
     "AI class re-test: turning by kind, chosen-use heals, granted dodges, twinned, exhaustion priced, no Slow as support, held summons kept, a one-blow potion kept, a called creature weighed, no bolt through a friend.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

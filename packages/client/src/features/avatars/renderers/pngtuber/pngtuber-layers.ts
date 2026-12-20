@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // PNGTuber avatars: layer sets from sprites, and the frame rules the renderer follows (lane: 2D)
-// ──────────────────────────────────────────────
 // Pure functions (no DOM), shared by the renderer and the setup panel and pinned by
 // scripts/regressions/avatars/avatar-2d-renderers.regression.ts.
 import {
@@ -355,6 +353,17 @@ export function pickPngtuberPicture(set: PngtuberLayerSet, mouthOpen: boolean, e
   if (mouthOpen) return set.mouthOpen ?? set.base;
   if (eyesClosed) return set.eyesClosed ?? set.base;
   return set.base;
+}
+
+/** The URL to draw for a set: the talk/blink frame when it resolves, else the face itself (#10097: a saved
+ *  `happy_talk` the worn outfit's folder lacks shows `happy` closed rather than nothing). */
+export function pngtuberPictureUrl(
+  set: PngtuberLayerSet,
+  mouthOpen: boolean,
+  eyesClosed: boolean,
+  resolve: (ref: AvatarImageRef) => string | null,
+): string | null {
+  return resolve(pickPngtuberPicture(set, mouthOpen, eyesClosed)) ?? resolve(set.base);
 }
 
 /** Mouth open or shut for one frame, with hysteresis so a level hovering at the edge does not flicker. Vowels

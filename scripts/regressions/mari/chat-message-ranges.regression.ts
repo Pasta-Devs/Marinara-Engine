@@ -141,6 +141,12 @@ try {
       async listActiveEntries() {
         return [];
       },
+      async withActiveSwipes<T>(entries: T[]) {
+        return entries;
+      },
+      async readAgentLoreSwipeStates() {
+        return new Map();
+      },
       async getById() {
         return null;
       },
@@ -161,7 +167,6 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     excludedSourceAgentIds: [],
-    gameState: null,
     gameSpotifyMusicEnabled: false,
     agentContext: {
       chatId: rangedChatId,

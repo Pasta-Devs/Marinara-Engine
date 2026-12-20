@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// The world engine in play (worldgen W5): a week of the world's own business at a time, on the world
-// as the story has left it. The rules are the history's (W3) at a week's grain: fortunes and how groups
+// The world engine in play: a week of the world's own business at a time, on the world
+// as the story has left it. The rules are the history's at a week's grain: fortunes and how groups
 // get on drift and are pulled back toward the middle, heads step down, trouble finds places on hard
 // times, and tension that has brewed for a season can become a war over a place. Only the kinds of
 // change the world has, scaled by its pace. It never resolves a change where the party is (that is a
 // hook for the scene) and never touches the party. Its dice come from the seed and the step, and the
 // state the story has built so far, so the same replies always give the same world.
-// ──────────────────────────────────────────────
 import type { WorldChangeKind } from "../../schemas/world-kit.schema.js";
 import { worldStream, type WorldPlace } from "./compile.js";
 import { worldPlaceNamed } from "./edits.js";
@@ -90,7 +88,7 @@ export function stepWorld(game: GameWorld, state: WorldEngineState, step: number
   const on = (kind: WorldChangeKind) => kit.change.kinds[kind].on;
   const random = worldStream(seed, "play", String(step));
   const day = step * WORLD_STEP_DAYS;
-  // ponytail: a settlement added by hand (W9c) is left out of the world's own changes, so adding one never
+  // ponytail: a settlement added by hand is left out of the world's own changes, so adding one never
   // rewrites the weeks already played (the present is folded again from day 0). Its fortune stays where
   // it started; stamping the day it was added and joining it from then is the upgrade.
   const settlements = world.places.filter(
@@ -254,7 +252,7 @@ export function stepWorld(game: GameWorld, state: WorldEngineState, step: number
 
 /** Days from each settlement to `from` along the world's links (none for a place no way reaches). The
  *  links are the compiled world's: how far word and change travel is the world's own, which hand edits
- *  (W9c) never rewrite for the weeks already played, as they never rewrite its history. */
+ *  never rewrite for the weeks already played, as they never rewrite its history. */
 export function worldTravelDays(game: GameWorld, from: string): Map<string, number> {
   const links = game.edits ? worldPreEdit(game).links : game.world.links;
   const known = travelCache.get(links);

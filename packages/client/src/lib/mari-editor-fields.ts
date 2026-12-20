@@ -14,6 +14,7 @@ import {
   mariUpdateCall,
   type MariDeclinedField,
   type MariEditorKind,
+  recordOrNull,
 } from "@marinara-engine/shared";
 
 export {
@@ -26,10 +27,6 @@ export {
   mariPatchFieldId,
 };
 export type { MariEditorKind };
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
 
 /** The anchored fields under `root` in page order, once each, named by `label` (her change cards' `fieldLabel`;
  * passed in so this module stays free of the diff code). */
@@ -169,7 +166,7 @@ export function heldCallsAreEditorText(heldCalls: unknown) {
     Array.isArray(heldCalls) &&
     heldCalls.length > 0 &&
     heldCalls.every((raw) => {
-      const call = asRecord(raw);
+      const call = recordOrNull(raw);
       const update = mariUpdateCall(call?.name, call?.arguments);
       if (!update) return false;
       // Keys the server writes for this kind; ids, the action, wrappers and the `extensions` parent map to no field.
@@ -203,7 +200,7 @@ export function heldEditorFields(heldCalls: unknown): Array<MariReviewField & { 
   if (!Array.isArray(heldCalls)) return [];
   const fields: Array<MariReviewField & { value: string; rank: number }> = [];
   for (const raw of heldCalls) {
-    const call = asRecord(raw);
+    const call = recordOrNull(raw);
     const update = mariUpdateCall(call?.name, call?.arguments);
     if (!update) continue;
     for (const [key, value] of Object.entries(update.patch)) {
@@ -265,8 +262,8 @@ export function keptEditorFields(
         ? ids.flatMap((id) =>
             (pendingById.get(id)?.diffPreview ?? []).flatMap((change) => {
               const rowKind = change.action === "update" ? mariEditorKindForTable(change.table) : null;
-              const before = asRecord(change.before) ?? {};
-              const after = asRecord(change.after) ?? {};
+              const before = recordOrNull(change.before) ?? {};
+              const after = recordOrNull(change.after) ?? {};
               const changed = Object.keys(after).filter(
                 (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]),
               );
@@ -295,13 +292,13 @@ export function keptEditorFields(
 /** A field's value in an editor form (`description`, `extensions.backstory`), as text. */
 export function formFieldValue(data: unknown, fieldId: string): string {
   let value: unknown = data;
-  for (const part of fieldId.split(".")) value = asRecord(value)?.[part];
+  for (const part of fieldId.split(".")) value = recordOrNull(value)?.[part];
   return typeof value === "string" ? value : "";
 }
 
 export function withFormFieldValue<T>(data: T, fieldId: string, value: unknown): T {
   const [head, ...rest] = fieldId.split(".");
-  const record = asRecord(data) ?? {};
+  const record = recordOrNull(data) ?? {};
   return {
     ...record,
     [head!]: rest.length ? withFormFieldValue(record[head!], rest.join("."), value) : value,

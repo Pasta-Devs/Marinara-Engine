@@ -1,10 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-for (const theme of ["dark", "light"] as const) {
+// Start session answers the client as an event stream (#10917): its result is the last event's data.
+const streamedResult = (body: string) =>
+  JSON.parse(
+    body
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .at(-1)!
+      .slice(6),
+  ).data;
+for (const theme of ONE_THEME) {
   for (const session of ["reused", "carried"] as const) {
     test(`agent reference survives ${session} Game session (${theme})`, async ({ page }, testInfo) => {
       const chatIds: string[] = [];
@@ -111,26 +120,40 @@ for (const theme of ["dark", "light"] as const) {
         await page.request.post(`/api/chats/${chatId}/messages`, {
           data: { role: "assistant", content: "The lantern rests beside the gate." },
         });
+        // Chromium keeps no body for an event-stream response, so the page's own response cannot be read back:
+        // the result comes from the stream the route fetched, once the page has it.
+        let startResult!: (body: { sessionChat: { id: string } }) => void;
+        let startFailed!: (error: unknown) => void;
+        const started = new Promise<{ sessionChat: { id: string } }>((resolve, reject) => {
+          startResult = resolve;
+          startFailed = reject;
+        });
         // Another window may already have started the session while this window still
         // shows its concluded snapshot. Exercise the real idempotent reuse response.
         await page.route("**/api/game/session/start", async (route) => {
-          if (session === "reused") {
-            const changed = await page.request.patch(`/api/chats/${chatId}/metadata`, {
-              data: { gameSessionStatus: "active" },
+          try {
+            if (session === "reused") {
+              const changed = await page.request.patch(`/api/chats/${chatId}/metadata`, {
+                data: { gameSessionStatus: "active" },
+              });
+              expect(changed.ok()).toBeTruthy();
+            }
+            const response = await route.fetch();
+            const body = streamedResult(await response.text());
+            expect(response.ok()).toBeTruthy();
+            expect(typeof body.sessionChat.metadata).toBe("string");
+            expect(JSON.parse(body.sessionChat.metadata).agentLorebookAttachments["hierarchical-maps"]).toEqual({
+              enabled: true,
+              lorebookId: bookId,
             });
-            expect(changed.ok()).toBeTruthy();
+            if (body.sessionChat.id !== chatId) chatIds.push(body.sessionChat.id);
+            holdDetail = true;
+            await route.fulfill({ response });
+            startResult(body);
+          } catch (error) {
+            startFailed(error);
+            await route.abort().catch(() => {});
           }
-          const response = await route.fetch();
-          const body = await response.json();
-          expect(response.ok()).toBeTruthy();
-          expect(typeof body.sessionChat.metadata).toBe("string");
-          expect(JSON.parse(body.sessionChat.metadata).agentLorebookAttachments["hierarchical-maps"]).toEqual({
-            enabled: true,
-            lorebookId: bookId,
-          });
-          if (body.sessionChat.id !== chatId) chatIds.push(body.sessionChat.id);
-          holdDetail = true;
-          await route.fulfill({ response });
         });
         await seedUIState(
           page,
@@ -153,24 +176,31 @@ for (const theme of ["dark", "light"] as const) {
           { id: chatId, version },
         );
         await page.goto("/", { waitUntil: "domcontentloaded" });
-        const started = page.waitForResponse(
-          (response) => response.url().endsWith("/api/game/session/start") && response.request().method() === "POST",
-        );
         await page.getByRole("button", { name: "New Session", exact: true }).click();
-        const body = await (await started).json();
+        // Bounded below the test's own timeout, so a start that never comes still reaches the cleanup below.
+        let startTimer: ReturnType<typeof setTimeout> | undefined;
+        const body = await Promise.race([
+          started,
+          new Promise<never>((_, reject) => {
+            startTimer = setTimeout(() => reject(new Error("the page never started the session")), 30_000);
+          }),
+        ]).finally(() => clearTimeout(startTimer));
         expect(body.sessionChat.id === chatId).toBe(session === "reused");
         await openChatSettings(page);
         const drawer = drawerToggle(chatSettingsDrawer(page, "agents"));
         if ((await drawer.getAttribute("aria-expanded")) !== "true") await drawer.click();
         const attachment = page.locator('[data-agent-lorebook-attachment="hierarchical-maps"]').first();
         await expect(attachment).toBeVisible();
+        // Session start parses the streamed metadata before the first detail read, even for a new chat.
         expect(
           await page.evaluate(async (id) => {
             const { queryClient } = await import("/src/lib/query-client.ts" as string);
             const cached = queryClient.getQueryData(["chats", "detail", id]) as { metadata: unknown } | undefined;
-            return typeof cached?.metadata;
+            return cached?.metadata;
           }, body.sessionChat.id),
-        ).toBe("string");
+        ).toMatchObject({
+          agentLorebookAttachments: { "hierarchical-maps": { enabled: true, lorebookId: bookId } },
+        });
         await attachment.scrollIntoViewIfNeeded();
         await page.screenshot({ path: testInfo.outputPath("game-session-reference.png") });
         const toggle = attachment.getByRole("switch", { name: "Attach lorebook for the specific agent" });

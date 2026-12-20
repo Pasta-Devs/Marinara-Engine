@@ -2,7 +2,7 @@ import { chooseConnection } from "./connection-picker.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import {
   WORLD_GENERATOR_VERSION,
   WORLD_STARTER_KITS,
@@ -14,6 +14,11 @@ import {
 import { chooseOption } from "./select-field.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+/** The world wizard's routes answer as a Game event stream (#10939): the result, or a refusal with its issues. */
+const gameStream = (event: Record<string, unknown>) => ({
+  contentType: "text/event-stream",
+  body: `data: ${JSON.stringify(event)}\n\n`,
+});
 
 // An Experience with an inline setup block: a seed, a generated config and a custom widget
 // requirement the wizard has to apply for as long as the Experience is switched on.
@@ -90,8 +95,8 @@ async function mountWizard(page: Page, testInfo: TestInfo, options: WizardMountO
       const { default: ReactDOM } = await import(dependencyUrl("react-dom_client"));
       const { QueryClient, QueryClientProvider } = await import(dependencyUrl("@tanstack_react-query"));
       const container = document.createElement("div");
-      // In the app the wizard's z-[10001] layers stay inside the shell, under the body-level pickers
-      // (z-[10000]). Mounted straight on <body> they would cover the "Model for …" picker, so the
+      // In the app the wizard's z-[10001] layers stay inside the shell, under the body-level modals
+      // (z-[10000]) and pickers (z-[10050]). Mounted straight on <body> they would cover a modal, so the
       // container holds them just under it and over the Home page.
       container.style.cssText = "position: fixed; inset: 0; z-index: 9999";
       document.body.append(container);
@@ -294,7 +299,7 @@ test("Game Features switches keep equal thumb insets and do not shrink on mobile
   await page.screenshot({ path: info.outputPath("game-feature-switches.png"), animations: "disabled" });
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Registered combat setup choices stay visible, allowed and selected (${theme})`, async ({ page }, info) => {
     test.setTimeout(90_000);
     const customLabel = "Hex board with a deliberately long registered combat presentation label";
@@ -855,7 +860,7 @@ test("Tactical setup leaves the board size to the Game Master and retires battle
   await expect(wizard.getByPlaceholder("Name your adventure...", { exact: true })).toHaveValue("River crossing");
   const { next } = stepNavigation(wizard);
   await next();
-  // The board's size is the Game Master's, by the place (2026-10-24): the wizard asks for no size, seed or
+  // The board's size is the Game Master's, by the place: the wizard asks for no size, seed or
   // terrain guidance, whatever a setup file carries.
   for (const field of ["Battlefield seed", "Battlefield size", "Terrain guidance"]) {
     await expect(wizard.getByLabel(field, { exact: true })).toHaveCount(0);
@@ -892,15 +897,18 @@ test("A setting kit is off by default, can be picked, written for the setting, e
     writes.push(route.request().postDataJSON());
     if (gate) await gate;
     if (refuse) {
-      await route.fulfill({
-        status: 422,
-        json: {
-          error: "The model could not write a setting kit that holds together.",
-          issues: ["layers: Exactly one layer holds the settlements"],
-        },
-      });
+      await route.fulfill(
+        gameStream({
+          type: "error",
+          status: 422,
+          data: {
+            error: "The model could not write a setting kit that holds together.",
+            issues: ["layers: Exactly one layer holds the settlements"],
+          },
+        }),
+      );
     } else {
-      await route.fulfill({ json: { kit: written } });
+      await route.fulfill(gameStream({ type: "done", data: { kit: written } }));
     }
   });
 
@@ -959,7 +967,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await expect(wizard.getByLabel("Name", { exact: true })).toHaveValue("Harbor town life");
   await expect(wizard.getByRole("alert")).toHaveCount(0);
   expect(writes).toHaveLength(3);
-  // The modern day kit brought its own genre, since none was chosen (worldgen W6g).
+  // The modern day kit brought its own genre, since none was chosen.
   expect(writes[2]).toMatchObject({ connectionId: "wizard-connection", genre: "Modern", tone: "Heroic" });
   expect(writes[2]!.start.id).toBe("modern_day");
 
@@ -970,12 +978,12 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await sizes.pressSequentially(" city");
   await wizard.getByRole("checkbox", { name: "Crime", exact: true }).check();
   await wizard.getByLabel("What Crime looks like here", { exact: true }).fill("smuggling on the docks");
-  // What a won fight drops, in the kit's own words (worldgen W6a).
+  // What a won fight drops, in the kit's own words.
   await wizard.getByLabel("Common", { exact: true }).fill("Fishing net, Tide table,");
-  // Its money and what it sells (worldgen W6b).
+  // Its money and what it sells.
   await wizard.getByLabel("Coin", { exact: true }).nth(1).fill("buck");
   await wizard.getByLabel("Price of Coffee, in the smallest coin", { exact: true }).fill("350");
-  // Its elements (worldgen W6c): modern day has none, and one can be added.
+  // Its elements: modern day has none, and one can be added.
   await expect(wizard.getByText("This setting has no elemental attacks.", { exact: true })).toBeVisible();
   // Back to the classic six as words to change: a renamed element is renamed where the kit names it.
   await wizard.getByRole("button", { name: "Back to the classic six", exact: true }).click();
@@ -983,10 +991,10 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await wizard.getByLabel("Element", { exact: true }).first().fill("Flame");
   await wizard.getByRole("button", { name: "Add an element", exact: true }).click();
   await wizard.getByLabel("Element", { exact: true }).last().fill("Tide");
-  // Its battlefields (worldgen W6d): a scene renamed and a tile word of its own.
+  // Its battlefields: a scene renamed and a tile word of its own.
   await wizard.getByLabel("Scene", { exact: true }).first().fill("Harbor road");
   await wizard.getByLabel("Open tiles", { exact: true }).fill("Quay");
-  // Its art and music (worldgen W6f): the modern day's own family, changed to the jazz age's.
+  // Its art and music: the modern day's own family, changed to the jazz age's.
   await expect(wizard.getByLabel("Art and music", { exact: true })).toHaveAttribute("data-value", "modern");
   await chooseOption(page, wizard.getByLabel("Art and music", { exact: true }), "Jazz age");
   // Retyping the places keeps the settlements on the layer of that name.
@@ -1068,7 +1076,7 @@ test("The wizard suggests settings from across settings, and a picked kit brings
   await page.route("**/api/capability-packages/agents", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/connections", (route) => route.fulfill({ json: wizardConnections }));
   await page.route("**/api/lorebooks", (route) => route.fulfill({ json: [] }));
-  // Which starter setting each suggested setting comes from (worldgen W6g).
+  // Which starter setting each suggested setting comes from.
   const english = JSON.parse(
     readFileSync(new URL("../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
   ) as Record<string, string>;
@@ -1164,6 +1172,7 @@ test("A shared setup brings its setting kit to a new game and refuses one that d
   // does not draw), so nothing of it lands over what the first file set.
   const noSettlements = { ...wuxia, layers: wuxia.layers.map(({ settlements: _, ...layer }) => layer) };
   await file.setInputFiles(shared(noSettlements, "Broken kit"));
+  // A fixed wait: the refused file must not change the name in this time.
   await page.waitForTimeout(500);
   await expect(gameName).toHaveValue("Rivers and lakes");
   const { next } = stepNavigation(wizard);
@@ -1226,13 +1235,18 @@ test("A world is made from a seed in the kit's words: the lore's places kept, th
   const asked = { canon: [] as Array<Record<string, any>>, brief: [] as Array<Record<string, any>> };
   await page.route("**/api/game/world-canon", async (route) => {
     asked.canon.push(route.request().postDataJSON());
-    await route.fulfill({ json: { places: canon, events: canonEvents, repairs: [], entriesRead: 3, entriesLeft: 0 } });
+    await route.fulfill(
+      gameStream({
+        type: "done",
+        data: { places: canon, events: canonEvents, repairs: [], entriesRead: 3, entriesLeft: 0 },
+      }),
+    );
   });
   let gate: Promise<void> | null = null;
   await page.route("**/api/game/world-brief", async (route) => {
     asked.brief.push(route.request().postDataJSON());
     if (gate) await gate;
-    await route.fulfill({ json: { brief, repairs: [] } });
+    await route.fulfill(gameStream({ type: "done", data: { brief, repairs: [] } }));
   });
 
   const wizard = await mountWizard(page, testInfo, { isNewGame: true });
@@ -1425,6 +1439,7 @@ test("A shared setup brings its world to a new game", async ({ page }, testInfo)
   await expect(gameName).toHaveValue("Rivers and lakes");
   // A world that is not one refuses the whole file.
   await file.setInputFiles(shared({ ...world, seed: -1 }, "Broken world"));
+  // A fixed wait: the refused file must not change the name in this time.
   await page.waitForTimeout(500);
   await expect(gameName).toHaveValue("Rivers and lakes");
   const { next } = stepNavigation(wizard);

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -18,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
 });
 
-// Slice 85: press and hold the Home Mari widget to lift her, drag her, and let her spring home.
+// Press and hold the Home Mari widget to lift her, drag her, and let her spring home.
 async function holdWidgetAndDrag(page: Page) {
   const art = page.locator("[data-home-professor-art]");
   await expect(art).toBeVisible({ timeout: 30_000 });
@@ -41,7 +42,7 @@ test("pressing and dragging the Home Mari widget lifts her, then she springs bac
 }, testInfo) => {
   await page.goto("/");
   const { figure, art, startX, startY } = await holdWidgetAndDrag(page);
-  await page.waitForTimeout(400);
+  await settled(figure);
   await page.screenshot({ path: testInfo.outputPath(`mari-hold-held-${testInfo.project.name}.png`) });
   await page.mouse.up();
   await expect(figure).toBeHidden({ timeout: 3_000 });
@@ -104,7 +105,7 @@ test("after a drag that ends away from her head, Enter on the door still opens M
   await expect(page.locator('[data-component="GlobalOmnibar.Mari"]')).toBeVisible();
 });
 
-// Slice 85 full spin: circling the pointer while holding her swings her over the top; still, she settles.
+// Full spin: circling the pointer while holding her swings her over the top; still, she settles.
 async function figureAngle(figure: ReturnType<Page["locator"]>) {
   return figure.evaluate((el) => {
     const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
@@ -140,7 +141,7 @@ test("circling the pointer while holding her turns her upside down, and she sett
   await expect(figure).toBeHidden({ timeout: 3_000 });
 });
 
-// Slice 85 smash: the viewport edges are walls. A fast hit bonks her and she stays on screen; two
+// Smash: the viewport edges are walls. A fast hit bonks her and she stays on screen; two
 // hits in a row count as shaking her, so she gets dizzy.
 test("a fast flick into the left edge bonks her, and she stays on screen", async ({ page }) => {
   await page.goto("/");
@@ -154,7 +155,7 @@ test("a fast flick into the left edge bonks her, and she stays on screen", async
   await expect(figure).toBeHidden({ timeout: 3_000 });
 });
 
-// Slice 85 phone flick: the page sends touch-type pointer events on a real clock, so the hand's speed is
+// Phone flick: the page sends touch-type pointer events on a real clock, so the hand's speed is
 // exactly what `durMs` says. A CDP touch round trip is too slow to pace a flick. Returns whether she bonked
 // and how far her figure went past the screen during the flick.
 async function phoneFlick(page: Page, toX: number, durMs: number) {

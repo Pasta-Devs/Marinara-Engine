@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// ConnectionAccountEditor — picture, name, address, key, models and shared limits for one Connection
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, ChevronRight, Trash2, Wifi } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalServerAddress,
@@ -45,7 +43,9 @@ import { ProviderIcon } from "./ProviderIcon";
 import { ConnectionUsageSection, SECTION_HEADING_CLASS } from "./ConnectionBalance";
 import { starAnchorOf } from "../../hooks/use-model-star";
 import { useVoiceRowId } from "../../hooks/use-tts";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
 
 type Draft = {
   name: string;
@@ -143,11 +143,14 @@ function SecretField({
 export function ConnectionAccountEditor({
   accountId,
   replaceKey = false,
+  stepAside = false,
   onClose,
 }: {
   accountId: string;
   /** Opened from "Replace key": the key field starts empty and focused. */
   replaceKey?: boolean;
+  /** Opened from the Connections panel: its floating window steps aside for a model opened here (#10124). */
+  stepAside?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -158,7 +161,9 @@ export function ConnectionAccountEditor({
   const remove = useDeleteConnectionAccount();
   const test = useTestConnection(accountId);
   const testFailure = useUIStore((state) => state.connectionTestFailures[accountId]);
-  const openConnectionDetail = useUIStore((state) => state.openConnectionDetail);
+  const openConnectionDetailInStore = useUIStore((state) => state.openConnectionDetail);
+  const openConnectionDetailAside = useAsideOpener("connections", openConnectionDetailInStore);
+  const openConnectionDetail = stepAside ? openConnectionDetailAside : openConnectionDetailInStore;
   const account = accounts?.find((entry) => entry.id === accountId) ?? null;
   const models = sortByModelId(
     groupModelsByAccount((rawRows ?? []) as ConnectionRowData[], accounts ?? []).groups.find(
@@ -267,7 +272,7 @@ export function ConnectionAccountEditor({
       if (close) onClose();
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.saveFailed"));
+      toastError(error, t("connections.accounts.editor.saveFailed"));
       return false;
     }
   };
@@ -305,7 +310,7 @@ export function ConnectionAccountEditor({
             [])
           : null;
       if (blocked) setBlockedBy(blocked);
-      else toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.deleteFailed"));
+      else toastError(error, t("connections.accounts.editor.deleteFailed"));
     }
   };
 
@@ -406,12 +411,12 @@ export function ConnectionAccountEditor({
               />
             )}
             <div className="min-w-0 flex-1">
-              <input
+              <Input
                 value={draft.name}
                 onChange={(event) => set("name", event.target.value)}
                 aria-label={t("connections.accounts.editor.name")}
                 data-account-name
-                className="mari-chrome-field h-10 w-full px-3 text-[0.9375rem] max-sm:text-base font-semibold"
+                className="h-10 w-full px-3 text-[0.9375rem] max-sm:text-base font-semibold"
               />
               <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 <span className="min-w-0 truncate">

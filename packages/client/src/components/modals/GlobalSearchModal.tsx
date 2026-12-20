@@ -5,7 +5,7 @@ import type { GlobalChatSearchResult } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
 import { SearchInput } from "../ui/SearchInput";
 import { cn } from "../../lib/utils";
-import { useChats } from "../../hooks/use-chats";
+import { useChatCounts } from "../../hooks/use-chats";
 import { useCharacterSummaries } from "../../hooks/use-characters";
 import { useGlobalChatSearch, type GlobalChatSearchFilters } from "../../hooks/use-chat-insights";
 import { useDebouncedValue } from "../../hooks/use-debounced-value";
@@ -13,20 +13,10 @@ import { openChatAtMessage } from "../../lib/chat-insights";
 import { localDateInputToIso, splitSnippet } from "../../lib/chat-insights-display";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { uiLocale } from "../../lib/format";
 
 const FIELD_CLASS =
   "h-9 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25";
-
-function readCharacterIds(raw: unknown): string[] {
-  if (Array.isArray(raw)) return raw.filter((id): id is string => typeof id === "string");
-  if (typeof raw !== "string") return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
 
 function SearchResultRow({ result, onOpen }: { result: GlobalChatSearchResult; onOpen: () => void }) {
   const { t } = useTranslation();
@@ -41,7 +31,7 @@ function SearchResultRow({ result, onOpen }: { result: GlobalChatSearchResult; o
   const date = new Date(result.createdAt);
   const dateLabel = Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    : date.toLocaleDateString(uiLocale(), { year: "numeric", month: "short", day: "numeric" });
 
   return (
     <button
@@ -92,11 +82,9 @@ export function GlobalSearchModal({
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  const { data: chats } = useChats({ enabled: open && filtersOpen });
-  const characterIds = useMemo(
-    () => [...new Set((chats ?? []).flatMap((chat) => readCharacterIds(chat.characterIds)))],
-    [chats],
-  );
+  // Every character in a chat, for the character filter: the keys of the server's per-character counts.
+  const { data: characterChatCounts } = useChatCounts("character", open && filtersOpen);
+  const characterIds = useMemo(() => Object.keys(characterChatCounts ?? {}), [characterChatCounts]);
   const { data: characterSummaries } = useCharacterSummaries(characterIds, open && filtersOpen);
   const characterOptions = useMemo(
     () =>

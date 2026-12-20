@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
 for (const kind of ["characters", "personas"] as const) {
-  test(kind + " editor keeps typing during save and reopens the saved draft", async ({ page, request }, testInfo) => {
+  test(`${kind} editor keeps typing during save and reopens the saved draft @desktop-only`, async ({
+    page,
+    request,
+  }, testInfo) => {
     const character = kind === "characters";
     // The mobile projects share one server, so each project gets its own card.
     const name = (character ? "River Vale " : "June Vale ") + testInfo.project.name;
@@ -16,6 +20,8 @@ for (const kind of ["characters", "personas"] as const) {
     expect(res.ok(), await res.text()).toBeTruthy();
     const { id } = await res.json();
     const path = url + "/" + id;
+    // Both editors save through the card route and read the card back from it (#10015 D4d-2a).
+    const savePath = "/api/characters/" + id;
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -31,15 +37,7 @@ for (const kind of ["characters", "personas"] as const) {
         await clickTopbarPanel(page, kind);
         await page.getByText(label, { exact: true }).first().click();
       };
-      // Desktop shows a tab strip; narrow layouts fold the tabs into a menu.
-      const openCardTab = async () => {
-        const tab = page.locator(".mari-editor-navigation-tabs").getByRole("button", { name: "Card", exact: true });
-        if (await tab.isVisible()) await tab.click();
-        else {
-          await page.locator(".mari-editor-navigation-select").click();
-          await page.getByRole("menuitemradio", { name: "Card", exact: true }).click();
-        }
-      };
+      const openCardTab = () => openEditorSection(page, "Personality & story");
       await open(name);
       const title = page.locator(".mari-editor-shell .mari-editor-title-input");
       const save = page.locator(".mari-editor-header .mari-editor-action--save");
@@ -55,16 +53,20 @@ for (const kind of ["characters", "personas"] as const) {
       }
       await page.screenshot({ path: testInfo.outputPath("card.png"), animations: "disabled" });
       const finalDescription = "A cartographer who maps the tide caves.";
-      await page.route("**" + path, async (route) => {
+      await page.route("**" + savePath, async (route) => {
         if (route.request().method() === "PATCH") await gate;
         await route.continue();
       });
       const summary = page.locator('#character-card-summary [data-mari-field="summary"] textarea');
       if (character) await summary.fill("A knight. Brave ");
       await title.fill(name + " first");
-      const started = page.waitForRequest((req) => new URL(req.url()).pathname === path && req.method() === "PATCH");
+      const started = page.waitForRequest(
+        (req) => new URL(req.url()).pathname === savePath && req.method() === "PATCH",
+      );
       await save.click();
-      await started;
+      // Only the changed fields travel.
+      const sent = (await started).postDataJSON() as { data: Record<string, unknown> };
+      expect(Object.keys(sent.data).sort()).toEqual(character ? ["name", "summary"] : ["name"]);
       if (character) {
         // Keep and pre-send call the same registered editor save. Start it while the PATCH is held.
         await page.evaluate(async () => {
@@ -77,12 +79,12 @@ for (const kind of ["characters", "personas"] as const) {
       await title.fill(finalName);
       await description.fill(finalDescription);
       const done = page.waitForResponse(
-        (res) => new URL(res.url()).pathname === path && res.request().method() === "PATCH",
+        (res) => new URL(res.url()).pathname === savePath && res.request().method() === "PATCH",
       );
-      // The character editor refetches the card after a save.
-      const echo = character
-        ? page.waitForResponse((res) => new URL(res.url()).pathname === path && res.request().method() === "GET")
-        : null;
+      // Both editors refetch the card after a save.
+      const echo = page.waitForResponse(
+        (res) => new URL(res.url()).pathname === savePath && res.request().method() === "GET",
+      );
       release();
       expect((await done).ok()).toBeTruthy();
       await echo;
@@ -112,6 +114,51 @@ for (const kind of ["characters", "personas"] as const) {
     } finally {
       release();
       await request.delete(path);
+    }
+  });
+}
+
+for (const kind of ["characters", "personas"] as const) {
+  test(`${kind} editor keeps typed text when the card changes elsewhere @desktop-only`, async ({
+    page,
+    request,
+  }, testInfo) => {
+    const character = kind === "characters";
+    const name = (character ? "Tide Clerk " : "Tide Pilot ") + testInfo.project.name;
+    const url = character ? "/api/characters" : "/api/characters/personas";
+    const card = { name, description: "Keeps the harbour ledger." };
+    const res = await request.post(url, { data: character ? { data: card } : card });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    const { id } = await res.json();
+    try {
+      await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+      await page.route("**/api/app-settings/ui", (route) =>
+        route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+      );
+      await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+      await page.goto("/");
+      await clickTopbarPanel(page, kind);
+      await page.getByText(name, { exact: true }).first().click();
+      await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
+      await openEditorSection(page, "Personality & story");
+      const description = page.locator(
+        (character ? "#character" : "#persona") + '-card-description [data-mari-field="description"] textarea',
+      );
+      await description.fill("Mine: keeps two ledgers.");
+      // Someone else (another tab, Prof. Mari, an import) changes the same field, and the editor refetches.
+      const theirs = await request.patch("/api/characters/" + id, { data: { data: { description: "Theirs." } } });
+      expect(theirs.ok(), await theirs.text()).toBeTruthy();
+      await page.evaluate(async () => {
+        const { queryClient } = await import("/src/lib/query-client.ts" as string);
+        await queryClient.invalidateQueries();
+      });
+      const notice = page.getByText("changed while you were editing", { exact: false });
+      await expect(notice).toBeVisible();
+      await expect(description).toHaveValue("Mine: keeps two ledgers.");
+      await page.getByRole("button", { name: "Use the new version", exact: true }).click();
+      await expect(description).toHaveValue("Theirs.");
+    } finally {
+      await request.delete(url + "/" + id);
     }
   });
 }
@@ -147,15 +194,19 @@ for (const kind of ["characters", "personas"] as const) {
       };
       const save = page.locator(".mari-editor-header .mari-editor-action--save");
       await open();
-      // One field, in Metadata, right after Name (the Colors tab no longer has one).
+      // One field, in Basics, after Name (the Colors tab no longer has one).
       const field = page.locator('[data-card-field="other-names"]');
       await expect(field).toHaveCount(1);
       expect(
         await field.evaluate((element) => {
-          const previous = element.parentElement?.previousElementSibling;
-          return previous?.getAttribute("data-mari-field") ?? null;
+          const section = element.closest("[data-editor-section]");
+          const name = section?.querySelector('[data-mari-field="name"]');
+          return {
+            section: section?.getAttribute("data-editor-section") ?? null,
+            afterName: !!name && !!(name.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING),
+          };
         }),
-      ).toBe("name");
+      ).toEqual({ section: "metadata", afterName: true });
       const input = field.getByRole("textbox", { name: "Other names" });
       await input.fill("Kal-El, Mr. Kent, kal-el");
       await input.press("Enter");
@@ -172,6 +223,149 @@ for (const kind of ["characters", "personas"] as const) {
       await expect.poll(savedAliases).toEqual(["Mr. Kent"]);
     } finally {
       await request.delete(path);
+    }
+  });
+}
+
+for (const kind of ["characters", "personas"] as const) {
+  test(
+    kind + " editor gives Colors" + (kind === "characters" ? " and Voice" : "") + " their own tabs",
+    async ({ page, request }, testInfo) => {
+      const character = kind === "characters";
+      const name = (character ? "Wren Vale " : "Ash Vale ") + testInfo.project.name;
+      const url = character ? "/api/characters" : "/api/characters/personas";
+      const res = await request.post(url, { data: character ? { data: { name } } : { name } });
+      expect(res.ok(), await res.text()).toBeTruthy();
+      const { id } = await res.json();
+      try {
+        await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+        await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+        const content = page.locator(".mari-editor-content");
+        // A tab id from a saved link or Prof. Mari lands on its own section.
+        for (const tab of character ? ["voice", "colors"] : ["colors"]) {
+          await page.goto("/");
+          await page.evaluate(
+            async ({ character, id, tab }) => {
+              const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+              const state = useUIStore.getState();
+              (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: tab });
+            },
+            { character, id, tab },
+          );
+          await expect(content.locator(`[data-editor-section="${tab}"]`)).toBeVisible();
+        }
+        // Opening the card that is already open on another section moves there, without a reload.
+        await page.evaluate(
+          async ({ character, id }) => {
+            const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+            const state = useUIStore.getState();
+            (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: "appearance" });
+          },
+          { character, id },
+        );
+        await expect(content.locator('[data-editor-section="appearance"]')).toBeVisible();
+        await page.evaluate(
+          async ({ character, id }) => {
+            const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+            const state = useUIStore.getState();
+            (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: "colors" });
+          },
+          { character, id },
+        );
+        const colors = content.locator('[data-editor-section="colors"]');
+        await expect(colors).toBeVisible();
+        await expect(colors.locator("[data-roleplay-color-preview]")).toBeVisible();
+        // The appearance text no longer carries the colors with it: colors is its own top-level section.
+        await openEditorSection(page, "Appearance");
+        await expect(content.locator('[data-editor-section="appearance"]')).toBeInViewport();
+        await expect(content.locator('[data-editor-section="appearance"] [data-roleplay-color-preview]')).toHaveCount(
+          0,
+        );
+        await expect(content.locator('[data-editor-subsection="colors"]')).toHaveCount(0);
+        if (character) {
+          await openEditorSection(page, "Voice");
+          await expect(content.locator('[data-editor-section="voice"]')).toBeVisible();
+          await openEditorSection(page, "Conversation");
+          await expect(page.locator('[data-component="ConvoProfileFields"]')).toBeVisible();
+          await expect(content.locator('[data-editor-subsection="voice"]')).toHaveCount(0);
+        }
+      } finally {
+        await request.delete(url + "/" + id);
+      }
+    },
+  );
+}
+
+for (const kind of ["characters", "personas"] as const) {
+  test(kind + " editor keeps a pool's value while its maximum is retyped", async ({ page, request }, testInfo) => {
+    const character = kind === "characters";
+    const name = (character ? "Hale Pike " : "Wren Pike ") + testInfo.project.name;
+    const url = character ? "/api/characters" : "/api/characters/personas";
+    const res = await request.post(url, { data: character ? { data: { name } } : { name } });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    const { id } = await res.json();
+    const path = "/api/characters/" + id;
+    const rpgStats = {
+      enabled: true,
+      attributes: [],
+      hp: { value: 80, max: 100 },
+      pools: [{ name: "HP", value: 80, max: 100, color: "#ef4444" }],
+    };
+    const seeded = await request.patch(path, { data: { data: { extensions: { rpgStats } } } });
+    expect(seeded.ok(), await seeded.text()).toBeTruthy();
+    const savedPool = async () => {
+      const row = await (await request.get(path)).json();
+      const data = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
+      const pool = data.extensions?.rpgStats?.pools?.[0];
+      return pool ? `${pool.value}/${pool.max}` : null;
+    };
+    try {
+      await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+      await page.route("**/api/app-settings/ui", (route) =>
+        route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+      );
+      await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+      // The value is the shared draft number field, a text box with a numeric keyboard, since #10746.
+      const value = page.getByRole("textbox", { name: "HP value", exact: true });
+      const max = page.getByRole("spinbutton", { name: "HP max", exact: true });
+      const open = async () => {
+        await page.goto("/");
+        await clickTopbarPanel(page, kind);
+        await page.getByText(name, { exact: true }).first().click();
+        await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
+        await openEditorSection(page, "Game stats");
+        await expect(max).toBeVisible();
+      };
+      const save = page.locator(".mari-editor-header .mari-editor-action--save");
+      await open();
+      await expect(value).toHaveValue("80");
+      // Clear, then type 200: the field passes through 2 and 20, and the value stays 80.
+      await max.fill("");
+      await expect(max).toHaveValue("");
+      await max.pressSequentially("200");
+      await expect(max).toHaveValue("200");
+      await expect(value).toHaveValue("80");
+      await save.click();
+      await expect.poll(savedPool).toBe("80/200");
+      await open();
+      await expect(value).toHaveValue("80");
+      await expect(max).toHaveValue("200");
+      // A lower maximum clamps the value.
+      await max.click();
+      await max.press("ControlOrMeta+a");
+      await max.pressSequentially("50");
+      await expect(value).toHaveValue("50");
+      await save.click();
+      await expect.poll(savedPool).toBe("50/50");
+      await open();
+      await expect(value).toHaveValue("50");
+      await expect(max).toHaveValue("50");
+      // A value typed above the maximum stops at it once the field commits (#10746 keeps the draft until then).
+      await value.fill("90");
+      await value.press("Enter");
+      await expect(value).toHaveValue("50");
+    } finally {
+      await request.delete(url + "/" + id);
     }
   });
 }

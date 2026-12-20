@@ -26,7 +26,13 @@ export function accessCheckFields(
 
   let address = IDLE;
   if (input.hasAddress) {
-    if (result.blocked) address = { state: "warn", text: t("connections.check.blocked") };
+    if (result.blocked)
+      address = {
+        state: "warn",
+        text: result.blockedFlag
+          ? t("connections.check.blockedLocal", { flag: result.blockedFlag })
+          : t("connections.check.blocked"),
+      };
     else if (!result.reachable) address = { state: "warn", text: t("connections.check.noAnswer") };
     else if (result.transient)
       address = { state: "busy", text: t("connections.check.busy", { status: result.status ?? "" }) };

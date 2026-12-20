@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat & Message Types
-// ──────────────────────────────────────────────
-
 import type {
   MariHeldChange,
   MariWorkspaceActionResult,
@@ -12,6 +8,8 @@ import type { GameDicePlaceholderRecord } from "../utils/dice-placeholder.js";
 import type { GenerationGuideSource } from "../utils/generation-guide.js";
 import type { ContextFitSummary, GenerationFallbackNotice } from "./generation-integration.js";
 import type { HapticFeedbackSensitivity } from "./haptic.js";
+import type { MariReplyReplacement } from "../schemas/professor-mari-workspace.schema.js";
+import type { AgentCardContextMode, AgentTrackerDataSection } from "./agent.js";
 import type { CustomEmojiSelectionPrefs } from "../schemas/custom-emoji.schema.js";
 import type { DiceRollResult, GameDicePoolConsumption, GameDicePoolMismatch } from "./game.js";
 import type { SpotifySourceType } from "./spotify.js";
@@ -22,6 +20,7 @@ import type {
   RoleplayCommandToggles,
   RoleplayDocument,
   RoleplayPrivateCommand,
+  RoleplaySoundSource,
 } from "./roleplay-command.js";
 
 export type { SpotifySourceType } from "./spotify.js";
@@ -49,6 +48,11 @@ export interface KnowledgeAgentSourceSettings {
   sourceLorebookIds?: string[];
   /** Uploaded file source IDs. Used by Knowledge Retrieval only. */
   sourceFileIds?: string[];
+  /**
+   * Knowledge Retrieval only: send the pages of the files closest to the latest messages instead of every file
+   * whole. Pages are found by text, and by picture when the Embeddings model reads pictures.
+   */
+  searchFilesByPage?: boolean;
 }
 
 /**
@@ -98,6 +102,7 @@ export const CONVERSATION_COMMAND_KEYS = [
   "influence",
   "note",
   "react",
+  "gallery",
 ] as const;
 
 export type ConversationCommandKey = (typeof CONVERSATION_COMMAND_KEYS)[number];
@@ -124,9 +129,12 @@ export function readConversationCommandToggles(value: unknown): ConversationComm
   return toggles;
 }
 
-/** Whether a Conversation command is on. Videos is opt-in, unlike the other commands: each video message is a video request. */
+/**
+ * Whether a Conversation command is on. Videos and Gallery pictures are opt-in, unlike the other commands: each video
+ * message is a video request, and Gallery pictures are only for chats that ask for them (#10889).
+ */
 export function isConversationCommandToggleOn(toggles: ConversationCommandToggles, command: string): boolean {
-  return command === "video" ? toggles.video === true : toggles[command] !== false;
+  return command === "video" || command === "gallery" ? toggles[command] === true : toggles[command] !== false;
 }
 
 /** Downloadable agent package that owns each optional Conversation command. */
@@ -145,6 +153,16 @@ export const CONVERSATION_COMMAND_AGENT_IDS: Partial<Record<ConversationCommandK
 };
 
 export type ConversationPresenceStatus = "online" | "idle" | "dnd" | "offline";
+
+/** The chat's next message goes by its Roleplay's time (#11182): what it is there, and for how many more rounds. */
+export type ConversationStoryTime = {
+  /** The time and date on the Roleplay's tracker, or null when it shows neither. */
+  now: string | null;
+  /** How many more rounds go by this time, with the one still being answered. */
+  roundsLeft: number;
+  /** How many are left from when the Roleplay hears what came of the texts; null once it has. */
+  roundsOnceHeard: number | null;
+};
 
 export interface ConversationStatusOverride {
   status: ConversationPresenceStatus;
@@ -215,6 +233,8 @@ export interface ChatFolder {
   color: string;
   sortOrder: number;
   collapsed: boolean;
+  /** The folder this one sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -264,6 +284,42 @@ export interface ChatSummaryPromptSettings {
   templates: ChatSummaryPromptTemplate[];
   activeTemplateId: string | null;
   combinePrompt: string;
+  /** How many preceding enabled summaries to send to the summary model (0–20, default 3). */
+  previousSummaryCount?: number;
+  /**
+   * Give each summary in the reply prompt a `Messages #X–#Y · timeframe — title` header and say which messages
+   * the prompt sends word for word. Off by default, so prompts don't change on their own.
+   */
+  includeSummaryHeaders?: boolean;
+  /**
+   * Ask the summary model for private notes (facts only some characters know) next to the shared summary,
+   * instead of handwritten `{{#if char == …}}` conditions (#10960). Off by default.
+   */
+  privateNotes?: boolean;
+  /**
+   * What a summary request asks of private notes: what counts as private and how a note is written. Empty uses
+   * `DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT`, so the built-in text can change with the app.
+   */
+  privateNotesPrompt?: string;
+  /** What the summary model is given besides the prompt and the chat log (#10946). */
+  contextSources?: ChatSummaryContextSources;
+}
+
+/**
+ * The context a Roleplay Chat Summary request carries, chosen like an agent's Context Sources (#10946).
+ * Every request also lists all of the chat's characters, whatever is chosen here.
+ */
+export interface ChatSummaryContextSources {
+  /** Cards of every character in the chat, disabled ones included. */
+  characters: AgentCardContextMode;
+  persona: AgentCardContextMode;
+  trackerData: boolean;
+  /** The picked Tracker Data sections; null sends all of them. */
+  trackerDataSections: AgentTrackerDataSection[] | null;
+  /** Lorebook entries a keyword scan of the summarized messages activates. */
+  lorebookEntries: boolean;
+  /** The chat's current author notes, as the Lorebook Keeper gets them. */
+  authorNotes: boolean;
 }
 
 /** Rolling summary entry category. Extensible beyond rolling summaries later. */
@@ -275,13 +331,31 @@ export type ChatSummaryEntryOrigin = "manual" | "automated" | "legacy";
 /** Source selector used to create a rolling summary entry. */
 export type ChatSummaryEntrySource = "last" | "range" | "agent";
 
+/** A fact only some characters know, kept beside a summary entry's shared text (#10960). */
+export interface ChatSummaryPrivateNote {
+  /** The chat characters who know it. */
+  characterIds: string[];
+  /** One self-contained fact, written so it makes sense on its own. */
+  text: string;
+  /**
+   * Label of the summary the note was written for (`Messages #3–#9 · Day 1 — Title`), fixed when it was made,
+   * so the note keeps its context after a combine.
+   */
+  source?: string;
+}
+
 /** A single structured rolling chat summary entry. */
 export interface ChatSummaryEntry {
   id: string;
   kind: ChatSummaryEntryKind;
   origin: ChatSummaryEntryOrigin;
   title: string;
+  /** When in the story the summarized messages take place ("Day 1, evening"). Omitted when unknown. */
+  timeframe?: string;
+  /** The shared summary text. Empty only when the entry carries private notes alone. */
   content: string;
+  /** Facts only some characters know (#10960). Omitted when there are none. */
+  privateNotes?: ChatSummaryPrivateNote[];
   enabled: boolean;
   sourceMode: ChatSummaryEntrySource;
   messageCount?: number;
@@ -295,10 +369,56 @@ export interface ChatSummaryEntry {
    * Absent on entries created before this field or when nothing was hidden.
    */
   hiddenMessageIds?: string[];
+  /**
+   * Fingerprint of the covered messages' text when the summary was written (#10996). The entry counts as stale once
+   * the messages no longer match it. Absent on entries written before it and on entries without messages.
+   */
+  sourceFingerprint?: string;
+  /** Set once the entry's title, timeframe, text or notes were written or changed by hand; Re-summarize clears it. */
+  editedByHand?: boolean;
   promptTemplateId?: string | null;
   tokenEstimate: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Why a Chat Summary entry went into a Roleplay reply (#11136): every enabled one (Semantic retrieval off, or on but
+ * unable to choose), one of the newest it always keeps, or an older one it recalled.
+ */
+export type ChatSummaryPickReason = "always" | "recent" | "recalled";
+
+/** One Chat Summary entry a reply used, saved on the reply as `extra.chatSummaryScan.entries`. */
+export interface ChatSummaryPick {
+  id: string;
+  reason: ChatSummaryPickReason;
+  /** The calibrated similarity that recalled it; only on recalled entries. */
+  score?: number;
+}
+
+/** The Chat Summary section of a Roleplay chat's Active Context (#11136). */
+export interface ChatSummaryActiveContext {
+  /**
+   * `recorded`: what the latest reply used; `estimate`: no reply recorded it yet, so the summaries the next reply
+   * surely gets; `advanced-memory`: Advanced Memory manages them; `none`: not a Roleplay chat.
+   */
+  status: "recorded" | "estimate" | "advanced-memory" | "none";
+  /** Recalled (older) ones first, then recent, then always-sent ones, each in the Chat Summary list's order. */
+  entries: Array<{
+    id: string;
+    title: string;
+    timeframe?: string;
+    content: string;
+    privateNotes: ChatSummaryPrivateNote[];
+    /** 1-based message positions the entry covers, when known. */
+    range: { start: number; end: number } | null;
+    reason: ChatSummaryPickReason;
+    score?: number;
+    tokens: number;
+  }>;
+  totalTokens: number;
+  /** The chat's enabled summaries (what Advanced Memory manages when it is on). */
+  enabledCount: number;
 }
 
 /** A vectorized recall fragment created from one chat's messages. */
@@ -330,6 +450,21 @@ export function normalizeSummaryTailMessages(value: unknown): number {
   const parsed = Math.floor(Number(value));
   if (!Number.isFinite(parsed) || parsed < MIN) return MIN;
   return parsed;
+}
+
+/**
+ * Bounds for `ChatMetadata.summaryReadBehind`: how many of the newest assistant replies an automatic
+ * Roleplay summary waits behind, like Lorebook Keeper's Read Behind. The default 1 keeps the newest reply
+ * out until the next one arrives, so a swipe never replaces a reply a fresh summary already covers.
+ */
+export const SUMMARY_READ_BEHIND = { MIN: 0, MAX: 20, DEFAULT: 1 } as const;
+
+export function normalizeSummaryReadBehind(value: unknown): number {
+  const { MIN, MAX, DEFAULT } = SUMMARY_READ_BEHIND;
+  if (value === undefined || value === null || value === "") return DEFAULT;
+  const parsed = Math.floor(Number(value));
+  if (!Number.isFinite(parsed)) return DEFAULT;
+  return Math.max(MIN, Math.min(MAX, parsed));
 }
 export const CHAT_SUMMARY_OUTPUT_TOKENS = { MIN: 1, MAX: 32768, DEFAULT: 4096 } as const;
 
@@ -376,8 +511,10 @@ export interface ChatMetadata {
   summaryEntries?: ChatSummaryEntry[];
   /** Recent message count used by manual rolling summary generation and automatic summaries. */
   summaryContextSize?: number;
-  /** User-message cadence for the automated roleplay summary updater. */
+  /** Message cadence (user and assistant messages) for the automated roleplay summary updater. */
   summaryRunInterval?: number;
+  /** Newest assistant replies the automatic Roleplay summary waits behind (0–20). Missing means 1. */
+  summaryReadBehind?: number;
   /** Whether the Chat Summary popover should automatically generate rolling Roleplay summaries. */
   automaticSummaryEnabled?: boolean;
   /** Keep recent automatic summaries in context while retrieving relevant older Conversation weeks or Roleplay entries. */
@@ -385,7 +522,7 @@ export interface ChatMetadata {
   semanticSummaryRecentCount?: number;
   semanticSummaryOlderCount?: number;
   semanticSummaryMinSimilarity?: number;
-  /** Last assistant message ID processed by the automatic Roleplay summary updater. */
+  /** Last message the automatic Roleplay summary updater processed (counted from even when it wrote nothing). */
   lastAutomaticSummaryMessageId?: string | null;
   /** Chat-scoped manual summary prompt templates. Missing or empty uses the built-in default. */
   summaryPromptTemplates?: ChatSummaryPromptTemplate[];
@@ -395,6 +532,14 @@ export interface ChatMetadata {
   summaryConnectionId?: string | null;
   /** Maximum output tokens requested from the model for manual and automatic Roleplay chat summaries. */
   summaryMaxTokens?: number;
+  /** Per-chat override for how many preceding enabled summaries are sent to the summary model (0–20). Null/omitted inherits the global default. */
+  summaryPreviousCount?: number | null;
+  /** Per-chat override for `ChatSummaryPromptSettings.includeSummaryHeaders`. Null/omitted inherits the global default. */
+  summaryIncludeHeaders?: boolean | null;
+  /** Per-chat override for `ChatSummaryPromptSettings.privateNotes`. Null/omitted inherits the global default. */
+  summaryPrivateNotes?: boolean | null;
+  /** Per-chat override for `ChatSummaryPromptSettings.contextSources`. Null/omitted inherits the global default. */
+  summaryContextSources?: ChatSummaryContextSources | null;
   /**
    * When true, the automatic roleplay rolling summary hides the
    * messages it summarized (hiddenFromAI=true) except the most-recent
@@ -541,6 +686,8 @@ export interface ChatMetadata {
   groupSpeakerNamesInHistory?: boolean;
   /** Roleplay individual mode: add the other active characters' Public Faces to each responder's prompt (#9425). */
   groupPublicFacesEnabled?: boolean;
+  /** Roleplay: send the persona's Public Face, when it has one, in place of its card fields (#10252). */
+  personaPublicFaceEnabled?: boolean;
   /** Group individual mode response order: "sequential" or "smart" (agent-decided) */
   groupResponseOrder?: GroupResponseOrder;
   /** When true/omitted, individual group turns append a responding-character instruction to the prompt. */
@@ -632,6 +779,21 @@ export interface ChatMetadata {
   noodleTimelineContextEnabled?: boolean;
   /** When true, the Slurp package may add this chat's characters' recent Slurp activity to the prompt. Off unless set. */
   slurp2ActivityContextEnabled?: boolean;
+  /**
+   * "Time together" (#10811): a Conversation counts your time in its linked Roleplay or Game, or in
+   * the Roleplay a DM thread came from, as contact. Off unless true. Not copied by chat presets: it belongs to the link.
+   */
+  conversationFollowRoleplayTime?: boolean;
+  /**
+   * On a Conversation linked to a Roleplay (#11192): true when the link is part of the story, so this chat is text
+   * messages between its characters; false for an out-of-character chat about it. Not copied by chat presets.
+   */
+  linkedRoleplayInStory?: boolean;
+  /**
+   * On a Conversation that belongs to a Roleplay (#11206): false keeps that Roleplay's scene and characters, with their
+   * thoughts and goals, out of its prompt. On unless false. Not copied by chat presets.
+   */
+  linkedRoleplayStateShared?: boolean;
   /** Per-chat ephemeral / enabled overrides for lorebook entries (entryId → state).
    *  Tracked per-chat so ephemeral countdown in one chat doesn't affect others. */
   entryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;
@@ -680,6 +842,8 @@ export interface ChatMetadata {
   roleplayDocumentAudience?: RoleplayCommandAudience;
   roleplayWhisperAudience?: RoleplayCommandAudience;
   roleplaySoundConnectionId?: string | null;
+  /** Where a [sound] cue's clip comes from: the Game Assets library only, or the library and then generation. Missing = "library_then_generate". */
+  roleplaySoundSource?: RoleplaySoundSource;
   /** Show each illustrate command's images inside the message, where the command was written. */
   roleplayIllustrateInline?: boolean;
   /** Chat-scoped Intiface Central WebSocket URL for haptic manual and auto-connect. */
@@ -721,7 +885,7 @@ export interface ChatMetadata {
   /** Last successful autonomous message timestamp by character and intent key. */
   intentCooldowns?: Record<string, Record<string, string>>;
 
-  // ── Conversation Mode Fields ──
+  // Conversation Mode Fields
   /** Whether conversation character schedules are enabled for this chat. */
   conversationSchedulesEnabled?: boolean;
   /** IANA timezone used to evaluate Conversation schedules and temporal context. */
@@ -758,7 +922,7 @@ export interface ChatMetadata {
   /** Extra negative prompt/tags sent with generated conversation selfies. */
   selfieNegativePrompt?: string;
 
-  // ── Game Mode Fields ──
+  // Game Mode Fields
   /** UUID linking all sessions of one game */
   gameId?: string;
   /** Session number within a game (1-based) */
@@ -777,6 +941,8 @@ export interface ChatMetadata {
   gameGmMode?: import("./game.js").GameGmMode;
   /** Character ID used as GM (when gameGmMode is "character") */
   gameGmCharacterId?: string;
+  /** The current narration voice for this campaign. Inherited by the next session. */
+  gameGmVoice?: import("./game.js").GameNpcVoice | null;
   /** Party member IDs for the player's party; library character IDs or `npc:<slug>` tracked-NPC IDs. */
   gamePartyCharacterIds?: string[];
   /** ID of the linked party chat */
@@ -803,6 +969,8 @@ export interface ChatMetadata {
   gameCombatState?: import("./game.js").GameCombatStateSnapshot | null;
   /** Runtime override for combat presentation style (Pattern B). Takes effect next battle. */
   gameCombatStyle?: import("./game.js").GameCombatStyle;
+  /** Game art only. A local pack id, "none" for no icons, or null to follow the library default. */
+  gameIconPack?: string | null;
   /** How much of a battle is told in prose (battle narration). Absent means every blow. */
   gameCombatNarration?: import("../features/combat-narration.js").CombatNarrationMode;
   /** Live tactical (grid) battle snapshot — restored on page refresh while a tactical fight is in progress. */
@@ -820,6 +988,8 @@ export interface ChatMetadata {
   gameWidgetState?: import("./game.js").HudWidget[];
   /** Tracked NPCs with reputation */
   gameNpcs?: import("./game.js").GameNpc[];
+  /** Latest Character Tracker portrait picked per normalized NPC name in this chat, and when (epoch ms). */
+  trackerNpcPortraits?: Record<string, { file: string; pickedAt: number }>;
   /** Current-session turn number when the last rare generated scene illustration was created. */
   gameLastIllustrationTurn?: number;
   /** Session number where the last rare generated scene illustration was created. */
@@ -940,7 +1110,7 @@ export interface ChatMetadata {
     error?: string;
   } | null;
 
-  // ── Conversation-Mode Auto-Summarization ──
+  // Conversation-Mode Auto-Summarization
   /** Per-day auto-generated conversation summaries (key: "DD.MM.YYYY"). */
   daySummaries?: Record<string, DaySummaryEntry>;
   /** Per-week consolidated conversation summaries (key: Monday "DD.MM.YYYY"). */
@@ -1057,6 +1227,16 @@ export interface MariComposerReference {
 }
 
 /** Additional data attached to a message. */
+export interface TurnGameResultRecord {
+  gameType: string;
+  gameLabel: string;
+  status: "finished" | "resigned";
+  /** Winning player's display name, or null on a draw, multi-winner tie, or resign. */
+  winnerName?: string | null;
+  /** Display name of the player who resigned mid-game (resigned status only). */
+  resignedBy?: string | null;
+}
+
 export interface MessageExtra {
   /** Quoted snapshot shown in the transcript and included only for the latest user turn in prompts. */
   replyTo?: MessageReply;
@@ -1070,6 +1250,11 @@ export interface MessageExtra {
   generationInfo: GenerationInfo | null;
   /** User-uploaded or generated attachments associated with this message. */
   attachments?: MessageAttachment[] | null;
+  /**
+   * A user message saved as typed: Only Display and Both regex scripts apply as it is drawn. Messages sent before
+   * this flag existed lack it, because those scripts were written into their text when sent.
+   */
+  displayRegexAtRender?: boolean;
   /** Client-generated ID that correlates a submitted user turn with its durable row. */
   submissionId?: string | null;
   /** Persisted translated text for this message, if the user generated one. */
@@ -1078,6 +1263,8 @@ export interface MessageExtra {
   translationHidden?: boolean | null;
   /** Conversation-mode reactions on this message (emoji/custom-emoji + who reacted). */
   reactions?: MessageReaction[] | null;
+  /** Characters who were offline when this user message was sent and left it unanswered (#10980): Get reply now. */
+  presenceUnanswered?: string[];
   /** When true, this message marks the "new start" of the conversation — all earlier messages are excluded from context */
   isConversationStart?: boolean;
   /** Character IDs whose individual Roleplay context begins at this message. */
@@ -1108,6 +1295,9 @@ export interface MessageExtra {
   roleplayCommandActivity?: RoleplayCommandActivity[] | null;
   /** Professor Mari workspace trace shown on the home assistant transcript. */
   mariWorkspaceTimeline?: MariWorkspaceTraceItem[] | null;
+  mariDocSources?: import("../mari-doc-sources.js").MariDocSources;
+  /** The speaker when this reply was sent. Older messages follow the current picker. */
+  mariVoiceDecision?: { preset: string; path: string; reason?: string; guideDeclined?: string };
   /** Trusted resource results from Professor Mari workspace app-data commands. */
   mariWorkspaceActionResults?: MariWorkspaceActionResult[] | null;
   /** Resource focus used for this Professor Mari exchange, retained for transcript context. */
@@ -1116,26 +1306,30 @@ export interface MessageExtra {
   references?: MariComposerReference[] | null;
   /** True when this Mari turn deferred mutating commands behind an Accept action (#5725 Manual mode). */
   mariDeferredMutations?: boolean | null;
-  /** Slice 71: what those held commands would change, for the "Needs you" card. */
+  /** What those held commands would change, for the "Needs you" card. */
   mariHeldChanges?: MariHeldChange[] | null;
   /** The raw held commands, so Accept can apply exactly them server-side (server-validated on read). */
   mariHeldCalls?: unknown;
-  /** Slice 70: the quick-reply chips this Mari turn offered (raw; the client sanitizes), so a reload keeps them. */
+  /** The quick-reply chips this Mari turn offered (raw; the client sanitizes), so a reload keeps them. */
   mariSuggestions?: unknown;
   /** The question card this Mari turn ended on (raw; the client sanitizes). */
   mariQuestions?: unknown;
   /** Her to-do list as of this Mari reply, saved only when the run called `todo` (raw; `[]` means cleared). */
   mariTodos?: unknown;
   /**
-   * R14: why this Mari turn failed, on the turn's last saved message (her partial reply, or your message
+   * Why this Mari turn failed, on the turn's last saved message (her partial reply, or your message
    * when she saved nothing), so a reload still shows it failed. `dismissed` once you close its card.
    */
   mariRunError?: { message: string; dismissed?: boolean } | null;
+  /** Identifies the exact Mari user edit being sent, including edits that only change the voice. */
+  mariEditRevision?: string;
+  /** The confirmed reply tail to retry if this replacement failed. */
+  mariFailedReplacement?: MariReplyReplacement | null;
   /** Send now reached her after steps but before any words: the text is a placeholder, shown muted. */
   mariCheckpointFiller?: boolean;
   /**
-   * #8711: a claim check flagged this reply's words in a run that tried no change. The words stay as she wrote them,
-   * and the client adds a localized note that no change was made or held. Never part of the text or her history.
+   * #8711: a claim check flagged this reply in a run that tried no change.
+   * Kept as metadata only. It stays out of the transcript and model history.
    */
   mariNothingChanged?: boolean;
   /** Per-swipe sprite expressions from the Expression Engine agent */
@@ -1173,6 +1367,16 @@ export interface MessageExtra {
   } | null;
   /** Stored for generation context but hidden from the visible chat transcript */
   hiddenFromUser?: boolean;
+  /**
+   * A system row in a Conversation that shows the Roleplay message a `[dm]` command answered. The row's content is
+   * that message; the card and the prompt label it as Roleplay context, not as something the user wrote here.
+   */
+  roleplayDmContext?: { sourceChatId: string; sourceChatName: string | null; sourceUserMessageId: string } | null;
+  /**
+   * A system row in a Conversation that records the outcome of a finished or mid-game-resigned chat game (#10864).
+   * The row's content holds the engine's deterministic summary; deleting the card removes this row from chat history.
+   */
+  turnGameResult?: TurnGameResultRecord | null;
   /** When true, the visible message is excluded from future AI prompt context */
   hiddenFromAI?: boolean;
   /** User bookmark shown in chat tools. Never sent to the model. */

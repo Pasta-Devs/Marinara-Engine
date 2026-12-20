@@ -1,66 +1,27 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { syncUISettingsWithServer, prepareApp } from "./ui-state-fixture.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const TITLE = "Make this chat your own";
 const UI_SETTINGS_PATH = "/api/app-settings/ui";
 
 async function createChat(request: APIRequestContext, mode: ChatMode) {
-  const response = await request.post("/api/chats", {
-    data: { name: `${mode} layout introduction`, mode, characterIds: [] },
+  const chat = await createApiChat(request, {
+    name: `${mode} layout introduction`,
+    mode,
+    metadata: mode === "game" ? activeGame("chat-window-intro-game") : {},
+    messages: [{ role: "assistant", content: "A quiet place to arrange your chat." }],
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  if (mode === "game") {
-    expect(
-      (
-        await request.patch(`/api/chats/${chat.id}/metadata`, {
-          data: {
-            gameId: "chat-window-intro-game",
-            gameSessionStatus: "active",
-            gameSessionNumber: 1,
-            gameIntroPresented: true,
-          },
-        })
-      ).ok(),
-    ).toBeTruthy();
-  }
-  expect(
-    (
-      await request.post(`/api/chats/${chat.id}/messages`, {
-        data: { role: "assistant", content: "A quiet place to arrange your chat." },
-      })
-    ).ok(),
-  ).toBeTruthy();
   return { id: chat.id, mode };
 }
 
-async function prepare(target: Page | BrowserContext, chatId: string, theme: "dark" | "light" = "dark") {
-  await seedUIState(
-    target,
-    {
-      theme,
-      hasCompletedOnboarding: true,
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      chatWindowIntroDismissed: false,
-      chatSettingsMoveTipDismissed: true,
-      chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    },
-    "if-missing",
-  );
-  await target.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId, version: APP_VERSION },
-  );
-}
+const prepare = (target: Page | BrowserContext, chatId: string, theme: "dark" | "light" = "dark") =>
+  prepareApp(target, {
+    chatId,
+    ui: { theme, chatWindowIntroDismissed: false, chatSettingsMoveTipDismissed: true },
+    mode: "if-missing",
+  });
 
 async function waitForSettingsSync(page: Page) {
   await expect
@@ -104,8 +65,15 @@ for (const [mode, theme] of [
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const video = dialog.locator("[data-chat-window-intro-video]");
       await expect(video).toBeVisible();
+      // WebKit on Linux knows the video's size before its metadata, and its duration is NaN until then.
       await expect
-        .poll(() => video.evaluate((element: HTMLVideoElement) => `${element.videoWidth}x${element.videoHeight}`))
+        .poll(() =>
+          video.evaluate((element: HTMLVideoElement) =>
+            element.readyState >= HTMLMediaElement.HAVE_METADATA
+              ? `${element.videoWidth}x${element.videoHeight}`
+              : "loading",
+          ),
+        )
         .toBe("854x536");
       const media = await video.evaluate((element: HTMLVideoElement) => ({
         src: new URL(element.currentSrc).pathname,
@@ -154,6 +122,8 @@ test("intro dismissal persists on the server, across modes and fresh browsers de
     (["roleplay", "conversation", "game"] as const).map((mode) => createChat(request, mode)),
   );
   const freshContext = await browser.newContext({ viewport: page.viewportSize()! });
+  await syncUISettingsWithServer(page);
+  await syncUISettingsWithServer(freshContext);
   let releaseSettings!: () => void;
   const settingsGate = new Promise<void>((resolve) => {
     releaseSettings = resolve;
@@ -192,7 +162,8 @@ test("intro dismissal persists on the server, across modes and fresh browsers de
     });
     expect(savedImmediately).toBe(true);
     await expect.poll(async () => (await readServerSettings()).chatWindowIntroDismissed).toBe(true);
-    for (const chat of chats.slice(1)) {
+    // Ends back on the roleplay chat: the address names the open chat, so the reload below reopens it (#10436).
+    for (const chat of [...chats.slice(1), chats[0]!]) {
       await page.evaluate(async (id) => {
         const module = (await import("/src/stores/chat.store.ts" as string)) as {
           useChatStore: { getState(): { setActiveChatId(id: string): void } };

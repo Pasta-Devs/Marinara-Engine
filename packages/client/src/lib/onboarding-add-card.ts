@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Adding a card to a running chat asks its character questions first, then
 // offers its greeting. The two add paths (Chat Settings and drag-and-drop) share
 // these two decisions so they cannot drift apart.
-// ──────────────────────────────────────────────
 import {
   getRelevantCardVariables,
   hasOnboardingContent,
@@ -12,12 +10,12 @@ import {
 import { parseChatMetadata } from "./chat-display";
 
 /**
- * Whether a card added to this chat may ask its questions. Roleplay only, like
- * the setup wizard: Conversation and Game have their own setup, and a hosted room
- * keeps its answers with the room.
+ * Whether a card added to this chat may ask its questions. Roleplay and
+ * Conversation, like their setup wizards: Game has its own setup, and a hosted
+ * room keeps its answers with the room.
  */
 export function mayAskCardQuestions(chat: { mode?: string | null; metadata?: unknown } | null | undefined): boolean {
-  if (!chat || chat.mode !== "roleplay") return false;
+  if (!chat || (chat.mode !== "roleplay" && chat.mode !== "conversation")) return false;
   return !parseChatMetadata(chat.metadata).multiplayer;
 }
 

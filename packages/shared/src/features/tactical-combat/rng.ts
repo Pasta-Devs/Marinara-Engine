@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — deterministic seeded RNG
-// ──────────────────────────────────────────────
 // Same seeded-PRNG pattern as the turn-games (poker/uno/eightball each keep
 // their own copy — this is the tactical-combat copy, kept local so the combat
 // randomness stream stays trivially auditable in isolation). ALL randomness in
@@ -32,23 +30,6 @@ export function deriveSubSeed(seed: number, cursor: number): number {
   z = Math.imul(z ^ (z >>> 16), 0x21f0aaad) >>> 0;
   z = Math.imul(z ^ (z >>> 15), 0x735a2d97) >>> 0;
   return (z ^ (z >>> 15)) >>> 0;
-}
-
-/** Fisher-Yates using the supplied [0,1) generator. Returns a NEW array; does not mutate input. */
-export function shuffleWith<T>(items: readonly T[], rng: () => number): T[] {
-  const out = items.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = out[i]!;
-    out[i] = out[j]!;
-    out[j] = tmp;
-  }
-  return out;
-}
-
-/** Deterministically shuffle `items` from (seed, cursor). Pure. */
-export function deterministicShuffle<T>(items: readonly T[], seed: number, cursor: number): T[] {
-  return shuffleWith(items, mulberry32(deriveSubSeed(seed, cursor)));
 }
 
 /** The per-draw rng stream: keyed on the action cursor. */

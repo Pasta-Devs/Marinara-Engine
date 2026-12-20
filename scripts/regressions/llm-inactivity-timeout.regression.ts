@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { AsyncResource } from "node:async_hooks";
 import { getEventListeners } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
-import { createServer, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
+import { type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const directory = await mkdtemp(join(tmpdir(), "marinara-llm-idle-"));
 process.env.DATA_DIR = directory;
@@ -351,9 +351,7 @@ try {
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const event = (response: ServerResponse, type: string, data: Record<string, unknown>) =>
     response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
-  const server = createServer(async (request, response) => {
-    let raw = "";
-    for await (const chunk of request) raw += chunk;
+  const server = await startFakeProvider((request, response, raw) => {
     const body = JSON.parse(raw) as Record<string, unknown>;
     requests.push(body);
     response.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -442,7 +440,6 @@ try {
       response.end();
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { createFileNativeDB } = await import("../../packages/server/src/db/file-backed-store.js");
   const { createConnectionsStorage } =
     await import("../../packages/server/src/services/storage/connections.storage.js");
@@ -456,7 +453,7 @@ try {
         name: "Synthetic idle-timeout fixture",
         provider: "anthropic",
         model: "claude-opus-5-5",
-        baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+        baseUrl: `http://127.0.0.1:${server.port}/v1`,
         apiKey: "fixture-only",
       }),
     );
@@ -466,7 +463,7 @@ try {
         name: "Synthetic compatible stream",
         provider: "openai",
         model: "gpt-4.1-mini",
-        baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+        baseUrl: `http://127.0.0.1:${server.port}/v1`,
         apiKey: "fixture-only",
       }),
     );
@@ -475,7 +472,7 @@ try {
         name: "Independent silent stream",
         provider: "openai",
         model: "gpt-4.1-mini",
-        baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+        baseUrl: `http://127.0.0.1:${server.port}/v1`,
         apiKey: "fixture-only",
       }),
     );
@@ -555,8 +552,7 @@ try {
     cases += 4;
   } finally {
     for (const timer of timers) clearTimeout(timer);
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await server.close();
     await db._fileStore.close();
   }
   console.info(

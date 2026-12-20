@@ -9,11 +9,13 @@ import {
   type AgentPromptTemplateOption,
   type StoryboardAgentSettings,
 } from "@marinara-engine/shared";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Checkbox } from "../ui/Checkbox";
 import { Tabs } from "../ui/Tabs";
+import { describedSelectOptions } from "../../lib/select-options";
 
 interface StoryboardAgentSettingsPanelProps {
   settings: StoryboardAgentSettings;
@@ -340,7 +342,7 @@ function SelectedTemplateControl({
         options={
           templates.length === 0
             ? [{ value: "", label: localizeUi("ui.agents.storyboard.noPromptOptions") }]
-            : templates.map((template) => ({ value: template.id, label: template.name }))
+            : describedSelectOptions(templates)
         }
       />
       {selected?.description ? (
@@ -748,43 +750,27 @@ export function StoryboardAgentSettingsPanel({
           </div>
           <label className="space-y-1.5">
             <span className="text-[0.6875rem] font-medium">{localizeUi("ui.agents.storyboard.keyframes")}</span>
-            <input
-              type="number"
+            <DraftNumberInput
               min={GAME_STORYBOARD_KEYFRAME_COUNT_MIN}
               max={GAME_STORYBOARD_KEYFRAME_COUNT_MAX}
               value={settings.keyframeCount}
-              onChange={(event) =>
-                update({
-                  keyframeCount: Math.min(
-                    GAME_STORYBOARD_KEYFRAME_COUNT_MAX,
-                    Math.max(
-                      GAME_STORYBOARD_KEYFRAME_COUNT_MIN,
-                      Number(event.target.value) || GAME_STORYBOARD_KEYFRAME_COUNT_MIN,
-                    ),
-                  ),
-                })
-              }
+              allowEmpty
+              commitOnValidChange
+              onCommit={(next) => update({ keyframeCount: next ?? GAME_STORYBOARD_KEYFRAME_COUNT_MIN })}
               className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
             />
           </label>
           {showAnimationStages ? (
             <label className="space-y-1.5" data-storyboard-animation-only>
               <span className="text-[0.6875rem] font-medium">{localizeUi("ui.agents.storyboard.duration")}</span>
-              <input
-                type="number"
+              <DraftNumberInput
                 min={GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN}
                 max={GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MAX}
                 value={settings.animationDurationSeconds}
-                onChange={(event) =>
-                  update({
-                    animationDurationSeconds: Math.min(
-                      GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MAX,
-                      Math.max(
-                        GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN,
-                        Number(event.target.value) || GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN,
-                      ),
-                    ),
-                  })
+                allowEmpty
+                commitOnValidChange
+                onCommit={(next) =>
+                  update({ animationDurationSeconds: next ?? GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN })
                 }
                 className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
               />
@@ -875,15 +861,14 @@ export function StoryboardAgentSettingsPanel({
                     {localizeUi("ui.agents.storyboard.roleplayRunIntervalDescription")}
                   </span>
                 </span>
-                <input
-                  type="number"
+                <DraftNumberInput
                   min={1}
                   max={100}
                   value={settings.runInterval}
-                  onChange={(event) =>
-                    update({ runInterval: Math.max(1, Math.min(100, Math.trunc(Number(event.target.value) || 1))) })
-                  }
-                  aria-label={localizeUi("ui.agents.storyboard.roleplayRunInterval")}
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => update({ runInterval: next ?? 1 })}
+                  ariaLabel={localizeUi("ui.agents.storyboard.roleplayRunInterval")}
                   className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                 />
               </label>

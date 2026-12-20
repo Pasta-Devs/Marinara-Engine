@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Echo Chamber Overlay — compact translucent stream-chat widget
 // Messages appear one-by-one with a short stream-chat delay, auto-scrolling.
 // Positions itself within the chat area, respecting sidebar, right panel,
 // HUD widget position (top/left/right), and the top bar.
-// ──────────────────────────────────────────────
 import { useRef, useEffect, useMemo, useState, useCallback, type CSSProperties } from "react";
 import { MessageCircle, Trash2, RefreshCw } from "lucide-react";
 import { useAgentStore } from "../../stores/agent.store";
@@ -247,7 +245,7 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
     return normalizeEchoChamberMessageDelaySeconds(parseAgentSettingsRecord(config?.settings).messageDelaySeconds);
   }, [agentConfigs]);
 
-  // ── Timed reveal: show one more message after each short chat-like delay ──
+  // Timed reveal: show one more message after each short chat-like delay
   // visibleCount and baseline live in the Zustand store so they survive
   // component remounts (e.g. when the panel is toggled or the HUD re-renders).
   const visibleCount = useAgentStore((s) => s.echoVisibleCount);
@@ -256,7 +254,7 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
   const revealNextEchoMessage = useAgentStore((s) => s.revealNextEchoMessage);
   const setEchoBaseline = useAgentStore((s) => s.setEchoBaseline);
 
-  // ── Load persisted echo messages when chat changes ──
+  // Load persisted echo messages when chat changes
   const setEchoMessages = useAgentStore((s) => s.setEchoMessages);
   const clearEchoMessages = useAgentStore((s) => s.clearEchoMessages);
   const echoLoadedChatId = useAgentStore((s) => s.echoLoadedChatId);
@@ -337,7 +335,6 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
     }
   }, [activeChatId, streamingChatId, visibleCount]);
 
-  // Name → color map
   const nameColorMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const msg of echoMessages) {
@@ -351,7 +348,7 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
     return map;
   }, [echoMessages]);
 
-  // ── Compute position style relative to the chat area container ──
+  // Compute position style relative to the chat area container
   const [posStyle, setPosStyle] = useState<CSSProperties>({});
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
   const minimized = savedLayout?.minimized ?? !echoChamberOpen;

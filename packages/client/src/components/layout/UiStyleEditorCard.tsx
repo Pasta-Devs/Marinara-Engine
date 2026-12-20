@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // UiStyleEditorCard: the floating editor for one picked interface region or block.
 // Edits preview live and only persist on Save (like TrackerCardColorSettings).
 // Desktop: a draggable card placed beside the region. Phone: a sheet docked at the
 // bottom, or at the top when the edited part sits in the lower half.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useLayoutEffect,
@@ -31,14 +29,12 @@ import {
   type UiStyleTargetId,
 } from "../../lib/ui-style-overrides";
 import { ColorPicker } from "../ui/ColorPicker";
+import { Slider } from "../ui/Slider";
 import { cn } from "../../lib/utils";
-import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-} from "../panels/settings/SettingControls";
-import { UiStylePartSelect } from "../panels/settings/UiStyleSettings";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { SettingsButton } from "../panels/settings/SettingControls";
+import { UiStylePartSelect } from "../panels/settings/UiStyleSettings";
+import { IconButton } from "../ui/Button";
 
 type ColorKey = "background" | "color" | "borderColor";
 type NumberKey = "borderRadius" | "borderWidth" | "opacity" | "blur" | "fontSize";
@@ -281,8 +277,21 @@ export function UiStyleEditorCard({
     };
   }, [mobile]);
 
+  const closePending = useRef(false);
   const requestClose = async () => {
-    if (dirty && !(await showConfirmDialog({ message: t("settings.appearance.uiStyles.discardConfirm") }))) return;
+    if (closePending.current) return;
+    closePending.current = true;
+    const confirmed =
+      !dirty ||
+      (await showConfirmDialog({
+        title: t("settings.controls.uiElementStyles.label"),
+        message: t("settings.appearance.uiStyles.discardConfirm"),
+        confirmLabel: t("settings.appearance.uiStyles.discard"),
+        cancelLabel: t("settings.appearance.uiStyles.keepEditing"),
+        tone: "destructive",
+      }));
+    closePending.current = false;
+    if (!confirmed || !cardRef.current?.isConnected) return;
     setPreview(null);
     setSelectedTarget(null);
   };
@@ -295,7 +304,7 @@ export function UiStyleEditorCard({
       const origin = event.target as Node | null;
       if (origin !== document.body && !(origin && cardRef.current?.contains(origin))) return;
       event.preventDefault();
-      closeRef.current();
+      void closeRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -385,25 +394,17 @@ export function UiStyleEditorCard({
           disabled={dirty}
           className="min-w-0 text-xs font-semibold"
         />
-        <button
-          type="button"
+        <IconButton
           onClick={handlePickAnother}
           disabled={dirty}
-          aria-label={t("settings.appearance.uiStyles.pickAnother")}
-          title={t("settings.appearance.uiStyles.pickAnother")}
-          className={SETTINGS_ICON_BUTTON_CLASS}
+          label={t("settings.appearance.uiStyles.pickAnother")}
+          size="icon"
         >
           <MousePointerClick size="0.75rem" />
-        </button>
-        <button
-          type="button"
-          onClick={requestClose}
-          aria-label={t("settings.appearance.uiStyles.closeEditor")}
-          title={t("settings.appearance.uiStyles.closeEditor")}
-          className={SETTINGS_ICON_BUTTON_CLASS}
-        >
+        </IconButton>
+        <IconButton onClick={requestClose} label={t("settings.appearance.uiStyles.closeEditor")} size="icon">
           <X size="0.75rem" />
-        </button>
+        </IconButton>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5">
@@ -457,14 +458,9 @@ export function UiStyleEditorCard({
         {chatSurface && (
           <div className="flex min-w-0 flex-col items-start gap-1">
             <p className={HINT_CLASS}>{t("settings.appearance.uiStyles.chatCoversApp")}</p>
-            <button
-              type="button"
-              onClick={() => setSelectedTarget(chatSurface.id)}
-              disabled={dirty}
-              className={SETTINGS_BUTTON_CLASS}
-            >
+            <SettingsButton onClick={() => setSelectedTarget(chatSurface.id)} disabled={dirty}>
               {t("settings.appearance.uiStyles.styleChatSurface", { part: uiStyleTargetLabel(chatSurface, t) })}
-            </button>
+            </SettingsButton>
           </div>
         )}
         <div className="grid grid-cols-3 gap-1.5">
@@ -532,28 +528,25 @@ export function UiStyleEditorCard({
                 <span className={ROW_LABEL_CLASS} title={label}>
                   {label}
                 </span>
-                <input
-                  type="range"
+                <Slider
                   aria-label={label}
                   min={min}
                   max={max}
                   value={value ?? field.fallback}
-                  onChange={(event) => updateField(field.key, Number(event.target.value))}
-                  className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                  onChange={(next) => updateField(field.key, next)}
+                  className="h-1.5 w-full min-w-0 cursor-pointer"
                 />
                 <span className="justify-self-end font-mono text-[0.5625rem] tabular-nums text-[var(--muted-foreground)]">
                   {valueText}
                 </span>
-                <button
-                  type="button"
-                  aria-label={t("settings.appearance.uiStyles.useDefault")}
-                  title={t("settings.appearance.uiStyles.useDefault")}
+                <IconButton
+                  label={t("settings.appearance.uiStyles.useDefault")}
                   onClick={() => updateField(field.key, undefined)}
                   disabled={value === undefined}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
+                  size="icon"
                 >
                   <X size="0.75rem" />
-                </button>
+                </IconButton>
                 {field.key === "blur" && !!value && (
                   <span className="col-span-full text-[0.5625rem] text-[var(--muted-foreground)]">
                     {t("settings.appearance.uiStyles.blurHint")}
@@ -590,32 +583,29 @@ export function UiStyleEditorCard({
                 );
               })}
             </div>
-            <button
-              type="button"
-              aria-label={t("settings.appearance.uiStyles.useDefault")}
-              title={t("settings.appearance.uiStyles.useDefault")}
+            <IconButton
+              label={t("settings.appearance.uiStyles.useDefault")}
               onClick={() => updateField("shadow", undefined)}
               disabled={draft.shadow === undefined}
-              className={SETTINGS_ICON_BUTTON_CLASS}
+              size="icon"
             >
               <X size="0.75rem" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
-        <button
-          type="button"
+        <SettingsButton
           aria-expanded={panel === "copy"}
           onClick={() => setPanel(panel === "copy" ? null : "copy")}
           disabled={copySources.length === 0}
-          className={cn(SETTINGS_BUTTON_CLASS, "w-full justify-between")}
+          className="w-full justify-between"
         >
           <span className="truncate">{t("settings.appearance.uiStyles.copyFrom")}</span>
           <ChevronDown
             size="0.75rem"
             className={cn("shrink-0 transition-transform", panel === "copy" && "rotate-180")}
           />
-        </button>
+        </SettingsButton>
 
         {copySources.length === 0 && <p className={HINT_CLASS}>{t("settings.appearance.uiStyles.copyFromEmpty")}</p>}
         {panel === "copy" && (
@@ -641,21 +631,16 @@ export function UiStyleEditorCard({
             {t("settings.appearance.uiStyles.unsavedPreview")}
           </span>
         )}
-        <button
-          type="button"
-          onClick={handleResetRegion}
-          disabled={!savedOverride && !dirty}
-          className={SETTINGS_BUTTON_CLASS}
-        >
+        <SettingsButton onClick={handleResetRegion} disabled={!savedOverride && !dirty}>
           {t("settings.appearance.uiStyles.resetRegion")}
-        </button>
-        <button type="button" onClick={() => setEdit(null)} disabled={!dirty} className={SETTINGS_BUTTON_CLASS}>
+        </SettingsButton>
+        <SettingsButton onClick={() => setEdit(null)} disabled={!dirty}>
           {t("settings.appearance.uiStyles.revert")}
-        </button>
-        <button type="button" onClick={handleSave} disabled={!dirty} className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}>
+        </SettingsButton>
+        <SettingsButton onClick={handleSave} disabled={!dirty} variant="primary">
           <Save size="0.75rem" />
           {t("settings.appearance.uiStyles.save")}
-        </button>
+        </SettingsButton>
       </div>
     </div>,
     document.body,

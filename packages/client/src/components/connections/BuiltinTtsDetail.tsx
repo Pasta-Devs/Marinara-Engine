@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // The built-in voice models' page: Kokoro-82M and Supertonic 3, text to speech the Engine downloads and runs
 // itself for the Voice job. Same anatomy as the other models on this device: hero with state, labelled actions,
 // one facts card, then its own controls (voices with a preview, voice mixes, Remove files).
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HardDriveDownload, Play, Plus, Power, PowerOff, Settings2, Square, Trash2, X } from "lucide-react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_TTS_DEFAULT_VOICE,
   BUILTIN_TTS_LATIN_LANGUAGES,
@@ -16,9 +15,7 @@ import {
   type BuiltinTtsBlend,
   type BuiltinTtsModelId,
   type BuiltinTtsModelInfo,
-  type BuiltinTtsReadingLanguage,
   type BuiltinTtsStatus,
-  type BuiltinTtsSupertonicLanguage,
   type BuiltinTtsVoice,
 } from "@marinara-engine/shared";
 import {
@@ -40,6 +37,8 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { JOB, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
+import { Select } from "../ui/Select";
+import { Slider } from "../ui/Slider";
 import { Spinner } from "../ui/Spinner";
 import { DEVICE_VOICE, useJobModels } from "./ConnectionDefaults";
 import type { ConnectionRowData } from "./ConnectionRow";
@@ -54,6 +53,8 @@ import {
   type EngineTone,
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { Button, IconButton } from "../ui/Button";
+import { Textarea } from "../ui/Input";
 
 /** A short line in each language a preview can read; the person can type their own. */
 const SAMPLE_LINES: Record<string, string> = {
@@ -154,7 +155,7 @@ function usePreviewPlayer() {
       await element.play();
     } catch (error) {
       stop();
-      toast.error(error instanceof Error ? error.message : t("connections.builtinTts.previewFailed"));
+      toastError(error, t("connections.builtinTts.previewFailed"));
     } finally {
       setPending(null);
     }
@@ -219,41 +220,28 @@ function VoiceSelect({
   const gender = (voice: BuiltinTtsVoice) =>
     t(voice.gender === "female" ? "connections.builtinTts.female" : "connections.builtinTts.male");
   return (
-    <select
+    <Select
       value={value}
       disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-      aria-label={label}
+      onChange={onChange}
+      label={label}
       className={DEVICE_FIELD}
-    >
-      {groups.length === 1 && groups[0]![0] === "any"
-        ? voices.map((voice) => (
-            <option key={voice.id} value={voice.id}>
-              {voice.name}
-            </option>
-          ))
-        : groups.map(([language, list]) => (
-            <optgroup key={language} label={languageName(language)}>
-              {list.map((voice) => (
-                <option key={voice.id} value={voice.id}>
-                  {localizeUi("ui.agents.featureagentdetailhost.value1Value2", {
-                    value1: voice.name,
-                    value2: gender(voice),
-                  })}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-      {mixes.length > 0 && (
-        <optgroup label={t("connections.builtinTts.savedMixes")}>
-          {mixes.map((mix) => (
-            <option key={mix.id} value={mix.id}>
-              {mix.name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-    </select>
+      options={[
+        ...(groups.length === 1 && groups[0]![0] === "any"
+          ? voices.map((voice) => ({ value: voice.id, label: voice.name }))
+          : groups.flatMap(([language, list]) =>
+              list.map((voice) => ({
+                value: voice.id,
+                label: localizeUi("ui.agents.featureagentdetailhost.value1Value2", {
+                  value1: voice.name,
+                  value2: gender(voice),
+                }),
+                group: languageName(language),
+              })),
+            )),
+        ...mixes.map((mix) => ({ value: mix.id, label: mix.name, group: t("connections.builtinTts.savedMixes") })),
+      ]}
+    />
   );
 }
 
@@ -290,8 +278,7 @@ function BlendCard({
   const total = parts.reduce((sum, part) => sum + part.weight, 0);
   const spec = parts.map((part) => `${part.voice}:${part.weight}`).join("+");
   const sameVoices = new Set(parts.map((part) => part.voice)).size < parts.length;
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
   const setPart = (index: number, next: Partial<{ voice: string; weight: number }>) =>
     setParts((current) => current.map((part, i) => (i === index ? { ...part, ...next } : part)));
 
@@ -310,28 +297,26 @@ function BlendCard({
                 label={t("connections.builtinTts.mixVoice", { number: index + 1 })}
               />
             </div>
-            <input
-              type="range"
+            <Slider
               min={1}
               max={100}
               value={part.weight}
-              onChange={(event) => setPart(index, { weight: Number(event.target.value) })}
+              onChange={(weight) => setPart(index, { weight })}
               aria-label={t("connections.builtinTts.mixAmount", { number: index + 1 })}
-              className="w-28 accent-[var(--primary)] max-sm:w-auto max-sm:flex-1"
+              className="w-28 max-sm:w-auto max-sm:flex-1"
             />
             <span className="w-9 text-right text-[0.6875rem] tabular-nums text-[var(--muted-foreground)]">
               {Math.round((part.weight / total) * 100)}%
             </span>
             {parts.length > 2 && (
-              <button
-                type="button"
+              <IconButton
                 onClick={() => setParts((current) => current.filter((_, i) => i !== index))}
-                className="mari-chrome-control mari-chrome-control--small p-1 max-md:min-h-11 max-md:min-w-11"
-                aria-label={t("connections.builtinTts.mixRemoveVoice")}
-                title={t("connections.builtinTts.mixRemoveVoice")}
+                size="small"
+                className="p-1 max-md:min-h-11 max-md:min-w-11"
+                label={t("connections.builtinTts.mixRemoveVoice")}
               >
                 <X size="0.75rem" />
-              </button>
+              </IconButton>
             )}
           </div>
         ))}
@@ -404,16 +389,15 @@ function BlendCard({
                 text={sample}
                 label={t("connections.builtinTts.playNamed", { name: blend.name })}
               />
-              <button
-                type="button"
+              <IconButton
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(blend.id, { onError: report })}
-                className="mari-chrome-control mari-chrome-control--small p-1 max-md:min-h-11 max-md:min-w-11"
-                aria-label={t("connections.builtinTts.deleteNamed", { name: blend.name })}
-                title={t("connections.builtinTts.deleteNamed", { name: blend.name })}
+                size="small"
+                className="p-1 max-md:min-h-11 max-md:min-w-11"
+                label={t("connections.builtinTts.deleteNamed", { name: blend.name })}
               >
                 <Trash2 size="0.75rem" />
-              </button>
+              </IconButton>
             </div>
           ))}
         </div>
@@ -490,8 +474,7 @@ export function BuiltinTtsDetail() {
   if (!data.supported) {
     return <p className="text-xs text-[var(--muted-foreground)]">{t("connections.builtinTts.unsupported")}</p>;
   }
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
 
   const installed = (id: BuiltinTtsModelId) => data.installed.includes(id);
   const downloading = data.download?.status === "downloading" ? data.download : null;
@@ -654,27 +637,25 @@ export function BuiltinTtsDetail() {
       <section className={DETAIL_CARD_CLASS}>
         <FactRow label={t("connections.device.fact.model")}>
           {/* A dropdown, not chips: a phone has room for the name on one line and little more. */}
-          <select
+          <Select
             value={shown.id}
             disabled={busy || !!downloading}
-            onChange={(event) => {
-              const model = data.models.find((entry) => entry.id === event.target.value);
+            onChange={(next) => {
+              const model = data.models.find((entry) => entry.id === next);
               if (model) void pickModel(model);
             }}
-            aria-label={t("connections.device.fact.model")}
+            label={t("connections.device.fact.model")}
             className={DEVICE_FIELD}
-          >
-            {data.models.map((model) => (
-              <option key={model.id} value={model.id}>
-                {installed(model.id)
-                  ? model.label
-                  : t("connections.builtinEmbedding.optionToDownload", {
-                      model: model.label,
-                      size: formatBytes(model.downloadBytes),
-                    })}
-              </option>
-            ))}
-          </select>
+            options={data.models.map((model) => ({
+              value: model.id,
+              label: installed(model.id)
+                ? model.label
+                : t("connections.builtinEmbedding.optionToDownload", {
+                    model: model.label,
+                    size: formatBytes(model.downloadBytes),
+                  }),
+            }))}
+          />
           <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">{describe(shown)}</span>
         </FactRow>
         <FactRow label={t("connections.builtinTts.languages")}>
@@ -693,22 +674,17 @@ export function BuiltinTtsDetail() {
         </FactRow>
         {active?.id === "supertonic-3" && (
           <FactRow label={t("connections.builtinTts.readsIn")}>
-            <select
+            <Select
               value={data.settings.language}
               disabled={busy}
-              onChange={(event) =>
-                setSettings.mutate({ language: event.target.value as BuiltinTtsReadingLanguage }, { onError: report })
-              }
-              aria-label={t("connections.builtinTts.readsIn")}
+              onChange={(language) => setSettings.mutate({ language }, { onError: report })}
+              label={t("connections.builtinTts.readsIn")}
               className={DEVICE_FIELD}
-            >
-              <option value="auto">{t("connections.builtinTts.readsInAuto")}</option>
-              {BUILTIN_TTS_SUPERTONIC_LANGUAGES.map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "auto", label: t("connections.builtinTts.readsInAuto") },
+                ...BUILTIN_TTS_SUPERTONIC_LANGUAGES.map((code) => ({ value: code, label: languageName(code) })),
+              ]}
+            />
             {data.settings.language === "auto" && (
               <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
                 {t("connections.builtinTts.readsInAutoHint")}
@@ -718,24 +694,14 @@ export function BuiltinTtsDetail() {
         )}
         {active?.id === "supertonic-3" && data.settings.language === "auto" && (
           <FactRow label={t("connections.builtinTts.latinText")}>
-            <select
+            <Select
               value={data.settings.latinLanguage}
               disabled={busy}
-              onChange={(event) =>
-                setSettings.mutate(
-                  { latinLanguage: event.target.value as BuiltinTtsSupertonicLanguage },
-                  { onError: report },
-                )
-              }
-              aria-label={t("connections.builtinTts.latinText")}
+              onChange={(latinLanguage) => setSettings.mutate({ latinLanguage }, { onError: report })}
+              label={t("connections.builtinTts.latinText")}
               className={DEVICE_FIELD}
-            >
-              {BUILTIN_TTS_LATIN_LANGUAGES.map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
+              options={BUILTIN_TTS_LATIN_LANGUAGES.map((code) => ({ value: code, label: languageName(code) }))}
+            />
           </FactRow>
         )}
       </section>
@@ -769,18 +735,13 @@ export function BuiltinTtsDetail() {
           </div>
         </div>
       ) : !active ? (
-        <button
-          type="button"
-          onClick={() => void startDownload(choice)}
-          disabled={busy}
-          className="mari-chrome-control mari-chrome-control--primary w-full"
-        >
+        <Button onClick={() => void startDownload(choice)} disabled={busy} variant="primary" className="w-full">
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", {
             model: choice.label,
             size: formatBytes(choice.downloadBytes),
           })}
-        </button>
+        </Button>
       ) : null}
 
       {failedDownload && (
@@ -823,13 +784,13 @@ export function BuiltinTtsDetail() {
                   </button>
                 )}
             </div>
-            <textarea
+            <Textarea
               value={sampleText}
               maxLength={PREVIEW_MAX_CHARS}
               rows={2}
               onChange={(event) => setSample(event.target.value)}
               aria-label={t("connections.builtinTts.sampleLine")}
-              className="mari-chrome-field min-h-14 w-full resize-y px-2 py-1.5 text-xs max-sm:text-base"
+              className="min-h-14 w-full resize-y px-2 py-1.5 text-xs max-sm:text-base"
             />
             <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{t("connections.builtinTts.voicesHint")}</p>
           </div>

@@ -14,7 +14,7 @@ import { resolvePnpmRunner } from "../../pnpm-runner.mjs";
 const lock = readFileSync(new URL("../../../pnpm-lock.yaml", import.meta.url), "utf8");
 for (const [name, fixed] of [
   ["glob", [14, 0, 2]],
-  ["minimatch", [11, 0, 1]],
+  ["minimatch", [11, 0, 10]],
 ]) {
   const versions = [...lock.matchAll(new RegExp(`^  ${name}@(\\d+)\\.(\\d+)\\.(\\d+)[:(]`, "gmu"))];
   assert.ok(versions.length > 0, `Verify the actual ${name} resolutions`);

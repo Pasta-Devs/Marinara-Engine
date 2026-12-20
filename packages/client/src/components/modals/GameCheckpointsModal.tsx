@@ -1,18 +1,17 @@
-// ──────────────────────────────────────────────
 // Checkpoints — a game's saved rewind points, newest first, with Load and Delete.
 // Opened from Game controls (next to Edit game data). The State Editor takes one
 // before each save, so an edit can always be undone.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { AlertTriangle, Flag, History, Trash2 } from "lucide-react";
 import type { GameCheckpoint, GameState } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
 import { api } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { chatKeys } from "../../hooks/use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { gameKeys } from "../../hooks/use-game";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
@@ -64,13 +63,14 @@ export function GameCheckpointsModal({ open, onClose, chatId, highlight }: GameC
         await api.post("/game/checkpoint/load", { chatId, checkpointId: checkpoint.id });
         window.dispatchEvent(new Event(GAME_CHECKPOINT_LOADED_EVENT));
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.game.checkpoints.loadFailed"));
+        toastError(error, localizeUi("ui.game.checkpoints.loadFailed"));
         setBusyId(null);
         return;
       }
       // The load landed on the server: whatever the game-state read does, the chat, its messages and the
       // game surface's caches are stale now, so they reload either way.
-      void qc.invalidateQueries({ queryKey: chatKeys.all });
+      void invalidateChatRecords(qc, [chatId]);
+      void invalidateChatMessages(qc, chatId);
       void qc.invalidateQueries({ queryKey: gameKeys.all });
       try {
         // The tracker the game surface draws: it only fetches one when the store holds none for this chat,
@@ -108,7 +108,7 @@ export function GameCheckpointsModal({ open, onClose, chatId, highlight }: GameC
         await api.delete(`/game/checkpoint/${checkpoint.id}?chatId=${chatId}`);
         void qc.invalidateQueries({ queryKey });
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.game.checkpoints.deleteFailed"));
+        toastError(error, localizeUi("ui.game.checkpoints.deleteFailed"));
       } finally {
         setBusyId(null);
       }

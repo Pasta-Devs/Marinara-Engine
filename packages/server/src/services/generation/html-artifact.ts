@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Roleplay [html] command: one in-world artifact, made by a call of its own
-// ──────────────────────────────────────────────
 import {
   DEFAULT_AGENT_MAX_TOKENS,
   getRoleplayCommandActivity,
@@ -12,7 +10,7 @@ import { getChatGenerationTimeoutMs, isDebugAgentsEnabled } from "../../config/r
 import type { DB } from "../../db/connection.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { conversationPromptHistoryContent } from "../../routes/generate/conversation-prompt-formatting.js";
-import { isMessageHiddenFromAIForCharacter } from "../../routes/generate/generate-route-utils.js";
+import { isMessageHiddenFromAIForCharacter } from "./message-history.js";
 import { normalizeAgentContextSize } from "../agents/agent-executor.js";
 import { normalizeAgentMaxParallelJobs } from "../agents/agent-pipeline.js";
 import { withLlmRequestTimeout, type ChatMessage } from "../llm/base-provider.js";

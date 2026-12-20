@@ -3,26 +3,23 @@
 // and Roleplay) and whether a Conversation clip with no picture of its own starts from the avatar. The
 // image settings alone (older chats) leave videos unchanged.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-media-reference-scope-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("media-reference-scope");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
-let closeDatabase: (() => Promise<void>) | undefined;
 let app: { close: () => Promise<unknown> } | undefined;
-let provider: import("node:http").Server | undefined;
+let provider: Awaited<ReturnType<typeof startFakeProvider>> | undefined;
 try {
   const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
   const Fastify = requireServer("fastify") as typeof import("fastify").default;
-  const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+  const { getDB } = await import("../../packages/server/src/db/connection.js");
   const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
   const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
   const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
@@ -41,13 +38,11 @@ try {
   const PERSONA_APPEARANCE = /Jamie's Appearance: short red hair, denim jacket/u;
 
   const comfyPrompts: string[] = [];
-  provider = createServer(async (request, response) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+  provider = await startFakeProvider((request, response, body) => {
     const url = request.url ?? "";
     response.setHeader("content-type", "application/json");
     if (url.endsWith("/prompt")) {
-      comfyPrompts.push(Buffer.concat(chunks).toString());
+      comfyPrompts.push(body);
       return response.end(JSON.stringify({ prompt_id: "job" }));
     }
     if (url.includes("/history/")) {
@@ -65,7 +60,7 @@ try {
       return response.end(mp4);
     }
     // Both writers name Aster: the Conversation writer as plain text, the Roleplay director as JSON.
-    const roleplayDirector = Buffer.concat(chunks).toString().includes("narrationBeat");
+    const roleplayDirector = body.includes("narrationBeat");
     response.end(
       JSON.stringify({
         choices: [
@@ -85,18 +80,13 @@ try {
   });
 
   const db = await getDB();
-  closeDatabase = closeDB;
   const server = Fastify();
   app = server;
   server.decorate("db", db);
   await server.register(galleryRoutes, { prefix: "/api/gallery" });
   await server.register(chatsRoutes, { prefix: "/api/chats" });
 
-  const fakeProvider = provider;
-  await new Promise<void>((resolve) => fakeProvider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = provider.origin;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text",
@@ -115,8 +105,8 @@ try {
     comfyuiWorkflow: JSON.stringify({ "1": { inputs: { text: "%prompt%", image: "%reference_image%" } } }),
     apiKey: "",
   });
-  mkdirSync(join(fixtureDir, "avatars"), { recursive: true });
-  writeFileSync(join(fixtureDir, "avatars", "aster.png"), png);
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "aster.png"), png);
   const aster = await createCharactersStorage(db).create(
     characterDataSchema.parse({ name: "Aster", extensions: { appearance: "silver hair, green coat" } }),
     "/api/avatars/file/aster.png",
@@ -143,8 +133,8 @@ try {
   };
 
   // The user's persona, named by both writers, gets an Appearance line too.
-  const jamie = await createCharactersStorage(db).createPersona("Jamie", "The player.", undefined, {
-    appearance: "short red hair, denim jacket",
+  const jamie = await createCharactersStorage(db).createPersona({
+    persona: { name: "Jamie", description: "The player.", appearance: "short red hair, denim jacket" },
   });
   assert.ok(jamie);
 
@@ -215,8 +205,8 @@ try {
     connectionId: text.id,
   });
   assert.ok(roleplay);
-  mkdirSync(join(fixtureDir, "gallery", roleplay.id), { recursive: true });
-  writeFileSync(join(fixtureDir, "gallery", roleplay.id, "pic.png"), png);
+  mkdirSync(join(store.dir, "gallery", roleplay.id), { recursive: true });
+  writeFileSync(join(store.dir, "gallery", roleplay.id, "pic.png"), png);
   const picture = await createGalleryStorage(db).create({
     chatId: roleplay.id,
     filePath: `${roleplay.id}/pic.png`,
@@ -242,8 +232,6 @@ try {
   console.log("media-reference-scope regression passed");
 } finally {
   await app?.close();
-  const fakeProvider = provider;
-  if (fakeProvider?.listening) await new Promise<void>((resolve) => fakeProvider.close(() => resolve()));
-  await closeDatabase?.();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider?.close();
+  await store.remove();
 }

@@ -19,6 +19,7 @@ import { useGameStateStore } from "../stores/game-state.store";
 import { useUIStore } from "../stores/ui.store";
 import { useUpdateChatMetadata } from "./use-chats";
 import { useSpatialContext } from "./use-spatial-context";
+import { backgroundKeys } from "../lib/query-keys";
 
 type BackgroundListItem = { filename: string; source?: string; versionOf?: string | null };
 
@@ -198,7 +199,7 @@ export function useLocationBackgroundPinFollower(args: {
   }, [publish, chatId, isRoleplay, location, place, match]);
 
   const { data: library, isError: libraryFailed } = useQuery({
-    queryKey: ["backgrounds"],
+    queryKey: backgroundKeys.all,
     queryFn: () => api.get<BackgroundListItem[]>("/backgrounds"),
     enabled: isRoleplay && pins.length > 0 && (weatherVersions || timeVersions),
     staleTime: 60_000,

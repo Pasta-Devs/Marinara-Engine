@@ -12,39 +12,26 @@
  *   - A Counterspell is worth what it stops: a blast at the party far more than a flick.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetHitChances,
   rulesetWindowOptions,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-spell-worth-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const store = makeTempStore("spell-worth");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { pickRulesetChoice, rankRulesetChoices, rulesetEffectWorth, rulesetStoppedWorth } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const definition = parsed(JSON.parse(fiveEText));
   const combat = definition.combat!;
   const block = (actions: unknown[], extra: Record<string, unknown> = {}): RulesetStatBlock =>
@@ -183,7 +170,7 @@ try {
     assert.equal(at(8), "mend", "at 8 of 44 it mends");
   }
 
-  // ── A flask is kept rather than thrown at poor odds; a bow costs nothing to miss (re-test 2026-10-24) ──
+  // ── A flask is kept rather than thrown at poor odds; a bow costs nothing to miss ──
   {
     const flask = {
       id: "flask",
@@ -222,7 +209,7 @@ try {
     assert.equal(poor.id, "sling", "beside it, at disadvantage, the sling and the flask kept");
   }
 
-  // ── Nor thrown at poor odds with the bonus action, at the one that hurt it (re-test 2026-10-24: Fast
+  // ── Nor thrown at poor odds with the bonus action, at the one that hurt it (Fast
   // Hands flasks thrown at disadvantage beside a troll its friend was fighting, 14 of 16) ──
   {
     const flask = {
@@ -234,7 +221,7 @@ try {
       damage: { count: 2, sides: 6, flat: 0, type: "fire" },
       uses: { per: "day", count: 2 },
     };
-    // And one that only sets something up, a net thrown to hold them (re-test 2026-10-24: oil).
+    // And one that only sets something up, a net thrown to hold them (oil).
     const net = {
       id: "flask",
       name: "Net",
@@ -266,7 +253,7 @@ try {
     assert.notEqual(throws("disadvantage", net).id, "flask", "and kept at poor odds");
   }
 
-  // ── At 2 health beside what could fell it, mending itself beats a heavy blow (re-test 2026-10-24) ──
+  // ── At 2 health beside what could fell it, mending itself beats a heavy blow ──
   {
     const potion = {
       id: "potion",
@@ -308,7 +295,7 @@ try {
     assert.equal(pickRulesetChoice(definition, state, encounter, "elara")?.option.id, "potion");
   }
 
-  // ── Mending a friend waits for a wound worth a turn (I2): never at 85% ──
+  // ── Mending a friend waits for a wound worth a turn: never at 85% ──
   {
     const cure = {
       id: "cure",
@@ -332,20 +319,20 @@ try {
     const hurt = at(15);
     assert.equal(hurt?.option.id, "cure", "at 15 of 60 it mends");
     assert.equal(hurt?.targetId, "knight");
-    // A limited one waits for below half (I2 re-test 2026-10-23: potions drunk at 26 of 38).
+    // A limited one waits for below half (potions drunk at 26 of 38).
     // Above half it is given only when nothing better is on offer.
     const potion = { ...cure, id: "potion", uses: { per: "day", count: 2 } };
     const bolt = { ...flick, id: "bolt", damage: { count: 1, sides: 10, flat: 0 } };
     assert.equal(at(36, potion, bolt)?.option.id, "bolt", "a limited mend kept at 36 of 60");
     assert.equal(at(36, cure, bolt)?.option.id, "cure", "where an unlimited one is given");
-    // Not even with nothing better on offer (laptop 2026-10-26: a potion fed at 21 of 31, nobody down).
+    // Not even with nothing better on offer (a potion fed at 21 of 31, nobody down).
     assert.notEqual(at(36, potion)?.option.id, "potion", "not even with nothing better on offer");
-    // Barely scratched, not even then (laptop playtest 2026-10-24: a potion drunk at 34 of 44).
+    // Barely scratched, not even then (a potion drunk at 34 of 44).
     assert.notEqual(at(50, potion)?.option.id, "potion", "at 50 of 60 it is kept whatever else there is");
     assert.equal(at(26, potion, bolt)?.option.id, "potion", "and given at 26 of 60");
   }
 
-  // ── A weakness is used, an immunity not wasted on, a regeneration stopped (I1) ──
+  // ── A weakness is used, an immunity not wasted on, a regeneration stopped ──
   {
     const burn = {
       id: "burn",
@@ -376,7 +363,7 @@ try {
     assert.equal(pick({ immune: ["cold"] }), "burn", "never cold where it does nothing");
     assert.equal(pick({ regenerates: { flat: 10, stoppedBy: ["fire"] } }), "burn", "fire where it stops regrowth");
 
-    // Re-test 2026-10-23: what a flask deals only to what its target is, and a burning that deals
+    // What a flask deals only to what its target is, and a burning that deals
     // nothing on the hit but stops regrowth after, are both worth throwing where they bite.
     combat.conditions = [
       ...(combat.conditions ?? []),
@@ -424,7 +411,7 @@ try {
     );
   }
 
-  // ── A short throw is not worth walking into reach of a pack's whole Multiattack (I1b) ──
+  // ── A short throw is not worth walking into reach of a pack's whole Multiattack ──
   {
     const fire = {
       id: "fire",
@@ -488,8 +475,7 @@ try {
     const one = walkUp([bite, claw]);
     assert.ok(blows > one * 2, `a Multiattack counts every blow of it: ${blows} against ${one}`);
 
-    // Walking up to throw, it throws from out of a troll's long reach, not from inside it (I1b
-    // re-test 2026-10-24: 10 of 12 throws made from within a troll's reach).
+    // Walking up to throw, it throws from out of a troll's long reach, not from inside it (10 of 12 throws made from within a troll's reach).
     const dart = { ...fire, id: "dart", name: "Dart", range: { normal: 25 } };
     const longClaw = { ...claw, reach: 10 };
     const { encounter, state } = fight({
@@ -517,7 +503,7 @@ try {
     assert.ok(riskAt(2) > riskAt(3) * 1.2, `inside the reach ${riskAt(2)} against outside ${riskAt(3)}`);
 
     // Standing up for a friend a troll is on is worth less to one the trolls could fell in a turn
-    // than to one who can take it (I1b re-test 2026-10-24: Pip walked into two trolls to stand up
+    // than to one who can take it (Pip walked into two trolls to stand up
     // for Brom, every fight).
     const stab = {
       id: "stab",
@@ -543,7 +529,7 @@ try {
     assert.ok(standsUp(38) < standsUp(400) * 0.75, `frail ${standsUp(38)} against sturdy ${standsUp(400)}`);
   }
 
-  // ── A hazard is laid where the other side will walk into it (I3 re-test 2026-10-23) ──
+  // ── A hazard is laid where the other side will walk into it ──
   {
     const caltrops = {
       id: "caltrops",
@@ -581,7 +567,7 @@ try {
     // Somewhere the pack will cross before it reaches the rogue, never under a wolf already there.
     assert.ok((charging?.choice.at?.x ?? 99) <= 5, `in its way: ${JSON.stringify(charging?.choice.at)}`);
     assert.notEqual(laid([{ x: 3, y: 4 }])?.option.id, "caltrops", "not once the pack is at grips");
-    // Nor before foes that shoot from where they stand: they never walk in (AI pass 2026-10-24: oil and
+    // Nor before foes that shoot from where they stand: they never walk in (oil and
     // caltrops laid before two mages eleven squares off).
     const shooters = (() => {
       const bolt = { ...flick, id: "bolt", name: "Bolt", range: { normal: 120 } };
@@ -596,7 +582,7 @@ try {
       return pickRulesetChoice(definition, state, encounter, "rogue");
     })();
     assert.notEqual(shooters?.option.id, "caltrops", `not before shooters: ${JSON.stringify(shooters?.choice)}`);
-    // Never on the ground its own side walks first, out toward slower foes (re-test 2026-10-23: the
+    // Never on the ground its own side walks first, out toward slower foes (the
     // party stepped on its own caltrops four squares ahead of it).
     const slow = (() => {
       const { encounter, state } = fight({
@@ -674,7 +660,7 @@ try {
   }
 
   // ── Help held on its own side is not cast again, nor let go for other help; and what only adds to
-  // ability checks is worth nothing in a fight (cloud caster bosses 2026-10-26: a priest's legendary
+  // ability checks is worth nothing in a fight (a priest's legendary
   // Guidance cast on itself three times a round, and over its Bless) ──
   {
     definition.combat!.conditions!.push({ condition: "guided", modifiers: [{ to: "checks", dice: "1d4" }] } as never);
@@ -826,7 +812,7 @@ try {
     assert.notEqual(priced("zap", { targetIds: ["mage"] }, 40), "counter", "a cantrip it lives through is let by");
     assert.equal(priced("zap", { targetIds: ["mage"] }, 20), "counter", "a cantrip that would kill it is stopped");
     assert.equal(priced("blast", { at: { x: 10, y: 4 } }, 60), "counter", "the 3rd-level blast is stopped");
-    // A stat block's answer of no level but only so many uses is as dear (laptop 2026-10-25: a
+    // A stat block's answer of no level but only so many uses is as dear (a
     // battle-mage's Counterspell thrown at a Fire Bolt it would have lived through).
     {
       const { encounter, state } = fight({
@@ -900,7 +886,7 @@ try {
     );
   }
 
-  // ── Never an area over a friend at grips with the foes, harm or hold (laptop 2026-10-25: a
+  // ── Never an area over a friend at grips with the foes, harm or hold (a
   // Hypnotic Pattern and a Call Lightning over the fighter beside the Alpha) ──
   for (const area of [
     {
@@ -933,7 +919,7 @@ try {
     assert.notEqual(picked?.option.id, area.id, `no ${area.name} over its guard: ${JSON.stringify(picked?.choice)}`);
   }
 
-  // ── A held hold over two is not let go to hold one (laptop 2026-10-25: a Hypnotic Pattern on
+  // ── A held hold over two is not let go to hold one (a Hypnotic Pattern on
   // two wolves dropped, and a new slot spent, to cast it again on the duelist alone) ──
   {
     const pattern = {
@@ -963,8 +949,7 @@ try {
       picked?.option.label !== "Pattern" && picked?.option.label !== "Single",
       `the two held are kept: ${picked?.option.label} ${JSON.stringify(picked?.choice)}`,
     );
-    // ── Nor cast again over itself while it holds one, whoever else it would catch (cloud caster
-    // re-test 2026-10-25: Hypnotic Pattern cast over its own pattern in five rounds of seven) ──
+    // ── Nor cast again over itself while it holds one, whoever else it would catch (Hypnotic Pattern cast over its own pattern in five rounds of seven) ──
     for (const id of ["wolf1", "wolf2"]) rulesetCombatant(encounter, id)!.tracked = [];
     mage.concentrating = { actionId: patternId, label: "Pattern" } as never;
     rulesetCombatant(encounter, "wolf1")!.tracked.push({
@@ -976,8 +961,7 @@ try {
     } as never);
     const again = pickRulesetChoice(definition, state, encounter, "mage");
     assert.notEqual(again?.option.label, "Pattern", `not cast over itself: ${JSON.stringify(again?.choice)}`);
-    // ── Nor any other held spell, which would let them go just the same (cloud caster re-test
-    // 2026-10-26: Greater Invisibility cast over a Hypnotic Pattern still holding two) ──
+    // ── Nor any other held spell, which would let them go just the same (Greater Invisibility cast over a Hypnotic Pattern still holding two) ──
     const held = rankRulesetChoices(definition, state, encounter, "mage", 50).map(
       (one) => one.candidate.action.option.label,
     );
@@ -986,7 +970,7 @@ try {
       `no held spell over one that holds a foe: ${held.join(", ")}`,
     );
     // ── What one threw off before is worth half as much cast at it again by the same caster, each
-    // time (laptop pass 5 2026-10-26: Hold Person cast four times at one who saved each time) ──
+    // time (Hold Person cast four times at one who saved each time) ──
     delete (mage as { concentrating?: unknown }).concentrating;
     rulesetCombatant(encounter, "wolf1")!.tracked = [];
     const singleId = mage.actions.find((one) => one.label === "Single")!.id;
@@ -1004,5 +988,5 @@ try {
     "Spell worth: a hold goes on the most dangerous opponent and never on one that cannot be held; healing is worth what is missing; oil waits for a fire; a Counterspell is worth what it stops.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

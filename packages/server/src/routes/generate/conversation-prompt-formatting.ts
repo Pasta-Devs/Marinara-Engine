@@ -1,11 +1,22 @@
 import {
+  chatNameForHistory,
   getRoleplayArtifacts,
+  getConversationSentInfluences,
+  getRoleplayConnectedInfluences,
   getRoleplayDocuments,
+  getRoleplayCommandContentOffset,
+  getRoleplayDirectMessages,
   getRoleplayWhispers,
+  type RoleplayConnectedInfluence,
   type WrapFormat,
 } from "@marinara-engine/shared";
 
-import { isSentSelfieAttachment, type PromptAttachment } from "../../services/generation/prompt-attachments.js";
+import {
+  isSentSelfieAttachment,
+  joinNamesNaturally,
+  type PromptAttachment,
+} from "../../services/generation/prompt-attachments.js";
+import { stripInfluenceCommands } from "../../services/conversation/character-commands.js";
 import { parseRoleplayUserCommands } from "../../services/generation/roleplay-commands.js";
 import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
@@ -93,9 +104,36 @@ export function latestHistoryUserContent(messages: GenerationPromptMessage[]): s
   return [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
 }
 
+/** A reply's "Passed to" card as its history line (#10961). */
+export function formatSentInfluenceLine(influence: { targetChatName?: string | null; content: string }): string {
+  return `[Passed to ${influence.targetChatName ? `"${chatNameForHistory(influence.targetChatName)}"` : "the roleplay"}: ${influence.content}]`;
+}
+
+/** An influence a Roleplay reply used, as its history line: what the texts said and, like a DM, where they were sent. */
+function formatUsedInfluenceLine(influence: RoleplayConnectedInfluence): string {
+  if (!influence.inWorld)
+    return `Out-of-character note from "${influence.sourceChatName ? chatNameForHistory(influence.sourceChatName) : "the connected conversation"}": ${influence.content}`;
+  const who = influence.characterName ? ` with ${influence.characterName}` : "";
+  const group = influence.groupName ? ` in the group chat "${chatNameForHistory(influence.groupName)}"` : "";
+  return `From the ${influence.private ? "private texts" : "texts"}${who}${group}: ${influence.content}`;
+}
+
+/** What another chat reading a Roleplay reply keeps of what the reply carries; the Roleplay itself keeps all of it. */
+export type RoleplayReplyReaderOptions = {
+  /** Keep this embedded text (`dm` from the narrator's command); every one when omitted. */
+  keepDm?: (dm: { chatId: string; characterId?: string | null; characterName: string }) => boolean;
+  /** Keep this influence the reply used; every one when omitted. */
+  keepInfluence?: (influence: RoleplayConnectedInfluence) => boolean;
+  /** Clip each embedded text to this many characters (4000 when omitted). */
+  dmMaxChars?: number;
+  /** Clip the narration around the texts (and its documents) to this many characters in all, so a long scene never cuts off a text. */
+  narrationMaxChars?: number;
+};
+
 export function conversationPromptHistoryContent(
   message: { role?: unknown; content?: unknown; extra?: unknown },
   chatMode: string,
+  reader: RoleplayReplyReaderOptions = {},
 ): string {
   if (chatMode === "roleplay" && message.role === "user") {
     const content = parseRoleplayUserCommands(typeof message.content === "string" ? message.content : "").content;
@@ -104,21 +142,72 @@ export function conversationPromptHistoryContent(
   if (chatMode === "roleplay" && message.role === "assistant") {
     const extra = parseExtra(message.extra);
     const documents = getRoleplayDocuments(extra);
-    const content = typeof message.content === "string" ? message.content : "";
+    const saved = typeof message.content === "string" ? message.content : "";
+    // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is. Brackets,
+    // not a tag: the seeded "Clean HTML (Outgoing Prompt)" regex strips tags from history before the model sees it.
+    const dmMaxChars = reader.dmMaxChars ?? 4000;
+    const sentDms = getRoleplayDirectMessages(extra)
+      .filter(({ dm }) => !reader.keepDm || reader.keepDm(dm))
+      .map(({ activity, command, dm, index }) => ({
+        index,
+        offset: Math.min(getRoleplayCommandContentOffset(saved, activity), saved.length),
+        text: `[${dm.private ? "Private text" : "Text"} message from ${dm.characterName}${typeof dm.groupName === "string" && dm.groupName ? ` in the group chat "${chatNameForHistory(dm.groupName)}"` : ""}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
+      }))
+      // In reading order; DMs at the same place in the order they were sent.
+      .sort((a, b) => a.offset - b.offset || a.index - b.index);
+    // The narration's share is spent in reading order; past it, the rest of the narration goes and the texts stay.
+    let narrationLeft = reader.narrationMaxChars ?? Number.POSITIVE_INFINITY;
+    const narration = (slice: string) => {
+      if (slice.length <= narrationLeft) {
+        narrationLeft -= slice.length;
+        return slice;
+      }
+      const kept = narrationLeft > 0 ? `${slice.slice(0, narrationLeft).trimEnd()}…` : "";
+      narrationLeft = 0;
+      return kept;
+    };
+    // Built from slices of the saved text, so trimming around one DM never moves the place of the next.
+    const parts: string[] = [];
+    let from = 0;
+    for (const { offset, text } of sentDms) {
+      const between = saved.slice(from, offset);
+      parts.push(narration(from === 0 ? between.trimEnd() : between.trim()), text);
+      from = offset;
+    }
+    const content =
+      sentDms.length > 0
+        ? [...parts, narration(saved.slice(from).trimStart())].filter(Boolean).join("\n\n")
+        : narration(saved);
     if (Array.isArray(documents))
       return [
+        // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
+        ...getRoleplayConnectedInfluences(extra)
+          .filter((influence) => !reader.keepInfluence || reader.keepInfluence(influence))
+          .map(formatUsedInfluenceLine),
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")
-          .map((document) => `Document: ${document.title}\n${document.content}`),
-        ...getRoleplayArtifacts(extra).map(({ artifact }) => `Artifact: ${artifact.memory}`),
+          .map((document) => narration(`Document: ${document.title}\n${document.content}`))
+          .filter(Boolean),
+        ...getRoleplayArtifacts(extra)
+          .map(({ artifact }) => narration(`Artifact: ${artifact.memory}`))
+          .filter(Boolean),
       ].join("\n\n");
   }
   if (chatMode === "conversation" && message.role === "assistant") {
-    const commandContent = parseExtra(message.extra).conversationCommandContent;
-    if (typeof commandContent === "string" && commandContent.trim()) {
-      return commandContent;
-    }
+    const extra = parseExtra(message.extra);
+    const commandContent = extra.conversationCommandContent;
+    const sent = getConversationSentInfluences(extra);
+    const text =
+      typeof commandContent === "string" && commandContent.trim()
+        ? commandContent
+        : typeof message.content === "string"
+          ? message.content
+          : "";
+    if (sent.length === 0) return text;
+    // What the reply passed on is remembered as its "Passed to" card says it (#10961): the bare tag reads as if the
+    // character had said it, and the outgoing HTML cleanup strips the tag itself.
+    return [stripInfluenceCommands(text).trim(), ...sent.map(formatSentInfluenceLine)].filter(Boolean).join("\n");
   }
   return typeof message.content === "string" ? message.content : "";
 }
@@ -280,24 +369,52 @@ export function formatSentVideoNotes(
  * otherwise the image prompt's first paragraph (later ones are appearance and reference notes).
  */
 export function formatSentSelfieNotes(attachments: PromptAttachment[] | undefined): string {
-  return (attachments ?? [])
-    .filter(isSentSelfieAttachment)
+  // Stored extra is not schema-checked: read each field only when it is a string.
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  return (Array.isArray(attachments) ? attachments : [])
+    .filter((attachment) => !!attachment && typeof attachment === "object" && isSentSelfieAttachment(attachment))
     .map((attachment) => {
-      const description = (attachment.imageCaption?.trim() || (attachment.prompt ?? "").split(/\n\s*\n/)[0]!)
+      // What it shows: a vision caption (it saw the picture), else the writer's caption, else the prompt.
+      const description = (
+        text(attachment.imageCaption) ||
+        text(attachment.selfieCaption) ||
+        (typeof attachment.prompt === "string" ? attachment.prompt : "").split(/\n\s*\n/)[0]!
+      )
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
       // Selfies saved before the sender was recorded have no name; their note stays unattributed.
-      const sender = attachment.characterName?.trim();
-      return `\n[${sender ? `${sender} sent` : "Sent"} a selfie${description ? `: ${description}` : ""}]`;
+      const sender = text(attachment.characterName);
+      // A group selfie names the others in it; stored extra is unchecked, so keep only the strings.
+      const others = (Array.isArray(attachment.withNames) ? attachment.withNames : [])
+        .map(text)
+        .filter(Boolean)
+        .slice(0, 12);
+      const withOthers = others.length > 0 ? ` with ${joinNamesNaturally(others)}` : "";
+      return `\n[${sender ? `${sender} sent` : "Sent"} a selfie${withOthers}${description ? `: ${description}` : ""}]`;
+    })
+    .join("");
+}
+
+/** History notes for pictures a character sent from its Gallery with [gallery] (#10889): who sent it and what it shows. */
+export function formatSentGalleryPictureNotes(attachments: PromptAttachment[] | undefined): string {
+  const text = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
+  return (Array.isArray(attachments) ? attachments : [])
+    .filter(
+      (attachment) => !!attachment && typeof attachment === "object" && !!text(attachment.characterGalleryImageId),
+    )
+    .map((attachment) => {
+      const sender = text(attachment.characterName);
+      const description = text(attachment.description).slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+      return `\n[${sender ? `${sender} sent` : "Sent"} a picture from their Gallery${description ? `: ${description}` : ""}]`;
     })
     .join("");
 }
 
 /**
  * An assistant message's history text with notes for the media it sent: a photo the user uploaded under it, the
- * character's selfies (`selfieAttachments` may carry fresh captions) and video messages. Generation and Peek Prompt
- * both use it, so the preview shows what the model reads.
+ * character's selfies (`selfieAttachments` may carry fresh captions), Gallery pictures and video messages. Generation
+ * and Peek Prompt both use it, so the preview shows what the model reads.
  */
 export function appendSentMediaNotes(
   content: string,
@@ -310,8 +427,71 @@ export function appendSentMediaNotes(
     const photoName = userUploadedImages[0]!.filename ?? userUploadedImages[0]!.name;
     content += `\n[Sent a photo${photoName ? `: ${photoName}` : ""}]`;
   }
-  content += formatSentSelfieNotes(selfieAttachments);
-  const videoNotes = formatSentVideoNotes(attachments, speakerNames);
-  // A video-only message has no text of its own; its note then starts the turn without a blank line.
-  return videoNotes ? (content.trim() ? content + videoNotes : videoNotes.trimStart()) : content;
+  return joinMediaNotes(
+    content,
+    formatSentSelfieNotes(selfieAttachments) +
+      formatSentGalleryPictureNotes(attachments) +
+      formatSentVideoNotes(attachments, speakerNames),
+  );
+}
+
+/**
+ * A user message's history text with notes for the selfies the user's persona sent (#10507). Uploaded photos have
+ * their own path (vision or captions), so only `selfie_*` pictures get a note here.
+ */
+export function appendSentSelfieNotes(content: string, attachments: PromptAttachment[] | undefined): string {
+  return joinMediaNotes(content, formatSentSelfieNotes(attachments));
+}
+
+/**
+ * History notes for pictures the user made with Generate a picture. The sender is the persona the message was sent
+ * as (`senderName`); without one, `{{user}}` stays literal and the history macro pass turns it into the current
+ * persona's name. Pictures without `pictureUse` (older ones, plain uploads) get no note.
+ */
+export function formatSentPictureNotes(
+  attachments: PromptAttachment[] | undefined,
+  senderName?: string | null,
+): string {
+  const sender = senderName?.trim() || "{{user}}";
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  return (Array.isArray(attachments) ? attachments : [])
+    .filter(
+      (attachment) =>
+        !!attachment &&
+        typeof attachment === "object" &&
+        typeof attachment.type === "string" &&
+        attachment.type.startsWith("image/") &&
+        !!text(attachment.galleryId) &&
+        (attachment.pictureUse === "sent" || attachment.pictureUse === "reference"),
+    )
+    .map((attachment) => {
+      // A typed description tells the version it was typed for; another version shown since reads its own prompt.
+      const typed =
+        !text(attachment.descriptionGalleryId) || text(attachment.descriptionGalleryId) === text(attachment.galleryId)
+          ? text(attachment.description)
+          : "";
+      const description = (typed || (text(attachment.prompt).split(/\n\s*\n/)[0] ?? ""))
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+      const suffix = description ? `: ${description}` : "";
+      return attachment.pictureUse === "sent"
+        ? `\n[${sender} sent a picture${suffix}]`
+        : `\n[Reference picture from ${sender}, not part of the story${suffix}]`;
+    })
+    .join("");
+}
+
+/** A user message's history text with notes for the selfies and Generate a picture pictures it carries. */
+export function appendUserMediaNotes(
+  content: string,
+  attachments: PromptAttachment[] | undefined,
+  senderName?: string | null,
+): string {
+  return joinMediaNotes(content, formatSentSelfieNotes(attachments) + formatSentPictureNotes(attachments, senderName));
+}
+
+/** A media-only message has no text of its own; its notes then start the turn without a blank line. */
+function joinMediaNotes(content: string, notes: string): string {
+  return notes ? (content.trim() ? content + notes : notes.trimStart()) : content;
 }

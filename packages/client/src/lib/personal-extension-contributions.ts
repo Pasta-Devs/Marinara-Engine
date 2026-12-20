@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import {
+  isJsonRecord,
   PERSONAL_EXTENSION_CONTRIBUTION_KINDS,
   PERSONAL_EXTENSION_CONTRIBUTION_POSITIONS,
   PERSONAL_EXTENSION_CONTRIBUTION_SURFACES,
@@ -10,6 +11,7 @@ import {
   type PersonalExtensionContributionDescriptor,
   type PersonalExtensionHostContribution,
   type PersonalExtensionUiElement,
+  finiteNumberOrNull,
 } from "@marinara-engine/shared";
 import { useUIStore } from "../stores/ui.store";
 import type { CommandDefinition } from "./command-center";
@@ -41,10 +43,6 @@ let activePanelKey: string | null = null;
 let nextOrder = 0;
 let snapshot: ContributionSnapshot = { contributions, activePanelKey };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function boundedString(value: unknown, maxLength: number, options: { required?: boolean; trim?: boolean } = {}) {
   if (value === undefined && !options.required) return undefined;
   if (typeof value !== "string") return null;
@@ -58,12 +56,8 @@ function boundedId(value: unknown) {
   return id && CONTRIBUTION_ID_PATTERN.test(id) ? id : null;
 }
 
-function finiteNumber(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 function normalizeUiElement(value: unknown): PersonalExtensionUiElement | null {
-  if (!isRecord(value) || typeof value.kind !== "string" || !uiElementKinds.has(value.kind)) return null;
+  if (!isJsonRecord(value) || typeof value.kind !== "string" || !uiElementKinds.has(value.kind)) return null;
   if (value.kind === "spacer") return { kind: "spacer" };
   if (value.kind === "heading" || value.kind === "text" || value.kind === "pre") {
     const text = boundedString(value.text, PERSONAL_EXTENSION_UI_LIMITS.textLength, { required: true });
@@ -85,7 +79,7 @@ function normalizeUiElement(value: unknown): PersonalExtensionUiElement | null {
     const options: Array<{ value: string; label: string }> = [];
     const optionValues = new Set<string>();
     for (const rawOption of value.options) {
-      if (!isRecord(rawOption)) return null;
+      if (!isJsonRecord(rawOption)) return null;
       const optionValue = boundedString(rawOption.value, PERSONAL_EXTENSION_UI_LIMITS.labelLength, {
         required: true,
       });
@@ -118,10 +112,10 @@ function normalizeUiElement(value: unknown): PersonalExtensionUiElement | null {
     return label ? { kind: "toggle", id, label, checked: Boolean(value.checked) } : null;
   }
   if (value.kind === "slider") {
-    const min = finiteNumber(value.min);
-    const max = finiteNumber(value.max);
-    const step = value.step === undefined ? undefined : finiteNumber(value.step);
-    const sliderValue = value.value === undefined ? undefined : finiteNumber(value.value);
+    const min = finiteNumberOrNull(value.min);
+    const max = finiteNumberOrNull(value.max);
+    const step = value.step === undefined ? undefined : finiteNumberOrNull(value.step);
+    const sliderValue = value.value === undefined ? undefined : finiteNumberOrNull(value.value);
     const label = boundedString(value.label, PERSONAL_EXTENSION_UI_LIMITS.labelLength, { trim: true });
     if (
       min === null ||
@@ -200,7 +194,7 @@ function uiElementTextLength(element: PersonalExtensionUiElement) {
 }
 
 export function normalizePersonalExtensionContribution(value: unknown): PersonalExtensionContributionDescriptor | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
   if (value.kind === "command") {
     const parsed = personalExtensionCommandContributionSchema.safeParse(value);
     return parsed.success ? parsed.data : null;
@@ -396,7 +390,7 @@ export function resolvePersonalExtensionCommand(key: string): PersonalExtensionH
   if (!target && !warnedMissingCommandTargets.has(key)) {
     warnedMissingCommandTargets.add(key);
     console.warn(
-      `Personal extension "${command.extensionId}": command "${command.id}" targets "${command.targetContributionId}", which is not a registered non-command contribution.`,
+      `[Personal Extension ${command.extensionId}] Command "${command.id}" targets "${command.targetContributionId}", which is not a registered non-command contribution.`,
     );
   }
   return target;

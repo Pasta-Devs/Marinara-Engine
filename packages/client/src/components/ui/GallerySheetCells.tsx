@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // GallerySheetCells — the cut step of a generated sticker / emoji sheet: the
 // background is removed, every sticker is found by its outline and becomes its
 // own picture (trimmed, sized), and the user picks which to keep, renames them,
 // recuts one with a box on the sheet, or adds one the finder missed.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Check, Crop, Plus, RotateCcw } from "lucide-react";
 import { Spinner } from "./Spinner";
@@ -25,6 +23,7 @@ import {
 } from "../../lib/gallery-sheet-cut";
 import { slugifyCustomName } from "../../lib/custom-emoji";
 import { GallerySheetBoxEditor } from "./GallerySheetBoxEditor";
+import { Input } from "./Input";
 
 /** One sticker or emoji ready to save: its `:name:` and its picture. */
 export type GallerySheetCut = { name: string; dataUrl: string };
@@ -362,13 +361,13 @@ export function GallerySheetCells({
                   <Crop size="0.8125rem" />
                 </button>
               </div>
-              <input
+              <Input
                 type="text"
                 value={cell.name}
                 onChange={(event) => state.update(index, { name: event.target.value })}
                 disabled={disabled}
                 aria-label={localizeUi("ui.ui.gallerysheetcells.name")}
-                className="mari-chrome-field h-7 w-full rounded-md px-1.5 py-0 text-center text-[0.6875rem] max-sm:min-h-9 max-sm:text-base"
+                className="h-7 w-full rounded-md px-1.5 py-0 text-center text-[0.6875rem] max-sm:min-h-9 max-sm:text-base"
               />
             </li>
           ))}

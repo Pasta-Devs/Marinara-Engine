@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Text file editor modal
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";
@@ -12,6 +9,7 @@ import { Modal } from "../ui/Modal";
 import { renderMarkdownBlocks, applyInlineMarkdown } from "../../lib/markdown";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { formatNumber } from "../../lib/format";
 
 const MAX_TEXT_LENGTH = 10_000_000; // ~10 MB char limit
 
@@ -164,7 +162,7 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <span className="text-xs text-[var(--muted-foreground)]">
-            {content.length.toLocaleString()} {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
+            {formatNumber(content.length)} {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -213,7 +211,7 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
               onKeyDown={handleKeyDown}
               spellCheck={false}
               maxLength={MAX_TEXT_LENGTH}
-              className="h-full w-full resize-none bg-[var(--card)] p-3 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none"
+              className="h-full w-full resize-none bg-[var(--card)] p-3 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--primary)]/40"
             />
           </div>
         )}

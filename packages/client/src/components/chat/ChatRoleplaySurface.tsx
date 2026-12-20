@@ -1,7 +1,7 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { normalizeAdvancedMemorySettings, normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shared";
+import { toastError } from "../../lib/error-text";
 import {
   Suspense,
   lazy,
@@ -20,6 +20,7 @@ import { isMessageShadowedByLiveStream } from "../../lib/generation-stream-polic
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import { ROLEPLAY_TTS_PARAGRAPH_EVENT, type RoleplayTTSParagraphDetail } from "../../lib/roleplay-vn-tts";
 import { ttsService } from "../../lib/tts-service";
+import { usePendingMessageDeleteIds } from "../../hooks/use-chats";
 import { usePageActivity } from "../../hooks/use-page-activity";
 import {
   appendContinuationMessageContent,
@@ -35,13 +36,25 @@ import {
   type SceneForkMode,
   type SpritePlacement,
   type SpriteSide,
+  type WardrobeSpriteLink,
+  type ChatSummaryContextSources,
 } from "@marinara-engine/shared";
-import { BookOpen, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, User, Puzzle } from "lucide-react";
+import {
+  BookOpen,
+  FileText,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  User,
+  Puzzle,
+  ScrollText,
+} from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
-import { getConnectedChatDisplayName } from "../../lib/chat-display";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
+import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { normalizeSpriteExpressionMap } from "../../lib/sprite-expression-state";
 import { isMessageHiddenFromUser } from "../../lib/chat-message-visibility";
@@ -62,17 +75,25 @@ import {
 } from "../../hooks/use-scene-shelter";
 import { useChatComposerFocused, useChatKeyboardOpen } from "../../hooks/use-visual-viewport-chat-bottom";
 import { useChatRowsMeasured } from "../../hooks/use-chat-rows-measured";
-import { useActiveLorebookEntries, useLorebooks } from "../../hooks/use-lorebooks";
+import {
+  activeChatSummaryCount,
+  hasActiveChatSummaryContent,
+  useActiveChatSummaries,
+  useActiveLorebookEntries,
+  useLorebooks,
+} from "../../hooks/use-lorebooks";
+import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import { usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { ChatMessage } from "./ChatMessage";
+import { StoryPhoneScope } from "./StoryPhoneScope";
 import { ChatInput } from "./ChatInput";
 import { CyoaChoices } from "./CyoaChoices";
 import { CHAT_CONTROL_WINDOW_IDS, ChatConnectedChatWindow, ChatControlWindow } from "./ChatControlWindow";
 import { TrackerPanelBubble } from "./TrackerPanelBubble";
 import { PHONE_BUBBLE_SIZE_PX, WINDOW_BUBBLE_SIZE_PX, WINDOW_MARGIN_PX } from "../../lib/floating-window-layout";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { CHAT_TOOLBAR_ICON_GAP_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
 import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
 import { EndSceneBar } from "./SceneBanner";
@@ -93,13 +114,14 @@ import type {
   PeekPromptData,
   PersonaInfo,
 } from "./chat-area.types";
-import type { ChatImage } from "../../hooks/use-gallery";
+import { galleryKeys, type ChatImage } from "../../hooks/use-gallery";
 import {
   gameStoryboardKeys,
   useGameChatStoryboards,
   useGenerateGameTurnStoryboard,
 } from "../../hooks/use-game-storyboards";
 import { Spinner } from "../ui/Spinner";
+import { getBackgroundBlurStyle } from "../../lib/backgrounds";
 
 type ChatData = ComponentProps<typeof ChatCommonOverlays>["chat"];
 
@@ -158,27 +180,14 @@ const ActiveLorebookEntriesContent = lazy(async () => {
   const module = await import("./ChatRoleplayPanels");
   return { default: module.ActiveLorebookEntriesContent };
 });
+const ActiveChatSummaryContent = lazy(async () => {
+  const module = await import("./ActiveChatSummaryContent");
+  return { default: module.ActiveChatSummaryContent };
+});
 
 const roleplayNotificationSeenKeys = new Set<string>();
 const MAX_ROLEPLAY_NOTIFICATION_SEEN_KEYS = 5_000;
 const BACKGROUND_CROSSFADE_MS = 700;
-
-function useIsMobileToolbarViewport() {
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(max-width: 767px)").matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileViewport(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  return isMobileViewport;
-}
 
 function WeatherEffectsConnected({ paused, backgroundBlurPx }: { paused: boolean; backgroundBlurPx: number }) {
   const weather = useGameStateStore((s) => s.current?.weather ?? null);
@@ -214,14 +223,6 @@ function WeatherEffectsConnected({ paused, backgroundBlurPx }: { paused: boolean
       />
     </Suspense>
   );
-}
-
-function getBackgroundBlurStyle(blurPx: number): Pick<CSSProperties, "filter" | "transform"> {
-  if (blurPx <= 0) return {};
-  return {
-    filter: `blur(${blurPx}px)`,
-    transform: `scale(${Math.min(1.08, 1 + blurPx * 0.0025)})`,
-  };
 }
 
 function CrossfadeBackground({
@@ -604,7 +605,7 @@ function resolveChatSummaryInjectionHintKey(
   return "chat.summary.injectionHint.disabledGroup";
 }
 
-/** Roleplay's Active Context: the cards, lorebooks and preset in use (a Chat Settings drawer). */
+/** Roleplay's Active Context: the cards, lorebooks, Chat Summary entries and preset in use (a Chat Settings drawer). */
 function ActiveContextLinksPanel({
   chat,
   chatMeta,
@@ -623,6 +624,7 @@ function ActiveContextLinksPanel({
     chat?.id ?? null,
     !!chat?.id,
   );
+  const { data: activeChatSummaries } = useActiveChatSummaries(chat?.id ?? null, !!chat?.id);
 
   if (!chat) return null;
 
@@ -645,11 +647,13 @@ function ActiveContextLinksPanel({
     current.push(entry);
     triggeredEntriesByLorebook.set(entry.lorebookId, current);
   }
+  const showChatSummary = hasActiveChatSummaryContent(activeChatSummaries);
   const hasLinks =
     characterIds.length > 0 ||
     visibleLorebookIds.length > 0 ||
     triggeredEntries.length > 0 ||
     skippedLorebookEntries.length > 0 ||
+    showChatSummary ||
     !!promptPresetId;
 
   if (!hasLinks) {
@@ -662,6 +666,7 @@ function ActiveContextLinksPanel({
   const openCharacter = (id: string) => useUIStore.getState().openCharacterDetail(id);
   const openLorebook = (id: string) => useUIStore.getState().openLorebookDetail(id);
   const openPreset = (id: string) => useUIStore.getState().openPresetDetail(id);
+  const summaryCharacters = chatCharIds.map((id) => ({ id, name: characterMap.get(id)?.name ?? id }));
 
   const itemClassName =
     "marinara-chat-popover__item flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--marinara-chat-chrome-panel-text)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -694,6 +699,17 @@ function ActiveContextLinksPanel({
             </button>
           );
         })}
+        {showChatSummary && activeChatSummaries && (
+          <button type="button" className={itemClassName} onClick={() => requestChatSummaryOpen(chat.id)}>
+            <ScrollText size="0.8125rem" className={iconClassName} />
+            <span className="min-w-0 flex-1 truncate">{t("chat.settings.summary")}</span>
+            {(activeChatSummaries.status !== "estimate" || activeChatSummaries.entries.length > 0) && (
+              <span className="shrink-0 text-[0.625rem] text-foreground/45">
+                {t("chat.toolbar.summaryInUse", { count: activeChatSummaryCount(activeChatSummaries) })}
+              </span>
+            )}
+          </button>
+        )}
         {(activeLorebookScanLoading || visibleLorebookIds.length > 0) && (
           <div className="mt-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] pt-2">
             <Suspense
@@ -705,6 +721,13 @@ function ActiveContextLinksPanel({
               }
             >
               <ActiveLorebookEntriesContent chatId={chat.id} />
+            </Suspense>
+          </div>
+        )}
+        {showChatSummary && (
+          <div className="mt-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] pt-2">
+            <Suspense fallback={null}>
+              <ActiveChatSummaryContent chatId={chat.id} characters={summaryCharacters} />
             </Suspense>
           </div>
         )}
@@ -748,7 +771,8 @@ function RoleplayDrawerLoading({ label }: { label: string }) {
 type RoleplaySurfaceProps = {
   activeChatId: string;
   chat: ChatData | null | undefined;
-  allChats: Array<{ id: string; name: string; metadata?: string | Record<string, unknown> | null }> | undefined;
+  /** The linked chat's name, when this chat is linked to another. */
+  connectedChatName: string | undefined;
   chatMeta: Record<string, any>;
   chatMode: string;
   isRoleplay: boolean;
@@ -760,6 +784,10 @@ type RoleplaySurfaceProps = {
   encounterActive: boolean;
   spritePosition: SpriteSide;
   spriteCharacterIds: string[];
+  /** The worn wardrobe item's sprite folder per sprite owner (#10076). */
+  spriteWardrobeLinks: Record<string, WardrobeSpriteLink>;
+  /** Sprite owners whose card (and so wardrobe) is still loading. */
+  spriteWardrobeLoadingIds: string[];
   spriteDisplayModes: SpriteDisplayMode[];
   spriteExpressions: Record<string, string>;
   visibleExpressionSpriteIds?: readonly string[];
@@ -809,11 +837,11 @@ type RoleplaySurfaceProps = {
   onDelete: (messageId: string) => void;
   onRegenerate: (messageId: string) => void;
   onEdit: (messageId: string, content: string) => void | Promise<void>;
-  /** N1: the user message whose reply failed, if any — drives the "Failed · Retry" line. */
+  /** The user message whose reply failed, if any — drives the "Failed · Retry" line. */
   failedReplyMessageId?: string | null;
   failedReplyReason?: string;
   onRetryFailedReply?: () => void;
-  /** R2: the reply that gets the checkup's quiet line, and the line itself. */
+  /** The reply that gets the checkup's quiet line, and the line itself. */
   replyCheckupMessageId?: string | null;
   replyCheckup?: ReactNode;
   onSetActiveSwipe: (messageId: string, index: number) => void | Promise<boolean | undefined>;
@@ -837,7 +865,12 @@ type RoleplaySurfaceProps = {
   isForkingScene?: boolean;
   onOpenScheduleEditor?: ComponentProps<typeof ChatCommonOverlays>["onOpenScheduleEditor"];
   onCloseSettings: (options?: { force?: boolean }) => void;
-  onIllustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void;
+  onIllustrate?: (
+    prompt?: string,
+    messageRange?: [string, string],
+    promptTemplateId?: string,
+    characterNames?: string[],
+  ) => void;
   onHtml?: (prompt?: string) => void | Promise<void>;
   onRoleplayVideo?: (description?: string) => void | Promise<void>;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
@@ -874,10 +907,27 @@ type RoleplaySurfaceProps = {
   isGrouped: (index: number) => boolean;
 };
 
-export function ChatRoleplaySurface({
+export function ChatRoleplaySurface(props: RoleplaySurfaceProps) {
+  const surface = <RoleplayContent {...props} />;
+  if (!props.isRoleplay) return surface;
+  return (
+    <StoryPhoneScope
+      chatId={props.activeChatId}
+      messages={props.messages}
+      characterMap={props.characterMap}
+      hasNextPage={props.hasNextPage}
+      isFetchingNextPage={props.isFetchingNextPage}
+      onLoadMore={props.onLoadMore}
+    >
+      {surface}
+    </StoryPhoneScope>
+  );
+}
+
+function RoleplayContent({
   activeChatId,
   chat,
-  allChats,
+  connectedChatName,
   chatMeta,
   chatMode,
   isRoleplay,
@@ -889,6 +939,8 @@ export function ChatRoleplaySurface({
   encounterActive,
   spritePosition,
   spriteCharacterIds,
+  spriteWardrobeLinks,
+  spriteWardrobeLoadingIds,
   spriteDisplayModes,
   spriteExpressions,
   visibleExpressionSpriteIds,
@@ -1049,7 +1101,7 @@ export function ChatRoleplaySurface({
     personaInfo,
   };
   // Panel-enabled chats use the Trackers button to reopen their selected surface.
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const trackerPanelEnabled = useUIStore((s) => s.trackerPanelEnabled);
   const trackerPanelOpen = useUIStore((s) => s.trackerPanelOpen);
   const showTrackerPanelBubble =
@@ -1058,13 +1110,9 @@ export function ChatRoleplaySurface({
     (chatMeta.enableAgents === true || chatMeta.advancedMemory?.enabled === true);
   const phoneSlotOffset = phoneLayout && showTrackerPanelBubble ? 1 : 0;
   useRenderTimer("rp-surface"); // [#3104 diagnostic]
-  const isMobileToolbarViewport = useIsMobileToolbarViewport();
   const streamedMessageId = useChatStore((s) => s.streamedMessageIds.get(activeChatId) ?? null);
-  const hasMobileDraftInput = useChatStore((s) => isMobileToolbarViewport && s.hasCurrentInput);
+  const hasMobileDraftInput = useChatStore((s) => phoneLayout && s.hasCurrentInput);
   const hasLiveStream = isStreaming;
-  const linkedChatName = chat?.connectedChatId
-    ? getConnectedChatDisplayName(allChats?.find((c) => c.id === chat.connectedChatId))
-    : undefined;
   const chatBackgroundBlur = useUIStore((s) => s.chatBackgroundBlur);
   const roleplayReducedPaintEffects = useUIStore((s) => s.roleplayReducedPaintEffects);
   const defaultDisplayStyle = useUIStore((s) => s.roleplayDisplayStyle);
@@ -1136,6 +1184,12 @@ export function ChatRoleplaySurface({
     pendingVnPrevious.current = null;
     vnFollowedStream.current = false;
   }, [activeChatId]);
+  // The Guided re-roll draft lives here because Visual Novel mounts a different CYOA box in and out of History.
+  // It belongs to one chat and one reply.
+  const [cyoaGuidance, setCyoaGuidance] = useState("");
+  useEffect(() => {
+    setCyoaGuidance("");
+  }, [activeChatId, lastAssistantMessageId]);
   // A live reply, and each group member's turn in it, opens at its first paragraph and moves on only
   // when the reader does (#8635).
   const streamingCharacterId = useChatStore((s) => s.streamingCharacterId);
@@ -1295,10 +1349,10 @@ export function ChatRoleplaySurface({
     modalOpen,
     pageActive,
   ]);
-  const mobileComposerActive = isMobileToolbarViewport && composerFocused;
+  const mobileComposerActive = phoneLayout && composerFocused;
   const ambientVisualsPaused =
-    generationVisualsPaused || (isMobileToolbarViewport && (keyboardOpen || composerFocused || hasMobileDraftInput));
-  const weatherEffectsPaused = isMobileToolbarViewport && (keyboardOpen || composerFocused || hasMobileDraftInput);
+    generationVisualsPaused || (phoneLayout && (keyboardOpen || composerFocused || hasMobileDraftInput));
+  const weatherEffectsPaused = phoneLayout && (keyboardOpen || composerFocused || hasMobileDraftInput);
   const hideEchoChamberOnMobile = settingsOpen || wizardOpen;
   const showSpriteOverlay = expressionAgentEnabled && spriteCharacterIds.length > 0 && spriteDisplayModes.length > 0;
   // Avatars show independently of the Expression Engine; the user hides the full-body sprite by hand.
@@ -1376,10 +1430,12 @@ export function ChatRoleplaySurface({
     pendingVnHistoryScroll.current = false;
   }, [activeChatId]);
 
-  const [transcriptWindowStart, setTranscriptWindowStart] = useState<number | null>(null);
+  // The phone can prepend history without asking the transcript to reveal an older page.
+  // Pin a browsed window to its first message. A null anchor still follows the newest messages.
+  const [transcriptAnchor, setTranscriptAnchor] = useState<{ id: string; index: number } | null>(null);
   useLayoutEffect(() => {
     // /continue targets the latest reply, even when the reader was browsing an older window.
-    if (continuationMessageId) setTranscriptWindowStart(null);
+    if (continuationMessageId) setTranscriptAnchor(null);
   }, [continuationMessageId]);
   const pendingLoadMoreRevealRef = useRef<{
     previousLength: number;
@@ -1388,7 +1444,7 @@ export function ChatRoleplaySurface({
   } | null>(null);
 
   useLayoutEffect(() => {
-    setTranscriptWindowStart(null);
+    setTranscriptAnchor(null);
     pendingLoadMoreRevealRef.current = null;
   }, [activeChatId]);
 
@@ -1396,15 +1452,40 @@ export function ChatRoleplaySurface({
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const maxMountedMessages = resolveTranscriptRenderWindowSize(messagesPerPage);
   // The window size follows the "Messages per page" setting, which can change while
-  // this chat stays mounted. A pinned start index is relative to the old size, so
+  // this chat stays mounted. A pinned window is relative to the old size, so
   // re-anchor to the latest messages the same way a chat switch does.
   useLayoutEffect(() => {
-    setTranscriptWindowStart(null);
+    setTranscriptAnchor(null);
     pendingLoadMoreRevealRef.current = null;
   }, [maxMountedMessages]);
-  const transcriptWindow = useMemo(
-    () => getTranscriptRenderWindow(messages, { maxMountedMessages, startIndex: transcriptWindowStart }),
-    [maxMountedMessages, messages, transcriptWindowStart],
+  const transcriptWindow = useMemo(() => {
+    let startIndex = transcriptAnchor?.index;
+    if (transcriptAnchor && messages && messages[transcriptAnchor.index]?.id !== transcriptAnchor.id) {
+      const moved = messages.findIndex((message) => message.id === transcriptAnchor.id);
+      // If the anchor was deleted, keep its old position.
+      if (moved >= 0) startIndex = moved;
+    }
+    return getTranscriptRenderWindow(messages, { maxMountedMessages, startIndex });
+  }, [maxMountedMessages, messages, transcriptAnchor]);
+  // A pending delete can hide the first row or clamp the window. Keep the pin until
+  // the server either restores the row or confirms its successor should take over.
+  const pendingDeletes = usePendingMessageDeleteIds(activeChatId);
+  const firstInWindow = transcriptWindow.messages?.[0];
+  if (
+    transcriptAnchor &&
+    firstInWindow &&
+    pendingDeletes.length === 0 &&
+    (transcriptAnchor.index !== transcriptWindow.startIndex || transcriptAnchor.id !== firstInWindow.id)
+  ) {
+    setTranscriptAnchor({ id: firstInWindow.id, index: transcriptWindow.startIndex });
+  }
+  const pinTranscriptWindow = useCallback(
+    (start: number) => {
+      const index = Math.max(0, Math.min(start, transcriptWindow.latestStartIndex));
+      const first = messages?.[index];
+      if (first) setTranscriptAnchor({ id: first.id, index });
+    },
+    [messages, transcriptWindow.latestStartIndex],
   );
   const gotoRequest = useChatStore((state) => state.gotoRequest);
   useLayoutEffect(() => {
@@ -1470,26 +1551,17 @@ export function ChatRoleplaySurface({
     const localIndex = gotoRequest.messageNumber - 1 - loadedMessageOffset;
     if (localIndex >= 0 && localIndex < messages.length) {
       handledTranscriptGotoRef.current = gotoRequest;
-      setTranscriptWindowStart(localIndex);
+      pinTranscriptWindow(localIndex);
     }
-  }, [activeChatId, gotoRequest, messages, totalMessageCount]);
+  }, [activeChatId, gotoRequest, messages, pinTranscriptWindow, totalMessageCount]);
 
-  const showOlderTranscriptMessages = () => {
-    setTranscriptWindowStart((current) => {
-      const start = current ?? transcriptWindow.startIndex;
-      return Math.max(0, start - TRANSCRIPT_RENDER_WINDOW_STEP);
-    });
-  };
-
-  const showNewerTranscriptMessages = () => {
-    setTranscriptWindowStart((current) => {
-      const start = current ?? transcriptWindow.startIndex;
-      return Math.min(transcriptWindow.latestStartIndex, start + TRANSCRIPT_RENDER_WINDOW_STEP);
-    });
-  };
+  const showOlderTranscriptMessages = () =>
+    pinTranscriptWindow(transcriptWindow.startIndex - TRANSCRIPT_RENDER_WINDOW_STEP);
+  const showNewerTranscriptMessages = () =>
+    pinTranscriptWindow(transcriptWindow.startIndex + TRANSCRIPT_RENDER_WINDOW_STEP);
 
   const jumpToLatestTranscriptMessages = () => {
-    setTranscriptWindowStart(null);
+    setTranscriptAnchor(null);
   };
 
   const handleLoadMoreClick = () => {
@@ -1516,9 +1588,9 @@ export function ChatRoleplaySurface({
     const addedCount = messagesLength - pending.previousLength;
     const previousVisibleCount = Math.max(1, pending.previousEndIndex - pending.previousStartIndex);
     const previousVisibleStart = pending.previousStartIndex + addedCount;
-    setTranscriptWindowStart(Math.max(0, previousVisibleStart - previousVisibleCount));
+    pinTranscriptWindow(previousVisibleStart - previousVisibleCount);
     pendingLoadMoreRevealRef.current = null;
-  }, [isFetchingNextPage, messagesLength]);
+  }, [isFetchingNextPage, messagesLength, pinTranscriptWindow]);
 
   useEffect(() => {
     if (!messages) return;
@@ -1630,17 +1702,33 @@ export function ChatRoleplaySurface({
     chatMeta.automaticSummaryEnabled === true ||
     (chatMeta.enableAgents === true && summaryActiveAgentIds.includes("chat-summary"));
   const semanticSummaryRetrievalEnabled = chatMeta.semanticSummaryRetrievalEnabled === true;
+  const advancedMemoryEnabled = normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled;
   const semanticSummaryRetrievalSettings = normalizeSemanticSummaryRetrievalSettings(chatMeta);
   const summaryRunInterval =
     typeof chatMeta.summaryRunInterval === "number" && Number.isFinite(chatMeta.summaryRunInterval)
       ? chatMeta.summaryRunInterval
       : undefined;
+  const summaryReadBehind =
+    typeof chatMeta.summaryReadBehind === "number" && Number.isFinite(chatMeta.summaryReadBehind)
+      ? chatMeta.summaryReadBehind
+      : undefined;
   const summaryMaxTokens =
     typeof chatMeta.summaryMaxTokens === "number" && Number.isFinite(chatMeta.summaryMaxTokens)
       ? chatMeta.summaryMaxTokens
       : undefined;
+  const summaryPreviousCount =
+    typeof chatMeta.summaryPreviousCount === "number" && Number.isFinite(chatMeta.summaryPreviousCount)
+      ? chatMeta.summaryPreviousCount
+      : null;
   const hideSummarisedMessages =
     typeof chatMeta.hideSummarisedMessages === "boolean" ? chatMeta.hideSummarisedMessages : undefined;
+  const summaryIncludeHeaders =
+    typeof chatMeta.summaryIncludeHeaders === "boolean" ? chatMeta.summaryIncludeHeaders : null;
+  const summaryPrivateNotes = typeof chatMeta.summaryPrivateNotes === "boolean" ? chatMeta.summaryPrivateNotes : null;
+  const summaryContextSources =
+    chatMeta.summaryContextSources && typeof chatMeta.summaryContextSources === "object"
+      ? (chatMeta.summaryContextSources as ChatSummaryContextSources)
+      : null;
   const summaryTailMessages =
     typeof chatMeta.summaryTailMessages === "number" && Number.isFinite(chatMeta.summaryTailMessages)
       ? chatMeta.summaryTailMessages
@@ -1677,8 +1765,8 @@ export function ChatRoleplaySurface({
         gameStoryboardKeys.turn(activeChatId, storyboard.messageId, storyboard.swipeIndex),
         (current) => [storyboard, ...(current ?? []).filter((row) => row.id !== storyboard.id)],
       );
-      void queryClient.invalidateQueries({ queryKey: ["gallery", activeChatId] });
-      void queryClient.invalidateQueries({ queryKey: ["gallery", "assets", activeChatId] });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.chat(activeChatId) });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.assets(activeChatId) });
     },
     [activeChatId, queryClient],
   );
@@ -1694,9 +1782,7 @@ export function ChatRoleplaySurface({
       });
       if ("storyboard" in result) storeGeneratedStoryboard(result.storyboard);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatgallery.storyboardGenerationFailed"),
-      );
+      toastError(error, localizeUi("ui.chat.chatgallery.storyboardGenerationFailed"));
     }
   }, [activeChatId, generateRoleplayStoryboard, latestStoryboardMessage, localizeUi, storeGeneratedStoryboard]);
 
@@ -1789,13 +1875,20 @@ export function ChatRoleplaySurface({
             longTermMemorySummaryPromptAvailable={longTermMemorySummaryPromptAvailable}
             summaryConnectionId={typeof chatMeta.summaryConnectionId === "string" ? chatMeta.summaryConnectionId : null}
             summaryMaxTokens={summaryMaxTokens}
+            summaryPreviousCount={summaryPreviousCount}
+            summaryIncludeHeaders={summaryIncludeHeaders}
+            summaryContextSources={summaryContextSources}
+            summaryPrivateNotes={summaryPrivateNotes}
+            summaryCharacters={chatCharIds.map((id) => ({ id, name: characterMap.get(id)?.name ?? id }))}
             automaticSummaryEnabled={automaticSummaryEnabled}
+            advancedMemoryEnabled={advancedMemoryEnabled}
             semanticSummaryRetrievalEnabled={semanticSummaryRetrievalEnabled}
             semanticSummaryRecentCount={semanticSummaryRetrievalSettings.semanticSummaryRecentCount}
             semanticSummaryOlderCount={semanticSummaryRetrievalSettings.semanticSummaryOlderCount}
             semanticSummaryMinSimilarity={semanticSummaryRetrievalSettings.semanticSummaryMinSimilarity}
             activeAgentIds={summaryActiveAgentIds}
             summaryRunInterval={summaryRunInterval}
+            summaryReadBehind={summaryReadBehind}
             hideSummarisedMessages={hideSummarisedMessages}
             summaryTailMessages={summaryTailMessages}
             automaticSummariesAvailable={chatMode === "roleplay"}
@@ -1819,11 +1912,13 @@ export function ChatRoleplaySurface({
       }
     : {};
 
+  const chatContextActions = useChatContextMenuActions();
   return (
     <div
       data-component="ChatArea.Roleplay"
       data-mobile-composer-active={mobileComposerActive || undefined}
       className="flex flex-1 overflow-hidden"
+      onContextMenu={chatContextActions?.openChatBackgroundMenu}
     >
       <div
         className={cn(
@@ -1874,6 +1969,8 @@ export function ChatRoleplaySurface({
           <Suspense fallback={null}>
             <SpriteOverlay
               characterIds={spriteCharacterIds}
+              wardrobeSpriteLinks={spriteWardrobeLinks}
+              wardrobeLoadingIds={spriteWardrobeLoadingIds}
               visibleCharacterIds={visibleExpressionSpriteIds}
               messages={msgPayload}
               side={visualNovel ? "center" : spritePosition}
@@ -1913,6 +2010,8 @@ export function ChatRoleplaySurface({
               editing={spriteArrangeMode}
               onPlacementChange={onSpritePlacementChange}
               onShownChange={onAvatarsShown}
+              wardrobeSpriteLinks={spriteWardrobeLinks}
+              wardrobeLoadingIds={spriteWardrobeLoadingIds}
             />
           </Suspense>
         )}
@@ -2174,7 +2273,9 @@ export function ChatRoleplaySurface({
                   buttonClassName="border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)] hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
                 />
 
-                {showHistory && !isStreaming && <CyoaChoices messages={messages} />}
+                {showHistory && !isStreaming && (
+                  <CyoaChoices messages={messages} guidance={cyoaGuidance} onGuidanceChange={setCyoaGuidance} />
+                )}
 
                 {showHistory && hasLiveStream && !inlineStreamingMessageId && (
                   <StreamingIndicator
@@ -2220,7 +2321,7 @@ export function ChatRoleplaySurface({
                         )}
                         onClick={() => {
                           if (!vnHistoryOpen) {
-                            setTranscriptWindowStart(null);
+                            setTranscriptAnchor(null);
                             pendingVnHistoryScroll.current = true;
                           }
                           setVnHistoryHasDraft(
@@ -2348,7 +2449,9 @@ export function ChatRoleplaySurface({
                           )}
                       </div>
                     )}
-                    {!vnHistoryOpen && !isStreaming && <CyoaChoices messages={messages} />}
+                    {!vnHistoryOpen && !isStreaming && (
+                      <CyoaChoices messages={messages} guidance={cyoaGuidance} onGuidanceChange={setCyoaGuidance} />
+                    )}
                   </div>
                 )}
                 {chatMeta.sceneStatus === "active" && (
@@ -2364,6 +2467,7 @@ export function ChatRoleplaySurface({
                 )}
                 <ChatInput
                   key={activeChatId}
+                  personaName={personaInfo?.name ?? null}
                   mode={isRoleplay ? "roleplay" : "conversation"}
                   combatAgentEnabled={combatAgentEnabled}
                   onStartEncounter={onStartEncounter}
@@ -2428,7 +2532,7 @@ export function ChatRoleplaySurface({
       ))}
       {chat?.connectedChatId && (
         <ChatConnectedChatWindow
-          name={linkedChatName}
+          name={connectedChatName}
           onSwitch={() => useChatStore.getState().setActiveChatId(chat.connectedChatId!)}
           phoneSlot={phoneSlotOffset}
         />

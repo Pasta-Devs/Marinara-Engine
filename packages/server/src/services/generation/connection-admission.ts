@@ -24,22 +24,7 @@ import type {
   ConnectionAttemptFinalizer,
   ConnectionAdmissionMode,
 } from "@marinara-engine/shared";
-export type {
-  ConnectionAttemptOutcome,
-  ConnectionAttemptFinalizer,
-  ConnectionAdmissionMode,
-} from "@marinara-engine/shared";
-
-/**
- * Marks a request the server issued to itself on a scheduler's behalf. Background admission is
- * strictly self-limiting — it can only make the caller yield — so an outside client setting this
- * gains nothing; it is a routing hint, not a privilege.
- */
-export const AUTOMATIC_GENERATION_HEADER = "x-marinara-automatic-generation";
-
-export function admissionModeForRequest(headers: Record<string, unknown>): ConnectionAdmissionMode {
-  return headers[AUTOMATIC_GENERATION_HEADER] === "1" ? { kind: "background" } : { kind: "foreground" };
-}
+export type { ConnectionAttemptOutcome, ConnectionAdmissionMode } from "@marinara-engine/shared";
 
 export class BackgroundConnectionBusyError extends Error {
   constructor(readonly connectionId: string) {
@@ -215,12 +200,32 @@ export function splitConnectionAttemptAcrossFallback(mode: ConnectionAdmissionMo
   }
   const book = mode.beforeAttempt;
   let finalize: ConnectionAttemptFinalizer | undefined;
+  // Bookings still being made, oldest first. A chain can settle before its booking finishes (a fallback that took
+  // over from a primary still booking): that booking keeps the outcome and is closed out with it as it arrives.
+  // Each booking has its own entry, so a provider used again never hands one call's outcome to the next.
+  const booking: { outcome?: ConnectionAttemptOutcome }[] = [];
   const noopLegFinalizer: ConnectionAttemptFinalizer = () => undefined;
+  const runFinalizer = async (pending: ConnectionAttemptFinalizer | undefined, outcome: ConnectionAttemptOutcome) => {
+    try {
+      await pending?.(outcome);
+    } catch (error) {
+      logger.error(error, "[connection-admission] Attempt accounting failed after a fallback chain");
+    }
+  };
   return {
     primaryMode: {
       kind: "background",
       beforeAttempt: async () => {
-        finalize = (await book()) || undefined;
+        const entry: { outcome?: ConnectionAttemptOutcome } = {};
+        booking.push(entry);
+        let booked: ConnectionAttemptFinalizer | undefined;
+        try {
+          booked = (await book()) || undefined;
+        } finally {
+          booking.splice(booking.indexOf(entry), 1);
+        }
+        if (entry.outcome) await runFinalizer(booked, entry.outcome);
+        else finalize = booked;
         return noopLegFinalizer;
       },
     },
@@ -232,11 +237,9 @@ export function splitConnectionAttemptAcrossFallback(mode: ConnectionAdmissionMo
       // A rejected primary never booked anything, and settle must stay idempotent because a
       // stream can be closed more than once.
       finalize = undefined;
-      try {
-        await pending?.(outcome);
-      } catch (error) {
-        logger.error(error, "[connection-admission] Attempt accounting failed after a fallback chain");
-      }
+      if (pending) return runFinalizer(pending, outcome);
+      const unsettled = booking.find((entry) => !entry.outcome);
+      if (unsettled) unsettled.outcome = outcome;
     },
   };
 }
@@ -275,6 +278,12 @@ export class ConnectionAdmissionProvider extends BaseLLMProvider {
 
   async embed(texts: string[], model: string, signal?: AbortSignal): Promise<number[][]> {
     return withConnectionAdmission(this.connectionId, this.mode, () => this.provider.embed(texts, model, signal));
+  }
+
+  async embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return withConnectionAdmission(this.connectionId, this.mode, () =>
+      this.provider.embedContent(documents, model, signal),
+    );
   }
 }
 

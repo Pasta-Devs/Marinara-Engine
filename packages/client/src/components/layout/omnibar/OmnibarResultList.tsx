@@ -15,6 +15,7 @@ import { readChoiceOptionId } from "../../../lib/omnibar-choice-rows";
 import type { CommandCenterPresentation, CommandCenterResultGroupId } from "../../../lib/command-center";
 import { formatShortcutKey } from "../../../lib/keyboard-shortcuts";
 import { Spinner } from "../../ui/Spinner";
+import { SM_UP_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 type OmnibarResultListProps = {
   /** Kept in place but invisible while the suggestions' lists are still arriving (no rows popping in). */
@@ -122,7 +123,7 @@ export function OmnibarResultList({
               aria-labelledby={group.id === "now" ? undefined : `omnibar-group-${group.id}`}
               aria-label={group.id === "now" ? t("commandCenter.groups.now", "Needs you now") : undefined}
             >
-              {/* Slice 78: the Now row speaks for itself; a heading over one row is noise. */}
+              {/* The Now row speaks for itself; a heading over one row is noise. */}
               <div className={cn("flex items-center gap-1.5 px-3 pb-1 pt-3", group.id === "now" && "hidden")}>
                 <GroupIcon size={12} className="text-[var(--primary)]" aria-hidden="true" />
                 <h3
@@ -138,7 +139,7 @@ export function OmnibarResultList({
               <ul
                 className={cn(
                   "space-y-0.5 px-1",
-                  // Slice 78: Continue is a strip of three cards on wider screens, plain rows on a phone.
+                  // Continue is a strip of three cards on wider screens, plain rows on a phone.
                   group.id === "continue" && "sm:grid sm:grid-cols-3 sm:gap-2 sm:space-y-0",
                   group.id === "now" && "pt-2",
                 )}
@@ -181,7 +182,7 @@ export function OmnibarResultList({
                         <>
                           {result.meta ? <span className="shrink-0">{result.meta}</span> : null}
                           {preview?.lorebookCount ? (
-                            // Q6: a chat's attached lorebooks, as the lorebook icon and a count.
+                            // A chat's attached lorebooks, as the lorebook icon and a count.
                             <span
                               className="inline-flex shrink-0 items-center gap-0.5"
                               title={t("commandCenter.chat.lorebookCount", {
@@ -249,7 +250,7 @@ export function OmnibarResultList({
                           <CommandCenterSegmentedChoice
                             label={result.control.label}
                             value={String(result.control.value)}
-                            // F5: ArrowDown/ArrowUp moves `activeResultId` onto an expanded
+                            // ArrowDown/ArrowUp moves `activeResultId` onto an expanded
                             // option row below this one (ids encode the parent + value); show
                             // that pick on the inline segments too, since the expanded rows
                             // themselves render nowhere a keyboard user can see them.
@@ -305,11 +306,11 @@ export function OmnibarResultList({
           );
         })}
         {!query.trim() ? (
-          // Slice 78: what to type and what Enter does, under every empty list.
+          // What to type and what Enter does, under every empty list.
           <p className="flex items-start gap-2 px-3.5 pb-2 pt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
             <Search size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>
-              {window.matchMedia("(min-width: 640px)").matches
+              {matchesMediaQuery(SM_UP_QUERY)
                 ? t(
                     "commandCenter.empty.hintDesktop",
                     "Type a name, a setting or a question. Enter opens the top row; {{mod}}+Enter asks Professor Mari.",

@@ -1,4 +1,4 @@
-// R2: the reply checkup's client side — run diagnoseReply on a loaded message and word its findings.
+// The reply checkup's client side — run diagnoseReply on a loaded message and word its findings.
 // The quiet line under a reply, the omnibar Fix row and the Peek header all read these.
 import {
   diagnoseReply,
@@ -10,6 +10,7 @@ import {
 } from "@marinara-engine/shared";
 import { parseMessageExtraRecord } from "./chat-message-extra";
 import type { OmnibarTranslate } from "./omnibar-entity-rows";
+import { formatNumber } from "./format";
 
 export function checkReply(
   message: { content: string; extra?: unknown },
@@ -57,7 +58,7 @@ export function replyLineLead(
   return replyLineFindings(findings, options)[0] ?? (options.open ? replyLineFindings(findings)[0] : undefined);
 }
 
-const num = (value: string | number | undefined) => (typeof value === "number" ? value.toLocaleString() : value);
+const num = (value: string | number | undefined) => (typeof value === "number" ? formatNumber(value) : value);
 
 /** Short label: the quiet line ("Cut off · Check") and the Fix row's detail. */
 export function replyCheckupLabel(finding: ReplyCheckupFinding, t: OmnibarTranslate): string {
@@ -132,7 +133,7 @@ export function replyCheckupLinkLabel(link: ReplyCheckupLink, t: OmnibarTranslat
 }
 
 /**
- * R10: a finding as a row of the opened checkup: the finding with its number as the title ("Cut off at
+ * A finding as a row of the opened checkup: the finding with its number as the title ("Cut off at
  * 512 tokens"), and a short why as the fact (the caller adds the setting's name after it).
  */
 export function replyCheckupRow(finding: ReplyCheckupFinding, t: OmnibarTranslate): { title: string; why: string } {

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// LLM Provider — Anthropic Claude
-// ──────────────────────────────────────────────
 import {
   BaseLLMProvider,
   ASSISTANT_CONTINUATION_PROMPT,
@@ -16,6 +13,7 @@ import {
   type LLMUsage,
   readSseData,
 } from "../base-provider.js";
+import { withHistoryCacheBreakpoint } from "../history-cache-breakpoint.js";
 import {
   capabilityModelId,
   rejectsClaudeAssistantPrefill,
@@ -32,7 +30,7 @@ import {
 import { debugJson, logger, logDebugOverride } from "../../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { resolveThinkingHeadroom } from "../../generation/output-token-limits.js";
-import { isRecord } from "../../../utils/large-json.js";
+import { isRecord, parseJsonRecord } from "../../../utils/large-json.js";
 
 const DEFAULT_CACHING_AT_DEPTH = 5;
 
@@ -55,7 +53,8 @@ function hasCacheBreakpoints(messages: ChatMessage[]): boolean {
 
 /**
  * The system field: one string, or text blocks when one of them caches. With marked messages, the marked blocks cache
- * whatever the connection's switch says; without, the last block caches when the connection caches.
+ * whatever `enableCaching` says; without, the last block caches when the connection caches. `runtime.languageModels`
+ * removes a package's marks first when its connection's caching is off (1.840).
  */
 function anthropicSystemField(systemMessages: ChatMessage[], options: ChatOptions, marked: boolean) {
   if (systemMessages.length === 0) return undefined;
@@ -238,15 +237,6 @@ function formatAnthropicStreamError(error: unknown): string {
     if (type) return type;
   }
   return "Anthropic stream error";
-}
-
-function parseToolArguments(value: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
 }
 
 function formatAnthropicTools(tools: LLMToolDefinition[] | undefined): Array<Record<string, unknown>> | undefined {
@@ -437,7 +427,7 @@ function formatAnthropicPayloadMessages(
           type: "tool_use",
           id: call.id,
           name: call.function.name,
-          input: parseToolArguments(call.function.arguments),
+          input: parseJsonRecord(call.function.arguments),
         });
       }
       push(message, { role: "assistant", content });
@@ -543,7 +533,7 @@ export class AnthropicProvider extends BaseLLMProvider {
 
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
-    messages = contextFit.messages;
+    messages = withHistoryCacheBreakpoint(contextFit.messages, options.enableCaching);
     this.logContextTrim(contextFit, options.model);
     const maxTokens = this.applyMaxTokensCap(contextFit.maxTokens ?? configuredMaxTokens);
 
@@ -556,7 +546,8 @@ export class AnthropicProvider extends BaseLLMProvider {
       options.model,
       options.enableThinking || impliesProxyThinking(options.model),
     );
-    // Marked messages replace the connection's own breakpoints, and cache even with its switch off.
+    // Marked messages replace the connection's own breakpoints and cache even with its switch off;
+    // runtime.languageModels removes them first when the connection's caching is off (1.840).
     const marked = hasCacheBreakpoints([...systemMessages, ...chatMessages]);
     const enableCaching = (options.enableCaching ?? false) && !marked;
     const cacheControl = buildAnthropicCacheControl(options);
@@ -712,7 +703,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       };
     }
 
-    // ── SSE streaming path (tools attached) ──
+    // SSE streaming path (tools attached)
     if (options.signal?.aborted) {
       await response.body?.cancel().catch(() => {});
       return { content: null, toolCalls: [], finishReason: "abort", usage: undefined };
@@ -823,8 +814,8 @@ export class AnthropicProvider extends BaseLLMProvider {
         id: block.id,
         name: block.name,
         // An accumulated empty string means the model opened the block and sent no
-        // arguments; parseToolArguments folds that to `{}` the same as invalid JSON.
-        input: parseToolArguments(block.partialJson),
+        // arguments; parseJsonRecord folds that to `{}` the same as invalid JSON.
+        input: parseJsonRecord(block.partialJson),
       });
       if (call) toolCalls.push(call);
     }
@@ -862,7 +853,7 @@ export class AnthropicProvider extends BaseLLMProvider {
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
-    messages = contextFit.messages;
+    messages = withHistoryCacheBreakpoint(contextFit.messages, options.enableCaching);
     this.logContextTrim(contextFit, options.model);
     const maxTokens = configuredMaxTokens === undefined ? undefined : (contextFit.maxTokens ?? configuredMaxTokens);
 
@@ -879,7 +870,8 @@ export class AnthropicProvider extends BaseLLMProvider {
     // on it — see trimTrailingAssistantWhitespace / issue #2679).
     const mergedMessages = trimTrailingAssistantWhitespace(this.mergeConsecutiveMessages(chatMessages));
 
-    // Marked messages replace the connection's own breakpoints, and cache even with its switch off.
+    // Marked messages replace the connection's own breakpoints and cache even with its switch off;
+    // runtime.languageModels removes them first when the connection's caching is off (1.840).
     const marked = hasCacheBreakpoints([...systemMessages, ...chatMessages]);
     const enableCaching = (options.enableCaching ?? false) && !marked;
     const cachingAtDepth = normalizeCachingAtDepth(options.cachingAtDepth);

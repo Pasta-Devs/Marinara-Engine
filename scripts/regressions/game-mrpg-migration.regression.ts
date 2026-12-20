@@ -1,5 +1,5 @@
 /**
- * The owner's calls on moving Legacy players to MRPG classes (2026-11-06):
+ * Moving Legacy players to MRPG classes:
  * 1. An upgraded card's class names its MRPG class; its Legacy class and abilities move to a note, and a
  *    session's end can't rename the class.
  * 2. A check outside battle in an MRPG game reads the MRPG stats.
@@ -14,7 +14,7 @@ import {
   marinaraLegacyGearOffers,
   MARINARA_LEGACY_NOTE,
 } from "../../packages/server/src/services/game/marinara-legacy-upgrade.service.js";
-import { applyGeneratedGameCharacterCards } from "../../packages/server/src/routes/game.routes.js";
+import { applyGeneratedGameCharacterCards } from "../../packages/server/src/services/game/game-party-roster.js";
 import { mrpgCheckModifier, mrpgStatForSkill } from "../../packages/server/src/services/game/skill-check.service.js";
 import { marinaraFightStart } from "../../packages/server/src/services/game/marinara-fight-start.service.js";
 import { roomAwayCharacters, roomMrpgRoster } from "../../packages/server/src/services/multiplayer/fight-players.js";

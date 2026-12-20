@@ -1,5 +1,5 @@
 /**
- * Slice 3 of Game Mode rulesets: a ruleset sheet is a starting build stored on a character card
+ * Game Mode rulesets: a ruleset sheet is a starting build stored on a character card
  * (`data.extensions.rulesetSheets`) or a persona (`personaStats.rulesetSheets`), keyed by ruleset id.
  *
  * The rule is KEEP DORMANT, NEVER DROP. A sheet for a ruleset this install lacks rides every
@@ -8,10 +8,6 @@
  * what holds for any ruleset: a usable key, an object, and the 64 KB cap.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   capImportedRulesetSheets,
   characterDataSchema,
@@ -24,17 +20,16 @@ import {
   storedRulesetSheetsSchema,
   updateCharacterSchema,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-sheets-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-sheets");
 
 try {
   const { normalizeNativeCharacterData } =
     await import("../../../packages/server/src/services/import/marinara.importer.js");
 
-  const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-  const parsedExample = parseRulesetDefinition(JSON.parse(readFileSync(fileURLToPath(exampleUrl), "utf8")));
+  const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsedExample.ok);
   const fiveE = parsedExample.definition;
 
@@ -178,7 +173,5 @@ try {
 
   console.info("game ruleset sheet storage regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

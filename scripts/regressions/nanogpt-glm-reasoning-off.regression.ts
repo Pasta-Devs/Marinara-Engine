@@ -1,21 +1,18 @@
 // #6961: NanoGPT GLM chats kept reasoning with Reasoning Effort set to Off, whether the chat set it
 // or inherited it from the connection's Default Chat Parameters over a preset with no parameters.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { parsePresetParameters } from "../../packages/server/src/services/prompt/assembler.js";
 import { resolveGenerationProviderRuntime } from "../../packages/server/src/services/generation/provider-generation-runtime.js";
 import { resolveModelAccessPolicy } from "../../packages/server/src/services/generation/model-access-policy.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 let requestBody: Record<string, unknown> | null = null;
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  requestBody = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+const server = await startFakeProvider((_request, response, raw) => {
+  requestBody = JSON.parse(raw) as Record<string, unknown>;
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const { port } = server.address() as { port: number };
+const { port } = server;
 // A preset without saved parameters falls back to the built-in defaults (reasoning at maximum).
 const preset = parsePresetParameters("{}");
 
@@ -26,7 +23,6 @@ async function send(model: string, connectionDefaults: unknown, chatParameters: 
     connection: { provider: "nanogpt", model, apiKey: "synthetic", defaultParameters: connectionDefaults },
     baseUrl: `http://127.0.0.1:${port}/v1`,
     chatMode: "roleplay",
-    isSceneChat: false,
     chatParameters,
     managedParameterDefinitions: [],
     modelAccessPolicy: resolveModelAccessPolicy({ provider: "nanogpt", model }),
@@ -72,5 +68,5 @@ try {
     assert.equal(high.body?.reasoning_effort, "high", `${model}: a chosen level is sent`);
   }
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }

@@ -1,8 +1,9 @@
-import { safeFetch } from "../../utils/security.js";
+import { publicHttpsFetch } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import type { AtlasCloudModelLimits, AtlasCloudModelOptionField } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
+import { bytesToBase64, finiteNumberOrNull } from "@marinara-engine/shared";
 
 /**
  * Atlas Cloud publishes one OpenAPI document per model. Its `Input` schema is the only
@@ -69,10 +70,6 @@ const ATLAS_CLOUD_MANAGED_KEYS: ReadonlySet<string> = new Set([
 
 const schemaCache = new Map<string, { schema: AtlasCloudModelInputSchema | null; expiresAt: number }>();
 
-function readFiniteNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 export function parseAtlasCloudModelSchema(document: unknown): AtlasCloudModelInputSchema | null {
   if (!isRecord(document)) return null;
   const components = isRecord(document.components) ? document.components : null;
@@ -90,8 +87,8 @@ export function parseAtlasCloudModelSchema(document: unknown): AtlasCloudModelIn
     properties[name] = {
       type: typeof rawProperty.type === "string" ? rawProperty.type : null,
       enum: rawEnum.length > 0 ? rawEnum : null,
-      minimum: readFiniteNumber(rawProperty.minimum),
-      maximum: readFiniteNumber(rawProperty.maximum),
+      minimum: finiteNumberOrNull(rawProperty.minimum),
+      maximum: finiteNumberOrNull(rawProperty.maximum),
       default: rawProperty.default,
       description:
         typeof rawProperty.description === "string" && rawProperty.description.trim()
@@ -127,13 +124,11 @@ export async function fetchAtlasCloudModelSchema(
   let schema: AtlasCloudModelInputSchema | null = null;
   try {
     const timeout = AbortSignal.timeout(ATLAS_CLOUD_SCHEMA_TIMEOUT_MS);
-    const response = await safeFetch(url, {
-      method: "GET",
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      policy: { allowLocal: false, allowLoopback: false, allowMdns: false, allowedProtocols: ["https:"] },
-      maxResponseBytes: ATLAS_CLOUD_SCHEMA_RESPONSE_LIMIT_BYTES,
-      decodeCompressedResponse: true,
-    });
+    const response = await publicHttpsFetch(
+      url,
+      { method: "GET", signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
+      ATLAS_CLOUD_SCHEMA_RESPONSE_LIMIT_BYTES,
+    );
     if (response.ok) {
       schema = parseAtlasCloudModelSchema(JSON.parse(await response.text()) as unknown);
     } else {
@@ -405,7 +400,7 @@ export async function buildAtlasCloudTestReferenceImage(
   try {
     const sharp = await getSharp();
     const png: Buffer = await sharp(Buffer.from(gradient)).png().toBuffer();
-    return { base64: png.toString("base64"), mimeType: "image/png" };
+    return { base64: bytesToBase64(png), mimeType: "image/png" };
   } catch (error) {
     logger.warn(error, "[atlas-cloud] could not render a test first frame for %s; sending a text-only test", model);
     return null;

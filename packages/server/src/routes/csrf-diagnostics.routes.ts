@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: CSRF self-diagnostics
-// ──────────────────────────────────────────────
 // Lets the browser ask "is the origin I'm sitting on trusted?" on page load
 // so the client can show a banner BEFORE the user tries to save and watches
 // the change silently vanish. The endpoint is read-only — it does not mutate

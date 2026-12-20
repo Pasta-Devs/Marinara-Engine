@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Eye, EyeOff, LockKeyhole, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, LockKeyhole, MessageSquare, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   getRoleplayCommandActivity,
@@ -19,12 +19,14 @@ import {
   type RoleplayCommandActivity,
   type RoleplayCommandNoticeDisplay,
 } from "@marinara-engine/shared";
-import { useUpdateMessageExtra } from "../../hooks/use-chats";
+import { useChat, useUpdateMessageExtra } from "../../hooks/use-chats";
 import { useRestoreRoleplayInterrupt, useRoleplayHtmlArtifactRunning } from "../../hooks/use-roleplay-commands";
 import { useChatStore } from "../../stores/chat.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { textFromTitle } from "../../lib/linked-chat-title";
 import { ExpandedTextarea } from "../ui/ExpandedTextarea";
 import { RoleplayDocument } from "./RoleplayDocument";
+import { LinkedChatCard } from "./LinkedChatCard";
 import { AnimatedDiceRoll, shouldAnimateDiceRollMessage } from "../dice/AnimatedDiceRoll";
 import { isDiceRollResult } from "../../lib/dice-roll-result";
 import { rollTone, type RollOutcomeToneMode } from "../dice/dice-tone";
@@ -33,6 +35,32 @@ import { scopeChatMessageCss } from "../../lib/chat-message-css";
 import { handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
 
 const loadedAt = Date.now();
+
+/** A DM the narrator sent from this reply, at the place it was written (#10825). */
+export function RoleplayDirectMessage({
+  characterName,
+  text,
+  chatId,
+  avatar,
+}: {
+  characterName: string;
+  text: string;
+  chatId: string;
+  /** The sender's avatar, in place of the message icon. */
+  avatar?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { data: chat } = useChat(chatId);
+  return (
+    <LinkedChatCard
+      kind="dm"
+      icon={avatar ?? <MessageSquare size="0.875rem" className="shrink-0" aria-hidden />}
+      title={textFromTitle(t, characterName, chat)}
+      text={text}
+      chatId={chatId}
+    />
+  );
+}
 
 export function RoleplayWhisper({
   chatId,

@@ -1,7 +1,6 @@
-// ──────────────────────────────────────────────
 // Character Card V2 Types (compatible with ST / Chub)
-// ──────────────────────────────────────────────
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
+import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
 import type { ChoiceDisplayMode, ChoiceOption, ChoiceOptionSort } from "./prompt.js";
 
 /** Full Character Card V2 envelope. */
@@ -35,6 +34,7 @@ export interface CharacterData {
 
 /** ST-compatible extension fields. */
 export interface CharacterExtensions {
+  wardrobe?: { items: WardrobeItem[] };
   /** Chat-specific replacements; the authored base fields remain unchanged. */
   cardFieldAlternatives?: CardFieldAlternative[];
   talkativeness: number;
@@ -51,6 +51,8 @@ export interface CharacterExtensions {
   imageAppearanceEnabled?: boolean;
   /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
   imageAppearance?: string;
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags?: string;
   /** Marinara Engine: Name display color/gradient (CSS value, e.g. "linear-gradient(90deg, #ff6b6b, #ffd93d)" or "#ff6b6b") */
   nameColor?: string;
   /** Marinara Engine: Dialogue highlight color — text in quotation marks is bold + colored with this */
@@ -84,6 +86,9 @@ export interface CharacterExtensions {
   conversationSchedule?: import("../utils/conversation-presence.js").WeekSchedule;
   /** Renew the weekly Conversation schedule when its week ends. Defaults on when a schedule exists. */
   conversationScheduleAutoRenew?: boolean;
+  /** Marinara Engine (Conversation mode ONLY): characters this schedule is linked with, stored only on the
+   *  card where the link was made. See `resolveScheduleLinks` for the other side. */
+  conversationScheduleLinks?: import("../utils/conversation-schedule-links.js").ConversationScheduleLink[];
   /** Marinara Engine: pronunciation override used when sending this character's name to TTS. */
   phoneticName?: string;
   /** Marinara Engine (Conversation mode ONLY): display name shown as the sender label
@@ -257,9 +262,17 @@ export interface Character {
   avatarPath: string | null;
   /** Path to sprite folder */
   spriteFolderPath: string | null;
+  /** The library the card is filed in. Optional while personas still have their own API (#10015). */
+  library?: CardLibrary;
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * Which library a card is filed in. Both are the same card: the library decides which list it shows in,
+ * not what it can do (a character card can still be played as the user, and the other way round).
+ */
+export type CardLibrary = "character" | "persona";
 
 /** Saved snapshot of a previous character card state. */
 export interface CharacterCardVersion {
@@ -281,6 +294,7 @@ export interface CharacterCardVersion {
 /** Snapshot data saved for a previous persona card state. */
 export interface PersonaCardSnapshot {
   cardFieldAlternatives?: string;
+  wardrobe?: string;
   name: string;
   creator: string;
   personaVersion: string;
@@ -300,6 +314,8 @@ export interface PersonaCardSnapshot {
   imageAppearanceEnabled?: string;
   /** Marinara Engine: appearance text used for image prompts while the override is on. */
   imageAppearance?: string;
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags?: string;
   characterSheetImageId: string;
   useCharacterSheetAsReference: string;
   avatarCrop: string;
@@ -343,6 +359,10 @@ export interface CharacterGroup {
   avatarPath: string | null;
   /** IDs of characters belonging to this group */
   characterIds: string[];
+  /** The library this group belongs to, like `Character.library`. */
+  library?: CardLibrary;
+  /** The folder this one sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -354,6 +374,8 @@ export interface PersonaGroup {
   description: string;
   /** IDs of personas belonging to this group */
   personaIds: string[];
+  /** The folder this one sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Scene Types
-// ──────────────────────────────────────────────
 // A "scene" is a character-initiated (or user-initiated) mini-roleplay
 // session that branches off from a conversation chat. The character
 // sets up the scenario, background, and participants. After the scene
 // concludes, a summary is injected as a permanent memory and the user
 // returns to the conversation.
-// ──────────────────────────────────────────────
+
+import type { ChatSummaryPromptTemplate } from "./chat.js";
 
 /**
  * A package-owned place a scene can branch from instead of a Conversation, such as a direct-message
@@ -184,6 +183,22 @@ export interface SceneConcludeRequest {
   sceneChatId: string;
   /** Connection override. */
   connectionId?: string | null;
+  /** Show the final summary prompt when UI debug mode is enabled. */
+  debugMode?: boolean;
+}
+
+/** Server app-setting key for the Scene Summary prompt that End Scene uses, kept apart from Roleplay summaries. */
+export const SCENE_SUMMARY_PROMPT_SETTINGS_KEY = "scene-summary-prompts";
+
+/** Limits of the Scene Summary's maximum word count, which replaces `{{maxWords}}` in its prompt. */
+export const SCENE_SUMMARY_MAX_WORDS = { MIN: 10, MAX: 2000, DEFAULT: 200 } as const;
+
+/** Scene Summary prompt settings shared by every scene. */
+export interface SceneSummaryPromptSettings {
+  templates: ChatSummaryPromptTemplate[];
+  /** The selected saved template. Null uses the built-in default. */
+  activeTemplateId: string | null;
+  maxWords: number;
 }
 
 /** Response from POST /scene/conclude. */

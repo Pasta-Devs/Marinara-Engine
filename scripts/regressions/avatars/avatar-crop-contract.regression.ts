@@ -9,9 +9,11 @@
 //  - Noodle's stored crop parsing (both formats, null on an empty rect) and the style it produces
 //  - parseCharacterDisplayData owning character crop normalization
 //  - editor/widget output limited to SourceRectAvatarCrop
+//  - rectangle frames fit a crop to their shape instead of dropping it
 //  - removed alias names stay gone from packages and regression scripts
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { normalizeAvatarCrop } from "../../../packages/shared/src/utils/avatar-crop.js";
@@ -24,7 +26,11 @@ import {
   normalizeNoodleAccountSettings,
   parseNoodleAvatarCrop,
 } from "../../../packages/server/src/services/storage/noodle.storage.js";
-import { getAvatarCropStyle, isLegacyAvatarCrop } from "../../../packages/client/src/lib/utils.js";
+import {
+  fitAvatarCropToAspect,
+  getAvatarCropStyle,
+  isLegacyAvatarCrop,
+} from "../../../packages/client/src/lib/utils.js";
 import { parseCharacterDisplayData } from "../../../packages/client/src/lib/character-display.js";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -214,6 +220,66 @@ assert.deepEqual(getAvatarCropStyle(undefined), {});
 assert.equal(isLegacyAvatarCrop({ zoom: 1.5, offsetX: 2, offsetY: -3 }), true);
 assert.equal(isLegacyAvatarCrop({ srcX: 0.25, srcY: 0.1, srcWidth: 0.5, srcHeight: 0.5 }), false);
 
+// ── 7b. Rectangle frames fit a crop instead of dropping it ──
+// Roleplay's rectangle avatars and Glued Side Panel are taller than wide. They showed the whole picture
+// whatever the card's crop was; now the square crop grows to the frame's shape, from its top and
+// within the picture, so nothing stretches.
+const closeTo = (actual: number, expected: number, message: string) =>
+  assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: expected ${expected}, got ${actual}`);
+const assertFitted = (
+  crop: Parameters<typeof fitAvatarCropToAspect>[0],
+  aspect: number,
+  expected: { srcX: number; srcY: number; srcWidth: number; srcHeight: number },
+  message: string,
+) => {
+  const fitted = fitAvatarCropToAspect(crop, aspect);
+  assert.ok(fitted && !isLegacyAvatarCrop(fitted), `${message}: a current-format crop stays one`);
+  for (const key of ["srcX", "srcY", "srcWidth", "srcHeight"] as const) {
+    closeTo(fitted[key], expected[key], `${message} (${key})`);
+  }
+};
+// A face on a 1000 × 2000 portrait: 500 px square, so half the width and a quarter of the height.
+const portraitFace = { srcX: 0.25, srcY: 0.05, srcWidth: 0.5, srcHeight: 0.25 };
+assertFitted(portraitFace, 6 / 11, { srcX: 0.25, srcY: 0.05, srcWidth: 0.5, srcHeight: 0.25 / (6 / 11) }, "panel");
+assertFitted(
+  portraitFace,
+  2.75 / 3.5,
+  { srcX: 0.25, srcY: 0.05, srcWidth: 0.5, srcHeight: 0.25 / (2.75 / 3.5) },
+  "rectangles",
+);
+const panelStyle = getAvatarCropStyle(fitAvatarCropToAspect(portraitFace, 0.5));
+assert.equal(panelStyle.width, "200%", "the frame is as wide as the face");
+assert.equal(panelStyle.height, "200%", "the frame shows half the portrait's height, face first");
+assert.equal(panelStyle.top, "-10%");
+// Near the bottom the region moves up to stay inside the picture and still holds the crop.
+assertFitted(
+  { srcX: 0.25, srcY: 0.7, srcWidth: 0.5, srcHeight: 0.25 },
+  0.5,
+  { srcX: 0.25, srcY: 0.5, srcWidth: 0.5, srcHeight: 0.5 },
+  "bottom",
+);
+// A picture too short for the shape gives the largest region of it, centered on the crop.
+assertFitted(
+  { srcX: 0, srcY: 0, srcWidth: 1, srcHeight: 1 },
+  0.5,
+  { srcX: 0.25, srcY: 0, srcWidth: 0.5, srcHeight: 1 },
+  "short",
+);
+// A wide frame keeps the crop's height and shows more on both sides.
+assertFitted(
+  { srcX: 0.4, srcY: 0.4, srcWidth: 0.2, srcHeight: 0.2 },
+  2,
+  { srcX: 0.3, srcY: 0.4, srcWidth: 0.4, srcHeight: 0.2 },
+  "wide",
+);
+assert.deepEqual(fitAvatarCropToAspect({ zoom: 2, offsetX: -10, offsetY: 5 }, 0.5), {
+  zoom: 2,
+  offsetX: -10,
+  offsetY: 5,
+});
+assert.equal(fitAvatarCropToAspect(null, 0.5), null);
+assert.equal(fitAvatarCropToAspect(undefined, 0.5), null);
+
 // ── 8. parseCharacterDisplayData owns crop normalization ──
 const display = parseCharacterDisplayData({
   data: JSON.stringify({
@@ -266,43 +332,46 @@ assert.match(
   /const previewCrop: SourceRectAvatarCrop \| null/u,
   "AvatarCropWidget preview must be typed as SourceRectAvatarCrop",
 );
-assert.doesNotMatch(
-  widgetSource,
-  /AvatarCropValue|parseAvatarCropJson/u,
-  "AvatarCropWidget must not use removed aliases",
-);
 
+// Both editors render the one Basics section (cards/CardMetadataSection.tsx), which writes the crop to the card's
+// `extensions.avatarCrop` through the editor's setter; the shared picture band hands the change to the widget.
+const metadataSectionSource = readFileSync(
+  join(repoRoot, "packages/client/src/components/cards/CardMetadataSection.tsx"),
+  "utf8",
+);
 for (const [path, pattern] of [
-  ["components/characters/CharacterEditor.tsx", /onChange=\{\(next\) => updateExtension\("avatarCrop", next\)\}/u],
-  ["components/personas/PersonaEditor.tsx", /updateField\("avatarCrop", next\)/u],
+  ["components/characters/use-character-card-actions.tsx", /<CardMetadataSection\b/u],
+  ["components/personas/use-persona-card-actions.tsx", /<CardMetadataSection\b/u],
+  ["components/cards/CardPictureBand.tsx", /<AvatarCropWidget\b[^>]*onChange=\{onCropChange\}/u],
 ] as const) {
   assert.match(readFileSync(join(repoRoot, "packages/client/src", path), "utf8"), pattern);
 }
 
 // ── 9b. Persona crop interaction follows the editor's live mutation-busy state ──
-const personaEditorSource = readFileSync(
-  join(repoRoot, "packages/client/src/components/personas/PersonaEditor.tsx"),
-  "utf8",
+// The card editor screen (the spine both libraries share) and the persona's handlers (#10015 D4d-2b).
+const personaEditorSource = ["cards/CardEditorScreen.tsx", "personas/use-persona-card-actions.tsx"]
+  .map((name) => readFileSync(join(repoRoot, "packages/client/src/components", name), "utf8"))
+  .join("\n");
+assert.match(
+  personaEditorSource,
+  /const writeLock = useCardWriteLock\(id\);/u,
+  "the card editor screen must own the card's one write lock",
 );
 assert.match(
   personaEditorSource,
-  /const mutationBusy = mutationKind !== null;/u,
-  "Persona mutation kind must derive the editor's live busy state",
-);
-assert.match(
-  personaEditorSource,
-  /avatarMutationBusy=\{mutationBusy\}/u,
+  // Scoped to the Basics section's avatar prop: the gallery's own avatarControl passes the same busy state.
+  /<CardMetadataSection\b(?:(?!<[A-Z])[\s\S])*?\bavatar=\{\{(?:(?!<[A-Z]|\}\})[\s\S])*?\bbusy: writeLock\.busy,/u,
   "PersonaEditor must pass its live mutation state to the metadata crop owner",
 );
 assert.match(
-  personaEditorSource,
-  /<fieldset\b(?=[^>]*disabled=\{avatarMutationBusy\})[^>]*>(?:(?!<\/fieldset>)[\s\S])*?<AvatarCropWidget\b/u,
-  "the Persona crop fieldset must be disabled by the passed mutation state",
+  metadataSectionSource,
+  /<fieldset\b(?=[^>]*disabled=\{avatar\.busy\})[^>]*>(?:(?!<\/fieldset>)[\s\S])*?<CardPictureBand\b/u,
+  "the crop fieldset must be disabled by the passed mutation state",
 );
 assert.match(
-  personaEditorSource,
-  /onChange=\{\(next\) => \{\s*if \(avatarMutationBusy\) return;\s*updateField\("avatarCrop", next\);/u,
-  "the Persona crop change handler must reject writes while a mutation is busy",
+  metadataSectionSource,
+  /onCropChange=\{\(next\) => \{\s*if \(avatar\.busy\) return;\s*updateExtension\("avatarCrop", next\);/u,
+  "the crop change handler must reject writes while a mutation is busy",
 );
 
 // ── 10. Drawer/wizard reuse decoded crop boundaries ──
@@ -324,17 +393,36 @@ const wizardSource = readFileSync(
   join(repoRoot, "packages/client/src/components/characters/CharacterPickerList.tsx"),
   "utf8",
 );
-for (const [source, removedParsing, sharedCrop] of [
-  [drawerSource, /charAvatarCrop|parseAvatarCropJson|AvatarCropValue/u, /getCharacterInfo\([^)]*\)\.avatarCrop/u],
-  [wizardSource, /getCharacterAvatarCrop|parseAvatarCropJson|AvatarCropValue/u, /crop=\{data\.avatarCrop\}/u],
-] as const) {
-  assert.doesNotMatch(source, removedParsing);
-  assert.match(source, sharedCrop);
-}
+assert.doesNotMatch(drawerSource, /charAvatarCrop/u);
+assert.match(drawerSource, /getCharacterInfo\([^)]*\)\.avatarCrop/u);
+assert.match(wizardSource, /crop=\{data\.avatarCrop\}/u);
+// Drawer and wizard avatars now hand the decoded crop to the one shared Avatar, which applies it.
+assert.match(drawerSource, /crop=\{persona\.avatarCrop\}/u, "Drawer persona pickers must render decoded crops");
+// The shared Avatar applies the crop to its picture, never to the frame: render one and read the markup.
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server");
+(globalThis as { React?: unknown }).React = React;
+const { Avatar } = (await import("../../../packages/client/src/components/ui/Avatar.js")) as {
+  Avatar: (props: Record<string, unknown>) => unknown;
+};
+const croppedAvatar = renderToStaticMarkup(
+  React.createElement(Avatar, {
+    src: "/api/avatars/cropped.png",
+    alt: "Cropped",
+    crop: { srcX: 0.25, srcY: 0.1, srcWidth: 0.5, srcHeight: 0.5 },
+  }),
+);
+const croppedImg = /<img\b[^>]*>/u.exec(croppedAvatar)?.[0] ?? "";
 assert.match(
-  drawerSource,
-  /getAvatarCropStyle\(persona\.avatarCrop\)/u,
-  "Drawer persona pickers must render decoded crops",
+  croppedImg,
+  /style="[^"]*position:absolute[^"]*width:200%[^"]*height:200%[^"]*left:-50%[^"]*top:-20%[^"]*"/u,
+  "The shared Avatar must apply the saved crop to its image",
+);
+assert.doesNotMatch(
+  croppedAvatar.slice(0, croppedAvatar.indexOf("<img")),
+  /style=|200%/u,
+  "the crop must not move onto the frame",
 );
 assert.doesNotMatch(drawerSource, /avatarCrop: isPersona \? null/u, "Drawer must not discard persona crops");
 assert.match(wizardSource, /crop=\{persona\.avatarCrop\}/u, "Wizard persona pickers must render decoded crops");

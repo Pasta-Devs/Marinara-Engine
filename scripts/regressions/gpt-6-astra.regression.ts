@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import {
   findKnownModel,
   isOpenAIGpt6AlwaysReasoningModel,
@@ -11,6 +10,7 @@ import {
 import { resolveStoredChatOptions } from "../../packages/server/src/services/generation/generation-parameters.js";
 import type { ChatMessage, ChatOptions } from "../../packages/server/src/services/llm/base-provider.js";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // Ground truth: https://developers.openai.com/api/docs/models/gpt-6-astra
 // https://developers.openai.com/api/docs/models/gpt-6-sol and /gpt-6-luna
@@ -18,6 +18,7 @@ import { OpenAIProvider } from "../../packages/server/src/services/llm/providers
 // and https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra (family migration).
 // https://developers.openai.com/api/docs/models/gpt-6.2-sol and /gpt-6.2-astra (1,050,000 context, 128,000 output;
 // "The API rejects requests that set reasoning effort to `none`.")
+// https://developers.openai.com/api/docs/models/gpt-6.3-astra (1,050,000 context, 128,000 output; effort low through max)
 assert.deepEqual(findKnownModel("openai", "gpt-6-astra"), {
   id: "gpt-6-astra",
   name: "gpt-6-astra",
@@ -71,7 +72,7 @@ for (const model of ["gpt-6-sol", "gpt-6-luna", "gpt-6.1-solstice", "gpt-6.10-so
 }
 assert.equal(isOpenAIGpt6Model("gpt-6.1-solstice"), false);
 
-for (const model of ["gpt-6.2-sol", "gpt-6.2-astra"]) {
+for (const model of ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"]) {
   for (const provider of ["openai", "custom", "openrouter"] as const) {
     const id = provider === "openrouter" ? `openai/${model}` : model;
     assert.equal(findKnownModel(provider, id)?.context, 1_050_000, id);
@@ -83,7 +84,15 @@ for (const model of ["gpt-6.2-sol", "gpt-6.2-astra"]) {
   assert.equal(isOpenAIGpt6Model(model.toUpperCase()), true, model);
   assert.equal(isOpenAIGpt6AlwaysReasoningModel(model), true, model);
 }
-for (const model of ["gpt-6.2-solstice", "gpt-6.2-astral", "gpt-6.20-sol", "gpt-6.2-luna"]) {
+for (const model of [
+  "gpt-6.2-solstice",
+  "gpt-6.2-astral",
+  "gpt-6.20-sol",
+  "gpt-6.2-luna",
+  "gpt-6.3-astral",
+  "gpt-6.30-astra",
+  "gpt-6.3-sol",
+]) {
   assert.equal(isOpenAIGpt6Model(model), false, model);
   assert.equal(isOpenAIGpt6AlwaysReasoningModel(model), false, model);
 }
@@ -102,10 +111,8 @@ const reasoningItem = {
   encrypted_content: "opaque",
   summary: [{ type: "summary_text", text: "Checked the scene." }],
 };
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+const server = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw) as Record<string, unknown>;
   requests.push({ url: request.url ?? "", body });
   if (request.url === "/v1/chat/completions") {
     response.writeHead(200, { "content-type": "application/json" });
@@ -135,17 +142,22 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(result));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${server.origin}/v1`;
   const provider = new OpenAIProvider(baseUrl, "test", undefined, undefined, undefined, "openai");
   const messages: ChatMessage[] = [
     { role: "system", content: "Keep <scene> verbatim." },
     { role: "user", content: "Describe this scene.", images: ["data:image/png;base64,aW1hZ2U="] },
   ];
-  for (const model of ["gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"]) {
+  for (const model of [
+    "gpt-6-astra",
+    "gpt-6-sol",
+    "gpt-6-luna",
+    "gpt-6.1-sol",
+    "gpt-6.2-sol",
+    "gpt-6.2-astra",
+    "gpt-6.3-astra",
+  ]) {
     const canDisable = model === "gpt-6-sol" || model === "gpt-6-luna";
     const storedOptions = resolveStoredChatOptions({ reasoningEffort: "maximum" }, "openai", model);
     assert.equal(storedOptions.reasoningEffort, "max", "connection Maximum must reach the provider as max");
@@ -193,15 +205,15 @@ try {
           assert.equal(sent.body.store, false);
           assert.equal(sent.body.max_output_tokens, 512);
           // GPT-6.2 and later bill top-level instructions uncached, after the input: the system prompt leads the input.
-          const developerFirst = model.startsWith("gpt-6.2");
+          const developerFirst = model.startsWith("gpt-6.2") || model.startsWith("gpt-6.3");
           assert.equal(sent.body.instructions, developerFirst ? undefined : "Keep <scene> verbatim.");
           assert.deepEqual(sent.body.input, [
             ...(developerFirst ? [{ role: "developer", content: "Keep <scene> verbatim." }] : []),
             {
               role: "user",
               content: [
-                { type: "input_text", text: "Describe this scene." },
                 { type: "input_image", image_url: "data:image/png;base64,aW1hZ2U=" },
+                { type: "input_text", text: "Describe this scene." },
               ],
             },
           ]);
@@ -329,7 +341,7 @@ try {
   assert.equal(requests.at(-1)!.url, "/v1/chat/completions");
   assert.equal(requests.at(-1)!.body.temperature, 0.7);
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 
 console.log("GPT-6 Astra, Sol, Luna and 6.1 Sol provider regressions passed.");

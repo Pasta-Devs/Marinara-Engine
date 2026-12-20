@@ -2,7 +2,7 @@
 // app_data mutations re-read every affected row FROM THE STORE and compare
 // the persisted values against what the plan asserted, so verification is
 // deterministic and structural instead of a prompted extra read. HARD
-// CONSTRAINT (maintainer call): silent-persistence-failure protection must
+// CONSTRAINT: silent-persistence-failure protection must
 // never weaken - only the store-observed "verified" status may satisfy the
 // workspace verification guard; the plan-derived diff preview never counts,
 // and mismatch/unavailable fall back to requiring a manual confirmatory read.

@@ -5,6 +5,8 @@ import {
   formatGameSetupShareText,
   parseGameSetupShareFileJson,
   resolveGameSetupImport,
+  reopenedGameSetupMetadata,
+  setupGmVoice,
   type GameSetupShareSource,
 } from "../../../packages/client/src/lib/game-setup-share.js";
 
@@ -319,3 +321,70 @@ assert.throws(
     ),
   /invalid generation parameters/u,
 );
+
+// Shared files cannot pick a narration source. A local restore can recover the original choice.
+{
+  const gmVoice = { id: "nova", source: "tts-source:openai" };
+  const config = { ...sharedGameSetupSource.config, gmVoice };
+  const shared = buildGameSetupShareFile({ ...sharedGameSetupSource, config });
+  assert.equal(Object.hasOwn(shared.setup.config, "gmVoice"), false);
+  assert.deepEqual(config.gmVoice, gmVoice);
+  const snapshot = parseGameSetupShareFileJson(JSON.stringify({ ...shared, setup: { ...shared.setup, config } }));
+  const imported = resolveGameSetupImport(snapshot, {
+    characters: [],
+    connections: [],
+    lorebooks: [],
+    personas: [],
+    promptPresets: [],
+  });
+  assert.equal(Object.hasOwn(imported.config, "gmVoice"), false, "ignore even a valid voice in an older setup file");
+  assert.deepEqual(setupGmVoice(undefined, snapshot.setup.config.gmVoice), gmVoice);
+  assert.equal(setupGmVoice(null, snapshot.setup.config.gmVoice), null, "an explicit reset beats the original voice");
+  const current = { ...gmVoice, id: "echo" };
+  assert.deepEqual(setupGmVoice(current, snapshot.setup.config.gmVoice), current);
+}
+
+// A world already made and a retry that still has to build one both use the current GM voice.
+{
+  const original = { id: "original", source: "tts-source:openai" };
+  const picked = { id: "nova", source: "storyteller" };
+  const submitted = sharedGameSetupSource.config;
+  const stored = { ...submitted, gmVoice: original, setting: "Saved world", gameImageDynamicPromptEnabled: true };
+  for (const madeWorld of [false, true]) {
+    // A Journal reset in another tab must survive saving an unrelated wizard setting.
+    const untouched = reopenedGameSetupMetadata(stored, { ...submitted, gmVoice: original }, madeWorld, false);
+    assert.ok(!Object.hasOwn(untouched, "gameGmVoice"));
+    assert.deepEqual({ gameGmVoice: null, ...untouched }.gameGmVoice, null);
+    const changed = reopenedGameSetupMetadata(stored, { ...submitted, gmVoice: picked }, madeWorld, true);
+    assert.deepEqual(setupGmVoice(changed.gameGmVoice), picked);
+    assert.deepEqual(changed.gameSetupConfig.gmVoice, picked);
+    assert.equal(changed.gameSetupConfig.setting, madeWorld ? submitted.setting : stored.setting);
+    const reset = reopenedGameSetupMetadata(stored, submitted, madeWorld, true);
+    assert.equal(reset.gameGmVoice, null);
+    assert.equal(reset.gameSetupConfig.gmVoice, undefined);
+    assert.equal(setupGmVoice(reset.gameGmVoice), null);
+  }
+  // The runtime Illustrator flag must reflect the very same config saved with the narrator.
+  for (const choice of [undefined, false, true]) {
+    const config = {
+      ...submitted,
+      gmVoice: picked,
+      enableSpriteGeneration: true,
+      gameImageDynamicPromptEnabled: choice,
+    };
+    const saved = reopenedGameSetupMetadata(stored, config, true, true);
+    assert.deepEqual(saved.gameGmVoice, picked);
+    assert.equal(saved.gameSetupConfig.gameImageDynamicPromptEnabled, choice ?? true);
+    assert.equal(saved.gameImageDynamicPromptEnabled, saved.gameSetupConfig.gameImageDynamicPromptEnabled);
+    assert.equal(
+      reopenedGameSetupMetadata(stored, { ...config, enableSpriteGeneration: false }, true, true)
+        .gameImageDynamicPromptEnabled,
+      false,
+    );
+    assert.equal(
+      Object.hasOwn(reopenedGameSetupMetadata(stored, config, false, false), "gameImageDynamicPromptEnabled"),
+      false,
+    );
+  }
+  assert.equal(setupGmVoice({ source: "storyteller", id: 2 }), null);
+}

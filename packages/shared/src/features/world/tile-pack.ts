@@ -1,5 +1,4 @@
-// ──────────────────────────────────────────────
-// Tile packs (worldgen W9a): the overworld's and the towns' art as data, a palette and every tile as
+// Tile packs: the overworld's and the towns' art as data, a palette and every tile as
 // sixteen rows of sixteen characters, one per pixel: a palette index from `0-9a-zA-Z`, or "." for clear.
 // The Engine's own packs are drawn in code (scripts/art/build-overworld-tiles.mjs); a pack made in
 // Pixelforge, or shared as a file, has the same shape. A tile a pack lacks is drawn plain.
@@ -9,7 +8,6 @@
 // rect of whole cells: one cell, or a sprite of several (a house over its lot, a tree two cells high).
 // The sheets travel inside the pack as data URLs, so the library, share files and map packs carry an
 // image pack as they carry a drawn one.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { WORLD_FURNITURE } from "./furniture.js";
 import { WORLD_EDGE_BLOCK_ROWS, WORLD_EDGE_TERRAINS, WORLD_MAP_EDGE_TERRAINS } from "./edges.js";
@@ -89,7 +87,7 @@ export const WORLD_TILE_IDS = Object.freeze([
   // place of the roofs and fronts above.
   "house",
   "hall",
-  // Inside buildings (worldgen W13): the floor, a wall, a doorway, and each piece of furniture.
+  // Inside buildings: the floor, a wall, a doorway, and each piece of furniture.
   "in_floor",
   "in_wall",
   "in_door",
@@ -102,18 +100,18 @@ export const WORLD_TILE_IDS = Object.freeze([
   // A site on the overworld the party can walk into (a cave, mine or ruin outside any town): its marker, a
   // pack's own (image packs; each variant a kind of site, picked per place).
   "site",
-  // Towns laid out freely (image packs; map editor Phase 2): a bridge over water, a hedge or fence, and a
+  // Towns laid out freely (image packs): a bridge over water, a hedge or fence, and a
   // pack's eight decorations. Fields draw as the farmland look, paths and water with their edge tiles.
   "bridge",
   "hedge",
   ...WORLD_TOWN_PROPS,
-  // Maps of places (image packs; map editor Phase 3): a cave, dungeon or station set's floor, wall and liquid,
+  // Maps of places (image packs): a cave, dungeon or station set's floor, wall and liquid,
   // the liquid's edges, and eight props (WORLD_DUNGEON_PROP_COUNT; the sixth, dn_prop5, is the way out). Generic
   // ids, so one map plays with any set's pack.
   ...dungeonTileIds(),
 ] as const);
 export type WorldTileId = (typeof WORLD_TILE_IDS)[number];
-/** Ground an image pack may draw as a pattern (user, 2026-10-05, ground art in many looks): a variant larger
+/** Ground an image pack may draw as a pattern (ground art in many looks): a variant larger
  *  than one cell is a texture laid over the ground by position (a cell at (x, y) draws the pattern's cell at
  *  (x mod w, y mod h)), so a texture several cells across tiles without a seam or a visible repeat. The first
  *  such variant is the pattern; the others are left aside, since mixing two would show where they meet. */

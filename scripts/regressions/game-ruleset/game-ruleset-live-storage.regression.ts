@@ -1,5 +1,5 @@
 /**
- * Slice 5 of Game Mode rulesets, server side: where live sheet state lives and how it rewinds.
+ * Game Mode rulesets, server side: where live sheet state lives and how it rewinds.
  *
  * Live state (current pools, tracks, conditions) rides the game-state snapshot of a message and
  * swipe, because sheet commands are relative: a swipe or a regenerated turn must start from the
@@ -8,23 +8,20 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRulesetSheetEnvelope, parseRulesetDefinition } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-const exampleBytes = readFileSync(fileURLToPath(exampleUrl));
-const parsedExample = parseRulesetDefinition(JSON.parse(exampleBytes.toString("utf8")));
+const exampleBytes = Buffer.from(fiveEText);
+const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
 assert.ok(parsedExample.ok);
 const fiveE = parsedExample.definition;
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-live-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
+const store = makeTempStore("ruleset-live");
 
 // A really installed ruleset package: the registry record plus the hash-pinned asset on disk.
 const manifest = {
@@ -49,11 +46,11 @@ const manifest = {
   permissions: [],
   restartRequired: false,
 };
-const packageDir = join(dataDir, "capability-packages", "versions", manifest.id, manifest.version);
+const packageDir = join(store.dir, "capability-packages", "versions", manifest.id, manifest.version);
 mkdirSync(packageDir, { recursive: true });
 writeFileSync(join(packageDir, "ruleset.json"), exampleBytes);
 writeFileSync(
-  join(dataDir, "capability-packages", "installed.json"),
+  join(store.dir, "capability-packages", "installed.json"),
   JSON.stringify({
     schemaVersion: 1,
     packages: [
@@ -71,7 +68,7 @@ writeFileSync(
 );
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage, parseStoredRulesetLive } =
@@ -234,7 +231,7 @@ try {
     );
   }
 
-  // ── A screen holding an older row still restores the sheet the game reads (laptop 2026-10-27) ──
+  // ── A screen holding an older row still restores the sheet the game reads ──
   {
     const restChat = await chats.create({ name: "Rest", mode: "game", characterIds: [] } as never);
     const restId = restChat.id as string;
@@ -270,9 +267,10 @@ try {
     assert.equal((await states.getByChatAndMessage(restId, older.id, 0))?.weather, "rain");
   }
 
-  // ── A rest taken while a reply is being written survives the reply's own row (laptop 2026-10-27) ──
+  // ── A rest taken while a reply is being written survives the reply's own row ──
   {
-    const { rebaseTurnRulesetLive } = await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
+    const { rebaseTurnRulesetLive } =
+      await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
     const start = { wiz: { pools: { slots_9: { value: 0 } } }, rogue: { pools: { hp: { value: 5 } } } };
     const now = { rogue: { pools: { hp: { value: 5 } } } };
     // The turn left the wizard alone: the rest on the sheet stands.
@@ -290,7 +288,7 @@ try {
   // ── The Game Master sees the sheets as they stand, late in the prompt ──
   {
     const blocks = renderGameRulesetSheetBlocks(fiveE, [{ name: "Mira", rulesetSheet: wizard }], second.live);
-    // Her last slot spent, the Game Master hears the party is worn down (Alyssa 2026-10-26).
+    // Her last slot spent, the Game Master hears the party is worn down.
     assert.equal(blocks.length, 2);
     assert.match(blocks[1]!, /^THE PARTY IS WORN DOWN: Mira 32\/32 Hit points, 0 of 2 slots left\./);
     assert.match(blocks[0]!, /^Mira\n/);
@@ -331,7 +329,10 @@ try {
     );
     const emberParsed = parseRulesetDefinition(
       JSON.parse(
-        readFileSync(fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)), "utf8"),
+        readFileSync(
+          fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
+          "utf8",
+        ),
       ),
     );
     assert.ok(emberParsed.ok, "the 2d6 example must validate");
@@ -395,10 +396,5 @@ try {
   console.info("game ruleset live storage regressions passed.");
 } finally {
   await app.close();
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

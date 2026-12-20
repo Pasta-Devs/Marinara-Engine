@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Storage: Connection accounts (shared credentials for several Models)
-// ──────────────────────────────────────────────
 //
 // An account holds the credential identity (vendor, endpoint origin, key) that several `api_connections`
-// rows (Models) share. One account may hold chat AND image/video/audio Models that use the same key
-// (concept decision 20), so grouping keys on the credential identity, never on the row type.
+// rows (Models) share. One account may hold chat AND image/video/audio Models that use the same key,
+// so grouping keys on the credential identity, never on the row type.
 //
 // Write-through. An account edit is copied onto its linked rows in one transaction, so every row stays a
 // complete, self-sufficient row (key resolution and a downgraded build need no account lookup). Only fields
@@ -12,7 +10,7 @@
 // the usage flags, the local-endpoint flag and the review flag. `baseUrl` is mirrored ONLY to rows whose
 // `provider` equals the account's `provider`: an image/video/audio row keeps its own endpoint, because its
 // path and meaning differ from the chat endpoint (e.g. NanoGPT chat `/api/v1` vs video `/api`).
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import { eq, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
@@ -86,7 +84,7 @@ export const ACCOUNT_MIRRORED_INPUT_KEYS = [
 const takesManagementToken = (row: { provider: string; baseUrl?: string | null }) =>
   row.provider === "nanogpt" || takesBalanceToken(row);
 
-// ── Credential identity ─────────────────────────
+// Credential identity
 
 const VIDEO_SOURCE_VENDOR: Record<string, string> = {
   openrouter: "openrouter",
@@ -254,7 +252,7 @@ export function isForeignEmbeddingUrl(embeddingBaseUrl: string | null | undefine
   }
 }
 
-// ── Gate ────────────────────────────────────────
+// Gate
 
 type GateAccount = Pick<
   ConnectionAccountRow,
@@ -353,7 +351,7 @@ export async function mirrorToAccountPeers(
     );
 }
 
-// ── Usage keys ("via X" upstreams) ──────────────
+// Usage keys ("via X" upstreams)
 
 export type UsageKeyEntry = { accountId?: string; tokenEncrypted?: string };
 
@@ -382,7 +380,7 @@ export function withoutUsageKeyTokens(value: unknown): string | null {
   return links.length ? JSON.stringify(Object.fromEntries(links)) : null;
 }
 
-// ── Listing ─────────────────────────────────────
+// Listing
 
 /** Whether this Connection's chat Models may leave the model empty, so the server answers with its loaded model. */
 export function accountAllowsLoadedModel(
@@ -422,6 +420,8 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     maxParallelJobs: account.maxParallelJobs ?? null,
     icon: account.icon ?? null,
     imagePath: account.imagePath ?? null,
+    folderId: account.folderId ?? null,
+    folderSetAt: account.folderSetAt ?? null,
     billing: connectionBilling(account),
     balanceSource: connectionBalanceSource({ ...account, apiKey: key }),
     usageKeys: Object.fromEntries(
@@ -438,7 +438,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
   };
 }
 
-// ── Migration and linking ───────────────────────
+// Migration and linking
 
 /** The automatic name of a Connection: the service, with the host for a custom or keyless remote endpoint. */
 export function accountLabel(anchor: IdentityRow, keyless: boolean): string {
@@ -455,7 +455,7 @@ export function accountLabel(anchor: IdentityRow, keyless: boolean): string {
 }
 
 /**
- * Connections with the same key here get the same automatic name, so a new one adds its key's end (decision 28):
+ * Connections with the same key here get the same automatic name, so a new one adds its key's end:
  * the service, and for a custom endpoint its address too ("Custom · host" already tells two hosts apart).
  */
 export function accountSiblingKey(row: IdentityRow, keyless: boolean): string {
@@ -481,7 +481,7 @@ function accountFromGroup(rows: ConnectionRow[], plainKey: string, hasSibling = 
   const label = accountLabel(anchor, !plainKey);
   return {
     id: newId(),
-    // Several keys of one provider get distinct names (decision 28); a Connection the user named stays as it is.
+    // Several keys of one provider get distinct names; a Connection the user named stays as it is.
     name: hasSibling ? withKeyTail(label, plainKey) : label,
     provider: anchor.provider,
     // Stored explicitly (default endpoint included) so the account's origin is known without its rows.
@@ -498,6 +498,8 @@ function accountFromGroup(rows: ConnectionRow[], plainKey: string, hasSibling = 
     maxParallelJobs: null,
     icon: null,
     imagePath: null,
+    folderId: null,
+    folderSetAt: null,
     modelCatalogs: null,
     usageKeys: null,
     profileImportReviewRequired: rows.some((row) => row.profileImportReviewRequired === "true") ? "true" : "false",
@@ -638,7 +640,7 @@ export async function moveCatalogsToAccounts(tx: DB): Promise<number> {
   return moved;
 }
 
-// ── Account storage ─────────────────────────────
+// Account storage
 
 export function createConnectionAccountsStorage(db: DB) {
   return {
@@ -674,6 +676,8 @@ export function createConnectionAccountsStorage(db: DB) {
         maxParallelJobs: input.maxParallelJobs ?? null,
         icon: input.icon ?? null,
         imagePath: null as string | null,
+        folderId: null as string | null,
+        folderSetAt: null as string | null,
         modelCatalogs: null as string | null,
         usageKeys: null as string | null,
         profileImportReviewRequired: "false",

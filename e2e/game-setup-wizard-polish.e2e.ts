@@ -4,6 +4,7 @@ import { chooseCharacter, runName } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
+import { chooseFiles } from "./file-chooser.js";
 
 /**
  * The new-game wizard and the start screen after it: Goals and preferences kept from the last game say so
@@ -176,8 +177,11 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     await wizard.getByRole("button", { name: "Import character", exact: true }).click();
     const importWindow = page.getByRole("dialog", { name: "Import character", exact: true });
     await expect(importWindow).toBeVisible();
-    const imported = page.waitForResponse("**/api/import/st-character/batch");
-    await importWindow.locator('input[type="file"]').setInputFiles({
+    // The modal adds ?library=character (#10439), so match the path alone.
+    const imported = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/import/st-character/batch",
+    );
+    await chooseFiles(importWindow.getByText("Drop one or more files here or click to browse", { exact: true }), {
       name: "scout.json",
       mimeType: "application/json",
       buffer: Buffer.from(

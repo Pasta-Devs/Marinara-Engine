@@ -1,10 +1,16 @@
-import { mkdir, unlink } from "fs/promises";
-import { join } from "path";
-import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
+import {
+  getVideoGenMaxResponseBytes,
+  getVideoGenTimeoutMs,
+  getVideoReferencePublicBaseUrl,
+  isDebugAgentsEnabled,
+  readPositiveIntervalEnv,
+} from "../../config/runtime-config.js";
+import { saveGameSceneVideo } from "../../platform/game-scene-video-files.js";
 import { newId } from "../../utils/id-generator.js";
+import { trimmedStringOrNull as readString } from "../../utils/large-json.js";
+import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
-import { assertInsideDir, resolveInside, safeFetch } from "../../utils/security.js";
+import { publicHttpsFetch, safeFetch } from "../../utils/security.js";
 import { notifyGenerationFallback } from "../generation/fallback-notification.js";
 import {
   mediaProviderLaneKey,
@@ -24,6 +30,7 @@ import {
   buildComfyUiLoraWorkflowReplacements,
   getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
+  recordOrEmpty as asRecord,
 } from "@marinara-engine/shared";
 
 import type {
@@ -34,20 +41,18 @@ import type {
   VideoGenerationRequest,
   VideoGenerationResult,
 } from "@marinara-engine/shared";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
 export type {
   VideoReferenceImage,
-  VideoReferencePublicUploadExpiry,
   VideoReferencePublicUploadOptions,
-  LtxDirectorPromptInput,
   VideoGenerationRequest,
-  VideoGenerationResult,
 } from "@marinara-engine/shared";
+export { removeSavedVideoFromDisk } from "../../platform/game-scene-video-files.js";
 
-const GAME_SCENE_VIDEOS_DIR = join(DATA_DIR, "game-scene-videos");
-const VIDEO_GEN_TIMEOUT = Number(process.env.VIDEO_GEN_TIMEOUT_MS ?? 1_800_000);
-const MAX_VIDEO_RESPONSE_BYTES = Number(process.env.VIDEO_GEN_MAX_RESPONSE_BYTES ?? 160 * 1024 * 1024);
+const VIDEO_GEN_TIMEOUT = getVideoGenTimeoutMs();
+const MAX_VIDEO_RESPONSE_BYTES = getVideoGenMaxResponseBytes();
 const MAX_VIDEO_JSON_RESPONSE_BYTES = Math.ceil((MAX_VIDEO_RESPONSE_BYTES * 4) / 3) + 1024 * 1024;
+/** A hosted or local video API's job and status replies. */
+const MAX_VIDEO_API_RESPONSE_BYTES = 2 * 1024 * 1024;
 const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
 const DEFAULT_GOOGLE_VEO_MODEL = "veo-3.1-generate-preview";
 const DEFAULT_XAI_VIDEO_MODEL = "grok-imagine-video-1.5";
@@ -60,13 +65,6 @@ const DEFAULT_SEEDANCE_VIDEO_RESOLUTION = "720p";
 const LITTERBOX_UPLOAD_URL = "https://litterbox.catbox.moe/resources/internals/api.php";
 const LITTERBOX_EXPIRY_VALUES = new Set<VideoReferencePublicUploadExpiry>(["1h", "12h", "24h", "72h"]);
 
-function readPositiveIntervalEnv(name: string, fallbackMs: number) {
-  const raw = process.env[name]?.trim();
-  if (!raw) return fallbackMs;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallbackMs;
-}
-
 const GOOGLE_VEO_POLL_INTERVAL_MS = readPositiveIntervalEnv("GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS", 10_000);
 const XAI_POLL_INTERVAL_MS = readPositiveIntervalEnv("XAI_VIDEO_POLL_INTERVAL_MS", 5_000);
 const OPENROUTER_POLL_INTERVAL_MS = readPositiveIntervalEnv("OPENROUTER_VIDEO_POLL_INTERVAL_MS", 10_000);
@@ -77,9 +75,9 @@ type GoogleVeoImageEncoding = "inlineData" | "bytesBase64Encoded";
 type GoogleVeoResolution = "720p" | "1080p";
 type GoogleVeoDuration = 4 | 6 | 8;
 
-class VideoGenerationDeadlineError extends Error {
+class VideoGenerationDeadlineError extends GenerationTimeoutError {
   constructor(timeoutMs: number) {
-    super(`Video generation timed out after ${Math.round(timeoutMs / 1000)} seconds`);
+    super("Video generation", timeoutMs, { task: "video", setting: "video" });
     this.name = "VideoGenerationDeadlineError";
   }
 }
@@ -253,21 +251,9 @@ export function resolveVideoRequestDuration(
 }
 
 export async function saveVideoToDisk(chatId: string, base64: string): Promise<string> {
-  const dir = resolveInside(GAME_SCENE_VIDEOS_DIR, chatId);
-  await mkdir(dir, { recursive: true });
-  const filename = `${newId()}.mp4`;
-  const filePath = assertInsideDir(GAME_SCENE_VIDEOS_DIR, join(dir, filename));
   const buffer = Buffer.from(base64, "base64");
   if (!isMp4Buffer(buffer)) throw new Error("Provider returned data that is not a valid MP4 file");
-  await writeFileAtomic(filePath, buffer);
-  return `${chatId}/${filename}`;
-}
-
-export async function removeSavedVideoFromDisk(filePath: string): Promise<void> {
-  const fullPath = resolveInside(GAME_SCENE_VIDEOS_DIR, filePath);
-  await unlink(fullPath).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
+  return saveGameSceneVideo(chatId, `${newId()}.mp4`, buffer);
 }
 
 export function normalizeVideoService(value: string): string {
@@ -408,7 +394,7 @@ function comfyUiVideoFetch(
   url: string | URL,
   init?: RequestInit,
   extraHeaders?: Record<string, string>,
-  maxResponseBytes = 2 * 1024 * 1024,
+  maxResponseBytes = MAX_VIDEO_API_RESPONSE_BYTES,
 ) {
   let mergedInit = init;
   if (extraHeaders && Object.keys(extraHeaders).length > 0) {
@@ -666,8 +652,7 @@ async function generateSwarmUiVideo(
     if (!videoResponse.ok) throw new Error(`SwarmUI video fetch failed (${videoResponse.status})`);
     videoBuffer = Buffer.from(await videoResponse.arrayBuffer());
   }
-  if (!isMp4Buffer(videoBuffer)) throw new Error("SwarmUI returned a non-MP4 video output");
-  return { base64: videoBuffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+  return mp4Result(videoBuffer, "SwarmUI returned a non-MP4 video output");
 }
 
 async function generateComfyUiVideo(
@@ -782,9 +767,7 @@ async function generateComfyUiVideo(
         MAX_VIDEO_RESPONSE_BYTES,
       );
       if (!videoResponse.ok) throw new Error(`ComfyUI video fetch failed (${videoResponse.status})`);
-      const buffer = Buffer.from(await videoResponse.arrayBuffer());
-      if (!isMp4Buffer(buffer)) throw new Error("ComfyUI returned a non-MP4 video output");
-      return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+      return mp4Result(Buffer.from(await videoResponse.arrayBuffer()), "ComfyUI returned a non-MP4 video output");
     }
     if (isComfyUiWorkflowComplete(entry?.status)) {
       throw new Error("ComfyUI video workflow completed without an MP4 output");
@@ -825,24 +808,16 @@ async function generateGeminiOmniVideo(
     },
   };
 
-  const res = await safeFetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "x-goog-api-key": apiKey,
+  const res = await publicHttpsFetch(
+    endpoint,
+    {
+      method: "POST",
+      headers: hostedVideoJsonHeaders("x-goog-api-key", apiKey),
+      body: JSON.stringify(body),
+      signal: request.signal,
     },
-    body: JSON.stringify(body),
-    signal: request.signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
-    decodeCompressedResponse: true,
-  });
+    MAX_VIDEO_RESPONSE_BYTES,
+  );
 
   const text = await res.text();
   if (!res.ok) {
@@ -861,9 +836,7 @@ async function generateGeminiOmniVideo(
     logger.debug("[video-gen/gemini-omni] response without MP4: %s", text.slice(0, 2000));
     throw new Error("Gemini Omni response did not include a video/mp4 payload");
   }
-  const buffer = Buffer.from(stripDataUrl(video), "base64");
-  if (!isMp4Buffer(buffer)) throw new Error("Gemini Omni returned a non-MP4 video payload");
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+  return mp4Result(Buffer.from(stripDataUrl(video), "base64"), "Gemini Omni returned a non-MP4 video payload");
 }
 
 async function generateGoogleVeoVideo(
@@ -914,19 +887,15 @@ async function generateGoogleVeoVideo(
 
   while (true) {
     await delayWithSignal(GOOGLE_VEO_POLL_INTERVAL_MS, request.signal);
-    const polled = await safeFetch(pollUrl, {
-      method: "GET",
-      headers: googleVeoHeaders(apiKey),
-      signal: request.signal,
-      policy: {
-        allowLocal: false,
-        allowLoopback: false,
-        allowMdns: false,
-        allowedProtocols: ["https:"],
+    const polled = await publicHttpsFetch(
+      pollUrl,
+      {
+        method: "GET",
+        headers: hostedVideoJsonHeaders("x-goog-api-key", apiKey),
+        signal: request.signal,
       },
-      maxResponseBytes: 2 * 1024 * 1024,
-      decodeCompressedResponse: true,
-    });
+      MAX_VIDEO_API_RESPONSE_BYTES,
+    );
     const pollText = await polled.text();
     if (!polled.ok) {
       throw new Error(`Google Veo polling returned ${polled.status}: ${formatProviderError(pollText)}`);
@@ -945,9 +914,7 @@ async function generateGoogleVeoVideo(
     }
     const inlineVideo = extractMp4(pollJson);
     if (inlineVideo) {
-      const buffer = Buffer.from(stripDataUrl(inlineVideo), "base64");
-      if (!isMp4Buffer(buffer)) throw new Error("Google Veo returned a non-MP4 video payload");
-      return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+      return mp4Result(Buffer.from(stripDataUrl(inlineVideo), "base64"), "Google Veo returned a non-MP4 video payload");
     }
     const videoUri = findVideoUri(pollJson);
     if (!videoUri) {
@@ -961,7 +928,7 @@ async function generateGoogleVeoVideo(
           : "Google Veo response did not include a downloadable video",
       );
     }
-    return downloadGoogleVeoVideo(videoUri, apiKey, request.signal);
+    return downloadHostedVideo(videoUri, "Google Veo", request.signal, { "x-goog-api-key": apiKey });
   }
 }
 
@@ -984,24 +951,16 @@ async function generateXaiVideo(
     body.image = { url: referenceImageToDataUri(request.referenceImage) };
   }
 
-  const started = await safeFetch(startUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Authorization: `Bearer ${apiKey}`,
+  const started = await publicHttpsFetch(
+    startUrl,
+    {
+      method: "POST",
+      headers: hostedVideoJsonHeaders("Authorization", apiKey),
+      body: JSON.stringify(body),
+      signal: request.signal,
     },
-    body: JSON.stringify(body),
-    signal: request.signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: 2 * 1024 * 1024,
-    decodeCompressedResponse: true,
-  });
+    MAX_VIDEO_API_RESPONSE_BYTES,
+  );
 
   const startText = await started.text();
   if (!started.ok) {
@@ -1022,22 +981,18 @@ async function generateXaiVideo(
   const pollUrl = buildXaiVideosUrl(baseUrl, `videos/${encodeURIComponent(requestId)}`);
   while (true) {
     await delayWithSignal(XAI_POLL_INTERVAL_MS, request.signal);
-    const polled = await safeFetch(pollUrl, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${apiKey}`,
+    const polled = await publicHttpsFetch(
+      pollUrl,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        signal: request.signal,
       },
-      signal: request.signal,
-      policy: {
-        allowLocal: false,
-        allowLoopback: false,
-        allowMdns: false,
-        allowedProtocols: ["https:"],
-      },
-      maxResponseBytes: 2 * 1024 * 1024,
-      decodeCompressedResponse: true,
-    });
+      MAX_VIDEO_API_RESPONSE_BYTES,
+    );
     const pollText = await polled.text();
     if (!polled.ok) {
       throw new Error(`xAI video polling returned ${polled.status}: ${formatProviderError(pollText)}`);
@@ -1054,7 +1009,7 @@ async function generateXaiVideo(
       const video = pollRecord.video;
       const url = video && typeof video === "object" ? readString((video as Record<string, unknown>).url) : null;
       if (!url) throw new Error("xAI video response did not include a video URL");
-      return downloadXaiVideo(url, request.signal);
+      return downloadHostedVideo(url, "xAI", request.signal);
     }
     if (status === "failed" || status === "expired") {
       throw new Error(`xAI video generation ${status}`);
@@ -1115,20 +1070,16 @@ async function generateOpenRouterVideo(
     debugJson(body.frame_images ? { ...body, frame_images: "[redacted reference images]" } : body),
   );
 
-  const started = await safeFetch(startUrl, {
-    method: "POST",
-    headers: openRouterHeaders(apiKey),
-    body: JSON.stringify(body),
-    signal: request.signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
+  const started = await publicHttpsFetch(
+    startUrl,
+    {
+      method: "POST",
+      headers: hostedVideoJsonHeaders("Authorization", apiKey),
+      body: JSON.stringify(body),
+      signal: request.signal,
     },
-    maxResponseBytes: 2 * 1024 * 1024,
-    decodeCompressedResponse: true,
-  });
+    MAX_VIDEO_API_RESPONSE_BYTES,
+  );
 
   const startText = await started.text();
   if (!started.ok) {
@@ -1159,19 +1110,15 @@ async function generateOpenRouterVideo(
 
   while (true) {
     await delayWithSignal(OPENROUTER_POLL_INTERVAL_MS, request.signal);
-    const polled = await safeFetch(pollingUrl, {
-      method: "GET",
-      headers: openRouterHeaders(apiKey),
-      signal: request.signal,
-      policy: {
-        allowLocal: false,
-        allowLoopback: false,
-        allowMdns: false,
-        allowedProtocols: ["https:"],
+    const polled = await publicHttpsFetch(
+      pollingUrl,
+      {
+        method: "GET",
+        headers: hostedVideoJsonHeaders("Authorization", apiKey),
+        signal: request.signal,
       },
-      maxResponseBytes: 2 * 1024 * 1024,
-      decodeCompressedResponse: true,
-    });
+      MAX_VIDEO_API_RESPONSE_BYTES,
+    );
     const pollText = await polled.text();
     if (!polled.ok) {
       throw new Error(`OpenRouter video polling returned ${polled.status}: ${formatProviderError(pollText)}`);
@@ -1228,19 +1175,15 @@ export async function fetchNanoGptVideoModels(
   url.searchParams.set("detailed", "true");
   const headers: Record<string, string> = { Accept: "application/json" };
   if (apiKey.trim()) headers["x-api-key"] = apiKey.trim();
-  const response = await safeFetch(url.toString(), {
-    method: "GET",
-    headers,
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
+  const response = await publicHttpsFetch(
+    url.toString(),
+    {
+      method: "GET",
+      headers,
+      signal,
     },
-    maxResponseBytes: 5 * 1024 * 1024,
-    decodeCompressedResponse: true,
-  });
+    5 * 1024 * 1024,
+  );
   const text = await response.text();
   if (!response.ok) {
     throw new Error(`NanoGPT video model discovery returned ${response.status}: ${formatProviderError(text)}`);
@@ -1278,20 +1221,16 @@ async function generateNanoGptVideo(
     debugJson(debugBody),
   );
 
-  const started = await safeFetch(buildNanoGptVideoUrl(baseUrl, "generate-video"), {
-    method: "POST",
-    headers: nanoGptHeaders(apiKey),
-    body: JSON.stringify(body),
-    signal: request.signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
+  const started = await publicHttpsFetch(
+    buildNanoGptVideoUrl(baseUrl, "generate-video"),
+    {
+      method: "POST",
+      headers: hostedVideoJsonHeaders("x-api-key", apiKey),
+      body: JSON.stringify(body),
+      signal: request.signal,
     },
-    maxResponseBytes: 2 * 1024 * 1024,
-    decodeCompressedResponse: true,
-  });
+    MAX_VIDEO_API_RESPONSE_BYTES,
+  );
   const startText = await started.text();
   if (!started.ok) {
     throw new Error(`NanoGPT video generation returned ${started.status}: ${formatProviderError(startText)}`);
@@ -1315,19 +1254,15 @@ async function generateNanoGptVideo(
   pollUrl.searchParams.set("requestId", requestId);
   while (true) {
     await delayWithSignal(NANOGPT_POLL_INTERVAL_MS, request.signal);
-    const polled = await safeFetch(pollUrl.toString(), {
-      method: "GET",
-      headers: nanoGptHeaders(apiKey),
-      signal: request.signal,
-      policy: {
-        allowLocal: false,
-        allowLoopback: false,
-        allowMdns: false,
-        allowedProtocols: ["https:"],
+    const polled = await publicHttpsFetch(
+      pollUrl.toString(),
+      {
+        method: "GET",
+        headers: hostedVideoJsonHeaders("x-api-key", apiKey),
+        signal: request.signal,
       },
-      maxResponseBytes: 2 * 1024 * 1024,
-      decodeCompressedResponse: true,
-    });
+      MAX_VIDEO_API_RESPONSE_BYTES,
+    );
     const pollText = await polled.text();
     if (!polled.ok) {
       throw new Error(`NanoGPT video polling returned ${polled.status}: ${formatProviderError(pollText)}`);
@@ -1344,7 +1279,7 @@ async function generateNanoGptVideo(
     if (status === "COMPLETED") {
       const url = findVideoUri(data.output) ?? findVideoUri(pollRecord.output);
       if (!url) throw new Error("NanoGPT completed without a downloadable video URL");
-      return downloadNanoGptVideo(url, request.signal);
+      return downloadHostedVideo(url, "NanoGPT", request.signal);
     }
     if (status === "FAILED" || status === "CANCELED" || status === "CANCELLED") {
       const reason =
@@ -1393,20 +1328,16 @@ async function generateSeedanceVideo(
     if (attempt > 1) {
       logger.warn("[video-gen/seedance] Retrying failed generation after opaque provider task failure");
     }
-    const started = await safeFetch(startUrl, {
-      method: "POST",
-      headers: seedanceHeaders(apiKey),
-      body: JSON.stringify(body),
-      signal: request.signal,
-      policy: {
-        allowLocal: false,
-        allowLoopback: false,
-        allowMdns: false,
-        allowedProtocols: ["https:"],
+    const started = await publicHttpsFetch(
+      startUrl,
+      {
+        method: "POST",
+        headers: hostedVideoJsonHeaders("Authorization", apiKey),
+        body: JSON.stringify(body),
+        signal: request.signal,
       },
-      maxResponseBytes: 2 * 1024 * 1024,
-      decodeCompressedResponse: true,
-    });
+      MAX_VIDEO_API_RESPONSE_BYTES,
+    );
 
     const startText = await started.text();
     if (!started.ok) {
@@ -1426,19 +1357,15 @@ async function generateSeedanceVideo(
     const pollUrl = buildSeedanceUrl(baseUrl, `v1/tasks/${encodeURIComponent(taskId)}`);
     while (true) {
       await delayWithSignal(SEEDANCE_POLL_INTERVAL_MS, request.signal);
-      const polled = await safeFetch(pollUrl, {
-        method: "GET",
-        headers: seedanceHeaders(apiKey),
-        signal: request.signal,
-        policy: {
-          allowLocal: false,
-          allowLoopback: false,
-          allowMdns: false,
-          allowedProtocols: ["https:"],
+      const polled = await publicHttpsFetch(
+        pollUrl,
+        {
+          method: "GET",
+          headers: hostedVideoJsonHeaders("Authorization", apiKey),
+          signal: request.signal,
         },
-        maxResponseBytes: 2 * 1024 * 1024,
-        decodeCompressedResponse: true,
-      });
+        MAX_VIDEO_API_RESPONSE_BYTES,
+      );
       const pollText = await polled.text();
       if (!polled.ok) {
         throw new Error(`Seedance video polling returned ${polled.status}: ${formatProviderError(pollText)}`);
@@ -1457,7 +1384,8 @@ async function generateSeedanceVideo(
           logger.debug("[video-gen/seedance] completed response body: %s", pollText.slice(0, 2000));
           throw new Error("Seedance response did not include a downloadable video");
         }
-        return downloadSeedanceVideo(url, baseUrl, apiKey, request.signal);
+        const auth = isTrustedSeedanceDownloadOrigin(url, baseUrl) ? { Authorization: `Bearer ${apiKey}` } : undefined;
+        return downloadHostedVideo(url, "Seedance", request.signal, auth);
       }
       if (status && ["failed", "error", "cancelled", "canceled", "expired"].includes(status)) {
         const errorMessage = formatSeedanceOperationError(pollJson);
@@ -1522,7 +1450,18 @@ async function generateAtlasCloudVideo(
     body,
     signal: request.signal,
   });
-  return downloadAtlasCloudVideo(outputUrl, baseUrl, apiKey, request.signal);
+  let sameOrigin: boolean;
+  try {
+    sameOrigin = new URL(outputUrl).origin === new URL(baseUrl).origin;
+  } catch {
+    throw new Error("Atlas Cloud returned an invalid video URL");
+  }
+  return downloadHostedVideo(
+    outputUrl,
+    "Atlas Cloud",
+    request.signal,
+    sameOrigin ? { Authorization: `Bearer ${apiKey}` } : undefined,
+  );
 }
 
 function withVideoGenerationDeadline<T>(
@@ -1572,12 +1511,12 @@ function buildGoogleVeoOperationUrl(baseUrl: string, operationName: string): str
   return buildGoogleVeoUrl(baseUrl, operationName);
 }
 
-function buildGoogleVeoUrl(baseUrl: string, path: string): string {
-  const fallback = "https://generativelanguage.googleapis.com/v1beta";
+/** Joins `path` to a hosted video API's base URL, first dropping an `endpoint` path pasted with it. */
+function joinHostedVideoUrl(baseUrl: string, fallback: string, endpoint: RegExp, path: string): string {
   const raw = (baseUrl || fallback).trim().replace(/\/+$/, "") || fallback;
   try {
     const url = new URL(raw);
-    const root = url.pathname.replace(/\/+$/, "").replace(/\/models(?:\/.*)?$/i, "");
+    const root = url.pathname.replace(/\/+$/, "").replace(endpoint, "");
     url.pathname = `${root}/${path.replace(/^\/+/, "")}`;
     url.search = "";
     url.hash = "";
@@ -1585,36 +1524,18 @@ function buildGoogleVeoUrl(baseUrl: string, path: string): string {
   } catch {
     return `${fallback}/${path.replace(/^\/+/, "")}`;
   }
+}
+
+function buildGoogleVeoUrl(baseUrl: string, path: string): string {
+  return joinHostedVideoUrl(baseUrl, "https://generativelanguage.googleapis.com/v1beta", /\/models(?:\/.*)?$/i, path);
 }
 
 function buildXaiVideosUrl(baseUrl: string, path: string): string {
-  const fallback = "https://api.x.ai/v1";
-  const raw = (baseUrl || fallback).trim().replace(/\/+$/, "") || fallback;
-  try {
-    const url = new URL(raw);
-    const root = url.pathname.replace(/\/+$/, "").replace(/\/videos(?:\/.*)?$/i, "");
-    url.pathname = `${root}/${path.replace(/^\/+/, "")}`;
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return `${fallback}/${path.replace(/^\/+/, "")}`;
-  }
+  return joinHostedVideoUrl(baseUrl, "https://api.x.ai/v1", /\/videos(?:\/.*)?$/i, path);
 }
 
 function buildOpenRouterVideosUrl(baseUrl: string, path: string): string {
-  const fallback = "https://openrouter.ai/api/v1";
-  const raw = (baseUrl || fallback).trim().replace(/\/+$/, "") || fallback;
-  try {
-    const url = new URL(raw);
-    const root = url.pathname.replace(/\/+$/, "").replace(/\/videos(?:\/.*)?$/i, "");
-    url.pathname = `${root}/${path.replace(/^\/+/, "")}`;
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return `${fallback}/${path.replace(/^\/+/, "")}`;
-  }
+  return joinHostedVideoUrl(baseUrl, "https://openrouter.ai/api/v1", /\/videos(?:\/.*)?$/i, path);
 }
 
 function buildOpenRouterContentUrl(baseUrl: string, jobId: string): string {
@@ -1669,57 +1590,23 @@ function isTrustedSeedanceDownloadOrigin(url: string, baseUrl: string): boolean 
   }
 }
 
-async function downloadXaiVideo(url: string, signal: AbortSignal | undefined): Promise<VideoGenerationResult> {
-  const res = await safeFetch(url, {
-    method: "GET",
-    headers: { Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1" },
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
-    decodeCompressedResponse: true,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download xAI video (${res.status}): ${formatProviderError(text)}`);
-  }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (!isMp4Buffer(buffer)) throw new Error("xAI returned a non-MP4 video payload");
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
-}
-
-async function downloadGoogleVeoVideo(
-  url: string,
-  apiKey: string,
+/** Downloads a finished clip from a hosted provider. `auth` holds the key headers, when the address may receive them. */
+async function downloadHostedVideo(
+  url: string | URL,
+  provider: string,
   signal: AbortSignal | undefined,
+  auth: Record<string, string> = {},
 ): Promise<VideoGenerationResult> {
-  const res = await safeFetch(url, {
-    method: "GET",
-    headers: {
-      Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1",
-      "x-goog-api-key": apiKey,
-    },
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
-    decodeCompressedResponse: true,
-  });
+  const res = await publicHttpsFetch(
+    url,
+    { method: "GET", headers: { Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1", ...auth }, signal },
+    MAX_VIDEO_RESPONSE_BYTES,
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download Google Veo video (${res.status}): ${formatProviderError(text)}`);
+    throw new Error(`Failed to download ${provider} video (${res.status}): ${formatProviderError(text)}`);
   }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (!isMp4Buffer(buffer)) throw new Error("Google Veo returned a non-MP4 video payload");
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+  return mp4Result(Buffer.from(await res.arrayBuffer()), `${provider} returned a non-MP4 video payload`);
 }
 
 async function downloadOpenRouterVideo(
@@ -1737,151 +1624,19 @@ async function downloadOpenRouterVideo(
   if (target.username || target.password) {
     throw new Error("OpenRouter video content URL must not contain credentials");
   }
-  const res = await safeFetch(target, {
-    method: "GET",
-    headers: {
-      Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1",
-      ...(target.origin === new URL(apiUrl).origin ? { Authorization: `Bearer ${apiKey}` } : {}),
-    },
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
-    decodeCompressedResponse: true,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download OpenRouter video (${res.status}): ${formatProviderError(text)}`);
-  }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (!isMp4Buffer(buffer)) throw new Error("OpenRouter returned a non-MP4 video payload");
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+  const auth = target.origin === new URL(apiUrl).origin ? { Authorization: `Bearer ${apiKey}` } : undefined;
+  return downloadHostedVideo(target, "OpenRouter", signal, auth);
 }
 
-async function downloadNanoGptVideo(url: string, signal: AbortSignal | undefined): Promise<VideoGenerationResult> {
-  const res = await safeFetch(url, {
-    method: "GET",
-    headers: { Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1" },
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
-    decodeCompressedResponse: true,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download NanoGPT video (${res.status}): ${formatProviderError(text)}`);
-  }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (!isMp4Buffer(buffer)) throw new Error("NanoGPT returned a non-MP4 video payload");
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
-}
-
-async function downloadSeedanceVideo(
-  url: string,
-  baseUrl: string,
+/** JSON request headers for a hosted video API, with the key in the header that API reads. */
+function hostedVideoJsonHeaders(
+  keyHeader: "Authorization" | "x-api-key" | "x-goog-api-key",
   apiKey: string,
-  signal: AbortSignal | undefined,
-): Promise<VideoGenerationResult> {
-  const headers: Record<string, string> = { Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1" };
-  if (isTrustedSeedanceDownloadOrigin(url, baseUrl)) {
-    headers.Authorization = `Bearer ${apiKey}`;
-  }
-  const res = await safeFetch(url, {
-    method: "GET",
-    headers,
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
-    decodeCompressedResponse: true,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download Seedance video (${res.status}): ${formatProviderError(text)}`);
-  }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (!isMp4Buffer(buffer)) throw new Error("Seedance returned a non-MP4 video payload");
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
-}
-
-async function downloadAtlasCloudVideo(
-  url: string,
-  baseUrl: string,
-  apiKey: string,
-  signal: AbortSignal | undefined,
-): Promise<VideoGenerationResult> {
-  const headers: Record<string, string> = { Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1" };
-  try {
-    if (new URL(url).origin === new URL(baseUrl).origin) {
-      headers.Authorization = `Bearer ${apiKey}`;
-    }
-  } catch {
-    throw new Error("Atlas Cloud returned an invalid video URL");
-  }
-  const res = await safeFetch(url, {
-    method: "GET",
-    headers,
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
-    },
-    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
-    decodeCompressedResponse: true,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download Atlas Cloud video (${res.status}): ${formatProviderError(text)}`);
-  }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (!isMp4Buffer(buffer)) throw new Error("Atlas Cloud returned a non-MP4 video payload");
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
-}
-
-function openRouterHeaders(apiKey: string): Record<string, string> {
+): Record<string, string> {
   return {
     "Content-Type": "application/json",
     Accept: "application/json",
-    Authorization: `Bearer ${apiKey}`,
-  };
-}
-
-function nanoGptHeaders(apiKey: string): Record<string, string> {
-  return {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "x-api-key": apiKey,
-  };
-}
-
-function seedanceHeaders(apiKey: string): Record<string, string> {
-  return {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    Authorization: `Bearer ${apiKey}`,
-  };
-}
-
-function googleVeoHeaders(apiKey: string): Record<string, string> {
-  return {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "x-goog-api-key": apiKey,
+    [keyHeader]: keyHeader === "Authorization" ? `Bearer ${apiKey}` : apiKey,
   };
 }
 
@@ -1929,7 +1684,7 @@ async function seedanceReferenceImageUrl(
       }
       throw new Error(message);
     }
-    const publicBaseUrl = process.env.VIDEO_REFERENCE_PUBLIC_BASE_URL?.trim();
+    const publicBaseUrl = getVideoReferencePublicBaseUrl();
     if (publicBaseUrl) {
       try {
         const resolved = new URL(raw, publicBaseUrl);
@@ -1991,20 +1746,16 @@ async function maybeUploadSeedanceReferenceImage(
   });
 
   logger.warn("[video-gen/seedance] Uploading %s reference image to a temporary public URL for %s", label, expiry);
-  const res = await safeFetch(LITTERBOX_UPLOAD_URL, {
-    method: "POST",
-    headers: upload.headers,
-    body: upload.body,
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
+  const res = await publicHttpsFetch(
+    LITTERBOX_UPLOAD_URL,
+    {
+      method: "POST",
+      headers: upload.headers,
+      body: upload.body,
+      signal,
     },
-    maxResponseBytes: 4096,
-    decodeCompressedResponse: true,
-  });
+    4096,
+  );
   const text = (await res.text()).trim();
   if (!res.ok) {
     throw new Error(`Temporary Seedance reference upload returned ${res.status}: ${formatProviderError(text)}`);
@@ -2107,20 +1858,16 @@ async function startGoogleVeoGeneration(
   body: unknown,
   signal: AbortSignal | undefined,
 ): Promise<{ ok: boolean; status: number; text: string }> {
-  const started = await safeFetch(endpoint, {
-    method: "POST",
-    headers: googleVeoHeaders(apiKey),
-    body: JSON.stringify(body),
-    signal,
-    policy: {
-      allowLocal: false,
-      allowLoopback: false,
-      allowMdns: false,
-      allowedProtocols: ["https:"],
+  const started = await publicHttpsFetch(
+    endpoint,
+    {
+      method: "POST",
+      headers: hostedVideoJsonHeaders("x-goog-api-key", apiKey),
+      body: JSON.stringify(body),
+      signal,
     },
-    maxResponseBytes: 2 * 1024 * 1024,
-    decodeCompressedResponse: true,
-  });
+    MAX_VIDEO_API_RESPONSE_BYTES,
+  );
   return {
     ok: started.ok,
     status: started.status,
@@ -2324,6 +2071,11 @@ function isMp4Buffer(buffer: Buffer): boolean {
   return buffer.length >= 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp";
 }
 
+function mp4Result(buffer: Buffer, nonMp4Message: string): VideoGenerationResult {
+  if (!isMp4Buffer(buffer)) throw new Error(nonMp4Message);
+  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+}
+
 function stripDataUrl(value: string): string {
   const comma = value.indexOf(",");
   return value.startsWith("data:") && comma >= 0 ? value.slice(comma + 1) : value;
@@ -2344,14 +2096,6 @@ function delayWithSignal(ms: number, signal: AbortSignal | undefined): Promise<v
     }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 function readFirstString(value: unknown): string | null {

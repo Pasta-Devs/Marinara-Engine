@@ -28,7 +28,7 @@ Switching in the middle of a chat does not rewrite earlier messages. Each messag
 
 To clear the persona, click the X next to it, or pick **None** in the picker.
 
-If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Interactive Onboarding](interactive-onboarding.md)).
+If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Player Setup](interactive-onboarding.md)).
 
 In Game Mode this section is framed as your in-game party but still uses the **Persona** label.
 
@@ -36,11 +36,22 @@ In Game Mode this section is framed as your in-game party but still uses the **P
 
 In a Roleplay chat, the **Persona** section has **Color Persona Name in Text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color Character Names in Text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (**Colors** tab) for this to show.
 
+### Send only your Public Face
+
+In a Roleplay chat, the **Persona** section also has **Send Public Face**. Turn it on to keep your persona's secrets from the characters: each reply then gets your persona's name and **Public Face** in place of its **Description**, **Personality**, **Backstory**, **Appearance**, **Scenario** and **Example Dialogue**. Your RPG attributes are still sent. It is off by default and set for each chat.
+
+- A persona with an empty **Public Face** is sent in full.
+- Impersonate still reads your full persona, because the model writes as you there.
+- Agents follow their own **Persona** source. See [Other settings](../agents/custom-agents.md#other-settings).
+- Macros such as `{{persona}}` or `{{personaBackstory}}` in a preset still send what they name. The switch changes the preset's **Persona** marker. See [Presets](../prompts/presets.md).
+
+See [Card tab](personas.md#card-tab) for what to write in **Public Face**.
+
 ## When you create a chat
 
 The New Chat setup wizard has a **Your Persona** field. It uses the same searchable picker and a **None** option. In the New Game Setup wizard, the field is called **Player's Persona**, and the chat keeps that choice.
 
-In a Roleplay chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Interactive Onboarding](interactive-onboarding.md).
+In a Roleplay or Conversation chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Player Setup](interactive-onboarding.md).
 
 ## Play as a character
 
@@ -49,5 +60,5 @@ To use a character card as your identity, turn on **Show characters in Persona p
 ## Related guides
 
 - [Personas](personas.md)
-- [Interactive Onboarding](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [Chat Settings Overview](../chats/chat-settings.md)

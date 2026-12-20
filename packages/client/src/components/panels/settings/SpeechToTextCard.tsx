@@ -11,10 +11,11 @@ import {
 } from "../../../hooks/use-speech-to-text";
 import { cn } from "../../../lib/utils";
 import { translate } from "../../../localization/i18n";
-import { ToggleSetting } from "./SettingControls";
+import { SETTINGS_CHROME_INPUT_CLASS, ToggleSetting } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
+import { Button } from "../../ui/Button";
+import { Input } from "../../ui/Input";
 
-const INPUT_CLS = "mari-chrome-field w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
 /** An address, not copy: the usual root of a self-hosted server on the same machine. */
 const SERVER_URL_EXAMPLE = "http://localhost:8000/v1";
 
@@ -152,12 +153,12 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
             aria-hidden
           />
-          <input
+          <Input
             value={draft.baseUrl}
             onChange={(event) =>
               change({ baseUrl: event.target.value, ...(inDictation && { enabled: !!event.target.value.trim() }) })
             }
-            className={cn(INPUT_CLS, "pl-8 font-mono")}
+            className={cn(SETTINGS_CHROME_INPUT_CLASS, "pl-8 font-mono")}
             placeholder={SERVER_URL_EXAMPLE}
             inputMode="url"
             autoComplete="off"
@@ -176,11 +177,11 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
             aria-hidden
           />
-          <input
+          <Input
             value={draft.apiKey}
             onChange={(event) => change({ apiKey: event.target.value })}
             type="password"
-            className={cn(INPUT_CLS, "pl-8")}
+            className={cn(SETTINGS_CHROME_INPUT_CLASS, "pl-8")}
             placeholder={t("connections.speechToText.apiKeyPlaceholder")}
             autoComplete="off"
           />
@@ -191,10 +192,10 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         label={t("connections.speechToText.model")}
         help={inDictation ? undefined : t("connections.speechToText.modelHelp")}
       >
-        <input
+        <Input
           value={draft.model}
           onChange={(event) => change({ model: event.target.value })}
-          className={cn(INPUT_CLS, "font-mono")}
+          className={cn(SETTINGS_CHROME_INPUT_CLASS, "font-mono")}
           placeholder={SPEECH_TO_TEXT_DEFAULT_MODEL}
           autoComplete="off"
           spellCheck={false}
@@ -205,10 +206,10 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         label={t("connections.speechToText.language")}
         help={inDictation ? undefined : t("connections.speechToText.languageHelp")}
       >
-        <input
+        <Input
           value={draft.language}
           onChange={(event) => change({ language: event.target.value.replace(/[^A-Za-z-]/gu, "").slice(0, 16) })}
-          className={INPUT_CLS}
+          className={SETTINGS_CHROME_INPUT_CLASS}
           placeholder={t("connections.speechToText.languagePlaceholder")}
           autoComplete="off"
           spellCheck={false}
@@ -216,15 +217,15 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
       </Field>
 
       <div className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
+        <Button
           onClick={() => void handleTest()}
           disabled={testing || !draft.baseUrl.trim()}
-          className="mari-chrome-control mari-chrome-control--small text-xs"
+          size="small"
+          className="text-xs"
         >
           {testing ? <Spinner size="sm" /> : <PlugZap size="0.75rem" />}
           {testing ? t("connections.speechToText.testing") : t("connections.speechToText.test")}
-        </button>
+        </Button>
         <div className="flex-1" />
         {saveStatus === "saving" && (
           <span className="flex items-center gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">

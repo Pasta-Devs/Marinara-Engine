@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // State Editor — the Fields view: a section's simple values (text, numbers,
 // on/off) as inputs, grouped the way the JSON nests them. It writes the same
 // JSON draft as the JSON view, so both views always show the same edit.
 // Fields, entries and values can be added, filled in and removed here too; an
 // added entry copies the shape of the entry above it, so it stays readable.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -20,6 +18,7 @@ import {
 } from "../../../lib/state-editor/state-editor-json";
 import type { StateEditorPath } from "../../../lib/state-editor/state-editor.types";
 import { Switch } from "../Switch";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 interface StateFieldsViewProps {
   value: unknown;
@@ -47,10 +46,7 @@ const SECTION_ROOT_LIST: Record<string, string | undefined> = {
  */
 const NO_ROOT_ADD = new Set(["character-tracker", "quest"]);
 
-const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
-
-const isContainer = (value: unknown) => Array.isArray(value) || isPlainRecord(value);
+const isContainer = (value: unknown) => Array.isArray(value) || isJsonRecord(value);
 
 const INPUT =
   "w-full min-w-0 rounded-lg bg-[var(--background)] px-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] outline-none transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-2 focus:ring-[var(--ring)] read-only:bg-[var(--secondary)]/40 read-only:text-[var(--muted-foreground)]";
@@ -398,7 +394,7 @@ export function StateFieldsView({
         </>
       );
     }
-    if (isPlainRecord(node)) {
+    if (isJsonRecord(node)) {
       const entries = Object.entries(node).filter(([, item]) => item !== undefined);
       // Where the add control earns its space: the section itself, an object with nothing to show yet,
       // and an entry of a list with no declared shape — without the last one a `{}` entry could only

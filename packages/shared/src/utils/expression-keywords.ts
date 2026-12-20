@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Expression keywords: words in reply text that suggest a sprite expression
-// ──────────────────────────────────────────────
 // One word list for every keyword guess the Engine makes about a face:
 //   - the Roleplay sprite fallback when no Expression Engine result is there (client, detectExpressionKeyword);
 //   - the Expression Engine's fallback pick for a character the model skipped (server, inferExpressionCandidates);

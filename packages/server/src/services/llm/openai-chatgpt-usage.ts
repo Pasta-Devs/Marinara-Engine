@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // OpenAI (ChatGPT) plan usage
-// ──────────────────────────────────────────────
 //
 // Reads the Codex rate-limit windows of the ChatGPT plan behind the host's
 // `codex login`, for the subscription usage widget. This is the endpoint the
@@ -11,7 +9,7 @@
 // The windows count all Codex use on the account, and they are percentages
 // only.
 
-import type { PlanUsage, PlanUsageWindow } from "@marinara-engine/shared";
+import { finiteNumberOrNull, type PlanUsage, type PlanUsageWindow } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { safeFetch } from "../../utils/security.js";
 import { buildOpenAIChatGPTHeaders, getOpenAIChatGPTAuth } from "./openai-chatgpt-auth.js";
@@ -25,18 +23,14 @@ const OPENAI_CHATGPT_USAGE_TIMEOUT_MS = 10_000;
 /** A window at least this long is the weekly one; ChatGPT plans pair a 5-hour window with a 7-day one. */
 const WEEKLY_WINDOW_MIN_SECONDS = 6 * 24 * 60 * 60;
 
-function finiteNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 // ponytail: the two bars are labelled "5-hour" and "Weekly", so a window is
 // sorted into one of those by its length. Upgrade path: if OpenAI changes the
 // window lengths, carry `limit_window_seconds` to the widget and label from it.
 function normalizeWindow(value: unknown): PlanUsageWindow | null {
   if (!isRecord(value)) return null;
-  const usedPercent = finiteNumber(value.used_percent);
-  const windowSeconds = finiteNumber(value.limit_window_seconds);
-  const resetAtSeconds = finiteNumber(value.reset_at);
+  const usedPercent = finiteNumberOrNull(value.used_percent);
+  const windowSeconds = finiteNumberOrNull(value.limit_window_seconds);
+  const resetAtSeconds = finiteNumberOrNull(value.reset_at);
   return {
     id: windowSeconds !== null && windowSeconds >= WEEKLY_WINDOW_MIN_SECONDS ? "seven_day" : "five_hour",
     used: null,

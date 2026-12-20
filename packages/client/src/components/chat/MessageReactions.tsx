@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Conversation message reactions — pill row.
 // Renders Discord-style reaction chips for a message. Clicking a chip toggles the
 // user's own reaction; hovering shows a styled tooltip (emoji + who reacted). The
 // add affordance lives in the hover toolbar (ReactionAddButton); this row renders
 // OUTSIDE the card-CSS message container so a character's bubble theme can't
 // restyle it. Conversation mode only.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { MessageReaction } from "@marinara-engine/shared";
@@ -166,7 +164,7 @@ function ReactionPill({
         createPortal(
           <div
             ref={tipRef}
-            className="pointer-events-none fixed z-[9999] flex max-w-[18rem] items-center gap-2 rounded-lg bg-[var(--card)] px-2.5 py-1.5 text-[0.75rem] text-[var(--foreground)] shadow-xl ring-1 ring-[var(--border)]"
+            className="mari-menu mari-chat-style-surface pointer-events-none fixed z-(--mari-layer-popup) flex max-w-[18rem] items-center gap-2 px-2.5 py-1.5 text-[0.75rem]"
             style={{ top: pos.top, left: pos.left, visibility: pos.ready ? "visible" : "hidden" }}
           >
             {reaction.imageUrl ? (

@@ -12,6 +12,8 @@ import {
 import { Contrast, Eraser, Paintbrush, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { Slider } from "./Slider";
+import { clamp } from "@marinara-engine/shared";
 
 export type MaskTool = "brush" | "eraser";
 
@@ -64,8 +66,6 @@ const MAX_ZOOM = 5;
 
 const TOOL_BUTTON_CLASS =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45";
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -786,20 +786,15 @@ export function ImageMaskCanvas({
               className="flex min-h-11 items-center gap-2 px-1 text-xs text-[var(--muted-foreground)] sm:border-l sm:border-[var(--border)] sm:pl-2.5"
             >
               <span className="shrink-0">{t("ui.imagemaskcanvas.brushSize")}</span>
-              <input
+              <Slider
                 id={sizeSliderId}
-                type="range"
                 min={MIN_MASK_BRUSH_PX}
                 max={MAX_MASK_BRUSH_PX}
                 step={2}
                 value={activeBrushSizePx}
                 disabled={disabled}
-                onChange={(event) =>
-                  onBrushSizeChange
-                    ? onBrushSizeChange(Number(event.target.value))
-                    : setInternalBrushSizePx(Number(event.target.value))
-                }
-                className="w-24 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
+                onChange={(value) => (onBrushSizeChange ? onBrushSizeChange(value) : setInternalBrushSizePx(value))}
+                className="w-24 cursor-pointer disabled:cursor-not-allowed"
               />
               <span className="w-11 text-right tabular-nums text-[var(--foreground)]">
                 {t("ui.imagemaskcanvas.brushSizeValue", { size: activeBrushSizePx })}

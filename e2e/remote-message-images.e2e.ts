@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, prepareApp } from "./ui-state-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const REMOTE = "https://remote-image.invalid";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -27,6 +25,7 @@ async function approvedInBrowser(page: Page): Promise<string[]> {
 
 test("Message HTML holds images from other websites until the user asks", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-chromium", "Sanitizer output is the same on every browser.");
+  await isolateSyncedUISettings(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const result = await page.evaluate(async (remote) => {
     const { sanitizeChatHtml } = (await import("/src/lib/chat-html.ts" as string)) as {
@@ -93,6 +92,7 @@ test("Game text keeps its wave and drops styles that would load other websites",
     requested.push(route.request().url());
     await route.fulfill({ contentType: "image/png", body: PNG });
   });
+  await isolateSyncedUISettings(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const result = await page.evaluate(async (remote) => {
     const { animateTextHtml } = (await import("/src/components/game/AnimatedText.tsx" as string)) as {
@@ -158,24 +158,7 @@ test("A loaded message image stays loaded across reloads and devices", async ({ 
       }
       await route.fulfill({ json: { value: serverSettings } });
     });
-    await seedUIState(
-      target,
-      {
-        hasCompletedOnboarding: true,
-        sidebarOpen: false,
-        rightPanelOpen: false,
-        chatHelpSeenModes: ["conversation", "roleplay", "game"],
-        trackerPanelEnabled: false,
-      },
-      "if-missing",
-    );
-    await target.addInitScript(
-      ({ id, version }) => {
-        localStorage.setItem("marinara-active-chat-id", id);
-        localStorage.setItem("marinara:whats-new:seen-version", version);
-      },
-      { id: chat.id, version },
-    );
+    await prepareApp(target, { chatId: chat.id, ui: { trackerPanelEnabled: false }, mode: "if-missing" });
     await target.goto("/", { waitUntil: "domcontentloaded" });
     await expect(target.getByText("Styled card")).toBeVisible({ timeout: 30_000 });
   };
@@ -197,6 +180,7 @@ test("A loaded message image stays loaded across reloads and devices", async ({ 
     await expect(placeholder(page, markdownUrl)).toBeVisible();
     await expect(placeholder(page, htmlUrl)).toBeVisible();
     await expect(placeholder(page, markdownUrl)).toContainText("remote-image.invalid");
+    // A fixed wait: no request may go out in this time.
     await page.waitForTimeout(500);
     expect(requested, "nothing reaches another site before a click").toEqual([]);
     await page.screenshot({ path: info.outputPath("held-images.png") });

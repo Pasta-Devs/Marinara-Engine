@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
+import { CONNECTION_TEST_RATE_LIMIT, rateLimitHook } from "../../packages/server/src/middleware/rate-limit.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { translateRoutes } from "../../packages/server/src/routes/translate.routes.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
@@ -16,6 +17,7 @@ let db:
   | undefined;
 const app = Fastify();
 const requests: Record<string, unknown>[] = [];
+let origin: string | undefined;
 const longTranslation = `${"Zażółć gęślą jaźń. ".repeat(3000)}KONIEC PEŁNEGO TŁUMACZENIA`;
 const provider = createServer(async (request, response) => {
   if (request.method === "GET" && request.url === "/v1/models" && request.headers.authorization === "Bearer old-key") {
@@ -67,8 +69,31 @@ try {
   db = await createFileNativeDB();
   const storage = createConnectionsStorage(db);
   app.decorate("db", db);
+  app.addHook("onRequest", rateLimitHook);
+  // A request the caller has already closed when the route starts, as a Cancel during the hooks before it.
+  app.addHook("preHandler", (request, reply, done) => {
+    // An ordinary request whose hooks take a while: its body is read by then, and it must still be sent.
+    if (request.headers["x-slow-hooks"]) return void setTimeout(done, 50);
+    if (!request.headers["x-closed-before-route"]) return done();
+    // Its close event has already gone by when the route starts.
+    reply.raw.once("close", () => done());
+    reply.raw.destroy();
+  });
   await app.register(connectionsRoutes, { prefix: "/api/connections" });
   await app.register(translateRoutes, { prefix: "/api/translate" });
+
+  // Test messages and credential checks have independent limits. Missing connections keep this local.
+  for (const action of ["test", "test-message"]) {
+    const probe = (id: string) =>
+      app.inject({ method: "POST", url: `/api/connections/${id}/${action}`, remoteAddress: "192.0.2.1" });
+    for (let i = 0; i < CONNECTION_TEST_RATE_LIMIT.max; i++) {
+      const result = await probe("absent");
+      assert.equal(result.statusCode, 404, action);
+      assert.equal(result.headers["ratelimit-limit"], String(CONNECTION_TEST_RATE_LIMIT.max));
+    }
+    assert.equal((await probe("another")).statusCode, 429, action);
+  }
+
   await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
   const address = provider.address();
   assert.ok(address && typeof address !== "string");
@@ -128,6 +153,25 @@ try {
     assert.equal(created.statusCode, 200, created.body);
     const id = created.json().id;
     await storage.updateDefaultParameters(id, defaults);
+    const sentBefore = requests.length;
+    await app
+      .inject({ method: "POST", url: `/api/connections/${id}/test-message`, headers: { "x-closed-before-route": "1" } })
+      .catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(requests.length, sentBefore, "a test cancelled before the route starts never calls the model");
+    // Over real HTTP, so the request stream is destroyed once its body is read, as in the app.
+    origin ??= await app.listen({ port: 0, host: "127.0.0.1" });
+    const slow = await fetch(`${origin}/api/connections/${id}/test-message`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-slow-hooks": "1" },
+      body: JSON.stringify({ debugMode: false }),
+    });
+    const slowBody = await slow.text();
+    assert.equal(
+      JSON.parse(slowBody).success,
+      true,
+      `a test whose body was read before the route still runs: ${slowBody}`,
+    );
     const tested = await app.inject({ method: "POST", url: `/api/connections/${id}/test-message` });
     assert.equal(tested.json().success, true, tested.body);
     const sent = requests.at(-1)!;
@@ -282,13 +326,14 @@ try {
     assert.equal(requests.at(-1)!.max_tokens, expected, `${model} test budget`);
   }
 
-  // Gemini 4 Argon and Carbon think at medium even with no level saved, and Hydrogen and Neon at high, so they get the
+  // Gemini 4 Argon and Carbon think at medium even with no level saved, and Hydrogen, Neon and Helium at high, so they get the
   // same room (#9037).
   for (const [model, level] of [
     ["gemini-4-argon", "medium"],
     ["gemini-4-carbon", "medium"],
     ["gemini-4-hydrogen", "high"],
     ["gemini-4-neon", "high"],
+    ["gemini-helium", "high"],
   ] as const) {
     const gemini = await storage.create({
       name: "Gemini test fixture",
@@ -344,5 +389,41 @@ try {
     else process.env.FILE_STORAGE_DIR = previousDirectory;
     if (directory) rmSync(directory, { recursive: true, force: true });
   }
+}
+// A test cancelled while its provider call is still pending closes that call once the step settles, so the
+// provider's cleanup (its connection slot) runs instead of staying held until a restart.
+{
+  const { testChatMessage } = await import("../../packages/server/src/services/connections/connection-tests.js");
+  let finishStep: () => void = () => undefined;
+  let cleanedUp = false;
+  const stuck = {
+    async *chat() {
+      try {
+        // Ignores its signal, as a CLI provider can.
+        await new Promise<void>((resolve) => {
+          finishStep = resolve;
+        });
+        yield "late";
+      } finally {
+        cleanedUp = true;
+      }
+    },
+  };
+  const cancel = new AbortController();
+  const result = testChatMessage(
+    { id: "stuck", provider: "custom", model: "m", apiKey: "" } as never,
+    "http://127.0.0.1:9",
+    false,
+    cancel.signal,
+    60_000,
+    (() => stuck) as never,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  cancel.abort();
+  assert.equal((await result).success, false, "the cancelled test ends at once");
+  assert.equal(cleanedUp, false, "the provider is still on its pending step");
+  finishStep();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(cleanedUp, true, "the abandoned provider call is closed once its step settles");
 }
 console.log("Connection test-message parameter regressions passed.");

@@ -1,8 +1,8 @@
-import { existsSync } from "node:fs";
 import { isGalleryTagKind, parseChatImageGenerationRecord } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { eq, inArray } from "../../db/file-query.js";
-import { characterImages, personaImages, chatImages } from "../../db/schema/index.js";
+import { characterImages, chatImages } from "../../db/schema/index.js";
+import { personaCardIds } from "../storage/card-library-ids.js";
 import { newId } from "../../utils/id-generator.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
@@ -10,16 +10,19 @@ import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.
 import { withChatImageVariantLock } from "./chat-image-variants.js";
 import { loadImageGenerationUserSettings } from "./image-generation-settings.js";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
+import { openMediaStore } from "../../platform/media-store.js";
 
 export type EntityImageKind = "character" | "persona";
 const queues = new Map<string, Promise<unknown>>();
 
 export async function withEntityImageVariantLock<T>(
-  kind: EntityImageKind,
+  _kind: EntityImageKind,
   ownerId: string,
   operation: () => Promise<T>,
 ) {
-  const key = JSON.stringify([kind, ownerId]);
+  // Keyed by the card alone: both libraries' rows share one table, and a card keeps its id when it moves library,
+  // so an edit through either route family must wait for the other.
+  const key = ownerId;
   const next = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(operation);
   queues.set(key, next);
   try {
@@ -29,8 +32,9 @@ export async function withEntityImageVariantLock<T>(
   }
 }
 
-function ownerTable(kind: EntityImageKind) {
-  return kind === "character" ? characterImages : personaImages;
+/** Both libraries' gallery rows live in character_images since storage format 12 (#10015). */
+function ownerTable(_kind: EntityImageKind) {
+  return characterImages;
 }
 
 async function ownerImages(db: DB, kind: EntityImageKind, ownerId: string) {
@@ -39,7 +43,7 @@ async function ownerImages(db: DB, kind: EntityImageKind, ownerId: string) {
     : createPersonaGalleryStorage(db).listByPersonaId(ownerId);
 }
 
-type EntityImage = typeof characterImages.$inferSelect | typeof personaImages.$inferSelect;
+type EntityImage = Awaited<ReturnType<typeof ownerImages>>[number];
 
 function hasRecoveredHistory(image: EntityImage) {
   // Pre-marker grouped rows may already have deletions. Keep those groups complete;
@@ -132,7 +136,7 @@ async function addChatVersion(db: DB, kind: EntityImageKind, ownerId: string, st
       for (const row of candidates) {
         if (linked.some((existing) => existing.sourceChatImageId === row.id)) continue;
         const file = resolveStoredGalleryFile(row.filePath);
-        if (!file || !existsSync(file.absolutePath)) continue;
+        if (!file || !openMediaStore("gallery").existsSync(file.path)) continue;
         const fields = {
           sourceChatImageId: row.id,
           filePath: row.filePath,
@@ -192,11 +196,13 @@ export async function persistChatImageVersionToEntityGalleries(
     (row) => row.id === target.id || (!!target.variantGroupId && row.variantGroupId === target.variantGroupId),
   );
   const ids = stack.map((row) => row.id);
-  const characters = await db.select().from(characterImages).where(inArray(characterImages.sourceChatImageId, ids));
-  const personas = await db.select().from(personaImages).where(inArray(personaImages.sourceChatImageId, ids));
-  for (const id of new Set([...input.characterIds, ...characters.map((row) => row.characterId)]))
+  const saved = await db.select().from(characterImages).where(inArray(characterImages.sourceChatImageId, ids));
+  const personaIds = await personaCardIds(db);
+  const characterOwners = saved.filter((row) => !personaIds.has(row.characterId)).map((row) => row.characterId);
+  const personaOwners = saved.filter((row) => personaIds.has(row.characterId)).map((row) => row.characterId);
+  for (const id of new Set([...input.characterIds, ...characterOwners]))
     await addChatVersion(db, "character", id, stack, target);
-  for (const id of new Set([...input.personaIds, ...personas.map((row) => row.personaId)]))
+  for (const id of new Set([...input.personaIds, ...personaOwners]))
     await addChatVersion(db, "persona", id, stack, target);
 }
 
@@ -228,4 +234,39 @@ export async function repairEntityImageVariants(db: DB, kind: EntityImageKind, o
       }
     });
   }
+}
+
+/** A gallery owns its request even after its originating chat is removed. Older rows can still read that source. */
+export async function resolveEntityImageGeneration(
+  db: DB,
+  image: { generation?: string | null; sourceChatImageId?: string | null },
+  sources?: ReadonlyMap<string, string | null>,
+): Promise<string | null> {
+  const own = parseChatImageGenerationRecord(image.generation);
+  if (own) return JSON.stringify(own);
+  if (sources) return image.sourceChatImageId ? (sources.get(image.sourceChatImageId) ?? null) : null;
+  const source = image.sourceChatImageId ? await createGalleryStorage(db).getById(image.sourceChatImageId) : null;
+  const record = parseChatImageGenerationRecord(source?.generation);
+  return record ? JSON.stringify(record) : null;
+}
+
+/** Resolve legacy source records in one scan for a whole owner gallery. */
+export async function loadEntityImageGenerationSources(
+  db: DB,
+  images: readonly { generation?: string | null; sourceChatImageId?: string | null }[],
+): Promise<ReadonlyMap<string, string | null>> {
+  const ids = [
+    ...new Set(
+      images
+        .filter((image) => !parseChatImageGenerationRecord(image.generation))
+        .flatMap((image) => (image.sourceChatImageId ? [image.sourceChatImageId] : [])),
+    ),
+  ];
+  const rows = ids.length ? await db.select().from(chatImages).where(inArray(chatImages.id, ids)) : [];
+  return new Map(
+    rows.map((row) => {
+      const generation = parseChatImageGenerationRecord(row.generation);
+      return [row.id, generation ? JSON.stringify(generation) : null];
+    }),
+  );
 }

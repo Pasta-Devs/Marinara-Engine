@@ -1,4 +1,5 @@
-import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile } from "@marinara-engine/shared";
+import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile, escapeRegExp } from "@marinara-engine/shared";
+import type { ChatMessage } from "../llm/base-provider.js";
 import type { PromptCardTexts } from "../prompt/card-text.js";
 import { pruneEmptyPromptWrappers } from "./runtime-agent-sections.js";
 
@@ -7,6 +8,12 @@ export type GenerationPromptMessage = {
   role: "system" | "user" | "assistant";
   content: string;
   contextKind?: "prompt" | "history" | "injection";
+  /** Another speaker's history reply sent with the user role; context fitting never takes it for the person's turn. */
+  scopedToUserRole?: boolean;
+  /** Which history marker sends this message when Recent History splits the history. */
+  historyPart?: "past" | "recent";
+  /** The end of the cacheable older history in a split history (see assembler.tagSectionsBetweenHistoryParts). */
+  historyCacheBreakpoint?: boolean;
   characterId?: string | null;
   personaSnapshotName?: string | null;
   hiddenFromAICharacterIds?: string[];
@@ -17,6 +24,26 @@ export type GenerationPromptMessage = {
   files?: Array<{ type: string; data: string; filename?: string }>;
   providerMetadata?: Record<string, unknown>;
 };
+
+/** The provider request's copy of prompt messages: role, content, and only the flags and attachments that are set. */
+export function toProviderMessages(promptMessages: GenerationPromptMessage[]): ChatMessage[] {
+  return promptMessages.map((message) => ({
+    role: message.role,
+    content: message.content,
+    ...(message.contextKind ? { contextKind: message.contextKind } : {}),
+    ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+    ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
+    ...(message.images?.length ? { images: message.images } : {}),
+    ...(message.files?.length ? { files: message.files } : {}),
+    ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
+  }));
+}
+
+/** Puts the messages before the first user or assistant turn, or at the end when there is none. */
+export function insertBeforeFirstTurn<T extends { role: string }>(messages: T[], ...inserted: T[]): void {
+  const firstTurn = messages.findIndex((message) => message.role === "user" || message.role === "assistant");
+  messages.splice(firstTurn >= 0 ? firstTurn : messages.length, 0, ...inserted);
+}
 
 type CharacterPromptScopeInfo = {
   id: string;
@@ -40,20 +67,6 @@ export const WHISPER_ONLY_PLACEHOLDER = "[Private whisper]";
  */
 const PLACEHOLDER = /\uE000(\d+)[\uE001\uE002]/g;
 const KEPT_TEXT_END = "\uE001";
-
-export function isStandaloneCharacterProfileBlock(content: string, characterName: string): boolean {
-  const trimmed = content.trim();
-  if (!trimmed) return false;
-  const xmlTag = nameToXmlTag(characterName);
-  if (
-    (trimmed.startsWith(`<${xmlTag}>`) && trimmed.endsWith(`</${xmlTag}>`)) ||
-    (trimmed.startsWith(`<${characterName}>`) && trimmed.endsWith(`</${characterName}>`))
-  ) {
-    return true;
-  }
-  const escaped = characterName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^#{1,6}\\s+${escaped}\\s*$`, "m").test(trimmed);
-}
 
 function nameToMarkdownHeadingForMatch(name: string): string {
   return normalizeTextForMatch(name)
@@ -206,7 +219,7 @@ function removeOtherCharacterProfileContent(content: string, otherCharacters: Ch
 
 function stripChatHistoryXmlWrappers(content: string): string {
   let stripped = content;
-  for (const tagName of ["chat_history", "last_message"]) {
+  for (const tagName of ["chat_history", "recent_history", "last_message"]) {
     const openingTag = `<${tagName}>`;
     const withoutLeadingWhitespace = stripped.trimStart();
     if (withoutLeadingWhitespace.slice(0, openingTag.length).toLowerCase() === openingTag) {
@@ -224,7 +237,7 @@ function stripChatHistoryXmlWrappers(content: string): string {
 
 function stripChatHistoryMarkdownWrappers(content: string): string {
   let stripped = content;
-  for (const heading of ["chat history", "last message"]) {
+  for (const heading of ["chat history", "recent history", "last message"]) {
     const withoutLeadingWhitespace = stripped.trimStart();
     const lineEnd = withoutLeadingWhitespace.indexOf("\n");
     if (lineEnd < 0 || normalizeHistoryMarkdownHeading(withoutLeadingWhitespace.slice(0, lineEnd)) !== heading) {
@@ -241,7 +254,7 @@ function normalizeHistoryMarkdownHeading(line: string): string | null {
   const boundary = trimmed[2];
   if (!boundary || boundary.trim() !== "") return null;
   const heading = trimmed.slice(3).trim().toLowerCase();
-  return heading === "chat history" || heading === "last message" ? heading : null;
+  return heading === "chat history" || heading === "recent history" || heading === "last message" ? heading : null;
 }
 
 function hasChatHistoryMarkdownWrapper(content: string): boolean {
@@ -267,7 +280,7 @@ function reassignHistoryLastMessageWrapper(
 
   const referenceHistory = wrapperReference.filter((message) => message.contextKind === "history");
   const hasXmlWrappers = referenceHistory.some((message) =>
-    /<\/?(?:chat_history|last_message)>/i.test(message.content),
+    /<\/?(?:chat_history|recent_history|last_message)>/i.test(message.content),
   );
   const hasMarkdownWrappers = referenceHistory.some((message) => hasChatHistoryMarkdownWrapper(message.content));
   if (!hasXmlWrappers && !hasMarkdownWrappers) return;
@@ -281,36 +294,35 @@ function reassignHistoryLastMessageWrapper(
 
   const lastHistoryIndex = historyIndexes[historyIndexes.length - 1]!;
   const historyBeforeLast = historyIndexes.filter((index) => index < lastHistoryIndex);
-  if (hasXmlWrappers) {
-    if (historyBeforeLast.length > 0) {
-      const firstHistoryIndex = historyBeforeLast[0]!;
-      const lastChatHistoryIndex = historyBeforeLast[historyBeforeLast.length - 1]!;
-      messages[firstHistoryIndex] = {
-        ...messages[firstHistoryIndex]!,
-        content: `<chat_history>\n${messages[firstHistoryIndex]!.content}`,
-      };
-      messages[lastChatHistoryIndex] = {
-        ...messages[lastChatHistoryIndex]!,
-        content: `${messages[lastChatHistoryIndex]!.content}\n</chat_history>`,
-      };
+  // A history split by Recent History keeps a wrapper per part; an unsplit history is one Chat History part.
+  const runs = [
+    {
+      indexes: historyBeforeLast.filter((index) => messages[index]!.historyPart !== "recent"),
+      xml: "chat_history",
+      markdown: "## Chat History",
+    },
+    {
+      indexes: historyBeforeLast.filter((index) => messages[index]!.historyPart === "recent"),
+      xml: "recent_history",
+      markdown: "## Recent History",
+    },
+  ];
+  for (const run of runs) {
+    if (run.indexes.length === 0) continue;
+    const first = run.indexes[0]!;
+    if (hasXmlWrappers) {
+      const last = run.indexes[run.indexes.length - 1]!;
+      messages[first] = { ...messages[first]!, content: `<${run.xml}>\n${messages[first]!.content}` };
+      messages[last] = { ...messages[last]!, content: `${messages[last]!.content}\n</${run.xml}>` };
+    } else {
+      messages[first] = { ...messages[first]!, content: `${run.markdown}\n${messages[first]!.content}` };
     }
-    messages[lastHistoryIndex] = {
-      ...messages[lastHistoryIndex]!,
-      content: `<last_message>\n${messages[lastHistoryIndex]!.content}\n</last_message>`,
-    };
-    return;
-  }
-
-  if (historyBeforeLast.length > 0) {
-    const firstHistoryIndex = historyBeforeLast[0]!;
-    messages[firstHistoryIndex] = {
-      ...messages[firstHistoryIndex]!,
-      content: `## Chat History\n${messages[firstHistoryIndex]!.content}`,
-    };
   }
   messages[lastHistoryIndex] = {
     ...messages[lastHistoryIndex]!,
-    content: `## Last Message\n${messages[lastHistoryIndex]!.content}`,
+    content: hasXmlWrappers
+      ? `<last_message>\n${messages[lastHistoryIndex]!.content}\n</last_message>`
+      : `## Last Message\n${messages[lastHistoryIndex]!.content}`,
   };
 }
 
@@ -717,9 +729,9 @@ export function scopeIndividualGroupMessagesForTarget(
       if (isHistoryMessage && targetCharacterId) {
         if (next.characterId) {
           const role = next.characterId === targetCharacterId ? "assistant" : "user";
-          next = { ...next, role };
+          next = { ...next, role, ...(role === "user" && message.role !== "user" ? { scopedToUserRole: true } : {}) };
         } else if (next.role === "assistant") {
-          next = { ...next, role: "user" };
+          next = { ...next, role: "user", scopedToUserRole: true };
         }
 
         if (next.role !== "assistant" && next.providerMetadata) {
@@ -747,8 +759,4 @@ export function scopeIndividualGroupMessagesForTarget(
   reassignHistoryLastMessageWrapper(nonEmpty, messages);
   pruneEmptyPromptWrappers(nonEmpty);
   return nonEmpty;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

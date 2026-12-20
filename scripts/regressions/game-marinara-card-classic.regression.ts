@@ -1,5 +1,5 @@
 /**
- * The Classic picks on a library card (owner's pick 2026-11-05): the card's Game Mode section sets a
+ * The Classic picks on a library card: the card's Game Mode section sets a
  * starting tree and up to two strong stats and one weak one. A game's first Classic fight makes the
  * progression with that tree, and the picks lean the hidden aptitudes; a card without picks keeps the
  * old guesses from the game card.

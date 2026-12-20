@@ -1,26 +1,26 @@
-// ──────────────────────────────────────────────
 // CharacterSelect — picks characters or personas. One component for every screen, like
 // ConnectionSelect: a field (`picker`), a Settings label/value row (`menu`), or no trigger at
 // all (`controlled`, the caller's button opens it). The window is the shared PickerWindow
 // (popover on desktop, bottom sheet on a phone). Multiple picks apply on each tap.
-// ──────────────────────────────────────────────
 import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import type { Persona } from "@marinara-engine/shared";
 import { useCharacters, usePersonas } from "../../hooks/use-characters";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
 import { PickerWindow } from "../ui/PickerWindow";
+import { Avatar } from "../ui/Avatar";
 import { CharacterPickerList, type CharacterPickerListProps, type PickerDefaultChoice } from "./CharacterPickerList";
+import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 /** A persona pick: a persona, a character played as the persona, or `null` for None. */
 export type PersonaChoice = { persona: string } | { character: string } | null;
 
 type CommonProps = Pick<
   CharacterPickerListProps,
-  "exclude" | "nonePicked" | "unavailable" | "badge" | "onCreate" | "withCharacters" | "busy" | "onPickGroup"
+  "exclude" | "nonePicked" | "unavailable" | "badge" | "onCreate" | "withCharacters" | "busy" | "onPickGroup" | "pinned"
 > & {
   /** `picker` (default): a field. `menu`: a Settings label/value row. `controlled`: no trigger. */
   variant?: "picker" | "menu" | "controlled";
@@ -93,35 +93,18 @@ function TriggerAvatars({
   if (items.length === 0) return null;
   return (
     <span className="flex shrink-0">
-      {items.slice(0, 3).map((item, index) =>
-        item.src ? (
-          // A crop positions the image absolutely and wider than the circle, so the span clips it.
-          <span
-            key={item.id}
-            className={cn(
-              "relative h-6 w-6 overflow-hidden rounded-full ring-2 ring-[var(--background)]",
-              index > 0 && "-ml-2",
-            )}
-          >
-            <img
-              src={item.src}
-              alt=""
-              className="h-full w-full object-cover"
-              style={getAvatarCropStyle(item.crop as Parameters<typeof getAvatarCropStyle>[0])}
-            />
-          </span>
-        ) : (
-          <span
-            key={item.id}
-            className={cn(
-              "flex h-6 w-6 items-center justify-center rounded-full bg-foreground/15 text-[0.625rem] max-sm:text-[13px] font-semibold ring-2 ring-[var(--background)]",
-              index > 0 && "-ml-2",
-            )}
-          >
-            {(item.name || "?")[0]?.toUpperCase()}
-          </span>
-        ),
-      )}
+      {items.slice(0, 3).map((item, index) => (
+        <Avatar
+          key={item.id}
+          src={item.src}
+          crop={item.crop as Parameters<typeof getAvatarCropStyle>[0]}
+          size="sm"
+          className={cn("ring-2 ring-[var(--background)]", index > 0 && "-ml-2")}
+          fallbackFrameClassName="bg-foreground/15"
+          fallbackClassName="text-[0.625rem] max-sm:text-[13px] font-semibold"
+          fallback={(item.name || "?")[0]?.toUpperCase()}
+        />
+      ))}
     </span>
   );
 }
@@ -196,8 +179,11 @@ export function CharacterSelect(props: CharacterSelectProps) {
     title ??
     (typeof label === "string" ? label : t(isPersona ? "navigation.topbar.personas" : "ui.characterselect.characters"));
 
-  // A multiple pick shows how many are picked in the title, since there is no footer to say it.
-  const windowTitle = props.multiple && items.length > 0 ? `${baseTitle} · ${items.length}` : baseTitle;
+  // A multiple pick shows how many are picked in the title, since there is no footer to say it. It counts the picked
+  // ids as the list's pills do (a deleted card still counts), not `items`: the controlled variant loads no list to
+  // name them from, so a stale or missing cache read "· 3" with nine picked.
+  const pickedCount = [...personaIds, ...characterIds].filter((id) => !props.exclude?.includes(id)).length;
+  const windowTitle = props.multiple && pickedCount > 0 ? `${baseTitle} · ${pickedCount}` : baseTitle;
 
   const close = () => {
     setOpen(false);
@@ -243,6 +229,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
       withCharacters={props.withCharacters}
       busy={props.busy}
       exclude={props.exclude}
+      pinned={props.pinned}
       nonePicked={props.nonePicked}
       defaultChoice={
         props.defaultChoice && !props.multiple
@@ -258,7 +245,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
       unavailable={props.unavailable}
       badge={props.badge}
       onCreate={props.onCreate}
-      autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}
+      autoFocusSearch={matchesMediaQuery(FINE_POINTER_QUERY)}
     />
   );
   const trigger = {

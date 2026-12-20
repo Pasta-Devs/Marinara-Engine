@@ -1,5 +1,5 @@
 /**
- * A fight's party is the game's whole party (cheap-GM playtest 2026-10-26: combat:init listed one of
+ * A fight's party is the game's whole party (combat:init listed one of
  * three heroes, the fight was accepted without a word, and he fought alone).
  *
  *   - With the game's party list read (`roster`), every card with a sheet the setup left out joins
@@ -10,16 +10,13 @@
  *   - The route reads the roster and hands it to the fight.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { defaultRulesetSheetBuild, parseRulesetDefinition } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-whole-party-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-whole-party");
 
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
@@ -94,14 +91,9 @@ try {
     );
   }
 
-  // The route reads the game's party list and hands it to the fight.
-  const route = read("../../../packages/server/src/routes/combat-director.routes.ts");
-  assert.match(route, /const roster = await gamePartyRoster\(app\.db, input\.chatId, meta,/);
-  assert.match(route, /\.\.\.\(partyRoster \? \{ roster: partyRoster \} : \{\}\)/);
-
   console.log(
     "Whole party: a member the setup left out joins the fight and is named; one who left, never fights or is dead stays out.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

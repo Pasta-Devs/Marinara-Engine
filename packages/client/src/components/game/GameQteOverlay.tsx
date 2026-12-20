@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Quick-Time Event Overlay
 //
 // Timed choice overlay for combat/chase scenes.
 // GM emits [qte: action1 | action2, timer: 5s]
 // Picking fast gives a bonus modifier; timing out sends a penalty.
-// ──────────────────────────────────────────────
 import { useState, useEffect, useRef, useCallback } from "react";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -18,49 +16,60 @@ interface QteAction {
 interface GameQteOverlayProps {
   actions: QteAction[];
   timerSeconds: number;
+  deadline: number;
+  immediate?: boolean;
   onSelect: (action: string, timeRemaining: number) => void;
   onTimeout: () => void;
   onDismiss?: () => void;
 }
 
-export function GameQteOverlay({ actions, timerSeconds, onSelect, onTimeout, onDismiss }: GameQteOverlayProps) {
+export function GameQteOverlay({
+  actions,
+  timerSeconds,
+  deadline,
+  immediate = false,
+  onSelect,
+  onTimeout,
+  onDismiss,
+}: GameQteOverlayProps) {
   const { t: localizeUi } = useUiTranslation();
-  const [timeLeft, setTimeLeft] = useState(timerSeconds);
+  const remaining = useCallback(() => Math.max(0, (deadline - Date.now()) / 1000), [deadline]);
+  const [timeLeft, setTimeLeft] = useState(remaining);
   const [selected, setSelected] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
-  const startTime = useRef(0);
   const resolved = useRef(false);
 
   useEffect(() => {
-    startTime.current = Date.now();
-    const interval = setInterval(() => {
-      const elapsed = (Date.now() - startTime.current) / 1000;
-      const remaining = Math.max(0, timerSeconds - elapsed);
-      setTimeLeft(remaining);
-
-      if (remaining <= 0 && !resolved.current) {
+    const tick = () => {
+      if (resolved.current) return;
+      const left = remaining();
+      setTimeLeft(left);
+      if (left <= 0) {
         resolved.current = true;
-        clearInterval(interval);
         onTimeout();
       }
-    }, 50);
-
+    };
+    tick();
+    if (resolved.current) return;
+    const interval = setInterval(tick, 50);
     return () => clearInterval(interval);
-  }, [timerSeconds, onTimeout]);
+  }, [remaining, onTimeout]);
 
   const handleSelect = useCallback(
     (action: string, index: number) => {
       if (resolved.current) return;
       resolved.current = true;
+      const left = remaining();
+      if (left <= 0) return onTimeout();
+      if (immediate) return onSelect(action, left);
       setSelected(index);
       setFlash(true);
 
-      const remaining = Math.max(0, timerSeconds - (Date.now() - startTime.current) / 1000);
       setTimeout(() => {
-        onSelect(action, remaining);
+        onSelect(action, left);
       }, 400);
     },
-    [timerSeconds, onSelect],
+    [remaining, onSelect, onTimeout, immediate],
   );
 
   const handleDismiss = useCallback(() => {

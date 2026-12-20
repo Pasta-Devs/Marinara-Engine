@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Seasonal themes: holiday looks that switch on by themselves for a few days.
-// ──────────────────────────────────────────────
 // Each entry is worn for its window on the device's own clock. App.tsx marks
 // <html data-seasonal-theme="<id>">, the look lives in
 // styles/themes/seasonal-<id>.css, and SeasonalGreetingModal says hello once a
@@ -22,15 +20,15 @@ export function isInMariSeason(season: MariSeason, now: Date = new Date()): bool
   return today >= season.from && today < season.to;
 }
 
-/** Halloween: October 30 00:00 until November 1 12:00, for the theme and Professor Mari's dated pack alike. */
+/** Halloween decorations: October 30 00:00 until November 1 12:00. */
 export const HALLOWEEN_SEASON: MariSeason = { from: "10-30 00:00", to: "11-01 12:00" };
-/** New Year's Eve: the party runs from December 31 00:00 until 04:00 on January 1, split in two at New Year. */
+/** New Year's Eve: the party runs from December 29 00:00 until 04:00 on January 1, split in two at New Year. */
 export const NEW_YEARS_EVE_SEASONS: readonly MariSeason[] = [
-  { from: "12-31 00:00", to: "12-31 24:00" },
+  { from: "12-29 00:00", to: "12-31 24:00" },
   { from: "01-01 00:00", to: "01-01 04:00" },
 ];
-/** New Year's Day: the hangover starts when the party ends and lasts until January 2 at noon. */
-export const NEW_YEARS_DAY_SEASON: MariSeason = { from: "01-01 04:00", to: "01-02 12:00" };
+/** New Year's Day: the hangover starts when the party ends and lasts through January 3. */
+export const NEW_YEARS_DAY_SEASON: MariSeason = { from: "01-01 04:00", to: "01-04 00:00" };
 
 export type SeasonalThemeId = "halloween" | "newyearseve" | "newyearsday";
 
@@ -44,6 +42,11 @@ export const SEASONAL_THEMES: ReadonlyArray<{ id: SeasonalThemeId; isActive: (da
   { id: "newyearseve", isActive: (date) => NEW_YEARS_EVE_SEASONS.some((season) => isInMariSeason(season, date)) },
   { id: "newyearsday", isActive: (date) => isInMariSeason(NEW_YEARS_DAY_SEASON, date) },
 ];
+
+/** Calendar window before Engine theme settings or preview overrides are applied. */
+export function seasonalThemeAt(date: Date): SeasonalThemeId | null {
+  return SEASONAL_THEMES.find((theme) => theme.isActive(date))?.id ?? null;
+}
 
 /** `?seasonalPreview=halloween` wears that theme and shows its greeting on any date, saving nothing. */
 export const SEASONAL_PREVIEW_PARAM = "seasonalPreview";
@@ -77,7 +80,7 @@ export function resolveSeasonalTheme({
   greeted: SeasonalYears | undefined;
   preview?: SeasonalThemeId | null;
 }): SeasonalThemeState {
-  const themeId = preview ?? (disabled ? null : (SEASONAL_THEMES.find((theme) => theme.isActive(date))?.id ?? null));
+  const themeId = preview ?? (disabled ? null : seasonalThemeAt(date));
   if (!themeId) return { themeId: null, showGreeting: false };
   const year = seasonYear(themeId, date);
   if (turnedOff?.[themeId] === year) return { themeId: null, showGreeting: false };
@@ -95,10 +98,7 @@ export type SeasonalSettings = {
   seasonalPreview: SeasonalPreview | null;
 };
 
-/**
- * `resolveSeasonalTheme` for the UI store's settings: a preview uses its own unsaved records. App.tsx wears the
- * result and Professor Mari's dated appearance packs follow its `themeId`, so both switch on and off together.
- */
+/** Engine decorations for the UI store settings. Preview records are temporary. */
 export function seasonalThemeFor(settings: SeasonalSettings, date: Date = new Date()): SeasonalThemeState {
   const preview = settings.seasonalPreview;
   return resolveSeasonalTheme({

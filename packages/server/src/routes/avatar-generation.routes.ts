@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: avatar generation from sprites (lane: generation)
-// ──────────────────────────────────────────────
 // Registered at /api/avatar-generation (AVATAR_API_PREFIXES.generation). Generating returns drafts and
 // stores nothing, so an avatar stays as it was until the user keeps the result:
 //   POST /pngtuber-variants/preview   AvatarPngtuberVariantsRequest → { items } for the image prompt review
@@ -12,7 +10,7 @@
 // Backed by services/avatars/generation/. Requests accept `debugMode`, and every prompt is logged with
 // logDebugOverride, honouring DEBUG_AGENTS. Cancel and a closed connection both abort the provider requests
 // and free the avatar for a new job.
-// One-click 3D models with Tripo were withdrawn (maintainer decision, 2026-10-19): their faces can't move. The
+// One-click 3D models with Tripo were withdrawn: their faces can't move. The
 // routes for the Tripo key and VRM models are gone, so they answer 404 and nothing calls Tripo.
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
@@ -30,6 +28,8 @@ import {
   plainErrorText,
 } from "../services/avatars/generation/generation-context.js";
 import { generateMeshRig, saveMeshRig } from "../services/avatars/generation/mesh-rig.js";
+import { cardIsFiledIn, withCardLock } from "../services/storage/card-library-folders.js";
+import { notFound } from "../utils/not-found.js";
 import {
   generatePngtuberVariants,
   previewPngtuberVariantPrompts,
@@ -101,6 +101,20 @@ function sendFailure(reply: FastifyReply, error: unknown, what: string) {
 }
 
 export async function avatarGenerationRoutes(app: FastifyInstance) {
+  /** Save a kept draft into the owner's folder under the card lock, so a Move can't rename it away mid-write. */
+  function saveForCard<T>(
+    owner: { ownerType: "character" | "persona"; ownerId: string },
+    reply: FastifyReply,
+    save: () => Promise<T>,
+  ) {
+    return withCardLock(owner.ownerId, async () => {
+      if (!(await cardIsFiledIn(app.db, owner.ownerId, owner.ownerType))) {
+        return notFound(reply, "Character or persona not found");
+      }
+      return save();
+    });
+  }
+
   app.post("/pngtuber-variants/preview", async (req, reply) => {
     try {
       return {
@@ -122,7 +136,8 @@ export async function avatarGenerationRoutes(app: FastifyInstance) {
 
   app.post("/pngtuber-variants/save", async (req, reply) => {
     try {
-      return await savePngtuberVariants(pngtuberSaveBodySchema.parse(req.body));
+      const body = pngtuberSaveBodySchema.parse(req.body);
+      return await saveForCard(body.owner, reply, () => savePngtuberVariants(body));
     } catch (error) {
       return sendFailure(reply, error, "Saving PNGTuber variants");
     }
@@ -139,7 +154,8 @@ export async function avatarGenerationRoutes(app: FastifyInstance) {
 
   app.post("/mesh-rig/save", async (req, reply) => {
     try {
-      return await saveMeshRig(meshSaveBodySchema.parse(req.body));
+      const body = meshSaveBodySchema.parse(req.body);
+      return await saveForCard(body.owner, reply, () => saveMeshRig(body));
     } catch (error) {
       return sendFailure(reply, error, "Saving the mesh avatar");
     }

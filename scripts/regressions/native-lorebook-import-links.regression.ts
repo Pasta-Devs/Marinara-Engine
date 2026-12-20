@@ -27,7 +27,7 @@ const importBook = async (lorebook: Record<string, unknown>) => {
 
 try {
   const character = (await characters.create(characterDataSchema.parse({ name: "Local owner" })))!;
-  const persona = (await characters.createPersona("Local persona", "Here"))!;
+  const persona = (await characters.createPersona({ persona: { name: "Local persona", description: "Here" } }))!;
   const chat = (await chats.create({
     name: "Local chat",
     mode: "roleplay",

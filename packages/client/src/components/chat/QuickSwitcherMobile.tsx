@@ -1,12 +1,10 @@
 import { openAddConnection } from "../../lib/add-connection";
-// ──────────────────────────────────────────────
 // Quick Switcher Mobile — single chevron opens
 // a tabbed menu with Connections + Personas
 // (with persona group support). The Connections
 // tab is the shared chooser: Now pinned at the
 // top, a Connection's Browse opens its catalog in
 // place; a pick applies to this chat only.
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useMemo } from "react";
 import { ChevronUp, Link, CircleUser } from "lucide-react";
 import { Modal } from "../ui/Modal";
@@ -21,6 +19,8 @@ import type { ProfessorMariContextBudget } from "../../lib/professor-mari-contex
 import { ContextBudgetGauge, ContextBudgetIndicator } from "./ContextBudgetIndicator";
 import { ConnectionSwitcherBody, useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { CharacterPickerList } from "../characters/CharacterPickerList";
+import { chatPlayerCardId } from "@marinara-engine/shared";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: ProfessorMariContextBudget | null }) {
   const { t: localizeUi } = useUiTranslation();
@@ -34,9 +34,20 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const chatPick = useChatModelPick(activeChatId);
 
   const activeConnectionId = (chat as unknown as Record<string, unknown>)?.connectionId as string | null;
-  const activePersonaId = chat?.personaId ?? null;
-  const activeCharacterId = chat?.personaCharacterId ?? null;
+  // One id from either library (#10015): it is in one of the lists, and marks the card picked there.
+  const playerId = chatPlayerCardId(chat);
   const characters = useMemo(() => (rawCharacters ?? []) as CharacterIdentityChoice[], [rawCharacters]);
+  const playerCharacter = playerId ? characters.find((character) => character.id === playerId) : undefined;
+  // Known: a played character, or a card the loaded character list holds, is a character; one the loaded list lacks is
+  // a persona. Unknown while the list loads or is unavailable: the id goes to both lists, which keeps the picker's
+  // loading state and a persona's check, as before #10015.
+  const playerLibrary: "character" | "persona" | "unknown" = !playerId
+    ? "unknown"
+    : chat?.personaCharacterId || playerCharacter
+      ? "character"
+      : rawCharacters === undefined
+        ? "unknown"
+        : "persona";
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
   const isRandom = activeConnectionId === "random";
 
@@ -53,15 +64,15 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const handleSwitchPersona = useCallback(
     (personaId: string | null) => {
       if (!activeChatId) return;
-      updateChat.mutate({ id: activeChatId, personaId, personaCharacterId: null });
+      updateChat.mutate({ id: activeChatId, playerCardId: personaId });
       setOpen(false);
     },
     [activeChatId, updateChat],
   );
   const handleSwitchCharacter = useCallback(
-    (personaCharacterId: string) => {
+    (characterId: string) => {
       if (!activeChatId) return;
-      updateChat.mutate({ id: activeChatId, personaId: null, personaCharacterId });
+      updateChat.mutate({ id: activeChatId, playerCardId: characterId });
       setOpen(false);
     },
     [activeChatId, updateChat],
@@ -78,12 +89,12 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
         aria-haspopup="dialog"
         aria-expanded={open}
         title={
-          activeCharacterId && characters.find((character) => character.id === activeCharacterId)
-            ? parseCharacterDisplayData(characters.find((character) => character.id === activeCharacterId)!).name
+          playerCharacter
+            ? parseCharacterDisplayData(playerCharacter).name
             : localizeUi("ui.chat.quickswitchermobile.quickSwitcher")
         }
         className={cn(
-          "flex h-11 w-11 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25",
+          "flex h-8 w-8 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25",
           open
             ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
             : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -100,10 +111,11 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
           open
           onClose={closeMenu}
           title={localizeUi("ui.chat.quickswitchermobile.quickSwitcher")}
-          opaque
+          menu
           chatFloatingPanel
           restoreFocusRef={btnRef}
-          panelClassName="max-sm:h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)] max-sm:min-h-0"
+          // Solid until the theme or the chat's widget colors paint it, as on wide screens (QuickConnectionSwitcher, #8833).
+          panelClassName="mari-chat-style-surface mari-chat-solid-surface max-sm:h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)] max-sm:min-h-0"
           contentClassName="flex flex-col overflow-hidden !p-0"
         >
           <div data-quick-switcher-mobile-menu className="flex min-h-0 flex-1 flex-col">
@@ -136,19 +148,20 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
 
             {tab === "connections" && (
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                {/* Above the picker, not its list header: a phone hides the picker's Now row (and its header)
-                    while a pane is open, and the picker's Connections colours would recolour the meter. */}
+                {/* Above the picker, not its list header: the picker's Connections colours would recolour the
+                    meter. */}
                 {contextBudget && (
                   <div className="shrink-0 px-2 pt-1">
                     <ContextBudgetIndicator budget={contextBudget} useAccentColor />
                   </div>
                 )}
                 <ConnectionSwitcherBody
+                  rememberAs="chat"
                   onAdd={() => openAddConnection({ job: "main" })}
                   current={chatPick.current}
                   onApply={chatPick.apply}
                   onDone={closeMenu}
-                  showLocalModel={chatMode !== "game" && import.meta.env.VITE_MARINARA_LITE !== "true"}
+                  showLocalModel={chatMode !== "game" && !IS_LITE_BUILD}
                   shuffle={{ active: isRandom, onToggle: handleToggleRandom }}
                   followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault }}
                 />
@@ -157,8 +170,10 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
             {tab === "personas" && (
               <CharacterPickerList
                 kind="persona"
-                personaIds={activePersonaId ? [activePersonaId] : []}
-                characterIds={activeCharacterId ? [activeCharacterId] : []}
+                // Marked in the list it lives in: a player id passed as a character opens "Play as a character"
+                // even with that setting off.
+                personaIds={playerId && playerLibrary !== "character" ? [playerId] : []}
+                characterIds={playerId && playerLibrary !== "persona" ? [playerId] : []}
                 onPickNone={() => handleSwitchPersona(null)}
                 onPickPersona={handleSwitchPersona}
                 onPickCharacter={handleSwitchCharacter}

@@ -1,4 +1,4 @@
-// Interactive onboarding ("skeleton persona") — slice 1.
+// Interactive onboarding ("skeleton persona").
 //
 // The card carries an `extensions.onboarding` block describing a persona the
 // player fills in when a chat starts. Nothing reads it yet; this file pins the
@@ -22,7 +22,7 @@ import {
   withUniqueOnboardingIds,
   withoutUnreadableOnboarding,
 } from "../../packages/shared/src/index.js";
-import { buildCompatibleCharacterExport } from "../../packages/server/src/routes/characters.routes.js";
+import { buildCompatibleCharacterExport } from "../../packages/server/src/services/characters/card-export.js";
 import { normalizeNativeCharacterData } from "../../packages/server/src/services/import/marinara.importer.js";
 
 const VARIABLE_DEFAULTS = {
@@ -324,10 +324,14 @@ assert.equal(
 
 // ── 7. The editor never shows unreadable onboarding as empty defaults ──
 // If it did, the next edit would replace the author's data (#7308 review).
-const editorSource = readFileSync(
-  new URL("../../packages/client/src/components/characters/CharacterEditor.tsx", import.meta.url),
-  "utf8",
-);
+// The tab lives in CharacterOnboardingTab.tsx and the save guard in the editor screen (#10015 D4d-2b): read both.
+const editorSource = [
+  "characters/CharacterOnboardingTab.tsx",
+  "cards/CardEditorScreen.tsx",
+  "characters/use-character-card-actions.tsx",
+]
+  .map((name) => readFileSync(new URL(`../../packages/client/src/components/${name}`, import.meta.url), "utf8"))
+  .join("\n");
 assert.match(editorSource, /const unreadable = !parsedOnboarding\.success;/, "the tab must know when it can't read");
 assert.match(
   editorSource,
@@ -344,16 +348,21 @@ assert.match(editorSource, /withUniqueOnboardingIds\(parsedOnboarding\.data/, "t
 assert.match(editorSource, /pool\.delete\(id\);/, "a reorder takes each question once, so it can't grow the list");
 assert.match(
   editorSource,
-  /saveDisabled\s*=\s*!dirty\s*\|\|\s*unreadableOnboarding/,
-  "Save is disabled while onboarding is unreadable",
+  /saveBlocked: unreadableOnboarding,/,
+  "the character's card actions block Save while onboarding is unreadable",
 );
 assert.match(
   editorSource,
-  /if \(unreadableOnboarding\) \{\s*toast\.error\(localizeUi\("ui\.characters\.onboarding\.unreadable"\)\);\s*return false;/,
+  /saveDisabled\s*=\s*!saveState\.canSave\s*\|\|\s*!!actions\.saveBlocked/,
+  "Save is disabled while the library blocks it",
+);
+assert.match(
+  editorSource,
+  /if \(unreadableOnboarding\) \{\s*onFailure\(localizeUi\("ui\.characters\.onboarding\.unreadable"\)\);\s*return "failed";/,
   "a save (including the leave-page save) explains why instead of sending a card the server rejects",
 );
 const wizardSource = readFileSync(
-  new URL("../../packages/client/src/components/chat/ChatSetupWizard.tsx", import.meta.url),
+  new URL("../../packages/client/src/components/chat/use-wizard-onboarding.tsx", import.meta.url),
   "utf8",
 );
 // The wizard used to parse the card itself and call `withUniqueOnboardingIds` on
@@ -362,7 +371,8 @@ const wizardSource = readFileSync(
 // parse does (`onboarding-followups.regression.ts`). What has to hold HERE is that
 // the wizard still reads through it rather than hand-rolling a parse again — a
 // second parse is exactly how the wizard and the Chat Settings drawer could start
-// disagreeing about which cards offer questions.
+// disagreeing about which cards offer questions. Both wizards (Roleplay and
+// Conversation) read through `useWizardOnboarding`, so the check reads that file.
 assert.match(
   wizardSource,
   /readCardOnboarding\(character\.data\)/,

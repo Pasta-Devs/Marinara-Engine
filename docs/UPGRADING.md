@@ -17,8 +17,8 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 Make a backup before any large jump, and always before you might go back to an older version.
 
 1. Open **Settings**.
-2. Go to the **Advanced** tab.
-3. Find the **Backup & Export** section.
+2. Go to the **Data** tab.
+3. Find the **Backup & Restore** section.
 4. Click **Download Backup**.
 5. Save the `.zip` file somewhere safe.
 
@@ -126,7 +126,7 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 1. Open **Settings**.
 2. Go to the **Advanced** tab.
-3. Find the **Updates** section.
+3. Find the **Server & Updates** topic.
 
 ### Pick a release channel
 
@@ -169,7 +169,7 @@ Applying from another device is off by default. It needs all three of these:
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` in the server `.env`.
 - `ADMIN_SECRET` set in the server `.env`. This is a second password for risky actions.
-- The same secret saved on your device in **Settings → Advanced → Admin Access**.
+- The same secret saved on your device in **Settings → Advanced → Server & Updates → Admin Access**.
 
 Click **Apply Update**. The button shows **Updating…** while the server fetches the code, reinstalls, rebuilds and shuts down. Then you see "Update applied successfully. Please relaunch the app to use the new version." Start Marinara again to finish.
 
@@ -181,7 +181,7 @@ If it did not work: when **Apply Update** is missing, Marinara shows why.
 
 ## Refresh the app in your browser
 
-**Refresh App** is in the same **Updates** section. It does not update the server. It removes the service worker (a small script your browser uses to load the app fast) and clears the browser caches, then reloads the page. Your chats and settings stay.
+**Refresh App** is in the same **Server & Updates** topic. It does not update the server. It removes the service worker (a small script your browser uses to load the app fast) and clears the browser caches, then reloads the page. Your chats and settings stay.
 
 Use it when the app looks old or blank after the server already updated. The button shows **Refreshing…** while it works.
 
@@ -210,7 +210,7 @@ The steps above are the same. A few changes affect a server that other devices o
 
 ## Downgrading to an older version
 
-Going back is not always possible. Newer versions save data in a newer storage format, and a build refuses data in a format newer than it knows. Current builds use storage format 11. Formats 8, 9 and 10 added MMD avatars, connection account links and GLB/FBX avatars. Format 11 stores personas in the same card format as characters. A build that knows only an older format cannot open data saved in them.
+An older build cannot open data saved in a newer storage format. Version 2.5.4 uses storage format 13. Formats 8, 9 and 10 added MMD avatars, connection account links and GLB/FBX avatars. Format 11 stored personas as character cards. Format 12 moved those cards into the character table. Format 13 moved Chat Summary entries out of chat metadata. To return to 2.5.3, restore a full backup made before the upgrade.
 
 The launcher skips an auto-update that would land on an incompatible version, and the in-app updater refuses to apply one. To go back to an older build, stop Marinara and restore a full backup made before you upgraded. The chat-file conversion command below cannot convert MMD avatar settings. Do not change the format number by hand.
 

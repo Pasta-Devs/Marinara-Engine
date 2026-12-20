@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Roleplay-event read + audience filter — the read half of the roleplay-events primitive.
 //
 // Packages WRITE durable events via persistence.appendRoleplayEvent. This is the Engine-owned READ that
 // turns those stored facts back into prompt context, filtered by who the turn can write. A package never
 // chooses the prompt role: the Engine decides what a model sees, here.
-// ──────────────────────────────────────────────
 
 import type { DB } from "../../db/connection.js";
 import { and, desc, eq } from "../../db/file-query.js";

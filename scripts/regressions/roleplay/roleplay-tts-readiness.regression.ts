@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+import type { GenerationRunner } from "../../../packages/server/src/services/generation/run-generation.js";
 
 // #8026: speech may prepare its own speaker/emotion analysis as soon as the main reply is durable.
 // Unrelated agent activation, parallel work and post-processing must not hold its ready event.
-const directory = mkdtempSync(join(tmpdir(), "marinara-tts-readiness-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("tts-readiness");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -18,11 +14,12 @@ process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createGenerationEventSink } = await import("../../../packages/server/src/routes/generate/sse.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
@@ -53,10 +50,8 @@ let simulateBackpressure = false;
 const originalText = 'Dottore turns toward Mari. "The experiment is ready."';
 const rewrittenText = 'Dottore smiles at Mari. "Our experiment is ready."';
 const mainPrompts: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+const provider = await startFakeProvider(async (request, response, raw) => {
+  const body = JSON.parse(raw || "{}");
   const prompt = JSON.stringify(body.messages ?? []);
   const kind = request.url?.endsWith("/systemone")
     ? "decision"
@@ -108,11 +103,8 @@ let runner!: GenerationRunner;
 await app.register(generateRoutes, { prefix: "/api/generate", onRunnerReady: (ready) => (runner = ready) });
 await app.ready();
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connections = createConnectionsStorage(db);
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const connection = await connections.create({
     name: "Speech timing fixture",
     provider: "custom",
@@ -343,8 +335,6 @@ try {
 } finally {
   held?.gate.resolve();
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(directory, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -13,16 +13,19 @@
  * still gets the text alone. Each reference loads lazily, so a gate pays nothing for
  * pictures it was not asked to look at.
  */
-import { readFile, stat } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname, join } from "../../platform/host-path.js";
 import {
   MAX_DECISION_CLIPS,
   MAX_DECISION_PICTURES,
   type DecisionInputKind,
   type DecisionRuntimeKind,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { fileInfo, readFileBytes } from "../../platform/files.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { parseExtra, type PromptAttachment } from "../generation/prompt-attachments.js";
@@ -157,7 +160,7 @@ export function decisionMediaWantOf(state: unknown): DecisionMediaWant {
   return attachedOf(state)?.want ?? NO_DECISION_MEDIA;
 }
 
-const SCENE_VIDEOS_DIR = join(DATA_DIR, "game-scene-videos");
+const SCENE_VIDEOS_DIR = dataPath(DATA_DIR, "gameSceneVideos");
 const IMAGE_MIME: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
@@ -168,8 +171,8 @@ const IMAGE_MIME: Record<string, string> = {
 
 async function readAsDataUrl(path: string, mime: string, limit: number): Promise<string | null> {
   try {
-    if ((await stat(path)).size > limit) return null;
-    return `data:${mime};base64,${(await readFile(path)).toString("base64")}`;
+    if ((await fileInfo(path)).size > limit) return null;
+    return `data:${mime};base64,${bytesToBase64(await readFileBytes(path))}`;
   } catch {
     return null;
   }
@@ -225,19 +228,31 @@ export function decisionMediaForMessage(
 async function scaleImage(dataUrl: string): Promise<string | null> {
   const comma = dataUrl.indexOf(",");
   if (comma < 0 || !dataUrl.slice(0, comma).endsWith(";base64")) return null;
-  const sharp = await getSharp();
-  if (!sharp) return null;
   try {
-    const input = Buffer.from(dataUrl.slice(comma + 1), "base64");
+    const input = base64ToBytes(dataUrl.slice(comma + 1));
     if (input.byteLength > DECISION_MEDIA_LIMITS.imageBytes) return null;
+    return resizeDecisionPicture(input);
+  } catch {
+    return null;
+  }
+}
+
+/** For an already validated image file, load just a decision-sized preview into JS. */
+export async function resizeDecisionPicture(
+  input: Uint8Array | string,
+  limitInputPixels?: number,
+): Promise<string | null> {
+  try {
+    const sharp = await getSharp();
+    if (!sharp) return null;
     const edge = DECISION_MEDIA_LIMITS.imageEdge;
-    const output = await sharp(input, { animated: false })
+    const output = await sharp(input, { animated: false, limitInputPixels })
       .rotate()
       .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" })
       .jpeg({ quality: 85 })
       .toBuffer();
-    return `data:image/jpeg;base64,${output.toString("base64")}`;
+    return `data:image/jpeg;base64,${bytesToBase64(output)}`;
   } catch {
     return null;
   }
@@ -329,7 +344,7 @@ export function decisionRequestWithMedia(
  * What one picture and one clip cost in a model's input, in tokens, so a scene that
  * carries them leaves room for them and never runs past the model's limit (which is an
  * error, not a cut). At 512 px: about 550 tokens a picture on Liquid d1 and 180 on
- * Valen, measured 2026-11-18; Winnow's is not measured, so it gets d1's. A Valen clip
+ * Valen; Winnow's is not measured, so it gets d1's. A Valen clip
  * read 460. Generous on each. Zero for what the model does not read.
  */
 export function decisionMediaTokens(
@@ -361,7 +376,7 @@ export function decisionSpeedEstimate(
   return {
     sceneSeconds: seconds(msPerToken * DECISION_SPEED_SCENE_TOKENS),
     // Reading a picture also runs its vision encoder: on d1 a 512 px picture (550 tokens)
-    // took about 1.5 times its tokens' reading time, measured 2026-11-18.
+    // took about 1.5 times its tokens' reading time.
     ...(model.inputs?.includes("image") ? { pictureSeconds: seconds(msPerToken * (valen ? 180 : 550) * 1.5) } : {}),
     // Four frames, plus decoding them.
     ...(model.inputs?.includes("video") ? { clipSeconds: seconds(msPerToken * 460 * 1.5 + 1_000) } : {}),

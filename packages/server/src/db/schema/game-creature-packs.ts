@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: creature packs (design-game-creature-art.md)
 //
 // Art for the creatures Game Mode fights, made in Pixelforge or imported from a file: one row per
 // (namespaced pack id, VERSION), the file kept exactly as it was saved, as tile packs are. Nothing owns a
 // row: removing a pack is a deliberate act.
-// ──────────────────────────────────────────────
 
 import { fileTable, text, integer } from "../file-schema.js";
 

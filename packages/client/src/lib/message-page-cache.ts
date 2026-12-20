@@ -22,7 +22,7 @@ export const INACTIVE_CHAT_MAX_MESSAGE_PAGES = 3;
 /** Page count at or below which a reconnect refetch is cheap enough to keep. */
 export const RECONNECT_REFETCH_MAX_PAGES = 1;
 
-/** Matches `chatKeys.messages(chatId)` from hooks/use-chats.ts — keep in sync. */
+/** Matches `chatKeys.messages(chatId)` from lib/chat-keys.ts — keep in sync. */
 export function chatIdOfMessagesQueryKey(queryKey: readonly unknown[]): string | null {
   if (queryKey.length !== 3 || queryKey[0] !== "chats" || queryKey[1] !== "messages") return null;
   const chatId = queryKey[2];

@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections";
+import { chooseMoreAction } from "./library-toolbar";
 import { chooseOption } from "./select-field";
 import { seedUIState } from "./ui-state-fixture";
 
@@ -26,21 +28,12 @@ async function openPreset(page: Page, id: string) {
     useUIStore.getState().openPresetDetail(presetId);
   }, id);
   const editor = page.locator(".mari-editor-shell");
-  const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
   await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
-  if (await compact.isVisible()) {
-    await compact.click();
-    await editor.getByRole("menuitemradio", { name: "Regex", exact: true }).click();
-  } else {
-    await editor
-      .getByRole("navigation", { name: "Editor sections" })
-      .getByRole("button", { name: "Regex", exact: true })
-      .click();
-  }
+  await openEditorSection(page, "Regex");
   return editor;
 }
 
-test("preset regex tab saves defaults, reuses the regex editor, and preserves existing preset targets", async ({
+test("preset regex tab saves defaults, reuses the regex editor, and preserves existing preset targets @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -64,7 +57,8 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
     const editor = await openPreset(page, preset.id);
     await chooseOption(page, editor.getByRole("combobox", { name: "Scoped regex default", exact: true }), "Exclusive");
     await editor.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(editor.getByText("Changes saved", { exact: true })).toBeVisible();
+    await expect(editor.locator(".mari-editor-status")).toHaveAttribute("data-state", "saved");
+    await expect(editor.locator(".mari-editor-status")).toBeVisible();
     await expect
       .poll(async () => (await (await request.get(`/api/prompts/${preset.id}`)).json()).scopedRegexMode)
       .toBe("exclusive");
@@ -129,7 +123,8 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
       )
       .toEqual(["other-preset"]);
     await expect(editor.getByRole("button", { name: "Remove Regex preset fixture", exact: true })).toHaveCount(0);
-    await editor.getByRole("button", { name: "Save regex script", exact: true }).click();
+    // Saved: nothing is left to save.
+    await expect(editor.getByRole("button", { name: "Save regex script", exact: true })).toBeDisabled();
     await editor.getByRole("button", { name: /^Back to/ }).click();
     await expect(page.locator("[data-preset-regex]")).toBeVisible();
     await expect(editor.getByRole("button", { name: "Existing scoped fixture" })).toHaveCount(0);
@@ -164,7 +159,7 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
 });
 
 for (const mode of ["conversation", "roleplay"] as const) {
-  test(`${mode} inherits scoped regex defaults and keeps per-chat overrides across reloads and preset changes`, async ({
+  test(`${mode} inherits scoped regex defaults and keeps per-chat overrides across reloads and preset changes @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {
@@ -321,32 +316,37 @@ test("regex library folders pause chat display and bulk toggles keep each script
     const message = page.locator('[data-message-id="' + messageId + '"]');
     await expect(message).toContainText("pack formatted and outside formatted");
     await openRegexes();
-    const selectRegex = page.getByRole("button", { name: "Select regex scripts", exact: true });
-    const exitSelection = page.getByRole("button", { name: "Exit regex selection", exact: true });
+    // Select and its exit are in the toolbar's More actions menu since #10442.
+    const selectRegex = () => chooseMoreAction(page, "Select regex scripts");
+    const exitSelection = () => chooseMoreAction(page, "Exit regex selection");
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/library-folders/regex") && response.request().method() === "POST",
     );
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await newFolderDialog.getByRole("textbox").fill("Test pack");
+    await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const createdResponse = await created;
     expect(createdResponse.ok()).toBeTruthy();
     folderId = (await createdResponse.json()).id;
     const folder = page.locator('[data-regex-folder="' + folderId + '"]');
-    const folderName = folder.getByRole("textbox", { name: "Rename folder", exact: true });
-    await folderName.fill("Test pack");
-    await folderName.press("Enter");
     await expect(folder.getByRole("button", { name: "Test pack", exact: true })).toBeVisible();
     await folder.getByRole("button", { name: "Rename folder", exact: true }).click();
+    const folderName = folder.getByRole("textbox", { name: "Rename folder", exact: true });
     await folderName.fill("Cancelled rename");
     await folderName.press("Escape");
     await expect(folder.getByRole("button", { name: "Test pack", exact: true })).toBeVisible();
-    await selectRegex.click();
+    await selectRegex();
     await page.getByRole("checkbox", { name: "Select Pack format", exact: true }).check();
     await page.getByRole("checkbox", { name: "Select Pack experimental", exact: true }).check();
-    await page.getByRole("button", { name: "Move to folder", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: "Test pack", exact: true }).click();
+    await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Move", exact: true })
+      .getByRole("button", { name: "Test pack", exact: true })
+      .click();
     await expect(folder.getByRole("checkbox", { name: "Select Pack format", exact: true })).toBeChecked();
     expect((await scriptState()).map((row) => row?.[1])).toEqual(originalOrders);
-    await exitSelection.click();
+    await exitSelection();
 
     await folder.getByRole("switch", { name: "Run scripts in Test pack", exact: true }).click();
     await expect(folder.getByText("Paused", { exact: true })).toBeVisible();
@@ -364,7 +364,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
     await expect(message).toContainText("PACK_RAW and outside formatted");
     await openRegexes();
     await expect(folder.getByRole("switch", { name: "Run scripts in Test pack", exact: true })).not.toBeChecked();
-    await selectRegex.click();
+    await selectRegex();
     await folder.getByRole("checkbox", { name: "Select Pack format", exact: true }).check();
     await folder.getByRole("checkbox", { name: "Select Pack experimental", exact: true }).check();
     const bulk = page.locator(".mari-selection-action-bar");
@@ -374,18 +374,21 @@ test("regex library folders pause chat display and bulk toggles keep each script
       ["true", experimental!.order, true],
       ["true", outside!.order, false],
     ]);
+    // The server saves before the page fetches the list again and enables the bulk buttons, so wait for the rows.
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(2);
     await bulk.getByRole("button", { name: "Disable selected", exact: true }).click();
     await expect.poll(scriptState).toEqual([
       ["false", format!.order, true],
       ["false", experimental!.order, true],
       ["true", outside!.order, false],
     ]);
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(0);
     const rejected = await request.put("/api/regex-scripts/enabled", {
       data: { scriptIds: [format!.id, "missing-script-id"], enabled: true },
     });
     expect(rejected.status()).toBe(404);
     expect((await scriptState())[0]?.[0]).toBe("false");
-    await exitSelection.click();
+    await exitSelection();
     await folder.getByRole("switch", { name: "Run Pack format", exact: true }).click();
     await expect(message).toContainText("PACK_RAW and outside formatted");
     await folder.getByRole("switch", { name: "Run scripts in Test pack", exact: true }).click();
@@ -410,7 +413,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
   }
 });
 
-test("function library folders pause offered tools and bulk toggles keep each function setting", async ({
+test("function library folders pause offered tools and bulk toggles keep each function setting @desktop-only", async ({
   page,
   request,
 }) => {
@@ -446,28 +449,32 @@ test("function library folders pause offered tools and bulk toggles keep each fu
       useUIStore.getState().openRightPanel("presets");
     });
     await tabGroup.getByRole("button", { name: "Tools", exact: true }).click();
-    const selectFunctions = page.getByRole("button", { name: "Select tools", exact: true });
-    const exitSelection = page.getByRole("button", { name: "Exit tool selection", exact: true });
+    // Select and its exit are in the toolbar's More actions menu since #10442.
+    const selectFunctions = () => chooseMoreAction(page, "Select tools");
+    const exitSelection = () => chooseMoreAction(page, "Exit tool selection");
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/library-folders/functions") && response.request().method() === "POST",
     );
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await newFolderDialog.getByRole("textbox").fill("Test tools");
+    await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const createdResponse = await created;
     expect(createdResponse.ok()).toBeTruthy();
     folderId = (await createdResponse.json()).id;
     const folder = page.locator('[data-function-folder="' + folderId + '"]');
-    const folderName = folder.getByRole("textbox", { name: "Rename folder", exact: true });
-    await folderName.fill("Test tools");
-    await folderName.press("Enter");
     await expect(folder.getByRole("button", { name: "Test tools", exact: true })).toBeVisible();
 
-    await selectFunctions.click();
+    await selectFunctions();
     await page.getByRole("checkbox", { name: "Select e2e_folder_alpha", exact: true }).check();
     await page.getByRole("checkbox", { name: "Select e2e_folder_beta", exact: true }).check();
-    await page.getByRole("button", { name: "Move to folder", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: "Test tools", exact: true }).click();
+    await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Move", exact: true })
+      .getByRole("button", { name: "Test tools", exact: true })
+      .click();
     await expect(folder.getByRole("checkbox", { name: "Select e2e_folder_alpha", exact: true })).toBeChecked();
-    await exitSelection.click();
+    await exitSelection();
 
     await folder.getByRole("switch", { name: "Offer tools in Test tools", exact: true }).click();
     await expect(folder.getByText("Paused", { exact: true })).toBeVisible();
@@ -484,7 +491,7 @@ test("function library folders pause offered tools and bulk toggles keep each fu
     await expect(page.getByTitle("Paused by folder", { exact: true })).toHaveCount(1);
     await orderView.click();
 
-    await selectFunctions.click();
+    await selectFunctions();
     await folder.getByRole("checkbox", { name: "Select e2e_folder_alpha", exact: true }).check();
     await folder.getByRole("checkbox", { name: "Select e2e_folder_beta", exact: true }).check();
     const bulk = page.locator(".mari-selection-action-bar");
@@ -493,17 +500,20 @@ test("function library folders pause offered tools and bulk toggles keep each fu
       [true, true],
       [true, true],
     ]);
+    // The server saves before the page fetches the list again and enables the bulk buttons, so wait for the rows.
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(2);
     await bulk.getByRole("button", { name: "Disable selected", exact: true }).click();
     await expect.poll(toolState).toEqual([
       [false, true],
       [false, true],
     ]);
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(0);
     const rejected = await request.put("/api/custom-tools/enabled", {
       data: { toolIds: [alpha!.id, "missing-tool-id"], enabled: true },
     });
     expect(rejected.status()).toBe(404);
     expect((await toolState())[0]?.[0]).toBe(false);
-    await exitSelection.click();
+    await exitSelection();
 
     await folder.getByRole("switch", { name: "Offer tools in Test tools", exact: true }).click();
     await expect.poll(toolState).toEqual([

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Documentation language packs: download, verify, install, remove.
 //
 // Translated doc trees live on the repo's `docs-i18n` branch as
@@ -6,14 +5,9 @@
 // downloads a language into DATA_DIR/doc-packs/<lang> (gitignored, volume-
 // persisted — survives every update path), verifying a sha256 + byte size for
 // every file against the manifest. English is built into the repo and is never
-// downloaded or deleted. Only one downloaded language is kept on disk.
-// ──────────────────────────────────────────────
-import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { promisify } from "node:util";
+// downloaded or deleted. Only one downloaded language is kept on disk. The pack
+// folders' reads, writes and walks live in platform/docs-files.ts.
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   APP_VERSION,
   DOCS_LANGUAGE_LABELS,
@@ -22,10 +16,23 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { getDataDir, getMonorepoRoot } from "../../config/runtime-config.js";
-import { resolveInside, safeFetch } from "../../utils/security.js";
-
-const execFileAsync = promisify(execFile);
+import { getDocsI18nBaseUrlSetting } from "../../config/runtime-config.js";
+import { safeFetch } from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
+import {
+  createDocsPackStaging,
+  installStagedDocsPack,
+  isDocsPackInstalled,
+  monorepoGitHead,
+  readDocsPackFile,
+  readDocsPackManifestText,
+  removeDocsPackStaging,
+  removeOtherDocsPacks,
+  statDocsPackFile,
+  sweepStaleDocsPackDirs,
+  writeStagedDocsPackFile,
+  writeStagedDocsPackManifest,
+} from "../../platform/docs-files.js";
 
 /**
  * Base URL of the docs-i18n content branch. Overridable for forks and mirrors.
@@ -69,22 +76,8 @@ export interface DocsPackInstallProgress {
   filesTotal: number;
 }
 
-/** Root folder holding downloaded packs, one subfolder per language code. */
-export function docsPacksRoot(): string {
-  return join(getDataDir(), "doc-packs");
-}
-
-export function docsPackRoot(code: string): string {
-  return join(docsPacksRoot(), code);
-}
-
-/** A language counts as installed only when its verified manifest landed (written last into the temp dir before the atomic swap). */
-export function isDocsPackInstalled(code: string): boolean {
-  return existsSync(join(docsPackRoot(code), "manifest.json"));
-}
-
 export function docsPackBaseUrl(): string {
-  const configured = process.env.DOCS_I18N_BASE_URL?.trim();
+  const configured = getDocsI18nBaseUrlSetting();
   const base = configured || DEFAULT_BASE_URL;
   return base.replace(/\/+$/, "");
 }
@@ -213,50 +206,22 @@ export async function fetchPackFile(url: string, file: DocsPackManifestFile): Pr
       if (buffer.byteLength !== file.bytes) {
         throw new Error(`Size mismatch for ${file.path}: expected ${file.bytes}, got ${buffer.byteLength}`);
       }
-      const sha256 = createHash("sha256").update(buffer).digest("hex");
+      const sha256 = sha256Hex(buffer);
       if (sha256 !== file.sha256) throw new Error(`Hash mismatch for ${file.path}`);
       return buffer;
     } catch (err) {
       lastError = err;
       if (attempt < FILE_FETCH_ATTEMPTS) {
-        await new Promise((resolveDelay) => setTimeout(resolveDelay, 500 * attempt));
+        await sleep(500 * attempt);
       }
     }
   }
   throw lastError instanceof Error ? lastError : new Error(`Failed to download ${file.path}`);
 }
 
-/** Remove crashed installs' leftovers. Runs at startup, install start, and fix. */
-export async function sweepStaleDocsPackDirs(): Promise<void> {
-  const root = docsPacksRoot();
-  if (!existsSync(root)) return;
-  for (const entry of await readdir(root, { withFileTypes: true })) {
-    if (entry.isDirectory() && (entry.name.startsWith(".tmp-") || entry.name.startsWith(".old-"))) {
-      await rm(join(root, entry.name), { recursive: true, force: true }).catch((err) => {
-        logger.warn(err, "Could not remove stale docs pack folder %s", entry.name);
-      });
-    }
-  }
-}
-
-/** Delete every downloaded pack except `keep` ("en" keeps nothing — English is built-in). */
-export async function removeOtherDocsPacks(keep: string): Promise<string[]> {
-  const root = docsPacksRoot();
-  if (!existsSync(root)) return [];
-  const removed: string[] = [];
-  for (const entry of await readdir(root, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
-    if (normalizeDocsLanguage(entry.name) !== entry.name) continue;
-    if (entry.name === keep) continue;
-    await rm(join(root, entry.name), { recursive: true, force: true });
-    removed.push(entry.name);
-  }
-  return removed;
-}
-
 export async function readInstalledDocsPackManifest(code: string): Promise<DocsPackManifest | null> {
   try {
-    const raw = await readFile(join(docsPackRoot(code), "manifest.json"), "utf8");
+    const raw = await readDocsPackManifestText(code);
     return validateDocsPackManifest(JSON.parse(raw), code);
   } catch {
     return null;
@@ -273,8 +238,8 @@ export async function checkDocsPackConsistency(code: string): Promise<{ installe
   if (!manifest) return { installed: true, complete: false };
   for (const file of manifest.files) {
     try {
-      const info = await stat(join(docsPackRoot(code), ...file.path.split("/")));
-      if (!info.isFile() || info.size !== file.bytes) return { installed: true, complete: false };
+      const info = await statDocsPackFile(code, file.path);
+      if (!info.isFile || info.size !== file.bytes) return { installed: true, complete: false };
     } catch {
       return { installed: true, complete: false };
     }
@@ -288,26 +253,13 @@ export async function verifyDocsPackHashes(code: string): Promise<boolean> {
   if (!manifest) return false;
   for (const file of manifest.files) {
     try {
-      const content = await readFile(join(docsPackRoot(code), ...file.path.split("/")));
-      if (createHash("sha256").update(content).digest("hex") !== file.sha256) return false;
+      const content = await readDocsPackFile(code, file.path);
+      if (sha256Hex(content) !== file.sha256) return false;
     } catch {
       return false;
     }
   }
   return true;
-}
-
-/** Downloaded pack folders present on disk (valid language-code names only). */
-export async function listInstalledDocsPacks(): Promise<string[]> {
-  const root = docsPacksRoot();
-  if (!existsSync(root)) return [];
-  const entries = await readdir(root, { withFileTypes: true });
-  return entries
-    .filter(
-      (entry) => entry.isDirectory() && !entry.name.startsWith(".") && normalizeDocsLanguage(entry.name) === entry.name,
-    )
-    .map((entry) => entry.name)
-    .sort();
 }
 
 /**
@@ -359,38 +311,31 @@ async function performInstall(language: string, progress: DocsPackInstallProgres
   progress.filesTotal = manifest.files.length;
   progress.phase = "downloading";
 
-  const temporary = join(docsPacksRoot(), `.tmp-${language}-${process.pid}-${Date.now().toString(36)}`);
-  await mkdir(temporary, { recursive: true });
+  const temporary = await createDocsPackStaging(language);
   try {
     const queue = [...manifest.files];
     await Promise.all(
       Array.from({ length: Math.min(FILE_FETCH_CONCURRENCY, queue.length) }, async () => {
         for (let file = queue.shift(); file; file = queue.shift()) {
           const buffer = await fetchPackFile(`${pinnedBase}/${language}/${file.path}`, file);
-          const target = resolveInside(temporary, ...file.path.split("/"));
-          await mkdir(dirname(target), { recursive: true });
-          await writeFile(target, buffer);
+          await writeStagedDocsPackFile(temporary, file.path, buffer);
           progress.filesDone++;
         }
       }),
     );
     // Manifest lands last: its presence marks the pack as fully installed.
-    await writeFile(join(temporary, "manifest.json"), JSON.stringify(manifest, null, 2));
+    await writeStagedDocsPackManifest(temporary, JSON.stringify(manifest, null, 2));
 
     progress.phase = "finalizing";
-    const destination = docsPackRoot(language);
-    await rm(destination, { recursive: true, force: true });
-    await renameWithRetry(temporary, destination);
+    await installStagedDocsPack(temporary, language);
     logger.info("Installed documentation pack %s (%d files)", language, manifest.files.length);
   } catch (err) {
-    await rm(temporary, { recursive: true, force: true }).catch(() => undefined);
+    await removeDocsPackStaging(temporary).catch(() => undefined);
     throw err;
   }
 }
 
-// ──────────────────────────────────────────────
 // Boot-time reconcile: after an Engine update, refresh the selected pack
-// ──────────────────────────────────────────────
 
 /** Marker recording which Engine build last checked the pack for upstream changes. */
 const BOOT_CHECK_SETTINGS_KEY = "docs-language-pack-boot-check";
@@ -407,10 +352,7 @@ interface DocsPackSettingsStore {
  */
 async function currentBuildKey(): Promise<string> {
   try {
-    const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], {
-      cwd: getMonorepoRoot(),
-      timeout: 5_000,
-    });
+    const stdout = await monorepoGitHead();
     return `${APP_VERSION}:${stdout.trim().slice(0, 12)}`;
   } catch {
     return `${APP_VERSION}:nogit`;
@@ -474,19 +416,4 @@ export async function reconcileActiveDocsPackOnBoot(storage: DocsPackSettingsSto
   } catch (err) {
     logger.warn(err, "Could not refresh documentation pack %s after the update; retrying next start", language);
   }
-}
-
-/** Windows can transiently refuse dir renames while a read handle is open (EPERM/EBUSY). */
-async function renameWithRetry(from: string, to: string): Promise<void> {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= 5; attempt++) {
-    try {
-      await rename(from, to);
-      return;
-    } catch (err) {
-      lastError = err;
-      await new Promise((resolveDelay) => setTimeout(resolveDelay, 200 * attempt));
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Could not finalize the documentation pack install");
 }

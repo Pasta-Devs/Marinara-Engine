@@ -12,6 +12,7 @@ import { chooseOption } from "./select-field.js";
 import { serveWithServerCsp } from "./server-csp-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
+import { chooseFiles } from "./file-chooser.js";
 
 type Rgb = [number, number, number];
 const GRAY: Rgb = [128, 128, 128];
@@ -464,7 +465,7 @@ async function mountPanel(page: Page, module: string, name: string, ownerId: str
       const panels = (await import(module)) as Record<string, unknown>;
       const mount = document.createElement("div");
       mount.dataset.avatarPanel = "true";
-      // Below the shared picker window (z-index 10000 as a phone sheet, 10050 as a popover), so a Select in the panel can open over it.
+      // Below the shared picker window (z-index 10050, as a phone sheet or a popover), so a Select in the panel can open over it.
       mount.style.cssText =
         "position:fixed;inset:0;z-index:9990;overflow:auto;background:var(--background);color:var(--foreground);padding:12px";
       document.body.append(mount);
@@ -549,7 +550,7 @@ test("the PNGTuber setup saves the owner's sprites, a chosen face and an importe
     kinds: { pngtuber: { feelingMap: { embarrassment: { target: "happy", source: "user", confidence: 1 } } } },
   });
 
-  await panel.locator('[data-avatar-import="pngtuber"]').setInputFiles({
+  await chooseFiles(panel.getByRole("button", { name: "Import PNGTuber Plus save", exact: true }), {
     name: "avatar.save",
     mimeType: "application/octet-stream",
     buffer: Buffer.from('{"0":{}}'),
@@ -559,7 +560,9 @@ test("the PNGTuber setup saves the owner's sprites, a chosen face and an importe
   expect(upload).toContain('filename="avatar.save"');
 });
 
-test("updating a PNGTuber setup from sprites keeps the faces the user chose for every feeling", async ({ page }) => {
+test("updating a PNGTuber setup from sprites keeps the faces the user chose for every feeling @desktop-only", async ({
+  page,
+}) => {
   await routeSprites(page, "e2e-refresh", { neutral: GRAY, happy: YELLOW, scared: BLUE, laughing: PINK });
   const saved: Record<string, unknown>[] = [];
   await page.route("**/api/avatar-models/character/e2e-refresh", (route) => {
@@ -721,7 +724,7 @@ test("the VRM setup still reports a rejected import after the panel closes", asy
     null,
   );
   const panel = page.locator("[data-avatar-panel]");
-  await panel.locator('input[type="file"]').setInputFiles({
+  await chooseFiles(panel.getByRole("button", { name: "Import VRM", exact: true }), {
     name: "model.vrm",
     mimeType: "model/gltf-binary",
     buffer: Buffer.from("glTF"),
@@ -733,7 +736,7 @@ test("the VRM setup still reports a rejected import after the panel closes", asy
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "This file is not a VRM model." })).toBeVisible();
 });
 
-test("the mesh avatar setup imports a file and saves the look for a feeling", async ({ page }) => {
+test("the mesh avatar setup imports a file and saves the look for a feeling @desktop-only", async ({ page }) => {
   const saved: Record<string, unknown>[] = [];
   await page.route("**/api/avatar-models/character/e2e-mesh-panel", (route) => {
     saved.push(route.request().postDataJSON());
@@ -772,7 +775,7 @@ test("the mesh avatar setup imports a file and saves the look for a feeling", as
   });
 });
 
-test("making a mesh avatar preselects the full-body neutral sprite, else the neutral one, and keeps the user's pick", async ({
+test("making a mesh avatar preselects the full-body neutral sprite, else the neutral one, and keeps the user's pick @desktop-only", async ({
   page,
 }) => {
   let generationRequests = 0;

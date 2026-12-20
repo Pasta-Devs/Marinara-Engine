@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // ConnectionSelect — picks a Model, grouped by Connection: a field (or a Settings label/value row) that opens
 // the searchable ConnectionPicker.
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +11,7 @@ import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
 import type { JobKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
+import { useSidecarStore } from "../../stores/sidecar.store";
 import { ModelTile } from "./ModelRow";
 
 // The window loads on first open, so a screen of compact fields does not pull it into startup.
@@ -25,18 +24,24 @@ export type ConnectionChoiceFilter = (row: ConnectionModelRow) => boolean;
 
 export const choiceLabel = (row: ConnectionModelRow) => row.name?.trim() || row.model?.trim() || row.id;
 
-/** What an empty choice falls back to: Main, the agents' default, or one Connection (`null` = Main). */
-export type InheritsFrom = "main" | "agents" | { connectionId: string | null };
+/** What an empty choice falls back to: Main, the agents' default, one Connection (`null` = Main), or `agentsOr`. */
+// `agentsOr`: the agents' default when one is set, else that Connection, as summaries and Illustrator prompts run.
+export type InheritsFrom = "main" | "agents" | { connectionId: string | null } | { agentsOr: string | null };
 
 export function resolveInherited<R extends { id: string }>(
   inherits: InheritsFrom,
   rows: readonly R[],
   allRows: readonly R[] | undefined,
   main: R | null,
+  /** The on-device Local Model while it is the agents' default; it outranks a flagged row, as on the server. */
+  localAgentsDefault?: R | null,
 ): R | null {
   if (inherits === "main") return main;
-  if (inherits === "agents")
-    return rows.find((row) => isConnectionFlagTrue((row as Record<string, unknown>).defaultForAgents)) ?? main;
+  const agentsRow = () =>
+    localAgentsDefault ?? rows.find((row) => isConnectionFlagTrue((row as Record<string, unknown>).defaultForAgents));
+  if (inherits === "agents") return agentsRow() ?? main;
+  if ("agentsOr" in inherits)
+    return agentsRow() ?? resolveInherited({ connectionId: inherits.agentsOr }, rows, allRows, main);
   const id = inherits.connectionId;
   return id === null ? main : (rows.find((row) => row.id === id) ?? allRows?.find((row) => row.id === id) ?? null);
 }
@@ -108,10 +113,29 @@ export function useConnectionChoices({
     return { rows, groups, standalone, resolved, resolvedAccount, accountOf, accountIdOf };
   }, [accounts, kind, rawRows, rowFilter, value]);
 
+  // The server picks the Local Model as the agents' default once a model is downloaded (resolveAgentsDefaultConnectionId).
+  const localIsAgentsDefault = useSidecarStore((state) => state.config.useAsAgentsDefault && state.modelDownloaded);
+  const localModelRow: ConnectionChoiceRow = {
+    id: LOCAL_SIDECAR_CONNECTION_ID,
+    name: t("connections.select.localModel"),
+  };
+  const localAgentsDefault = localIsAgentsDefault && kind === "chat" ? localModelRow : null;
+  // An inherited id with no saved row (the Local Model, the utility slot) keeps its identity: the picker shows it, or
+  // nothing, as current, never Main.
+  const inheritedId =
+    inherits !== undefined && typeof inherits === "object" && "connectionId" in inherits ? inherits.connectionId : null;
   const inheritedRow =
     inherits === undefined
       ? undefined
-      : resolveInherited(inherits, view.rows, rawRows as ConnectionChoiceRow[] | undefined, view.resolved);
+      : inheritedId === LOCAL_SIDECAR_CONNECTION_ID
+        ? localModelRow
+        : resolveInherited(
+            inherits,
+            view.rows,
+            rawRows as ConnectionChoiceRow[] | undefined,
+            view.resolved,
+            localAgentsDefault,
+          );
   const defaultText =
     defaultLabel !== undefined && inheritedRow
       ? inheritLabel(defaultLabel, choiceLabel(inheritedRow), t)
@@ -173,6 +197,8 @@ export function useConnectionChoices({
   return {
     ...view,
     defaultText,
+    inheritedRow,
+    inheritedId,
     local,
     missing,
     current,
@@ -196,6 +222,7 @@ export function ConnectionSelect({
   extraOptions = [],
   rowFilter,
   inherits,
+  defaultRowId,
   variant = "picker",
   label: rowLabel,
   title,
@@ -214,7 +241,8 @@ export function ConnectionSelect({
 }: {
   /** A Model id, or `null` for "Default". */
   value: string | null;
-  onChange: (value: string | null) => void;
+  /** Voice saves asynchronously and resolves false when that failed (it reports the error itself). */
+  onChange: (value: string | null) => void | Promise<boolean | void>;
   kind?: ConnectionSelectKind;
   /** Text of the first option; without it the option names the Model the flags resolve to. */
   defaultLabel?: string;
@@ -226,6 +254,11 @@ export function ConnectionSelect({
   rowFilter?: ConnectionChoiceFilter;
   /** Connection the empty choice falls back to (`null` = Main); its Model is named after `defaultLabel`. */
   inherits?: InheritsFrom;
+  /**
+   * The saved Model an empty value uses, for a caller whose `defaultLabel` already names it (#10800): the picker shows
+   * it as current. `inherits` does the same and also builds the label.
+   */
+  defaultRowId?: string;
   /**
    * `picker` (default): a field that opens the searchable picker. `menu`: a Settings-style label/value row that
    * opens the same picker. `controlled`: no field; the caller's own row opens the picker.
@@ -370,8 +403,9 @@ export function ConnectionSelect({
             kind={kind}
             embedding={embedding}
             value={value}
-            onChange={(next) => next !== (valueRef.current || null) && onChangeRef.current(next)}
+            onChange={(next) => (next !== (valueRef.current || null) ? onChangeRef.current(next) : undefined)}
             defaultText={choices.defaultText}
+            defaultRowId={defaultRowId ?? choices.inheritedRow?.id ?? choices.inheritedId ?? undefined}
             includeDefault={!required}
             fallback={fallback}
             includeLocalSidecar={includeLocalSidecar}

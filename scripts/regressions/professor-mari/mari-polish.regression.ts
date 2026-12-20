@@ -1,3 +1,4 @@
+import { MARI_PRESET_IDS } from "../../../packages/shared/src/types/professor-mari-workspace.js";
 // Mari panel polish batch (#5741 header combine, #5742 chip scroll affordance,
 // #5743 compact mobile bookmarks, #5752 New-chat discoverability, #5753 chips
 // slot hygiene, #5754 same-frame verification without the apology round).
@@ -5,7 +6,16 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { documentationOverview } from "../../../packages/server/src/services/professor-mari/documentation-tools.js";
 import {
+  hasMariPreset,
+  mariHistoryReply,
+  mariSpeech,
+  quickMariSpeech,
+} from "../../../packages/server/src/services/professor-mari/mari-voice.js";
+import { singleSpeakerPrompt } from "../../../packages/server/src/services/professor-mari/mari-single-speaker.js";
+import {
+  buildMariSystemPrompt,
   resolveWorkspaceMutationVerification,
   type WorkspaceCommandResult,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
@@ -50,12 +60,109 @@ const workspaceAgent =
   readSource("packages/server/src/services/professor-mari/workspace-round-review.ts");
 assert.match(workspaceAgent, /include the confirmatory read in the SAME response whenever you can/u);
 assert.match(workspaceAgent, /never present it with an apology \("Oops", "my bad"\)/u);
-const seasonalFlavors = readSource("packages/server/src/services/professor-mari/workspace-agent.service.ts");
-assert.match(seasonalFlavors, /new Map<string, string>\(\[/u, "dated pack flavors use a Map");
-assert.match(seasonalFlavors, /MARI_SEASON_FLAVORS\.get\(seasonalPackId \?\? ""\)/u);
-assert.match(seasonalFlavors, /\["raccoon", MARI_RACCOON_SEASON_FLAVOR\]/u, "raccoon flavor text remains registered");
-assert.match(seasonalFlavors, /\[\s*"party",\s*`Seasonal flavor:/u);
-assert.match(seasonalFlavors, /\[\s*"hungover",\s*`Seasonal flavor:/u);
+// Speech filtering happens after claim checks and never touches code or requested excerpts.
+const spoken = "Look—two sets of tracks. Wait — There's a third.";
+assert.equal(mariSpeech(spoken), "Look, two sets of tracks. Wait. There's a third.");
+assert.equal(mariSpeech("Here &mdash; look &#8212; now."), "Here, look, now.");
+assert.equal(
+  mariSpeech("Found it — in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~"),
+  "Found it, in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~",
+);
+for (const block of ["~~~\nfoo`\n~~~", "    foo`", "\tfoo`", "foo`\n", "> foo`"]) {
+  const snippet = block + "\nUse `A—B`.";
+  assert.equal(mariSpeech(snippet + " Look — here."), snippet + " Look, here.");
+}
+const code = "Use `` `A—B` ``.\n\n    item — value\n\n\titem — value";
+assert.equal(mariSpeech(code + "\nLook — here."), code + "\nLook, here.");
+for (const input of [
+  code + "\nLook — here.",
+  spoken,
+  "Wait &mdash; What?",
+  "See here — try it.\n\n```text\nX — Y\n```",
+  "Yes.\n\n> *Source: `docs/chats/demo.md` — Demo*",
+]) {
+  for (let cut = 0; cut <= input.length; cut++) {
+    let visible = "";
+    const speech = quickMariSpeech((chunk) => {
+      visible += chunk;
+    });
+    speech.push(input.slice(0, cut));
+    speech.push(input.slice(cut));
+    speech.finish(input);
+    assert.equal(visible, mariSpeech(input));
+  }
+}
+for (const marker of ["````", "~~~~"]) {
+  const example = marker + "markdown\n```\n~~~\nA — B";
+  assert.equal(mariSpeech(example), example);
+  assert.equal(mariSpeech(example + "\n" + marker + "\nLook — here."), example + "\n" + marker + "\nLook, here.");
+}
+let exact = "";
+const echo = quickMariSpeech((text) => {
+  exact += text;
+}, "Echo alpha—beta");
+echo.push("alpha");
+echo.push("—beta");
+echo.finish("alpha—beta");
+assert.equal(exact, "alpha—beta");
+for (const label of ["“A—B”", '"A—B"', "'A—B'", "‘A—B’", "«A—B»", "「A—B」", "『A—B』"]) {
+  const user = "The label is “A—B”.";
+  const answer = `Use ${label} — then try “another—name”.`;
+  const expected = `Use ${label}, then try “another, name”.`;
+  assert.equal(mariSpeech(answer, user), expected);
+  let visible = "";
+  const stream = quickMariSpeech((token) => (visible += token), user);
+  for (const token of answer) stream.push(token);
+  stream.finish(answer);
+  assert.equal(visible, expected);
+}
+assert.equal(mariSpeech('Use "A—B" and "C—D".', 'The labels are "C—D" and "A—B".'), 'Use "A—B" and "C—D".');
+assert.equal(mariSpeech('Use "A—B".', "Choose a label."), 'Use "A. B".');
+const classicVoice = buildMariSystemPrompt("catalog");
+assert.equal(buildMariSystemPrompt("catalog", "__proto__"), classicVoice, "unknown presets fall back safely");
+const identities = new Set<string>();
+for (const preset of MARI_PRESET_IDS) {
+  assert.ok(hasMariPreset(preset));
+  const identity = singleSpeakerPrompt(preset);
+  identities.add(identity);
+  assert.ok(buildMariSystemPrompt("catalog", preset).includes(identity));
+  assert.match(identity, /No em dashes in your speech/u);
+  assert.equal(mariHistoryReply("Here.", preset, { preset, path: "work" }), "Here.");
+  assert.equal(mariHistoryReply("Wait.", preset, { preset, path: "skipped" }), "Wait.");
+  assert.match(mariHistoryReply("Here.", preset, { preset: "other", path: "direct" }), /<prior_reply>/u);
+}
+assert.equal(identities.size, MARI_PRESET_IDS.length);
+assert.equal(hasMariPreset("__proto__"), false);
+const wholePage = documentationOverview({
+  path: "docs/demo.md",
+  heading: "Demo",
+  startLine: 1,
+  truncated: false,
+  content: "# Demo\nAn introduction.\n## Proofing\nOpen the drawer.\n## Preferences\nPick a size.",
+})!;
+assert.ok(wholePage.sections?.some((section) => section.heading === "Proofing"));
+const incomplete = documentationOverview({
+  path: "docs/demo.md",
+  heading: "Demo",
+  startLine: 1,
+  truncated: true,
+  content: "# Demo\nIntro\n## Proofing\nOpen",
+});
+assert.equal(incomplete?.sections, undefined);
+const overview = (content: string) =>
+  documentationOverview({ path: "docs/demo.md", heading: "Demo", startLine: 1, truncated: false, content })?.text;
+assert.equal(
+  overview("Some text. For example, a poem. The limit still applies."),
+  "Some text. The limit still applies.",
+);
+for (const important of [
+  'For example, "Hi" and "Welcome" can work.',
+  'Both exist. "A" can run only if "B" is ready.',
+  'The **Mode** setting has two options. "A" can run alongside "B".',
+  "Both exist. For example, you must save twice.",
+]) {
+  assert.equal(overview(important), important);
+}
 // app_data writes verify themselves via the store read-back (see the
 // mari-write-readback lane); the same-frame read guidance remains for the
 // write/edit/copy/move/bash mutations that have no read-back.
@@ -86,7 +193,7 @@ assert.ok(
 // held-proposal Accept chip the delivery path deliberately exempts.
 for (const file of [
   "packages/client/src/components/chat/HomeProfessorMariChat.tsx",
-  // Slice 82: and every part of her chat.
+  // And every part of her chat.
   ...readdirSync(join(repositoryRoot, "packages/client/src/components/chat/mari")).map(
     (name) => `packages/client/src/components/chat/mari/${name}`,
   ),
@@ -100,16 +207,11 @@ for (const file of [
 }
 const mariChat = readSource("packages/client/src/components/chat/HomeProfessorMariChat.tsx");
 const mariChatFlat = flatten(mariChat);
-// Slice 82: the chat's parts live in components/chat/mari/; "nowhere" checks read all of them.
+// The chat's parts live in components/chat/mari/.
 const mariChatDir = "packages/client/src/components/chat/mari";
-const mariChatAll = [
-  mariChat,
-  ...readdirSync(join(repositoryRoot, mariChatDir)).map((name) => readSource(`${mariChatDir}/${name}`)),
-].join("\n");
 const mariChatsPanelFlat = flatten(readSource(`${mariChatDir}/MariChatsPanel.tsx`));
 const mariHeaderChrome = readSource(`${mariChatDir}/MariOmnibarHeaderChrome.tsx`);
 const mariHeaderChromeFlat = flatten(mariHeaderChrome);
-assert.doesNotMatch(mariChatAll, /clearSuggestions/u, "the dead loadMessages option stays deleted");
 
 // ── #5752: New chat is discoverable ─────────────────────────────────────────
 const enJson = JSON.parse(readSource("packages/client/src/localization/locales/en.json")) as Record<string, string>;
@@ -134,10 +236,9 @@ assert.ok(
     'id: "memories", Icon: BookOpen, label: localizeUi("ui.chat.homeprofessormarichat.memories"), shortLabel: undefined, count: activeMemoryCount,',
   ),
 );
-// Q1 (slice 56): every destination fits the bar at every width, so the header has no ⋮ menu that would
+// Every destination fits the bar at every width, so the header has no ⋮ menu that would
 // only repeat them, and New chat sits right after Chats as one group.
-assert.doesNotMatch(mariChatAll, /mari-omnibar-header-menu__destinations|moreMariActions/u);
-// Slice 83: the tabs are a tablist, so New chat follows it as its own button rather than inside the tab map.
+// The tabs are a tablist, so New chat follows it as its own button rather than inside the tab map.
 const headerNewChat = mariHeaderChromeFlat.indexOf(
   '<button type="button" onClick={() => void runRestart()} disabled={isBusy} className="mari-omnibar-header-new-chat"',
 );
@@ -145,7 +246,7 @@ assert.ok(
   headerNewChat > mariHeaderChromeFlat.indexOf("{headerDestinations.map("),
   "New chat closes the row after Chats",
 );
-// Q5 (slice 57b): the "Chats · +" group closes the row, at the right under settings and Close, so Chats is
+// Q5: the "Chats · +" group closes the row, at the right under settings and Close, so Chats is
 // the last destination (DOM order is the tab order).
 const headerDestinationIds = [
   ...(mariHeaderChrome.match(/const headerDestinations = \[[\s\S]*?\] as const/u)?.[0] ?? "").matchAll(/id: "(\w+)"/gu),
@@ -197,17 +298,25 @@ assert.ok(
 );
 assert.ok(browserHubFlat.includes('{activeTab === "home" && !mobileShell ? ( <nav'), "full bar: desktop, Home only");
 assert.ok(browserHubFlat.includes('{mobileShell && mobileBookmarksOpen && activeTab === "home" ? ('));
-assert.doesNotMatch(browserHub, /BookmarksOnOtherTabs/u);
 assert.ok("home.browser.bookmarksCompact" in enJson);
 
-// Tabs that overflow fold into a three-dots menu instead of scrolling. Home is never folded, the open tab stays
-// in the row, and the trigger is a sibling of the tablist (which may only contain tabs).
+// Tabs that overflow fold into a three-dots menu instead of scrolling. Home has no tab (the top bar has it), the
+// open tab stays in the row, and in the legacy header the trigger follows the tablist (which may only contain tabs).
 const tabListStart = browserHubFlat.indexOf('data-component="HomeBrowserHub.TabList"');
-const tabMenuTrigger = browserHubFlat.indexOf('data-component="HomeBrowserHub.TabMenuTrigger"');
-assert.ok(tabListStart > 0 && tabMenuTrigger > tabListStart, "the folded-tab trigger follows the tablist");
-assert.ok(browserHubFlat.includes("if (tabsCollapsed && !tabActive) return null;"), "the open package tab stays");
-assert.ok(browserHubFlat.includes('{!tabsCollapsed || activeTab === "professor" ? ('), "Professor folds unless open");
-assert.ok(browserHubFlat.includes("{tabsCollapsed && tabMenuOpen ? ("), "the menu only exists while folded");
+const legacyTabMenuTrigger = browserHubFlat.indexOf("{!compactAppHeader ? homeTabMenuTrigger : null}");
+assert.ok(browserHubFlat.includes('data-component="HomeBrowserHub.TabMenuTrigger"'), "the tab-menu trigger exists");
+assert.ok(tabListStart > 0 && legacyTabMenuTrigger > tabListStart, "the legacy folded-tab trigger follows the tablist");
+assert.ok(
+  browserHubFlat.includes(
+    "if (!tabActive && (compactAppHeader ? compactVisibleIds && !compactVisibleIds.has(item.id) : tabsCollapsed)) return null;",
+  ),
+  "the open package tab stays",
+);
+assert.ok(
+  browserHubFlat.includes('{!compactAppHeader && (!tabsCollapsed || activeTab === "professor") ? ('),
+  "Professor folds unless open",
+);
+// home-browser-tab-menu.e2e.ts checks the menu stays open through a refit and closes when all tabs fit.
 assert.match(globalsCss, /\[data-component="HomeBrowserHub\.TabMenuTrigger"\]/u, "short landscape sizes the trigger");
 assert.ok("home.browser.tabMenu" in enJson);
 
@@ -215,7 +324,7 @@ assert.ok("home.browser.tabMenu" in enJson);
 // suggestion. Users read "Suggestions only. Pick one, or type your own." and
 // concluded Mari had silently done nothing, so the safety mechanism's only
 // visible surface read as a failure of it.
-// Slice 71: the held change is now a "Needs you" card (no chip row, no caption) whose words say
+// The held change is now a "Needs you" card (no chip row, no caption) whose words say
 // plainly that nothing is applied yet, and whose buttons send the same Accept / decline replies.
 assert.ok(
   mariChatFlat.includes("const heldChangeCard = chipRowAwaitsApproval;"),

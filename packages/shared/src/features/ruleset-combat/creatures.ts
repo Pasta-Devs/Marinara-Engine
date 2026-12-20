@@ -121,10 +121,10 @@ export function findRulesetCreature(
     const exact = findRulesetCreatureEntry(catalogs, { catalogId, entryId });
     if (exact) return { catalogId, entry: exact };
   }
-  // A tag or a kind said beside the name is no part of it (laptop 2026-10-26: "Giant Crocodile [cr_5]",
+  // A tag or a kind said beside the name is no part of it ("Giant Crocodile [cr_5]",
   // "Reef Shark, Beast", "Wolf (Beast)").
   const bare = withoutTrailingKind(wanted.replace(/\[[^\][]*\]/gu, " "));
-  // Nor is a leading "the" (laptop 2026-10-26: "the Giant Crocodile from the river").
+  // Nor is a leading "the" ("the Giant Crocodile from the river").
   const unarticled = bare.replace(/^the\s+/iu, "");
   for (const plain of [...new Set([plainly(wanted), plainly(bare), plainly(unarticled)])]) {
     if (!plain) continue;
@@ -173,7 +173,7 @@ export const RULESET_BESTIARY_NAMED_MOST = 3;
  * The bestiary creatures some words name, by label as whole words with case aside (a plural's s or es
  * on the last word too), longest names first and each once, up to `most`: the player's "the Giant
  * Crocodile from the river" names the Giant Crocodile, and not the Crocodile inside it. What lets the
- * Game Master use the entry rather than invent one (laptop 2026-10-26: an "Enraged River Queen" was
+ * Game Master use the entry rather than invent one (an "Enraged River Queen" was
  * made up for the SRD's own Giant Crocodile).
  */
 export function rulesetBestiaryNamedIn(
@@ -376,6 +376,8 @@ function creatureAction(action: RulesetCreatureAction): RulesetStatBlockAction {
     ...(action.self ? { self: true as const } : {}),
     // Free, and only before its first attack of its own turn (1.606): Reckless.
     ...(action.free ? { free: true as const } : {}),
+    ...(action.lighter ? { lighter: true as const } : {}),
+    ...(action.actions !== undefined && action.actions > 1 ? { price: action.actions } : {}),
     ...(action.beforeAttack ? { beforeAttack: true as const } : {}),
     // In the ruleset's distance, as push is (1.276): the encounter turns it into cells.
     ...(action.teleport ? { teleport: { ...action.teleport } } : {}),
@@ -526,8 +528,7 @@ export function rulesetStatBlockFromCreature(
 export function rulesetTierStatBlock(
   definition: RulesetDefinition,
   tierId: string | undefined,
-  /** What the Game Master called its attacks, each one the tier's numbers under that name (laptop
-   *  playtest 2026-10-25: an invented duelist's Rapier and Dagger both read "Attack"). */
+  /** What the Game Master called its attacks, each one the tier's numbers under that name (an invented duelist's Rapier and Dagger both read "Attack"). */
   names: readonly string[] = [],
 ): { block: RulesetStatBlock; tier: RulesetCombatThreatTier } | null {
   const combat = definition.combat;
@@ -572,7 +573,7 @@ export interface RulesetWrittenAttack {
 const RULESET_AREA_RECHARGE_USUAL = { dice: { count: 1, sides: 6 }, from: 5 } as const;
 
 /**
- * Whether an invented action lands in an area, by its writer's words (laptop playtest 2026-10-26: an
+ * Whether an invented action lands in an area, by its writer's words (an
  * invented young red dragon's Rot Breath rolled to hit one hero every round): a breath by its name, a
  * cone or a line by its name or what was written of it, or one marked as an area. The shape it was
  * said to take; null for a blow at one.
@@ -703,10 +704,10 @@ export function rulesetWrittenAreaAction<
 }
 
 /** An invented area's damage as half what it was written or built at for one target: a tier's damage
- *  a round counts what reaches more than one on two of them (laptop re-test 2026-10-26: a breath built
+ *  a round counts what reaches more than one on two of them (a breath built
  *  at CR 3's single-target round dealt 37 to each of three heroes against a round of 43). Dice first,
  *  then the flat part; each amount keeps at least what it rolls once. A flat amount (a tier's numbers)
- *  is rolled as the dice its model breath rolls, about the same on average (cloud re-test 2026-10-26: a
+ *  is rolled as the dice its model breath rolls, about the same on average (a
  *  flat 28 every time). */
 function halvedForArea<D>(damage: D, sides: number): D {
   const half = (amount: unknown): unknown => {
@@ -742,7 +743,7 @@ function halvedForArea<D>(damage: D, sides: number): D {
 
 /**
  * A reaction a creature of this ruleset's bestiaries has, found by its name, as a stat block takes it
- * (laptop playtest 2026-10-25: the Game Master gave an invented duelist a "Parry", which nothing in the
+ * (the Game Master gave an invented duelist a "Parry", which nothing in the
  * fight could read). The first creature holding one of that name lends it; null when none does.
  */
 export function rulesetBestiaryReaction(
@@ -767,8 +768,7 @@ export function rulesetBestiaryReaction(
 }
 
 /**
- * An action a creature of this ruleset's bestiaries has, found by its name as its writer gave it (laptop
- * level-4 pass 2026-10-26: a boss's "Terrifying Glare" priced out of its points). Neither a reaction nor
+ * An action a creature of this ruleset's bestiaries has, found by its name as its writer gave it (a boss's "Terrifying Glare" priced out of its points). Neither a reaction nor
  * a lair's, and in a budget this ruleset has; null when no creature holds one of that name.
  */
 export function rulesetBestiaryActionNamed(
@@ -816,8 +816,7 @@ export function rulesetActionAverage(action: { damage?: unknown }): number {
 
 /**
  * The most legendary points a creature may have at each tier of the ruleset's threat scale: the most
- * any bestiary creature of that tier or below has, so none below the lowest that has any (room playtest
- * 2026-10-30: an invented CR 1/2 elemental with legendary actions 3 of 3). Undefined when the scale is
+ * any bestiary creature of that tier or below has, so none below the lowest that has any (an invented CR 1/2 elemental with legendary actions 3 of 3). Undefined when the scale is
  * missing or no bestiary creature has any, which says nothing about where they start.
  */
 export function rulesetTierPointCaps(
@@ -849,8 +848,7 @@ export function rulesetTierPointCaps(
 }
 
 /**
- * What a boss given points with nothing priced out of them buys with those points (laptop level-4 pass
- * 2026-10-26: a "Lich Morrigast" asked for as the SRD lich, a Pale Master and a Big Grakka each fought
+ * What a boss given points with nothing priced out of them buys with those points (a "Lich Morrigast" asked for as the SRD lich, a Pale Master and a Big Grakka each fought
  * with none): the legendary actions of the bestiary creature its name names ("Lich" in "Lich
  * Morrigast", the longest name that fits), or else its own, a cantrip where it casts, a move, its
  * weakest attack at 1 and its best at 2. None costs more than it has, none is a lair's, and the boss's
@@ -882,8 +880,7 @@ export function rulesetUnpricedLegendary(
         .toLowerCase()
         .replace(/[^\p{L}\p{N}]+/gu, " ")
         .trim();
-      // A one-word name also fits a word that ends in it, its label 4 letters or more (cloud re-test
-      // 2026-10-26: an "Archlich" found no lich).
+      // A one-word name also fits a word that ends in it, its label 4 letters or more (an "Archlich" found no lich).
       const fitsName =
         words.includes(` ${label} `) ||
         (label.length >= 4 && !label.includes(" ") && spoken.some((word) => word.endsWith(label)));
@@ -933,7 +930,7 @@ export function rulesetUnpricedLegendary(
         !action.sequence &&
         !action.charge &&
         // One that waits on a recharge or a count of uses is that one action, never a second copy with
-        // its own (laptop 2026-10-26: a dragon's bought Fire Breath ignored its breath's recharge).
+        // its own (a dragon's bought Fire Breath ignored its breath's recharge).
         !action.recharge &&
         !(action as { uses?: unknown }).uses &&
         budgets.has(action.budget) &&
@@ -942,9 +939,15 @@ export function rulesetUnpricedLegendary(
     .sort((a, b) => rulesetActionAverage(a) - rulesetActionAverage(b));
   const weakest = attacks[0];
   const strongest = attacks.length > 1 ? attacks[attacks.length - 1] : undefined;
-  if (weakest) bought.push({ ...structuredClone(weakest), id: named(weakest.id), signature: { cost: 1 } });
+  // Its price in actions (1.856) goes: points buy the copy.
+  const copied = (action: RulesetCreatureAction): RulesetCreatureAction => {
+    const copy = structuredClone(action);
+    delete copy.actions;
+    return copy;
+  };
+  if (weakest) bought.push({ ...copied(weakest), id: named(weakest.id), signature: { cost: 1 } });
   if (strongest && boss.points >= 2)
-    bought.push({ ...structuredClone(strongest), id: named(strongest.id), signature: { cost: 2 } });
+    bought.push({ ...copied(strongest), id: named(strongest.id), signature: { cost: 2 } });
   return { actions: bought };
 }
 
@@ -1088,7 +1091,7 @@ function riderOf(rider: NonNullable<RulesetCreature["riders"]>[number], ids: Rea
   ];
 }
 
-// ── The clamp ──
+// The clamp
 
 /** What a proposed block became, and every change in words a log can print. */
 export interface RulesetClampedStatBlock {

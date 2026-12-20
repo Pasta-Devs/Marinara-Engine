@@ -11,10 +11,6 @@
  *   - Painted on a battlefield, the rule reaches the fight; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   RULESET_MOVE_OPTION,
   advanceRulesetTurn,
@@ -30,32 +26,22 @@ import {
   rulesetLightAt,
   rulesetLightOf,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   worldBattlefieldBlankRows,
   worldBattlefieldMapSchema,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetSheetItem,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, of, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-shade-chimes-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("shade-chimes");
 process.env.LOG_LEVEL = "silent";
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { createRulesetFight } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 319);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fiveE = (edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     doc.combat.senses = [{ id: "darkvision", label: "Darkvision" }];
@@ -81,11 +67,6 @@ try {
     );
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const issuesOf = (document: unknown) => {
     const result = parseRulesetDefinition(document);
@@ -176,8 +157,6 @@ try {
     state.turn = 0;
     return state;
   };
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
   const who = (state: RulesetEncounterState, id: string) => rulesetCombatant(state, id)!;
   const light = (state: RulesetEncounterState, x: number, y: number) => rulesetLightAt(definition, state, { x, y });
   /** On to the next round: the last turn ends. */
@@ -461,19 +440,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with a light that sheds shade, something that alerts or a creature held still by light requires schemaVersion 2 and capabilityApi 1.319 or newer";
     const chimed = fiveE((doc) => {
@@ -557,5 +523,5 @@ try {
     "Shade and chimes: a Lantern of Dusk's shade dims the sun, a board's light rule exhausts whoever stands in it too long, and a Wind-Chime gives away whoever moves hidden near it.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

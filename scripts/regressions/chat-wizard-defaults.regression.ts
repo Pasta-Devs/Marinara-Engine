@@ -4,6 +4,7 @@ import type { Chat } from "../../packages/shared/src/types/chat.js";
 import { normalizeTranslatorSettings } from "../../packages/shared/src/utils/translator-defaults.js";
 import {
   captureChatWizardDefaults,
+  remapChatWizardDefaultsChoices,
   reusableChatWizardDefaults,
   wizardDefaultsMetadataPatch,
 } from "../../packages/client/src/lib/chat-wizard-defaults.js";
@@ -97,6 +98,35 @@ for (const raw of ["{broken", "null", "[]", "42"]) {
   assert.deepEqual(invalid.characterIds, []);
 }
 console.log("Wizard snapshots preserve setup choices, reset defaults, and tolerate malformed legacy data.");
+
+// Restore defaults moved the built-in preset's stored selections on the server; the tab moves its copy the same way.
+const stockDefaults = {
+  ...initial,
+  promptPresetId: "stock",
+  metadata: { presetChoices: { guidelines: "Old SFW", style: ["Old A", "Kept"], length: "", tone: "Old SFW" } },
+};
+const otherDefaults = { ...initial, promptPresetId: "other", metadata: { presetChoices: { guidelines: "Old SFW" } } };
+const choiceRemaps: Array<[string, Array<[string, string]>]> = [
+  ["guidelines", [["Old SFW", "New SFW"]]],
+  ["style", [["Old A", "New A"]]],
+  ["length", [["", "Never OFF"]]],
+];
+const moved = remapChatWizardDefaultsChoices(
+  { roleplay: stockDefaults, conversation: otherDefaults },
+  "stock",
+  choiceRemaps,
+);
+assert.deepEqual(moved?.roleplay?.metadata.presetChoices, {
+  guidelines: "New SFW",
+  style: ["New A", "Kept"],
+  length: "",
+  tone: "Old SFW",
+});
+assert.equal(moved?.conversation, otherDefaults, "setup defaults on another preset stay as they are");
+assert.deepEqual(stockDefaults.metadata.presetChoices.style, ["Old A", "Kept"], "the tab's copy is not mutated");
+assert.equal(remapChatWizardDefaultsChoices({ roleplay: stockDefaults }, "stock", []), null);
+assert.equal(remapChatWizardDefaultsChoices({ conversation: otherDefaults }, "stock", choiceRemaps), null);
+console.log("Restore defaults moves the tab's saved setup defaults to the rewritten option text.");
 
 assert.deepEqual(
   normalizeTranslatorSettings({

@@ -56,12 +56,26 @@ Each agent runs at one point around your reply, called its **pipeline phase**. E
 | **Parallel** | At the same time as the reply. It cannot change the reply. | Live audience reactions |
 | **Post-Processing** | After the reply. It can read the reply, and rewrite agents can edit it. | Most trackers, prose cleanup, images |
 
+When you retry an agent on an earlier reply, the engine works backwards from the saved [chat variables](../prompts/macros.md#chat-variables) using the changes recorded with each reply. A manual edit in Chat Settings can still appear in the retry because it has no reply history.
+
 ## Tell whether an agent ran
 
 - Tracker agents write into the HUD and tracker panels. If the time, location, mood or stats changed, a tracker ran.
 - **Agent activity** in **Chat Settings** lists short notes from agents. Its icon spins while they work and shows a dot when one fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** and **Continuity Checker** change the reply text. A cleaned-up or corrected reply means they ran.
-- For a full trace, turn on **Debug mode** in **Settings → Advanced → Message Tools**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
+- For a full trace, turn on **Debug mode** in **Settings → Advanced → Debug & Support**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
+
+## See which model each agent uses
+
+Each agent in the **Agents** panel shows the model its runs use, so you can check every agent without opening its editor. With a chat open, the **In this chat** group shows the agents in that chat.
+
+- The tag before the model says where the model comes from. **Override** is the agent's own **Model override**. **Inherited** is the model with the **Agents** job in **Connections**, or the chat's model. **Chat override** is a model chosen for this agent in this chat's settings.
+- **If it fails** names the model set up to take over when the agent's model fails, or **none**. It shows what you set up, which can differ from the model that answered last time.
+- **Max output** is the most tokens (small pieces of text) the agent can write in one answer. When the model allows fewer, the row shows that lower number beside the one you set. **Context** is how many recent chat messages the agent reads.
+- **Model: N/A** marks an agent whose own workflow or package picks the model, such as **Gacha Forge**, or one that makes no model calls, such as **3D Avatars**.
+- A **Skipped** warning means the agent does not run until you fix its model.
+
+When an agent's model fails and its **If it fails** model takes over, a notice names the agents, the model that failed with its error code, and the model that took over. **Fix** opens **Connections**. **Agent settings** opens the agent. When several agents shared the request, **Agents panel** opens the list instead.
 
 ## Watch the cost
 
@@ -74,6 +88,8 @@ If you see the warning, remove agents you do not need or move some to a cheaper 
 ## Install and update agents
 
 Open the **Agents** panel (the Sparkles icon in the right-side tabs) and click **Agent Organizer**. It works on desktop and mobile.
+
+On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat and Chats keeps the sidebar. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and it moves into the sidebar until you close what you opened, then flies back. See [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
 
 - **Home** shows featured agents and a shelf for each section: **Apps**, **Chat games**, **Trackers** and **Writing help**.
 - **Updates** lists installed agents with a newer version. **Installed** lists everything you have, with version and size.
@@ -89,7 +105,7 @@ Uninstalling a package removes its code and settings but keeps your chat message
 
 ### Read an agent's guides
 
-Open the agent's page in **Agent Organizer** and click **Read how this agent works**. Its overview opens in the documentation window. Choose a topic in the list to read more. On a phone, use the back arrow to return to the topic list. Close the window to return to the agent's page.
+Open the agent's page in **Agent Organizer** and click **Read how this agent works**. Its overview opens in the documentation window. You can also open the same window from the book button in the header of a downloaded agent's page. Choose a topic in the list to read more. On a phone, use the back arrow to return to the topic list. Close the window to return to the agent's page.
 
 **View source** opens the original guide. Some agents still have only a short summary or an external link while their authors add topic guides. If a guide cannot load, try again when you are online. Previously opened guides can be available for up to seven days; a saved guide may be out of date.
 

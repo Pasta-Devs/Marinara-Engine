@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game State Types (RPG Companion replacement)
-// ──────────────────────────────────────────────
-
 /** Complete game state snapshot, linked to a message. */
 export type TrackerFieldLocks = Record<string, boolean>;
 export type TrackerHiddenFields = Record<string, boolean>;
@@ -13,7 +9,7 @@ export interface GameState {
   /** Swipe index this state corresponds to */
   swipeIndex: number;
 
-  // ── Scene ──
+  // Scene
   date: string | null;
   time: string | null;
   location: string | null;
@@ -22,18 +18,17 @@ export interface GameState {
   /** User-defined world tracker fields displayed alongside the built-in scene fields. */
   worldCustomFields?: WorldCustomField[];
 
-  // ── Characters ──
   presentCharacters: PresentCharacter[];
 
-  // ── Events ──
   recentEvents: string[];
 
-  // ── Player ──
   playerStats: PlayerStats | null;
 
-  // ── Persona ──
+  // Persona
   /** Persona status bars (Satiety, Energy, etc.) — tracked by persona-stats agent */
   personaStats: CharacterStat[] | null;
+  /** Live RPG pool totals, initialized from the enabled persona card. */
+  personaPools?: CharacterStat[] | null;
 
   /** Whether this snapshot has been committed (user sent a follow-up message). */
   committed?: boolean;
@@ -143,6 +138,10 @@ export interface PlayerStats {
   activeQuests: QuestProgress[];
   /** Status text */
   status: string;
+  /** Outfit text maintained by Persona Stats. */
+  personaOutfit?: string;
+  /** This chat's named Persona Stats fields. */
+  personaCustomFields?: Array<{ name: string; value: string }>;
   /** User-defined custom tracker fields */
   customTrackerFields?: CustomTrackerField[];
   /** Money and other currencies maintained by the Inventory Tracker agent. */

@@ -5,7 +5,7 @@ import {
 } from "../../packages/server/src/services/tts-emotion-guidance.js";
 import { buildGmFormatReminder } from "../../packages/server/src/services/game/gm-prompts.js";
 import { buildPartySystemPrompt } from "../../packages/server/src/services/game/party-prompts.js";
-import { buildInitPrompt } from "../../packages/server/src/routes/encounter.routes.js";
+import { buildInitPrompt } from "../../packages/server/src/services/game/combat-encounter-prompts.js";
 
 // Game has no separate dialogue-formatting call: its existing generators receive guidance only
 // when voice playback and its emotion setting are all enabled. Old or malformed settings stay off.

@@ -108,9 +108,10 @@ export async function resolvePackageAgentLorebookEntries(
       chat.mode,
     );
   const books = createLorebooksStorage(db);
-  const sourceEntries = (await books.listEntriesByLorebooks([
-    selected.lorebookId.trim(),
-  ])) as unknown as LorebookEntry[];
+  // #9999: as the active swipes read it, like the prompt: not what a swiped-away reply wrote.
+  const sourceEntries = (await books.withActiveSwipes(
+    await books.listEntriesByLorebooks([selected.lorebookId.trim()]),
+  )) as unknown as LorebookEntry[];
   const macros = await buildPromptMacroContext({
     db,
     chatId,
@@ -124,6 +125,7 @@ export async function resolvePackageAgentLorebookEntries(
           scenario: cardPromptText(persona.scenario),
           backstory: cardPromptText(persona.backstory),
           appearance: cardPromptText(persona.appearance),
+          outfit: persona.outfit,
         }
       : {},
     variables: {},

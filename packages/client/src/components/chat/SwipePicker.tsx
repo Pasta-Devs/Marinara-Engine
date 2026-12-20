@@ -13,6 +13,7 @@ import {
 } from "../../lib/character-greetings";
 import { cn } from "../../lib/utils";
 import { RoleplayMessagePreview } from "./ChatMessage";
+import { FINE_POINTER_QUERY, NARROW_PHONE_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 interface SwipePickerProps {
   chatId: string;
@@ -112,7 +113,7 @@ export function SwipePicker({
   // Scrolling instead of remounting the pane keeps focus on Previous and Next.
   useEffect(() => {
     paneRef.current?.scrollTo({ top: 0 });
-    if (reading && window.matchMedia("(max-width: 639px)").matches)
+    if (reading && matchesMediaQuery(NARROW_PHONE_QUERY))
       paneRef.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
   }, [reading, reader?.index]);
   const pickedCount = filters.flat().length;
@@ -250,7 +251,7 @@ export function SwipePicker({
         title={localizeUi(greeting ? "ui.chat.swipepicker.title" : "ui.chat.swipepicker.titleSwipes")}
         width="max-w-4xl"
         opaque
-        initialFocusRef={large && window.matchMedia("(pointer: fine)").matches ? searchRef : undefined}
+        initialFocusRef={large && matchesMediaQuery(FINE_POINTER_QUERY) ? searchRef : undefined}
         restoreFocusRef={triggerRef}
         panelClassName={cn("sm:h-[min(80dvh,34rem)] sm:overflow-hidden", large && "max-sm:h-[85dvh]")}
         contentClassName="sm:flex sm:flex-col sm:overflow-hidden sm:p-0"

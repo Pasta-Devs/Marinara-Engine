@@ -1,7 +1,16 @@
-import { compactQuestProgressForContext, formatCustomTrackerFieldForPrompt } from "@marinara-engine/shared";
+import {
+  compactQuestProgressForContext,
+  formatCustomTrackerFieldForPrompt,
+  omitCharacterTrackerFields,
+  parseTrackerHiddenFields,
+  resolvePersonaStatsFieldSettings,
+  type CharacterTrackerField,
+  type PersonaStatsFieldSettings,
+} from "@marinara-engine/shared";
+import { compactPresentCharactersForHiddenFields } from "../agents/agent-tracker-context.js";
 import { formatBeholderStateForPrompt, normalizeBeholderState } from "../agents/beholder-state.js";
 import { wrapContent } from "../prompt/format-engine.js";
-import { parseJsonOrNull } from "../../utils/large-json.js";
+import { parseJsonOrNull, trimmedStringOrNull } from "../../utils/large-json.js";
 
 type WrapFormat = "xml" | "markdown" | "none";
 
@@ -20,7 +29,9 @@ type GameStateSnapshotLike = {
   worldCustomFields?: unknown;
   presentCharacters?: unknown;
   personaStats?: unknown;
+  personaPools?: unknown;
   playerStats?: unknown;
+  hiddenTrackerFields?: unknown;
 };
 
 export const COMMITTED_TRACKER_AGENT_TYPES = new Set([
@@ -46,10 +57,6 @@ const CHARACTER_RESERVED_CUSTOM_FIELD_NAMES = new Set([
   "stats",
 ]);
 
-function asText(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 function finiteNumberText(value: unknown): string | null {
   const numberValue =
     typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
@@ -68,13 +75,13 @@ function isNonEmptyLine(line: string | null): line is string {
 }
 
 function formatStatLine(stat: any): string | null {
-  const name = asText(stat?.name);
+  const name = trimmedStringOrNull(stat?.name);
   if (!name) return null;
   return `- ${name}: ${formatStatValue(stat?.value, stat?.max)}`;
 }
 
 function formatStatSummary(stat: any): string | null {
-  const name = asText(stat?.name);
+  const name = trimmedStringOrNull(stat?.name);
   if (!name) return null;
   return `${name}: ${formatStatValue(stat?.value, stat?.max)}`;
 }
@@ -86,18 +93,18 @@ function normalizeTrackerFieldName(value: string) {
 function formatNamedValueLine(field: unknown, reservedNames?: ReadonlySet<string>): string | null {
   if (!field || typeof field !== "object" || Array.isArray(field)) return null;
   const record = field as Record<string, unknown>;
-  const name = asText(record.name);
+  const name = trimmedStringOrNull(record.name);
   if (!name || reservedNames?.has(normalizeTrackerFieldName(name))) return null;
-  const value = asText(record.value);
+  const value = trimmedStringOrNull(record.value);
   return value ? `${name}: ${value}` : null;
 }
 
 function formatCharacterLine(character: any): string | null {
   if (typeof character === "string") {
-    const name = asText(character);
+    const name = trimmedStringOrNull(character);
     return name ? `- ${name}` : null;
   }
-  const name = asText(character?.name);
+  const name = trimmedStringOrNull(character?.name);
   if (!name) return null;
 
   const details: string[] = [];
@@ -116,18 +123,18 @@ function formatCharacterLine(character: any): string | null {
     if (statStr) details.push(`stats: ${statStr}`);
   }
 
-  const label = [asText(character.emoji), name].filter(Boolean).join(" ");
+  const label = [trimmedStringOrNull(character.emoji), name].filter(Boolean).join(" ");
   const detailStr = details.length > 0 ? ` (${details.join("; ")})` : "";
   return `- ${label}${detailStr}`;
 }
 
 function formatQuestLine(quest: any): string | null {
-  const name = asText(quest?.name);
+  const name = trimmedStringOrNull(quest?.name);
   if (!name) return null;
   const objectives = Array.isArray(quest.objectives)
     ? quest.objectives
         .map((objective: any) => {
-          const text = asText(objective?.text);
+          const text = trimmedStringOrNull(objective?.text);
           return text ? `  ${objective.completed ? "[x]" : "[ ]"} ${text}` : null;
         })
         .filter(isNonEmptyLine)
@@ -137,7 +144,7 @@ function formatQuestLine(quest: any): string | null {
 }
 
 function formatInventoryTrackerLine(item: any): string | null {
-  const name = asText(item?.name);
+  const name = trimmedStringOrNull(item?.name);
   if (!name) return null;
   const quantity = finiteNumberText(item?.qty);
   const details = [
@@ -147,7 +154,28 @@ function formatInventoryTrackerLine(item: any): string | null {
   return `- ${name}${quantity && Number(quantity) > 1 ? ` x${quantity}` : ""}${details.length ? ` (${details.join("; ")})` : ""}`;
 }
 
-export function buildCommittedTrackerContextBlock(args: {
+/** The `<context>` block before the newest message: the trackers' saved state and the present message range. */
+export function buildCommittedTrackerContextBlock(
+  args: Parameters<typeof committedTrackerParts>[0] & {
+    /** Leave out the Markdown line telling the narrator not to re-describe this state. */
+    omitNarratorNote?: boolean;
+    /** The sentence naming the messages the prompt sends word for word, when Chat Summary headers are on. */
+    presentRange?: string | null;
+  },
+): string | null {
+  const trackerParts = committedTrackerParts(args);
+  const parts = args.presentRange ? [args.presentRange, ...trackerParts] : trackerParts;
+  if (parts.length === 0) return null;
+  const note = !args.omitNarratorNote && trackerParts.length > 0;
+
+  return args.wrapFormat === "none"
+    ? `Context:\n${parts.join("\n\n")}`
+    : args.wrapFormat === "xml"
+      ? `<context>\n${parts.map((part) => "    " + part.replace(/\n/g, "\n    ")).join("\n")}\n</context>`
+      : `# Context\n${note ? "*(Established state as of the last message. Do not re-describe — advance from here.)*\n" : ""}${parts.join("\n")}`;
+}
+
+function committedTrackerParts(args: {
   chatEnableAgents: boolean;
   activeAgentIds: string[];
   latestGameState: GameStateSnapshotLike | null | undefined;
@@ -155,17 +183,19 @@ export function buildCommittedTrackerContextBlock(args: {
   chatMetadata: Record<string, unknown>;
   wrapFormat: WrapFormat;
   excludeAgentIds?: ReadonlySet<string>;
-  /** Leave out the Markdown line telling the narrator not to re-describe this state. */
-  omitNarratorNote?: boolean;
-}): string | null {
-  if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return null;
+  /** Character Tracker fields switched off in its settings (#10266): left out of the Present Characters lines. */
+  characterFieldsOff?: readonly CharacterTrackerField[];
+  personaFieldSettings?: PersonaStatsFieldSettings;
+}): string[] {
+  if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return [];
 
   const active = new Set(args.activeAgentIds);
-  if (!args.activeAgentIds.some((id) => COMMITTED_TRACKER_AGENT_TYPES.has(id))) return null;
+  if (!args.activeAgentIds.some((id) => COMMITTED_TRACKER_AGENT_TYPES.has(id))) return [];
   for (const id of args.excludeAgentIds ?? []) active.delete(id);
   const hasWorldState = active.has("world-state");
   const hasCharTracker = active.has("character-tracker");
   const hasPersonaStats = active.has("persona-stats");
+  const personaFields = args.personaFieldSettings ?? resolvePersonaStatsFieldSettings(undefined);
   const hasQuest = active.has("quest");
   const hasCustomTracker = active.has("custom-tracker");
   const hasInventoryTracker = active.has("inventory-tracker");
@@ -199,13 +229,18 @@ export function buildCommittedTrackerContextBlock(args: {
   if (hasCharTracker) {
     const presentChars = parseJsonOrNull(snap.presentCharacters);
     if (Array.isArray(presentChars) && presentChars.length > 0) {
-      const charLines = presentChars.map(formatCharacterLine).filter(isNonEmptyLine);
+      // Hidden fields keep their stored text, so they are dropped here, by the row's own index.
+      const visibleChars = omitCharacterTrackerFields(
+        compactPresentCharactersForHiddenFields(presentChars, parseTrackerHiddenFields(snap.hiddenTrackerFields)),
+        args.characterFieldsOff ?? [],
+      ) as unknown[];
+      const charLines = visibleChars.map(formatCharacterLine).filter(isNonEmptyLine);
       if (charLines.length > 0)
         trackerParts.push(wrapContent(charLines.join("\n"), "Present Characters", args.wrapFormat));
     }
   }
 
-  if (hasPersonaStats && snap.personaStats) {
+  if (hasPersonaStats && personaFields.fieldsOn.includes("stats") && snap.personaStats) {
     const psBars = parseJsonOrNull(snap.personaStats);
     if (Array.isArray(psBars) && psBars.length > 0) {
       const barLines = psBars.map(formatStatLine).filter(isNonEmptyLine);
@@ -213,11 +248,35 @@ export function buildCommittedTrackerContextBlock(args: {
     }
   }
 
+  if (hasPersonaStats && personaFields.fieldsOn.includes("pools")) {
+    const pools = parseJsonOrNull(snap.personaPools);
+    if (Array.isArray(pools)) {
+      const lines = pools.map(formatStatLine).filter(isNonEmptyLine);
+      if (lines.length) trackerParts.push(wrapContent(lines.join("\n"), "Persona Pools", args.wrapFormat));
+    }
+  }
+
   if (snap.playerStats) {
     const stats = parseJsonOrNull(snap.playerStats) as any;
     if (stats) {
-      if (hasPersonaStats && stats.status) {
+      if (hasPersonaStats && personaFields.fieldsOn.includes("status") && stats.status) {
         trackerParts.push(wrapContent(`Status: ${stats.status}`, "Status", args.wrapFormat));
+      }
+
+      if (hasPersonaStats && personaFields.fieldsOn.includes("outfit") && trimmedStringOrNull(stats.personaOutfit)) {
+        trackerParts.push(
+          wrapContent(`Outfit: ${trimmedStringOrNull(stats.personaOutfit)}`, "Persona Outfit", args.wrapFormat),
+        );
+      }
+      if (
+        hasPersonaStats &&
+        personaFields.fieldsOn.includes("customFields") &&
+        Array.isArray(stats.personaCustomFields)
+      ) {
+        const lines = stats.personaCustomFields
+          .map((field: unknown) => formatNamedValueLine(field))
+          .filter(isNonEmptyLine);
+        if (lines.length) trackerParts.push(wrapContent(lines.join("\n"), "Persona Custom Fields", args.wrapFormat));
       }
 
       if (hasQuest && Array.isArray(stats.activeQuests) && stats.activeQuests.length > 0) {
@@ -228,7 +287,12 @@ export function buildCommittedTrackerContextBlock(args: {
         }
       }
 
-      if (hasPersonaStats && Array.isArray(stats.stats) && stats.stats.length > 0) {
+      if (
+        hasPersonaStats &&
+        personaFields.fieldsOn.includes("stats") &&
+        Array.isArray(stats.stats) &&
+        stats.stats.length > 0
+      ) {
         const statLines = (stats.stats as unknown[]).map(formatStatLine).filter(isNonEmptyLine);
         if (statLines.length > 0) trackerParts.push(wrapContent(statLines.join("\n"), "Stats", args.wrapFormat));
       }
@@ -275,13 +339,7 @@ export function buildCommittedTrackerContextBlock(args: {
     );
   }
 
-  if (trackerParts.length === 0) return null;
-
-  return args.wrapFormat === "none"
-    ? `Context:\n${trackerParts.join("\n\n")}`
-    : args.wrapFormat === "xml"
-      ? `<context>\n${trackerParts.map((part) => "    " + part.replace(/\n/g, "\n    ")).join("\n")}\n</context>`
-      : `# Context\n${args.omitNarratorNote ? "" : "*(Established state as of the last message. Do not re-describe — advance from here.)*\n"}${trackerParts.join("\n")}`;
+  return trackerParts;
 }
 
 /**
@@ -295,6 +353,8 @@ export function buildCommittedTrackerSections(args: {
   beholderState?: unknown;
   wrapFormat: WrapFormat;
   omitNarratorNote?: boolean;
+  characterFieldsOff?: readonly CharacterTrackerField[];
+  personaFieldSettings?: PersonaStatsFieldSettings;
 }): Record<string, string> {
   const sections: Record<string, string> = {};
   for (const agentType of new Set(args.activeAgentIds)) {
@@ -304,6 +364,8 @@ export function buildCommittedTrackerSections(args: {
       // Player notes belong to the shared context, never to an individual tracker.
       chatMetadata: {},
       omitNarratorNote: args.omitNarratorNote ?? true,
+      // The range belongs to the shared context as well.
+      presentRange: null,
     });
     if (content) sections[agentType] = content;
   }
@@ -318,6 +380,10 @@ export function injectCommittedTrackerContext(args: {
   beholderState?: unknown;
   chatMetadata: Record<string, unknown>;
   wrapFormat: WrapFormat;
+  characterFieldsOff?: readonly CharacterTrackerField[];
+  personaFieldSettings?: PersonaStatsFieldSettings;
+  /** The sentence naming the messages the prompt sends word for word; it goes in even without trackers. */
+  presentRange?: string | null;
   /** Return true only when an enabled preset section consumed this saved state. */
   placeSection?(agentType: string, content: string): boolean;
   dedupeLastMessageWrappers(messages: PromptMessage[]): void;
@@ -338,6 +404,9 @@ export function injectCommittedTrackerContext(args: {
     chatMetadata: args.chatMetadata,
     wrapFormat: args.wrapFormat,
     excludeAgentIds: placedAgentIds,
+    characterFieldsOff: args.characterFieldsOff,
+    personaFieldSettings: args.personaFieldSettings,
+    presentRange: args.presentRange,
   });
 
   if (!contextBlock) return;

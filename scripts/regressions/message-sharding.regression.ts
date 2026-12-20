@@ -640,7 +640,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   writeFileSync(yPath, JSON.stringify([messageRow("m-y1", "chat-y", "resident")]));
   const db = await createFileNativeDB();
   try {
-    // Lazy units (#5592 Phase 2) record self-heal marks at first LOAD, not at
+    // Lazy units (#5592) record self-heal marks at first LOAD, not at
     // boot — an unbounded select leases the table, which is that first load.
     await db.select().from(messages);
     await db._fileStore.flush();
@@ -673,7 +673,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   );
   const db = await createFileNativeDB();
   try {
-    // First touch loads and heals under lazy units (#5592 Phase 2).
+    // First touch loads and heals under lazy units (#5592).
     await db.select().from(messages);
     await db._fileStore.flush();
     const yRows = JSON.parse(
@@ -1651,7 +1651,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   }
 }
 
-// ── #5592 Phase 0: swipe reads are chat-scoped and inArray stays linear ──
+// ── #5592: swipe reads are chat-scoped and inArray stays linear ──
 // The WHERE-less swipe scans existed because inArray membership used to cost
 // O(ids) per scanned row (#3402). The store now resolves membership Sets once
 // per condition, so the scoped form is both correct across chats and linear.
@@ -1714,7 +1714,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   }
 }
 
-// ── #5592 Phase 0: an emptied shard's file deletion survives a failed flush ──
+// ── #5592: an emptied shard's file deletion survives a failed flush ──
 // "Dirty key with no rows" may only unlink the shard file on positive evidence
 // (the table's full row set resident). A flush failure between the delete and
 // the write must retry into the same deletion, never strand or double-free.
@@ -1770,7 +1770,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   }
 }
 
-// ── #5592 Phase 1: memory_chunks embeddings pack to Float64Array off the V8 heap ──
+// ── #5592: memory_chunks embeddings pack to Float64Array off the V8 heap ──
 // On-disk bytes must stay identical (no STORAGE_VERSION bump): rows serialize
 // back to the exact original text, unprojected selects return the original
 // string, and only projected selects observe the packed vector.
@@ -1858,30 +1858,47 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   const dir = tempStorageDir();
   mkdirSync(join(dir, "tables", "memory_chunks"), { recursive: true });
   const nonCanonical = "[1.0, 1E-3]";
+  // Two more that must stay strings: "-0" serializes back as "0", and a
+  // canonical array of non-numbers passes the text check but is no vector.
+  const keptAsText: Record<string, string> = {
+    "chunk-a": nonCanonical,
+    "chunk-zero": "[-0,0.5]",
+    "chunk-nulls": "[null,0.5]",
+  };
   writeFileSync(
     join(dir, "tables", "memory_chunks", `${encodeShardKey("chat-a")}.json`),
-    JSON.stringify([
-      {
-        id: "chunk-a",
+    JSON.stringify(
+      Object.entries(keptAsText).map(([id, embedding]) => ({
+        id,
         chat_id: "chat-a",
         content: "chunked",
-        embedding: nonCanonical,
+        embedding,
         embedding_space_id: "space-1",
         message_count: 1,
         first_message_at: "2026-08-08T10:00:00.000Z",
         last_message_at: "2026-08-08T10:00:00.000Z",
         created_at: "2026-08-08T10:00:00.000Z",
-      },
-    ]),
+      })),
+    ),
   );
   const db = await createFileNativeDB();
   try {
     const rows = await db.select().from(memoryChunks);
-    assert.equal(rows[0]!.embedding, nonCanonical, "non-canonical text is left as a string");
-    await db.update(memoryChunks).set({ content: "touched" }).where(eq(memoryChunks.id, "chunk-a"));
+    const projected = await db.select({ id: memoryChunks.id, embedding: memoryChunks.embedding }).from(memoryChunks);
+    for (const [id, text] of Object.entries(keptAsText)) {
+      assert.equal(rows.find((row) => row.id === id)?.embedding, text, `${text} is left as a string`);
+      assert.equal(
+        projected.find((row) => row.id === id)?.embedding,
+        text,
+        `${text} is never packed, so projected selects get the string too`,
+      );
+    }
+    await db.update(memoryChunks).set({ content: "touched" }).where(eq(memoryChunks.chatId, "chat-a"));
     await db._fileStore.flush();
     const persisted = readFileSync(join(dir, "tables", "memory_chunks", `${encodeShardKey("chat-a")}.json`), "utf8");
-    assert.ok(persisted.includes(JSON.stringify(nonCanonical)), "a rewrite preserves the non-canonical text verbatim");
+    for (const text of Object.values(keptAsText)) {
+      assert.ok(persisted.includes(JSON.stringify(text)), `a rewrite preserves ${text} verbatim`);
+    }
 
     // lorebook_entries.embedding gets the same packed treatment (#5592):
     // canonical vectors round-trip byte-identically and unprojected reads

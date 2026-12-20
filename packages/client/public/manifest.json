@@ -2,11 +2,11 @@
   "name": "Marinara Engine",
   "short_name": "Marinara",
   "description": "AI Chat & Roleplay Frontend — Conversation, Roleplay, Game",
-  "version": "2.5.3",
+  "version": "2.5.4",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f13",
-  "theme_color": "#0f0f13",
+  "background_color": "#121114",
+  "theme_color": "#121114",
   "icons": [
     {
       "src": "/favicon.png",

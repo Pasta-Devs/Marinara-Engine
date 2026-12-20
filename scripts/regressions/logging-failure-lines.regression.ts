@@ -84,9 +84,9 @@ assert.doesNotMatch(decisionDefault, /cannot serve decisions/u, "the slot writes
 const { runWithRootLogContext } = await import("../../packages/server/src/lib/log-context.js");
 const { getLogContext } = await import("../../packages/server/src/lib/log-context.js");
 const { decisionProcessService } =
-  await import("../../packages/server/src/services/sidecar/decision-process.service.js");
+  await import("../../packages/server/src/platform/local-models/decision-process.service.js");
 const { utilitySidecarService } =
-  await import("../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+  await import("../../packages/server/src/platform/local-models/utility-sidecar.service.js");
 const startContexts: Array<string | undefined> = [];
 const decisionStarter = decisionProcessService as unknown as { start: () => Promise<string | null> };
 const utilityStarter = utilitySidecarService as unknown as { start: () => Promise<void> };
@@ -144,7 +144,49 @@ await app.close();
 
 // Model and provider text stays out of warn lines at the sites that used to include it.
 const read = (path: string) => readFileSync(new URL(`../../packages/server/src/${path}`, import.meta.url), "utf8");
-assert.doesNotMatch(read("routes/game.routes.ts"), /logger\.warn\([^;]*raw\.slice/u);
+// The Game route and the services its code moved to (#10605).
+for (const path of [
+  "routes/game.routes.ts",
+  "services/game/checkpoint.service.ts",
+  "services/game/experience-generation.service.ts",
+  "services/game/experience-state.service.ts",
+  "services/game/game-assets.service.ts",
+  "services/game/game-chat-records.ts",
+  "services/game/game-combat.service.ts",
+  "services/game/game-data-edit.service.ts",
+  "services/game/game-generation-runtime.ts",
+  "services/game/game-illustration-assets.ts",
+  "services/game/game-image-prompts.ts",
+  "services/game/game-journal.service.ts",
+  "services/game/game-map.service.ts",
+  "services/game/game-meta-loaders.ts",
+  "services/game/game-party-roster.ts",
+  "services/game/game-party.service.ts",
+  "services/game/game-request-results.ts",
+  "services/game/game-scene-media.ts",
+  "services/game/game-sessions.service.ts",
+  "services/game/game-setup-blueprint.ts",
+  "services/game/game-setup.service.ts",
+  "services/game/game-state-actions.service.ts",
+  "services/game/game-storyboards.service.ts",
+  "services/game/game-storyboards.ts",
+  "services/game/game-world-maker.service.ts",
+  "services/game/game-world.service.ts",
+  "services/game/journal.service.ts",
+  "services/game/map.service.ts",
+  "services/game/party-turn.service.ts",
+  "services/game/scene-asset-npcs.ts",
+  "services/game/scene-wrap.service.ts",
+  "services/game/session-conclusion.ts",
+  "services/game/session-lorebook-keeper.ts",
+  "services/game/session.service.ts",
+  "services/game/skill-check-resolution.service.ts",
+  "services/game/time.service.ts",
+  "services/game/world-writing.service.ts",
+  "services/multiplayer/game-runtime.ts",
+  "services/spotify/game-spotify-music.service.ts",
+])
+  assert.doesNotMatch(read(path), /logger\.warn\([^;]*raw\.slice/u);
 assert.doesNotMatch(read("services/game/dice.service.ts"), /logger\.warn\(\{ request: request\.slice/u);
 assert.doesNotMatch(read("services/spotify/spotify.service.ts"), /logger\.warn\([^;]*body\.slice/u);
 assert.doesNotMatch(read("services/video/video-generation.ts"), /logger\.warn\([^;]*pollText\.slice/u);

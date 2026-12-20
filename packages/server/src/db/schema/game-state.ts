@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Game State Snapshots
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const gameStateSnapshots = fileTable("game_state_snapshots", {
@@ -26,6 +23,8 @@ export const gameStateSnapshots = fileTable("game_state_snapshots", {
   playerStats: text("player_stats"),
   /** JSON array of persona stat bars */
   personaStats: text("persona_stats"),
+  /** JSON array of live persona RPG pools */
+  personaPools: text("persona_pools"),
 
   /** JSON object of manually-edited fields — keys are field names, values are the user-set values. */
   manualOverrides: text("manual_overrides"),

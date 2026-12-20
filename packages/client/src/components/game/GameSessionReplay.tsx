@@ -17,7 +17,7 @@ import type {
   Message,
 } from "@marinara-engine/shared";
 import type { SpriteInfo } from "../../hooks/use-characters";
-import { useGameSessions } from "../../hooks/use-game";
+import { gameKeys, useGameSessions } from "../../hooks/use-game";
 import { useGameTurnStoryboards } from "../../hooks/use-game-storyboards";
 import { api } from "../../lib/api-client";
 import { audioManager } from "../../lib/game-audio";
@@ -382,6 +382,7 @@ interface GameSessionReplayProps {
   activeCharacterIds: string[];
   personaInfo?: PersonaInfo;
   spriteMap: Map<string, SpriteInfo[]>;
+  linkedSpriteMap?: Map<string, SpriteInfo[]>;
   speakerAvatarMap: Map<string, SpeakerAvatarInfo>;
   gameVoiceVolume: number;
   directionsActive: boolean;
@@ -401,6 +402,7 @@ export function GameSessionReplay({
   activeCharacterIds,
   personaInfo,
   spriteMap,
+  linkedSpriteMap,
   speakerAvatarMap,
   gameVoiceVolume,
   directionsActive,
@@ -422,7 +424,7 @@ export function GameSessionReplay({
     [gameSessionsQuery.data, sessionNumber],
   );
   const replayMessagesQuery = useQuery({
-    queryKey: ["game", "session-replay", sessionChat?.id ?? ""],
+    queryKey: gameKeys.sessionReplay(sessionChat?.id ?? ""),
     queryFn: () => api.get<Message[]>(`/chats/${sessionChat!.id}/messages`),
     enabled: !!sessionChat?.id,
     staleTime: 60_000,
@@ -578,7 +580,7 @@ export function GameSessionReplay({
 
   const choicesSlot =
     turnComplete && hasChoices && !replayComplete ? (
-      <div className="pointer-events-auto mb-2 flex max-h-[clamp(8rem,30svh,14rem)] min-h-0 w-full shrink justify-center overflow-hidden sm:max-h-[clamp(9rem,36svh,20rem)] md:max-h-[min(52dvh,32rem)]">
+      <div className="pointer-events-auto mb-2 flex max-h-[clamp(8rem,36svh,17rem)] min-h-0 w-full shrink justify-center overflow-hidden sm:max-h-[clamp(9rem,36svh,20rem)] md:max-h-[min(52dvh,32rem)]">
         <GameChoiceCards
           key={turn.message.id}
           choices={choiceLabels}
@@ -684,6 +686,7 @@ export function GameSessionReplay({
         activeCharacterIds={activeCharacterIds}
         personaInfo={personaInfo}
         spriteMap={spriteMap}
+        linkedSpriteMap={linkedSpriteMap}
         speakerAvatarMap={speakerAvatarMap}
         onActiveSpeakerChange={onActiveSpeakerChange}
         onSegmentEnter={(segmentIndex) => {

@@ -18,7 +18,7 @@ import {
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { agentKeys } from "./use-agents";
-import { chatKeys } from "./use-chats";
+import { invalidateChatRecords } from "../lib/chat-keys";
 import { i18n } from "../localization/i18n";
 import {
   beginCapabilityClientImport,
@@ -39,6 +39,9 @@ export const capabilityPackageKeys = {
     [...capabilityPackageKeys.rulesets(), "catalog", rulesetId, catalogId, version ?? "latest"] as const,
   rulesetSource: (rulesetId: string, version: number) =>
     [...capabilityPackageKeys.rulesets(), "source", rulesetId, version] as const,
+  rulesetStringsRoot: () => [...capabilityPackageKeys.rulesets(), "strings"] as const,
+  rulesetStrings: (rulesetId: string | undefined, version: number | undefined, locale: string) =>
+    [...capabilityPackageKeys.rulesetStringsRoot(), rulesetId, version ?? "latest", locale] as const,
   releaseNotes: (id: string) => [...capabilityPackageKeys.all, "release-notes", id] as const,
   documentation: (id: string, guide: string) => [...capabilityPackageKeys.all, "documentation", id, guide] as const,
 };
@@ -131,7 +134,7 @@ export async function syncRulesetLanguage(
 ): Promise<void> {
   try {
     await api.post("/capability-packages/rulesets/language", { locale });
-    await queryClient.invalidateQueries({ queryKey: [...capabilityPackageKeys.rulesets(), "strings"] });
+    await queryClient.invalidateQueries({ queryKey: capabilityPackageKeys.rulesetStringsRoot() });
   } catch {
     // English stays on screen; opening the page again tries again.
   }
@@ -141,7 +144,7 @@ export async function syncRulesetLanguage(
  *  none is kept in that language. Under `rulesets()`, so an install or an import refreshes it. */
 export function useRulesetStrings(rulesetId: string | undefined, version: number | undefined, locale: string) {
   return useQuery({
-    queryKey: [...capabilityPackageKeys.rulesets(), "strings", rulesetId, version ?? "latest", locale] as const,
+    queryKey: capabilityPackageKeys.rulesetStrings(rulesetId, version, locale),
     queryFn: () => {
       const query = new URLSearchParams({ rulesetId: rulesetId!, locale });
       if (version !== undefined) query.set("version", String(version));
@@ -666,7 +669,7 @@ export function useCapabilityClientModules() {
             error: capabilityClientErrorMessage(error),
             attempt,
           });
-          console.error(`Could not load client capability ${item.id}`, error);
+          console.error(`[capabilities] Could not load client capability ${item.id}`, error);
         });
     }
     for (const packageId of capabilityClientModuleStates.keys()) {
@@ -682,7 +685,8 @@ function useInvalidateCapabilityState() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: capabilityPackageKeys.all }),
       queryClient.invalidateQueries({ queryKey: agentKeys.all }),
-      queryClient.invalidateQueries({ queryKey: chatKeys.all }),
+      // Removing a package takes its agents out of every chat; its lorebook claims sit under each chat's detail.
+      invalidateChatRecords(queryClient),
     ]);
   };
 }

@@ -1,22 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
-import { createServer } from "node:http";
-import { once } from "node:events";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { ChatMessage, ChatOptions, LLMUsage } from "../../packages/server/src/services/llm/base-provider.js";
 import type { ResolveGenerationToolsArgs } from "../../packages/server/src/services/generation/tool-resolution-runtime.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-game-tools-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("game-tools");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
@@ -192,8 +187,9 @@ async function* narrator(messages: ChatMessage[], options: ChatOptions): AsyncGe
     }
   }
   if (!emptyNarrator)
-    yield refusedCommand ||
-      (requestTextRoll && !outcomeRewrite ? "[dice: d1]" : "The gate opens with the recorded result.");
+    yield (
+      refusedCommand || (requestTextRoll && !outcomeRewrite ? "[dice: d1]" : "The gate opens with the recorded result.")
+    );
   return {
     promptTokens: 11,
     completionTokens: 5,
@@ -272,9 +268,7 @@ try {
   });
   let wireFamily: "anthropic" | "google" = "anthropic";
   let outbound: Record<string, any> | undefined;
-  const wireServer = createServer(async (request, response) => {
-    let raw = "";
-    for await (const chunk of request) raw += chunk;
+  const wireServer = await startFakeProvider((_request, response, raw) => {
     outbound = JSON.parse(raw);
     response.writeHead(200, { "Content-Type": "application/json" });
     response.end(
@@ -292,11 +286,7 @@ try {
       ),
     );
   });
-  wireServer.listen(0, "127.0.0.1");
-  await once(wireServer, "listening");
   try {
-    const address = wireServer.address();
-    assert.ok(address && typeof address === "object");
     for (const family of ["anthropic", "google"] as const) {
       wireFamily = family;
       await planGameToolCalls({
@@ -306,7 +296,7 @@ try {
           model: family === "anthropic" ? "claude-sonnet-4-6" : "gemini-2.0-flash",
           defaultParameters: JSON.stringify({ temperature: 0.23, maxTokens: 3072 }),
         },
-        baseUrl: `http://127.0.0.1:${address.port}`,
+        baseUrl: wireServer.origin,
         messages: [
           { role: "system", content: "Narrator: output only scene prose." },
           { role: "user", content: "Try the gate." },
@@ -338,7 +328,7 @@ try {
     wireFamily = "google";
     await planGameToolCalls({
       connection: { ...plannerWithKey, provider: "google", model: "gemini-4-argon", defaultParameters: null },
-      baseUrl: `http://127.0.0.1:${address.port}`,
+      baseUrl: wireServer.origin,
       messages: [{ role: "user", content: "Try the gate." }],
       tools: [
         {
@@ -354,7 +344,7 @@ try {
     assert.equal(outbound?.generationConfig?.thinkingConfig?.thinkingLevel, "medium");
     assert.ok(outbound?.generationConfig?.maxOutputTokens > 2048, "Argon planning keeps room for its thinking");
   } finally {
-    await new Promise<void>((resolve, reject) => wireServer.close((error) => (error ? reject(error) : resolve())));
+    await wireServer.close();
   }
   for (const provider of ["claude_subscription", "grok_subscription", "google"] as const) {
     const connection = await connections.create({
@@ -726,7 +716,6 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     excludedSourceAgentIds: [],
-    gameState: null,
     gameSpotifyMusicEnabled: false,
     agentContext: { chatMode: "game", characters: [], recentMessages: [], memory: {} },
     emitMetadataPatch: () => {},
@@ -866,8 +855,7 @@ try {
   ] = originals;
   capabilityPackageManager.gmVerbTableSource = originalVerbSource;
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 console.log(
   "Game tool planning stays provider-isolated; semantic lore searches honor scope, vectors, and their own toggle.",

@@ -28,6 +28,16 @@ assert.equal(
   "Other audio sources keep their configured models endpoint",
 );
 assert.equal(
+  buildConnectionTestCatalogUrl("http://localhost:8880/v1/audio/speech?api-version=2", "audio", "/models", "openai"),
+  "http://localhost:8880/v1/models?api-version=2",
+  "#10193: a whole /audio/speech address tests its own server's model list and keeps the query string",
+);
+assert.equal(
+  buildConnectionTestCatalogUrl("http://localhost:8000/", "audio", "/models", "pockettts"),
+  "http://localhost:8000/models",
+  "PocketTTS keeps its path",
+);
+assert.equal(
   normalizeGoogleGenerativeLanguageBaseUrl("https://generativelanguage.googleapis.com/v1"),
   "https://generativelanguage.googleapis.com/v1beta",
   "Legacy Gemini v1 connection URLs must use the supported v1beta endpoint",

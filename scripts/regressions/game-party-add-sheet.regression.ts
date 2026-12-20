@@ -1,7 +1,7 @@
 /**
  * A character added to a game on a ruleset from the Characters panel or Chat Settings (PATCH
  * /api/chats/:id) joins with a copy of their card's ruleset sheet, as one the Game Master recruits
- * does: the laptop playtest (2026-10-24) found Kesh, a level 5 monk, on a blank level-1 sheet. One
+ * does: the laptop playtest found Kesh, a level 5 monk, on a blank level-1 sheet. One
  * who already has a game card keeps it, and a game with no ruleset gets no card from here. The game's
  * party list follows who joins and leaves, on any game (six in the chat, four in the party, the same
  * playtest).
@@ -84,6 +84,21 @@ try {
     app.inject({ method: "PATCH", url: `/api/chats/${chatId}`, payload: { characterIds: ids } });
 
   const played = await game(true);
+  const marker = { roomId: "room", epoch: "epoch" };
+  await chats.patchMetadata(played.id, {
+    multiplayer: { ...marker, role: "host", status: "ended" },
+    multiplayerGamePending: { ...marker, messageId: "reply", content: "Last move", players: [] },
+  });
+  assert.equal((await add(played.id, [mara.id])).statusCode, 409);
+  assert.equal((await chats.getById(played.id))!.characterIds, played.characterIds);
+  assert.deepEqual(await partyOf(played.id), [bram.id, "npc:guide"]);
+  assert.deepEqual(
+    (await cardsOf(played.id)).map((card) => card.name),
+    ["Bram"],
+  );
+  const rename = await app.inject({ method: "PATCH", url: `/api/chats/${played.id}`, payload: { name: "Camp" } });
+  assert.equal(rename.statusCode, 200, rename.body);
+  await chats.patchMetadata(played.id, { multiplayerGamePending: null });
   const response = await add(played.id, [bram.id, kesh.id, mara.id]);
   assert.equal(response.statusCode, 200, response.body);
   const cards = await cardsOf(played.id);

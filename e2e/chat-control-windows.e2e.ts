@@ -3,14 +3,9 @@ import { openChatTool } from "./chat-settings-tools.js";
 // connected chat, Roleplay's package toolbars) are windows that minimize to buttons ("bubbles") you can
 // place anywhere. Bubbles snap into line with each other, and their places save with the chat.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { closeChatSettings, openChatSettings, resetChatView } from "./chat-settings-tools.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 
 const GAME_CONTROLS = "control:game";
 const SESSION = "control:session";
@@ -50,24 +45,6 @@ async function createGameWithConnectedChat(request: APIRequestContext) {
     (await request.post(`/api/chats/${game.id}/connect`, { data: { targetChatId: partner.id } })).ok(),
   ).toBeTruthy();
   return { gameId: game.id, partnerId: partner.id };
-}
-
-async function prepare(page: Page, chatId: string, ui: Record<string, unknown> = {}) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId, version: APP_VERSION },
-  );
 }
 
 function bubble(page: Page, id: string) {
@@ -120,7 +97,7 @@ test.describe("chat control windows on desktop", () => {
   test("Game inventory controls stay above a pinned chat window", async ({ page, request }) => {
     const { gameId, partnerId } = await createGameWithConnectedChat(request);
     try {
-      await prepare(page, gameId);
+      await prepareApp(page, { chatId: gameId });
       await page.goto("/");
       const settings = await openChatSettings(page);
       await settings.locator('[data-window-control="pin"]').click();
@@ -143,7 +120,7 @@ test.describe("chat control windows on desktop", () => {
   test("theme-sized bubbles stay separated and inside the chat when their size changes", async ({ page, request }) => {
     const { gameId, partnerId } = await createGameWithConnectedChat(request);
     try {
-      await prepare(page, gameId);
+      await prepareApp(page, { chatId: gameId });
       await page.goto("/");
       await expect(bubble(page, VOLUME)).toBeVisible();
       const theme = await page.addStyleTag({
@@ -204,7 +181,7 @@ test.describe("chat control windows on desktop", () => {
   }) => {
     const { gameId, partnerId } = await createGameWithConnectedChat(request);
     try {
-      await prepare(page, gameId);
+      await prepareApp(page, { chatId: gameId });
       await page.goto("/");
       const launcher = bubble(page, VOLUME);
       await expect(launcher).toBeVisible();
@@ -244,7 +221,7 @@ test.describe("chat control windows on desktop", () => {
   }, testInfo) => {
     const { gameId, partnerId } = await createGameWithConnectedChat(request);
     try {
-      await prepare(page, gameId);
+      await prepareApp(page, { chatId: gameId });
       await page.goto("/");
       const game = page.locator('[data-chat-mode="game"]');
       await expect(game).toBeVisible({ timeout: 30_000 });
@@ -391,7 +368,7 @@ test("Game controls dock as usable Settings sections, persist and pop out again"
   const desktop = testInfo.project.name.includes("desktop");
   const ids = [SESSION, VOLUME, ASSETS, GAME_CONTROLS];
   try {
-    await prepare(page, gameId);
+    await prepareApp(page, { chatId: gameId });
     await page.goto("/");
     const settings = page.locator('[data-window="chat-settings"]');
     for (const id of ids) {
@@ -461,12 +438,16 @@ test("Game controls dock as usable Settings sections, persist and pop out again"
     }
     await openChatSettings(page);
     await resetChatView(page);
+    // A phone reset keeps docked controls in Chat Settings and clears only the phone's button and menu places (#10271).
+    const stillDocked = desktop ? [] : ids.filter((id) => id !== VOLUME);
+    for (const id of stillDocked) await expect(settings.locator(`[data-docked-chat-control="${id}"]`)).toBeVisible();
     await settings.locator('[data-window-control="close"]').click();
     if (desktop) {
       for (const id of ids) await expect(bubble(page, id)).toBeVisible();
     } else {
       await page.locator("[data-chat-tools-menu-button]").click();
-      for (const id of ids) await expect(page.locator(`[data-chat-tools-menu-item="${id}"]`)).toBeVisible();
+      await expect(page.locator(`[data-chat-tools-menu-item="${VOLUME}"]`)).toBeVisible();
+      for (const id of stillDocked) await expect(page.locator(`[data-chat-tools-menu-item="${id}"]`)).toHaveCount(0);
     }
     await page.screenshot({
       path: testInfo.outputPath("game-controls-docked-and-restored.png"),
@@ -493,7 +474,7 @@ test("phone docking and pop-out preserve a control's desktop geometry, pin and l
         })
       ).ok(),
     ).toBeTruthy();
-    await prepare(page, gameId);
+    await prepareApp(page, { chatId: gameId });
     await page.goto("/");
     await openChatTool(page, VOLUME);
     await controlWindow(page, VOLUME).getByRole("button", { name: "Put back in Chat Settings", exact: true }).click();
@@ -550,12 +531,15 @@ test("Game Character Profiles stays separate, movable and locked across reload w
         })
       ).ok(),
     ).toBeTruthy();
-    await prepare(page, gameId, {
-      theme: "light",
-      chatWidgetPreset: "mari",
-      chatWidgetApplyFont: false,
-      chatWidgetApplyShape: false,
-      chatWidgetApplyColors: false,
+    await prepareApp(page, {
+      chatId: gameId,
+      ui: {
+        theme: "light",
+        chatWidgetPreset: "mari",
+        chatWidgetApplyFont: false,
+        chatWidgetApplyShape: false,
+        chatWidgetApplyColors: false,
+      },
     });
     await page.goto("/");
     const launcher = bubble(page, id);
@@ -634,7 +618,7 @@ test("automatic button rows and columns resize, persist, and restore free positi
   );
   const { gameId, partnerId } = await createGameWithConnectedChat(request);
   try {
-    await prepare(page, gameId);
+    await prepareApp(page, { chatId: gameId });
     await page.goto("/");
     const launcher = bubble(page, VOLUME);
     await expect(launcher).toBeVisible();

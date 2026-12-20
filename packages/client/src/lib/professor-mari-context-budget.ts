@@ -1,4 +1,4 @@
-import { LOCAL_SIDECAR_CONNECTION_ID, type APIConnection, type Message } from "@marinara-engine/shared";
+import { LOCAL_SIDECAR_CONNECTION_ID, type APIConnection, type Message, recordOrNull } from "@marinara-engine/shared";
 import { parseMessageExtraRecord } from "./chat-message-extra";
 
 export type ProfessorMariContextBudget = {
@@ -6,10 +6,6 @@ export type ProfessorMariContextBudget = {
   maxTokens: number;
   percentage: number;
 };
-
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
 
 function tokenCount(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
@@ -25,7 +21,7 @@ export function resolveProfessorMariContextBudget(
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
     if (message?.role !== "assistant") continue;
-    const generationInfo = record(parseMessageExtraRecord(message.extra).generationInfo);
+    const generationInfo = recordOrNull(parseMessageExtraRecord(message.extra).generationInfo);
     if (!generationInfo) continue;
     if (
       Object.prototype.hasOwnProperty.call(generationInfo, "tokensContext") ||
@@ -36,7 +32,7 @@ export function resolveProfessorMariContextBudget(
       if (usedTokens === null) return null;
       return { usedTokens, maxTokens, percentage: Math.min(100, (usedTokens / maxTokens) * 100) };
     }
-    const legacyUsage = record(generationInfo.usage);
+    const legacyUsage = recordOrNull(generationInfo.usage);
     const promptTokens = tokenCount(generationInfo.tokensPrompt) ?? tokenCount(legacyUsage?.promptTokens);
     if (promptTokens === null) continue;
 
@@ -67,7 +63,7 @@ export function resolveChatContextBudget(
   }
   if (!connectionId) return null;
   const connection = connections.find(
-    (candidate): candidate is APIConnection => record(candidate)?.id === connectionId,
+    (candidate): candidate is APIConnection => recordOrNull(candidate)?.id === connectionId,
   );
   return resolveProfessorMariContextBudget(messages, connection?.maxContext);
 }

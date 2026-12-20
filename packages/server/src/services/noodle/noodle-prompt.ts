@@ -1,10 +1,6 @@
-// ──────────────────────────────────────────────
-// Noodle Prompt Instructions
-// ──────────────────────────────────────────────
 import {
   LIMITS,
   readNoodlePollFromMetadata,
-  type NoodleAccountKind,
   type NoodleInteraction,
   type NoodlePost,
   type NoodleSettings,
@@ -129,24 +125,12 @@ function formatNoodlePromptAccount(snapshot: NoodlePost["authorSnapshot"], fallb
   return `${snapshot.displayName} (@${snapshot.handle}; ${snapshot.kind} accountKey=${snapshot.kind}:${snapshot.entityId})`;
 }
 
-export interface NoodlePromptImageCandidate {
-  key: string;
-  imageUrl: string;
-  postId: string;
-  interactionId: string | null;
-  createdAt: string;
-}
-
 export function noodlePostImageKey(postId: string): string {
   return `noodle-post-image:${postId}`;
 }
 
 export function noodleReplyImageKey(interactionId: string): string {
   return `noodle-reply-image:${interactionId}`;
-}
-
-export function canGenerateNoodleActivityForAccountKind(kind: NoodleAccountKind): boolean {
-  return kind === "character" || kind === "random_user";
 }
 
 export function noodlePersonaCommentPostIds(
@@ -181,36 +165,6 @@ function promptRepliesForPost(
   return [...selected.values()].sort(
     (left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime(),
   );
-}
-
-export function collectNoodlePromptImageCandidates(
-  posts: NoodlePromptPost[],
-  interactions: NoodlePromptInteraction[],
-  options: { priorityActorAccountId?: string } = {},
-): NoodlePromptImageCandidate[] {
-  const candidates: NoodlePromptImageCandidate[] = [];
-  for (const post of posts) {
-    if (post.imageUrl) {
-      candidates.push({
-        key: noodlePostImageKey(post.id),
-        imageUrl: post.imageUrl,
-        postId: post.id,
-        interactionId: null,
-        createdAt: post.createdAt,
-      });
-    }
-    for (const reply of promptRepliesForPost(interactions, post.id, options.priorityActorAccountId)) {
-      if (!reply.imageUrl) continue;
-      candidates.push({
-        key: noodleReplyImageKey(reply.id),
-        imageUrl: reply.imageUrl,
-        postId: post.id,
-        interactionId: reply.id,
-        createdAt: reply.createdAt,
-      });
-    }
-  }
-  return candidates;
 }
 
 export function formatNoodleTimelineForPrompt(

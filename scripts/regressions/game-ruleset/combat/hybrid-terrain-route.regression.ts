@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-hybrid-terrain-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("hybrid-terrain");
 
 const { default: Fastify } = await import("../../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../../packages/server/src/db/connection.js");
@@ -269,8 +266,7 @@ try {
   assert.deepEqual(invalidTerrainInput, invalidTerrainSnapshot);
   assert.equal(recoverableTerrain.ok, true);
   if (recoverableTerrain.ok) {
-    // A barrier of terrain that does not block is made a wall, not the whole brief thrown away (laptop
-    // interim 2026-10-26), and the error still says what was wrong.
+    // A barrier of terrain that does not block is made a wall, not the whole brief thrown away, and the error still says what was wrong.
     assert.deepEqual(recoverableTerrain.blueprint.battlefield?.terrainBrief, {
       features: [{ terrain: "wall", placement: "center", shape: "barrier" }],
     });
@@ -470,7 +466,7 @@ try {
   assert.equal(tacticalItem.statusCode, 400, tacticalItem.body);
   assert.match(tacticalItem.body, /That item does nothing in this fight/);
 
-  // By initiative (combat C6c), the chat's own choice first: the fight carries an order, and when the
+  // By initiative, the chat's own choice first: the fight carries an order, and when the
   // guard rolls ahead of the hero its turn is taken at once and sent back to be played from the board
   // as it was laid out. A chat set back to side starts without an order.
   const chatsStorage = createChatsStorage(db);
@@ -502,7 +498,7 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log("Hybrid tactical terrain route regression checks passed.");

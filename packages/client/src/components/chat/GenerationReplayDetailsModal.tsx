@@ -1,9 +1,17 @@
-import { stripGenerationGuideInstruction, type MessageExtra } from "@marinara-engine/shared";
-import { Copy } from "lucide-react";
+import {
+  stripGenerationGuideInstruction,
+  type Message,
+  type MessageExtra,
+  type MessageSwipe,
+} from "@marinara-engine/shared";
+import { Copy, Eraser } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { copyToClipboard } from "../../lib/utils";
+import { api } from "../../lib/api-client";
+import { useUpdateMessageExtra } from "../../hooks/use-chats";
 
 type GenerationReplay = NonNullable<MessageExtra["generationReplay"]>;
 type GuideSource = NonNullable<GenerationReplay["generationGuideSource"]>;
@@ -40,6 +48,25 @@ function guideLabel(source: GenerationReplay["generationGuideSource"], localizeU
   return localizeUi(key);
 }
 
+/**
+ * The stored replay with its direction taken out, so the next regenerate of this swipe runs
+ * unguided. Everything else the swipe replays (Impersonate settings, narrative director mode)
+ * is kept; null when nothing is left.
+ */
+export function generationReplayWithoutGuidance(replay: GenerationReplay): GenerationReplay | null {
+  const { generationGuide: _guide, generationGuideSource: _source, userMessage: _userMessage, ...rest } = replay;
+  return Object.keys(rest).length > 0 ? rest : null;
+}
+
+/** Game start direction comes from Game setup and shapes the opening scene; it is not the player's to remove here. */
+export function canRemoveStoredGuidance(replay: GenerationReplay | null): boolean {
+  if (!replay) return false;
+  if (replay.impersonate === true) {
+    return storedText(replay.generationGuide) !== null || storedText(replay.userMessage) !== null;
+  }
+  return storedText(replay.generationGuide) !== null && replay.generationGuideSource !== "game_start";
+}
+
 /** What a block's copy button puts on the clipboard, and how it reports itself. */
 type CopyAction = {
   value: string;
@@ -49,16 +76,28 @@ type CopyAction = {
   failedMessage: string;
 };
 
+type RemoveAction = {
+  label: string;
+  title: string;
+  pending: boolean;
+  onRemove: () => void;
+};
+
+const BLOCK_BUTTON_CLASS =
+  "mari-chat-style-control inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50";
+
 function TextBlock({
   label,
   value,
   muted = false,
   copy,
+  remove,
 }: {
   label: string;
   value: string;
   muted?: boolean;
   copy?: CopyAction | null;
+  remove?: RemoveAction | null;
 }) {
   const handleCopy = async () => {
     if (!copy) return;
@@ -80,17 +119,34 @@ function TextBlock({
         <h3 className="text-[0.75rem] font-semibold uppercase tracking-normal text-[var(--muted-foreground)]">
           {label}
         </h3>
-        {copy && (
-          <button
-            type="button"
-            onClick={() => void handleCopy()}
-            className="mari-chat-style-control inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-            title={copy.title}
-            aria-label={copy.title}
-          >
-            <Copy size="0.75rem" className="shrink-0" />
-            {copy.label}
-          </button>
+        {(copy || remove) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {copy && (
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                className={BLOCK_BUTTON_CLASS}
+                title={copy.title}
+                aria-label={copy.title}
+              >
+                <Copy size="0.75rem" className="shrink-0" />
+                {copy.label}
+              </button>
+            )}
+            {remove && (
+              <button
+                type="button"
+                onClick={remove.onRemove}
+                disabled={remove.pending}
+                className={BLOCK_BUTTON_CLASS}
+                title={remove.title}
+                aria-label={remove.title}
+              >
+                <Eraser size="0.75rem" className="shrink-0" />
+                {remove.label}
+              </button>
+            )}
+          </div>
         )}
       </div>
       <pre
@@ -116,13 +172,55 @@ function MetadataRow({ label, value }: { label: string; value: string }) {
 export function GenerationReplayDetailsModal({
   open,
   replay,
+  message,
   onClose,
 }: {
   open: boolean;
   replay: GenerationReplay | null;
+  /** The message whose active swipe holds this replay; without it the window is read-only. */
+  message?: Pick<Message, "id" | "chatId" | "activeSwipeIndex"> | null;
   onClose: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const updateExtra = useUpdateMessageExtra(message?.chatId ?? null);
+  const [removing, setRemoving] = useState(false);
+  // Streaming and optimistic rows carry made-up "__" ids that the server does not know.
+  const target = message && !message.id.startsWith("__") ? message : null;
+  const removeStoredGuidance = async (row: NonNullable<typeof message>, shown: GenerationReplay) => {
+    setRemoving(true);
+    try {
+      const swipeIndex = row.activeSwipeIndex ?? 0;
+      // While a swipe switch is loading, the row shows the new swipe's index with the old swipe's
+      // replay, so read the target swipe's own replay before writing it back.
+      const swipes = await api.get<MessageSwipe[]>(`/chats/${row.chatId}/messages/${row.id}/swipes`);
+      const swipe = swipes.find((candidate) => candidate.index === swipeIndex);
+      const rawExtra = swipe?.extra as unknown;
+      const swipeExtra = (typeof rawExtra === "string" ? JSON.parse(rawExtra) : rawExtra) as MessageExtra | undefined;
+      const stored = swipe ? (swipeExtra?.generationReplay ?? null) : shown;
+      // mutateAsync settles after this window unmounts (removal can leave no replay to show), so the toasts still appear.
+      await updateExtra.mutateAsync({
+        messageId: row.id,
+        swipeIndex,
+        extra: { generationReplay: stored ? generationReplayWithoutGuidance(stored) : null },
+      });
+      toast.success(localizeUi("ui.chat.generationreplaydetailsmodal.guidanceRemoved"));
+      onClose();
+    } catch {
+      toast.error(localizeUi("ui.chat.generationreplaydetailsmodal.couldNotRemoveGuidance"));
+    } finally {
+      setRemoving(false);
+    }
+  };
+  // Without this, a regenerate with an empty message box replays the stored direction on every new swipe.
+  const removeGuidance: RemoveAction | null =
+    target && replay && canRemoveStoredGuidance(replay)
+      ? {
+          label: localizeUi("ui.chat.generationreplaydetailsmodal.removeGuidance"),
+          title: localizeUi("ui.chat.generationreplaydetailsmodal.removeGuidanceTitle"),
+          pending: removing,
+          onRemove: () => void removeStoredGuidance(target, replay),
+        }
+      : null;
   const generationGuide = visibleGenerationGuide(replay);
   const impersonateDirection = storedText(replay?.userMessage);
   const impersonateGuidance =
@@ -186,6 +284,7 @@ export function GenerationReplayDetailsModal({
             label={guideLabel(replay?.generationGuideSource, localizeUi)}
             value={generationGuide}
             copy={guidedCopy}
+            remove={removeGuidance}
           />
         )}
 
@@ -199,6 +298,7 @@ export function GenerationReplayDetailsModal({
               value={impersonateGuidance ?? localizeUi("ui.chat.generationreplaydetailsmodal.noGuidanceStored")}
               muted={!impersonateGuidance}
               copy={impersonateCopy}
+              remove={impersonateGuidance ? removeGuidance : null}
             />
             {impersonatePromptTemplate && (
               <TextBlock

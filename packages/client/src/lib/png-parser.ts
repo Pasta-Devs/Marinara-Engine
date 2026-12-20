@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Utility: Parse SillyTavern PNG character cards
 // Extracts JSON from tEXt/iTXt chunks with key "chara" or "ccv3"
 // Supports V2 and V3 character card specs
-// ──────────────────────────────────────────────
 
 const CHARA_KEYWORDS = new Set(["ccv3", "chara"]);
 const MAX_INFLATED_TEXT_BYTES = 4 * 1024 * 1024;

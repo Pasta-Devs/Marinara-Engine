@@ -1,9 +1,24 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import ts from "typescript";
 
+// The Add flow's lists and row helpers do not render icons. Vite supplies this asset glob in the browser.
+const hooks = registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith("/components/connections/ProviderIcon.tsx")) {
+      return { format: "module", source: "export function ProviderIcon() { return null; }", shortCircuit: true };
+    }
+    return nextLoad(url, context);
+  },
+});
+const { isSelfHosted, kindsOf, mediaBackendOf, OWN_SPEECH_SERVER, SEARCH_ALIASES, SERVICE_GROUPS } =
+  await import("../../packages/client/src/components/modals/create-connection/shared.js");
+const { mediaRowFor } = await import("../../packages/client/src/lib/media-source.js");
+hooks.deregister();
+
 // The Add flow stores a local voice source (PocketTTS) at the address the user typed, not the source default.
-// Execute the address expression with the real self-hosted list without mounting React.
+// Execute the address expression with the real self-hosted check without mounting React.
 const modal = readFileSync(
   new URL(
     "../../packages/client/src/components/modals/create-connection/CreateConnectionModalContent.tsx",
@@ -14,30 +29,23 @@ const modal = readFileSync(
 const line = modal.split("\n").find((l) => l.includes("const mediaBaseUrl ="));
 assert.ok(line, "mediaBaseUrl line missing");
 const expr = modal.slice(modal.indexOf("const mediaBaseUrl ="), modal.indexOf("const rowProvider"));
-const shared = readFileSync(
-  new URL("../../packages/client/src/components/modals/create-connection/shared.tsx", import.meta.url),
-  "utf8",
-);
-const selfHostedDefinition = shared.match(/export const SELF_HOSTED = new Set\(\[[\s\S]*?\]\);/u)?.[0];
-assert.ok(selfHostedDefinition, "The shared self-hosted source list must exist");
-const selfHosted = new Function(`${selfHostedDefinition.replace("export ", "")} return SELF_HOSTED;`)();
 const mediaAddress = new Function(
   "account",
   "media",
-  "SELF_HOSTED",
+  "isSelfHosted",
   ts.transpile(`const chatProvider = null; const chatBaseUrl = ""; ${expr} return mediaBaseUrl;`, {
     target: ts.ScriptTarget.ES2022,
   }),
 );
 const pocket = { source: "pockettts", defaultBaseUrl: "http://localhost:8000" };
 assert.equal(
-  mediaAddress({ baseUrl: "http://voice-server:8123" }, pocket, selfHosted),
+  mediaAddress({ baseUrl: "http://voice-server:8123" }, pocket, isSelfHosted),
   "http://voice-server:8123",
   "PocketTTS must keep the typed address through the shared self-hosted path",
 );
-assert.equal(mediaAddress({ baseUrl: "" }, pocket, selfHosted), pocket.defaultBaseUrl);
+assert.equal(mediaAddress({ baseUrl: "" }, pocket, isSelfHosted), pocket.defaultBaseUrl);
 assert.equal(
-  mediaAddress({ baseUrl: "http://unrelated:8123" }, { ...pocket, source: "elevenlabs" }, selfHosted),
+  mediaAddress({ baseUrl: "http://unrelated:8123" }, { ...pocket, source: "elevenlabs" }, isSelfHosted),
   pocket.defaultBaseUrl,
   "Hosted media must keep its service endpoint",
 );
@@ -46,4 +54,56 @@ assert.match(
   /withHttpScheme\( ?baseUrl\.trim\(\) ?\)/,
   "A typed address without a scheme must get one",
 );
-console.log("Typed PocketTTS address is kept.");
+
+// #10193: the Own speech server is a voice-only service the user runs. Its "openai" source only names the protocol,
+// so only its own tile is self-hosted, not the voice of an OpenAI key.
+const ownSpeech = mediaBackendOf(OWN_SPEECH_SERVER);
+assert.ok(ownSpeech, "The Own speech server must be an Add service");
+assert.deepEqual(kindsOf(OWN_SPEECH_SERVER), ["voice"], "It is listed under the Voice filter only");
+assert.ok(isSelfHosted(ownSpeech), "It is tagged Self-hosted and asks for its address first");
+assert.ok(!isSelfHosted({ ...ownSpeech, id: "audio:other" }), "The openai source alone is not a server you run");
+assert.ok(
+  SERVICE_GROUPS.find((group) => group.id === "local")?.services.includes(OWN_SPEECH_SERVER),
+  "It is listed with the self-hosted services",
+);
+for (const term of ["speech", "tts", "openai compatible", "kokoro", "alltalk"])
+  assert.ok(SEARCH_ALIASES[OWN_SPEECH_SERVER]?.includes(term), `Search finds it by "${term}"`);
+
+// A Model added from an account's list copies the account's address only where that address is the row's own: a
+// full "/chat/completions" chat address loses that ending, and the Own speech server does not make an OpenAI key's
+// voice copy a chat proxy's address.
+const created: Array<Record<string, unknown>> = [];
+const rowFor = (
+  kind: "image" | "audio",
+  account: { provider: string; baseUrl: string },
+  model: string,
+  knownSource?: string,
+) =>
+  mediaRowFor(
+    kind,
+    { id: `account-${created.length}`, ...account },
+    model,
+    undefined,
+    [],
+    async (data) => {
+      created.push(data as Record<string, unknown>);
+      return { id: `row-${created.length}` };
+    },
+    knownSource,
+  ).then(() => created.at(-1)?.baseUrl);
+assert.equal(
+  await rowFor("image", { provider: "custom", baseUrl: "http://127.0.0.1:1234/v1/chat/completions/" }, "flux"),
+  "http://127.0.0.1:1234/v1",
+  "A Custom account's image Model gets the address before /chat/completions",
+);
+assert.equal(
+  await rowFor("audio", { provider: "openai", baseUrl: "https://proxy.example/v1/chat/completions" }, "tts-1"),
+  "https://api.openai.com/v1",
+  "An OpenAI key's voice Model keeps OpenAI's speech address",
+);
+assert.equal(
+  await rowFor("image", { provider: "image_generation", baseUrl: "http://gpu.lan:8188" }, "sdxl", "comfyui"),
+  "http://gpu.lan:8188",
+  "A server you run keeps its typed address",
+);
+console.log("Typed addresses are kept, and Models copy an account's address without its chat ending.");

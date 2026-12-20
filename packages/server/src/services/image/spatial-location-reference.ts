@@ -1,10 +1,10 @@
-import { readFile } from "node:fs/promises";
 import type { ResolvedOwnerSpatialProjection } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGlobalGalleryStorage } from "../storage/global-gallery.storage.js";
-import { resolveGalleryImagePath } from "./gallery-image-path.js";
+import { readGalleryImage } from "./gallery-image-path.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 export const SPATIAL_LOCATION_REFERENCE_PROMPT_LINE =
   "Location handling: an attached location reference image is available. Use it to set the scene location.";
@@ -51,12 +51,12 @@ export async function readSpatialLocationReferenceImageById(args: {
         logger.debug("[spatial-reference] Global Gallery image %s is missing", imageId);
         return null;
       }
-      const filePath = resolveGalleryImagePath({ chatId: "global", filePath: image.filePath });
-      if (!filePath) {
+      const bytes = await readGalleryImage({ chatId: "global", filePath: image.filePath });
+      if (!bytes) {
         logger.debug("[spatial-reference] Global Gallery image file %s is missing", imageId);
         return null;
       }
-      return (await readFile(filePath)).toString("base64");
+      return bytesToBase64(bytes);
     }
 
     const image = await createGalleryStorage(args.db).getById(referenceImageId);
@@ -68,12 +68,12 @@ export async function readSpatialLocationReferenceImageById(args: {
       );
       return null;
     }
-    const filePath = resolveGalleryImagePath(image);
-    if (!filePath) {
+    const bytes = await readGalleryImage(image);
+    if (!bytes) {
       logger.debug("[spatial-reference] Gallery image file %s is missing for chat %s", referenceImageId, args.chatId);
       return null;
     }
-    return (await readFile(filePath)).toString("base64");
+    return bytesToBase64(bytes);
   } catch (err) {
     logger.warn(err, "[spatial-reference] Failed to read gallery image %s for chat %s", referenceImageId, args.chatId);
     return null;

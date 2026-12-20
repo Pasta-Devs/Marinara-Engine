@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // UiStyleSettings: launcher for the floating UI style editor. Pick an element
 // (or choose a part), then restyle it in the card; chips reopen saved parts and blocks.
-// ──────────────────────────────────────────────
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { MousePointerClick, Pipette, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { cn } from "../../../lib/utils";
+import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { isMobileShellViewport, useUIStore } from "../../../stores/ui.store";
 import {
   UI_STYLE_PRESET_LIMITS,
@@ -17,13 +16,9 @@ import {
   type UiStylePreset,
   type UiStyleTargetId,
 } from "../../../lib/ui-style-overrides";
-import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-} from "./SettingControls";
-import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { SettingsButton } from "./SettingControls";
 import { Select } from "../../ui/Select";
+import { IconButton } from "../../ui/Button";
 
 const SELECT_CLASS =
   "min-w-[8rem] flex-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-shadow focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-65";
@@ -121,7 +116,14 @@ export function UiStyleSettings() {
     setPickMode(true);
   };
   const handleResetAll = async () => {
-    if (!(await showConfirmDialog({ message: t("settings.appearance.uiStyles.resetAllConfirm") }))) return;
+    const confirmed = await showConfirmDialog({
+      title: t("settings.controls.uiElementStyles.label"),
+      message: t("settings.appearance.uiStyles.resetAllConfirm"),
+      confirmLabel: t("settings.appearance.uiStyles.resetAll"),
+      cancelLabel: t("settings.appearance.uiStyles.cancel"),
+      tone: "destructive",
+    });
+    if (!confirmed) return;
     resetAll();
     setSelectedTarget(null);
   };
@@ -134,16 +136,26 @@ export function UiStyleSettings() {
   const handleApplyPreset = async (preset: UiStylePreset) => {
     if (
       savedTargets.length > 0 &&
-      !(await showConfirmDialog({ message: t("settings.appearance.uiStyles.applyPresetConfirm") }))
+      !(await showConfirmDialog({
+        title: t("settings.controls.uiElementStyles.label"),
+        message: t("settings.appearance.uiStyles.applyPresetConfirm"),
+        confirmLabel: t("settings.appearance.uiStyles.applyPreset"),
+        cancelLabel: t("settings.appearance.uiStyles.cancel"),
+      }))
     )
       return;
     applyPreset(preset.id);
     setSelectedTarget(null);
   };
   const handleDeletePreset = async (preset: UiStylePreset) => {
-    if (
-      await showConfirmDialog({ message: t("settings.appearance.uiStyles.deletePresetConfirm", { name: preset.name }) })
-    ) {
+    const confirmed = await showConfirmDialog({
+      title: t("settings.controls.uiElementStyles.label"),
+      message: t("settings.appearance.uiStyles.deletePresetConfirm", { name: preset.name }),
+      confirmLabel: t("settings.appearance.uiStyles.deletePreset"),
+      cancelLabel: t("settings.appearance.uiStyles.cancel"),
+      tone: "destructive",
+    });
+    if (confirmed) {
       deletePreset(preset.id);
     }
   };
@@ -156,25 +168,14 @@ export function UiStyleSettings() {
       </div>
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={startPick}
-            disabled={unsaved}
-            title={lockedTitle}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          <SettingsButton onClick={startPick} disabled={unsaved} title={lockedTitle}>
             <MousePointerClick size="0.75rem" />
             {t("settings.appearance.uiStyles.pickElement")}
-          </button>
-          <button
-            type="button"
-            onClick={handleResetAll}
-            disabled={savedTargets.length === 0}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          </SettingsButton>
+          <SettingsButton onClick={handleResetAll} disabled={savedTargets.length === 0}>
             <RotateCcw size="0.75rem" />
             {t("settings.appearance.uiStyles.resetAll")}
-          </button>
+          </SettingsButton>
           <UiStylePartSelect value={selectedTarget} onChange={openEditor} disabled={unsaved} className="basis-full" />
         </div>
         {unsaved && <p className={cn(HINT_CLASS, "-mt-1.5")}>{t("settings.appearance.uiStyles.saveOrRevertFirst")}</p>}
@@ -190,14 +191,12 @@ export function UiStyleSettings() {
               // Blocks and screen-bound parts say when they are elsewhere; pop-ups and toasts open on demand.
               const offScreen = !target.transient && !document.querySelector(target.selector);
               return (
-                <button
+                <SettingsButton
                   key={target.id}
-                  type="button"
                   onClick={() => openEditor(target.id)}
                   disabled={unsaved}
                   title={lockedTitle}
                   aria-pressed={selectedTarget === target.id}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   <span
                     aria-hidden="true"
@@ -213,7 +212,7 @@ export function UiStyleSettings() {
                       · {t("settings.appearance.uiStyles.notOnScreen")}
                     </span>
                   )}
-                </button>
+                </SettingsButton>
               );
             })}
           </div>
@@ -223,16 +222,14 @@ export function UiStyleSettings() {
           <div className="flex min-w-0 items-center justify-between gap-2">
             <span className="text-[0.6875rem] font-semibold">{t("settings.appearance.uiStyles.presets")}</span>
             {naming === null && (
-              <button
-                type="button"
+              <SettingsButton
                 onClick={() => setNaming("")}
                 disabled={unsaved || savedTargets.length === 0 || presetsFull}
                 title={presetsFull ? t("settings.appearance.uiStyles.presetsFull") : lockedTitle}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 <Plus size="0.75rem" />
                 {t("settings.appearance.uiStyles.savePreset")}
-              </button>
+              </SettingsButton>
             )}
           </div>
           {presetsFull && <p className={HINT_CLASS}>{t("settings.appearance.uiStyles.presetsFull")}</p>}
@@ -255,18 +252,16 @@ export function UiStyleSettings() {
                 }}
                 className={cn(SELECT_CLASS, "min-w-0")}
               />
-              <button type="submit" disabled={!naming.trim()} className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}>
+              <SettingsButton type="submit" disabled={!naming.trim()} variant="primary">
                 {t("settings.appearance.uiStyles.save")}
-              </button>
-              <button
-                type="button"
+              </SettingsButton>
+              <IconButton
                 onClick={() => setNaming(null)}
-                aria-label={t("settings.appearance.uiStyles.cancelPick")}
-                title={t("settings.appearance.uiStyles.cancelPick")}
-                className={SETTINGS_ICON_BUTTON_CLASS}
+                label={t("settings.appearance.uiStyles.cancelPick")}
+                size="icon"
               >
                 <X size="0.75rem" />
-              </button>
+              </IconButton>
             </form>
           )}
           {presets.length === 0
@@ -275,24 +270,18 @@ export function UiStyleSettings() {
                 <div key={preset.id} className="flex min-w-0 items-center gap-2">
                   <PresetPreview preset={preset} />
                   <span className="min-w-0 flex-1 truncate text-[0.6875rem]">{preset.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyPreset(preset)}
-                    disabled={unsaved}
-                    title={lockedTitle}
-                    className={SETTINGS_BUTTON_CLASS}
-                  >
+                  <SettingsButton onClick={() => handleApplyPreset(preset)} disabled={unsaved} title={lockedTitle}>
                     {t("settings.appearance.uiStyles.applyPreset")}
-                  </button>
-                  <button
-                    type="button"
+                  </SettingsButton>
+                  <IconButton
                     onClick={() => handleDeletePreset(preset)}
-                    aria-label={t("settings.appearance.uiStyles.deletePreset")}
-                    title={t("settings.appearance.uiStyles.deletePreset")}
-                    className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger shrink-0")}
+                    label={t("settings.appearance.uiStyles.deletePreset")}
+                    variant="danger"
+                    size="icon"
+                    className="shrink-0"
                   >
                     <Trash2 size="0.75rem" />
-                  </button>
+                  </IconButton>
                 </div>
               ))}
         </div>

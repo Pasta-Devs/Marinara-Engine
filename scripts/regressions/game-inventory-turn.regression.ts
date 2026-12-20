@@ -33,6 +33,7 @@ const { createGameRulesetsStorage } =
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const {
   normalizeGameInventoryStacks,
+  worldTrackerLockKey,
   gameInventoryCount,
   readResolvedInventoryTags,
   CHAT_PRESET_EXCLUDED_METADATA_KEYS,
@@ -43,8 +44,10 @@ const { ClaudeSubscriptionProvider } =
 
 const prompts: ChatMessage[][] = [];
 let reply = "";
+let duringGeneration: (() => Promise<void>) | undefined;
 async function* scriptedChat(messages: ChatMessage[], _options: ChatOptions): AsyncGenerator<string, LLMUsage> {
   prompts.push(structuredClone(messages));
+  await duringGeneration?.();
   yield reply;
   return { promptTokens: 10, completionTokens: 5, totalTokens: 15, finishReason: "stop" };
 }
@@ -55,7 +58,13 @@ const db = await getDB();
 const chats = createChatsStorage(db);
 const app = Fastify();
 app.decorate("db", db);
-await app.register(generateRoutes, { prefix: "/api/generate" });
+let generate: import("../../packages/server/src/services/generation/run-generation.js").GenerationRunner | undefined;
+await app.register(generateRoutes, {
+  prefix: "/api/generate",
+  onRunnerReady: (runner) => {
+    generate = runner;
+  },
+});
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 await app.register(gameInventoryRoutes, { prefix: "/api/game/inventory" });
 await app.register(gameRoutes, { prefix: "/api/game" });
@@ -394,6 +403,34 @@ try {
     );
     assert.equal(meta.gameInventoryTurn, undefined, "the previous session's turn record stays behind");
     assert.ok(CHAT_PRESET_EXCLUDED_METADATA_KEYS.includes("gameInventoryTurn"));
+    assert.ok(CHAT_PRESET_EXCLUDED_METADATA_KEYS.includes("gameSoloOriginChatId"));
+  }
+
+  // The Journal can change the GM voice or restore the global narrator while the recap is being written.
+  for (const voice of [null, { id: "nova", source: "storyteller" }]) {
+    const gameId = `recap-voice-${voice?.id ?? "reset"}`;
+    const previous = await chats.create({ name: "Recap", mode: "game", characterIds: [], groupId: gameId });
+    assert.ok(previous);
+    await chats.patchMetadata(previous.id, {
+      gameId,
+      gameSessionStatus: "concluded",
+      gamePreviousSessionSummaries: [{ summary: "The party reached the coast." }],
+      gameGmVoice: { id: "ember", source: "storyteller" },
+    });
+    reply = "Last time the party reached the coast.";
+    duringGeneration = async () => {
+      await chats.patchMetadata(previous.id, { gameGmVoice: voice });
+    };
+    const started = await app.inject({
+      method: "POST",
+      url: "/api/game/session/start",
+      payload: { gameId, connectionId: connection.id },
+    });
+    duringGeneration = undefined;
+    assert.equal(started.statusCode, 200, started.body);
+    assert.equal(started.json().recap, reply);
+    assert.deepEqual(JSON.parse((await chats.getById(previous.id))!.metadata).gameGmVoice, voice);
+    assert.deepEqual(JSON.parse(started.json().sessionChat.metadata).gameGmVoice, voice, "carry the latest GM voice");
   }
 
   // ── A ruleset's items (#6795): the route and a turn read the game's ruleset ──
@@ -1326,6 +1363,18 @@ try {
       ) as Record<string, any>),
       id: "gravewatch-loot-turn",
     };
+    const kit = grave.catalogs.find((catalog: { id: string }) => catalog.id === "kit");
+    const tonic = kit.entries.find((entry: { id: string }) => entry.id === "warming-tonic").item;
+    grave.sheet.advancement = { fields: ["lantern"] };
+    kit.entries.push({
+      id: "hot-coal",
+      label: "Hot coal",
+      item: { category: tonic.category, touchHarms: [{ flat: 1, type: "burning" }] },
+    });
+    tonic.stack = 1;
+    delete tonic.use.consumes;
+    tonic.use.charges = 1;
+    tonic.charges = { max: 100, rolled: "1d100" };
     await createGameRulesetsStorage(db).put({
       rulesetId: "local/gravewatch-loot-turn",
       version: grave.version,
@@ -1388,6 +1437,375 @@ try {
       payload: { chatId: looting.id, streaming: true, regenerateMessageId: saved.id },
     });
     assert.equal(total(await held()), await said(), "a retelling drops its own loot, not both");
+
+    // Acquire and use a charged item in the same reply. Both readings must give the stack the
+    // same starting roll, including when a room saves the reply and the bag together.
+    const { createGenerationEventSink } = await import("../../packages/server/src/routes/generate/sse.js");
+    const { rulesetChargesStart } = await import("../../packages/shared/src/index.js");
+    const claim = { roomId: "room_loot", epoch: "epoch_loot", operationId: "claim_loot" };
+    const room = {
+      version: 1,
+      role: "host",
+      status: "active",
+      roomId: claim.roomId,
+      epoch: claim.epoch,
+      generationOperationId: claim.operationId,
+      participants: [{ id: "host_loot", displayName: "Ada", persona: { name: "Ada", description: "" }, isHost: true }],
+    };
+    reply = 'A bottle. [inventory: action="add" item="Warming tonic"] [inventory: action="use" item="Warming tonic"]';
+    for (const shared of [false, true]) {
+      await chats.patchMetadata(looting.id, { gameInventory: [], ...(shared ? { multiplayer: room } : {}) });
+      await chats.createMessage({ chatId: looting.id, role: "user", content: "I take a sip." });
+      const errors: unknown[] = [];
+      const sink = createGenerationEventSink({
+        onEvent: (event) => {
+          if (event.type === "error") errors.push(event.data);
+        },
+        onFinish: (result) => {
+          if (result.statusCode >= 400) errors.push(result.body);
+        },
+      });
+      await generate!({ chatId: looting.id, streaming: true }, sink, shared ? claim : undefined);
+      assert.deepEqual(errors, [], shared ? "shared loot turn" : "solo loot turn");
+      const last = (await chats.listMessages(looting.id)).at(-1)!;
+      const [bottle] = await held();
+      assert.equal(bottle?.item, "kit/warming-tonic", String(last.content));
+      const left = rulesetChargesStart(tonic.charges, 100, bottle!.id) - 1;
+      assert.equal(bottle!.charges, left, String(last.content));
+      assert.ok(last.content.includes(`${left} of 100 charges left`), String(last.content));
+    }
+
+    // Edit the field after the model's proposed build has priced the item use,
+    // but before the room can commit that build, its reply and the changed bag.
+    const { createRulesetSheetEnvelope } = await import("../../packages/shared/src/index.js");
+    const competing = createRulesetSheetEnvelope(grave);
+    competing.build.fields.lantern = 1;
+    const contested = (await chats.create({
+      name: "Contested advancement",
+      mode: "game",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: null,
+    }))!;
+    await chats.patchMetadata(contested.id, {
+      enableAgents: false,
+      enableTools: false,
+      multiplayer: room,
+      gameRuleset: { id: "local/gravewatch-loot-turn", version: grave.version, packageId: null, options: {} },
+      gameCharacterCards: [{ name: "Ada" }],
+      gameInventory: [],
+    });
+    const tracker = createGameStateStorage(db);
+    const previousTurn = await chats.createMessage({
+      chatId: contested.id,
+      role: "assistant",
+      content: "You reach the threshold.",
+    });
+    await tracker.updateByMessage(previousTurn.id, 0, contested.id, { time: "10:00" });
+    await chats.createMessage({ chatId: contested.id, role: "user", content: "Use the oil and take a sip." });
+    reply = '[sheet: op="advance" who="Ada" field="lantern" by="1"] ' + reply;
+    let edit: Promise<unknown> | undefined;
+    const failures: unknown[] = [];
+    await generate!(
+      { chatId: contested.id, streaming: true },
+      createGenerationEventSink({
+        onEvent: (event) => {
+          if (event.type === "content_replace" && !edit) {
+            edit = chats.patchMetadata(contested.id, {
+              gameCharacterCards: [{ name: "Ada", rulesetSheet: competing }],
+            });
+          }
+          if (event.type === "error") failures.push(event.data);
+        },
+        onFinish: (result) => {
+          if (result.statusCode >= 400) failures.push(result.body);
+        },
+      }),
+      claim,
+    );
+    assert.ok(edit, JSON.stringify(failures));
+    await edit;
+    const kept = JSON.parse((await chats.getById(contested.id))!.metadata!);
+    assert.equal(kept.gameCharacterCards[0].rulesetSheet.build.fields.lantern, 1);
+    assert.deepEqual(kept.gameInventory, [], "rejected advancement cannot grant or consume a tonic");
+    assert.ok(!kept.multiplayerGamePending);
+    assert.equal((await chats.listMessages(contested.id)).length, 2, "the refused GM reply rolls back too");
+    assert.match(JSON.stringify(failures), /conflicts with an edited/);
+
+    // Retry without an item. A crash at the first recoverable reply must not refund
+    // Resolve that the GM says Ada already spent.
+    reply = 'Ada holds her ground. [sheet: who="Ada" op="spend" pool="resolve" amount="1"]';
+    const transaction = db.transaction;
+    const lock = worldTrackerLockKey("time");
+    duringGeneration = async () => {
+      const prior = (await tracker.getByChatAndMessage(contested.id, previousTurn.id))!;
+      await tracker._applyUpdate(prior, { fieldLocks: { [lock]: true } });
+    };
+    let resolveAtCommit: number | null | undefined;
+    const patches: unknown[] = [];
+    db.transaction = (operation) =>
+      transaction(async (tx) => {
+        const result = await operation(tx);
+        const pending = JSON.parse(
+          (await createChatsStorage(tx).getById(contested.id))!.metadata,
+        ).multiplayerGamePending;
+        if (pending && resolveAtCommit === undefined) {
+          const row = await createGameStateStorage(tx).getByChatAndMessage(contested.id, pending.messageId, 0);
+          resolveAtCommit = row?.rulesetLive ? (JSON.parse(row.rulesetLive).ada?.pools?.resolve?.value ?? null) : null;
+        }
+        return result;
+      });
+    try {
+      await generate!(
+        { chatId: contested.id, streaming: true },
+        createGenerationEventSink({
+          onEvent: (event) => {
+            if (event.type === "game_state_patch") patches.push(event.data);
+          },
+          onFinish: (result) => assert.equal(result.statusCode, 200),
+        }),
+        claim,
+      );
+    } finally {
+      db.transaction = transaction;
+    }
+    duringGeneration = undefined;
+    const spent = (await chats.listMessages(contested.id)).at(-1)!;
+    const spentRow = await tracker.getByChatAndMessage(contested.id, spent.id);
+    assert.equal(JSON.parse(spentRow!.fieldLocks!)[lock], true, "the spending snapshot inherits the new time lock");
+    assert.match(spent.content, /op="spend".*result="ok" now="3\/4"/);
+    assert.equal(resolveAtCommit, 3, "the spent pool must commit with its reply");
+    assert.equal(patches.length, 1, "the sheet update is published once");
+
+    // A reply without a tracker tool or sheet change can still clone the detailed inventory.
+    // The host locks time after the prompt is built. Both that lock and the spent die must
+    // survive an interruption as soon as the GM reply becomes recoverable.
+    const { createGameDicePoolsStorage } =
+      await import("../../packages/server/src/services/storage/game-dice-pools.storage.js");
+    const sneak = (await chats.create({
+      name: "Guard",
+      mode: "game",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: null,
+    }))!;
+    const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
+    await createAgentsStorage(db).create({
+      type: "world-state",
+      name: "World State",
+      phase: "post_processing",
+      connectionId: connection.id,
+      promptTemplate: "GUARD_WORLD_TRACKER Return JSON.",
+      settings: { resultType: "game_state_update", customCapabilities: { edit_trackers: true } },
+    });
+    await chats.patchMetadata(sneak.id, {
+      multiplayer: room,
+      enableAgents: true,
+      activeAgentIds: ["world-state"],
+      enableTools: false,
+      gameOneRequestDice: true,
+      gameDicePoolMode: true,
+    });
+    const guard = await chats.createMessage({
+      chatId: sneak.id,
+      role: "assistant",
+      content: "A guard blocks your path.",
+    });
+    await tracker.updateByMessage(guard.id, 0, sneak.id, { time: "11:00", playerStats: { inventory: [] } as never });
+    await chats.createMessage({ chatId: sneak.id, role: "user", content: "Pick up the key and sneak past the guard." });
+    reply =
+      'You take the key. [inventory: action="add" item="Key"] You count the sentries. [dice: 1d6 = 4 (4) pool="d6:1"] You slip past the guard. [skill_check: skill="Stealth" dc="15" mode="normal" dice="1d20" pool="d20:1"]';
+    duringGeneration = async () => {
+      if (JSON.stringify(prompts.at(-1)).includes("GUARD_WORLD_TRACKER")) {
+        reply = JSON.stringify({ time: "16:00", weather: "Rain" });
+        return;
+      }
+      const prior = (await tracker.getByChatAndMessage(sneak.id, guard.id))!;
+      await tracker._applyUpdate(prior, { fieldLocks: { [lock]: true } });
+    };
+    const { gameDicePools } = await import("../../packages/server/src/db/schema/index.js");
+    const { createGameDicePool, serializeGameDicePool } = await import("../../packages/shared/dist/index.js");
+    await createGameDicePoolsStorage(db).save({
+      chatId: sneak.id,
+      messageId: guard.id,
+      swipeIndex: 0,
+      pool: serializeGameDicePool(createGameDicePool(() => 4)),
+      consumed: "[]",
+    });
+    let slotAtCommit: unknown;
+    const rollHistory: unknown[] = [];
+    let failedOnce = false;
+    let observing = false;
+    db.transaction = (operation) =>
+      transaction(async (tx) => {
+        if (observing) return operation(tx);
+        observing = true;
+        const insert = tx.insert;
+        tx.insert = ((table: Parameters<typeof tx.insert>[0]) => {
+          if (table === gameDicePools && !failedOnce) {
+            failedOnce = true;
+            throw new Error("Transient dice pool write failure");
+          }
+          return insert.call(tx, table);
+        }) as typeof tx.insert;
+        try {
+          const result = await operation(tx);
+          const store = createChatsStorage(tx);
+          const first = (await store.listMessages(sneak.id)).find(
+            (message) => message.role === "assistant" && message.id !== guard.id,
+          );
+          if (first && slotAtCommit === undefined) {
+            const savedPool = await createGameDicePoolsStorage(tx).getForTurn(sneak.id, first.id, 0);
+            slotAtCommit = savedPool
+              ? JSON.parse(savedPool.consumed).map((die: { size: string; slot: number }) => [die.size, die.slot])
+              : null;
+            for (const row of [first, (await store.getSwipes(first.id))[0]]) {
+              const extra = JSON.parse(row?.extra ?? "{}");
+              rollHistory.push([
+                extra.diceRollResults?.[0]?.notation,
+                extra.diceRollResults?.[0]?.total,
+                extra.gameDiceTurn?.poolSlots?.length,
+              ]);
+            }
+          }
+          return result;
+        } finally {
+          tx.insert = insert;
+          observing = false;
+        }
+      });
+    try {
+      await generate!(
+        { chatId: sneak.id, streaming: true },
+        createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+        claim,
+      );
+    } finally {
+      db.transaction = transaction;
+      duringGeneration = undefined;
+    }
+    const picked = (await chats.listMessages(sneak.id)).at(-1)!;
+    assert.ok(failedOnce);
+    assert.deepEqual(
+      slotAtCommit,
+      [
+        ["d20", 0],
+        ["d6", 0],
+      ],
+      picked.content,
+    );
+    assert.deepEqual(
+      rollHistory,
+      [
+        ["1d6", 4, 2],
+        ["1d6", 4, 2],
+      ],
+      "both the reply and swipe preserve the dice at the first commit",
+    );
+    const withKey = (await tracker.getByChatAndMessage(sneak.id, picked.id))!;
+    assert.equal(JSON.parse(withKey.fieldLocks!)[lock], true, "detailed inventory inherits a newly locked field");
+    assert.equal(JSON.parse(withKey.playerStats!).inventory[0]?.name, "Key", picked.content);
+    assert.equal(withKey.weather, "Rain", "World State ran after the key was granted");
+    assert.equal(withKey.time, "11:00", "World State respects Time locked while the GM was answering");
+
+    // A guest takes a harmful item and spends Resolve in the same reply.
+    const arrival = (await chats.create({
+      name: "Crossing",
+      mode: "game",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: null,
+    }))!;
+    const { parseWorldKit, WORLD_STARTER_KITS, checkWorldBrief, WORLD_GENERATOR_VERSION } =
+      await import("../../packages/shared/src/index.js");
+    const worldKit = parseWorldKit(WORLD_STARTER_KITS.find((entry) => entry.id === "high_fantasy")!);
+    assert.ok(worldKit.ok);
+    const brief = checkWorldBrief(worldKit.kit, { briefVersion: 1, premise: "The river provinces quarrel." });
+    assert.ok(brief.ok);
+    await chats.patchMetadata(arrival.id, {
+      enableAgents: false,
+      enableTools: false,
+      multiplayer: {
+        ...room,
+        participants: [
+          ...room.participants,
+          { id: "guest_loot", displayName: "Bram", persona: { name: "Bram", description: "" }, isHost: false },
+        ],
+      },
+      gameRuleset: { id: "local/gravewatch-loot-turn", version: grave.version, packageId: null, options: {} },
+      gameCharacterCards: [{ name: "Ada" }, { name: "Bram" }],
+      gameWorldKit: worldKit.kit,
+      gameTime: { day: 3, hour: 8, minute: 5 },
+      gameWorld: { seed: 7, generatorVersion: WORLD_GENERATOR_VERSION, grounding: "expand", brief: brief.brief },
+      gameInventory: [{ id: "old", name: "Fading lamp", quantity: 1, vanishesIn: 60 }],
+    });
+    await chats.createMessage({ chatId: arrival.id, role: "user", content: "We travel for a day." });
+    reply =
+      'A day passes. [world: days="1"] [sheet: who="Bram" op="spend" pool="resolve" amount="1"] [inventory: action="add" item="Hot coal" who="Bram" lasts="1 hour"]';
+    let firstArrival: unknown;
+    db.transaction = (operation) =>
+      transaction(async (tx) => {
+        const result = await operation(tx);
+        const meta = JSON.parse((await createChatsStorage(tx).getById(arrival.id))!.metadata);
+        if (meta.multiplayerGamePending && !firstArrival) {
+          firstArrival = [meta.gameTime, meta.gameInventory.map((item: { name: string }) => item.name)];
+        }
+        return result;
+      });
+    try {
+      await generate!(
+        { chatId: arrival.id, streaming: true },
+        createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+        claim,
+      );
+    } finally {
+      db.transaction = transaction;
+    }
+    assert.deepEqual(
+      firstArrival,
+      [{ day: 4, hour: 8, minute: 5 }, ["Hot coal"]],
+      "the new day and bag first commit together",
+    );
+    const replyOnArrival = (await chats.listMessages(arrival.id)).at(-1)!;
+    const finalBag = JSON.parse((await chats.getById(arrival.id))!.metadata).gameInventory;
+    assert.deepEqual(
+      finalBag.map((item: any) => [item.name, item.holder, item.vanishesIn]),
+      [["Hot coal", "Bram", 60]],
+      replyOnArrival.content,
+    );
+    const onArrival = await createGameStateStorage(db).getByChatAndMessage(arrival.id, replyOnArrival.id);
+    assert.equal(onArrival!.time, "Day 4, 08:05 (morning)");
+    const bram = JSON.parse(onArrival!.rulesetLive!).bram;
+    assert.equal(bram.pools.resolve.value, 3, replyOnArrival.content);
+    assert.deepEqual(bram.wounds.harm.marks.filter(Boolean), ["knock"], replyOnArrival.content);
+    await chats.patchMetadata(arrival.id, { multiplayerGamePending: null });
+    await chats.createMessage({ chatId: arrival.id, role: "user", content: "I take another coal." });
+    reply =
+      'A fresh coal. [inventory: action="remove" item="Hot coal" who="Bram" count="1"] [inventory: action="add" item="Hot coal" who="Bram" count="1" lasts="1 hour"]';
+    await generate!(
+      { chatId: arrival.id, streaming: true },
+      createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+      claim,
+    );
+    const replacement = (await chats.listMessages(arrival.id)).at(-1)!;
+    assert.equal((replacement.content.match(/result="ok"/g) ?? []).length, 2, replacement.content);
+    const next = await tracker.getByChatAndMessage(arrival.id, replacement.id);
+    assert.equal(
+      JSON.parse(next!.rulesetLive!).bram.wounds.harm.marks.filter(Boolean).length,
+      2,
+      "handling the replacement burns Bram again",
+    );
+    await chats.patchMetadata(arrival.id, { multiplayerGamePending: null });
+    await chats.createMessage({ chatId: arrival.id, role: "user", content: "We travel on." });
+    reply = 'Another day passes. [world: days="1"]';
+    await generate!(
+      { chatId: arrival.id, streaming: true },
+      createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+      claim,
+    );
+    const later = JSON.parse((await chats.getById(arrival.id))!.metadata);
+    assert.equal(later.gameTime.day, 5);
+    assert.deepEqual(later.gameInventory, [], "a day without awards also ages the bag");
   }
 
   // ── Money (#6901): the Game Master pays and earns in the ruleset's coins, the layers' coins only ──

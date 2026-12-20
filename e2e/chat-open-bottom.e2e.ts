@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { clickTopbarChats } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
+import { nextFrames } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -90,7 +91,8 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await expect.poll(distanceFromBottom).toBeLessThan(30);
       await expect(latest).toBeInViewport();
 
-      // Images arrive only after the old, fixed two-frame opening scroll has finished.
+      // Images arrive only after the old, fixed two-frame opening scroll has finished: a fixed wait, longer than two
+      // frames.
       await page.waitForTimeout(100);
       releaseImages();
       await expect
@@ -101,13 +103,41 @@ for (const mode of ["conversation", "roleplay"] as const) {
             .evaluate((img: HTMLImageElement) => img.naturalWidth),
         )
         .toBe(600);
-      await page.waitForTimeout(100);
+      await nextFrames(page);
       await expect.poll(distanceFromBottom).toBeLessThan(30);
       await page.screenshot({ path: testInfo.outputPath(`${mode}-opening.png`) });
 
       await page.reload();
       await expect(latest).toBeInViewport();
       await expect.poll(distanceFromBottom).toBeLessThan(30);
+
+      // Layout that shrinks the transcript and grows it back within one frame moves scrollTop up
+      // (the shrink clamps it). That is not the reader leaving the bottom: the follow keeps going.
+      const clamp = await scroller.evaluate((element) => {
+        const rows = element.querySelectorAll<HTMLElement>("[data-message-id]");
+        const row = rows[rows.length - 1]!;
+        const top = element.scrollTop;
+        row.style.display = "none";
+        const clamped = element.scrollTop;
+        row.style.display = "";
+        const growth = document.createElement("div");
+        growth.style.height = "400px";
+        row.append(growth);
+        return top - clamped;
+      });
+      expect(clamp).toBeGreaterThan(0);
+      await expect.poll(distanceFromBottom).toBeLessThan(30);
+
+      // A move up with no input (find in page selects its match) can reach the follow through a
+      // selectionchange before its own scroll event. The follow stops there instead of scrolling back.
+      await scroller.evaluate((element) => {
+        element.scrollTop = Math.max(0, element.scrollTop - 400);
+        document.dispatchEvent(new Event("selectionchange"));
+      });
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+      expect(await distanceFromBottom()).toBeGreaterThan(300);
 
       // A reader can move into history without being pulled back down.
       await scroller.dispatchEvent("wheel", { deltaY: -600 });
@@ -116,6 +146,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
         const firstMessage = element.querySelector<HTMLElement>("[data-message-id]");
         if (firstMessage) firstMessage.style.paddingBottom = "80px";
       });
+      // A fixed wait: the app must not pull the list back down in this time.
       await page.waitForTimeout(350);
       expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
       await clickTopbarChats(page);
@@ -142,6 +173,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await sidebar.locator(`[data-tour="chat-mode-${mode}"]`).click();
       await sidebar.locator(`[data-chat-id="${chatId}"]`).click();
       await expect(latest).toBeAttached();
+      // Layout stays pending for a fixed time, past the old two-frame opening scroll.
       await page.waitForTimeout(100);
       await pendingLayout.evaluate((element) => element.parentNode?.removeChild(element));
       await expect(latest).toBeInViewport();

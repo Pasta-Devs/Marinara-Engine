@@ -1,37 +1,33 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-user-private-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("user-private");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { characterDataSchema, getRoleplayCommandActivity, getRoleplayWhispers } =
   await import("../../../packages/shared/dist/index.js");
-const { latestRoleplayUserInput } = await import("../../../packages/server/src/services/generation/roleplay-commands.js");
+const { latestRoleplayUserInput } =
+  await import("../../../packages/server/src/services/generation/roleplay-commands.js");
 const { dropPromptHistoryMessages } =
   await import("../../../packages/server/src/services/generation/prompt-message-scope.js");
 const prompts: string[] = [];
 let outputs: string[] = [];
 let selectorAnswer: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
   prompts.push(JSON.stringify(body.messages));
   if (prompts.at(-1)!.includes("hidden response orchestrator")) {
     response.writeHead(200, { "content-type": "application/json" });
@@ -63,13 +59,10 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "User private fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -82,7 +75,7 @@ try {
   const [alice, bob, narrator] = participants;
   assert(alice && bob && narrator);
   selectorAnswer = [bob.id];
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
   const presets = createPromptsStorage(db);
   const preset = await presets.create({
@@ -179,6 +172,10 @@ try {
         );
     }
   }
+  assert(
+    (await preview(alice.id, { impersonate: true })).includes("USER_WHISPER_SECRET"),
+    "the user's persona, as sender, receives its own whisper while impersonating",
+  );
   await generate("Recipient response.", bob.id, {
     userMessage:
       'Public action. [whisper: character="Bob" text="GENERATE_SECRET"] [notes: content="REVISED_USER_PLAN_SECRET"]',
@@ -214,7 +211,6 @@ try {
   assert.equal(sneak.statusCode, 200, sneak.body);
   const unseen = [
     await preview(alice.id),
-    await preview(alice.id, { impersonate: true }),
     (await generate("Alice looks around.", alice.id), prompts.at(-1)!),
     await preview(alice.id),
   ];
@@ -225,6 +221,10 @@ try {
   }
   for (const id of [bob.id, narrator.id])
     assert((await preview(id)).includes("SNEAK_SECRET"), "recipient and narrator");
+  assert(
+    (await preview(alice.id, { impersonate: true })).includes("SNEAK_SECRET"),
+    "the user's persona, as sender, keeps it while impersonating",
+  );
   // A note the user shares on it with someone still reaches them.
   await chats.updateMessageExtra(sneak.json().id, { privateNote: "NOTE_FOR_ALICE", privateNoteRecipientId: alice.id });
   assert((await preview(alice.id)).includes("NOTE_FOR_ALICE"), "a shared note keeps its message");
@@ -451,8 +451,6 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

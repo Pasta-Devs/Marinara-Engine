@@ -7,6 +7,7 @@ import { runInNewContext } from "node:vm";
 import { GENERATIVE_AUDIO_DEFAULTS } from "../../../packages/shared/src/types/connection.js";
 import {
   ROLEPLAY_COMMAND_KEYS,
+  ROLEPLAY_NARRATOR_NOTES_OWNER,
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
   getRoleplayCommandActivity,
@@ -25,6 +26,7 @@ import {
   readRoleplayPersonalState,
   RoleplayCommandStreamFilter,
   resolveRoleplayWhisperRecipient,
+  resolveRoleplayNoteOwner,
 } from "../../../packages/server/src/services/generation/roleplay-commands.js";
 import { collectPastReasoningMetadata } from "../../../packages/server/src/services/generation/generation-parameters.js";
 import {
@@ -37,7 +39,7 @@ import {
   parseHtmlArtifactOutput,
 } from "../../../packages/server/src/services/generation/html-artifact.js";
 import { conversationPromptHistoryContent } from "../../../packages/server/src/routes/generate/conversation-prompt-formatting.js";
-import { generateRoleplaySoundEffect } from "../../../packages/server/src/routes/tts.routes.js";
+import { generateRoleplaySoundEffect } from "../../../packages/server/src/services/audio/roleplay-sound-cue.js";
 import { prepareRoleplayRoll } from "../../../packages/server/src/services/generation/roleplay-rolls.js";
 import { prepareRoleplayInterruption } from "../../../packages/server/src/services/generation/roleplay-interrupt.js";
 import type { RPGStatsConfig } from "../../../packages/shared/src/types/character.js";
@@ -96,7 +98,10 @@ await assert.rejects(
 
 // Execute the production entry point with controlled configuration/provider I/O.
 // This exercises shared locks and cancellation without a database or a paid audio call.
-const soundSource = readFileSync(new URL("../../../packages/server/src/routes/tts.routes.ts", import.meta.url), "utf8");
+const soundSource = readFileSync(
+  new URL("../../../packages/server/src/services/audio/roleplay-sound-cue.ts", import.meta.url),
+  "utf8",
+);
 const soundEntry = soundSource.match(/^export async function generateRoleplaySoundEffect\([\s\S]*?^}/m)?.[0];
 assert.ok(soundEntry);
 const generationSource = readFileSync(
@@ -469,6 +474,7 @@ for (const format of ["xml", "markdown", "none"] as const) {
       characters,
       characterId,
       individual: true,
+      merged: false,
       format,
     });
   assert.match(context("alice"), /ALICE_LIE/u);
@@ -612,16 +618,181 @@ assert.equal(malformedMessages[2]!.content, "\n\n<context>\nPRIVATE\n</context>"
 const surroundedContext = [{ role: "user", content: "</context>\n<context>\nTRACKER\n</context>\nSUFFIX" }];
 appendRoleplayPromptTail(surroundedContext, "Literal $&", "", "xml");
 assert.equal(surroundedContext[0]!.content, "</context>\n<context>\nTRACKER\nLiteral $&\n</context>\nSUFFIX");
+// A Merged group's narrator voices everyone: it reads every character's notes, each marked with who knows it.
+const mergedContext = buildRoleplayPersonalContext({
+  messages: history,
+  metadata,
+  characters,
+  characterId: "alice",
+  individual: false,
+  merged: true,
+  format: "xml",
+});
+assert.match(mergedContext, /^Private notes\. You narrate and voice every character/u);
+assert.match(mergedContext, /<alices_personal_notes>\n\s*Known only to Alice\.\n\n\s*ALICE_LIE/u);
+assert.match(mergedContext, /Known only to Bob\.\n\n\s*BOB_SECRET/u);
+assert.doesNotMatch(mergedContext, /Only change your own notes/u);
+
+// Merged narrator notes: owners are resolved once from `character`, and survive a switch to Individual.
+const mergedCommands = parseRoleplayCommands(
+  '[notes: content="NARRATOR_THREAD"] [notes: character="bob" content="BOB_PLAN"] [memory: character="Bob" id="vault" content="BOB_VAULT"] [dismiss_notes: character="Bob"] [dismiss_memory: character="Bob" id="vault"]',
+).commands;
+assert.deepEqual(
+  mergedCommands.map((command) => ("character" in command ? command.character : undefined)),
+  [undefined, "bob", "Bob", "Bob", "Bob"],
+);
+assert.equal(
+  resolveRoleplayNoteOwner(mergedCommands[0] as { character?: string }, characters),
+  ROLEPLAY_NARRATOR_NOTES_OWNER,
+);
+assert.equal(resolveRoleplayNoteOwner(mergedCommands[1] as { character?: string }, characters), "bob");
+assert.equal(resolveRoleplayNoteOwner({ character: "Nobody" }, characters), null);
+for (const overlong of [
+  `[notes: character="${"x".repeat(201)}" content="LOST"]`,
+  `[dismiss_notes: character="${"x".repeat(201)}"]`,
+  `[memory: character="${"x".repeat(201)}" id="k" content="LOST"]`,
+  `[dismiss_memory: character="${"x".repeat(201)}" id="k"]`,
+])
+  assert.equal(parseRoleplayCommands(overlong).invalid, 1, "an overlong owner is invalid, never the narrator's note");
+const mergedReply = (commands: Array<{ command: unknown; owner: string }>) => ({
+  role: "assistant",
+  // Merged replies are saved under the first character; the saved owner decides whose notes they are.
+  characterId: "alice",
+  extra: {
+    roleplayCommandActivity: commands.map(({ command, owner }) => ({
+      command,
+      raw: JSON.stringify(command),
+      noteOwner: owner,
+    })),
+  },
+});
+const mergedHistory = [
+  mergedReply([
+    { command: mergedCommands[0], owner: ROLEPLAY_NARRATOR_NOTES_OWNER },
+    { command: mergedCommands[1], owner: "bob" },
+    { command: mergedCommands[2], owner: "bob" },
+  ]),
+  { role: "user", extra: { roleplayPrivateCommands: [{ type: "notes", content: "USER_PLAN" }] } },
+];
+const notesFor = (characterId: string | null, individual: boolean, overrides = {}) =>
+  buildRoleplayPersonalContext({
+    messages: mergedHistory,
+    metadata: { ...metadata, ...overrides },
+    characters,
+    characterId,
+    individual,
+    merged: !individual,
+    format: "markdown",
+  });
+for (const narratorId of ["narrator", undefined]) {
+  const merged = notesFor(null, false, { roleplayCommandNarratorId: narratorId });
+  assert.match(merged, /### Narrator's Personal Notes\nNARRATOR_THREAD/u);
+  assert.match(
+    merged,
+    /### Bob's Personal Notes\nKnown only to Bob\.\n\nBOB_PLAN\n\nPending reminders:\n- vault: BOB_VAULT/u,
+  );
+  assert.match(merged, /### User's Personal Notes\nKnown only to the user\.\n\nUSER_PLAN/u);
+  assert.doesNotMatch(
+    merged,
+    /### Alice's Personal Notes/u,
+    "the first character does not own the merged reply's notes",
+  );
+}
+assert.match(notesFor("bob", true), /BOB_PLAN/u);
+assert.doesNotMatch(notesFor("bob", true), /NARRATOR_THREAD|USER_PLAN/u);
+assert.equal(notesFor("alice", true), "", "Alice keeps none of the narrator's or Bob's notes");
+// The roster decides Merged, not how many cards resolved: one deleted card must not hide every note.
+const oneResolved = buildRoleplayPersonalContext({
+  messages: mergedHistory,
+  metadata,
+  characters: [{ id: "bob", name: "Bob" }],
+  characterId: null,
+  individual: false,
+  merged: true,
+  format: "markdown",
+});
+assert.match(oneResolved, /NARRATOR_THREAD/u);
+assert.match(oneResolved, /Known only to Bob\.\n\nBOB_PLAN/u);
+assert.match(oneResolved, /USER_PLAN/u);
 assert.equal(
   buildRoleplayPersonalContext({
-    messages: history,
+    messages: mergedHistory,
     metadata,
     characters,
-    characterId: "alice",
+    characterId: null,
     individual: false,
-    format: "xml",
+    merged: false,
+    format: "markdown",
   }),
   "",
+  "a reply that is neither Merged nor targeted reads no notes",
+);
+assert.equal(notesFor("alice", true, { roleplayCommandNarratorId: undefined }), "");
+assert.match(notesFor("narrator", true), /### Narrator's Personal Notes\nNARRATOR_THREAD/u);
+assert.match(notesFor("narrator", true), /BOB_PLAN/u);
+const dismissedForBob = readRoleplayPersonalState([
+  ...mergedHistory,
+  mergedReply([
+    { command: mergedCommands[3], owner: "bob" },
+    { command: mergedCommands[4], owner: "bob" },
+  ]),
+]);
+assert.equal(dismissedForBob.get("bob")?.notes, "");
+assert.equal(dismissedForBob.get("bob")?.reminders.size, 0);
+assert.equal(dismissedForBob.get(ROLEPLAY_NARRATOR_NOTES_OWNER)?.notes, "NARRATOR_THREAD");
+const deletedForBob = readRoleplayPersonalState([
+  { ...mergedReply([{ command: mergedCommands[1], owner: "bob" }]) },
+  {
+    role: "assistant",
+    characterId: "alice",
+    extra: {
+      roleplayCommandActivity: [{ command: mergedCommands[1], raw: "x", noteOwner: "bob", deleted: true }],
+    },
+  },
+]);
+assert.equal(deletedForBob.get("bob")?.notes, "", "deleting a narrator's note for Bob clears Bob's notes");
+const mergedReminder = buildRoleplayCommandsReminder({
+  metadata: { ...metadata, roleplayCommandToggles: { notes: true, memory: true, whisper: true } },
+  privateAvailable: false,
+  mergedNarrator: true,
+  availableAgentIds: new Set(),
+  format: "none",
+  characterNames: ["Alice", "Bob"],
+  noteCharacters: [
+    { id: "alice", name: "Alice" },
+    { id: "bob", name: "Bob" },
+  ],
+});
+assert.match(mergedReminder, /\[notes: content=[^\n]*Add character="Alice \| Bob"/u);
+assert.match(mergedReminder, /\[memory: id=[^\n]*add character="Alice \| Bob"/u);
+assert.doesNotMatch(mergedReminder, /\[whisper:/u, "whispers still need Individual generation");
+assert.doesNotMatch(mergedReminder, /available to you and the narrator alone/u);
+// Inactive members are never offered: the narrator reads only the active cast's notes back.
+const inactiveReminder = buildRoleplayCommandsReminder({
+  metadata: { ...metadata, inactiveCharacterIds: ["bob"], roleplayCommandToggles: { notes: true, memory: true } },
+  privateAvailable: false,
+  mergedNarrator: true,
+  availableAgentIds: new Set(),
+  format: "none",
+  characterNames: ["Alice", "Bob"],
+  noteCharacters: [
+    { id: "alice", name: "Alice" },
+    { id: "bob", name: "Bob" },
+  ],
+});
+assert.match(inactiveReminder, /\[notes: content=[^\n]*Add character="Alice" \(one exact name\)/u);
+assert.doesNotMatch(inactiveReminder, /character="[^"]*Bob/u);
+assert.doesNotMatch(
+  buildRoleplayCommandsReminder({
+    metadata,
+    privateAvailable: false,
+    mergedNarrator: true,
+    availableAgentIds: new Set(),
+    format: "none",
+    characterNames: [],
+  }),
+  /character=""/u,
+  "an empty cast falls back to a placeholder",
 );
 const publicMessage = { id: "public", role: "assistant", extra: { thinking: "Public reasoning" } };
 const privateMessage = {
@@ -1107,7 +1278,7 @@ assert.equal(artifactHistory({ error: "failed" }), "Prose.");
 assert.equal(artifactHistory({ artifact: undefined }), "Prose.", "a run still going adds nothing");
 // A reply's limit, and a defined intro staying as the card set it.
 const htmlRouteSource = readFileSync(
-  new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(htmlRouteSource, /command\.type === "html" && definedIntro\?\.mode === "defined"\) continue;/u);

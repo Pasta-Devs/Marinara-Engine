@@ -1,11 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { chooseOption } from "./select-field.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 for (const mode of ["conversation", "roleplay"] as const) {
-  test(`${mode} reasoning history limit and prefill placeholder persist`, async ({ page, request }, testInfo) => {
+  test(`${mode} reasoning history limit and prefill placeholder persist @desktop-only`, async ({
+    page,
+    request,
+  }, testInfo) => {
     const connectionResponse = await request.post("/api/connections", {
       data: {
         name: "Reasoning history fixture",
@@ -128,7 +132,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
   });
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Game Assets search reaches existing controls (${theme})`, async ({ page }, testInfo) => {
     await seedUIState(page, {
       theme,
@@ -141,13 +145,32 @@ for (const theme of ["dark", "light"] as const) {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
     await page.goto("/");
-    await page.getByPlaceholder("Search settings").fill("assets");
-    await page.locator(".mari-settings-search-header button").filter({ hasText: "Game Assets" }).first().click();
+    await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("assets");
+    await page.locator("#settings-search-results button").filter({ hasText: "Game Assets" }).first().click();
     const section = page.locator("#settings-section-game-assets");
     await expect(section).toBeInViewport();
     await expect(section.getByRole("button", { name: "Asset Browser", exact: true })).toBeVisible();
     await expect(section.getByRole("button", { name: "Rescan", exact: true })).toBeVisible();
-    await expect(section.locator('input[type="file"]')).toHaveCount(1);
+    // The picker's input exists only once Choose Files opens it.
+    const assetPicker = page.waitForEvent("filechooser");
+    await section.getByRole("button", { name: "Choose Files", exact: true }).click();
+    expect((await assetPicker).isMultiple()).toBe(true);
+    const type = section.getByRole("combobox", { name: "Type", exact: true });
+    const folder = section.getByRole("textbox", { name: "Folder", exact: true });
+    const example = "Use state/genre/intensity, like exploration/fantasy/calm.";
+    for (const [name, help] of [
+      ["Sprites", "PNG / JPG / JPEG / GIF / WebP / AVIF / SVG"],
+      ["Music", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
+      ["Ambient", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
+      ["Sound Effects", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
+      ["Backgrounds", "PNG / JPG / JPEG / GIF / WebP / AVIF"],
+    ] as const) {
+      await chooseOption(page, type, name);
+      if (name === "Music") await expect(folder).toHaveAccessibleDescription(example);
+      else await expect(section.getByText(example, { exact: true })).toHaveCount(0);
+      await expect(type).toHaveAccessibleDescription(help);
+      await expect(section.getByText(help, { exact: true })).toBeVisible();
+    }
     await testInfo.attach(`assets-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
     await section.getByRole("button", { name: "Asset Browser", exact: true }).click();
     if (testInfo.project.name.includes("mobile"))
@@ -180,4 +203,31 @@ for (const theme of ["dark", "light"] as const) {
       await testInfo.attach(`home-${channel}-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
     });
   }
+}
+
+for (const theme of ["dark", "light"] as const) {
+  test(`Home keeps its page color while the main pane loads (${theme})`, async ({ page }) => {
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme });
+    await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/chat\/ChatArea\.tsx(?:\?|$)/u, async (route) => {
+      await gate;
+      await route.continue();
+    });
+
+    const loading = page.locator('[data-component="Home.Loading"]');
+    let color: string;
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(loading).toBeVisible();
+      color = await loading.evaluate((element) => getComputedStyle(element).backgroundColor);
+    } finally {
+      release();
+    }
+    await expect(page.locator(".mari-home-page")).toHaveCSS("background-color", color);
+    await expect(loading).toHaveCount(0);
+  });
 }

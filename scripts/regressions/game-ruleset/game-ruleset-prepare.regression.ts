@@ -1,5 +1,5 @@
 /**
- * The Game Master's `prepare` sheet command (playtest 2026-10-26: a cleric "swapping Sanctuary for
+ * The Game Master's `prepare` sheet command (a cleric "swapping Sanctuary for
  * Detect Magic" after a long rest had no command to write, and the ritual Detect Magic was then
  * refused as unknown-entry).
  *
@@ -15,10 +15,9 @@
  *     has prepared.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applySheetCommandTags,
   normalizeCharacterLookupName,
@@ -34,10 +33,6 @@ import {
   type SheetCommandContext,
 } from "../../../packages/shared/src/index.js";
 
-const fiveEText = readFileSync(
-  fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-  "utf8",
-);
 const spell = (id: string, label: string, level: number, known: string[], book: string[] = [], ritual = false) => ({
   id,
   label,
@@ -271,9 +266,7 @@ assert.equal(
 );
 
 // ── The Game Master is told, where a list has a prepared mark ──
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-prepare-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("prepare");
 try {
   const { buildGmFormatReminder, renderGameRulesetSheetBlocks } = await Promise.all([
     import("../../../packages/server/src/services/game/gm-prompts.js"),
@@ -299,7 +292,7 @@ try {
     /op="prepare"/,
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log(

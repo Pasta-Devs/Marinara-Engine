@@ -10,8 +10,8 @@
  * passes on a machine with no GPU.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import {
   buildDecisionInstructions,
   DECISION_ARTIFACT_RUNTIMES,
@@ -49,7 +49,7 @@ import {
   parseNvidiaSmi,
   parseNvidiaSmiApps,
   resolveSharedDevice,
-} from "../../../packages/server/src/services/sidecar/sidecar-footprint.js";
+} from "../../../packages/server/src/platform/local-models/sidecar-footprint.js";
 import {
   askSidecarNoulQuestions,
   probeDecisionSlot,
@@ -137,7 +137,7 @@ assert.ok(
   openJev.calibration.defaultThreshold > 0.026 && openJev.calibration.defaultThreshold < 0.15,
   "the default must sit inside the band that classified every measured turn correctly",
 );
-// 9B, measured 2026-09-23: roleplay yes at 0.135 and above, no at 0.019 and below.
+// 9B, measured: roleplay yes at 0.135 and above, no at 0.019 and below.
 const openJev9b = findDecisionModel("open-jev-9b")!;
 assert.ok(openJev9b, "the 9B entry is curated too");
 assert.ok(
@@ -146,7 +146,7 @@ assert.ok(
 );
 assert.equal(openJev9b.calibration.questionShape, "task_object");
 assert.ok(openJev9b.perQuestionMs! > 0, "9B answers questions one after another, so its budget grows per question");
-// 2B, measured 2026-09-26 on a full-length scene (3,479 tokens): 10.6 s for 32
+// 2B, measured on a full-length scene (3,479 tokens): 10.6 s for 32
 // questions, about 0.33 s each. With no per-question budget every request got a flat
 // 4 s, so anything past about twelve questions timed out and read as no.
 assert.ok(
@@ -477,25 +477,19 @@ async function withRecordedSlot(
   run: (slot: { baseUrl: string; requests: Array<Record<string, unknown>> }) => Promise<void>,
 ) {
   const requests: Array<Record<string, unknown>> = [];
-  const server = createServer((req, res) => {
-    let raw = "";
-    req.on("data", (chunk) => (raw += chunk));
-    req.on("end", () => {
-      const body = JSON.parse(raw) as Record<string, unknown>;
-      requests.push(body);
-      const question = String((body.messages as Array<{ content: string }>)[1]!.content);
-      const key = [...responses.keys()].find((candidate) => question.includes(candidate)) ?? "";
-      const recorded = responses.get(key) ?? { status: 500, body: { error: "unrecorded" } };
-      res.writeHead(recorded.status, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(recorded.body));
-    });
+  const server = await startFakeProvider((_req, res, raw) => {
+    const body = JSON.parse(raw) as Record<string, unknown>;
+    requests.push(body);
+    const question = String((body.messages as Array<{ content: string }>)[1]!.content);
+    const key = [...responses.keys()].find((candidate) => question.includes(candidate)) ?? "";
+    const recorded = responses.get(key) ?? { status: 500, body: { error: "unrecorded" } };
+    res.writeHead(recorded.status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(recorded.body));
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const port = (server.address() as { port: number }).port;
   try {
-    await run({ baseUrl: `http://127.0.0.1:${port}`, requests });
+    await run({ baseUrl: server.origin, requests });
   } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await server.close();
   }
 }
 

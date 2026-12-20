@@ -140,7 +140,8 @@ try {
     second,
   );
 
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
   const { characterDataSchema, createChatSchema } = await import("../../../packages/shared/dist/index.js");
   const { MariImagesService } = await import("../../../packages/server/src/services/mari-db/mari-images.service.js");
   const db = await getDB();
@@ -226,7 +227,9 @@ try {
   const filenameOwner = (await createCharactersStorage(db).create(
     characterDataSchema.parse({ name: "Filename proof" }),
   ))!;
-  const persona = (await createCharactersStorage(db).createPersona("Sprite persona proof", ""))!;
+  const persona = (await createCharactersStorage(db).createPersona({
+    persona: { name: "Sprite persona proof", description: "" },
+  }))!;
   const partyChat = await createChatsStorage(db).create(
     createChatSchema.parse({
       name: "Cross-owner sprite proof",

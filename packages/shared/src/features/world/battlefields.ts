@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// A setting's battlefields (worldgen W6d): the kinds of place its fights happen in, in its own words,
+// A setting's battlefields: the kinds of place its fights happen in, in its own words,
 // each laid out on a tactical board like one of the engine's sixteen (so the generated terrain and the
 // weather still know what a "rooftop" or a "teahouse" is), and its words for the six kinds of tile. The
 // model picks a scene by the setting's word; the engine reads the battlefield it is like.
-// ──────────────────────────────────────────────
 import { gameWorldKitFromMetadata, type WorldKit } from "../../schemas/world-kit.schema.js";
 import {
   TACTICAL_ENVIRONMENTS,
@@ -102,8 +100,7 @@ function placeWordsLike(text: string | null | undefined): TacticalEnvironment | 
 }
 
 /**
- * The scene a fight is laid out as, from the Game Master's scene word and the place it described (cheap-GM
- * playtest 2026-10-26: an iron arena and an underground cistern were fought on Plains boards). A
+ * The scene a fight is laid out as, from the Game Master's scene word and the place it described (an iron arena and an underground cistern were fought on Plains boards). A
  * setting's own scene is kept as the setting says it; an engine scene is kept too, except the open
  * plains where the place is plainly a cistern, an arena or a hall. A word that is no scene at all is read
  * for the place it names, then the description. Undefined where neither says anything.

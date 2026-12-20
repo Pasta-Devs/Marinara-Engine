@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { Tabs } from "../ui/Tabs";
 import { EmojiPicker } from "../ui/EmojiPicker";
@@ -8,6 +8,7 @@ import { StickerPicker } from "./StickerPicker";
 import { CustomEmojiTab } from "./CustomEmojiTab";
 import { useTranslation } from "react-i18next";
 import { rememberRecentMedia } from "../../hooks/use-recent-media";
+import { useDismiss } from "../../hooks/use-dismiss";
 
 export type ConversationMediaPickerTabId = "emoji" | "kaomoji" | "gifs" | "stickers" | "tools";
 export type ConversationMediaPickerTab = { id: ConversationMediaPickerTabId; label: string };
@@ -36,8 +37,13 @@ export function ConversationMediaPickerPanel({
   className,
 }: ConversationMediaPickerPanelProps) {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  // Escape closes it from any tab. A press elsewhere and Back never closed it (focusing the composer does), so they
+  // still don't.
+  useDismiss(ref, true, onClose, { outsideClick: false, back: false });
   return (
     <div
+      ref={ref}
       data-conversation-media-picker
       data-chat-input-popup="media"
       onPointerDown={(event) => {
@@ -47,7 +53,7 @@ export function ConversationMediaPickerPanel({
         event.stopPropagation();
       }}
       className={cn(
-        "mari-chat-style-surface mari-chat-input-popup flex h-[22rem] max-h-[60vh] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl",
+        "mari-menu mari-chat-style-surface mari-chat-input-popup flex h-[22rem] max-h-[60vh] flex-col overflow-hidden",
         className,
       )}
     >

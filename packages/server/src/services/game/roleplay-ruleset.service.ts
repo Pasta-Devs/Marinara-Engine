@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Roleplay rulesets: a Roleplay chat that plays by a Game Mode ruleset
 //
 // A Game Mode game pins its ruleset once, at setup, and gives every party card its own copy of the
@@ -14,7 +13,6 @@
 // takes the removal back. Pinning another ruleset starts
 // the cards over, since a sheet built for one ruleset means nothing to another. Unpinning keeps the
 // cards, so pinning the same ruleset again picks up where the chat left off.
-// ──────────────────────────────────────────────
 import {
   copyRulesetSheetForGame,
   isCommunityRulesetId,
@@ -29,9 +27,13 @@ import { logger } from "../../lib/logger.js";
 import { getCustomAgentImportPolicy } from "../agents/custom-agent-import-policy.service.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
-import { readMetadata } from "./game-inventory.service.js";
 import { createRulesetRef, loadRulesetRegistry } from "./ruleset-registry.service.js";
-import { parseJsonOrNull } from "../../utils/large-json.js";
+import { parseJsonOrNull, parseJsonRecord } from "../../utils/large-json.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 export type RoleplayRulesetOutcome =
   | { ok: true; gameRuleset: RulesetRef | null; cards: number; added: number }
@@ -47,7 +49,7 @@ interface RoleplaySheetSource {
  *  (their card leads the sheets), then its characters. The persona wins a name it shares with one. */
 async function loadRoleplaySheetSources(
   db: DB,
-  chat: { characterIds: unknown; personaId: string | null },
+  chat: { id?: string; characterIds: unknown; personaId: string | null },
   rulesetId: string,
 ): Promise<RoleplaySheetSource[]> {
   const characters = createCharactersStorage(db);
@@ -75,7 +77,7 @@ async function loadRoleplaySheetSources(
   }
   let player: RoleplaySheetSource | undefined;
   if (chat.personaId) {
-    const persona = await characters.getPersona(chat.personaId);
+    const persona = await characters.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull);
     if (persona?.name?.trim()) {
       const stats = parseJsonOrNull(persona.personaStats) as { rulesetSheets?: Record<string, unknown> } | null;
       player = { name: persona.name, stored: stats?.rulesetSheets?.[rulesetId] };
@@ -122,7 +124,7 @@ export async function pinRoleplayRuleset(
     };
   }
   // A multiplayer room keeps its own command allowlist, so a ruleset never runs there (see generate.routes).
-  if (input.rulesetId !== null && readMetadata(chat.metadata).multiplayer) {
+  if (input.rulesetId !== null && parseJsonRecord(chat.metadata).multiplayer) {
     return {
       ok: false,
       status: 409,
@@ -161,7 +163,7 @@ export async function pinRoleplayRuleset(
   const definition = registered.definition;
   const sources = await loadRoleplaySheetSources(
     db,
-    { characterIds: chat.characterIds, personaId: chat.personaId ?? null },
+    { id: chat.id, characterIds: chat.characterIds, personaId: chat.personaId ?? null },
     definition.id,
   );
 
@@ -169,7 +171,7 @@ export async function pinRoleplayRuleset(
   let cardCount = 0;
   let added = 0;
   await chats.patchMetadata(input.chatId, (current) => {
-    const previous = readMetadata(current).gameRuleset as RulesetRef | null | undefined;
+    const previous = parseJsonRecord(current).gameRuleset as RulesetRef | null | undefined;
     const sameRuleset = previous?.id === definition.id && previous?.packageId === registered.packageId;
     // Re-pinning keeps the chat's layers and moves it onto the newest version installed, which is how a
     // newer version of the ruleset reaches the chats that play it. A Roleplay chat has no setup to

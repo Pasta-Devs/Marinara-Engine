@@ -3,6 +3,7 @@ import type { Persona } from "../types/persona.js";
 import { characterExtensionsSchema } from "../schemas/character.schema.js";
 import { unassignCardFieldAlternatives } from "./card-field-alternatives.js";
 import { normalizeAvatarCrop } from "./avatar-crop.js";
+import { normalizeWardrobeItems } from "./wardrobe.js";
 import {
   normalizeNameAliases,
   normalizePersonaStats,
@@ -44,6 +45,8 @@ function commonExtensions(source: AuthoredPersona | CharacterExtensions) {
     versioningEnabled: source.versioningEnabled !== false,
     cardFieldAlternatives: source.cardFieldAlternatives,
     imageAppearance: source.imageAppearance,
+    imageNegativeTags: source.imageNegativeTags,
+    wardrobe: source.wardrobe === undefined ? undefined : { items: normalizeWardrobeItems(source.wardrobe) },
     imageAppearanceEnabled: source.imageAppearanceEnabled,
     characterSheetImageId: source.characterSheetImageId,
     useCharacterSheetAsReference: source.useCharacterSheetAsReference,

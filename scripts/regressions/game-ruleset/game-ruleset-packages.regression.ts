@@ -9,6 +9,13 @@
  *     contributions, files that are not the package's), a ruleset or catalog that does not read or
  *     carries more than a ruleset ($comment essays, a foreign $schema), catalogs not the ruleset's.
  *     Zips are not accepted at all.
+ *   - The whole ruleset is read with its catalog files in, whatever else it carries, by this reader and
+ *     so by a catalog install too: a name of an entry in a file that has no such entry, a `usesOf` no
+ *     entry's counter answers to, an `ignoresSurpriseWith` entry with no mechanics, and a creature
+ *     carrying something that is no item are refused. Only those: a counter answers to every name a
+ *     sheet finds it by (its scaled texts, its entry's label); a borrowed catalog's entries, or a
+ *     counter a borrowed catalog of rows may write, are left to the game; an Experience's overlay may
+ *     name what it adds itself; a catalog file of no entries reads, and names nothing.
  *   - A dry run keeps nothing; the import follows privilege and the import policy.
  *   - A version is its ruleset AND its catalogs: the same text with another catalog is a conflict; a
  *     catalog file is kept once whatever versions name it, and goes with the last of them; one version
@@ -20,22 +27,25 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
 
 import {
+  applyExperienceRulesetOverlay,
+  capabilityCatalogPackageSchema,
+  parseBorrowedRulesetCatalog,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
+  readExperienceRulesetOverlay,
   RULESET_CATALOG_EARLIER_MAX_BYTES,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_EARLIER_MAX_BYTES,
   RULESET_MAX_BYTES,
+  supportedCapabilityApi,
+  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-packages-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-packages");
 process.env.LOG_LEVEL = "silent";
 
 // ── A ruleset package: the ember-roads example, its first catalog in its own file ──
@@ -116,6 +126,8 @@ const { gameRulesetsRoutes } = await import("../../../packages/server/src/routes
 const { capabilityPackagesRoutes } = await import("../../../packages/server/src/routes/capability-packages.routes.js");
 const { gameRulesetCatalogs } = await import("../../../packages/server/src/db/schema/index.js");
 const { readRulesetPackageFile } = await import("../../../packages/server/src/services/game/ruleset-package-file.js");
+const { getCapabilityPackageInstallIssue, installCatalogPackageForTests } =
+  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { loadRulesetCatalogEntries } =
   await import("../../../packages/server/src/services/game/ruleset-catalog.service.js");
@@ -378,6 +390,322 @@ try {
     );
     assert.equal(readRulesetPackageFile(prefixed).ok, true, refusal.name);
 
+    // ── Names into a catalog file, read with every file in: on import and on a catalog install alike ──
+    // The knacks are in their own file, and nothing here carries creature spellcasting or hang-ons, which
+    // the install gate already read whole.
+    const knack = (docs: Docs, id: string) =>
+      (docs.catalogs[firstCatalog.id] as { entries: Array<Record<string, any>> }).entries.find((one) => one.id === id)!;
+    const warden = (docs: Docs) =>
+      (docs.ruleset.catalogs as Array<Record<string, any>>)
+        .find((one) => one.id === "road_trouble")!
+        .entries.find((one: Record<string, any>) => one.id === "toll-warden");
+    const catalogFile = (docs: Docs) => fileOf(docs, (m) => (m.capabilityApi = { ...supportedCapabilityApi }));
+    /** Installed from the catalog, as a published ruleset is: its file downloaded, read and gated. */
+    const install = (docs: Docs) => {
+      const bytes = Buffer.from(JSON.stringify(catalogFile(docs)));
+      const entry = capabilityCatalogPackageSchema.parse({
+        manifest: catalogFile(docs).manifest,
+        category: "misc",
+        artifact: {
+          url: "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ember-roads-house-1.0.0.ruleset.json",
+          sha256: sha256(bytes),
+          bytes: bytes.length,
+        },
+      });
+      return installCatalogPackageForTests(entry, async () => bytes);
+    };
+    const unnamed: Array<[string, (docs: Docs) => void, RegExp]> = [
+      [
+        "a row naming no entry of the file",
+        (docs) => (warden(docs).creature.sheet.lists.knacks[0]._catalog = "knacks/hold-the-lines"),
+        /creature\.sheet\.lists\.knacks\.0\._catalog: Catalog "knacks" has no entry "hold-the-lines"/,
+      ],
+      [
+        "a usesOf no counter answers to",
+        (docs) => (knack(docs, "hold-the-line").mechanics.usesOf = "Third Breath"),
+        /mechanics\.usesOf: No entry writes a counter named "Third Breath"/,
+      ],
+      [
+        "an ignoresSurpriseWith entry without mechanics",
+        (docs) => (knack(docs, "second-breath").mechanics.ignoresSurpriseWith = "knacks/road-sense"),
+        /mechanics\.ignoresSurpriseWith: No entry "knacks\/road-sense" with mechanics to use/,
+      ],
+      [
+        "a creature carrying a knack",
+        (docs) => (warden(docs).creature.inventory = [{ item: "knacks/road-sense" }]),
+        /creature\.inventory\.0\.item: "knacks\/road-sense" is not an item/,
+      ],
+    ];
+    for (const [name, edit, issue] of unnamed) {
+      const docs = packageDocs(edit);
+      await assert.rejects(install(docs), issue, `installed: ${name}`);
+      assert.match(refusal(fileOf(docs)), issue, `read: ${name}`);
+    }
+    // An issue inside a catalog file's entries points into that file.
+    assert.match(
+      refusal(fileOf(packageDocs(unnamed[1]![1]))),
+      new RegExp(`^catalogs/${firstCatalog.id}\\.json entries\\.\\d+\\.mechanics\\.usesOf: `),
+    );
+    // What does name them reads, and passes the install gate.
+    const named = packageDocs((docs) => {
+      knack(docs, "hold-the-line").mechanics.usesOf = "Second Breath";
+      knack(docs, "second-breath").mechanics.ignoresSurpriseWith = "knacks/hold-the-line";
+      warden(docs).creature.inventory = [{ item: "outfitter/hand-axe" }];
+    });
+    const namedRead = readRulesetPackageFile(fileOf(named));
+    assert.ok(namedRead.ok, JSON.stringify(namedRead).slice(0, 300));
+    assert.equal(
+      getCapabilityPackageInstallIssue(
+        catalogFile(named).manifest as never,
+        named.ruleset,
+        new Map(Object.entries(named.catalogs).map(([id, catalog]) => [`catalogs/${id}.json`, catalog])),
+      ),
+      null,
+    );
+
+    // ── What these names may be, wherever they are read: only a name nothing answers to is refused ──
+    const tricksRow = (docs: Docs, id: string) =>
+      knack(docs, id).rows.find((row: Record<string, any>) => row.list === "tricks");
+    const spends = (usesOf: string, edit: (docs: Docs) => void) =>
+      readRulesetPackageFile(
+        fileOf(
+          packageDocs((docs) => {
+            edit(docs);
+            knack(docs, "hold-the-line").mechanics.usesOf = usesOf;
+          }),
+        ),
+      );
+    // A counter that starts as "Base" and a sheet's numbers make "Rage" (1.411) is spent as "Rage".
+    const scaledCounter = (docs: Docs) => {
+      tricksRow(docs, "second-breath").values.name = "Base";
+      tricksRow(docs, "second-breath").scaled = { name: { from: { const: 1 }, texts: [[1, "Rage"]] } };
+    };
+    for (const name of ["Rage", "Base"]) {
+      const read = spends(name, scaledCounter);
+      assert.ok(read.ok, `${name}: ${JSON.stringify(read).slice(0, 300)}`);
+    }
+    // One whose counter is named otherwise is found by its entry's label, as a sheet finds it.
+    const byLabel = spends("Second Breath", (docs) => (tricksRow(docs, "second-breath").values.name = "Breaths"));
+    assert.ok(byLabel.ok, JSON.stringify(byLabel).slice(0, 300));
+    assert.ok(!spends("Rgae", scaledCounter).ok, "a name no counter answers to");
+    // A catalog file of no entries reads and installs, without the `feeds` an inline one of rows needs, and
+    // names nothing: beside it, a counter no entry writes and a name into it are still refused, on import
+    // and on a catalog install alike.
+    const emptyFileDocs = (header: Record<string, unknown>, edit?: (docs: Docs) => void) =>
+      packageDocs((docs) => {
+        docs.ruleset.catalogs.push({ id: "homebrew", label: "Homebrew", asset: "catalogs/homebrew.json", ...header });
+        docs.catalogs.homebrew = { schemaVersion: 1, catalog: "homebrew", entries: [] };
+        edit?.(docs);
+      });
+    const namesIntoEmpty: Array<[string, (docs: Docs) => void, RegExp]> = [
+      [
+        "a usesOf no counter answers to",
+        (docs) => (knack(docs, "hold-the-line").mechanics.usesOf = "Rgae"),
+        /mechanics\.usesOf: No entry writes a counter named "Rgae"/,
+      ],
+      [
+        "a creature carrying what it lacks",
+        (docs) => (warden(docs).creature.inventory = [{ item: "homebrew/lamp" }]),
+        /inventory\.0\.item: Unknown entry "homebrew\/lamp"/,
+      ],
+      [
+        "an ignoresSurpriseWith entry it lacks",
+        (docs) => (knack(docs, "second-breath").mechanics.ignoresSurpriseWith = "homebrew/nope"),
+        /mechanics\.ignoresSurpriseWith: No entry "homebrew\/nope" with mechanics to use/,
+      ],
+    ];
+    const readsAndInstalls = (docs: Docs, what: string) => {
+      const read = readRulesetPackageFile(fileOf(docs));
+      assert.ok(read.ok, `${what}: ${JSON.stringify(read).slice(0, 300)}`);
+      assert.equal(
+        getCapabilityPackageInstallIssue(
+          catalogFile(docs).manifest as never,
+          docs.ruleset,
+          new Map(Object.entries(docs.catalogs).map(([id, catalog]) => [`catalogs/${id}.json`, catalog])),
+        ),
+        null,
+        what,
+      );
+    };
+    for (const header of [{}, { feeds: ["tricks"] }, { holds: "items" }]) {
+      readsAndInstalls(emptyFileDocs(header), JSON.stringify(header));
+      for (const [name, edit, issue] of namesIntoEmpty) {
+        const docs = emptyFileDocs(header, edit);
+        await assert.rejects(install(docs), issue, `installed beside ${JSON.stringify(header)}: ${name}`);
+        assert.match(refusal(fileOf(docs)), issue, `read beside ${JSON.stringify(header)}: ${name}`);
+      }
+    }
+    // So does a party sheet, whose own parse reads the catalogs again: the one a party step chooses from, or,
+    // beside party lists with no party builder, every catalog, here the file alone. A name into the file is
+    // still refused there, and a catalog of rows written inline with no entries or feeds still is too.
+    const partyField = { id: "heat", label: "Heat", type: "number", min: 0, max: 9, default: 0 };
+    const stash = {
+      id: "stash",
+      label: "Stash",
+      maxItems: 8,
+      columns: [{ id: "name", label: "Name", type: "text", maxLength: 40 }],
+    };
+    const partySheets: Array<[string, (docs: Docs) => void]> = [
+      [
+        "a party step choosing from it",
+        (docs) =>
+          (docs.ruleset.party = {
+            label: "Crew",
+            fields: [partyField],
+            builder: { steps: [{ id: "perk", label: "Perk", kind: "catalog", catalog: "homebrew", min: 0, max: 1 }] },
+          }),
+      ],
+      [
+        "party lists with no party builder",
+        (docs) => {
+          docs.ruleset.catalogs = docs.ruleset.catalogs.filter((one: { id: string }) => one.id === "homebrew");
+          docs.catalogs = Object.fromEntries(Object.entries(docs.catalogs).filter(([id]) => id === "homebrew"));
+          delete docs.ruleset.layers;
+          docs.ruleset.party = { label: "Crew", fields: [partyField], lists: [stash] };
+        },
+      ],
+    ];
+    const inlineEmpty = /ruleset\.json catalogs\.\d+\.feeds: A catalog of rows names the lists it "feeds"/;
+    for (const [name, party] of partySheets) {
+      readsAndInstalls(emptyFileDocs({}, party), name);
+      const inline = packageDocs((docs) => {
+        docs.ruleset.catalogs.push({ id: "homebrew", label: "Homebrew", entries: [] });
+        party(docs);
+      });
+      assert.match(refusal(fileOf(inline)), inlineEmpty, `read inline beside ${name}`);
+    }
+    const partyStep = partySheets[0]![1];
+    const ritualList = {
+      ...stash,
+      ritual: "done",
+      columns: [...stash.columns, { id: "done", label: "Done", type: "boolean" }],
+    };
+    for (const [name, edit, issue] of [
+      ...namesIntoEmpty,
+      [
+        "a party list's ritual needing an entry it lacks",
+        (docs: Docs) => (docs.ruleset.party.lists = [{ ...ritualList, ritualNeeds: ["homebrew/nope"] }]),
+        /party\.lists\.0\.ritualNeeds\.0: Unknown entry "homebrew\/nope"/,
+      ] as const,
+    ]) {
+      const docs = emptyFileDocs({}, (docs) => {
+        partyStep(docs);
+        edit(docs);
+      });
+      await assert.rejects(install(docs), issue, `installed beside a party step: ${name}`);
+      assert.match(refusal(fileOf(docs)), issue, `read beside a party step: ${name}`);
+    }
+    // A borrowed bestiary writes no rows, so a wrong counter is refused beside it; a borrowed catalog of
+    // rows may write any, so there the name is left to the game.
+    const borrowing = (holds: "creatures" | "rows", usesOf: string) => {
+      const ruleset = structuredClone(example);
+      ruleset.catalogs.push({
+        id: "lent",
+        label: "Lent",
+        holds,
+        ...(holds === "rows" ? { feeds: ["knacks"] } : {}),
+        from: { ruleset: "old-roads", catalog: "lent" },
+      });
+      ruleset.catalogs[0].entries.find((one: Record<string, any>) => one.id === "hold-the-line").mechanics.usesOf =
+        usesOf;
+      return parseRulesetDefinition(ruleset);
+    };
+    assert.ok(borrowing("creatures", "Second Breath").ok, JSON.stringify(borrowing("creatures", "Second Breath")));
+    const wrongBeside = borrowing("creatures", "Rgae");
+    assert.ok(
+      !wrongBeside.ok && /mechanics\.usesOf: No entry writes a counter named "Rgae"/.test(wrongBeside.issues.join()),
+      JSON.stringify(wrongBeside).slice(0, 300),
+    );
+    assert.ok(borrowing("rows", "Rgae").ok, "a borrowed catalog's rows are not here to read");
+    // What is borrowed is written in its lender's names: an item the borrower lacks or an entry of its
+    // that is no item, an entry it has with no mechanics. A fight leaves them out, and the entry is kept.
+    {
+      const [knacks, trouble] = example.catalogs as Array<Record<string, any>>;
+      const lentTo = (holds: "creatures" | "rows") =>
+        (borrowing(holds, "Second Breath") as { definition: RulesetDefinition }).definition;
+      const warden0 = trouble!.entries.find((one: Record<string, any>) => one.id === "toll-warden");
+      const lentCreature = parseBorrowedRulesetCatalog(lentTo("creatures"), "lent", trouble!, {
+        schemaVersion: 1,
+        catalog: "lent",
+        entries: [
+          {
+            ...warden0,
+            id: "old-warden",
+            creature: { ...warden0.creature, inventory: [{ item: "equipment/club" }, { item: "knacks/road-sense" }] },
+          },
+        ],
+      });
+      assert.ok(lentCreature.ok && lentCreature.dropped.length === 0, JSON.stringify(lentCreature).slice(0, 300));
+      const breath0 = knacks!.entries.find((one: Record<string, any>) => one.id === "second-breath");
+      const lentKnack = parseBorrowedRulesetCatalog(lentTo("rows"), "lent", knacks!, {
+        schemaVersion: 1,
+        catalog: "lent",
+        entries: [
+          {
+            ...breath0,
+            id: "old-breath",
+            rows: [breath0.rows[0]],
+            mechanics: { ...breath0.mechanics, ignoresSurpriseWith: "knacks/road-sense" },
+          },
+        ],
+      });
+      assert.ok(lentKnack.ok && lentKnack.dropped.length === 0, JSON.stringify(lentKnack).slice(0, 300));
+    }
+    // An Experience's overlay (1.355) names what it adds itself: a creature carrying an item it adds, an
+    // entry spending a counter it adds, and one shaking off surprise with an entry it adds.
+    {
+      const roads = parseRulesetDefinition(example);
+      assert.ok(roads.ok);
+      const [knacks, trouble, outfitter] = example.catalogs as Array<{ entries: Array<Record<string, any>> }>;
+      const entry = (catalog: typeof knacks, id: string) =>
+        structuredClone(catalog!.entries.find((one) => one.id === id)!);
+      const renamed = (one: Record<string, any>, id: string, label: string) => ({
+        ...one,
+        id,
+        label,
+        ...(one.rows
+          ? { rows: one.rows.map((row: Record<string, any>) => ({ ...row, values: { ...row.values, name: label } })) }
+          : {}),
+      });
+      const overlayOf = (usesOf: string, carries: string) =>
+        readExperienceRulesetOverlay(
+          JSON.stringify({
+            overlayVersion: 1,
+            catalogs: {
+              knacks: [
+                renamed(entry(knacks, "second-breath"), "rage", "Rage"),
+                {
+                  ...renamed(entry(knacks, "hold-the-line"), "frenzy", "Frenzy"),
+                  mechanics: { ...entry(knacks, "hold-the-line").mechanics, usesOf },
+                },
+                {
+                  ...renamed(entry(knacks, "road-sense"), "feral-instinct", "Feral Instinct"),
+                  mechanics: { ...entry(knacks, "second-breath").mechanics, ignoresSurpriseWith: "knacks/rage" },
+                },
+              ],
+              outfitter: [renamed(entry(outfitter, "road-rations"), "ember-lamp", "Ember lamp")],
+              road_trouble: [
+                {
+                  ...renamed(entry(trouble, "toll-warden"), "lamp-warden", "Lamp Warden"),
+                  creature: { ...entry(trouble, "toll-warden").creature, inventory: [{ item: carries }] },
+                },
+              ],
+            },
+          }),
+        );
+      const merge = (usesOf: string, carries: string) => {
+        const read = overlayOf(usesOf, carries);
+        assert.ok(read.ok, JSON.stringify(read));
+        return applyExperienceRulesetOverlay(roads.definition, read.overlay, false);
+      };
+      const fits = merge("Rage", "outfitter/ember-lamp");
+      assert.ok(fits.ok, JSON.stringify(fits).slice(0, 400));
+      const misspelt = merge("Rgae", "outfitter/ember-lamp");
+      assert.ok(!misspelt.ok && /No entry writes a counter named "Rgae"/.test(misspelt.issues.join()));
+      const noLamp = merge("Rage", "outfitter/no-lamp");
+      assert.ok(!noLamp.ok && /Unknown entry "outfitter\/no-lamp"/.test(noLamp.issues.join()));
+    }
+
     // ── Imported: privileged, behind the policy, a dry run keeps nothing ──
     const untrusted = await post("/import-package", { package: good }, { host: "evil.example" });
     assert.equal(untrusted.statusCode, 421);
@@ -583,5 +911,5 @@ try {
   }
   console.log("Ruleset package files: read whole or refused, kept as data with their catalog files, never run.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

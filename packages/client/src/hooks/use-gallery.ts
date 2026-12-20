@@ -1,15 +1,17 @@
-// ──────────────────────────────────────────────
-// Hook: Chat Gallery Images
-// ──────────────────────────────────────────────
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
+import { chatKeys, invalidateChatMessages } from "../lib/chat-keys";
 import type {
+  ChatAssetBrowserItem,
   GalleryTagKind,
   GeneratedSceneVideo,
   NovelAiEditMode,
   SceneIllustrationCharacterPrompt,
 } from "@marinara-engine/shared";
 import type { CustomTagPatch } from "../lib/custom-emoji";
+import { cardGalleryKeys } from "../lib/query-keys";
+import { getNextPageOffset, LIBRARY_PAGE_SIZE, type PaginatedList } from "../lib/list-pagination";
+import { gameStoryboardKeys } from "./use-game-storyboards";
 
 export interface ChatImage {
   id: string;
@@ -48,25 +50,15 @@ export interface RegenerateChatImageInput {
   debugMode?: boolean;
 }
 
-export interface ChatAssetBrowserItem {
-  id: string;
-  kind: "chat-gallery" | "character-gallery" | "persona-gallery" | "sprite";
-  ownerType: "chat" | "character" | "persona";
-  ownerId: string;
-  ownerName: string;
-  name: string;
-  prompt: string;
-  width: number | null;
-  height: number | null;
-  createdAt: string | null;
-  url: string;
-  cardUrl: string;
-}
+/** One page of a chat's image search, with every match's count and the chat's own pictures among them. */
+export type ChatAssetSearchPage = PaginatedList<ChatAssetBrowserItem> & { total: number; chatImageIds: string[] };
 
 export const galleryKeys = {
   all: ["gallery"] as const,
   chat: (chatId: string) => ["gallery", chatId] as const,
   assets: (chatId: string) => ["gallery", "assets", chatId] as const,
+  assetSearch: (chatId: string, search: string, browse: boolean) =>
+    [...galleryKeys.assets(chatId), search, browse] as const,
   sceneVideos: (chatId: string) => ["gallery", "scene-videos", chatId] as const,
 };
 
@@ -79,13 +71,42 @@ export function useGalleryImages(chatId: string | undefined) {
   });
 }
 
-export function useChatAssetBrowser(chatId: string | undefined, enabled = true) {
-  return useQuery({
-    queryKey: galleryKeys.assets(chatId!),
-    queryFn: () => api.get<ChatAssetBrowserItem[]>(`/gallery/assets/${chatId}`),
-    enabled: enabled && !!chatId,
-    staleTime: 5 * 60_000,
+/**
+ * The gallery's image search over the chat's, its people's and their sprites' pictures, a page at a time. With
+ * `browse`, an empty search lists them all, read again on each opening: a picture made since is not in the cache.
+ */
+export function useChatAssetSearch(
+  chatId: string | undefined,
+  search: string,
+  { browse = false }: { browse?: boolean } = {},
+) {
+  return useInfiniteQuery({
+    // Its own key: a typed search must not show the whole list while it waits to run.
+    queryKey: galleryKeys.assetSearch(chatId!, search, browse),
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ search, limit: String(LIBRARY_PAGE_SIZE), offset: String(pageParam) });
+      return api.get<ChatAssetSearchPage>(`/gallery/assets/${chatId}?${params.toString()}`, { signal });
+    },
+    getNextPageParam: getNextPageOffset,
+    enabled: !!chatId && (browse || !!search),
+    // The last results stay up while the next search loads, but never another chat's.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === chatId ? previous : undefined),
+    staleTime: browse ? 0 : 5 * 60_000,
   });
+}
+
+/** A search's pages without a deleted chat picture. */
+function withoutChatImage(data: InfiniteData<ChatAssetSearchPage>, imageId: string): InfiniteData<ChatAssetSearchPage> {
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.filter((asset) => asset.id !== imageId && asset.id !== `chat-gallery:${imageId}`),
+      total: page.chatImageIds.includes(imageId) ? page.total - 1 : page.total,
+      chatImageIds: page.chatImageIds.filter((id) => id !== imageId),
+    })),
+  };
 }
 
 export function useSceneVideos(chatId: string | undefined, enabled = true) {
@@ -152,20 +173,54 @@ export function useUploadGalleryImage(chatId: string) {
   });
 }
 
+/** The composer's Generate a picture: a gallery picture for the next message, posting nothing. */
+export function useGenerateChatPicture(chatId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      shape: "wide" | "square" | "tall";
+      prompt: string;
+      characterIds: string[];
+      includePersona: boolean;
+      /** What the prompt review came back with. */
+      promptOverride?: string;
+      negativePromptOverride?: string;
+      /** The NovelAI captions the review came back with, sent with the prompt override. */
+      characterPromptsOverride?: SceneIllustrationCharacterPrompt[];
+      /** Has the chat's Prompt Model write the image prompt (and captions) from the description. */
+      writePrompt?: boolean;
+      queueImageGenerationRequests?: boolean;
+      debugMode?: boolean;
+    }) =>
+      api.post<ChatImage & { usesReferences?: boolean }>(`/gallery/${chatId}/generate-image`, {
+        kind: "picture",
+        ...input,
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) }),
+  });
+}
+
 export function useGenerateGallerySelfie(chatId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: {
-      characterId: string;
+      characterId?: string;
+      /** The user's own selfie (the persona, or the character played as the user), posted as their message. */
+      persona?: boolean;
       context?: string;
       promptOverride?: string;
       negativePromptOverride?: string;
+      /** The caption the prompt review came with. */
+      captionOverride?: string;
       queueImageGenerationRequests?: boolean;
       debugMode?: boolean;
-    }) => api.post<ChatImage>(`/gallery/${chatId}/selfie`, input),
+    }) => api.post<ChatImage & { messageId: string | null }>(`/gallery/${chatId}/selfie`, input),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
       qc.invalidateQueries({ queryKey: galleryKeys.assets(chatId) });
+      // The selfie is posted in the chat as a message from whoever is in it.
+      qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+      qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
     },
   });
 }
@@ -188,25 +243,28 @@ export function useDeleteGalleryImage(chatId: string) {
       ]);
 
       const previousImages = qc.getQueryData<ChatImage[]>(galleryKeys.chat(chatId));
-      const previousAssets = qc.getQueryData<ChatAssetBrowserItem[]>(galleryKeys.assets(chatId));
+      const previousAssets = qc.getQueriesData<InfiniteData<ChatAssetSearchPage>>({
+        queryKey: galleryKeys.assets(chatId),
+      });
 
       qc.setQueryData<ChatImage[]>(galleryKeys.chat(chatId), (old) => old?.filter((image) => image.id !== imageId));
-      qc.setQueryData<ChatAssetBrowserItem[]>(galleryKeys.assets(chatId), (old) =>
-        old?.filter((asset) => asset.id !== imageId && asset.id !== `chat-gallery:${imageId}`),
+      qc.setQueriesData<InfiniteData<ChatAssetSearchPage>>({ queryKey: galleryKeys.assets(chatId) }, (old) =>
+        old ? withoutChatImage(old, imageId) : old,
       );
 
       return { previousImages, previousAssets };
     },
     onError: (_error, _variables, context) => {
       if (context?.previousImages) qc.setQueryData(galleryKeys.chat(chatId), context.previousImages);
-      if (context?.previousAssets) qc.setQueryData(galleryKeys.assets(chatId), context.previousAssets);
+      for (const [queryKey, data] of context?.previousAssets ?? []) qc.setQueryData(queryKey, data);
     },
     onSettled: (_data, _error, variables) => {
-      // Version deletion can also change the image shown in messages and storyboards.
-      qc.invalidateQueries({ queryKey: ["chats"] });
-      qc.invalidateQueries({ queryKey: ["game", "storyboards"] });
-      qc.invalidateQueries({ queryKey: ["characters", "gallery"] });
-      qc.invalidateQueries({ queryKey: ["persona-gallery"] });
+      // Version deletion can also change the image shown in the picture's own chat's messages and in storyboards.
+      invalidateChatMessages(qc, variables?.chatId ?? chatId);
+      qc.invalidateQueries({ queryKey: chatKeys.swipeLists() });
+      qc.invalidateQueries({ queryKey: gameStoryboardKeys.all });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.characterRoot });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.personaRoot });
       qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
       qc.invalidateQueries({ queryKey: galleryKeys.assets(chatId) });
       // A Game-mode gallery can delete a sibling session's image; that
@@ -249,12 +307,10 @@ export function useAssignGalleryImage(chatId: string) {
     onSuccess: (_result, { target }) => {
       qc.invalidateQueries({
         queryKey:
-          // Same keys as characterKeys.gallery / personaGallery (use-characters is not imported: it pulls the
-          // whole client into the e2e type check).
-          target.type === "character" ? ["characters", "gallery", target.id] : ["persona-gallery", target.id],
+          target.type === "character" ? cardGalleryKeys.character(target.id) : cardGalleryKeys.persona(target.id),
       });
-      // characterKeys.galleryBackgrounds(): the background library's list of every character's backgrounds.
-      if (target.type === "character") qc.invalidateQueries({ queryKey: ["characters", "gallery-backgrounds"] });
+      // The background library's list of every character's backgrounds.
+      if (target.type === "character") qc.invalidateQueries({ queryKey: cardGalleryKeys.characterBackgrounds });
     },
   });
 }

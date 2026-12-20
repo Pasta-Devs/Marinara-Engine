@@ -7,6 +7,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
+import { describedSelectOptions } from "../../lib/select-options";
 
 export const AGENT_SETTINGS_SURFACE_CLASS = "border border-[var(--border)] bg-[var(--secondary)]/70";
 
@@ -96,6 +97,7 @@ export function SpriteRangeSlider({
   max,
   step,
   suffix,
+  disabled,
   onChange,
 }: {
   label: string;
@@ -104,6 +106,7 @@ export function SpriteRangeSlider({
   max: number;
   step: number;
   suffix: string;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }) {
   return (
@@ -121,8 +124,9 @@ export function SpriteRangeSlider({
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-8 w-full cursor-pointer accent-[var(--primary)]"
+        className="h-8 w-full cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   );
@@ -465,7 +469,7 @@ export function GamePromptTemplateSelect({
         <Select
           label={label}
           value={activeOption?.id ?? fallbackId}
-          options={options.map((option) => ({ value: option.id, label: option.name }))}
+          options={describedSelectOptions(options)}
           onChange={onChange}
           className="w-full rounded-md bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
         />
@@ -502,41 +506,74 @@ export function AgentDefaultStatus({ overridden, onReset }: { overridden: boolea
   );
 }
 
+/**
+ * One choice of a few, as a row of pressed/unpressed buttons. `inset` (default): cells in a padded track, the chosen
+ * one tinted, with an optional description under each label. `joined`: one bordered row split into cells, the chosen
+ * one filled with the accent color, labels only (Chat Settings' Group Chat and Scoped Regex rows).
+ */
 export function AgentSettingsSegmentedControl<T extends string>({
   value,
   options,
   onChange,
   columns = 2,
+  variant = "inset",
 }: {
   value: T;
   options: Array<{ id: T; label: string; description?: string }>;
   onChange: (value: T) => void;
+  /** `inset` only: cells per row. A `joined` row fits every option on one line. */
   columns?: 2 | 3;
+  variant?: "inset" | "joined";
 }) {
+  const joined = variant === "joined";
   return (
     <div
-      className={cn(
-        "grid gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)]/75 p-1",
-        columns === 3 ? "grid-cols-3" : "grid-cols-2",
-      )}
+      className={
+        joined
+          ? "flex rounded-lg ring-1 ring-[var(--border)]"
+          : cn(
+              "grid gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)]/75 p-1",
+              columns === 3 ? "grid-cols-3" : "grid-cols-2",
+            )
+      }
     >
-      {options.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          onClick={() => onChange(option.id)}
-          aria-pressed={value === option.id}
-          className={cn(
-            "flex min-h-8 items-center justify-center rounded-md px-2.5 py-2 text-center transition-all",
-            value === option.id
-              ? "bg-[var(--primary)]/12 text-[var(--foreground)] ring-1 ring-[var(--primary)]/35"
-              : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-          )}
-        >
-          <span className="block text-[0.6875rem] font-semibold">{option.label}</span>
-          {option.description ? <span className="mt-0.5 block text-[0.625rem]">{option.description}</span> : null}
-        </button>
-      ))}
+      {options.map((option, index) => {
+        const selected = value === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => onChange(option.id)}
+            aria-pressed={selected}
+            className={
+              joined
+                ? cn(
+                    "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors",
+                    index === 0 && "rounded-l-lg",
+                    index === options.length - 1 && "rounded-r-lg",
+                    selected
+                      ? "bg-[var(--primary)] text-white"
+                      : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
+                  )
+                : cn(
+                    "flex min-h-8 items-center justify-center rounded-md px-2.5 py-2 text-center transition-all",
+                    selected
+                      ? "bg-[var(--primary)]/12 text-[var(--foreground)] ring-1 ring-[var(--primary)]/35"
+                      : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
+                  )
+            }
+          >
+            {joined ? (
+              option.label
+            ) : (
+              <>
+                <span className="block text-[0.6875rem] font-semibold">{option.label}</span>
+                {option.description ? <span className="mt-0.5 block text-[0.625rem]">{option.description}</span> : null}
+              </>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

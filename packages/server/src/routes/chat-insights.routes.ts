@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Chat insights (global search, chat stats, activity overview)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { chats } from "../db/schema/index.js";
 import { eq } from "../db/file-query.js";

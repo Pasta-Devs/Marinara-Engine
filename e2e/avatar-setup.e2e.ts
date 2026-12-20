@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { AVATAR_EMOTIONS, AVATAR_EXTRA_FEELINGS, PNGTUBER_DEFAULT_MOTION } from "@marinara-engine/shared";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
 // #7537 and #7915: expression sprites preview in setup, but chats require a saved, enabled avatar.
 // The 2D Avatars agent page shows one set of controls (the
@@ -19,9 +19,6 @@ import { seedUIState } from "./ui-state-fixture.js";
 // removal on, also for an owner without sprites, and the faces it saves become the owner's sprites. It starts
 // with the six main faces on one 2x3 sheet and can make all 29, a sheet at a time (one face at a time on older
 // GPT Image models), with one review of every sheet's prompt.
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 
 const FIRST_LOAD_TIMEOUT_MS = 30_000;
 
@@ -61,7 +58,7 @@ const AGENT = {
   defaultPromptTemplate: "",
 };
 
-async function preparePage(page: Page, characterId: string, ui: Record<string, unknown>, chatId?: string) {
+async function preparePage(page: Page, characterId: string, ui: UIStateSeed, chatId?: string) {
   // Each page keeps its own UI state: settings the agent page syncs to the server must not reach the chat page.
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
@@ -83,22 +80,10 @@ async function preparePage(page: Page, characterId: string, ui: Record<string, u
       })),
     }),
   );
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["roleplay"],
-    trackerPanelEnabled: false,
-    trackerPanelOpen: false,
-    ...ui,
+  await prepareApp(page, {
+    chatId,
+    ui: { chatHelpSeenModes: ["roleplay"], trackerPanelEnabled: false, trackerPanelOpen: false, ...ui },
   });
-  await page.addInitScript(
-    ({ appVersion, activeChatId }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-      if (activeChatId) localStorage.setItem("marinara-active-chat-id", activeChatId);
-    },
-    { appVersion: APP_VERSION, activeChatId: chatId ?? null },
-  );
 }
 
 // The owner field is the shared CharacterSelect (#8763): a persona picker that lists characters too.
@@ -328,7 +313,7 @@ test("Arrange mode drags full-body sprites and avatars with the same gesture", a
     const agentsHeader = agents.getByRole("button", { name: "Agents", exact: true });
     await expect(agentsHeader).toBeVisible();
     if ((await agentsHeader.getAttribute("aria-expanded")) !== "true") await agentsHeader.click();
-    // The Avatars drawer has its own Arrange (maintainer decision, 2026-10-19); this is the Expression Engine's.
+    // The Avatars drawer has its own Arrange; this is the Expression Engine's.
     const arrange = agents
       .locator(`#chat-settings-agent-menu-${chat.id}-expression`)
       .getByRole("button", { name: "Arrange", exact: true });
@@ -752,6 +737,13 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(dialog).toBeHidden();
 
     // ── A persona with sprites ──
+    // Expanded model notifications pause their timers and cover the first owner on phones.
+    // Close the stack in one step if it is still there, even if a notification just expired.
+    const modelNotices = page.locator("[data-sonner-toast]").filter({ hasText: "now uses" });
+    await modelNotices
+      .getByRole("button", { name: "Close toast", exact: true })
+      .evaluateAll(([close]) => (close as HTMLButtonElement | undefined)?.click());
+    await expect(modelNotices).toHaveCount(0);
     await pickOwner(page, setup, personaName);
     await expect(setup.getByRole("group", { name: "neutral: Face", exact: true })).toBeVisible({
       timeout: FIRST_LOAD_TIMEOUT_MS,
@@ -979,10 +971,14 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     // Regenerate while the prompt loads cancels it with its run: the review never opens over the settings, and the
     // next run's failed picture can be reviewed and retried at once.
     const releaseSecondPreview = await holdPreview();
+    const previewSent = page.waitForRequest((sent) => sent.url().endsWith("/api/sprites/generate-sheet/preview"));
     const previewCancelled = page.waitForEvent("requestfailed", (failed) =>
       failed.url().endsWith("/api/sprites/generate-sheet/preview"),
     );
     await reviewPrompt.click();
+    // The cancel still reaches the request after a garbage collection (#9968).
+    await previewSent;
+    await page.requestGC();
     await dialog.getByRole("button", { name: "Regenerate", exact: true }).click();
     await expect(dialog.getByText("29 faces in 5 pictures.", { exact: true })).toBeVisible();
     sheets.length = 0;

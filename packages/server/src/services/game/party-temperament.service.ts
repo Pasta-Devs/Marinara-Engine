@@ -1,4 +1,4 @@
-// A party member's temperament is theirs for the whole game (Alyssa 2026-10-31): read once from their
+// A party member's temperament is theirs for the whole game: read once from their
 // description, kept on their game card, and the same in every fight until the story changes it.
 
 import {

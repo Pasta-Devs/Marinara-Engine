@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
-// Chat background URL <-> metadata helpers
-// ──────────────────────────────────────────────
-
+import type { CSSProperties } from "react";
 import { GAME_ASSET_FILE_URL_PREFIX, gameAssetFileUrl } from "./game-asset-urls";
 
 const USER_BACKGROUND_URL_PREFIX = "/api/backgrounds/file/";
@@ -55,4 +52,13 @@ export function chatBackgroundUrlToMetadata(url: string | null): string | null {
   }
 
   return url;
+}
+
+/** Blurs a chat or game background by `blurPx`, scaled up a little so the blurred edges stay off screen. */
+export function getBackgroundBlurStyle(blurPx: number): Pick<CSSProperties, "filter" | "transform"> {
+  if (blurPx <= 0) return {};
+  return {
+    filter: `blur(${blurPx}px)`,
+    transform: `scale(${Math.min(1.08, 1 + blurPx * 0.0025)})`,
+  };
 }

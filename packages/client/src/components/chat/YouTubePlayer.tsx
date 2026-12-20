@@ -1,20 +1,37 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { ChevronDown, ChevronUp, GripVertical, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import { useAgentStore } from "@/stores/agent.store";
 import { useUIStore } from "@/stores/ui.store";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { MusicSourceButton, MusicSourceGlyph } from "@/components/music/MusicSourceButton";
+import {
+  MobileMusicWidget,
+  MUSIC_PLAYER_ACTION_BG_CLASS,
+  MUSIC_PLAYER_ACTION_TEXT_CLASS,
+  MUSIC_PLAYER_BORDER_CLASS,
+  MUSIC_PLAYER_BUTTON_BG_CLASS,
+  MUSIC_PLAYER_ICON_CLASS,
+  MUSIC_PLAYER_ICON_HOVER_CLASS,
+  MUSIC_PLAYER_MUTED_CLASS,
+  MUSIC_PLAYER_PROGRESS_BG_CLASS,
+  MUSIC_PLAYER_SHELL_BG_CLASS,
+  MUSIC_PLAYER_SHELL_BORDER_CLASS,
+  MUSIC_PLAYER_TEXT_CLASS,
+  MUSIC_PLAYER_TILE_BG_CLASS,
+  MUSIC_PLAYER_TILE_RING_CLASS,
+} from "@/components/music/MobileMusicWidget";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "@/components/ui/Spinner";
+import { Slider } from "@/components/ui/Slider";
+import { MD_UP_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 // The YouTube IFrame API attaches itself to window; it has no bundled types.
 type YTPlayer = {
@@ -36,89 +53,8 @@ interface SearchResult {
 
 let ytApiPromise: Promise<void> | null = null;
 
-const MUSIC_NEUTRAL_BORDER_CLASS = "border-[var(--marinara-music-player-button-border)]";
-const MUSIC_NEUTRAL_SHELL_BORDER_CLASS = "border-[var(--marinara-music-player-shell-border)]";
-const MUSIC_NEUTRAL_SHELL_BG_CLASS = "bg-[var(--marinara-music-player-shell-bg)]";
-const MUSIC_NEUTRAL_BUTTON_BG_CLASS = "bg-[var(--marinara-music-player-button-bg)]";
-const MUSIC_NEUTRAL_TILE_BG_CLASS = "bg-[var(--marinara-music-player-tile-bg)]";
-const MUSIC_NEUTRAL_TILE_RING_CLASS = "ring-[var(--marinara-music-player-tile-ring)]";
-const MUSIC_NEUTRAL_TEXT_CLASS = "text-[var(--marinara-music-player-text)]";
-const MUSIC_NEUTRAL_MUTED_CLASS = "text-[var(--marinara-music-player-muted)]";
-const MUSIC_NEUTRAL_ICON_CLASS = "text-[var(--marinara-music-player-icon)]";
-const MUSIC_NEUTRAL_ICON_HOVER_CLASS =
-  "hover:bg-[var(--marinara-music-player-button-bg-hover)] hover:text-[var(--marinara-music-player-icon-hover)]";
-const MUSIC_NEUTRAL_PROGRESS_BG_CLASS = "bg-[var(--marinara-music-player-progress-bg)]";
-const MUSIC_NEUTRAL_PROGRESS_FILL_CLASS = "bg-[#FF0000]";
-const MUSIC_NEUTRAL_ACTION_BG_CLASS = "bg-[var(--marinara-music-player-action-bg)]";
-const MUSIC_NEUTRAL_ACTION_TEXT_CLASS = "text-[var(--marinara-music-player-action-text)]";
+const YOUTUBE_PROGRESS_FILL_CLASS = "bg-[#FF0000]";
 const YOUTUBE_LOGO_CLASS = "text-[#FF0000]";
-const MOBILE_WIDGET_COLLAPSED_SIZE = 48;
-const MOBILE_WIDGET_EXPANDED_MAX_WIDTH = 320;
-const MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER = 24;
-const MOBILE_WIDGET_EXPANDED_HEIGHT = 132;
-const MOBILE_WIDGET_VIEWPORT_PADDING = 8;
-
-function clampMobilePosition(x: number, y: number, collapsed: boolean) {
-  if (typeof window === "undefined") return { x, y };
-  const width = collapsed
-    ? MOBILE_WIDGET_COLLAPSED_SIZE
-    : Math.min(MOBILE_WIDGET_EXPANDED_MAX_WIDTH, window.innerWidth - MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER);
-  const height = collapsed ? MOBILE_WIDGET_COLLAPSED_SIZE : MOBILE_WIDGET_EXPANDED_HEIGHT;
-  return {
-    x: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerWidth - width - MOBILE_WIDGET_VIEWPORT_PADDING, x),
-    ),
-    y: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerHeight - height - MOBILE_WIDGET_VIEWPORT_PADDING, y),
-    ),
-  };
-}
-
-function getMobileWidgetStyle(
-  position: { x: number; y: number },
-  collapsed: boolean,
-): Pick<CSSProperties, "left" | "top"> {
-  if (typeof window === "undefined") {
-    return { left: position.x, top: position.y };
-  }
-
-  return {
-    left: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerWidth - MOBILE_WIDGET_COLLAPSED_SIZE - MOBILE_WIDGET_VIEWPORT_PADDING, position.x),
-    ),
-    top: collapsed
-      ? position.y
-      : Math.max(
-          MOBILE_WIDGET_VIEWPORT_PADDING,
-          Math.min(window.innerHeight - MOBILE_WIDGET_EXPANDED_HEIGHT - MOBILE_WIDGET_VIEWPORT_PADDING, position.y),
-        ),
-  };
-}
-
-function getMobileExpandedPanelStyle(position: { x: number; y: number }): CSSProperties {
-  if (typeof window === "undefined") return {};
-
-  const width = Math.min(
-    MOBILE_WIDGET_EXPANDED_MAX_WIDTH,
-    window.innerWidth - MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER,
-  );
-  const opensLeft =
-    position.x + width > window.innerWidth - MOBILE_WIDGET_VIEWPORT_PADDING ||
-    position.x + MOBILE_WIDGET_COLLAPSED_SIZE / 2 > window.innerWidth / 2;
-  const preferredLeft = opensLeft ? position.x + MOBILE_WIDGET_COLLAPSED_SIZE - width : position.x;
-  const clampedLeft = Math.max(
-    MOBILE_WIDGET_VIEWPORT_PADDING,
-    Math.min(window.innerWidth - width - MOBILE_WIDGET_VIEWPORT_PADDING, preferredLeft),
-  );
-
-  return {
-    width,
-    transform: `translateX(${Math.round(clampedLeft - position.x)}px)`,
-  };
-}
 
 /** Load the YouTube IFrame Player API script exactly once. */
 function loadYouTubeApi(): Promise<void> {
@@ -151,11 +87,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const playerVolume = useUIStore((s) => s.youtubePlayerVolume);
   const setPlayerVolume = useUIStore((s) => s.setYoutubePlayerVolume);
   const musicPlayerActive = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "youtube");
-  const collapsed = useUIStore((s) => s.spotifyMobileWidgetCollapsed);
-  const setCollapsed = useUIStore((s) => s.setSpotifyMobileWidgetCollapsed);
-  const mobilePosition = useUIStore((s) => s.spotifyMobileWidgetPosition);
-  const setMobilePosition = useUIStore((s) => s.setSpotifyMobileWidgetPosition);
-  const desktopViewport = useMediaQuery("(min-width: 768px)");
+  const desktopViewport = useMatchMedia(MD_UP_QUERY);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -163,13 +95,6 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const lastQueryRef = useRef("");
   const volumeRef = useRef<number | null>(null);
   const prevVolumeRef = useRef(70);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
 
   const [nowPlaying, setNowPlaying] = useState<{
     title: string;
@@ -268,7 +193,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     try {
       playerRef.current?.stopVideo();
     } catch {
-      /* ignore */
+      // The embed may not be ready yet; then there is nothing to stop.
     }
     lastQueryRef.current = "";
     setNowPlaying(null);
@@ -297,7 +222,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       try {
         playerRef.current?.destroy();
       } catch {
-        /* ignore */
+        // The embed may already be torn down.
       }
       playerRef.current = null;
     };
@@ -314,7 +239,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     try {
       playerRef.current?.stopVideo();
     } catch {
-      /* ignore */
+      // The embed may not be ready yet; then there is nothing to stop.
     }
     lastQueryRef.current = "";
     setNowPlaying(null);
@@ -331,62 +256,6 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     }
   }, [playerVolume, setPlayerVolume]);
 
-  const startDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!mobile) return;
-      if (event.target instanceof Element && event.target.closest("button,a,input,textarea,select,[role='button']")) {
-        return;
-      }
-      event.preventDefault();
-      dragRef.current = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        originX: mobilePosition.x,
-        originY: mobilePosition.y,
-      };
-      try {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // Some mobile browsers can deny capture if the pointer was already cancelled.
-      }
-    },
-    [mobile, mobilePosition.x, mobilePosition.y],
-  );
-
-  const moveDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      event.preventDefault();
-      const next = clampMobilePosition(
-        drag.originX + event.clientX - drag.startX,
-        drag.originY + event.clientY - drag.startY,
-        collapsed,
-      );
-      setMobilePosition(next);
-    },
-    [collapsed, setMobilePosition],
-  );
-
-  const endDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      const moved = Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY);
-      dragRef.current = null;
-      try {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-      } catch {
-        // Ignore browsers that already released capture.
-      }
-      if (moved < 6 && mobile && collapsed) setCollapsed(false);
-    },
-    [collapsed, mobile, setCollapsed],
-  );
-
   const hasPlayerContent = !!nowPlaying || loading || !!error;
   const showPlayer = active;
   const displayTitle = loading ? "Finding a track..." : error ? error : (nowPlaying?.title ?? "YouTube");
@@ -395,8 +264,6 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     : error
       ? "Playback needs attention"
       : (nowPlaying?.channel ?? nowPlaying?.mood ?? "Ready for Music DJ");
-  const mobileWidgetStyle = useMemo(() => getMobileWidgetStyle(mobilePosition, collapsed), [collapsed, mobilePosition]);
-  const mobileExpandedPanelStyle = useMemo(() => getMobileExpandedPanelStyle(mobilePosition), [mobilePosition]);
 
   const volumeMuted = playerVolume <= 0;
   const VolumeIcon = volumeMuted ? VolumeX : Volume2;
@@ -414,8 +281,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
         onClick={toggleMute}
         className={cn(
           "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors",
-          MUSIC_NEUTRAL_ICON_CLASS,
-          MUSIC_NEUTRAL_ICON_HOVER_CLASS,
+          MUSIC_PLAYER_ICON_CLASS,
+          MUSIC_PLAYER_ICON_HOVER_CLASS,
         )}
         title={volumeMuted ? localizeUi("ui.game.gamevolumemixer.unmute") : localizeUi("ui.game.gamevolumemixer.mute")}
         aria-label={
@@ -424,13 +291,13 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       >
         <VolumeIcon size="0.75rem" />
       </button>
-      <input
-        type="range"
+      <Slider
+        accent={false}
         min={0}
         max={100}
         step={1}
         value={playerVolume}
-        onChange={(event) => setPlayerVolume(Number(event.target.value))}
+        onChange={(volume) => setPlayerVolume(volume)}
         className="mari-youtube-volume-slider w-full"
         title={localizeUi("game.toolbar.volume")}
         aria-label={localizeUi("ui.chat.youtubeplayer.youtubeVolume")}
@@ -442,30 +309,30 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const compactBody = (
     <>
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <MusicSourceButton source="youtube" className={cn(MUSIC_NEUTRAL_BORDER_CLASS, MUSIC_NEUTRAL_BUTTON_BG_CLASS)} />
+        <MusicSourceButton source="youtube" className={cn(MUSIC_PLAYER_BORDER_CLASS, MUSIC_PLAYER_BUTTON_BG_CLASS)} />
         <div
           className={cn(
             "flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[0.375rem] ring-1",
-            MUSIC_NEUTRAL_TILE_BG_CLASS,
-            MUSIC_NEUTRAL_TILE_RING_CLASS,
+            MUSIC_PLAYER_TILE_BG_CLASS,
+            MUSIC_PLAYER_TILE_RING_CLASS,
           )}
         >
           {loading ? (
-            <Spinner size="sm" className={MUSIC_NEUTRAL_MUTED_CLASS} />
+            <Spinner size="sm" className={MUSIC_PLAYER_MUTED_CLASS} />
           ) : nowPlaying?.thumbnail ? (
             <img src={nowPlaying.thumbnail} alt="" className="h-full w-full object-cover" />
           ) : (
-            <Play size="0.875rem" className={cn("translate-x-px", MUSIC_NEUTRAL_MUTED_CLASS)} />
+            <Play size="0.875rem" className={cn("translate-x-px", MUSIC_PLAYER_MUTED_CLASS)} />
           )}
         </div>
         <div className="min-w-0">
           <p
-            className={cn("truncate text-[0.6875rem] font-semibold leading-tight", MUSIC_NEUTRAL_TEXT_CLASS)}
+            className={cn("truncate text-[0.6875rem] font-semibold leading-tight", MUSIC_PLAYER_TEXT_CLASS)}
             title={displayTitle}
           >
             {displayTitle}
           </p>
-          <p className={cn("truncate text-[0.5625rem] leading-tight", MUSIC_NEUTRAL_MUTED_CLASS)}>{displaySubtitle}</p>
+          <p className={cn("truncate text-[0.5625rem] leading-tight", MUSIC_PLAYER_MUTED_CLASS)}>{displaySubtitle}</p>
         </div>
       </div>
       {nowPlaying && (
@@ -474,8 +341,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           onClick={togglePlay}
           className={cn(
             "inline-flex h-7 w-7 items-center justify-center rounded-full shadow-[0_1px_8px_rgba(255,255,255,0.18)] transition-transform hover:scale-105 active:scale-95",
-            MUSIC_NEUTRAL_ACTION_BG_CLASS,
-            MUSIC_NEUTRAL_ACTION_TEXT_CLASS,
+            MUSIC_PLAYER_ACTION_BG_CLASS,
+            MUSIC_PLAYER_ACTION_TEXT_CLASS,
           )}
           aria-label={
             paused ? localizeUi("ui.chat.localmusicplayer.play") : localizeUi("ui.chat.localmusicplayer.pause")
@@ -490,8 +357,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           onClick={() => setShowVideo((v) => !v)}
           className={cn(
             "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors active:scale-90",
-            MUSIC_NEUTRAL_ICON_CLASS,
-            MUSIC_NEUTRAL_ICON_HOVER_CLASS,
+            MUSIC_PLAYER_ICON_CLASS,
+            MUSIC_PLAYER_ICON_HOVER_CLASS,
           )}
           aria-label={
             showVideo ? localizeUi("ui.chat.youtubeplayer.hideVideo") : localizeUi("ui.chat.youtubeplayer.showVideo")
@@ -506,8 +373,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           onClick={close}
           className={cn(
             "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors active:scale-90",
-            MUSIC_NEUTRAL_ICON_CLASS,
-            MUSIC_NEUTRAL_ICON_HOVER_CLASS,
+            MUSIC_PLAYER_ICON_CLASS,
+            MUSIC_PLAYER_ICON_HOVER_CLASS,
           )}
           aria-label={localizeUi("ui.chat.summarypopover.stop")}
         >
@@ -523,8 +390,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       data-video-shown={active && hasPlayerContent && showVideo ? "true" : undefined}
       className={cn(
         "fixed top-14 z-40 w-[calc(100vw-1rem)] max-w-80 overflow-hidden rounded-xl border shadow-[0_18px_50px_rgba(0,0,0,0.35)] transition-opacity",
-        MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-        MUSIC_NEUTRAL_SHELL_BG_CLASS,
+        MUSIC_PLAYER_SHELL_BORDER_CLASS,
+        MUSIC_PLAYER_SHELL_BG_CLASS,
         active && hasPlayerContent && showVideo
           ? "left-[max(0.5rem,var(--mari-safe-area-inset-left))] opacity-100"
           : "pointer-events-none -left-[9999px] opacity-0",
@@ -538,11 +405,11 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
             <div className="text-xs text-[var(--destructive)]">{error}</div>
           ) : (
             <div className="min-w-0">
-              <div className={cn("truncate text-xs font-medium", MUSIC_NEUTRAL_TEXT_CLASS)} title={nowPlaying?.title}>
+              <div className={cn("truncate text-xs font-medium", MUSIC_PLAYER_TEXT_CLASS)} title={nowPlaying?.title}>
                 {nowPlaying?.title}
               </div>
               {nowPlaying?.mood && (
-                <div className={cn("truncate text-[11px]", MUSIC_NEUTRAL_MUTED_CLASS)}>{nowPlaying.mood}</div>
+                <div className={cn("truncate text-[11px]", MUSIC_PLAYER_MUTED_CLASS)}>{nowPlaying.mood}</div>
               )}
             </div>
           )}
@@ -555,63 +422,15 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     return (
       <>
         {showPlayer && (
-          <div
-            className="fixed z-[45] touch-none select-none md:hidden"
-            style={mobileWidgetStyle}
-            onPointerDown={startDrag}
-            onPointerMove={moveDrag}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
+          <MobileMusicWidget
+            className="md:hidden"
+            collapsedIcon={<MusicSourceGlyph source="youtube" className={cn("h-5 w-5", YOUTUBE_LOGO_CLASS)} />}
+            label={localizeUi("ui.chat.youtubeplayer.youtube")}
+            collapseTitle={localizeUi("ui.chat.localmusicplayer.closePlayer")}
+            volumeControls={volumeControls}
           >
-            {collapsed ? (
-              <div
-                className={cn(
-                  "flex h-12 w-12 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl",
-                  MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-                  MUSIC_NEUTRAL_SHELL_BG_CLASS,
-                )}
-              >
-                <MusicSourceGlyph source="youtube" className={cn("h-5 w-5", YOUTUBE_LOGO_CLASS)} />
-              </div>
-            ) : (
-              <div
-                className={cn(
-                  "rounded-xl border p-2 shadow-2xl backdrop-blur-xl",
-                  MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-                  MUSIC_NEUTRAL_SHELL_BG_CLASS,
-                )}
-                style={mobileExpandedPanelStyle}
-              >
-                <div className="mb-1 flex items-center gap-1">
-                  <GripVertical size="0.875rem" className={MUSIC_NEUTRAL_ICON_CLASS} />
-                  <span className={cn("flex-1 truncate text-[0.625rem] font-medium", MUSIC_NEUTRAL_ICON_CLASS)}>
-                    {localizeUi("ui.chat.youtubeplayer.youtube")}
-                  </span>
-                  <button
-                    type="button"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onPointerMove={(event) => event.stopPropagation()}
-                    onPointerUp={(event) => event.stopPropagation()}
-                    onPointerCancel={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setCollapsed(true);
-                    }}
-                    className={cn(
-                      "rounded-full p-1 transition-colors",
-                      MUSIC_NEUTRAL_ICON_CLASS,
-                      MUSIC_NEUTRAL_ICON_HOVER_CLASS,
-                    )}
-                    title={localizeUi("ui.chat.localmusicplayer.closePlayer")}
-                  >
-                    <X size="0.875rem" />
-                  </button>
-                </div>
-                <div className="flex items-center gap-2">{compactBody}</div>
-                <div className="mt-2">{volumeControls}</div>
-              </div>
-            )}
-          </div>
+            {compactBody}
+          </MobileMusicWidget>
         )}
         {videoPanel}
       </>
@@ -625,8 +444,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
         <div
           className={cn(
             "relative hidden h-10 min-w-0 max-w-[31rem] flex-1 items-center gap-2 overflow-hidden rounded-full border px-2.5 md:flex",
-            MUSIC_NEUTRAL_SHELL_BORDER_CLASS,
-            MUSIC_NEUTRAL_SHELL_BG_CLASS,
+            MUSIC_PLAYER_SHELL_BORDER_CLASS,
+            MUSIC_PLAYER_SHELL_BG_CLASS,
           )}
         >
           {compactBody}
@@ -634,13 +453,13 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           <div
             className={cn(
               "pointer-events-none absolute bottom-0 left-3 right-3 h-px overflow-hidden rounded-full",
-              MUSIC_NEUTRAL_PROGRESS_BG_CLASS,
+              MUSIC_PLAYER_PROGRESS_BG_CLASS,
             )}
           >
             <div
               className={cn(
                 "h-full rounded-full",
-                MUSIC_NEUTRAL_PROGRESS_FILL_CLASS,
+                YOUTUBE_PROGRESS_FILL_CLASS,
                 hasPlayerContent && !paused ? "w-full opacity-80" : "w-8 opacity-50",
               )}
             />
@@ -655,26 +474,9 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
 export function YouTubeMobileWidget() {
   const enabled = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "youtube");
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const isMobileViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   if (!enabled || !isMobileViewport) return null;
 
   return <YouTubePlayer mobile />;
-}
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia(query).matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
 }

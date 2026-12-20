@@ -75,7 +75,7 @@ export type OmnibarResult = {
   score: number;
   action?: OmnibarAction;
   aliases?: readonly string[];
-  /** Looser synonyms (O3): matched, but scored below a label/alias match. */
+  /** Looser synonyms: matched, but scored below a label/alias match. */
   keywords?: readonly string[];
   description?: string;
   preview?: () => CommandCenterPreviewData;
@@ -119,7 +119,7 @@ export type OmnibarResult = {
   icon?: CommandIcon;
   /** Promoted to the empty list's single "Now" row, and why. */
   now?: "review" | "fix" | "check" | "working" | "finished" | "setup";
-  /** Shown only while typing: in the empty list it repeats a button the screen already has (slice 78). */
+  /** Shown only while typing: in the empty list it repeats a button the screen already has. */
   idleHidden?: boolean;
   availability?:
     | "available"
@@ -215,22 +215,26 @@ export function resolveOmnibarScreen(ui: {
   connectionDetailId: string | null;
   agentDetailId: string | null;
   settingsPanelVisible: boolean;
+  /** A floating panel you are using sits in front of an open editor (#10004, #10021); the sidebar's panels do not. */
+  panelInFront?: boolean;
   gameAssetsBrowserOpen: boolean;
   botBrowserOpen: boolean;
   characterLibraryOpen: boolean;
   agentCatalogOpen: boolean;
   activeChatId: string | null;
 }): { surface: OmnibarSurface; openResource?: NonNullable<OmnibarContext["openResource"]> } {
-  const open = (
-    [
-      ["character", ui.characterDetailId],
-      ["persona", ui.personaDetailId],
-      ["lorebook", ui.lorebookDetailId],
-      ["preset", ui.presetDetailId],
-      ["connection", ui.connectionDetailId],
-      ["agent", ui.agentDetailId],
-    ] as const
-  ).find(([, id]) => id);
+  const open = ui.panelInFront
+    ? undefined
+    : (
+        [
+          ["character", ui.characterDetailId],
+          ["persona", ui.personaDetailId],
+          ["lorebook", ui.lorebookDetailId],
+          ["preset", ui.presetDetailId],
+          ["connection", ui.connectionDetailId],
+          ["agent", ui.agentDetailId],
+        ] as const
+      ).find(([, id]) => id);
   const surface: OmnibarSurface = open
     ? "editor"
     : ui.settingsPanelVisible
@@ -563,7 +567,7 @@ export function splitOmnibarAddTarget(
 }
 
 /**
- * A keyword/synonym hit ("bigger text" for Chat Font Size, O3): fixed below
+ * A keyword/synonym hit ("bigger text" for Chat Font Size): fixed below
  * every label/alias tier (the lowest of which, a substring match, starts at
  * 100 + query.length, i.e. always > 100), but still counted literal so
  * `filterOmnibarFuzzyFallback` does not discard it alongside real fuzzy noise.
@@ -639,7 +643,7 @@ export function filterOmnibarFuzzyFallback<T extends Pick<OmnibarResult, "id" | 
 
 /**
  * What a query is matched against: the entity part of a sentence, then the
- * whole query. Shared by the search and every row's highlight (slice 79).
+ * whole query. Shared by the search and every row's highlight.
  */
 export function omnibarMatchQueries(
   query: string,
@@ -678,6 +682,12 @@ export function searchOmnibar(query: string, data: OmnibarSearchData): OmnibarRe
       results.push(finishResult({ ...control, score, matchKind: score < 100 ? "fuzzy" : "literal" }, intent, data));
   }
   for (const command of data.commands) {
+    // Keep the legacy command available when no precise Settings row is supplied.
+    if (
+      command.id === "tts-settings" &&
+      data.controls?.some((control) => control.id === "settings-control:text-to-speech")
+    )
+      continue;
     const score = Math.max(
       scoreText(searchQuery, [command.title, ...(command.aliases ?? [])]),
       scoreText(fullQuery, [command.title, ...(command.aliases ?? [])]),
@@ -812,9 +822,9 @@ export function getUnambiguousOmnibarResult(results: readonly OmnibarResult[]): 
 
 /**
  * Chats and messages are navigation rows: a first tap should open them, not
- * expand a preview the user did not ask for (F4, slice 41). Characters and
+ * expand a preview the user did not ask for. Characters and
  * agents are the same kind of navigation row, just reached via a `resource`
- * target instead of `chat` (O4 item 7).
+ * target instead of `chat`.
  */
 export function resultOpensDirectlyOnTap(result: Pick<OmnibarResult, "target" | "action" | "category">): boolean {
   return (

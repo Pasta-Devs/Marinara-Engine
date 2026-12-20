@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────────────────────────────────
 // Render-timing diagnostics — a fully opt-in performance troubleshooting tool.
 //
 // Originally added to pin issue #3104 (severe client freeze on chats using the
@@ -22,18 +21,14 @@
 //   `console.log` via esbuild but keep `console.warn`/`console.error`, so this
 //   still surfaces in built installs (where the lag reports come from).
 // - Zero behavior change: it only measures and reports.
-// ──────────────────────────────────────────────────────────────────────────
 import { useLayoutEffect, useRef } from "react";
+import { readStoredText } from "./stored-settings";
 
 /** Renders / long tasks at or above this (ms) are tagged "SLOW" to spot the culprit quickly. */
 const SLOW_MS = 250;
 
 function readVerboseFlag(): boolean {
-  try {
-    return typeof localStorage !== "undefined" && localStorage.getItem("mariPerfVerbose") === "1";
-  } catch {
-    return false;
-  }
+  return readStoredText("mariPerfVerbose") === "1";
 }
 
 /** Read once at module load — toggling requires a reload, so this is constant for the session. */

@@ -10,12 +10,13 @@ import { renderCompactInline, renderMarkdownBlocks } from "../../../lib/markdown
 import { stripStrayMarkdown } from "../../../lib/omnibar-aside-text";
 import { copyToClipboard } from "../../../lib/utils";
 import { formatShortcutKey } from "../../../lib/keyboard-shortcuts";
+import { Button } from "../../ui/Button";
 
 export interface OmnibarAsideProps {
   state: OmnibarAsideState;
   /** Name of the connection answering, when it is not the local model. */
   connectionName?: string | null;
-  /** False until the aside has explained itself once (R19). */
+  /** False until the aside has explained itself once. */
   disclosed: boolean;
   onDisclose: () => void;
   onDisable: () => void;
@@ -25,7 +26,7 @@ export interface OmnibarAsideProps {
   /** Mari's own connection, offered for quick answers when no local model is downloaded. */
   connectionOffer?: { id: string; name: string } | null;
   onUseConnectionOffer: (id: string) => void;
-  /** Re-fires the call after an error (R24: plain error, never a toast). */
+  /** Re-fires the call after an error (plain error, never a toast). */
   onRetry: () => void;
   /** Asks the same question again, past the answer cache. */
   onAnswerAgain: () => void;
@@ -36,7 +37,7 @@ export interface OmnibarAsideProps {
   /** The aside's idle delay, so the wait line fills over exactly the time the call waits. */
   delayMs: number;
   onOpenLink: (id: string) => void;
-  /** The query named a capability a real official Agent covers (K4). */
+  /** The query named a capability a real official Agent covers. */
   showDownloadAgents: boolean;
   onOpenDownloadAgents: () => void;
 }
@@ -44,7 +45,7 @@ export interface OmnibarAsideProps {
 // Small text actions (direction A); a full 44px target on touch.
 const textAction = "font-semibold underline-offset-2 hover:underline [@media(pointer:coarse)]:min-h-11";
 // The one way forward is the card's only button (rule 4); on a phone it is full width on its own line at the foot.
-// UX-08: solid like Keep, so it never reads as disabled (the chrome control's text is 64% alpha).
+// Solid like Keep, so it never reads as disabled (the chrome control's text is 64% alpha).
 const continueAction =
   "mari-btn mari-btn--solid ml-auto [@media(pointer:coarse)]:order-last [@media(pointer:coarse)]:ml-0 [@media(pointer:coarse)]:basis-full";
 // Copy and Answer again are icons, so they never read as the next step.
@@ -71,7 +72,7 @@ function AnswerText({ text, muted }: { text: string; muted?: boolean }) {
 }
 
 /**
- * The cheap answer, grown inside the promoted "Ask Prof. Mari" row (R9).
+ * The cheap answer, grown inside the promoted "Ask Prof. Mari" row.
  *
  * It renders as that row's expansion, so it only ever pushes rows below the
  * selection: nothing above the Ask row moves while it streams. It is not a row
@@ -101,7 +102,7 @@ export function OmnibarAside({
   // Keyed to the answer, so a new answer never shows the last one's "Copied".
   const [copiedAnswer, setCopiedAnswer] = useState<string | null>(null);
   const [followUp, setFollowUp] = useState("");
-  // UX-09: a Continue tap while the answer streams is kept and runs once the last word is in.
+  // A Continue tap while the answer streams is kept and runs once the last word is in.
   const [continueQueued, setContinueQueued] = useState(false);
   const failed = state.status === "error";
   const complete = state.status === "complete";
@@ -176,7 +177,7 @@ export function OmnibarAside({
           type="button"
           onClick={() => {
             onUseConnectionOffer(connectionOffer.id);
-            // UX-02: the offer row unmounts with this button; keep the keyboard in the search field.
+            // The offer row unmounts with this button; keep the keyboard in the search field.
             focusSearch();
           }}
           className={textAction}
@@ -268,28 +269,19 @@ export function OmnibarAside({
       {complete && (links.length > 0 || showDownloadAgents) ? (
         <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label={t("omnibar.aside.links", "Open from this answer")}>
           {links.map((link) => (
-            <button
-              key={link.id}
-              type="button"
-              onClick={() => onOpenLink(link.id)}
-              className="mari-chrome-control mari-chrome-control--compact"
-            >
+            <Button key={link.id} onClick={() => onOpenLink(link.id)} size="compact">
               {link.src ? (
                 <img src={link.src} alt="" draggable={false} className="h-4 w-4 rounded-full object-cover" />
               ) : link.icon ? (
                 <link.icon size={13} aria-hidden="true" />
               ) : null}
               {link.title}
-            </button>
+            </Button>
           ))}
           {showDownloadAgents ? (
-            <button
-              type="button"
-              onClick={onOpenDownloadAgents}
-              className="mari-chrome-control mari-chrome-control--compact"
-            >
+            <Button onClick={onOpenDownloadAgents} size="compact">
               {t("omnibar.aside.downloadAgents", "Agent Organizer")}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -312,7 +304,7 @@ export function OmnibarAside({
           ) : (
             <>
               <span>{tierLabel}</span>
-              {/* UX-09: the icons hold their place while streaming, so Continue does not move under the thumb. */}
+              {/* The icons hold their place while streaming, so Continue does not move under the thumb. */}
               {complete || state.status === "streaming" ? (
                 <>
                   <button

@@ -1,21 +1,18 @@
 /**
- * The Engine's own fighters take in hand what does better, and shoot what does better (2026-10-26,
- * after the In hand row gave players the same).
+ * The Engine's own fighters take in hand what does better, and shoot what does better (after the In hand row gave players the same).
  *
  *   - A foe with a sword in hand and a bow carried, with nobody in the sword's reach, takes the bow in
  *     hand with the turn's free interaction and shoots; with somebody beside it on a later turn, where
  *     a shot at somebody beside you is at disadvantage, it takes the sword back and swings.
  *   - A companion on the Engine's tactics shoots first the arrows that do more (clauses of their own,
  *     1.657), and keeps arrows that only slay one kind for that kind, even where every arrow it has
- *     carries clauses of its own (laptop 2026-10-26: Pip shot an Arrow of Undead Slaying at a Bandit
+ *     carries clauses of its own (Pip shot an Arrow of Undead Slaying at a Bandit
  *     Captain with four +1 arrows left).
  *   - The turn's free interaction already spent (on picking up what it dropped, 1.266), nothing else
  *     is taken in hand that turn; and a weapon a buckler keeps out of hand is never tried.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -30,11 +27,10 @@ import {
   type RulesetDefinition,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ai-draw-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ai-draw");
 
 const [{ createCombatDirector }, { commandRulesetCombatDirector, syncRulesetCombatants, rulesetDirectorStage }] =
   await Promise.all([
@@ -413,5 +409,5 @@ try {
     "AI draw: draws the better weapon, picks the better ammunition, and only with the turn's free interaction.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

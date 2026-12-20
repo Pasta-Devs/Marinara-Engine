@@ -7,8 +7,7 @@
  * downloads the projector that lets it.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { SIDECAR_DECISION_MODELS, sanitizeCustomDecisionModel } from "../../../packages/shared/src/index.js";
 import { collectDecisionQuestions } from "../../../packages/shared/src/utils/macro-engine.js";
 import { buildDecisionState } from "../../../packages/server/src/services/generation/agent-activation-questions.js";
@@ -28,7 +27,7 @@ import {
 } from "../../../packages/server/src/services/decision/prompt-decisions.js";
 import { askNoulQuestions } from "../../../packages/server/src/services/decision/system-one.client.js";
 import { pickProjectorFile } from "../../../packages/server/src/services/sidecar/decision-gguf.js";
-import { ggufLaunch } from "../../../packages/server/src/services/sidecar/decision-process.service.js";
+import { ggufLaunch } from "../../../packages/server/src/platform/local-models/decision-process.service.js";
 
 const PIXEL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -142,23 +141,17 @@ assert.deepEqual(
 
 // The pictures reach the server beside the state, and the inspector shows their size, not their bytes.
 let received: Record<string, unknown> | null = null;
-const server = createServer((req, res) => {
-  let body = "";
-  req.on("data", (chunk) => (body += chunk));
-  req.on("end", () => {
-    received = JSON.parse(body) as Record<string, unknown>;
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ answers: { q: { type: "noul", noul: 0.9 } } }));
-  });
+const server = await startFakeProvider((_req, res, body) => {
+  received = JSON.parse(body) as Record<string, unknown>;
+  res.writeHead(200, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ answers: { q: { type: "noul", noul: 0.9 } } }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const port = (server.address() as AddressInfo).port;
 const big = `data:image/jpeg;base64,${"A".repeat(4000)}`;
 const inspection = { mode: "run" as const, requests: [] as Array<{ body: Record<string, unknown> }> };
 const answered = await askNoulQuestions({
   connection: {
     protocol: "system_one",
-    endpoint: `http://127.0.0.1:${port}/v1/systemone`,
+    endpoint: `${server.origin}/v1/systemone`,
     apiKey: "",
     model: "jev-latest",
     maxStateTokens: 1000,
@@ -169,7 +162,7 @@ const answered = await askNoulQuestions({
   timeoutMs: 5000,
   inspection: inspection as never,
 });
-server.close();
+await server.close();
 assert.equal(answered.answers.get("q"), 0.9);
 assert.deepEqual((received as { images?: string[] } | null)?.images, [big], "the server gets the picture itself");
 assert.ok(!JSON.stringify(inspection.requests[0]!.body).includes("AAAAAAAAAA"), "the inspector gets its size only");

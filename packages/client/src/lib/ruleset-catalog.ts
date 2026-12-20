@@ -24,9 +24,13 @@ import {
   type RulesetSheetBuild,
   type RulesetValueRef,
   sheetFieldMatchTexts,
+  rulesetPutsFacts,
+  rulesetPutsOnSuccess,
+  type RulesetPutsFact,
 } from "@marinara-engine/shared";
 import type { TFunction } from "i18next";
 import { rulesetPoolGroupLabel } from "./ruleset-sheet-view";
+import { rulesetConditionName } from "./ruleset-condition-name";
 
 /** Moved to shared so a fight holds an invented creature to the same match the picker opens on. */
 export { sheetFieldMatchTexts } from "@marinara-engine/shared";
@@ -256,7 +260,7 @@ export function planCatalogAddition(
   return { lists: next, targets, dropped, full };
 }
 
-// ── Refresh from ruleset ──
+// Refresh from ruleset
 
 /** The column a row of this list is shown under: what the Game Master's sheet block prints it as,
  *  then the name a row pool is keyed by, then the list's first text column. The shared live-state
@@ -444,7 +448,7 @@ export function applyCatalogRefresh(
   return next;
 }
 
-// ── The mechanics line ──
+// The mechanics line
 
 const KIND_KEYS: Readonly<Record<RulesetCatalogMechanics["kind"], string>> = Object.freeze({
   attack: "game.ruleset.catalog.kind.attack",
@@ -470,10 +474,31 @@ const TARGET_KEYS: Readonly<Record<"self" | "ally" | "enemy" | "any", string>> =
   any: "game.ruleset.catalog.targets.any",
 });
 
-const SAVE_KEYS: Readonly<Record<"none" | "half" | "negates", string>> = Object.freeze({
+/** What each result of a save puts on, and at which number (1.860): "Success: Frightened 1; Failure:
+ *  Frightened 2". What names no result goes on only a failed save once others name theirs, and says so.
+ *  `w` puts the ruleset's own words in the player's language. */
+export function rulesetPutsText(
+  puts: readonly RulesetPutsFact[],
+  t: TFunction,
+  w: (english: string) => string = (english) => english,
+): string {
+  const byResult = puts.some(({ result }) => result);
+  return puts
+    .map(({ result, conditions }) => {
+      const named = conditions
+        .map(({ label, points }) => rulesetConditionName({ label: w(label), points }, t))
+        .join(", ");
+      if (result) return t("game.ruleset.catalog.mechanics.byResult", { result: w(result), conditions: named });
+      return byResult ? t("game.ruleset.catalog.mechanics.onFailedSave", { conditions: named }) : named;
+    })
+    .join("; ");
+}
+
+const SAVE_KEYS: Readonly<Record<"none" | "half" | "negates" | "basic", string>> = Object.freeze({
   none: "game.ruleset.catalog.mechanics.saveNone",
   half: "game.ruleset.catalog.mechanics.saveHalf",
   negates: "game.ruleset.catalog.mechanics.saveNegates",
+  basic: "game.ruleset.catalog.mechanics.saveBasic",
 });
 
 export type CatalogMechanicsLabels = {
@@ -486,10 +511,19 @@ export type CatalogMechanicsLabels = {
   /** Action-economy budget id to the name the ruleset gives it, for the entries that hand a budget
    *  back or buy a standard action with one. Empty for a ruleset that resolves no combat. */
   budgets: Readonly<Record<string, string>>;
+  /** The budget an entry spends when it names none: that of the abilities lists the catalog feeds,
+   *  else the ruleset's first. Its label, for the price line (1.856). None where those lists differ: the price
+   *  is then said without it. */
+  defaultBudget?: string;
   /** A sheet value by the ruleset's own name, for an amount that adds one (1.83). */
   value?: (ref: RulesetValueRef) => string;
   /** Condition id to the name the sheet shows, for a cure that ends some (1.176). */
   conditions?: Readonly<Record<string, string>>;
+  /** The name the sheet gives the wounded count a dying rule kept as a value raises (1.876), for a heal
+   *  that leaves it alone. */
+  wounded?: string;
+  /** What an entry puts on by number and result (1.860), and whether a made save still puts something on. */
+  puts?: (applies: RulesetCatalogMechanics["applies"]) => { facts?: RulesetPutsFact[]; onSuccess: boolean };
   /** The ruleset's own words (a damage type, a sense) in the player's language (1.806). */
   text?: (english: string) => string;
 };
@@ -498,7 +532,7 @@ export type CatalogMechanicsLabels = {
  *  of its own, so its id is read as words, exactly as the in-game sheet heads its group with. */
 export function catalogMechanicsLabels(
   definition: RulesetDefinition,
-  catalog: Pick<RulesetCatalogHeader, "units">,
+  catalog: Pick<RulesetCatalogHeader, "units" | "feeds">,
   /** The ruleset's translation of its own words, when the player reads another language. */
   text: (english: string) => string = (english) => english,
 ): CatalogMechanicsLabels {
@@ -518,7 +552,33 @@ export function catalogMechanicsLabels(
   const units = distance?.label
     ? { ...catalog.units, distance: { ...distance, label: text(distance.label) } }
     : catalog.units;
-  return { units, saves, pools, budgets, value, conditions, text };
+  // Lists that spend different budgets leave none to name (1.856).
+  const spent = new Set(
+    (definition.combat?.abilities ?? [])
+      .filter((source) => catalog.feeds?.includes(source.list))
+      .map((source) => source.budget),
+  );
+  const defaultBudget =
+    spent.size > 1 ? undefined : budgets[[...spent][0] ?? definition.combat?.economy.budgets[0]?.id ?? ""];
+  const dying = definition.combat?.dying;
+  const woundedTrack = dying?.kind === "value" ? dying.wounded : undefined;
+  const wounded = definition.sheet.live.tracks.find((track) => track.id === woundedTrack)?.label;
+  const puts: CatalogMechanicsLabels["puts"] = (applies) => ({
+    facts: rulesetPutsFacts(definition, applies),
+    onSuccess: rulesetPutsOnSuccess(definition, applies),
+  });
+  return {
+    units,
+    saves,
+    pools,
+    budgets,
+    ...(defaultBudget ? { defaultBudget } : {}),
+    value,
+    conditions,
+    ...(wounded ? { wounded: text(wounded) } : {}),
+    puts,
+    text,
+  };
 }
 
 /** Dice and a flat adjustment read as one die expression (`1d8+3`), which every system writes the
@@ -616,6 +676,15 @@ export function formatCatalogMechanics(
   // reaches the menu as its own row: an ability that costs no action, or hands one back, or lets
   // its holder Dash with a bonus action, would otherwise read as nothing but its kind.
   if (mechanics.free) parts.push(t("game.ruleset.catalog.mechanics.free"));
+  // What one use spends where it is more than one (1.856). A price read off a list's column is not here.
+  if (mechanics.actions !== undefined && mechanics.actions > 1) {
+    const budget = (mechanics.budget && labels.budgets[mechanics.budget]) || labels.defaultBudget;
+    parts.push(
+      budget
+        ? t("game.ruleset.catalog.mechanics.spendsMany", { count: mechanics.actions, budget })
+        : t("game.ruleset.catalog.mechanics.spendsCount", { count: mechanics.actions }),
+    );
+  }
   for (const given of mechanics.gives ?? []) {
     parts.push(
       t("game.ruleset.catalog.mechanics.gives", {
@@ -675,13 +744,31 @@ export function formatCatalogMechanics(
   const perStep = formatAmount(mechanics.perCostStep);
   if (perStep) parts.push(t("game.ruleset.catalog.mechanics.perStep", { amount: perStep }));
   if (mechanics.targetsPerCostStep) {
-    parts.push(t("game.ruleset.catalog.mechanics.targetsPerStep", { count: mechanics.targetsPerCostStep }));
+    const count = mechanics.targetsPerCostStep;
+    const steps = mechanics.targetsPerCostStepsEvery ?? 1;
+    parts.push(
+      steps > 1
+        ? t("game.ruleset.catalog.mechanics.targetsPerInterval", { count, steps })
+        : t("game.ruleset.catalog.mechanics.targetsPerStep", { count }),
+    );
   }
 
+  const puts = labels.puts?.(mechanics.applies);
   if (mechanics.save) {
     const save = labels.saves[mechanics.save.save] ?? mechanics.save.save;
-    parts.push(t(SAVE_KEYS[mechanics.save.onSuccess], { save }));
+    const { onSuccess } = mechanics.save;
+    parts.push(
+      puts?.onSuccess && (onSuccess === "negates" || onSuccess === "none")
+        ? t(
+            onSuccess === "negates" && mechanics.amount
+              ? "game.ruleset.catalog.mechanics.saveResultDamage"
+              : "game.ruleset.catalog.mechanics.saveResult",
+            { save },
+          )
+        : t(SAVE_KEYS[onSuccess], { save }),
+    );
   }
+  if (puts?.facts) parts.push(rulesetPutsText(puts.facts, t, w));
   // A ray rolled for each target (1.468).
   if (mechanics.rays) {
     parts.push(
@@ -708,6 +795,9 @@ export function formatCatalogMechanics(
     );
   }
   if (mechanics.stabilizes) parts.push(t("game.ruleset.catalog.mechanics.stabilizes"));
+  if (mechanics.sparesWounded && labels.wounded) {
+    parts.push(t("game.ruleset.catalog.mechanics.sparesWounded", { wounded: labels.wounded }));
+  }
   if (mechanics.revives) {
     parts.push(
       t("game.ruleset.catalog.mechanics.revives", {

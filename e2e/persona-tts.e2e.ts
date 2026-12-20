@@ -1,10 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const silentAudio = Buffer.from(
   readFileSync(new URL("../packages/client/src/lib/silent-audio.ts", import.meta.url), "utf8").match(
     /data:audio\/wav;base64,([^"\s]+)/u,
@@ -24,28 +23,21 @@ async function create(request: APIRequestContext, path: string, data: unknown) {
   return (await response.json()) as { id: string };
 }
 
-async function preparePage(page: Page, chatId?: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    roleplayDisplayStyle: "classic",
-    trackerPanelEnabled: false,
-    appAccentPulseMode: false,
-    enableStreaming: false,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      if (chatId) localStorage.setItem("marinara-active-chat-id", chatId);
+const preparePage = (page: Page, chatId?: string) =>
+  prepareApp(page, {
+    chatId,
+    ui: {
+      roleplayDisplayStyle: "classic",
+      trackerPanelEnabled: false,
+      appAccentPulseMode: false,
+      enableStreaming: false,
     },
-    { chatId, version },
-  );
-}
+  });
 
-test("personas share the existing voice selector and assignment shape", async ({ page, request }, testInfo) => {
+test("personas share the existing voice selector and assignment shape @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   const name = `Voice identity ${testInfo.project.name}`;
   const persona = await create(request, "/characters/personas", { name });
   const character = await create(request, "/characters", { data: { name } });
@@ -283,6 +275,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
           await ttsService.speak("A settings voice preview.", "persona-test-preview", { voice: "preview-voice" });
         });
         await expect.poll(() => spoken.some((row) => row.text === "A settings voice preview.")).toBe(true);
+        // A fixed wait: the game voice must not play in this time.
         await page.waitForTimeout(250);
         expect(await page.evaluate(() => window.__personaGameVoiceAudios.length)).toBe(gamePlays);
         await send("*The battle is won.*\n\n[combat_result]\nAutomatic recap must stay unspoken.\n[/combat_result]");
@@ -332,5 +325,289 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
         await new Promise<void>((resolve) => provider.close(() => resolve()));
       }
     }
+  });
+}
+
+async function checkGroupAutoplay(
+  page: Page,
+  request: APIRequestContext,
+  action: "regenerate" | "continue" | "held" | "custom" | "successive",
+) {
+  const rewriting = action !== "regenerate" && action !== "continue";
+  const a = await create(request, "/characters", { data: { name: "Aria", first_mes: "" } });
+  const b = await create(request, "/characters", { data: { name: "Bram", first_mes: "" } });
+  const chat = await create(request, "/chats", {
+    name: "Voice queue",
+    mode: "conversation",
+    characterIds: [a.id, b.id],
+  });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  try {
+    const original = await (await request.get("/api/tts/config")).json();
+    await page.route("**/api/tts/config", (route) =>
+      route.fulfill({
+        json: {
+          ...original,
+          enabled: true,
+          source: "openai",
+          model: chat.id,
+          voiceMode: "per-character",
+          autoplayConvo: true,
+          voiceAssignments: [
+            { characterId: a.id, characterName: "Aria", voice: "aria-voice" },
+            { characterId: b.id, characterName: "Bram", voice: "bram-voice" },
+          ],
+        },
+      }),
+    );
+    const spoken: string[] = [];
+    await page.route("**/api/tts/speak", async (route) => {
+      const { voice, text } = route.request().postDataJSON();
+      spoken.push(`${voice}: ${text}`);
+      if (spoken.length === 1) await held;
+      await route.fulfill({ contentType: "audio/wav", body: silentAudio });
+    });
+    const continued =
+      action === "successive"
+        ? await create(request, `/chats/${chat.id}/messages`, {
+            role: "assistant",
+            characterId: a.id,
+            content: "The gate.",
+          })
+        : null;
+    if (rewriting) {
+      const connected = await request.patch(`/api/chats/${chat.id}`, { data: { connectionId: "group-rewrite" } });
+      expect(connected.ok()).toBeTruthy();
+    }
+    await preparePage(page, chat.id);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first()).toBeVisible(
+      { timeout: 40000 },
+    );
+    await page.locator("textarea:visible").first().click();
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { ttsKeys } = await import("/src/lib/query-keys.ts" as string);
+          return queryClient.getQueryData(ttsKeys.config)?.enabled;
+        }),
+      )
+      .toBe(true);
+    if (rewriting) {
+      release();
+      const saved = {
+        id: continued?.id ?? "aria-reply",
+        chatId: chat.id,
+        characterId: a.id,
+        role: "assistant",
+        content: "First draft.",
+        activeSwipeIndex: 0,
+        createdAt: new Date().toISOString(),
+        extra: action === "held" ? { postProcessingPending: { agentType: "prose-guardian" } } : {},
+      };
+      const editedText = "The gate opens.";
+      const edits = action === "successive" ? ["An intermediate draft.", editedText] : [editedText];
+      const events = [
+        { type: "group_turn", data: { characterId: a.id, characterName: "Aria", index: 0 } },
+        { type: "token", data: saved.content },
+        { type: "message_saved", data: saved },
+        ...edits.map((text) => ({
+          type: "text_rewrite",
+          data: {
+            messageId: saved.id,
+            editedText: text,
+            rewriteApplied: true,
+            changes: [],
+            ...(action === "held" ? { originalText: saved.content, agentType: "prose-guardian" } : {}),
+          },
+        })),
+        { type: "assistant_message_ready", data: { ...saved, content: editedText, extra: {} } },
+      ];
+      // Keep the stream open. Another group turn or final cleanup would refresh the transcript and mask a stale take.
+      const delayed =
+        action === "custom" ? events.splice(events.findIndex((event) => event.type === "text_rewrite")) : [];
+      await page.evaluate((events) => {
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = async (input, init) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (new URL(url, location.origin).pathname !== "/api/generate") return nativeFetch(input, init);
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                const send = (event: unknown) =>
+                  controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+                events.forEach(send);
+                window.addEventListener("test-rewrite-event", (event) => send((event as CustomEvent).detail));
+                window.addEventListener(
+                  "finish-test-rewrite",
+                  () => {
+                    send({ type: "done", data: {} });
+                    controller.close();
+                  },
+                  { once: true },
+                );
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } },
+          );
+        };
+      }, events);
+      if (continued) await expect(page.getByText("The gate.", { exact: true }).first()).toBeVisible();
+      await page.locator("textarea[data-chat-composer]").fill(continued ? "/continue" : "Open the gate.");
+      await page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first().click();
+      if (action === "custom") {
+        // A refresh begun on the draft must not roll back the completed edit before autoplay sees it.
+        await expect(page.getByText(saved.content, { exact: true }).first()).toBeVisible();
+        const emit = (detail: unknown) =>
+          page.evaluate((detail) => window.dispatchEvent(new CustomEvent("test-rewrite-event", { detail })), detail);
+        const transcript = (url: URL) => url.pathname === `/api/chats/${chat.id}/messages`;
+        const started = page.waitForRequest((request) => transcript(new URL(request.url())));
+        let releaseDraft!: () => void;
+        const heldDraft = new Promise<void>((resolve) => (releaseDraft = resolve));
+        await page.route(
+          transcript,
+          async (route) => {
+            await heldDraft;
+            await route.fulfill({ json: [saved] });
+          },
+          { times: 1 },
+        );
+        const refreshed = page.evaluate(async (id) => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+          await queryClient.refetchQueries({ queryKey: chatKeys.messages(id), exact: true });
+        }, chat.id);
+        try {
+          await started;
+          await emit(delayed[0]);
+          await expect(page.getByText(editedText, { exact: true }).first()).toBeVisible();
+        } finally {
+          releaseDraft();
+          await refreshed;
+        }
+        await emit(delayed[1]);
+      }
+      await expect(page.getByText(editedText, { exact: true }).first()).toBeVisible();
+      await expect.poll(() => spoken).toEqual([`aria-voice: ${editedText}`]);
+      if (continued) {
+        const updated = await request.patch(`/api/chats/${chat.id}/messages/${continued.id}`, {
+          data: { content: editedText },
+        });
+        expect(updated.ok()).toBeTruthy();
+        await page.evaluate(() => window.dispatchEvent(new Event("finish-test-rewrite")));
+        await expect(
+          page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first(),
+        ).toBeVisible();
+        // A saved /continue draft must not mask a later rewrite on the first refetch.
+        await page.evaluate(async (chatId) => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+          await queryClient.refetchQueries({ queryKey: chatKeys.messages(chatId), exact: true });
+        }, chat.id);
+        await expect(page.locator(`[data-message-id="${continued.id}"]`)).toContainText(editedText);
+        expect(spoken).toEqual([`aria-voice: ${editedText}`]);
+      }
+      return;
+    }
+    const queue = (id: string, characterId: string, content: string) =>
+      page.evaluate(
+        async ({ chatId, message }) => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+          const key = chatKeys.messages(chatId);
+          const rows = queryClient.getQueryData(key)?.pages.flat() ?? [];
+          const saved = { ...message, chatId, createdAt: new Date().toISOString(), activeSwipeIndex: 0, extra: {} };
+          // The live generation saves each row before announcing it for autoplay.
+          queryClient.setQueryData(key, { pages: [[...rows, saved]], pageParams: [undefined] });
+          window.dispatchEvent(new CustomEvent("marinara:tts-autoplay-message-ready", { detail: { chatId, message } }));
+        },
+        { chatId: chat.id, message: { id, characterId, content, role: "assistant" } },
+      );
+    // Keep an earlier reading busy until the next generation starts.
+    await queue("opening", a.id, "Listen.");
+    await expect.poll(() => spoken).toEqual(["aria-voice: Listen."]);
+    const first = await create(request, `/chats/${chat.id}/messages`, {
+      role: "assistant",
+      characterId: a.id,
+      content: "First.",
+    });
+    const conflicting = await create(request, `/chats/${chat.id}/messages`, {
+      role: "assistant",
+      characterId: b.id,
+      content: "Server text.",
+    });
+    await queue(first.id, a.id, "First.");
+    // The queued take can match either a superseded local edit or the server text before an edit landed.
+    await queue(conflicting.id, b.id, action === "regenerate" ? "Local edit." : "Server text.");
+    await queue("deleting", b.id, "Pending deletion.");
+    await queue("removed", a.id, "Deleted while waiting.");
+    await queue("old-b", b.id, "Replacing this.");
+    await page.evaluate(
+      async ({ chatId, id, action, evicted, conflictId }) => {
+        const { rememberRecentMessageContentEdit } = await import("/src/hooks/use-chats.ts" as string);
+        rememberRecentMessageContentEdit(chatId, evicted, "First.", 0);
+        rememberRecentMessageContentEdit(chatId, conflictId, "Local edit.", 0);
+        const { queryClient } = await import("/src/lib/query-client.ts" as string);
+        const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+        const key = chatKeys.messages(chatId);
+        // Keep a pending delete in the raw cache while a different saved reply falls out of the window.
+        const pending = queryClient.getMutationCache().build(queryClient, {
+          mutationKey: ["chat-message-delete", chatId],
+          mutationFn: () =>
+            new Promise<void>((resolve) =>
+              window.addEventListener("finish-test-delete", () => resolve(), { once: true }),
+            ),
+        });
+        void pending.execute("deleting");
+        const rows = queryClient
+          .getQueryData(key)
+          .pages.flat()
+          .filter((row: { id: string }) => row.id !== "removed" && row.id !== evicted && row.id !== conflictId);
+        queryClient.setQueryData(key, { pages: [rows], pageParams: [undefined] });
+        const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+        const state = useChatStore.getState();
+        state.setAbortController(chatId, new AbortController(), "old-b");
+        state.setRegenerateMessageId(action === "regenerate" ? "old-b" : null, chatId);
+        state.setStreamingCharacterId(id);
+        state.setStreaming(true, chatId);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      },
+      { chatId: chat.id, id: b.id, action, evicted: first.id, conflictId: conflicting.id },
+    );
+    await queue("new-b", b.id, "Second.");
+    const confirmation = page.waitForResponse(`**/api/chats/${chat.id}/messages/${conflicting.id}`);
+    release();
+    expect((await confirmation).ok()).toBeTruthy();
+    await expect.poll(() => spoken).toEqual(["aria-voice: Listen.", "aria-voice: First.", "bram-voice: Second."]);
+  } finally {
+    release();
+    await page
+      .evaluate(
+        (event) => window.dispatchEvent(new Event(event)),
+        rewriting ? "finish-test-rewrite" : "finish-test-delete",
+      )
+      .catch(() => undefined);
+    await request.delete(`/api/chats/${chat.id}`);
+    for (const id of [a.id, b.id]) await request.delete(`/api/characters/${id}`);
+  }
+}
+
+for (const action of ["regenerate", "continue"] as const) {
+  test(`Conversation group autoplay skips deleted replies and the target of /${action} in order`, async ({
+    page,
+    request,
+  }) => {
+    await checkGroupAutoplay(page, request, action);
+  });
+}
+
+for (const editor of ["held", "custom", "successive"] as const) {
+  test(`Conversation group autoplay speaks only the final text before the next group turn (${editor})`, async ({
+    page,
+    request,
+  }) => {
+    await checkGroupAutoplay(page, request, editor);
   });
 }

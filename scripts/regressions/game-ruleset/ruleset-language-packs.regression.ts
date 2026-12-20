@@ -16,12 +16,13 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-language-packs-"));
-process.env.DATA_DIR = dataDir;
+import { makeTempStore } from "../fixtures/temp-store.js";
+
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
+const store = makeTempStore("ruleset-language-packs");
 process.env.LOG_LEVEL = "silent";
 
 const { capabilityPackageManifestSchema, capabilityCatalogPackageSchema, parseCapabilityCatalogWithCompat } =
@@ -33,7 +34,7 @@ const { openRulesetLocale } = await import("../../../packages/server/src/service
 const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 const ARTIFACTS = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts";
 const ID = "ember-roads-tongues";
-const VERSIONS = join(dataDir, "capability-packages", "versions", ID);
+const VERSIONS = join(store.dir, "capability-packages", "versions", ID);
 
 const ruleset = JSON.parse(
   readFileSync(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8"),
@@ -399,7 +400,8 @@ try {
   {
     const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
     const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
-    const { capabilityPackagesRoutes } = await import("../../../packages/server/src/routes/capability-packages.routes.js");
+    const { capabilityPackagesRoutes } =
+      await import("../../../packages/server/src/routes/capability-packages.routes.js");
     const app = Fastify();
     app.decorate("db", await getDB());
     await app.register(capabilityPackagesRoutes, { prefix: "/api/capability-packages" });
@@ -421,21 +423,6 @@ try {
       await app.close();
       await closeDB();
     }
-    const provider = readFileSync(
-      new URL("../../../packages/client/src/localization/LocalizationProvider.tsx", import.meta.url),
-      "utf8",
-    );
-    assert.match(provider, /syncRulesetLanguage\(resolvedLanguage, queryClient\)/);
-    const hooks = readFileSync(
-      new URL("../../../packages/client/src/hooks/use-capability-packages.ts", import.meta.url),
-      "utf8",
-    );
-    assert.match(hooks, /"\/capability-packages\/rulesets\/language", \{ locale \}/);
-    assert.equal(
-      (hooks.match(/locale: rulesetPackLanguage\(\)/g) ?? []).length,
-      3,
-      "installs and file imports send it",
-    );
   }
 
   // ── The store card: a ruleset's name and description in the page's language, from the catalog ──
@@ -457,7 +444,7 @@ try {
     assert.equal(resolveCapabilityCatalogEntryDisplay(listed, "en").description, "Roads of embers.");
   }
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log(

@@ -48,9 +48,9 @@ try {
   }
   const onboarding = shipped.skills.find((skill) => skill.id === "builtin-onboarding");
   assert.ok(onboarding, "the onboarding skill ships with the app");
-  assert.equal(onboarding!.name, "Interactive onboarding");
+  assert.equal(onboarding!.name, "Player Setup (interactive onboarding)");
   assert.match(onboarding!.description, /onboarding/i, "the description tells her when to read it");
-  assert.ok(onboarding!.content.startsWith("# Interactive onboarding"), "the body is frontmatter-free");
+  assert.ok(onboarding!.content.startsWith("# Player Setup"), "the body is frontmatter-free");
   assert.ok(onboarding!.filePath.replaceAll("\\", "/").includes("/assets/mari-skills/onboarding.md"));
   const lorebook = shipped.skills.find((skill) => skill.id === "builtin-lorebook");
   assert.ok(lorebook, "the lorebook handbook ships with the app");
@@ -296,10 +296,12 @@ try {
   // open-issues test caught that moving card guidance into the characters handbook had dropped the
   // permanent "updates are patches / read it back before claiming" rule (14,424 → 14,594). Raised
   // (+1,100) for staging's Game Mode ruleset-sheet bullet (#8063), which has no handbook yet
-  // (14,594 → 15,714); moving it into one is the next diet candidate.
+  // (14,594 → 15,714); moving it into one is the next diet candidate. Raised (+298) for #10220's pointer at
+  // `chat.effective` and `agent.list`/`agent.get`, so "where does this setting come from?" is answered from the
+  // resolved values rather than by searching the source (15,841 → 16,139).
   assert.ok(
-    knowledge.length < 15_850,
-    `the permanent prompt grew (${knowledge.length} >= 15850); move guidance into a skill, or lower this cap when one moves out`,
+    knowledge.length < 16_150,
+    `the permanent prompt grew (${knowledge.length} >= 16150); move guidance into a skill, or lower this cap when one moves out`,
   );
 
   // A handbook is not carried into the next turn: it would be cut mid-sentence and crowd out the

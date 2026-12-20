@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION } from "@marinara-engine/shared";
+import { pathExists, readTextFileSync } from "../platform/files.js";
+import { gitOutputSync } from "../platform/process.js";
+import { getBuildBranchSetting, getBuildCommitSetting } from "./runtime-config.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -49,13 +50,13 @@ export function parseBuildMeta(value: string | null | undefined): BuildMeta | nu
 
 function readBuildMeta() {
   if (cachedBuildMeta !== undefined) return cachedBuildMeta;
-  if (!existsSync(BUILD_META_PATH)) {
+  if (!pathExists(BUILD_META_PATH)) {
     cachedBuildMeta = null;
     return cachedBuildMeta;
   }
 
   try {
-    cachedBuildMeta = parseBuildMeta(readFileSync(BUILD_META_PATH, "utf8"));
+    cachedBuildMeta = parseBuildMeta(readTextFileSync(BUILD_META_PATH));
   } catch {
     cachedBuildMeta = null;
   }
@@ -75,23 +76,19 @@ export function getBuildCommit() {
     return cachedCommit;
   }
 
-  const envCommit = normalizeCommit(process.env.MARINARA_GIT_COMMIT ?? process.env.GITHUB_SHA);
+  const envCommit = normalizeCommit(getBuildCommitSetting());
   if (envCommit) {
     cachedCommit = envCommit;
     return cachedCommit;
   }
 
-  if (!existsSync(resolve(MONOREPO_ROOT, ".git"))) {
+  if (!pathExists(resolve(MONOREPO_ROOT, ".git"))) {
     cachedCommit = null;
     return cachedCommit;
   }
 
   try {
-    const commit = execFileSync("git", ["rev-parse", `--short=${COMMIT_LENGTH}`, "HEAD"], {
-      cwd: MONOREPO_ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
+    const commit = gitOutputSync(["rev-parse", `--short=${COMMIT_LENGTH}`, "HEAD"], MONOREPO_ROOT).trim();
 
     cachedCommit = commit || null;
   } catch {
@@ -117,31 +114,19 @@ export function resolveBuildBranch(
 export function getBuildBranch() {
   if (cachedBranch !== undefined) return cachedBranch;
 
-  const configuredBranch = resolveBuildBranch(
-    process.env.MARINARA_GIT_BRANCH ?? process.env.GITHUB_REF_NAME,
-    readBuildMeta()?.branch,
-    undefined,
-  );
+  const configuredBranch = resolveBuildBranch(getBuildBranchSetting(), readBuildMeta()?.branch, undefined);
   if (configuredBranch) {
     cachedBranch = configuredBranch;
     return cachedBranch;
   }
 
-  if (!existsSync(resolve(MONOREPO_ROOT, ".git"))) {
+  if (!pathExists(resolve(MONOREPO_ROOT, ".git"))) {
     cachedBranch = null;
     return cachedBranch;
   }
 
   try {
-    cachedBranch = resolveBuildBranch(
-      undefined,
-      undefined,
-      execFileSync("git", ["branch", "--show-current"], {
-        cwd: MONOREPO_ROOT,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }),
-    );
+    cachedBranch = resolveBuildBranch(undefined, undefined, gitOutputSync(["branch", "--show-current"], MONOREPO_ROOT));
   } catch {
     cachedBranch = null;
   }

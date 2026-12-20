@@ -21,6 +21,7 @@ const MAX_PER_TYPE = MAX_MARI_AVAILABLE_NAMES_PER_TYPE;
 
 type CharRow = { id?: string | null; data?: unknown };
 type NamedRow = { name?: unknown };
+type PersonaRow = { data: NamedRow };
 
 function charRow(name: string, id = name): CharRow {
   return { id, data: JSON.stringify({ name }) };
@@ -40,7 +41,7 @@ function makeStores(opts: {
         if (opts.throwOnCharsList) throw new Error("boom");
         return opts.chars ?? [];
       },
-      listPersonas: async (): Promise<NamedRow[]> => opts.personas ?? [],
+      listPersonas: async (): Promise<PersonaRow[]> => (opts.personas ?? []).map((persona) => ({ data: persona })),
     },
     lorebooksStore: { list: async (): Promise<unknown[]> => opts.lorebooks ?? [] },
     chats: { list: async (): Promise<unknown[]> => opts.chats ?? [] },
@@ -192,7 +193,9 @@ function makeStores(opts: {
 //       test on the resolver would stay green through a fold-back regression, so
 //       pin the wiring directly (mirrors the prompt regressions' source scans).
 {
-  const routesPath = fileURLToPath(new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url));
+  const routesPath = fileURLToPath(
+    new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
+  );
   const src = readFileSync(routesPath, "utf8");
 
   assert.match(

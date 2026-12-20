@@ -1,6 +1,5 @@
 /**
- * What the Game Master said a foe is, and the bestiary's own creatures named in the story
- * (laptop 2026-10-26).
+ * What the Game Master said a foe is, and the bestiary's own creatures named in the story.
  *
  *   - A foe said to be undead keeps that type on the board whatever it was built on: a bestiary creature
  *     standing in for it, a type written loosely ("undead (skeleton)"), or a proposed block that said
@@ -12,11 +11,9 @@
  *     a name from being found; the blueprint and the Game Master's turn are told.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   defaultRulesetSheetBuild,
   findRulesetCreature,
@@ -33,22 +30,16 @@ import {
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-named-creatures-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("named-creatures");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
-const { encounterRulesetBrief, buildInitPrompt } = await import("../../../packages/server/src/routes/encounter.routes.js");
+const { encounterRulesetBrief, buildInitPrompt } =
+  await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
 const { buildGmSceneState, buildGmFormatReminder } =
   await import("../../../packages/server/src/services/game/gm-prompts.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  ) as Record<string, any>;
+  const doc = JSON.parse(fiveEText) as Record<string, any>;
   doc.combat.creatureTypes = {
     types: ["beast", "humanoid", "undead"].map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1) })),
     default: "humanoid",
@@ -224,5 +215,5 @@ try {
 
   console.log("game-ruleset-named-creatures regression passed");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

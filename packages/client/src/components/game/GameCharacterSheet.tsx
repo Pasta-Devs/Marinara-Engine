@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
-// Game: Character Sheet Modal (tabletop-style character sheet)
-// ──────────────────────────────────────────────
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Camera,
@@ -30,8 +27,10 @@ import type {
   RulesetUseRecover,
 } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { pickFiles } from "../../lib/pick-files";
 import { useBackdropDismiss } from "../../hooks/use-backdrop-dismiss";
 import { GameRulesetSheet } from "./GameRulesetSheet";
+import type { HostSheetBase } from "../../features/multiplayer/host-game-turn";
 import { MarinaraClassSheet } from "./MarinaraClassSheet";
 import { marinaraClass, readMarinaraCardProgression } from "@marinara-engine/shared";
 import { rulesetSheetLevel } from "../../lib/ruleset-sheet-view";
@@ -93,8 +92,8 @@ export type GameCharacterSheetRuleset =
       layerOptions?: RulesetLayerOptions;
       envelope: RulesetSheetEnvelope | undefined;
       live: RulesetLiveState | undefined;
-      onLiveChange: (next: RulesetLiveState) => void;
-      onEnvelopeSave: (next: RulesetSheetEnvelope) => Promise<void> | void;
+      onLiveChange: (next: RulesetLiveState) => Promise<void> | void;
+      onEnvelopeSave: (next: RulesetSheetEnvelope, base?: HostSheetBase) => Promise<void> | void;
       readOnly?: boolean;
       /** What the character holds, which a value reading their items shows. */
       items?: ReadonlyArray<RulesetSheetItem>;
@@ -114,7 +113,8 @@ export type GameCharacterSheetRuleset =
 interface GameCharacterSheetProps {
   card: CharacterSheetCard;
   onClose: () => void;
-  onSave?: (gameCard: GameCharacterSheetGameCard | undefined) => Promise<void> | void;
+  sheetBase?: HostSheetBase;
+  onSave?: (gameCard: GameCharacterSheetGameCard | undefined, base?: HostSheetBase) => Promise<void> | void;
   onRegenerate?: () => Promise<GameCharacterSheetGameCard | undefined> | GameCharacterSheetGameCard | undefined;
   onAvatarSelect?: (file: File) => Promise<void> | void;
   isRegenerating?: boolean;
@@ -352,6 +352,7 @@ function SectionHeader({ icon, title, className }: { icon: React.ReactNode; titl
 
 export function GameCharacterSheet({
   card,
+  sheetBase,
   onClose,
   onSave,
   onRegenerate,
@@ -385,10 +386,10 @@ export function GameCharacterSheet({
   const sheetStats = (card.stats ?? []).filter(
     (stat) => !marinaraProgression || !/^(hp|health|mp|mana)$/i.test(stat.name.trim()),
   );
-  const [isEditing, setIsEditing] = useState(false);
+  const [editing, setEditing] = useState<{ sheetBase?: HostSheetBase } | null>(null);
+  const isEditing = editing !== null;
   const [isSaving, setIsSaving] = useState(false);
   const [isAvatarUploading, setIsAvatarUploading] = useState(false);
-  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [draft, setDraft] = useState<GameCardDraft>(() => createDraft(card.gameCard));
   const savedGameCardRef = useRef(JSON.stringify(card.gameCard));
   // Escape closes the sheet as a backdrop click does, unless an edit is open: that is not thrown
@@ -405,14 +406,16 @@ export function GameCharacterSheet({
   }, [isEditing]);
 
   useEffect(() => {
+    // A guest may change even this card while the host types. Keep the draft and its original base.
+    if (editing?.sheetBase) return;
     // Layout and other metadata saves rebuild the card without changing its saved sheet.
     const savedGameCard = JSON.stringify(card.gameCard);
     if (savedGameCardRef.current === savedGameCard) return;
     savedGameCardRef.current = savedGameCard;
-    setIsEditing(false);
+    setEditing(null);
     setIsSaving(false);
     setDraft(createDraft(card.gameCard));
-  }, [card.gameCard]);
+  }, [card.gameCard, editing]);
 
   const previewGameCard = isEditing ? normalizeDraft(draft) : normalizeDraft(createDraft(card.gameCard));
   const hasRpgAttributes =
@@ -522,14 +525,14 @@ export function GameCharacterSheet({
 
   const handleCancelEdit = () => {
     setDraft(createDraft(card.gameCard));
-    setIsEditing(false);
+    setEditing(null);
   };
 
   const handleSave = async () => {
-    if (!onSave || isSaving) return;
+    if (!onSave || !editing || isSaving) return;
     setIsSaving(true);
     try {
-      await onSave(normalizeDraft(draft));
+      await onSave(normalizeDraft(draft), editing.sheetBase);
       onClose();
     } catch {
       return;
@@ -548,9 +551,7 @@ export function GameCharacterSheet({
     }
   };
 
-  const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
+  const handleAvatarChange = async (file: File | undefined) => {
     if (!file || !onAvatarSelect || isAvatarUploading) return;
     setIsAvatarUploading(true);
     try {
@@ -636,7 +637,7 @@ export function GameCharacterSheet({
                     // commits land in whatever draft is current by then).
                     // Editing must always start from the live card.
                     setDraft(createDraft(card.gameCard));
-                    setIsEditing(true);
+                    setEditing({ sheetBase });
                   }}
                   disabled={isRegenerating}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-button-bg)] p-0 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--foreground)] disabled:opacity-60 sm:h-auto sm:w-auto sm:min-w-0 sm:gap-1.5 sm:px-3 sm:py-1.5"
@@ -664,7 +665,12 @@ export function GameCharacterSheet({
           <div className="flex items-center gap-3 sm:gap-4">
             <button
               type="button"
-              onClick={() => avatarInputRef.current?.click()}
+              onClick={() =>
+                pickFiles({
+                  accept: "image/png,image/jpeg,image/webp,image/gif",
+                  onSelect: (files) => void handleAvatarChange(files[0]),
+                })
+              }
               disabled={!onAvatarSelect || isAvatarUploading}
               className="group/avatar relative block h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--marinara-chat-chrome-panel-border)] shadow-xl transition-colors hover:border-[var(--marinara-chat-chrome-input-border-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:cursor-default sm:h-20 sm:w-20"
               aria-label={localizeUi("ui.game.gamecharactersheet.changePortrait", { name: card.title })}
@@ -688,14 +694,6 @@ export function GameCharacterSheet({
                 </span>
               ) : null}
             </button>
-            <input
-              ref={avatarInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={(event) => void handleAvatarChange(event)}
-              className="sr-only"
-              tabIndex={-1}
-            />
             {/* On phones the level badge already keeps clear of the corner buttons, so the text needs no
                 padding of its own there (with both, a name was cut to a few letters). */}
             <div className={cn("min-w-0 flex-1 sm:pr-64", headerLevel == null && "pr-20")}>
@@ -764,6 +762,7 @@ export function GameCharacterSheet({
             <div className="border-b border-[var(--marinara-chat-chrome-panel-border)] px-5 py-4">
               {ruleset.status === "ok" ? (
                 <GameRulesetSheet
+                  sheetBase={sheetBase}
                   definition={ruleset.definition}
                   layers={ruleset.layers}
                   layerOptions={ruleset.layerOptions}
@@ -829,7 +828,7 @@ export function GameCharacterSheet({
                 </div>
               </div>
 
-              {/* An MRPG game makes no Legacy sheet (owner 2026-11-06): its class sheet holds the stats, so the
+              {/* An MRPG game makes no Legacy sheet: its class sheet holds the stats, so the
                   Legacy attributes and pools are neither shown nor made here. A card that has them keeps them. */}
               {!marinara && (
                 <div className="border-b border-[var(--marinara-chat-chrome-panel-border)] px-5 py-4">

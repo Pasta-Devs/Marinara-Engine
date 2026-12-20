@@ -1,5 +1,5 @@
 /**
- * The empty omnibar (slice 78): one "Now" row from state the app already has, three
+ * The empty omnibar: one "Now" row from state the app already has, three
  * "Try" examples until each kind of use has happened once, and a Continue strip.
  * Pure helpers plus the one local store the Try rows need; no hooks.
  */

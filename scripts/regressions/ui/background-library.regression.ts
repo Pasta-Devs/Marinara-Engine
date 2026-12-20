@@ -10,6 +10,8 @@ import {
   filterAndSortBackgrounds,
   getNextBackgroundFolderName,
 } from "../../../packages/client/src/lib/background-library.js";
+import { cycleTagFilter, matchesTagFilter } from "../../../packages/client/src/lib/tag-filter.js";
+import { getBackgroundBlurStyle } from "../../../packages/client/src/lib/backgrounds.js";
 
 const backgroundOrganization = normalizeBackgroundLibraryOrganization({
   folders: [
@@ -77,4 +79,58 @@ assert.deepEqual(
   }).map((background) => background.id),
   ["game:backgrounds:modern:city-night", "user:forest.jpg"],
 );
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: ["nature", "day"],
+    tagMode: "all",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  ["user:forest.jpg"],
+);
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: ["nature", "night"],
+    tagMode: "all",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  [],
+);
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: ["nature", "night"],
+    tagMode: "any",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  ["game:backgrounds:modern:city-night", "user:forest.jpg"],
+);
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: [],
+    excludedTags: ["night"],
+    tagMode: "all",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  ["user:forest.jpg"],
+);
+const step1 = cycleTagFilter("Fantasy", [], []);
+assert.deepEqual(step1, { included: ["Fantasy"], excluded: [] });
+const step2 = cycleTagFilter("fantasy", step1.included, step1.excluded);
+assert.deepEqual(step2, { included: [], excluded: ["fantasy"] });
+const step3 = cycleTagFilter("FANTASY", step2.included, step2.excluded);
+assert.deepEqual(step3, { included: [], excluded: [] });
+assert.equal(matchesTagFilter(["Fantasy", "RPG"], ["fantasy", "rpg"], [], "all"), true);
+assert.equal(matchesTagFilter(["Fantasy"], ["fantasy", "rpg"], [], "all"), false);
+assert.equal(matchesTagFilter(["Fantasy"], ["fantasy", "rpg"], [], "any"), true);
+assert.equal(matchesTagFilter(["Fantasy", "Horror"], ["fantasy"], ["horror"], "all"), false);
 assert.equal(({} as { tags?: string[] }).tags, undefined, "Background metadata must not mutate Object.prototype");
+
+// The blur Roleplay, Conversation and Game backgrounds share: none at 0 or below, otherwise a blur scaled up a
+// little so its soft edges stay off screen, never past 1.08.
+assert.deepEqual(getBackgroundBlurStyle(0), {});
+assert.deepEqual(getBackgroundBlurStyle(-3), {});
+assert.deepEqual(getBackgroundBlurStyle(8), { filter: "blur(8px)", transform: "scale(1.02)" });
+assert.deepEqual(getBackgroundBlurStyle(40), { filter: "blur(40px)", transform: "scale(1.08)" });

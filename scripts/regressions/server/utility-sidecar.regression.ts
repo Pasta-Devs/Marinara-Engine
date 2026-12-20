@@ -13,6 +13,7 @@
  * guarded against is an accidental write, and only the bytes can prove there wasn't one.
  */
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -24,7 +25,7 @@ process.env.DATA_DIR = dataDir;
 
 // Imported after DATA_DIR is set: the service resolves its paths at module load.
 const { UtilitySidecarService, utilitySlotServesAgent, compareModelVersions } =
-  await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+  await import("../../../packages/server/src/platform/local-models/utility-sidecar.service.js");
 const { buildUtilitySidecarEntry, UTILITY_SIDECAR_CONNECTION_PREFIX } =
   await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.provider.js");
 
@@ -258,9 +259,10 @@ assert.ok(mainSidecarBefore.includes("operators-own-model"), "fixture must finge
 
 // ── a short runtime test must answer rather than spend its budget thinking ─────
 {
-  const { sidecarModelService } = await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
+  const { sidecarModelService } =
+    await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
   const { sidecarProcessService } =
-    await import("../../../packages/server/src/services/sidecar/sidecar-process.service.js");
+    await import("../../../packages/server/src/platform/local-models/sidecar-process.service.js");
   const { runTestMessage } = await import("../../../packages/server/src/services/sidecar/sidecar-inference.service.js");
   const originals = {
     fetch: globalThis.fetch,
@@ -333,6 +335,27 @@ assert.ok(mainSidecarBefore.includes("operators-own-model"), "fixture must finge
     sidecarModelService.getResolvedBackend = originals.getResolvedBackend;
     sidecarProcessService.ensureReady = originals.ensureReady;
     sidecarProcessService.stop = originals.stop;
+  }
+}
+
+// ── stopping a slot ends a process that ignores SIGTERM ─────────────────────────
+// The utility and embedding slots both stop their llama-server through stopSlotProcess:
+// SIGTERM, then SIGKILL after the grace time. A process still running once stop
+// resolves keeps the model file open while the caller replaces or deletes it.
+{
+  const { stopSlotProcess } = await import("../../../packages/server/src/services/sidecar/slot-process.js");
+  const stubborn = spawn(
+    process.execPath,
+    ["-e", 'process.on("SIGTERM", () => {}); console.log("ready"); setInterval(() => {}, 1000);'],
+    { stdio: ["ignore", "pipe", "ignore"] },
+  );
+  try {
+    await new Promise<void>((ready) => stubborn.stdout.once("data", () => ready()));
+    await stopSlotProcess(stubborn, 200);
+    assert.ok(stubborn.exitCode !== null || stubborn.signalCode !== null, "the process is gone once the stop resolves");
+  } finally {
+    // A failed check must not leave the stand-in running.
+    stubborn.kill("SIGKILL");
   }
 }
 

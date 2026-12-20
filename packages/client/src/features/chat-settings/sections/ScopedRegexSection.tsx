@@ -1,3 +1,5 @@
+import { mergeCardsById } from "../../../lib/chat-cards";
+import { useCardsByIds } from "../../../hooks/use-chat-cards";
 import { useMemo } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Regex } from "lucide-react";
@@ -8,6 +10,7 @@ import { useRegexScripts, useUpdateRegexScript, type RegexScriptRow } from "../.
 import { parseCharacterDisplayData } from "../../../lib/character-display";
 import { cn } from "../../../lib/utils";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
+import { AgentSettingsSegmentedControl } from "../../../components/chat/AgentSettingsControls";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 interface ScopedRegexSectionProps {
@@ -29,7 +32,12 @@ export function ScopedRegexSection({
 }: ScopedRegexSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
+  const chatCards = useCardsByIds(chatCharIds);
+  const allCharacters = useMemo(
+    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    [libraryCharacters, chatCards],
+  );
   const { data: regexScripts } = useRegexScripts();
   const updateRegexScript = useUpdateRegexScript();
   // Character-scoped regex scripts grouped by the chat's characters — drives the
@@ -84,44 +92,16 @@ export function ScopedRegexSection({
                   : localizeUi("ui.chat.chatsettingsdrawer.chat"),
           })}
         />
-        <div className="flex rounded-lg ring-1 ring-[var(--border)]">
-          <button
-            onClick={() => updateMeta.mutate({ id: chat.id, scopedRegexMode: "disabled" })}
-            aria-pressed={scopedRegexMode === "disabled"}
-            className={cn(
-              "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors rounded-l-lg",
-              scopedRegexMode === "disabled"
-                ? "bg-[var(--primary)] text-white"
-                : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-            )}
-          >
-            {localizeUi("ui.agents.agenteditor.disabled")}
-          </button>
-          <button
-            onClick={() => updateMeta.mutate({ id: chat.id, scopedRegexMode: "exclusive" })}
-            aria-pressed={scopedRegexMode === "exclusive"}
-            className={cn(
-              "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors",
-              scopedRegexMode === "exclusive"
-                ? "bg-[var(--primary)] text-white"
-                : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-            )}
-          >
-            {localizeUi("ui.chat.chatsettingsdrawer.exclusive")}
-          </button>
-          <button
-            onClick={() => updateMeta.mutate({ id: chat.id, scopedRegexMode: "chat" })}
-            aria-pressed={scopedRegexMode === "chat"}
-            className={cn(
-              "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors rounded-r-lg",
-              scopedRegexMode === "chat"
-                ? "bg-[var(--primary)] text-white"
-                : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-            )}
-          >
-            {localizeUi("ui.chat.chatsettingsdrawer.chat")}
-          </button>
-        </div>
+        <AgentSettingsSegmentedControl<ScopedRegexMode>
+          variant="joined"
+          value={scopedRegexMode}
+          options={[
+            { id: "disabled", label: localizeUi("ui.agents.agenteditor.disabled") },
+            { id: "exclusive", label: localizeUi("ui.chat.chatsettingsdrawer.exclusive") },
+            { id: "chat", label: localizeUi("ui.chat.chatsettingsdrawer.chat") },
+          ]}
+          onChange={(mode) => updateMeta.mutate({ id: chat.id, scopedRegexMode: mode })}
+        />
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {scopedRegexMode === "disabled"
             ? localizeUi("ui.chat.chatsettingsdrawer.characterScopedRegexIsOffOnlyGlobalScriptsRun")

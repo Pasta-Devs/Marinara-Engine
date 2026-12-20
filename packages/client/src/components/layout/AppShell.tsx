@@ -1,20 +1,31 @@
-// ──────────────────────────────────────────────
-// Layout: Main App Shell (the chat, and one sidebar for Chats and the panels)
-// ──────────────────────────────────────────────
 import { useQueryClient } from "@tanstack/react-query";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { DelayedFallback } from "../ui/DelayedFallback";
-import { ChatSidebar } from "./ChatSidebar";
 import { TopBar } from "./TopBar";
+import { FLOAT_VIEW_CHANGE_EVENT } from "../ui/use-snap-float";
 import { GlobalOmnibar } from "./GlobalOmnibarHost";
+import { EditorFloatHost } from "./EditorFloatHost";
+import { PanelFloatHosts } from "./PanelFloatHosts";
+import { usePanelFloatAvailable } from "./PanelFloatHost";
+import { PanelHomes, PanelSlot } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
 import { YouTubeMobileWidget } from "../chat/YouTubePlayer";
 import { LocalMusicMobileWidget } from "../chat/LocalMusicPlayer";
+import { PackageMusicMobileWidget, usePackageMusicLifecycle } from "../music/PackageMusicPlayer";
+import {
+  availableMusicSources,
+  getPackageMusicSource,
+  musicSourcesVersion,
+  subscribeMusicSources,
+} from "../../lib/music-sources";
 import { ChatResourceMobileDropDock } from "../chat/ChatResourceMobileDropDock";
 import {
   getTrackerPanelWidthForProfile,
+  isFloatableEditorOpen,
   isMobileShellViewport,
   MOBILE_SHELL_MEDIA_QUERY,
+  isFloatPanel,
+  selectPanelFloat,
   selectSharedSidebarWidth,
   selectSidebarShown,
   SHARED_SIDEBAR_WIDTH_MAX,
@@ -26,7 +37,9 @@ import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
-import { useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
+import { useChatUnreadHydration } from "../../hooks/use-chat-unread-hydration";
+import { usePanelAsideReturn } from "../../hooks/use-panel-aside";
+import { useChat, useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { useIdleDetection } from "../../hooks/use-idle-detection";
 import { dispatchChatVisualViewportChange } from "../../hooks/use-visual-viewport-chat-bottom";
@@ -41,6 +54,8 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { cn } from "../../lib/utils";
+import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap-dock-layout";
+import { MARI_DOCK_ID } from "../../lib/mari-float-layout";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
@@ -65,6 +80,7 @@ import {
   useRef,
   useCallback,
   useMemo,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -73,10 +89,12 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { TRACKER_PANEL_BUBBLE_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { closeTrackerPanel } from "../../lib/tracker-panel-surface";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
+import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) => module.ChatArea));
-const CharacterEditor = preloadedLazy(() =>
-  import("../characters/CharacterEditor").then((module) => module.CharacterEditor),
+const CardEditorScreen = preloadedLazy(() =>
+  import("../cards/CardEditorScreen").then((module) => module.CardEditorScreen),
 );
 const CharacterLibraryView = preloadedLazy(() =>
   import("../characters/CharacterLibraryView").then((module) => module.CharacterLibraryView),
@@ -94,7 +112,6 @@ const ConnectionEditor = preloadedLazy(() =>
 );
 const AgentEditor = preloadedLazy(() => import("../agents/AgentEditor").then((module) => module.AgentEditor));
 const ToolEditor = preloadedLazy(() => import("../agents/ToolEditor").then((module) => module.ToolEditor));
-const PersonaEditor = preloadedLazy(() => import("../personas/PersonaEditor").then((module) => module.PersonaEditor));
 const RegexScriptEditor = preloadedLazy(() =>
   import("../agents/RegexScriptEditor").then((module) => module.RegexScriptEditor),
 );
@@ -119,6 +136,52 @@ function clampWidth(width: number, min: number, max: number) {
   return Math.max(min, Math.min(max, width));
 }
 
+/**
+ * The rooms the app keeps for docked windows (#10080). A dock that just closed keeps its room for one slide, at width 0
+ * and in its old place in the row, so the room slides shut with its window instead of vanishing (a new room slides
+ * open by itself: @starting-style in globals.css). Its order is worked out together with the live docks, so a room
+ * sliding shut never ties with one that stays.
+ */
+function useDockSpaces(floatDocks: FloatDocks): { id: string; width: number; order: number | undefined }[] {
+  const [seen, setSeen] = useState(floatDocks);
+  const [closing, setClosing] = useState<FloatDocks>({});
+  // Adjusted while rendering, not in an effect: the closing room must never miss a commit, or it would mount again
+  // at width 0 and have nothing to slide from.
+  if (seen !== floatDocks) {
+    const next: Record<string, FloatDocks[string]> = { ...closing };
+    // Not Prof. Mari's: her window leaves at once, so her room does too (no empty strip beside nothing).
+    for (const [id, dock] of Object.entries(seen)) if (!(id in floatDocks) && id !== MARI_DOCK_ID) next[id] = dock;
+    for (const id of Object.keys(floatDocks)) delete next[id];
+    setSeen(floatDocks);
+    setClosing(next);
+  }
+  useEffect(() => {
+    const ids = Object.keys(closing);
+    if (ids.length === 0) return;
+    const timer = window.setTimeout(
+      () =>
+        setClosing((current) => {
+          const next = { ...current };
+          for (const id of ids) delete next[id];
+          return next;
+        }),
+      SHELL_PANEL_SLIDE_MS + 50,
+    );
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  return useMemo(() => {
+    const all: FloatDocks = { ...closing, ...floatDocks };
+    // In a fixed order (CSS `order` places them): a room React moved in the DOM would slide open from 0 again.
+    return Object.keys(all)
+      .sort()
+      .map((id) => ({
+        id,
+        width: id in floatDocks ? floatDocks[id]!.width : 0,
+        order: floatDockOrder(all, id),
+      }));
+  }, [closing, floatDocks]);
+}
+
 const PANEL_RESIZE_STEP = 16;
 const PANEL_RESIZE_LARGE_STEP = 48;
 const TRACKER_PANEL_EDGE_OFFSET = 8;
@@ -139,8 +202,9 @@ const TOP_BAR_SELECTOR = '[data-component="TopBar"]';
 // Below the TopBar, whose height a sideways phone shortens (--mari-topbar-height in globals.css).
 const MOBILE_SHELL_PANEL_TOP_CLASS = "top-[calc(env(safe-area-inset-top)_+_var(--mari-topbar-height,3rem))]";
 // Phone sheets fill the width the shell has: a phone turned sideways keeps its camera insets clear.
-// Overlay sheets keep out of the camera side and of Prof. Mari's side dock (#9818: she docks from 1024px, where a wide
-// sidebar setting already switches the shell to this layout). AppShell sets --mari-dock-left/right while she is docked.
+// Overlay sheets keep out of the camera side and of docked floating windows (#9818, #10004: they dock from 1024px,
+// where a wide sidebar setting already switches the shell to this layout). AppShell sets --mari-dock-left/right
+// while a window is docked.
 const MOBILE_SHELL_INSET_LEFT = "calc(var(--mari-shell-inset-left) + var(--mari-dock-left, 0px))";
 const MOBILE_SHELL_INSET_RIGHT = "calc(var(--mari-shell-inset-right) + var(--mari-dock-right, 0px))";
 const MOBILE_SHELL_PANEL_X_CLASS =
@@ -286,9 +350,37 @@ export function AppShell({
   const musicDjInstalled = (installedCapabilities.data ?? []).some(
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
+  const activeMusicSource = useUIStore((state) => state.musicPlayerSource);
+  const musicPlayerEnabled = useUIStore((state) => state.musicPlayerEnabled);
+  const musicSourcesRevision = useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  // A package that was uninstalled leaves its `package:` source saved. Let its client module load first, then fall back
+  // to a player that mounts so the music surface never sits on a source that cannot play. Without Music DJ only another
+  // package's source mounts; with none, the saved source waits for its package or Music DJ.
+  useEffect(() => {
+    if (!musicPlayerEnabled || !activeMusicSource.startsWith("package:")) return;
+    if (getPackageMusicSource(activeMusicSource)) return;
+    const timer = window.setTimeout(() => {
+      const current = useUIStore.getState().musicPlayerSource;
+      if (current !== activeMusicSource || getPackageMusicSource(current)) return;
+      const fallback = availableMusicSources(musicDjInstalled)[0];
+      if (fallback) useUIStore.getState().setMusicPlayerSource(fallback);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [activeMusicSource, musicPlayerEnabled, musicSourcesRevision, musicDjInstalled]);
+  // The package source's one lifecycle owner: the desktop and phone players only draw its controls.
+  usePackageMusicLifecycle();
 
   // Background autonomous polling for inactive conversation chats
   useBackgroundAutonomousPolling();
+  useChatUnreadHydration();
+  usePanelAsideReturn();
+  // Chats set to float shows in its window, not in the sidebar (#10065), like the panels in RightPanel.
+  const panelFloatAvailable = usePanelFloatAvailable();
+  const chatsFloating = useUIStore((s) => panelFloatAvailable && selectPanelFloat(s, "chats").presentation === "float");
+  const rightPanelFloating = useUIStore(
+    (s) =>
+      panelFloatAvailable && isFloatPanel(s.rightPanel) && selectPanelFloat(s, s.rightPanel).presentation === "float",
+  );
 
   // Auto idle detection (10 min inactivity → idle, activity → active)
   useIdleDetection();
@@ -343,12 +435,12 @@ export function AppShell({
     // step by step, which moved the chat behind in 5-8 jumps.
     let keyboardDismissed = false;
     let dismissTimer = 0;
-    const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || window.matchMedia("(any-pointer: coarse)").matches;
+    const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || matchesMediaQuery("(any-pointer: coarse)");
     const isIosWebKit = isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
     // An iPhone Home Screen app: no browser toolbars, so the layout viewport is the whole screen the app may use.
     const isIosHomeScreenApp =
       isIosWebKit &&
-      (window.matchMedia("(display-mode: standalone)").matches ||
+      (matchesMediaQuery("(display-mode: standalone)") ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
     const updateVisualViewportGeometry = () => {
@@ -508,7 +600,8 @@ export function AppShell({
   const setSidebarWidth = useUIStore((s) => s.setSidebarWidth);
   const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
   const sidebarSide = useUIStore((s) => s.sidebarSide);
-  const mariFloatDock = useUIStore((s) => s.mariFloatDock);
+  const floatDocks = useUIStore((s) => s.floatDocks);
+  const dockSpaces = useDockSpaces(floatDocks);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
   const setRightPanelWidth = useUIStore((s) => s.setRightPanelWidth);
   const closeRightPanel = useUIStore((s) => s.closeRightPanel);
@@ -524,6 +617,8 @@ export function AppShell({
   const closeSpatialMapDetail = useUIStore((s) => s.closeSpatialMapDetail);
   const debugMode = useUIStore((s) => s.debugMode);
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
+  const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
+  const openPersonaDetail = useUIStore((s) => s.openPersonaDetail);
   const openLorebookDetail = useUIStore((s) => s.openLorebookDetail);
   const closeAgentDetail = useUIStore((s) => s.closeAgentDetail);
   const closeAllDetails = useUIStore((s) => s.closeAllDetails);
@@ -538,11 +633,23 @@ export function AppShell({
     [queryClient],
   );
   const openSpatialLorebook = useCallback(
-    (lorebookId: string) => {
+    (lorebookId: string, entryId?: string) => {
       void refreshLorebooks();
-      openLorebookDetail(lorebookId);
+      openLorebookDetail(lorebookId, entryId ? { initialTab: "entries", entryId } : undefined);
     },
     [openLorebookDetail, refreshLorebooks],
+  );
+  const openCapabilityCharacter = useCallback(
+    (characterId: string) => {
+      openCharacterDetail(characterId);
+    },
+    [openCharacterDetail],
+  );
+  const openCapabilityPersona = useCallback(
+    (personaId: string) => {
+      openPersonaDetail(personaId);
+    },
+    [openPersonaDetail],
   );
   const closeFeatureDetail = useCallback(() => {
     // Popping back to another surface leaves the agents panel out of sight, so it only opens when nothing was popped.
@@ -605,6 +712,27 @@ export function AppShell({
   }, []);
 
   const shellOverlayMode = isMobile;
+  // Desktop only: the top bar spans the window above the sidebar and the docks. Phones keep their own shell. The bar
+  // stays where it is in the tree and is only drawn across the top (fixed), so turning this on or off never remounts
+  // it: its music and YouTube players keep playing as they were.
+  const fullWidthTopBar = useUIStore((s) => s.fullWidthTopBar) && !shellOverlayMode;
+  const fullWidthTopBarRef = useRef<HTMLDivElement>(null);
+  const [fullWidthTopBarHeight, setFullWidthTopBarHeight] = useState(0);
+  // The shell makes room for the bar's height, and the docked windows start below it (readFloatView): both follow it
+  // when it comes, goes or changes height (hidden for a fullscreen Home app), without waiting for a window resize.
+  useLayoutEffect(() => {
+    const bar = fullWidthTopBarRef.current;
+    const update = () => {
+      setFullWidthTopBarHeight(fullWidthTopBar && bar ? bar.offsetHeight : 0);
+      window.dispatchEvent(new Event(FLOAT_VIEW_CHANGE_EVENT));
+    };
+    update();
+    if (!fullWidthTopBar || !bar || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [fullWidthTopBar]);
+  const editorPresentation = useUIStore((s) => s.editorFloat.presentation);
   // Chats and the panels share one sidebar (one sheet on a phone or tablet). An open panel takes Chats' place.
   const oneSidebarPanel = rightPanelOpen ? "right" : sidebarOpen ? "chats" : null;
   const mobileNavigationPanel = shellOverlayMode ? oneSidebarPanel : null;
@@ -627,9 +755,8 @@ export function AppShell({
     if (!rightPanelEverOpened) return;
     const preload = () => {
       for (const view of [
-        CharacterEditor,
+        CardEditorScreen,
         CharacterLibraryView,
-        PersonaEditor,
         LorebookEditor,
         PresetEditor,
         ProfileEditor,
@@ -655,21 +782,20 @@ export function AppShell({
   }, [rightPanelEverOpened]);
 
   const desktopReservedSidebarWidth = desktopSidebarOpen ? liveSidebarWidth : 0;
-  // #9818: Prof. Mari docked at a side is a third sidebar, outermost: the app makes room for her.
-  // Reserved in the overlay shell too: she can dock from 1024px, where a wide sidebar setting already switches the
-  // shell to its phone layout.
-  const mariDockLeft = mariFloatDock?.side === "left" ? mariFloatDock.width : 0;
-  const mariDockRight = mariFloatDock?.side === "right" ? mariFloatDock.width : 0;
-  /** Prof. Mari docked outside the sidebar on its side: the sidebar and its resize handle start after her. */
-  const mariDockSameSide = sidebarOnLeft ? mariDockLeft : mariDockRight;
-  const desktopCenterWidth = Math.max(0, viewportWidth - desktopReservedSidebarWidth - mariDockLeft - mariDockRight);
+  // #9818, #10004: a floating window docked at a side (Prof. Mari) is another sidebar, outside the real one: the app
+  // makes room for it. Reserved in the overlay shell too: windows dock from 1024px, where a wide sidebar setting
+  // already switches the shell to its phone layout.
+  const { left: floatDockLeft, right: floatDockRight } = floatDockInsets(floatDocks);
+  /** Docks outside the sidebar on its side: the sidebar and its resize handle start after them. */
+  const floatDockSameSide = sidebarOnLeft ? floatDockLeft : floatDockRight;
+  const desktopCenterWidth = Math.max(0, viewportWidth - desktopReservedSidebarWidth - floatDockLeft - floatDockRight);
   const centerSqueezedByPanels =
     !isMobile &&
-    (desktopSidebarOpen || mariDockLeft + mariDockRight > 0) &&
+    (desktopSidebarOpen || floatDockLeft + floatDockRight > 0) &&
     viewportWidth > 0 &&
     desktopCenterWidth < CENTER_COMPACT_WIDTH;
-  const chatUiInsetLeft = (sidebarOnLeft ? Math.round(desktopReservedSidebarWidth) : 0) + mariDockLeft;
-  const chatUiInsetRight = (sidebarOnLeft ? 0 : Math.round(desktopReservedSidebarWidth)) + mariDockRight;
+  const chatUiInsetLeft = (sidebarOnLeft ? Math.round(desktopReservedSidebarWidth) : 0) + floatDockLeft;
+  const chatUiInsetRight = (sidebarOnLeft ? 0 : Math.round(desktopReservedSidebarWidth)) + floatDockRight;
 
   const chatUiInsetPublishedRef = useRef(false);
   useLayoutEffect(() => {
@@ -679,9 +805,8 @@ export function AppShell({
       root.style.setProperty("--mari-chat-ui-inset-left", `${chatUiInsetLeft}px`);
       root.style.setProperty("--mari-chat-ui-inset-right", `${chatUiInsetRight}px`);
     };
-    // Matches the globals.css rules that turn the slide off (reduced motion, desktop Firefox): nothing to wait for.
-    const noSlide =
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches || CSS.supports("-moz-appearance", "none");
+    // Matches the globals.css rule that turns the slide off (reduced motion): nothing to wait for.
+    const noSlide = matchesMediaQuery(REDUCED_MOTION_QUERY);
     if (!chatUiInsetPublishedRef.current || noSlide) return publish();
     // A root style write restyles the whole app. Publish once a sidebar has slid or a resize drag has
     // paused, not in the frame that starts the slide or on every drag move. Only floating chat UI reads it.
@@ -697,7 +822,7 @@ export function AppShell({
     [],
   );
 
-  // ── Center-area compact detection ──
+  // Center-area compact detection
   // Side panels can shrink the center pane below the chat chrome's usable desktop
   // width even when the viewport itself is desktop-sized. Switch that pane to the
   // compact chat layout before toolbar controls begin colliding.
@@ -786,6 +911,7 @@ export function AppShell({
   const agentDetailId = useUIStore((s) => s.agentDetailId);
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const personaDetailId = useUIStore((s) => s.personaDetailId);
+  useCardEditorLibraryRouting();
   const regexDetailId = useUIStore((s) => s.regexDetailId);
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
   const gameAssetsBrowserOpen = useUIStore((s) => s.gameAssetsBrowserOpen);
@@ -812,6 +938,12 @@ export function AppShell({
     },
     [activeChatId, discardNewChatSetup, localizeUi],
   );
+  // The store follows the open chat here, not in ChatArea: on desktop an editor or agent page replaces ChatArea, and a
+  // page opened before its lazy chunk mounted, or restored by a reload, would otherwise never get the chat (#9968).
+  const { data: activeChatDetail } = useChat(activeChatId);
+  useEffect(() => {
+    if (activeChatDetail) useChatStore.getState().setActiveChat(activeChatDetail);
+  }, [activeChatDetail]);
   const activeChat = useChatStore((s) => s.activeChat);
   const clearUnread = useChatStore((s) => s.clearUnread);
   const { mutate: clearAutonomousUnread, isPending: isClearingAutonomousUnread } = useClearAutonomousUnread();
@@ -887,9 +1019,15 @@ export function AppShell({
     if (!activeChatId || isClearingAutonomousUnread) return;
     const metadata = parseChatMetadata(activeChat?.metadata);
     const unreadCount = typeof metadata.autonomousUnreadCount === "number" ? metadata.autonomousUnreadCount : 0;
-    const persistedUnread = unreadCount > 0;
+    // Paused Character Exchanges also wait for the chat to be opened (#10835).
+    const exchangesUnseen =
+      typeof metadata.autonomousExchangeRunsUnseen === "number" ? metadata.autonomousExchangeRunsUnseen : 0;
+    const persistedUnread = unreadCount > 0 || exchangesUnseen > 0;
+    // Once the cleared state shows up, forget the last key: the next exchange in this open chat can bring back the
+    // same count, and it must be cleared again.
+    if (!persistedUnread) lastAutonomousUnreadClearRef.current = null;
     if (!persistedUnread && !useChatStore.getState().unreadCounts.has(activeChatId)) return;
-    const clearKey = `${activeChatId}:${unreadCount}:${metadata.autonomousUnreadAt ?? ""}`;
+    const clearKey = `${activeChatId}:${unreadCount}:${exchangesUnseen}:${metadata.autonomousUnreadAt ?? ""}`;
     if (lastAutonomousUnreadClearRef.current === clearKey) return;
     clearUnread(activeChatId);
     clearAutonomousUnread(activeChatId, {
@@ -912,7 +1050,7 @@ export function AppShell({
 
       const onMove = (moveEvent: MouseEvent) => {
         const nextWidth = clampWidth(
-          (sidebarOnLeft ? moveEvent.clientX : window.innerWidth - moveEvent.clientX) - mariDockSameSide,
+          (sidebarOnLeft ? moveEvent.clientX : window.innerWidth - moveEvent.clientX) - floatDockSameSide,
           SHARED_SIDEBAR_WIDTH_MIN,
           SHARED_SIDEBAR_WIDTH_MAX,
         );
@@ -939,7 +1077,7 @@ export function AppShell({
       window.addEventListener("mouseup", finishResize);
       window.addEventListener("blur", finishResize);
     },
-    [mariDockSameSide, setRightPanelWidth, setSidebarWidth, sharedSidebarWidth, shellOverlayMode, sidebarOnLeft],
+    [floatDockSameSide, setRightPanelWidth, setSidebarWidth, sharedSidebarWidth, shellOverlayMode, sidebarOnLeft],
   );
 
   const adjustSidebarWidth = useCallback(
@@ -967,7 +1105,7 @@ export function AppShell({
   const detailView = regexDetailId ? (
     <RegexScriptEditor />
   ) : personaDetailId ? (
-    <PersonaEditor />
+    <CardEditorScreen key={`persona:${personaDetailId}`} library="persona" id={personaDetailId} />
   ) : toolDetailId ? (
     <ToolEditor />
   ) : agentDetailId ? (
@@ -988,6 +1126,8 @@ export function AppShell({
           confirmAction: showConfirmDialog,
           onDirtyChange: setEditorDirty,
           onOpenLorebook: openSpatialLorebook,
+          onOpenCharacter: openCapabilityCharacter,
+          onOpenPersona: openCapabilityPersona,
           onLorebooksChanged: refreshLorebooks,
           onOpenChatSummarySettings: activeChat?.mode === "roleplay" ? openChatSummarySettings : undefined,
           onOpenActivePromptPresetEditor: activeChat?.promptPresetId ? openActivePromptPresetEditor : undefined,
@@ -1001,7 +1141,7 @@ export function AppShell({
   ) : profileDetailId ? (
     <ProfileEditor />
   ) : characterDetailId ? (
-    <CharacterEditor />
+    <CardEditorScreen key={`character:${characterDetailId}`} library="character" id={characterDetailId} />
   ) : characterLibraryOpen ? (
     <CharacterLibraryView key={cardLibraryKind} />
   ) : agentCatalogOpen ? (
@@ -1010,19 +1150,26 @@ export function AppShell({
     <LorebookEditor />
   ) : null;
 
-  const showAmbientDecor = isPageActive && !activeChatId && !detailView && !botBrowserOpen && !gameAssetsBrowserOpen;
   const hasDetailView = detailView != null;
+  // A section editor can float over the chat (#10447). It sits in its float host on the full page too, chosen by the
+  // editor and not the viewport, so floating it, docking it back or crossing the phone breakpoint never remounts it.
+  const floatableEditorOpen = useUIStore(isFloatableEditorOpen) && hasDetailView;
+  const editorFloating = floatableEditorOpen && !shellOverlayMode && editorPresentation === "float";
+  // What the detail view hides: everything but a floating editor, which leaves the chat live and visible under it.
+  const detailCoversChat = hasDetailView && !editorFloating;
+  const showAmbientDecor =
+    isPageActive && !activeChatId && !detailCoversChat && !botBrowserOpen && !gameAssetsBrowserOpen;
   const trackerPanelModeAvailable = activeChat?.mode === "roleplay";
   const trackerPanelActive = trackerPanelEnabled && trackerPanelOpen && trackerPanelSurfaceOpen;
   const trackerPanelDetached = trackerPanelWindowTarget !== null;
   const trackerPanelSurfaceAvailable =
-    trackerPanelModeAvailable && !botBrowserOpen && !gameAssetsBrowserOpen && !hasDetailView;
+    trackerPanelModeAvailable && !botBrowserOpen && !gameAssetsBrowserOpen && !detailCoversChat;
   // The chat preference chooses the surface; its Trackers button controls visibility.
   const trackerPanelVisible = trackerPanelActive && trackerPanelSurfaceAvailable && !trackerPanelDetached;
   const chatSurfaceActive =
     !botBrowserOpen &&
     !gameAssetsBrowserOpen &&
-    !hasDetailView &&
+    !detailCoversChat &&
     (!shellOverlayMode || (!sidebarOpen && !rightPanelOpen && !trackerPanelVisible));
   const trackerWindowHost = trackerPanelWindowTarget?.popup ?? window;
 
@@ -1455,8 +1602,14 @@ export function AppShell({
         showAmbientDecor && "retro-scanlines noise-bg geometric-grid",
       )}
       style={
-        mariDockLeft || mariDockRight
-          ? ({ "--mari-dock-left": `${mariDockLeft}px`, "--mari-dock-right": `${mariDockRight}px` } as CSSProperties)
+        floatDockLeft || floatDockRight || fullWidthTopBar
+          ? ({
+              ...(floatDockLeft || floatDockRight
+                ? { "--mari-dock-left": `${floatDockLeft}px`, "--mari-dock-right": `${floatDockRight}px` }
+                : {}),
+              // The full-width bar is drawn over the shell's top: the shell's row starts below it.
+              ...(fullWidthTopBar ? { paddingTop: fullWidthTopBarHeight } : {}),
+            } as CSSProperties)
           : undefined
       }
     >
@@ -1499,7 +1652,14 @@ export function AppShell({
           shellOverlayMode && hasDetailView && "z-50",
         )}
       >
-        <TopBar mobileTopbarNavigation={shellOverlayMode} />
+        {/* Not drawn (contents) unless the bar is full width; always here, so the bar never remounts. */}
+        <div
+          ref={fullWidthTopBarRef}
+          data-full-width-top-bar={fullWidthTopBar ? "" : undefined}
+          className={fullWidthTopBar ? "fixed inset-x-0 top-0 z-20" : "contents"}
+        >
+          <TopBar mobileTopbarNavigation={shellOverlayMode} />
+        </div>
         <div className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden">
           {/* Browser — kept mounted once opened so state persists across close/reopen */}
           <MountOnceWhenOpened open={botBrowserOpen} overlay>
@@ -1514,7 +1674,7 @@ export function AppShell({
             data-chat-covered={chatSurfaceActive ? undefined : "true"}
             className={cn(
               "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
-              (botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && hasDetailView)) && "hidden",
+              (botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && detailCoversChat)) && "hidden",
             )}
             style={
               {
@@ -1526,8 +1686,21 @@ export function AppShell({
               } as CSSProperties
             }
           >
-            <Suspense fallback={<MainPaneFallback />}>
-              {(shellOverlayMode || !hasDetailView) && (
+            <Suspense
+              fallback={
+                activeChatId ? (
+                  <MainPaneFallback />
+                ) : (
+                  <div
+                    className="flex flex-1 flex-col bg-[var(--marinara-home-page-wash)]"
+                    data-component="Home.Loading"
+                  >
+                    <MainPaneFallback />
+                  </div>
+                )
+              }
+            >
+              {(shellOverlayMode || !detailCoversChat) && (
                 <ChatArea
                   chatWindowIntroAllowed={
                     chatWindowIntroAllowed &&
@@ -1555,7 +1728,10 @@ export function AppShell({
                 aria-label={localizeUi("ui.layout.appshell.detailEditor")}
                 tabIndex={-1}
                 className={cn(
-                  "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
+                  // Floating, it takes no room beside the chat: its window is fixed over it.
+                  editorFloating
+                    ? "contents"
+                    : "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
                   shellOverlayMode &&
                     cn(
                       "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl backdrop-blur-xl",
@@ -1565,7 +1741,13 @@ export function AppShell({
                     ),
                 )}
               >
-                <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
+                {floatableEditorOpen ? (
+                  <EditorFloatHost floating={editorFloating} canFloat={!shellOverlayMode}>
+                    <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
+                  </EditorFloatHost>
+                ) : (
+                  <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
+                )}
               </motion.aside>
             )}
           </AnimatePresence>
@@ -1668,7 +1850,7 @@ export function AppShell({
               }
             >
               {mobileNavigationPanel === "chats" ? (
-                <ChatSidebar />
+                <PanelSlot id="chats" layout="narrow" />
               ) : (
                 <Suspense fallback={<SidePanelFallback />}>
                   <RightPanel />
@@ -1691,6 +1873,13 @@ export function AppShell({
           )}
           aria-hidden={!desktopSidebarOpen}
           inert={!desktopSidebarOpen}
+          // Closed because its panel left for a window (a tear-off or Float): it waits for the window to grow out of
+          // it before it closes (CSS), so the two don't reflow the app in the same frames.
+          data-left-for-window={
+            !desktopSidebarOpen && (desktopSidebarPanel === "chats" ? chatsFloating : rightPanelFloating)
+              ? "true"
+              : undefined
+          }
           className={cn(
             "mari-shell-panel-slot relative flex-shrink-0 overflow-hidden",
             sidebarDragWidth != null && "!transition-none",
@@ -1720,7 +1909,7 @@ export function AppShell({
             )}
             style={{ width: liveSidebarWidth }}
           >
-            {/* Chats stays mounted, as it always was on desktop: its unread counts and bubbles load from it. */}
+            {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel, as it always did. */}
             <div
               data-component="ChatSidebarPanel"
               aria-hidden={desktopSidebarPanel !== "chats"}
@@ -1730,7 +1919,7 @@ export function AppShell({
                 desktopSidebarPanel !== "chats" && "pointer-events-none invisible",
               )}
             >
-              <ChatSidebar />
+              {!chatsFloating && <PanelSlot id="chats" layout="narrow" />}
             </div>
             {(rightPanelOpen || rightPanelEverOpened) && (
               <div
@@ -1765,11 +1954,12 @@ export function AppShell({
           onMouseDown={startSidebarResize}
           onKeyDown={adjustSidebarWidth}
           className="absolute inset-y-0 z-40 hidden w-1 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--primary)]/30 focus-visible:bg-[var(--primary)]/40 focus-visible:outline-none md:block"
-          style={
-            sidebarOnLeft
-              ? { left: mariDockSameSide + (desktopSidebarOpen ? liveSidebarWidth : 0) }
-              : { right: mariDockSameSide + (desktopSidebarOpen ? Math.max(0, liveSidebarWidth - 4) : 0) }
-          }
+          style={{
+            ...(fullWidthTopBar ? { top: fullWidthTopBarHeight } : {}),
+            ...(sidebarOnLeft
+              ? { left: floatDockSameSide + (desktopSidebarOpen ? liveSidebarWidth : 0) }
+              : { right: floatDockSameSide + (desktopSidebarOpen ? Math.max(0, liveSidebarWidth - 4) : 0) }),
+          }}
         />
       )}
 
@@ -1805,14 +1995,23 @@ export function AppShell({
           <OnboardingTutorial />
         </Suspense>
       )}
-      {/* Room for Prof. Mari docked at a side (#9818); the omnibar draws her window over it. Outermost on its side,
-          so where she sits never depends on the sidebar. use-mari-float resizes it by hand during a drag. */}
-      <div
-        aria-hidden="true"
-        data-component="MariDockSpace"
-        className="mari-dock-space shrink-0"
-        style={{ width: mariDockLeft || mariDockRight, order: mariDockLeft ? -2 : 1 }}
-      />
+      {/* Room for each floating window docked at a side (#9818, #10004); the window is drawn over it (Prof. Mari by
+          the omnibar). Outside the sidebar, outermost first (FLOAT_DOCK_ORDER), so where a dock sits never depends
+          on the sidebar. The window's own drag resizes its room by hand (floatDockSpace). Its width is a variable,
+          so a new room can start at 0 and slide open (#10080). */}
+      {dockSpaces.map(({ id, width, order }) => (
+        <div
+          key={id}
+          aria-hidden="true"
+          data-component="FloatDockSpace"
+          data-dock-id={id}
+          data-dock-instant={id === MARI_DOCK_ID ? "true" : undefined}
+          className="mari-dock-space shrink-0"
+          style={{ "--mari-dock-space-width": `${width}px`, order } as CSSProperties}
+        />
+      ))}
+      <PanelFloatHosts />
+      <PanelHomes />
       <GlobalOmnibar />
       <div data-component="MobileMusicWidgetLayer" className="contents">
         {isMobile && musicDjInstalled ? (
@@ -1822,6 +2021,7 @@ export function AppShell({
             <LocalMusicMobileWidget />
           </>
         ) : null}
+        <PackageMusicMobileWidget />
       </div>
     </div>
   );

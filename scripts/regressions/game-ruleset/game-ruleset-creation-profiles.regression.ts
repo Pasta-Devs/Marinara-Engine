@@ -1,9 +1,7 @@
 /** Capability API 1.160: creation profiles that bring their own steps and budgets, and steps that read
  *  the sheet as the steps before another make it. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetBuilder,
   defaultRulesetSheetBuild,
@@ -23,14 +21,7 @@ import {
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-creation-profiles-"));
-const previous = { DATA_DIR: process.env.DATA_DIR, MARINARA_DATA_DIR: process.env.MARINARA_DATA_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.MARINARA_DATA_DIR = dataDir;
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
-
-const baseText = readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8");
+const baseText = fiveEText;
 const fixture = (edit: (doc: Record<string, any>) => void = () => {}) => {
   const doc = JSON.parse(baseText) as Record<string, any>;
   doc.sheet.fields.push(
@@ -87,127 +78,119 @@ const issuesOf = (doc: unknown) => {
   return result.ok ? "" : result.issues.join("; ");
 };
 
-try {
-  const definition = parse(fixture());
-  const catalogs: RulesetCatalogEntriesById = Object.fromEntries(
-    (definition.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []]),
-  );
-  const steps = definition.sheet.builder!.steps;
-  const stepOf = (id: string) => steps.find((step) => step.id === id)!;
-  let state: RulesetBuilderState = readRulesetBuilderState(undefined);
-  let build: RulesetSheetBuild = defaultRulesetSheetBuild(definition);
-  const apply = () => ({ build, state } = applyRulesetBuilder(definition, build, state, catalogs));
-  const setField = (id: string, value: number) => {
-    build = { ...build, fields: { ...build.fields, [id]: value } };
+const definition = parse(fixture());
+const catalogs: RulesetCatalogEntriesById = Object.fromEntries(
+  (definition.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []]),
+);
+const steps = definition.sheet.builder!.steps;
+const stepOf = (id: string) => steps.find((step) => step.id === id)!;
+let state: RulesetBuilderState = readRulesetBuilderState(undefined);
+let build: RulesetSheetBuild = defaultRulesetSheetBuild(definition);
+const apply = () => ({ build, state } = applyRulesetBuilder(definition, build, state, catalogs));
+const setField = (id: string, value: number) => {
+  build = { ...build, fields: { ...build.fields, [id]: value } };
+  apply();
+};
+const pool = () => rulesetBuilderSpending(definition, build, state, catalogs).find((each) => each.id === "bp")!;
+const buy = (times: number) => {
+  for (let i = 0; i < times; i += 1) {
+    state = rulesetBuilderSpendAction(definition, build, state, catalogs, "train", "renown", "buy");
     apply();
-  };
-  const pool = () => rulesetBuilderSpending(definition, build, state, catalogs).find((each) => each.id === "bp")!;
-  const buy = (times: number) => {
-    for (let i = 0; i < times; i += 1) {
-      state = rulesetBuilderSpendAction(definition, build, state, catalogs, "train", "renown", "buy");
-      apply();
-    }
-  };
-  apply();
-
-  // No type yet: neither type's steps show, and the pool keeps its own budget.
-  assert.equal(rulesetBuilderActiveProfile(definition, build), undefined);
-  assert.equal(rulesetBuilderStepVisible(definition, stepOf("dragon_gifts"), build), false);
-  assert.equal(pool().budget, 5);
-
-  // A Dragon-Blooded gets the aspect step and its budget.
-  setField("dragon", 1);
-  assert.equal(rulesetBuilderActiveProfile(definition, build)?.id, "dragon");
-  assert.equal(rulesetBuilderStepVisible(definition, stepOf("dragon_gifts"), build), true);
-  assert.equal(rulesetBuilderStepVisible(definition, stepOf("lunar_gifts"), build), false);
-  assert.equal(pool().budget, 10);
-  state = { ...state, picks: { ...state.picks, dragon_gifts: ["quick-hands"] } };
-  apply();
-  buy(6);
-  assert.equal(build.fields.renown, 6);
-  assert.ok((build.lists.features ?? []).some((row) => row.name === "Quick Hands"));
-
-  // Switching to Lunar takes away the Dragon-Blooded budget and steps, never their saved answers.
-  setField("dragon", 0);
-  setField("lunar", 1);
-  assert.equal(rulesetBuilderActiveProfile(definition, build)?.id, "lunar");
-  assert.equal(pool().budget, 3);
-  assert.equal(pool().invalid, true, "6 points bought against a budget of 3");
-  assert.equal(build.fields.renown, 0, "the overspent purchases stop applying");
-  assert.ok(!(build.lists.features ?? []).some((row) => row.name === "Quick Hands"), "the hidden step grants nothing");
-  assert.deepEqual(state.picks?.dragon_gifts, ["quick-hands"]);
-  assert.equal(rulesetBuilderRemaining(definition, build, state, catalogs).train, 1);
-  // Switching back restores both.
-  setField("lunar", 0);
-  setField("dragon", 1);
-  assert.equal(build.fields.renown, 6);
-  assert.ok((build.lists.features ?? []).some((row) => row.name === "Quick Hands"));
-
-  // Honors read the sheet before training: Renown bought there does not open Sly Strike.
-  const before = rulesetBuilderBuildBefore(definition, build, state, catalogs, "train");
-  assert.equal(before.fields.renown, 0);
-  const honors = stepOf("honors") as Extract<(typeof steps)[number], { kind: "catalog" }>;
-  const offered = (sheet: RulesetSheetBuild) =>
-    rulesetBuilderOptions(definition, honors, state, catalogs, sheet).map((entry) => entry.id);
-  assert.ok(!offered(build).includes("sly-strike"));
-  // Renown the character already had before training counts.
-  setField("renown", 8);
-  assert.equal(build.fields.renown, 8);
-  assert.equal(rulesetBuilderBuildBefore(definition, build, state, catalogs, "train").fields.renown, 2);
-  assert.ok(offered(build).includes("sly-strike"));
-
-  // A starting value worked out before training snapshots the pre-training number.
-  const written = rulesetBuilderInitialize(definition, build, state, catalogs, "start");
-  assert.equal(written.build.fields.standing, 2);
-
-  // ── The schema ──
-  assert.match(
-    issuesOf(fixture((doc) => (doc.sheet.builder.profiles[0].steps = ["missing"]))),
-    /Unknown builder step "missing"/,
-  );
-  assert.match(
-    issuesOf(fixture((doc) => (doc.sheet.builder.profiles[0].budgets = { nowhere: { const: 1 } }))),
-    /Unknown builder pool "nowhere"/,
-  );
-  assert.match(
-    issuesOf(fixture((doc) => (doc.sheet.builder.steps[4].reads = { before: "missing" }))),
-    /Unknown builder step "missing"/,
-  );
-  assert.match(
-    issuesOf(fixture((doc) => (doc.sheet.builder.steps[4].reads = { before: "info" }))),
-    /No step comes before the first/,
-  );
-  assert.match(
-    issuesOf(fixture((doc) => doc.sheet.builder.profiles.push({ ...doc.sheet.builder.profiles[0] }))),
-    /builder profile/,
-  );
-
-  // ── The gate ──
-  const manifest = (minor: number) => ({
-    schemaVersion: 2,
-    capabilityApi: { major: 1, minor },
-    builtAgainst: { engineVersion: "2.4.6", engineCommit: "0".repeat(40) },
-    id: "creation-profiles",
-    name: "Creation profiles",
-    version: "1.0.0",
-    description: "Creation profiles proof",
-    engine: { min: "2.4.6", maxExclusive: "4.0.0" },
-    kind: ["ruleset"],
-    entrypoints: {},
-    contributions: { assets: { paths: ["ruleset.json"] } },
-    files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-    permissions: [],
-    restartRequired: false,
-  });
-  const gate = (minor: number, doc: unknown) => getCapabilityPackageInstallIssue(manifest(minor) as any, doc);
-  assert.match(gate(159, fixture()) ?? "", /1\.160/);
-  assert.equal(gate(160, fixture()), null);
-
-  console.log("game-ruleset-creation-profiles: passed");
-} finally {
-  for (const [key, value] of Object.entries(previous)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
   }
-  rmSync(dataDir, { recursive: true, force: true });
-}
+};
+apply();
+
+// No type yet: neither type's steps show, and the pool keeps its own budget.
+assert.equal(rulesetBuilderActiveProfile(definition, build), undefined);
+assert.equal(rulesetBuilderStepVisible(definition, stepOf("dragon_gifts"), build), false);
+assert.equal(pool().budget, 5);
+
+// A Dragon-Blooded gets the aspect step and its budget.
+setField("dragon", 1);
+assert.equal(rulesetBuilderActiveProfile(definition, build)?.id, "dragon");
+assert.equal(rulesetBuilderStepVisible(definition, stepOf("dragon_gifts"), build), true);
+assert.equal(rulesetBuilderStepVisible(definition, stepOf("lunar_gifts"), build), false);
+assert.equal(pool().budget, 10);
+state = { ...state, picks: { ...state.picks, dragon_gifts: ["quick-hands"] } };
+apply();
+buy(6);
+assert.equal(build.fields.renown, 6);
+assert.ok((build.lists.features ?? []).some((row) => row.name === "Quick Hands"));
+
+// Switching to Lunar takes away the Dragon-Blooded budget and steps, never their saved answers.
+setField("dragon", 0);
+setField("lunar", 1);
+assert.equal(rulesetBuilderActiveProfile(definition, build)?.id, "lunar");
+assert.equal(pool().budget, 3);
+assert.equal(pool().invalid, true, "6 points bought against a budget of 3");
+assert.equal(build.fields.renown, 0, "the overspent purchases stop applying");
+assert.ok(!(build.lists.features ?? []).some((row) => row.name === "Quick Hands"), "the hidden step grants nothing");
+assert.deepEqual(state.picks?.dragon_gifts, ["quick-hands"]);
+assert.equal(rulesetBuilderRemaining(definition, build, state, catalogs).train, 1);
+// Switching back restores both.
+setField("lunar", 0);
+setField("dragon", 1);
+assert.equal(build.fields.renown, 6);
+assert.ok((build.lists.features ?? []).some((row) => row.name === "Quick Hands"));
+
+// Honors read the sheet before training: Renown bought there does not open Sly Strike.
+const before = rulesetBuilderBuildBefore(definition, build, state, catalogs, "train");
+assert.equal(before.fields.renown, 0);
+const honors = stepOf("honors") as Extract<(typeof steps)[number], { kind: "catalog" }>;
+const offered = (sheet: RulesetSheetBuild) =>
+  rulesetBuilderOptions(definition, honors, state, catalogs, sheet).map((entry) => entry.id);
+assert.ok(!offered(build).includes("sly-strike"));
+// Renown the character already had before training counts.
+setField("renown", 8);
+assert.equal(build.fields.renown, 8);
+assert.equal(rulesetBuilderBuildBefore(definition, build, state, catalogs, "train").fields.renown, 2);
+assert.ok(offered(build).includes("sly-strike"));
+
+// A starting value worked out before training snapshots the pre-training number.
+const written = rulesetBuilderInitialize(definition, build, state, catalogs, "start");
+assert.equal(written.build.fields.standing, 2);
+
+// ── The schema ──
+assert.match(
+  issuesOf(fixture((doc) => (doc.sheet.builder.profiles[0].steps = ["missing"]))),
+  /Unknown builder step "missing"/,
+);
+assert.match(
+  issuesOf(fixture((doc) => (doc.sheet.builder.profiles[0].budgets = { nowhere: { const: 1 } }))),
+  /Unknown builder pool "nowhere"/,
+);
+assert.match(
+  issuesOf(fixture((doc) => (doc.sheet.builder.steps[4].reads = { before: "missing" }))),
+  /Unknown builder step "missing"/,
+);
+assert.match(
+  issuesOf(fixture((doc) => (doc.sheet.builder.steps[4].reads = { before: "info" }))),
+  /No step comes before the first/,
+);
+assert.match(
+  issuesOf(fixture((doc) => doc.sheet.builder.profiles.push({ ...doc.sheet.builder.profiles[0] }))),
+  /builder profile/,
+);
+
+// ── The gate ──
+const manifest = (minor: number) => ({
+  schemaVersion: 2,
+  capabilityApi: { major: 1, minor },
+  builtAgainst: { engineVersion: "2.4.6", engineCommit: "0".repeat(40) },
+  id: "creation-profiles",
+  name: "Creation profiles",
+  version: "1.0.0",
+  description: "Creation profiles proof",
+  engine: { min: "2.4.6", maxExclusive: "4.0.0" },
+  kind: ["ruleset"],
+  entrypoints: {},
+  contributions: { assets: { paths: ["ruleset.json"] } },
+  files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
+  permissions: [],
+  restartRequired: false,
+});
+const gate = (minor: number, doc: unknown) => getCapabilityPackageInstallIssue(manifest(minor) as any, doc);
+assert.match(gate(159, fixture()) ?? "", /1\.160/);
+assert.equal(gate(160, fixture()), null);
+
+console.log("game-ruleset-creation-profiles: passed");

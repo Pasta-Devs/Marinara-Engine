@@ -1,5 +1,3 @@
-import type { Stats } from "fs";
-
 export interface TimestampOverrides {
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -164,7 +162,7 @@ export function normalizeTimestampOverrides(
   };
 }
 
-export function getFileTimestampOverrides(fileStat: Stats): TimestampOverrides | undefined {
+export function getFileTimestampOverrides(fileStat: { mtime: Date }): TimestampOverrides | undefined {
   const modifiedAt = parseTrustedTimestamp(fileStat.mtime);
   if (!modifiedAt) return undefined;
   return { createdAt: modifiedAt, updatedAt: modifiedAt };

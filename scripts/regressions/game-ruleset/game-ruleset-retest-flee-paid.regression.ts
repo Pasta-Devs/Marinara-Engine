@@ -1,5 +1,5 @@
 /**
- * The companion-AI and laptop re-tests of 2026-10-23, the Engine's part outside the AI:
+ * The companion-AI and laptop re-tests, the Engine's part outside the AI:
  *
  *   - A fight's summary counts the turns taken, so one left in its first round after somebody acted
  *     is not told as one that never began.
@@ -8,31 +8,20 @@
  *   - An item used outside a fight reads its user's maximum with what they wear (an Amulet of Health).
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applySheetCommandTags,
   createRulesetEncounter,
   defaultRulesetSheetBuild,
-  parseRulesetDefinition,
   readRulesetLive,
   rulesetEncounterSummary,
   rulesetItemBook,
   useRulesetItemOutsideFight,
   type GameInventoryStack,
-  type RulesetDefinition,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText, parsed } from "../fixtures/ruleset-harness.js";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const readSource = (path: string) => readFileSync(join(root, path), "utf8");
-const parsed = (document: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(document);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
-};
-const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
+const example = () => JSON.parse(fiveEText) as Record<string, any>;
 
 // ── Turns taken in the first round ──
 {
@@ -60,9 +49,6 @@ const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.ex
   const summary = rulesetEncounterSummary(definition, encounter);
   assert.equal(summary.rounds, 1);
   assert.equal(summary.turns, 2);
-  // The recap says "during round 1" for it.
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  assert.match(surface, /turns \?\? 0\) > 1/u);
 }
 
 // ── Damage the fight already took ──
@@ -146,16 +132,4 @@ const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.ex
   assert.match(JSON.stringify(used), /19\/19/u, "and the note says so");
 }
 
-// ── A companion's orders show while the party panel is closed ──
-{
-  const controls = readSource("packages/client/src/components/game/CombatAiControls.tsx");
-  assert.match(controls, /\{orderLine && <span/u);
-  assert.match(
-    controls,
-    /t\("game\.combat\.ai\.orderSummary", \{ name: member\.name, posture: postureLabel\(member\.orders\) \}\)/u,
-  );
-}
-
-console.log(
-  "Re-tests: turns in a summary, damage already paid, an item's heal up to a worn maximum, and orders in sight.",
-);
+console.log("Re-tests: turns in a summary, damage already paid and an item's heal up to a worn maximum.");

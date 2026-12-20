@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
 // A story clock (Capability API 1.342): a number flag drawn as a circle of segments, one filled per point.
-// ──────────────────────────────────────────────
 import { useQuery } from "@tanstack/react-query";
 import type { StoryClock, WorldJournal } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { gameKeys } from "../../hooks/use-game";
 
 /** The circle: `segments` wedges with a small gap between them, the first `filled` lit. */
 /** `decorative` hides the dial from screen readers where the clock's title and tally are written beside it. */
@@ -56,9 +55,7 @@ export function StoryClockDial({
 /** The story's clocks and ending the player can see, read with the World tab's journal after each turn. */
 export function useStoryJournal(chatId: string | null, turnKey: string | null) {
   return useQuery({
-    // Under the world journal's key (so its refreshes reach it) but never the same entry: this one keeps
-    // only the story's part, which the World tab's query must not read as its journal.
-    queryKey: ["game", "world-journal", chatId, turnKey, "story"],
+    queryKey: gameKeys.storyJournal(chatId, turnKey),
     queryFn: async () => {
       const journal = (await api.get<{ journal: WorldJournal | null }>(`/game/${chatId}/world-journal`)).journal;
       return { clocks: journal?.clocks ?? [], ending: journal?.ending ?? null, music: journal?.music ?? null };

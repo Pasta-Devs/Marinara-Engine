@@ -1,6 +1,7 @@
 // Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression
 // script can drive them with plain numbers. The look and feel is ported from the
-// approved prototype (.tmp/omnibar-ux/drop/index.html, slice 15).
+// approved prototype, which is not kept in the repository.
+import { clamp } from "@marinara-engine/shared";
 
 /** Movement before the gesture decides whether it is a pull at all. */
 export const PULL_LOCK_DISTANCE = 10;
@@ -73,7 +74,7 @@ export function createPullRecognizer(startX: number, startY: number, startTime: 
 
 export type PullRecognizer = ReturnType<typeof createPullRecognizer>;
 
-// ── Target ─────────────────────────────────────────────────────────────────
+// Target
 
 export type PullTarget = "search" | "mari";
 
@@ -93,7 +94,7 @@ export function pullTarget(current: PullTarget | null, x: number, width: number)
   return x < middle ? "search" : "mari";
 }
 
-// ── The sheet ──────────────────────────────────────────────────────────────
+// The sheet
 // Path coordinates: x in viewport px, y in px below the bar's bottom edge,
 // shifted by `origin` into the box of the element they clip.
 
@@ -109,7 +110,6 @@ const PULL_BASE_SHARE = 0.42;
 /** How far below the circle's equator (rad) the sheet's sides flow into it. */
 const PULL_SIDE_ANGLE = 0.5;
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const clamp01 = (value: number) => clamp(value, 0, 1);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => {
@@ -157,7 +157,7 @@ export function pullOnScreenX(x: number, half: number, width: number) {
   return clamp(x, min, Math.max(min, width - min));
 }
 
-// ── Gaze (45b) ─────────────────────────────────────────────────────────────
+// Gaze (45b)
 
 /** The frames of a pack's `pull-heads` sheet, left to right, 96 px each. */
 export const PULL_GAZE_FRAMES = ["neutral", "down", "down-left", "down-right", "peering", "delighted"] as const;
@@ -287,7 +287,7 @@ export function pullRemnantPath(x: number, halfWidth: number, depth: number, ori
   );
 }
 
-// ── The morph into the present Mari (M17) ──────────────────────────────────
+// The morph into the present Mari
 // Box coordinates: the morph element has the target sprite's size and is moved
 // with `translate(x, y) scale(scale)` from its top-left corner; the clip is in
 // its own (unscaled) pixels.
@@ -328,7 +328,7 @@ export function pullMorphFrame(
   };
 }
 
-// ── Hand-off to the dialog ─────────────────────────────────────────────────
+// Hand-off to the dialog
 // The omnibar dialog is lazy and mounts after the release. It calls this with its
 // panel once it is on screen, so the circle can pop it open and dock in it.
 
@@ -343,8 +343,52 @@ export function isPullHandoffPending() {
   return pullHandoff !== null;
 }
 
+let pullLanding = false;
+
+/** Set from the release until the circle has opened into the dialog. */
+export function setPullLanding(landing: boolean) {
+  pullLanding = landing;
+}
+
+/** True while a pulled-open dialog is being revealed: work that restyles the page waits until it has landed. */
+export function isPullLanding() {
+  return pullLanding;
+}
+
 export function takePullHandoff() {
   const reveal = pullHandoff;
   pullHandoff = null;
   return reveal;
+}
+
+// The close in reverse (zap home, #10240)
+// Closed by hand on a computer, her window folds into the pull's circle, which the top bar draws back in the way the
+// pull brought it out. The pull hook in the top bar does the drawing; the dialog only folds its picture into the circle.
+
+/** How long her window takes to fold into the circle. */
+export const PULL_RETRACT_FOLD_MS = 260;
+
+/** Where the circle forms, in viewport pixels (the middle of her window), and her window's fold into it. */
+export interface PullRetractFrom {
+  x: number;
+  y: number;
+  /** The retract follows the fold's own progress: closing her window can hold the page up before the fold starts. */
+  fold: Animation;
+  /** Her folding window, which travels up with the circle. */
+  picture?: HTMLElement;
+}
+
+let pullRetract: ((from: PullRetractFrom) => boolean) | null = null;
+
+/** The pull hook offers its retract here; the returned function withdraws it again. */
+export function setPullRetract(retract: (from: PullRetractFrom) => boolean) {
+  pullRetract = retract;
+  return () => {
+    if (pullRetract === retract) pullRetract = null;
+  };
+}
+
+/** Starts the retract from `from`. False when there is no top bar to go back into, or it is busy with a pull. */
+export function retractPull(from: PullRetractFrom) {
+  return pullRetract?.(from) ?? false;
 }

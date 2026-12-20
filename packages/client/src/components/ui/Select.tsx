@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Select: the app's dropdown, in place of a native <select> (#9400). The field opens the shared
 // picker window (a popover on desktop, a sheet on a phone, a popover inside a Modal) with the
 // options as pick rows, and a search box only for longer lists. On the closed field the arrow keys
 // step through the options and a letter jumps to the next one starting with it, like a native select.
-// ──────────────────────────────────────────────
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";
 import { SELECT_SEARCH_MIN, stepSelectOption, typeAheadSelectOption } from "../../lib/select-options";
 import { PickerChevron, useFieldWindow } from "./PickerField";
@@ -47,6 +45,11 @@ export type SelectProps<T extends string> = {
   searchable?: boolean;
   /** Receives the trigger button, e.g. for a Modal's initialFocusRef. */
   buttonRef?: RefObject<HTMLButtonElement | null>;
+  /**
+   * The field is as wide as its longest option, as a native select is, so it keeps one width whichever is
+   * picked. For a field with no width of its own.
+   */
+  fitLongestOption?: boolean;
 };
 
 export function Select<T extends string>({
@@ -62,8 +65,9 @@ export function Select<T extends string>({
   "aria-describedby": ariaDescribedBy,
   searchable,
   buttonRef,
+  fitLongestOption,
 }: SelectProps<T>) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
   const selected = options.find((option) => option.value === value);
   // Re-picking the current option is no change, as with a native select.
@@ -105,9 +109,23 @@ export function Select<T extends string>({
         onKeyDown={onKeyDown}
         className={cn(className, "flex items-center justify-between gap-2 text-left")}
       >
-        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
-          {selected?.label ?? placeholder ?? ""}
-        </span>
+        {fitLongestOption ? (
+          // Every label in one grid cell: the cell takes the longest one's width, and only the picked one shows.
+          <span className="grid min-w-0 flex-1">
+            <span className={cn("col-start-1 row-start-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
+              {selected?.label ?? placeholder ?? ""}
+            </span>
+            {options.map((option) => (
+              <span key={option.value} aria-hidden="true" className="invisible col-start-1 row-start-1 truncate">
+                {option.label}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
+            {selected?.label ?? placeholder ?? ""}
+          </span>
+        )}
         <PickerChevron open={open} />
       </button>
       {open && (

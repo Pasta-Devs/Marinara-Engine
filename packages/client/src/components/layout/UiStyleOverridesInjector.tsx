@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // UiStyleOverridesInjector: applies the user's saved (and in-progress) region
 // and block restyling as one <style> tag, and hosts the full-screen element picker.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";

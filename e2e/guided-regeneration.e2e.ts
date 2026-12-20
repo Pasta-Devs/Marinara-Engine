@@ -1,5 +1,6 @@
 import { expect, test, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { showMessageActions } from "./message-actions.js";
 import { clickTopbarChats, clickTopbarPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -73,6 +74,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
           : page.getByRole("button", { name: "Send", exact: true });
       const regenerate = async () => {
         await row.focus();
+        if (mode === "roleplay") await showMessageActions(row);
         await row.getByRole("button", { name: "Regenerate (guided)", exact: true }).click();
         if (mobile) await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
       };
@@ -132,6 +134,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await composer.fill(guidance);
       if (mobile) {
         await row.focus();
+        if (mode === "roleplay") await showMessageActions(row);
         await row.getByRole("button", { name: "Regenerate (guided)", exact: true }).click();
         await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
         await expect(composer).toHaveValue(guidance);
@@ -185,6 +188,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       });
       await composer.fill("An unrelated normal draft.");
       await row.focus();
+      if (mode === "roleplay") await showMessageActions(row);
       await row.getByRole("button", { name: "Regenerate", exact: true }).click();
       if (mobile) await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
       await expect.poll(() => requests).toBe(5);
@@ -212,6 +216,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         // A confirmation that outlives its chat must not regenerate with another chat's draft.
         await composer.fill("Guidance for this chat.");
         await row.focus();
+        if (mode === "roleplay") await showMessageActions(row);
         await row.getByRole("button", { name: "Regenerate (guided)", exact: true }).click();
         await switchChat(chatIds[1]!);
         await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
@@ -222,9 +227,9 @@ for (const mode of ["roleplay", "conversation"] as const) {
 
       // With Keep guidance after regenerating off, guided regeneration consumes its guidance (#6815).
       await clickTopbarPanel(page, "settings");
-      await page.getByPlaceholder("Search settings").fill("keep guidance");
+      await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("keep guidance");
       await page
-        .locator(".mari-settings-search-header button")
+        .locator("#settings-search-results button")
         .filter({ hasText: "Keep guidance after regenerating" })
         .first()
         .click();
@@ -265,6 +270,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         await expect(composer).toHaveValue("");
         await composer.fill(`My next reply ${index}.`);
         await row.focus();
+        if (mode === "roleplay") await showMessageActions(row);
         await row.getByRole("button", { name: "Regenerate (guided)", exact: true }).click();
         await expect(confirm).toBeHidden();
         await expect(composer).toHaveValue(`My next reply ${index}.`);

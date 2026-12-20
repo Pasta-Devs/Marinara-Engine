@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`agent write reviews preserve queued proposals during typing (${theme})`, async ({ page, request }, info) => {
     const created = await request.post("/api/chats", { data: { name: "Review focus", mode: "roleplay" } });
     expect(created.ok()).toBeTruthy();

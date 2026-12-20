@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Diagnostic: owner-only access warning banner
-// ──────────────────────────────────────────────
 // Reads /api/access/status, which answers only the owner (this computer, a browser
 // signed in with the login, or the admin secret). Everyone else gets 403 and sees nothing. Warns on every page
 // while some visitor can open Marinara without a password.
@@ -9,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../lib/api-client";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import type { AppBannerCandidate } from "../ui/AppBanner";
+import { accessKeys } from "../../lib/query-keys";
 
 export type PasswordlessPeer =
   "internet" | "privateNetwork" | "allowlist" | "tailscale" | "docker" | "proxy" | "headerlessProxy";
@@ -38,7 +37,7 @@ export type AccessStatus = {
 
 export function useAccessStatus() {
   return useQuery({
-    queryKey: ["access-status"],
+    queryKey: accessKeys.status,
     queryFn: () => api.get<AccessStatus>("/access/status"),
     retry: false,
     staleTime: 5 * 60_000,

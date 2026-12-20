@@ -1,13 +1,8 @@
 // #7034 step 5: with the Tracker Panel on, a Roleplay chat's trackers live only in the panel; with it off they
 // live in a movable Tracker window (one drawer per tracker). Both carry an Agent activity section.
-import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { expect, test, type APIRequestContext, type Locator } from "@playwright/test";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openChatSettings, resetChatView } from "./chat-settings-tools.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 
 async function createTrackerChat(request: APIRequestContext) {
   const response = await request.post("/api/chats", {
@@ -40,24 +35,6 @@ async function createTrackerChat(request: APIRequestContext) {
   return chat;
 }
 
-async function prepare(page: Page, chatId: string, ui: Record<string, unknown>) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId, version: APP_VERSION },
-  );
-}
-
 async function typography(locator: Locator) {
   return locator.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -79,15 +56,18 @@ for (const theme of ["dark", "light"] as const) {
   }, testInfo) => {
     const chat = await createTrackerChat(request);
     try {
-      await prepare(page, chat.id, {
-        theme,
-        chatSettingsMoveTipDismissed: true,
-        appAccentColor: "linear-gradient(90deg, #ff0000, #00ff00, #0000ff)",
-        appAccentPulseMode: true,
-        appAccentRgbMode: false,
-        trackerPanelEnabled: true,
-        trackerPanelOpen: true,
-        trackerPanelOpenByChatId: { [chat.id]: true },
+      await prepareApp(page, {
+        chatId: chat.id,
+        ui: {
+          theme,
+          chatSettingsMoveTipDismissed: true,
+          appAccentColor: "linear-gradient(90deg, #ff0000, #00ff00, #0000ff)",
+          appAccentPulseMode: true,
+          appAccentRgbMode: false,
+          trackerPanelEnabled: true,
+          trackerPanelOpen: true,
+          trackerPanelOpenByChatId: { [chat.id]: true },
+        },
       });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible({ timeout: 30_000 });
@@ -187,10 +167,13 @@ test.describe("Roleplay trackers on desktop", () => {
   }) => {
     const chat = await createTrackerChat(request);
     try {
-      await prepare(page, chat.id, {
-        trackerPanelEnabled: true,
-        trackerPanelOpen: true,
-        trackerPanelOpenByChatId: { [chat.id]: true },
+      await prepareApp(page, {
+        chatId: chat.id,
+        ui: {
+          trackerPanelEnabled: true,
+          trackerPanelOpen: true,
+          trackerPanelOpenByChatId: { [chat.id]: true },
+        },
       });
       await page.goto("/");
       const panel = page.locator('[data-component="TrackerDataSidebar"]:visible');
@@ -237,7 +220,7 @@ test.describe("Roleplay trackers on desktop", () => {
     const chat = await createTrackerChat(request);
     try {
       await page.setViewportSize({ width: 2400, height: 1000 });
-      await prepare(page, chat.id, { trackerPanelEnabled: true, trackerPanelOpen: false });
+      await prepareApp(page, { chatId: chat.id, ui: { trackerPanelEnabled: true, trackerPanelOpen: false } });
       await page.goto("/");
       const window = page.locator('.mari-window[data-window="trackers"]');
       const bubble = page.locator('.mari-window-bubble[data-window="trackers"]');
@@ -265,7 +248,7 @@ test.describe("Roleplay trackers on desktop", () => {
     const chat = await createTrackerChat(request);
     try {
       await page.setViewportSize({ width: 1920, height: 1000 });
-      await prepare(page, chat.id, { trackerPanelEnabled: false, trackerPanelOpen: false });
+      await prepareApp(page, { chatId: chat.id, ui: { trackerPanelEnabled: false, trackerPanelOpen: false } });
       await page.goto("/");
       const trackerWindow = page.locator('.mari-window[data-window="trackers"]');
       const trackerBubble = page.locator('.mari-window-bubble[data-window="trackers"]');
@@ -284,8 +267,15 @@ test.describe("Roleplay trackers on desktop", () => {
       const stretched = await box(trackerWindow);
       expect(stretched.x + stretched.width).toBeLessThanOrEqual((await box(input)).x);
       const composer = page.locator("textarea[data-chat-composer]").first();
-      await composer.fill("/");
+      // #10513: the `/` list floats above the box without growing it, so a long draft grows the box.
+      await composer.fill(Array.from({ length: 12 }, (_, line) => `draft line ${line + 1}`).join("\n"));
       await expect.poll(async () => (await box(input)).y).toBeLessThan(bottomOf(stretched) - 100);
+      expect(await box(trackerWindow)).toEqual(stretched);
+      // The `/` list opens over the chat beside the window, never over it.
+      await composer.fill("/");
+      const commands = page.locator('[data-chat-input-popup="commands"]');
+      await expect(commands).toBeVisible();
+      expect((await box(commands)).x).toBeGreaterThanOrEqual(stretched.x + stretched.width);
       expect(await box(trackerWindow)).toEqual(stretched);
       await composer.fill("");
 
@@ -334,7 +324,7 @@ test.describe("Roleplay trackers on desktop", () => {
   }) => {
     const chat = await createTrackerChat(request);
     try {
-      await prepare(page, chat.id, { trackerPanelEnabled: false, trackerPanelOpen: false });
+      await prepareApp(page, { chatId: chat.id, ui: { trackerPanelEnabled: false, trackerPanelOpen: false } });
       await page.goto("/");
       const trackerWindow = page.locator('.mari-window[data-window="trackers"]');
       const trackerBubble = page.locator('.mari-window-bubble[data-window="trackers"]');
@@ -444,7 +434,7 @@ test("detached tracker lists retain their final border in every widget preset an
   test.skip(!testInfo.project.name.includes("desktop"), "Popped-out tracker drawers use desktop windows.");
   const chat = await createTrackerChat(request);
   try {
-    await prepare(page, chat.id, { trackerPanelEnabled: false, theme: "dark" });
+    await prepareApp(page, { chatId: chat.id, ui: { trackerPanelEnabled: false, theme: "dark" } });
     await page.goto("/");
     await page.locator('.mari-window-bubble[data-window="trackers"]').click();
     const world = page.locator('.mari-window[data-window="trackers"] [data-drawer="tracker-world"]');

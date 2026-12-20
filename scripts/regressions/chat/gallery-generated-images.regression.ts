@@ -11,7 +11,11 @@ const entityGalleryRoot = mkdtempSync(join(tmpdir(), "marinara-generated-entity-
 try {
   const sourceDir = join(entityGalleryRoot, "chat-id");
   mkdirSync(sourceDir, { recursive: true });
-  writeFileSync(join(sourceDir, "generated.png"), Buffer.from("generated-image"));
+  const generatedImage = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  writeFileSync(join(sourceDir, "generated.png"), generatedImage);
   const characterRows: Array<Record<string, unknown>> = [];
   const personaRows: Array<Record<string, unknown>> = [];
   const persisted = await persistGeneratedImageToEntityGalleries({
@@ -42,8 +46,6 @@ try {
     prompt: "A generated scene with both identities.",
     provider: "image_generation",
     model: "regression-image-model",
-    width: 1024,
-    height: 1024,
     galleryRoot: entityGalleryRoot,
   });
   assert.deepEqual(persisted, { characterCount: 1, personaCount: 1 });
@@ -51,12 +53,15 @@ try {
   assert.equal(personaRows.length, 1);
   assert.equal((characterRows[0]!.generation as { seed: number }).seed, 123);
   assert.deepEqual(characterRows[0]!.generation, personaRows[0]!.generation);
+  for (const row of [...characterRows, ...personaRows]) {
+    assert.deepEqual([row.width, row.height], [1, 1]);
+  }
   const characterFile = join(entityGalleryRoot, String(characterRows[0]!.filePath));
   const personaFile = join(entityGalleryRoot, String(personaRows[0]!.filePath));
   assert.equal(characterFile, join(sourceDir, "generated.png"));
   assert.equal(personaFile, join(sourceDir, "generated.png"));
-  assert.equal(readFileSync(characterFile, "utf8"), "generated-image");
-  assert.equal(readFileSync(personaFile, "utf8"), "generated-image");
+  assert.deepEqual(readFileSync(characterFile), generatedImage);
+  assert.deepEqual(readFileSync(personaFile), generatedImage);
   assert.equal(existsSync(join(sourceDir, "generated.png")), true);
 
   const cancelledGalleryPersistence = new AbortController();

@@ -1,4 +1,4 @@
-// Slice 5: Professor Mari's change shown in the editor field itself. While her change to the open
+// Professor Mari's change shown in the editor field itself. While her change to the open
 // character waits, each changed field shows her diff in place (read-only) with Keep / Not this one
 // / Edit / Next; after Keep the field says "Edited by Prof. Mari" with Undo until the user edits
 // it, leaves, or the undo window ends. Her card stays the full record; this is an extra surface.
@@ -34,7 +34,25 @@ interface MariFieldReviewValue {
 }
 
 const MariFieldReviewContext = createContext<MariFieldReviewValue | null>(null);
-export const MariFieldReviewProvider = MariFieldReviewContext.Provider;
+/** The card the editor edits, so a field shows Prof. Mari's live text for that card only (not the store's open id). */
+const MariFieldEntityContext = createContext<string | null>(null);
+
+/** The editor's review, and the card whose live text its fields show (card editors pass it; others have no stream). */
+export function MariFieldReviewProvider({
+  value,
+  entityId = null,
+  children,
+}: {
+  value: MariFieldReviewValue | null;
+  entityId?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <MariFieldEntityContext.Provider value={entityId}>
+      <MariFieldReviewContext.Provider value={value}>{children}</MariFieldReviewContext.Provider>
+    </MariFieldEntityContext.Provider>
+  );
+}
 
 /** The editor's review state. `edit` puts her text into the form as the user's unsaved edit. */
 export function useMariFieldReview({
@@ -45,8 +63,11 @@ export function useMariFieldReview({
   beforeKeep,
   keepDropped,
   memberIds,
+  readOnlyFields,
 }: {
   entityId: string | null;
+  /** Fields this editor shows read-only: a held change to one is left to her chat's Accept and Decline. */
+  readOnlyFields?: ReadonlySet<string>;
   /** Records shown inside this editor whose fields it reviews too (a lorebook's entries). */
   memberIds?: ReadonlySet<string>;
   current: (fieldId: string) => string;
@@ -100,6 +121,7 @@ export function useMariFieldReview({
       .filter(
         (field) =>
           (field.entityId === entityId || !!memberIds?.has(field.entityId)) &&
+          !readOnlyFields?.has(field.fieldId) &&
           !editedIds.includes(field.fieldId) &&
           !declinedFields.some((item) => item.entityId === field.entityId && item.fieldId === field.fieldId),
       )
@@ -253,7 +275,8 @@ export function MariFieldReview({ field, children }: { field: string; children: 
   const index = review?.waiting.findIndex((item) => item.fieldId === field) ?? -1;
   const showReview = review && index >= 0 && focus !== "typing";
   const kept = review?.kept?.fieldIds.includes(field) ? review.kept : null;
-  const writing = useUIStore((state) => state.mariFieldStream?.[state.characterDetailId ?? ""]?.[field]);
+  const entityId = useContext(MariFieldEntityContext);
+  const writing = useUIStore((state) => (entityId ? state.mariFieldStream?.[entityId]?.[field] : undefined));
   if (writing !== undefined && focus === "none") return <MariFieldWriting text={writing} />;
   return (
     <div

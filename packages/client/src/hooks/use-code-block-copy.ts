@@ -2,6 +2,40 @@ import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { copyToClipboard } from "../lib/utils";
 
+/**
+ * The strip that carries Copy reaches through the block's bottom and right padding to the corner (globals.css), and
+ * themes set their own padding, so the strip reads the block's padding as it is. Every padding is read before any is
+ * written: a write between two reads made each read a new style and layout pass, one per code block, when a long
+ * chat opened (#10139).
+ */
+function fitDocks(entries: ResizeObserverEntry[]) {
+  const fits = entries.map(({ target }) => {
+    const dock = target.querySelector<HTMLElement>(":scope > .docs-copy-dock");
+    if (!dock) return null;
+    const style = getComputedStyle(target);
+    return { dock, bottom: style.paddingBottom, right: style.paddingRight };
+  });
+  for (const fit of fits) {
+    if (!fit) continue;
+    // Only a change is written, so a steady block causes no style mutations.
+    if (fit.dock.style.getPropertyValue("--code-copy-pad") !== fit.bottom)
+      fit.dock.style.setProperty("--code-copy-pad", fit.bottom);
+    if (fit.dock.style.getPropertyValue("--code-copy-pad-right") !== fit.right)
+      fit.dock.style.setProperty("--code-copy-pad-right", fit.right);
+  }
+}
+
+// A theme switch changes the padding without a re-render. Padding moves the content box of a block whose height is
+// capped, and the border box of one that isn't, so both are watched. One pair watches every block on the page, so
+// the blocks of all the replies that render together are fitted in one pass. Observing a block reports it once
+// after its first layout, before that frame paints: that is its first fit. A block in a turn skipped off screen
+// (content-visibility) is laid out, and so fitted, as it nears the view.
+let observers: [ResizeObserver, ResizeObserver] | null = null;
+function codeBlockObservers() {
+  observers ??= [new ResizeObserver(fitDocks), new ResizeObserver(fitDocks)];
+  return observers;
+}
+
 /** Enhance committed markdown without changing the shared chat/HTML renderer. */
 export function useCodeBlockCopy(container: HTMLElement | null, rendered: ReactNode) {
   const { t, i18n } = useTranslation();
@@ -19,23 +53,8 @@ export function useCodeBlockCopy(container: HTMLElement | null, rendered: ReactN
       if (button.textContent !== text) button.textContent = text;
       if (button.getAttribute("aria-label") !== name) button.setAttribute("aria-label", name);
     };
-    // The strip that carries Copy reaches through the block's bottom and right padding to the corner
-    // (globals.css), and themes set their own padding, so the strip reads the block's padding as it is.
-    const fitDock = (block: Element) => {
-      const dock = block.querySelector<HTMLElement>(":scope > .docs-copy-dock");
-      if (!dock) return;
-      const style = getComputedStyle(block);
-      // Only a change is written, so a steady block causes no style mutations.
-      if (dock.style.getPropertyValue("--code-copy-pad") !== style.paddingBottom)
-        dock.style.setProperty("--code-copy-pad", style.paddingBottom);
-      if (dock.style.getPropertyValue("--code-copy-pad-right") !== style.paddingRight)
-        dock.style.setProperty("--code-copy-pad-right", style.paddingRight);
-    };
-    // A theme switch changes the padding without a re-render. Padding moves the content box of a block whose
-    // height is capped, and the border box of one that isn't, so both are watched.
-    const onResize: ResizeObserverCallback = (entries) => entries.forEach((entry) => fitDock(entry.target));
-    const resized = new ResizeObserver(onResize);
-    const resizedOuter = new ResizeObserver(onResize);
+    const [resized, resizedOuter] = codeBlockObservers();
+    const observed: Element[] = [];
     container.querySelectorAll<HTMLPreElement>("pre.mari-md-codeblock").forEach((block) => {
       // A re-render runs this again, so a block keeps the button it has. A new button in its place
       // would lose a focus, tap or key press that is still under way.
@@ -66,13 +85,15 @@ export function useCodeBlockCopy(container: HTMLElement | null, rendered: ReactN
         button = created;
       }
       label(button);
-      fitDock(block);
       resized.observe(block);
       resizedOuter.observe(block, { box: "border-box" });
+      observed.push(block);
     });
     return () => {
-      resized.disconnect();
-      resizedOuter.disconnect();
+      for (const block of observed) {
+        resized.unobserve(block);
+        resizedOuter.unobserve(block);
+      }
     };
   }, [container, rendered, i18n, t]);
 }

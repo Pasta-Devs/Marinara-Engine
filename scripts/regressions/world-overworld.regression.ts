@@ -1,5 +1,5 @@
 /**
- * The overworld's walks and clock (worldgen W8).
+ * The overworld's walks and clock.
  *
  *   - Each kind of ground has a look by the words in its id, else by its kind.
  *   - A walk goes along the world's ways by the cheapest route, from the settlement of the place in
@@ -12,7 +12,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,6 +43,7 @@ import {
   worldKitArtFamily,
   type GameWorld,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-overworld-"));
 process.env.DATA_DIR = dataDir;
@@ -132,7 +132,7 @@ try {
   for (const look of ["conifer_forest", "autumn_forest", "jungle"] as const)
     assert.equal(WORLD_GROUND_LOOK_FALLBACK[look], "forest", `${look}: a pack without it draws the forest`);
 
-  // ── Each family's tile pack (W9a): every tile the overworld and the towns draw, as the script draws it ──
+  // ── Each family's tile pack: every tile the overworld and the towns draw, as the script draws it ──
   const packOf = (root: string, family: string) =>
     parseTilePack(readFileSync(join(root, `packages/server/src/assets/overworld-tiles/${family}.json`), "utf8"));
   const repo = fileURLToPath(new URL("../../", import.meta.url));
@@ -261,10 +261,8 @@ try {
   // ── Through the routes, with a stand-in model ──
   const replies: string[] = [];
   const prompts: string[] = [];
-  const standIn = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    prompts.push(Buffer.concat(chunks).toString());
+  const standIn = await startFakeProvider((_req, res, raw) => {
+    prompts.push(raw);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
@@ -272,9 +270,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -285,7 +280,7 @@ try {
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -404,7 +399,7 @@ try {
   } finally {
     await app.close();
     await closeDB();
-    await new Promise<void>((resolve) => standIn.close(() => resolve()));
+    await standIn.close();
   }
 
   console.log("World overworld: walks go along the world's ways, pass their days, and the next turn tells them.");

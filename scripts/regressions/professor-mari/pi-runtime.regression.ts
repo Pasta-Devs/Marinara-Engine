@@ -2,9 +2,14 @@
 // Covers the tool-call round trip through WorkspaceCommands, the Permissions Mode floors, abort, the classic
 // default and fallback, the closed tool set, replay metadata, the per-turn review and the real prompt builder.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  getMessageWorkspaceTrace,
+  timelineItemsFromTrace,
+} from "../../../packages/client/src/components/chat/mari/mari-tool-presentation.js";
 import {
   parseTextualToolCalls,
   stripTextualToolCalls,
@@ -173,6 +178,16 @@ try {
     return row
       ? { content: String(row.content), extra: JSON.parse(String(row.extra ?? "{}")) as Record<string, unknown> }
       : null;
+  };
+  const replayedAssistantText = async (chatId: string) => {
+    const row = (await chats.listMessages(chatId)).findLast((message) => message.role === "assistant");
+    assert.ok(row);
+    const message = { ...row, role: "assistant" as const, extra: JSON.parse(String(row.extra)) };
+    const trace = getMessageWorkspaceTrace(message);
+    assert.ok(trace);
+    return timelineItemsFromTrace(trace, message)
+      .filter((item) => item.type === "text")
+      .map((item) => item.content);
   };
   const statusTexts = (events: Array<{ type: string; data?: unknown }>) =>
     events
@@ -428,7 +443,7 @@ try {
     );
     assert.deepEqual((await lorebooks.getEntry(duke.id))?.keys, keys);
     // A read that still shows Duke cannot prove the model's claim that it deleted him. The run tried no change, so the
-    // words stay, with no hidden repair, and the reply carries the notice flag (#8711).
+    // self-attributed deletion must be withheld without a hidden repair. Keep the audit flag.
     const falseDeletion = await start(
       "unsupported deletion claim",
       [
@@ -452,7 +467,7 @@ try {
     await falseDeletion.done;
     assert.equal(requests.length, 2, "no repair request");
     const deletionReply = await lastAssistant(created.chat.id);
-    assert.equal(deletionReply?.content, "I deleted Duke Gunterlie.");
+    assert.equal(deletionReply?.content, "I can’t verify that I made that change.");
     assert.equal(deletionReply?.extra.mariNothingChanged, true);
     assert.ok(await lorebooks.getEntry(duke.id), "a read-only run never deleted the entry");
     const deleted = await start(
@@ -655,7 +670,7 @@ try {
     const savedAgain = await lastAssistant(held.chat.id);
     assert.equal(savedAgain?.extra.mariDeferredMutations, true);
     assert.match(JSON.stringify(savedAgain?.extra.mariHeldChanges), /armed-b\.txt/u);
-    // An armed run that only CLAIMS it is done, with no call, tried no change: its words stay and the reply carries the
+    // An armed run that only CLAIMS it is done, with no call, tried no change. Withhold the unsupported claim and keep the
     // notice flag (#8711).
     const claim = await start(
       "pi armed claim",
@@ -668,7 +683,7 @@ try {
     armed = false;
     assert.equal(requests.length, 1);
     const armedReply = await lastAssistant(held.chat.id);
-    assert.equal(armedReply?.content, "I have updated armed2.txt for you.");
+    assert.equal(armedReply?.content, "I can’t verify that I made that change.");
     assert.equal(armedReply?.extra.mariNothingChanged, true);
   }
 
@@ -731,7 +746,7 @@ try {
     await readOnly.done;
     assert.equal(requests.length, 2, "no repair request");
     const readOnlyReply = await lastAssistant(readOnly.chat.id);
-    assert.equal(readOnlyReply?.content, "Held for your review — the change card is ready.");
+    assert.equal(readOnlyReply?.content, "I can’t verify that I made that change.");
     assert.equal(readOnlyReply?.extra.mariNothingChanged, true);
   }
 
@@ -757,14 +772,74 @@ try {
     assert.equal((await service.status(null, null)).active, false);
   }
 
-  // (g) #8711: a closing answer of a run that tried no change keeps her words exactly, with no hidden repair. When a
-  // claim check flags them, the reply carries the nothingChanged flag the client shows as its localized note, which is
-  // never her text or her history. Narration beside a command, and a run that tried a change (a shell command, a failed
+  // (d2) #10138: Termux reports "android", where no shell sandbox exists. A shell step refuses before it walks the
+  // workspace, so Stop ends the run at once. The closed gate stands in for a walk that takes minutes on a phone.
+  {
+    mode = "auto";
+    const fsPromises = createRequire(import.meta.url)("node:fs/promises") as typeof import("node:fs/promises");
+    const originalReaddir = fsPromises.readdir;
+    const workspacePaths = [workspaceDir, realpathSync(workspaceDir)];
+    let scanned = false;
+    let walkStarted!: () => void;
+    const walking = new Promise<void>((resolve) => (walkStarted = resolve));
+    let openGate!: () => void;
+    const gate = new Promise<void>((resolve) => (openGate = resolve));
+    fsPromises.readdir = (async (...args: Parameters<typeof originalReaddir>) => {
+      if (workspacePaths.some((root) => String(args[0]).startsWith(root))) {
+        scanned = true;
+        walkStarted();
+        await gate;
+      }
+      return originalReaddir(...args);
+    }) as typeof originalReaddir;
+    syncBuiltinESMExports();
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+    Object.defineProperty(process, "platform", { ...platform, value: "android" });
+    let asked!: () => void;
+    const askedAgain = new Promise<void>((resolve) => (asked = resolve));
+    const shell = { id: "stop-shell", name: "bash", args: { command: "ls packages/server/data/storage | head -40" } };
+    const { events, done } = await start("pi stop during shell", [
+      reply("", [shell]),
+      (options) => {
+        asked();
+        return new Promise<ChatCompletionResult>((_resolve, reject) => {
+          options.signal?.addEventListener("abort", () => reject(new Error("Request aborted")), { once: true });
+        });
+      },
+      reply("This reply must never be requested."),
+    ]);
+    try {
+      await Promise.race([walking, askedAgain]);
+      await service.abort();
+      const ended = await Promise.race([
+        done.then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(resolve, 5_000, false)),
+      ]);
+      assert.equal(ended, true, "Stop ends the run while the shell step is live");
+      assert.equal(scanned, false, "a shell step with no sandbox never walks the workspace");
+      assert.ok(events.some((event) => event.type === "tool_start"));
+      assert.equal(requests.length, 2, "no request after Stop");
+      assert.match(
+        toolMessages(requests[1]!.messages).at(-1)?.content ?? "",
+        /no supported OS sandbox is available on android\. Use Professor Mari's structured read/u,
+      );
+      const status = await service.status(null, null);
+      assert.equal(status.active, false);
+      assert.notEqual(status.latestRun?.outcome, "running");
+    } finally {
+      openGate();
+      fsPromises.readdir = originalReaddir;
+      syncBuiltinESMExports();
+      Object.defineProperty(process, "platform", platform);
+      await done;
+    }
+  }
+
+  // (g) #8711: a flagged closing answer keeps drafts and explanations. Direct false success reports
+  // are corrected without a second model call. The nothingChanged flag remains diagnostic metadata.
+  // Narration beside a command, and a run that tried a change (a shell command, a failed
   // or a held change), are repaired as before. Both runtimes.
   {
-    const enLocale = new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url);
-    const notice = (JSON.parse(readFileSync(enLocale, "utf8")) as Record<string, string>)["mari.reply.nothingChanged"];
-    assert.ok(notice, "the client has the note's English line");
     const draftList = [
       "Here are 12 short item descriptions you can paste into another screen:",
       ...Array.from({ length: 11 }, (_, index) =>
@@ -777,16 +852,17 @@ try {
     // The issue's step 5: asked whether her reply format could confuse the review system, she explains the flow.
     const step5 =
       "Possibly. If a reply that made no change says a change is held for your review, or that a change card is ready, the check replaces it. In Manual mode, every edit is held for your approval until you press Accept.";
-    const closing: Array<[text: string, flagged: boolean]> = [
+    const correction = "I can’t verify that I made that change.";
+    const closing: Array<[text: string, flagged: boolean, expected?: string]> = [
       [draftList, true],
       ['A reply like "The entry is created and the card was updated." reads as a finished change.', false],
       ["```text\nstatus: it is saved\nThe change is held for your review.\n```\nThat block is only an example.", false],
       ["> Your changes are saved.\n\nThat line is a quote.", false],
       ["In Accept edits mode, each change is applied right away and a change card is added under my reply.", true],
       [step5, true],
-      ["Done! Your greeting has been updated.", true],
-      ["Yes, it's saved.", true],
-      ["Sure, I've staged the rename for your review.", true],
+      ["Done! Your greeting has been updated.", true, correction],
+      ["Yes, it's saved.", true, correction],
+      ["Sure, I've staged the rename for your review.", true, correction],
     ];
     const answer = (runtime: "pi" | "classic", text: string, calls: Call[] = []) =>
       runtime === "pi"
@@ -806,7 +882,7 @@ try {
     const historyService = makeService(false);
     for (const runtime of ["pi", "classic"] as const) {
       mode = "auto";
-      for (const [text, flagged] of closing) {
+      for (const [text, flagged, expected = text] of closing) {
         const label = `${runtime}: ${text.slice(0, 40)}`;
         const run = await start(
           `closing ${label}`,
@@ -816,11 +892,22 @@ try {
         await run.done;
         assert.equal(requests.length, 1, `${label}: no hidden repair`);
         const saved = await lastAssistant(run.chat.id);
-        assert.equal(saved?.content, text, `${label}: her words, exactly`);
+        assert.equal(saved?.content, expected, label);
         assert.equal(saved?.extra.mariNothingChanged, flagged || undefined, label);
         assert.equal(flagEvents(run.events), flagged ? 1 : 0, `${label}: the stream carries the flag too`);
       }
       // The next run reads her words as she wrote them, with no notice in them.
+      const draft = "Farewell, traveller.\n\n> Keep this letter.\n\n~~~text\nI saved the best for last.\n~~~";
+      const mixed = await start(
+        "draft and unsupported claim",
+        [answer(runtime, draft + "\n\nI saved it to the file.")],
+        runtime,
+      );
+      await mixed.done;
+      const savedDraft = await lastAssistant(mixed.chat.id);
+      assert.equal(savedDraft?.content, draft + "\n\nI can’t verify that I made that change.");
+      assert.equal(savedDraft?.extra.mariNothingChanged, true);
+      assert.equal(requests.length, 1);
       const flagged = await start(`flagged history ${runtime}`, [answer(runtime, "Yes, it's saved.")], runtime);
       await flagged.done;
       const next = await start(
@@ -832,9 +919,11 @@ try {
         "Thanks.",
       );
       await next.done;
-      const history = JSON.stringify(requests[0]!.messages);
-      assert.ok(history.includes("Yes, it's saved."), `${runtime}: her words are in her history`);
-      assert.ok(!history.includes(notice), `${runtime}: the notice is not`);
+      const history = requests[0]!.messages.findLast((message) => message.role === "assistant");
+      assert.ok(history);
+      const spoken = runtime === "classic" ? JSON.parse(history.content).say : history.content;
+      assert.equal(spoken, correction, `${runtime}: history cannot repeat an unsupported success`);
+      assert.doesNotMatch(JSON.stringify(requests[0]!.messages), /No change was made or held in this reply/u);
 
       // Narration beside a real command is still repaired as a step claim.
       const blockedText = "I've created entry A. Now let me check entry B.";
@@ -979,6 +1068,26 @@ try {
     assert.ok(statusTexts(events).some((text) => /same no_such_tool error/u.test(text)));
   }
 
+  // A long terminal error is compacted in the trace but stays complete in the saved answer.
+  {
+    mode = "auto";
+    const path = `${"x".repeat(220)}.txt`;
+    const failedReads = Array.from({ length: MAX_REPEATED_COMMAND_FAILURES }, (_, index) =>
+      reply("I tried to read the file.", [{ id: `long-read-${index}`, name: "read", args: { path } }]),
+    );
+    const { chat, done } = await start("pi repeated failure with a long filename", failedReads);
+    await done;
+    const saved = await lastAssistant(chat.id);
+    assert.ok(saved);
+    const note = saved.content.split("\n\n").at(-1) ?? "";
+    assert.match(note, /same read error/u);
+    assert.ok(note.includes(path));
+    assert.ok(note.length > 320);
+    const replay = await replayedAssistantText(chat.id);
+    assert.equal(replay.at(-1), saved.content);
+    assert.equal(replay.filter((text) => text.includes("same read error")).length, 1);
+  }
+
   // Ask-latch: a question in a turn whose only call pi rejects still binds the run, so a silent write next round is refused.
   {
     mode = "auto";
@@ -1034,6 +1143,30 @@ try {
     assert.equal(existsSync(join(workspaceDir, "cap.txt")), false);
     assert.match((await lastAssistant(chat.id))?.content ?? "", /^Here is what I found\./u);
     assert.ok(statusTexts(events).some((text) => /Tool round limit reached/u.test(text)));
+  }
+
+  // A wordless summary can end the run with both a stopped-call note and a continuation instruction.
+  for (const laterTool of [false, true]) {
+    mode = "auto";
+    maxToolRounds = laterTool ? 2 : 1;
+    const narration = "I checked the first record.";
+    const { chat, done } = await start(`pi cap with two terminal notes ${laterTool}`, [
+      reply(narration, [{ id: "cap-notes-read", name: "read", args: { path: "hello.txt" } }]),
+      ...(laterTool ? [reply("", [{ id: "cap-notes-later", name: "read", args: { path: "hello.txt" } }])] : []),
+      reply("", [{ id: "cap-notes-extra", name: "read", args: { path: "hello.txt" } }]),
+    ]);
+    await done;
+    maxToolRounds = undefined;
+    const saved = await lastAssistant(chat.id);
+    assert.ok(saved);
+    const [answer, stoppedCall, continuation] = saved.content.split("\n\n");
+    assert.equal(answer, narration);
+    assert.match(stoppedCall ?? "", /tried to call more tools/u);
+    assert.match(continuation ?? "", /Tool round limit reached/u);
+    assert.deepEqual(
+      await replayedAssistantText(chat.id),
+      laterTool ? [narration, `${stoppedCall}\n\n${continuation}`] : [saved.content],
+    );
   }
 
   // A final answer with chips is one model request, and the stored answer is the first text.
@@ -1354,7 +1487,7 @@ try {
     assert.equal(status.runtimeActive, "pi");
   }
 
-  // An answer that ends on a question with no chips gets one chips-only round; its words and other calls are dropped.
+  // A question by itself must not trigger a second provider call.
   {
     mode = "auto";
     const { events, chat, done } = await start("chip round", [
@@ -1365,9 +1498,9 @@ try {
       ]),
     ]);
     await done;
-    assert.equal(requests.length, 2, "one chips-only round");
-    assert.ok(events.some((event) => event.type === "suggestions"));
-    assert.equal(existsSync(join(workspaceDir, "chip-round.txt")), false, "no work runs in the chips-only round");
+    assert.equal(requests.length, 1);
+    assert.ok(!events.some((event) => event.type === "suggestions"));
+    assert.equal(existsSync(join(workspaceDir, "chip-round.txt")), false);
     assert.equal((await lastAssistant(chat.id))?.content, "Do you want a short version or a long one?");
   }
 
@@ -1572,6 +1705,7 @@ try {
     assert.ok(!statusTexts(cut.events).some((text) => /kept hitting/u.test(text)));
     assert.ok(!JSON.stringify(cut.events).includes("Continue the task."), "a recovery offers no continue chip");
     assert.equal((await lastAssistant(cut.chat.id))?.content, "Done, in two smaller steps.");
+    assert.deepEqual(await replayedAssistantText(cut.chat.id), ["Done, in two smaller steps."]);
 
     const cutAlways = await start("pi cut always", [cutWrite, cutWrite, cutWrite, reply("never")]);
     await cutAlways.done;
@@ -1582,6 +1716,20 @@ try {
       "a cut-off change offers a continue chip",
     );
     assert.equal(existsSync(join(workspaceDir, "cut.txt")), false);
+
+    const partial = "I found the first record and";
+    const partialTurn = { ...reply(partial), finishReason: "length" };
+    const partialRun = await start("pi cut with partial text", [partialTurn, partialTurn, partialTurn]);
+    await partialRun.done;
+    const saved = await lastAssistant(partialRun.chat.id);
+    assert.ok(saved);
+    assert.match(saved.content, /^I found the first record and\n\n/u);
+    assert.match(saved.content, /Raise Max Output Tokens/u);
+    assert.deepEqual(
+      await replayedAssistantText(partialRun.chat.id),
+      [saved.content],
+      "replay keeps the partial answer and the terminal instructions together without repeating either",
+    );
 
     const thinking = await start("pi cut thinking", [
       { content: "", toolCalls: [], finishReason: "length" },
@@ -1833,11 +1981,11 @@ try {
     const system = requests[0]!.messages.find((message) => message.role === "system")?.content ?? "";
     assert.match(system, /<workspace_tools>/u);
     assert.match(system, /There is no JSON frame/u);
-    assert.match(system, /write “The opening is ready.” and call suggestions/u);
+    assert.match(system, /call suggestions alongside the final answer/u);
     assert.doesNotMatch(system, /<suggestions>|<tool_call>/u);
-    assert.match(system, /a turn with no tool call ends the run/u);
+    assert.match(system, /A turn without a call ends the run/u);
     assert.match(system, /peek-prompt/u);
-    assert.match(system, /named subject/u);
+    assert.match(system, /named a subject/u);
     assert.doesNotMatch(system, /workspace_command_protocol/u);
     // #8375: the per-turn lines (currentTime, this turn's decisions) are not in the system prompt: they go into the
     // history at the context depth (default 2: above her last reply and this run's message), so the system prompt and

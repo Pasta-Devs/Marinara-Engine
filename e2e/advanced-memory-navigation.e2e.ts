@@ -164,7 +164,7 @@ for (const { detached, pinned } of [
             });
             // Opening the other chat saves its background, and each save refetches the chat list. A list that
             // arrives after the cache edit below would bring this chat back, so the list leaves it out while cold.
-            await page.route("**/api/chats", async (route) => {
+            await page.route(/\/api\/chats(\?[^/]*)?$/, async (route) => {
               if (!cold || route.request().method() !== "GET") return route.fallback();
               const response = await route.fetch();
               const rows = (await response.json()) as { id: string }[];
@@ -211,6 +211,9 @@ for (const { detached, pinned } of [
           if (!detached) {
             await memory.locator(":scope > .mari-drawer__header [data-drawer-toggle]").click();
             await expect(memory.getByText("Advanced Memory Recall", { exact: true })).toHaveCount(0);
+            // The next request must bring Memory Recall back wherever the list was left (#10222).
+            await memory.evaluate((section) => section.closest(".marinara-chat-popover__scroll")?.scrollTo({ top: 0 }));
+            await expect(memory).not.toBeInViewport();
             await page.evaluate((chatId) => {
               window.dispatchEvent(new CustomEvent("marinara:advanced-memory-settings", { detail: { chatId } }));
             }, chat.id);

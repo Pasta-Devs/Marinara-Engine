@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Routes: Synced App Settings (key/value)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+  SCENE_SUMMARY_PROMPT_SETTINGS_KEY,
   isProfessorMariSeenRunSettingsKey,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
@@ -48,7 +46,7 @@ import {
   readDefaultEmbeddingConnectionId,
   resetMemoryRecallVectorizerCache,
 } from "../services/memory-recall-embedding.js";
-import { builtinEmbeddingService } from "../services/sidecar/builtin-embedding.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
@@ -75,8 +73,12 @@ import {
 
 const ALLOWED_KEYS = new Set([
   "ui",
+  "mari-season-halloween",
+  "mari-season-newyearseve",
+  "mari-season-newyearsday",
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+  SCENE_SUMMARY_PROMPT_SETTINGS_KEY,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   STORAGE_MIGRATION_NOTICE_SETTINGS_KEY,
   VIDEO_GENERATION_SETTINGS_KEY,
@@ -150,10 +152,12 @@ export async function appSettingsRoutes(app: FastifyInstance) {
       impersonateConnectionId: [LOCAL_SIDECAR_CONNECTION_ID, "random"],
       // The local model cannot read images.
       visionConnectionId: [],
+      scheduleConnectionId: [LOCAL_SIDECAR_CONNECTION_ID, "random"],
       mariFallbackConnectionId: [],
       omnibarAsideFallbackConnectionId: [],
       impersonateFallbackConnectionId: [],
       visionFallbackConnectionId: [],
+      scheduleFallbackConnectionId: [],
     };
     const changes: Partial<FeatureModelConnections> = {};
     for (const [key, id] of Object.entries(input) as Array<[keyof FeatureModelConnections, string | null]>) {
@@ -214,7 +218,7 @@ export async function appSettingsRoutes(app: FastifyInstance) {
   // null clears the default. Its own route so the id is checked and Long-term memory re-indexes.
   app.put(`/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`, async (req, reply) => {
     const { connectionId } = z.object({ connectionId: z.string().trim().min(1).nullable() }).parse(req.body);
-    if (connectionId === BUILTIN_EMBEDDING_CONNECTION_ID && !builtinEmbeddingService.getActiveModel()) {
+    if (connectionId === BUILTIN_EMBEDDING_CONNECTION_ID && !localModels.embedding.getActiveModel()) {
       return reply.status(400).send({ error: "Download the built-in embedding model first" });
     }
     if (

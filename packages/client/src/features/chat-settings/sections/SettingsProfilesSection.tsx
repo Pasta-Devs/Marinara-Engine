@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Plus, Save, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -9,7 +10,7 @@ import {
   type ChatPreset,
   type ChatPresetSettings,
 } from "@marinara-engine/shared";
-import { useChats } from "../../../hooks/use-chats";
+import { chatListQuery, fetchChatList, useChats } from "../../../hooks/use-chats";
 import {
   useChatPresets,
   useSaveChatPresetSettings,
@@ -29,6 +30,7 @@ import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { ChatProfileBuilder } from "../../../components/chat/ChatProfileBuilder";
 import { ProfilePickerField } from "../../../components/chat/ProfilePickerField";
+import { pickFiles } from "../../../lib/pick-files";
 
 interface SettingsProfilesSectionProps {
   chat: Chat;
@@ -50,9 +52,10 @@ export function SettingsProfilesSection({
   setProfileBuilder,
 }: SettingsProfilesSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const qc = useQueryClient();
   const { data: allChats } = useChats({ refetchOnMount: false });
 
-  // ── Chat settings profiles (legacy API/type names still use "chat preset") ──
+  // Chat settings profiles (legacy API/type names still use "chat preset")
   const presetMode = chatMode;
   const { data: chatPresets } = useChatPresets(presetMode);
   const saveChatPreset = useSaveChatPresetSettings();
@@ -74,8 +77,6 @@ export function SettingsProfilesSection({
   }, [presetList, appliedChatPreset]);
   const [renamingPreset, setRenamingPreset] = useState(false);
   const [renamePresetVal, setRenamePresetVal] = useState("");
-  const presetFileInputRef = useRef<HTMLInputElement | null>(null);
-
   const snapshotCurrentPresetSettings = useCallback((): ChatPresetSettings => {
     return {
       connectionId: chat.connectionId ?? null,
@@ -107,9 +108,14 @@ export function SettingsProfilesSection({
       selectedChatPreset.settings,
       activeLorebookIds,
     );
-    // Count from a fresh list so chats changed in another window are included. One try without
-    // retries, so a failing list falls back to the loaded one at once.
-    const chatList = await api.get<Chat[]>("/chats").catch(() => allChats ?? []);
+    // Count from a fresh list so chats changed in another window are included. Its own single try, not a sidebar
+    // fetch that started earlier and retries, so a failing list falls back to the loaded one at once.
+    const chatList = await fetchChatList()
+      .then((chats) => {
+        qc.setQueryData(chatListQuery.queryKey, chats);
+        return chats;
+      })
+      .catch(() => allChats ?? []);
     const followerCount = chatList.filter(
       (other) =>
         other.id !== chat.id &&
@@ -174,6 +180,8 @@ export function SettingsProfilesSection({
       profileBuilder === "new"
         ? {
             ...snapshotCurrentPresetSettings(),
+            // The chat's persona only: playing a character from a profile isn't a feature yet. A persona moved to
+            // Characters keeps its id here, and applying files it by its library (#10015).
             ...(chat.personaId ? { personaId: chat.personaId } : {}),
             ...(activeLorebookIds.length ? { lorebookIds: [...activeLorebookIds] } : {}),
           }
@@ -218,12 +226,11 @@ export function SettingsProfilesSection({
   };
 
   const handleImportClick = () => {
-    presetFileInputRef.current?.click();
+    pickFiles({ accept: ".json,application/json", onSelect: (files) => void handleImportFile(files) });
   };
 
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // allow re-importing the same file
+  const handleImportFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     try {
       const text = await file.text();
@@ -245,13 +252,6 @@ export function SettingsProfilesSection({
 
   return (
     <div data-chat-settings-profiles className="flex shrink-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-3">
-      <input
-        ref={presetFileInputRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={handleImportFile}
-      />
       <ChatProfileBuilder
         open={profileBuilder !== null}
         onClose={() => setProfileBuilder(null)}
@@ -273,6 +273,7 @@ export function SettingsProfilesSection({
             }}
             autoFocus
             maxLength={120}
+            // eslint-disable-next-line marinara/focus-visible-ring -- shown only while focused (blur ends the rename), so ring-1 is its focus ring
             className="flex-1 min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--primary)]/40"
           />
         ) : (
@@ -342,8 +343,10 @@ export function SettingsProfilesSection({
             strokeWidth={selectedChatPreset?.isActive ? 1.5 : 2}
           />
         </button>
+        {/* shrink-0 keeps the ? whole at the row's end beside a long profile name. */}
         <HelpTooltip
           side="left"
+          className="shrink-0"
           text={
             isRoleplayMode
               ? localizeUi("chat.settingsProfile.description.roleplay")
@@ -361,9 +364,10 @@ export function SettingsProfilesSection({
               ? localizeUi("chat.settingsProfile.default.cannotSave")
               : localizeUi("chat.settingsProfile.action.saveInto")
           }
+          aria-label={localizeUi("chat.settingsProfile.action.saveInto")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Save size="0.875rem" />
+          <Save size="0.875rem" aria-hidden />
         </button>
         <button
           onClick={handleStartRenamePreset}
@@ -373,25 +377,28 @@ export function SettingsProfilesSection({
               ? localizeUi("chat.settingsProfile.default.cannotRename")
               : localizeUi("chat.settingsProfile.action.rename")
           }
+          aria-label={localizeUi("chat.settingsProfile.action.rename")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Pencil size="0.875rem" />
+          <Pencil size="0.875rem" aria-hidden />
         </button>
         <span className="mx-1 h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
         <button
           onClick={handleImportClick}
           title={localizeUi("chat.settingsProfile.action.import")}
+          aria-label={localizeUi("chat.settingsProfile.action.import")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
         >
-          <Download size="0.875rem" />
+          <Download size="0.875rem" aria-hidden />
         </button>
         <button
           onClick={handleExportPreset}
           disabled={!selectedChatPreset}
           title={localizeUi("chat.settingsProfile.action.export")}
+          aria-label={localizeUi("chat.settingsProfile.action.export")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Upload size="0.875rem" />
+          <Upload size="0.875rem" aria-hidden />
         </button>
         <button
           onClick={handleDeletePreset}
@@ -401,9 +408,10 @@ export function SettingsProfilesSection({
               ? localizeUi("chat.settingsProfile.default.cannotDelete")
               : localizeUi("chat.settingsProfile.action.delete")
           }
+          aria-label={localizeUi("chat.settingsProfile.action.delete")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Trash2 size="0.875rem" />
+          <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
     </div>

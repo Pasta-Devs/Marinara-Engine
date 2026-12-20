@@ -1,14 +1,13 @@
-// ──────────────────────────────────────────────
 // An Experience's ruleset overlays (Capability API 1.355): what its map pack adds to a ruleset while the
 // Experience is on, for one ruleset each. Bestiary creatures its fights and story name, combat conditions
 // and the sheet conditions they hold, sheet tracks (1.367), creature tags, and entries for any of the ruleset's catalogs (its
 // items). A `.overlay.json` file of its map pack, read strictly for its shape here and checked against the
 // game's ruleset when it is merged in: an overlay that does not fit is left out whole.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import {
   parseRulesetCatalogFile,
   parseRulesetDefinition,
+  readRulesetCatalogFileShape,
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../schemas/ruleset.schema.js";
@@ -162,8 +161,24 @@ export function applyExperienceRulesetOverlay(
     ...(overlay.creatures?.length ? ([[EXPERIENCE_OVERLAY_BESTIARY, overlay.creatures]] as const) : []),
     ...Object.entries(overlay.catalogs ?? {}),
   ];
+  // Each inline catalog read with what the overlay adds to it, so an added entry may name another: a
+  // creature carrying an added item, an added counter another added entry spends. A catalog in a file
+  // has only its ids here, so what names into it is taken on trust.
+  const added = new Map<string, RulesetCatalogEntry[]>();
   for (const [catalog, entries] of lists) {
-    const file = parseRulesetCatalogFile(done, catalog, { schemaVersion: 1, catalog, entries }, narrowedByLayers);
+    const read = readRulesetCatalogFileShape(catalog, { schemaVersion: 1, catalog, entries });
+    if (read.ok) added.set(catalog, [...(added.get(catalog) ?? []), ...read.entries]);
+  }
+  const withAdded: RulesetDefinition = {
+    ...done,
+    catalogs: done.catalogs?.map((header) =>
+      header.entries && added.has(header.id)
+        ? { ...header, entries: [...header.entries, ...added.get(header.id)!] }
+        : header,
+    ),
+  };
+  for (const [catalog, entries] of lists) {
+    const file = parseRulesetCatalogFile(withAdded, catalog, { schemaVersion: 1, catalog, entries }, narrowedByLayers);
     if (!file.ok) return { ok: false, issues: file.issues.slice(0, 8).map((issue) => `${catalog}: ${issue}`) };
     const header = done.catalogs?.find((each) => each.id === catalog);
     const own = header?.entries ?? [...(fileEntryIds?.get(catalog) ?? [])].map((id) => ({ id }));

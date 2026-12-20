@@ -1,9 +1,10 @@
-// ──────────────────────────────────────────────
-// Chat Setup Wizard — step-by-step new chat configuration
-// ──────────────────────────────────────────────
+import { getChatCharacterIds } from "../../lib/chat-macros";
+import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   ChevronRight,
   Loader2,
@@ -22,14 +23,15 @@ import {
   Dices,
   UserPlus,
 } from "lucide-react";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { LorebookListField, PresetPickerField, type LibraryLorebook, type LibraryPreset } from "../ui/LibraryPickers";
+import { Avatar } from "../ui/Avatar";
 import { ProfilePickerField } from "./ProfilePickerField";
 import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useConnections, useModelParameterCapabilities } from "../../hooks/use-connections";
 import { usePresets, usePresetFull, useDefaultPreset } from "../../hooks/use-presets";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import {
   useUpdateChat,
@@ -66,47 +68,33 @@ import { getAgentRunIntervalMeta } from "../../lib/agent-cadence";
 import { getCharacterTitle, parseCharacterDisplayData } from "../../lib/character-display";
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
-import {
-  CharacterOnboardingModal,
-  type OnboardingCardTarget,
-  type OnboardingPersonaTemplate,
-} from "../characters/CharacterOnboardingModal";
+import { type OnboardingPersonaTemplate } from "../characters/CharacterOnboardingModal";
+import { useWizardOnboarding } from "./use-wizard-onboarding";
 import { ActiveChatBackgroundPicker } from "../panels/settings/BackgroundPicker";
 import {
-  type CardOnboarding,
-  hasOnboardingContent,
-  canBuildPersona,
-  getRelevantCardVariables,
-  readCardOnboarding,
   resolveOnboardingGreeting,
   shouldFillGreetingFromPersona,
   CHAT_FOLLOWS_MAIN_KEY,
   DEFAULT_CONVERSATION_PROMPT,
-  DEFAULT_AGENT_CONTEXT_SIZE,
-  DEFAULT_AGENT_MAX_TOKENS,
-  DEFAULT_AGENT_TOOLS,
   MIN_AGENT_MAX_TOKENS,
   getAgentPromptTemplateOptions,
   getDefaultAgentPrompt,
-  resolveDefaultAgentPromptTemplateId,
   isAgentManifestAvailableInChatMode,
   isAgentConfigDeleted,
   isBuiltInAgentRuntimeDisabled,
   isRetiredBuiltInAgentId,
   mergeBuiltInAgentSettings,
   normalizeAgentPhaseForType,
-  normalizeIllustratorRunInterval,
-  type AgentPhase,
   type Chat,
   type ChatMode,
   type ChatPreset,
   type ConversationCommandKey,
   type ConversationCommandToggles,
-  type AvatarCrop,
   type Lorebook,
   type Message,
-  type Persona,
   isConversationCommandToggleOn,
+  findChatPlayerCard,
+  chatPlayerCardId,
 } from "@marinara-engine/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -125,14 +113,13 @@ import {
   NEUTRAL_PANEL_SUBTITLE,
   NEUTRAL_PANEL_TITLE,
 } from "../ui/neutral-surface-styles";
+import { AgentAddSetupFields, type AgentAddSpriteSubject } from "./AgentAddSetupFields";
 import {
-  AgentAddSetupFields,
-  applyAgentAddSetupToAgentSettings,
-  buildAgentAddMetadataPatch,
-  buildInitialAgentAddSetupState,
-  type AgentAddSetupState,
-  type AgentAddSpriteSubject,
-} from "./AgentAddSetupFields";
+  buildAgentAddPreview,
+  buildAgentAddSave,
+  type AgentAddPreview,
+  type AvailableAgent,
+} from "../../features/chat-settings/agents/agent-add-preview";
 import { ConversationTimeZoneSelect } from "./ConversationTimeZoneSelect";
 import { AdvancedMemorySettings } from "./AdvancedMemorySettings";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -142,8 +129,9 @@ import { ChatProfileBuilder } from "./ChatProfileBuilder";
 import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
-// ─── Step definitions ─────────────────────────
+// Step definitions
 
 interface WizardStep {
   key: string;
@@ -213,6 +201,13 @@ const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<ConversationCommandToggleOption
     labelKey: "ui.chat.conversationcommands.videos",
     descriptionKey: "ui.chat.conversationcommands.videosDescription",
   },
+  {
+    id: "gallery",
+    label: "Gallery Pictures",
+    description: "Let characters send a picture from their own Gallery. Only pictures with a description are offered.",
+    labelKey: "ui.chat.conversationcommands.gallery",
+    descriptionKey: "ui.chat.conversationcommands.galleryDescription",
+  },
   { id: "memory", label: "Memories", description: "Let characters create memories for other characters." },
   { id: "scene", label: "Scenes", description: "Let characters start an immersive scene." },
   { id: "music", label: "Music", description: "Let characters play songs through the active Music Player." },
@@ -241,7 +236,7 @@ const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<ConversationCommandToggleOption
   },
 ];
 
-// ─── Main component ───────────────────────────
+// Main component
 
 interface ChatSetupWizardProps {
   chat: Chat;
@@ -276,26 +271,6 @@ function followMainLabel(
       : t("ui.game.gamesurfacecomponent.none");
 }
 
-type AvailableAgent = {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  phase: AgentPhase;
-  builtIn: boolean;
-  runtimeDisabled?: boolean;
-  execution?: "pipeline" | "feature" | "host";
-};
-
-type AgentAddPreview = {
-  agent: AvailableAgent;
-  config: AgentConfigRow | null;
-  contextSize: number;
-  maxTokens: number;
-  runInterval: number | null;
-  setup: AgentAddSetupState;
-};
-
 const WIZARD_PANEL_CLASS = cn(
   NEUTRAL_PANEL_SHELL,
   "mari-chat-setup-wizard pointer-events-auto flex max-h-full w-full max-w-lg flex-col overflow-hidden sm:max-h-[min(100%,44rem)]",
@@ -317,16 +292,6 @@ function readChatActiveAgentIds(chat: Chat): string[] {
   const metadata = readChatMetadata(chat);
   const activeIds = metadata.activeAgentIds;
   return Array.isArray(activeIds) ? activeIds.filter((id): id is string => typeof id === "string") : [];
-}
-
-function normalizePositiveInteger(value: unknown, fallback: number, max: number, min = 1): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.max(min, Math.min(max, Math.trunc(value)));
-}
-
-function normalizeAgentMaxTokens(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_AGENT_MAX_TOKENS;
-  return Math.max(MIN_AGENT_MAX_TOKENS, Math.trunc(value));
 }
 
 function normalizeAgentMaxTokensInputValue(value: unknown): number {
@@ -469,43 +434,6 @@ function SetupWizardShell({
   );
 }
 
-function CroppedAvatarImage({
-  src,
-  alt,
-  className,
-  crop,
-}: {
-  src: string;
-  alt: string;
-  className: string;
-  crop: AvatarCrop | null;
-}) {
-  return (
-    <span className={cn("relative block shrink-0 overflow-hidden", className)}>
-      <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover" style={getAvatarCropStyle(crop)} />
-    </span>
-  );
-}
-
-function PersonaAvatar({ persona }: { persona: Persona | null }) {
-  if (persona?.avatarPath) {
-    return (
-      <CroppedAvatarImage
-        src={persona.avatarPath}
-        alt={persona.name}
-        className="h-7 w-7 rounded-full"
-        crop={persona.avatarCrop ?? null}
-      />
-    );
-  }
-
-  return (
-    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent)] text-[0.625rem] font-bold text-[var(--muted-foreground)]">
-      {persona?.name ? persona.name[0] : <UserRound size="0.875rem" />}
-    </div>
-  );
-}
-
 function PersonaPicker({
   value,
   characterValue = null,
@@ -543,16 +471,14 @@ function PersonaPicker({
                   isSelected && "bg-[var(--primary)]/10 ring-1 ring-inset ring-[var(--primary)]/25",
                 )}
               >
-                {character.avatarPath ? (
-                  <CroppedAvatarImage
-                    src={character.avatarPath}
-                    alt=""
-                    className="h-7 w-7 rounded-full"
-                    crop={characterData.avatarCrop ?? null}
-                  />
-                ) : (
-                  <PersonaAvatar persona={null} />
-                )}
+                <Avatar
+                  src={character.avatarPath}
+                  crop={characterData.avatarCrop ?? null}
+                  loading="lazy"
+                  fallbackFrameClassName="bg-[var(--accent)]"
+                  fallbackClassName="text-[0.625rem] font-bold text-[var(--muted-foreground)]"
+                  fallback={<UserRound size="0.875rem" />}
+                />
                 <div className="min-w-0 flex-1">
                   <span className="flex items-center gap-1 truncate text-xs font-medium">
                     <UserPlus size="0.75rem" className="shrink-0 text-[var(--primary)]" />
@@ -860,9 +786,7 @@ function SavedChatSetupWizard({
   );
 }
 
-// ──────────────────────────────────────────────
 // Conversation Quick Setup — Discord-style "New DM" picker
-// ──────────────────────────────────────────────
 
 function ConversationQuickSetup({
   chat,
@@ -896,7 +820,20 @@ function ConversationQuickSetup({
   const { data: presets } = usePresets();
   const { data: defaultPreset } = useDefaultPreset();
   const [selectedPromptPresetId, setSelectedPromptPresetId] = useState<string | null>(chat.promptPresetId ?? null);
-  const { data: allCharacters } = useCharacters();
+  const { data: libraryCharacters } = useCharacters();
+  const chatCards = useCardsByIds([
+    ...getChatCharacterIds(chat),
+    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
+  ]);
+  const allCharacters = useMemo(
+    () =>
+      mergeCardsById(
+        libraryCharacters as
+          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
+        chatCards,
+      ),
+    [libraryCharacters, chatCards],
+  );
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
@@ -1073,6 +1010,37 @@ function ConversationQuickSetup({
     setChatCharIds(persistedChatCharIds);
   }, [persistedChatCharIds]);
 
+  // Card questions, asked when leaving the Persona & Characters step, as in Roleplay.
+  // There is no greeting to fill: a DM starts empty.
+  const { data: allPersonas } = usePersonas();
+  // The player card from either library, as the library it lives in now (#10015). Only a player in Personas
+  // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
+  const chatPlayerId = chatPlayerCardId(chat);
+  const { data: chatPersona } = usePersona(
+    chatPlayerId && allPersonas?.some((persona) => persona.id === chatPlayerId) ? chatPlayerId : null,
+    { inChat: true },
+  );
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
+  const listedPlayer = findChatPlayerCard(chat, allCharacters, personas);
+  const playerPersonaValue = listedPlayer?.library === "persona" ? listedPlayer.card.id : null;
+  const playerCharacterValue = listedPlayer?.library === "character" ? listedPlayer.card.id : null;
+  const {
+    onboardingCharacter,
+    setOnboardingCharacterId,
+    personaTemplateCharacters,
+    windowShown: onboardingWindowShown,
+    askOnNext: askOnboardingOnNext,
+    forgetCharacter: forgetOnboardingCharacter,
+    onboardingMarker,
+    modal: onboardingModal,
+  } = useWizardOnboarding({
+    chat,
+    characters,
+    chatCharIds,
+    personas,
+    onAdvance: useCallback(() => setStep((value) => Math.min(CONVERSATION_STEPS.length - 1, value + 1)), []),
+  });
+
   const charInfoMap = useMemo(() => {
     const map = new Map<string, ReturnType<typeof parseCharacterDisplayData>>();
     for (const character of characters) {
@@ -1113,8 +1081,11 @@ function ConversationQuickSetup({
     (charId: string) => {
       const current = [...chatCharIds];
       const idx = current.indexOf(charId);
-      if (idx >= 0) current.splice(idx, 1);
-      else current.push(charId);
+      if (idx >= 0) {
+        current.splice(idx, 1);
+        // Re-adding the card later must not silently restore "Create your persona".
+        forgetOnboardingCharacter(charId);
+      } else current.push(charId);
       setChatCharIds(current);
 
       // Auto-rename the chat if the user hasn't manually edited the name
@@ -1125,7 +1096,7 @@ function ConversationQuickSetup({
         updateChat.mutate({ id: chat.id, characterIds: current });
       }
     },
-    [buildAutoName, chat.id, chatCharIds, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, updateChat, userEditedName],
   );
 
   // Adds a folder's characters (from the picker's "Add all"), skipping ones already in the chat.
@@ -1148,7 +1119,8 @@ function ConversationQuickSetup({
     const selected = new Set(chatCharIds);
     const pool = characters.filter((character) => {
       if (selected.has(character.id)) return false;
-      return true;
+      // A chat's card filed under Personas is only here to be resolved, never offered as a pick.
+      return (character as { library?: unknown }).library !== "persona";
     });
     const character = pool[Math.floor(Math.random() * pool.length)];
     if (character) toggleCharacter(character.id);
@@ -1207,18 +1179,22 @@ function ConversationQuickSetup({
 
   const setPersona = useCallback(
     (personaId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId, personaCharacterId: null });
+      updateChat.mutate({ id: chat.id, playerCardId: personaId });
     },
     [chat.id, updateChat],
   );
   const setPersonaCharacter = useCallback(
-    (personaCharacterId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId: null, personaCharacterId });
+    (characterId: string | null) => {
+      updateChat.mutate({ id: chat.id, playerCardId: characterId });
     },
     [chat.id, updateChat],
   );
 
-  const available = useMemo(() => characters.filter((c) => !chatCharIds.includes(c.id)), [characters, chatCharIds]);
+  // The same pool Random draws from: a chat's card filed under Personas is never offered.
+  const available = useMemo(
+    () => characters.filter((c) => !chatCharIds.includes(c.id) && (c as { library?: unknown }).library !== "persona"),
+    [characters, chatCharIds],
+  );
 
   // A chat without its own Model follows Main, so it can start whenever a Main exists.
   const hasConnection =
@@ -1234,8 +1210,9 @@ function ConversationQuickSetup({
     setStep((value) => Math.max(0, value - 1));
   }, []);
   const goNext = useCallback(() => {
+    if (currentStep.key === "participants" && askOnboardingOnNext()) return;
     setStep((value) => Math.min(CONVERSATION_STEPS.length - 1, value + 1));
-  }, []);
+  }, [askOnboardingOnNext, currentStep.key]);
 
   const handleStartChatting = useCallback(async () => {
     if (metadata.multiplayerSetup !== true && (!hasConnection || !hasCharacters)) return;
@@ -1256,9 +1233,7 @@ function ConversationQuickSetup({
     const selfieSetup = resolveConversationSelfieSetup({
       commandToggles: conversationCommandToggles,
       selfieCommandAvailable: availableConversationCommandIds.has("selfie"),
-      currentConnectionId: metadata.imageGenConnectionId,
       selfieCommandEnabled,
-      connections: connectionOptions,
     });
     try {
       await updateMeta.mutateAsync({
@@ -1270,7 +1245,6 @@ function ConversationQuickSetup({
         conversationSetupComplete: true,
         chatParameters: customizeParameters ? generationParameters : null,
         customSystemPrompt,
-        ...(selfieSetup.imageGenConnectionId ? { imageGenConnectionId: selfieSetup.imageGenConnectionId } : {}),
       });
     } catch (error) {
       // Not saved: Start can be tried again.
@@ -1322,8 +1296,6 @@ function ConversationQuickSetup({
     conversationSystemPromptDraft,
     baseConversationPrompt,
     availableConversationCommandIds,
-    connectionOptions,
-    metadata.imageGenConnectionId,
     metadata.multiplayerSetup,
   ]);
 
@@ -1499,10 +1471,24 @@ function ConversationQuickSetup({
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.yourPersona")}</label>
         <PersonaPicker
-          value={chat.personaId ?? null}
-          characterValue={chat.personaCharacterId ?? null}
-          onChange={setPersona}
-          onCharacterChange={setPersonaCharacter}
+          value={onboardingCharacter ? null : playerPersonaValue}
+          characterValue={onboardingCharacter ? null : playerCharacterValue}
+          onChange={(personaId) => {
+            setOnboardingCharacterId(null);
+            setPersona(personaId);
+          }}
+          onCharacterChange={(characterId) => {
+            setOnboardingCharacterId(null);
+            setPersonaCharacter(characterId);
+          }}
+          templates={personaTemplateCharacters}
+          templateValue={onboardingCharacter?.character.id ?? null}
+          onTemplateChange={(characterId) => {
+            setOnboardingCharacterId(characterId);
+            // The chat's saved persona matches the picker, so skipping the wizard
+            // doesn't start the chat as the persona picked before.
+            if (chat.personaId || chat.personaCharacterId) setPersona(null);
+          }}
         />
       </div>
 
@@ -1527,6 +1513,7 @@ function ConversationQuickSetup({
             const id = changedId(chatCharIds, ids);
             if (id) toggleCharacter(id);
           }}
+          badge={onboardingMarker}
           onPickGroup={addCharacterIds}
         />
         {available.length > 0 && (
@@ -1732,43 +1719,46 @@ function ConversationQuickSetup({
   return (
     <>
       <WizardBackdrop />
-      <SetupWizardShell
-        title={localizeUi("navigation.chatSidebar.new.conversation")}
-        steps={CONVERSATION_STEPS}
-        step={step}
-        currentStep={currentStep}
-        animationKey={`conversation-${currentStep.key}`}
-        onClose={onDismiss}
-        onBack={step > 0 ? goBack : undefined}
-        onSkip={onDismiss}
-        onPrimary={isLast ? handleStartChatting : goNext}
-        primaryLabel={isLast ? "Start Chatting" : "Next"}
-        primaryIcon={isLast ? <MessageCircle size="0.75rem" /> : <ChevronRight size="0.75rem" />}
-        primaryDisabled={metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters)}
-        secondaryAction={
-          isLast
-            ? defaultsAction({
-                autonomousMessages: autonomousEnabled,
-                conversationSchedulesEnabled: generateSchedule,
-                characterCommands: commandsEnabled,
-                conversationCommandToggles,
-                chatParameters: customizeParameters ? generationParameters : null,
-                customSystemPrompt: customConversationPromptEnabled ? conversationSystemPromptDraft : null,
-              })
-            : undefined
-        }
-        validationContent={validationContent}
-        busyContent={busyContent}
-      >
-        {content}
-      </SetupWizardShell>
+      {onboardingModal}
+      {/* Hidden only while the questions window is actually shown: if its card
+          drops out (deleted or turned off elsewhere), the wizard comes back. */}
+      {!onboardingWindowShown && (
+        <SetupWizardShell
+          title={localizeUi("navigation.chatSidebar.new.conversation")}
+          steps={CONVERSATION_STEPS}
+          step={step}
+          currentStep={currentStep}
+          animationKey={`conversation-${currentStep.key}`}
+          onClose={onDismiss}
+          onBack={step > 0 ? goBack : undefined}
+          onSkip={onDismiss}
+          onPrimary={isLast ? handleStartChatting : goNext}
+          primaryLabel={isLast ? "Start Chatting" : "Next"}
+          primaryIcon={isLast ? <MessageCircle size="0.75rem" /> : <ChevronRight size="0.75rem" />}
+          primaryDisabled={metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters)}
+          secondaryAction={
+            isLast
+              ? defaultsAction({
+                  autonomousMessages: autonomousEnabled,
+                  conversationSchedulesEnabled: generateSchedule,
+                  characterCommands: commandsEnabled,
+                  conversationCommandToggles,
+                  chatParameters: customizeParameters ? generationParameters : null,
+                  customSystemPrompt: customConversationPromptEnabled ? conversationSystemPromptDraft : null,
+                })
+              : undefined
+          }
+          validationContent={validationContent}
+          busyContent={busyContent}
+        >
+          {content}
+        </SetupWizardShell>
+      )}
     </>
   );
 }
 
-// ──────────────────────────────────────────────
 // Roleplay Setup Wizard — step-by-step guided setup
-// ──────────────────────────────────────────────
 
 function RoleplaySetupWizard({
   chat,
@@ -1787,9 +1777,6 @@ function RoleplaySetupWizard({
   const currentStep = STEPS[step]!;
   const isLast = step === STEPS.length - 1;
   const [showChoiceModal, setShowChoiceModal] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  // The character whose onboarding the player picked as their persona; Next asks its questions.
-  const [onboardingCharacterId, setOnboardingCharacterId] = useState<string | null>(null);
   // Open in shortcut mode if the chat store flag was set (e.g. via right-click "Quick Start").
   const [shortcutMode, setShortcutMode] = useState(() => {
     const flag = useChatStore.getState().shouldOpenWizardInShortcutMode;
@@ -1825,7 +1812,20 @@ function RoleplaySetupWizard({
   const sidecarUseAsMainDefault = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
   const { data: defaultPreset } = useDefaultPreset();
   const { data: allPersonas } = usePersonas();
-  const { data: allCharacters } = useCharacters();
+  const { data: libraryCharacters } = useCharacters();
+  const chatCards = useCardsByIds([
+    ...getChatCharacterIds(chat),
+    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
+  ]);
+  const allCharacters = useMemo(
+    () =>
+      mergeCardsById(
+        libraryCharacters as
+          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
+        chatCards,
+      ),
+    [libraryCharacters, chatCards],
+  );
   const { data: lorebooks } = useLorebooks();
   const { data: agentConfigs, isLoading: agentConfigsLoading } = useAgentConfigs();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
@@ -1839,12 +1839,23 @@ function RoleplaySetupWizard({
   const shortcutPreset = chatPresetList.find((preset) => preset.id === shortcutPresetId) ?? null;
   const applyChatPreset = useApplyChatPreset();
 
-  const personas = useMemo(() => allPersonas ?? [], [allPersonas]);
-  const shortcutProfilePersonaId = useMemo(() => {
+  // The player card from either library, as the library it lives in now (#10015). Only a player in Personas
+  // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
+  const chatPlayerId = chatPlayerCardId(chat);
+  const { data: chatPersona } = usePersona(
+    chatPlayerId && allPersonas?.some((persona) => persona.id === chatPlayerId) ? chatPlayerId : null,
+    { inChat: true },
+  );
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
+  const listedPlayer = findChatPlayerCard(chat, allCharacters, personas);
+  const playerPersonaValue = listedPlayer?.library === "persona" ? listedPlayer.card.id : null;
+  const playerCharacterValue = listedPlayer?.library === "character" ? listedPlayer.card.id : null;
+  // The profile's player card from either library (a profile saved while playing a character names it too).
+  const shortcutProfilePlayer = useMemo(() => {
     if (shortcutPersonaPicked) return null;
     const personaId = chatPresetList.find((preset) => preset.id === shortcutPresetId)?.settings.personaId;
-    return personaId && personas.some((persona) => persona.id === personaId) ? personaId : null;
-  }, [shortcutPersonaPicked, chatPresetList, shortcutPresetId, personas]);
+    return personaId ? findChatPlayerCard({ personaId }, allCharacters, personas) : null;
+  }, [shortcutPersonaPicked, chatPresetList, shortcutPresetId, allCharacters, personas]);
   const characters = useMemo(
     () =>
       (allCharacters ?? []) as Array<{ id: string; data: string; comment?: string | null; avatarPath: string | null }>,
@@ -1916,6 +1927,51 @@ function RoleplaySetupWizard({
   useEffect(() => {
     setChatCharIds(persistedChatCharIds);
   }, [persistedChatCharIds]);
+
+  // Search state for the agent picker
+  const [agentSearch, setAgentSearch] = useState("");
+  const [agentAddPreview, setAgentAddPreview] = useState<AgentAddPreview | null>(null);
+  // An agent's settings opened here and left for another agent wait for it: picking another agent dropped the open
+  // one's edits without a word. Opening it again shows them; adding or removing it, or leaving the step, clears them.
+  const agentAddDraftsRef = useRef(new Map<string, AgentAddPreview>());
+
+  // Card questions, asked when leaving the Persona & Characters step.
+  const {
+    onboardingCharacter,
+    setOnboardingCharacterId,
+    personaTemplateCharacters,
+    windowShown: onboardingWindowShown,
+    askOnNext: askOnboardingOnNext,
+    forgetCharacter: forgetOnboardingCharacter,
+    onboardingMarker,
+    modal: onboardingModal,
+  } = useWizardOnboarding({
+    chat,
+    characters,
+    chatCharIds,
+    personas,
+    onAdvance: useCallback(() => {
+      setStep((s) => s + 1);
+      setAgentSearch("");
+      setAgentAddPreview(null);
+      agentAddDraftsRef.current.clear();
+    }, []),
+    // Kept for the greetings written at the end. Replaced on every Create, so a
+    // second persona never fills greetings with the first one's answers. Back and
+    // Next reopens the window for the card questions alone, which creates nothing:
+    // the persona made earlier still stands, only the character answers changed.
+    onFinished: useCallback(
+      (personaId: string | null, cardVariables: Record<string, string>, template: OnboardingPersonaTemplate | null) => {
+        const created = createdPersonaRef.current;
+        createdPersonaRef.current = personaId
+          ? template
+            ? { template, personaId, characterAnswers: cardVariables }
+            : null
+          : created && { ...created, characterAnswers: cardVariables };
+      },
+      [],
+    ),
+  });
 
   const activeLorebookIds: string[] = useMemo(
     () =>
@@ -2030,11 +2086,10 @@ function RoleplaySetupWizard({
         (character): character is { id: string; data: string; comment?: string | null; avatarPath: string | null } =>
           Boolean(character),
       );
-    const selectedPersona = chat.personaId ? personas.find((persona) => persona.id === chat.personaId) : null;
+    const player = findChatPlayerCard(chat, characters, personas);
+    const selectedPersona = player?.library === "persona" ? player.card : null;
     const identityCharacter =
-      chat.personaCharacterId && !chatCharIds.includes(chat.personaCharacterId)
-        ? characters.find((character) => character.id === chat.personaCharacterId)
-        : null;
+      player?.library === "character" && !chatCharIds.includes(player.card.id) ? player.card : null;
     return [
       ...(identityCharacter
         ? [
@@ -2063,7 +2118,7 @@ function RoleplaySetupWizard({
           ]
         : []),
     ];
-  }, [chat.personaId, chat.personaCharacterId, chatCharIds, charName, charTitle, characters, personas]);
+  }, [chat, chatCharIds, charName, charTitle, characters, personas]);
 
   // Track whether the user has manually edited the chat name.
   // The Connection step's Name input flips this to true onBlur when the
@@ -2080,7 +2135,7 @@ function RoleplaySetupWizard({
     [charInfoMap],
   );
 
-  // ── Mutations ──
+  // Mutations
   const setConnection = useCallback(
     (connectionId: string | null) => {
       updateChat.mutate({ id: chat.id, connectionId });
@@ -2104,13 +2159,13 @@ function RoleplaySetupWizard({
 
   const setPersona = useCallback(
     (personaId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId, personaCharacterId: null });
+      updateChat.mutate({ id: chat.id, playerCardId: personaId });
     },
     [chat.id, updateChat],
   );
   const setPersonaCharacter = useCallback(
-    (personaCharacterId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId: null, personaCharacterId });
+    (characterId: string | null) => {
+      updateChat.mutate({ id: chat.id, playerCardId: characterId });
     },
     [chat.id, updateChat],
   );
@@ -2159,7 +2214,7 @@ function RoleplaySetupWizard({
           }
         }
       } catch {
-        /* ignore */
+        // The greeting is extra: a broken card or a failed save must not stop adding the character.
       }
     },
     [characters, chat.id, createMessage, queryClient],
@@ -2173,7 +2228,7 @@ function RoleplaySetupWizard({
         current.splice(idx, 1);
         setChatCharIds(current);
         // Re-adding the card later must not silently restore "Create your persona".
-        if (onboardingCharacterId === charId) setOnboardingCharacterId(null);
+        forgetOnboardingCharacter(charId);
         // Auto-rename the chat if the user hasn't manually edited the name
         const updateData: { id: string; characterIds: string[]; name?: string } = {
           id: chat.id,
@@ -2192,7 +2247,7 @@ function RoleplaySetupWizard({
         updateChat.mutate(updateData);
       }
     },
-    [buildAutoName, chat.id, chatCharIds, onboardingCharacterId, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, updateChat, userEditedName],
   );
 
   // Adds a folder's characters (from the picker's "Add all"), skipping ones already in the chat.
@@ -2310,101 +2365,11 @@ function RoleplaySetupWizard({
     }
   }, [shortcutPresetId, shortcutPersonaPicked, chat.id, applyChatPreset, onFinish, seedInitialGreetingsIfEmpty]);
 
-  // Search state for the agent picker
-  const [agentSearch, setAgentSearch] = useState("");
-  const [agentAddPreview, setAgentAddPreview] = useState<AgentAddPreview | null>(null);
   const [addingAgentToChat, setAddingAgentToChat] = useState(false);
 
   // Wait for the selected preset to save and load before deciding whether it has choices.
   const isPresetStep = currentStep.key === "preset";
   const nextDisabled = isPresetStep && (updateChat.isPending || (!!chat.promptPresetId && presetFullLoading));
-
-  // Every card that ships enabled onboarding with something to offer: marked in
-  // the character list, and once chosen, offered as a persona to create. An
-  // enabled-but-empty block is filtered out here, so the wizard never offers a
-  // window with no questions and no field text behind it.
-  const onboardingByCharacterId = useMemo(() => {
-    const byId = new Map<string, CardOnboarding>();
-    for (const character of characters) {
-      // One parse for the wizard, the drawer and the server; unreadable card data
-      // comes back as null instead of throwing.
-      const entry = readCardOnboarding(character.data);
-      if (!entry?.onboarding.enabled || !hasOnboardingContent(entry.onboarding)) continue;
-      byId.set(character.id, entry);
-    }
-    return byId;
-  }, [characters]);
-  const onboardingCharacters = useMemo(
-    () =>
-      chatCharIds.flatMap((id) => {
-        const character = characters.find((entry) => entry.id === id);
-        const entry = onboardingByCharacterId.get(id);
-        return character && entry ? [{ character, ...entry }] : [];
-      }),
-    [characters, chatCharIds, onboardingByCharacterId],
-  );
-  // Removing the character from the chat drops its onboarding choice too.
-  // Resolved from the FULL character list rather than `onboardingCharacters`:
-  // that list drops any character without an onboarding block, so a template
-  // pick for such a character would resolve to nothing and the window would fall
-  // back to a name it found elsewhere.
-  const onboardingCharacter = useMemo(() => {
-    if (!onboardingCharacterId) return undefined;
-    const character = characters.find((entry) => entry.id === onboardingCharacterId);
-    if (!character) return undefined;
-    const entry = onboardingByCharacterId.get(onboardingCharacterId);
-    return entry ? { character, ...entry } : undefined;
-  }, [onboardingCharacterId, characters, onboardingByCharacterId]);
-  // EVERY chosen card with something to ask, not just the first: two characters
-  // can both declare card questions, and each answer lands in its own card's
-  // field, so one window has to ask both. A card that only ships persona field
-  // text (no questions) is not asked about here.
-  const onboardingCardTargets = useMemo<OnboardingCardTarget[]>(
-    () =>
-      onboardingCharacters
-        .filter((entry) => getRelevantCardVariables(entry.onboarding, entry.cardFields, {}).length > 0)
-        .map((entry) => ({
-          characterId: entry.character.id,
-          name: entry.name,
-          onboarding: entry.onboarding,
-          cardFields: entry.cardFields,
-        })),
-    [onboardingCharacters],
-  );
-  // The window opens when a persona is being created OR any card has card
-  // questions; the persona section appears only for the former.
-  const showOnboardingWindow = !!onboardingCharacter || onboardingCardTargets.length > 0;
-  // Offered as a "Create your persona" template only when the card can actually
-  // fill one in. A card that declares card questions alone still opens the
-  // window, but picking it here would create a persona from a bare name — which
-  // is the button the player saw with no persona questions at all.
-  const personaTemplateCharacters = useMemo(
-    () => onboardingCharacters.filter((entry) => canBuildPersona(entry.onboarding)),
-    [onboardingCharacters],
-  );
-  // The persona the chat will use if the player creates nothing. Its name is the
-  // player's name for `{{user}}` in card question headings.
-  const personaForOnboarding = useMemo(
-    () => (chat.personaId ? personas.find((persona) => persona.id === chat.personaId) : undefined),
-    [chat.personaId, personas],
-  );
-
-  // The player's name when it already exists: an existing persona's. Card
-  // question headings show `{{user}}`, and without this they printed the raw tag
-  // while a persona question in the same window resolved — a mismatch the user
-  // caught. When a NEW persona is being created the name comes from its answer.
-  const knownPlayerName = useMemo(
-    () => (personaForOnboarding && personaForOnboarding.name.trim() ? personaForOnboarding.name.trim() : undefined),
-    [personaForOnboarding],
-  );
-
-  // Every participant's name, in wizard order, for the window's opening line.
-  // Built from `onboardingCharacters` (which covers every selected character
-  // with an onboarding block) rather than from the card-question targets: a
-  // participant without card questions still belongs in that sentence, and
-  // deriving it from the targets dropped its name — or, with no card questions
-  // at all, left the sentence with no subject.
-  const participantNames = useMemo(() => onboardingCharacters.map((entry) => entry.name), [onboardingCharacters]);
 
   const next = useCallback(() => {
     if (isLast) {
@@ -2417,13 +2382,11 @@ function RoleplaySetupWizard({
       }
       // Leaving the participants step: ask every chosen card's own questions,
       // and the persona's when one is being created. Either reason opens it.
-      if (currentStep.key === "participants" && showOnboardingWindow) {
-        setShowOnboarding(true);
-        return;
-      }
+      if (currentStep.key === "participants" && askOnboardingOnNext()) return;
       setStep((s) => s + 1);
       setAgentSearch("");
       setAgentAddPreview(null);
+      agentAddDraftsRef.current.clear();
     }
   }, [
     isLast,
@@ -2431,106 +2394,42 @@ function RoleplaySetupWizard({
     currentStep.key,
     chat.promptPresetId,
     presetFull?.choiceBlocks?.length,
-    showOnboardingWindow,
+    askOnboardingOnNext,
   ]);
-
-  // The new persona replaces the onboarding choice, so going Back and Next again
-  // doesn't ask twice. The questions window stays open (and locked) until every
-  // write settles, so Next can't run in between. If selecting the new persona
-  // fails, the window is closed and the template choice cleared: the persona
-  // already exists, so a second Create would duplicate it.
-  const finishOnboarding = useCallback(
-    async (
-      personaId: string | null,
-      cardVariables: Record<string, string>,
-      template: OnboardingPersonaTemplate | null,
-    ) => {
-      // Kept for the greetings written at the end. Replaced on every Create, so a
-      // second persona never fills greetings with the first one's answers. Back and
-      // Next reopens the window for the card questions alone, which creates nothing:
-      // the persona made earlier still stands, only the character answers changed.
-      const created = createdPersonaRef.current;
-      createdPersonaRef.current = personaId
-        ? template
-          ? { template, personaId, characterAnswers: cardVariables }
-          : null
-        : created && { ...created, characterAnswers: cardVariables };
-      // Chat variables go in their OWN request: `PATCH /chats/:id/metadata`
-      // rejects `macroVariables` alongside any other key, and they are a
-      // metadata write while `personaId` is a chat-column write.
-      try {
-        if (Object.keys(cardVariables).length > 0) {
-          await updateMeta.mutateAsync({ id: chat.id, macroVariables: cardVariables });
-        }
-      } catch {
-        // The answers are lost but the chat is usable: the card falls back to
-        // whatever the unseeded field reads, and the wizard still moves on.
-        toast.error(localizeUi("ui.characters.onboarding.cardVariablesFailed"));
-      }
-      if (personaId) {
-        try {
-          await updateChat.mutateAsync({ id: chat.id, personaId, personaCharacterId: null });
-        } catch {
-          // The persona itself was already created by the window, so leaving the
-          // window open would let a second Create make a duplicate. Close it and
-          // drop the template choice instead: the persona is in the list, so the
-          // player picks it again and no second one is written.
-          toast.error(localizeUi("ui.characters.onboarding.selectFailed"));
-          setOnboardingCharacterId(null);
-          setShowOnboarding(false);
-          return;
-        }
-      }
-      setOnboardingCharacterId(null);
-      setShowOnboarding(false);
-      setStep((s) => s + 1);
-      setAgentSearch("");
-      setAgentAddPreview(null);
-    },
-    [chat.id, localizeUi, updateChat, updateMeta],
-  );
 
   const previous = useCallback(() => {
     setStep((s) => Math.max(0, s - 1));
     setAgentSearch("");
     setAgentAddPreview(null);
+    agentAddDraftsRef.current.clear();
   }, []);
 
   const openAgentAddPreview = useCallback(
     (agent: AvailableAgent) => {
-      const config = agentConfigsByType.get(agent.id) ?? null;
-      const mergedSettings = mergeBuiltInAgentSettings(agent.id, config?.settings);
-      const intervalMeta = getAgentRunIntervalMeta(agent.id, agent.builtIn);
-      setAgentAddPreview({
-        agent,
-        config,
-        contextSize: normalizePositiveInteger(mergedSettings.contextSize, DEFAULT_AGENT_CONTEXT_SIZE, 200),
-        maxTokens: normalizeAgentMaxTokens(mergedSettings.maxTokens),
-        runInterval: !intervalMeta
-          ? null
-          : agent.id === "illustrator"
-            ? // Illustrator's Run Interval belongs to this chat; the agent's value (maybe saved as text) is only its default.
-              (normalizeIllustratorRunInterval(metadata.illustratorRunInterval) ??
-              normalizeIllustratorRunInterval(mergedSettings.runInterval) ??
-              intervalMeta.defaultValue)
-            : normalizePositiveInteger(
-                mergedSettings.runInterval,
-                intervalMeta.defaultValue,
-                intervalMeta.max,
-                intervalMeta.min,
-              ),
-        setup: buildInitialAgentAddSetupState({
-          agentId: agent.id,
-          settings: mergedSettings,
+      // The agent already open keeps its edits as they are.
+      if (agentAddPreview?.agent.id === agent.id) return;
+      if (agentAddPreview) agentAddDraftsRef.current.set(agentAddPreview.agent.id, agentAddPreview);
+      const draft = agentAddDraftsRef.current.get(agent.id);
+      if (draft) {
+        // Only agents not on screen wait in the map, so an older copy never replaces newer edits.
+        agentAddDraftsRef.current.delete(agent.id);
+        setAgentAddPreview(draft);
+        return;
+      }
+      setAgentAddPreview(
+        buildAgentAddPreview({
+          agent,
+          config: agentConfigsByType.get(agent.id) ?? null,
           metadata,
           musicPlayerSource,
           roleplaySpriteScale,
           allowSecretPlot: supportsNarrativeDirectorSecretPlot,
           chatCharacters: chatCharIds.map((id) => ({ id, name: charInfoMap.get(id)?.name ?? id })),
         }),
-      });
+      );
     },
     [
+      agentAddPreview,
       agentConfigsByType,
       charInfoMap,
       chatCharIds,
@@ -2548,6 +2447,7 @@ function RoleplaySetupWizard({
         id: chat.id,
         activeAgentIds: latestActiveAgentIds.filter((id) => id !== agentId),
       });
+      agentAddDraftsRef.current.delete(agentId);
       if (agentAddPreview?.agent.id === agentId) setAgentAddPreview(null);
     },
     [agentAddPreview?.agent.id, chat.id, readLatestActiveAgentIds, updateMeta],
@@ -2555,27 +2455,15 @@ function RoleplaySetupWizard({
 
   const confirmAddAgent = useCallback(async () => {
     if (!agentAddPreview) return;
-    const { agent, config, contextSize, maxTokens, runInterval, setup } = agentAddPreview;
+    const { agent, config, runInterval } = agentAddPreview;
     const builtInMeta = installedAgentManifests.find((entry) => entry.id === agent.id) ?? null;
-    let nextSettings: Record<string, unknown> = {
-      ...mergeBuiltInAgentSettings(agent.id, config?.settings),
-      contextSize,
-      maxTokens: normalizeAgentMaxTokens(maxTokens),
-    };
-    const intervalMeta = getAgentRunIntervalMeta(agent.id, !!builtInMeta);
-    // Illustrator saves its Run Interval to this chat, so the agent's value stays the default for other chats.
-    if (intervalMeta && runInterval != null && agent.id !== "illustrator") nextSettings.runInterval = runInterval;
-    nextSettings = applyAgentAddSetupToAgentSettings(agent.id, setup, nextSettings, {
+    const { settings: nextSettings, metadataPatch } = buildAgentAddSave({
+      preview: agentAddPreview,
+      installed: !!builtInMeta,
+      metadata,
       allowSecretPlot: supportsNarrativeDirectorSecretPlot,
+      chatRunInterval: runInterval,
     });
-    const nextEnabledTools = nextSettings.enabledTools;
-    if (
-      builtInMeta &&
-      (!Array.isArray(nextEnabledTools) ||
-        (agent.id === "spotify" && nextSettings.musicProvider === "spotify" && nextEnabledTools.length === 0))
-    ) {
-      nextSettings.enabledTools = DEFAULT_AGENT_TOOLS[agent.id] ?? [];
-    }
 
     setAddingAgentToChat(true);
     try {
@@ -2599,29 +2487,15 @@ function RoleplaySetupWizard({
         id: chat.id,
         enableAgents: true,
         activeAgentIds: Array.from(new Set([...readLatestActiveAgentIds(), agent.id])),
-        ...buildAgentAddMetadataPatch(agent.id, setup, metadata, {
-          allowSecretPlot: supportsNarrativeDirectorSecretPlot,
-          defaultPromptTemplateId: resolveDefaultAgentPromptTemplateId(nextSettings),
-          runInterval,
-          illustratorDefaults: {
-            includeCharacterAppearance: nextSettings.includeCharacterAppearance === true,
-            useAvatarReferences: nextSettings.useAvatarReferences === true,
-            runInterval: intervalMeta
-              ? (normalizeIllustratorRunInterval(nextSettings.runInterval) ?? intervalMeta.defaultValue)
-              : undefined,
-          },
-        }),
+        ...metadataPatch,
       });
       toast.success(
         localizeUi("ui.chat.chatsettingsdrawer.addedValue1YouCanAccessItsSettingsInAgents", { value1: agent.name }),
       );
+      agentAddDraftsRef.current.delete(agent.id);
       setAgentAddPreview(null);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"),
-      );
+      toastError(error, localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"));
     } finally {
       setAddingAgentToChat(false);
     }
@@ -2638,7 +2512,7 @@ function RoleplaySetupWizard({
     localizeUi,
   ]);
 
-  // ─── Step content renderers ───────────────────
+  // Step content renderers
 
   function renderConnection() {
     return (
@@ -2746,8 +2620,8 @@ function RoleplaySetupWizard({
   function renderPersona() {
     return (
       <PersonaPicker
-        value={onboardingCharacter ? null : (chat.personaId ?? null)}
-        characterValue={onboardingCharacter ? null : (chat.personaCharacterId ?? null)}
+        value={onboardingCharacter ? null : playerPersonaValue}
+        characterValue={onboardingCharacter ? null : playerCharacterValue}
         onChange={(personaId) => {
           setOnboardingCharacterId(null);
           setPersona(personaId);
@@ -2756,7 +2630,7 @@ function RoleplaySetupWizard({
           setOnboardingCharacterId(null);
           setPersonaCharacter(characterId);
         }}
-        templates={personaTemplateCharacters.map((entry) => entry.character)}
+        templates={personaTemplateCharacters}
         templateValue={onboardingCharacter?.character.id ?? null}
         onTemplateChange={(characterId) => {
           setOnboardingCharacterId(characterId);
@@ -2769,27 +2643,18 @@ function RoleplaySetupWizard({
   }
 
   function renderCharacters() {
-    const available = characters.filter((c) => !chatCharIds.includes(c.id));
+    const available = characters.filter(
+      (c) => !chatCharIds.includes(c.id) && (c as { library?: unknown }).library !== "persona",
+    );
     const addRandomCharacter = () => {
       const selected = new Set(chatCharIds);
       const pool = characters.filter((character) => {
         if (selected.has(character.id)) return false;
-        return true;
+        return (character as { library?: unknown }).library !== "persona";
       });
       const character = pool[Math.floor(Math.random() * pool.length)];
       if (character) toggleCharacter(character.id);
     };
-    const onboardingMarker = (characterId: string) =>
-      onboardingByCharacterId.has(characterId) && (
-        <span
-          role="img"
-          aria-label={localizeUi("ui.characters.onboarding.hasOnboarding")}
-          title={localizeUi("ui.characters.onboarding.hasOnboarding")}
-          className="shrink-0 text-[var(--primary)]"
-        >
-          <UserPlus size="0.75rem" />
-        </span>
-      );
 
     return (
       <div className="space-y-2">
@@ -2932,7 +2797,7 @@ function RoleplaySetupWizard({
           />
         </label>
 
-        {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+        {!IS_LITE_BUILD && (
           <AdvancedMemorySettings
             variant="wizard"
             chatId={chat.id}
@@ -3003,14 +2868,13 @@ function RoleplaySetupWizard({
                       </span>
                       <DraftNumberInput
                         min={1}
-                        max={200}
                         value={agentAddPreview.contextSize}
                         onCommit={(value) => {
                           setAgentAddPreview((current) =>
                             current
                               ? {
                                   ...current,
-                                  contextSize: Math.max(1, Math.min(200, value)),
+                                  contextSize: Math.max(1, value),
                                 }
                               : current,
                           );
@@ -3097,7 +2961,11 @@ function RoleplaySetupWizard({
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setAgentAddPreview(null)}
+                    onClick={() => {
+                      // Cancel drops this agent's edits; leaving it for another agent keeps them.
+                      agentAddDraftsRef.current.delete(agentAddPreview.agent.id);
+                      setAgentAddPreview(null);
+                    }}
                     disabled={addingAgentToChat}
                     className={WIZARD_GHOST_BUTTON_CLASS}
                   >
@@ -3118,7 +2986,7 @@ function RoleplaySetupWizard({
             )}
 
             <div className="overflow-hidden rounded-lg bg-[var(--secondary)]/50 ring-1 ring-[var(--border)]">
-              <div className="flex items-center gap-2 px-3 py-2">
+              <div className="flex items-center gap-2 px-3 py-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
                 <Search size="0.75rem" className="text-[var(--muted-foreground)]" />
                 <input
                   value={agentSearch}
@@ -3255,8 +3123,20 @@ function RoleplaySetupWizard({
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.cardlibrarydetailcard.persona")}</label>
         <PersonaPicker
-          value={shortcutProfilePersonaId ?? chat.personaId ?? null}
-          characterValue={shortcutProfilePersonaId ? null : (chat.personaCharacterId ?? null)}
+          value={
+            shortcutProfilePlayer
+              ? shortcutProfilePlayer.library === "persona"
+                ? shortcutProfilePlayer.card.id
+                : null
+              : playerPersonaValue
+          }
+          characterValue={
+            shortcutProfilePlayer
+              ? shortcutProfilePlayer.library === "character"
+                ? shortcutProfilePlayer.card.id
+                : null
+              : playerCharacterValue
+          }
           // A persona picked here replaces "Create your persona", as in the step picker.
           onChange={(personaId) => {
             setOnboardingCharacterId(null);
@@ -3298,6 +3178,7 @@ function RoleplaySetupWizard({
           setStep((s) => s + 1);
           setAgentSearch("");
           setAgentAddPreview(null);
+          agentAddDraftsRef.current.clear();
         }}
         presetId={chat.promptPresetId ?? null}
         chatId={chat.id}
@@ -3305,45 +3186,12 @@ function RoleplaySetupWizard({
         existingChoices={(metadata.presetChoices as Record<string, string | string[]> | undefined) ?? {}}
       />
 
-      {showOnboardingWindow && (
-        <CharacterOnboardingModal
-          // Re-keyed by the whole card set AND the persona template: adding or
-          // removing a participant has to rebuild the answer state, not keep
-          // another chat's answers.
-          //
-          // The template belongs in the key because it can drop out while this
-          // modal is already open: removing the card, or turning its onboarding
-          // off elsewhere, clears `onboardingCharacterId` and flips `withPersona`
-          // to false on the mounted modal. Persona answers are held by scope
-          // rather than by character, so without the re-key the answers typed for
-          // the old template would linger instead of being discarded.
-          key={`${onboardingCardTargets.map((card) => card.characterId).join("|") || "persona"}|${onboardingCharacterId ?? "no-template"}`}
-          open={showOnboarding}
-          cards={onboardingCardTargets}
-          participantNames={participantNames}
-          persona={
-            onboardingCharacter
-              ? {
-                  characterId: onboardingCharacter.character.id,
-                  characterName: onboardingCharacter.name,
-                  onboarding: onboardingCharacter.onboarding,
-                }
-              : null
-          }
-          playerName={knownPlayerName}
-          // A persona is created only when the card was picked AS a template.
-          // A card that merely carries character questions asks those, and the
-          // window must not promise a persona it will not write.
-          withPersona={!!onboardingCharacter}
-          onBack={() => setShowOnboarding(false)}
-          onCreated={finishOnboarding}
-        />
-      )}
+      {onboardingModal}
 
       {/* Hidden only while the questions window is actually shown: if its card
           drops out (deleted or turned off elsewhere), the wizard comes back. */}
       {!showChoiceModal &&
-        !(showOnboarding && showOnboardingWindow) &&
+        !onboardingWindowShown &&
         (shortcutMode ? (
           <SetupWizardShell
             title={localizeUi("ui.chat.roleplaysetupwizard.quickSetup")}

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Game: Apply segment history overlays to message content
-// ──────────────────────────────────────────────
 //
 // The VN narration UI lets users edit or delete individual narration/dialogue
 // segments. These changes are stored as chat-metadata overlays instead of
@@ -9,7 +7,6 @@
 // Before sending messages to the model we need to apply those overlays so the
 // model sees the corrected text. This module mirrors the client-side
 // parseNarrationSegments segment-indexing logic just enough to do that.
-// ──────────────────────────────────────────────
 
 import {
   formatSkillCheckResultSummary,
@@ -305,7 +302,7 @@ function stripDanglingTagClosers(text: string): string {
     .join("\n");
 }
 
-// ── Segment parsing (mirrors client parseNarrationSegments indexing) ──
+// Segment parsing (mirrors client parseNarrationSegments indexing)
 
 interface ParsedSegment {
   /** Full original text of the segment as it appears in stripped content. */
@@ -334,7 +331,6 @@ const LEGACY_DIALOGUE_RE = /^\s*Dialogue\s*\[([^\]]+)\]\s*(?:\[([^\]]+)\])?\s*:\
 const NARRATION_PREFIX_RE = /^\s*Narration\s*:\s*(.+)$/i;
 const READABLE_PLACEHOLDER_RE = /^__READABLE_\d+__$/;
 
-/** Check if a dialogue content string has surrounding quotes. */
 function hasQuotes(s: string): boolean {
   if (s.length < 2) return false;
   return (

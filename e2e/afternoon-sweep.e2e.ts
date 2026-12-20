@@ -1,26 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import AdmZip from "adm-zip";
+import { openEditorSection } from "./editor-sections.js";
 import { downloadExport } from "./export-save.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 async function prepare(page: Page, chatId?: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    gameInstantTextReveal: true,
-  });
-  await page.addInitScript(
-    ({ version, chatId }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      if (chatId) localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { version, chatId },
-  );
+  await prepareApp(page, { chatId, ui: { gameInstantTextReveal: true } });
   await page.goto("/");
 }
 
@@ -49,12 +35,7 @@ test("RPG pool names keep spaces and blank drafts until committed", async ({ pag
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openCharacterDetail(id);
       }, character.id);
-      if (info.project.name.includes("mobile")) {
-        await page.getByRole("button", { name: "Editor sections", exact: true }).click();
-        await page.getByRole("menuitemradio", { name: "Stats", exact: true }).click();
-      } else {
-        await page.getByRole("button", { name: "Stats", exact: true }).click();
-      }
+      await openEditorSection(page, "Game stats");
     };
     await openEditor();
     const name = page.locator('input[placeholder="Name"]').filter({ visible: true });
@@ -66,7 +47,8 @@ test("RPG pool names keep spaces and blank drafts until committed", async ({ pag
     await expect(name).toBeFocused();
     await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("spinbutton", { name: "Health Points value", exact: true })).toHaveValue("20");
+    // The pool value is a text box with a numeric keyboard since #10746.
+    await expect(page.getByRole("textbox", { name: "Health Points value", exact: true })).toHaveValue("20");
     await expect
       .poll(async () => {
         const saved = await (await request.get(`/api/characters/${character.id}`)).json();
@@ -320,8 +302,8 @@ test("request timeouts can be found, saved and reloaded in Advanced Settings", a
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openRightPanel("settings");
       });
-      await page.getByPlaceholder("Search settings").fill("request timeouts");
-      await page.getByRole("button", { name: /Request timeouts/ }).click();
+      await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("request timeouts");
+      await page.getByRole("button", { name: /Advanced › Request timeouts Request timeouts/ }).click();
       // The search jump focuses its section after two animation frames.
       await expect(page.locator("#settings-section-request-timeouts")).toBeFocused();
     };
@@ -335,11 +317,9 @@ test("request timeouts can be found, saved and reloaded in Advanced Settings", a
     await page.reload();
     await openTimeouts();
     await expect(text).toHaveValue("1234");
-    await expect(page.getByText(/Restart the server to apply media changes and refresh/)).toBeVisible();
+    await expect(page.getByText(/Restart to apply media and installed agent package limits/)).toBeVisible();
     await page.locator("#settings-section-request-timeouts").scrollIntoViewIfNeeded();
-    await expect(
-      page.locator("#settings-section-request-timeouts").getByText("Request timeouts", { exact: true }),
-    ).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "Request timeouts", exact: true })).toBeInViewport();
     await page.screenshot({ path: info.outputPath("request-timeouts.png") });
   } finally {
     await request.put("/api/admin/request-timeouts", { data: original, failOnStatusCode: true });

@@ -1,4 +1,4 @@
-import { type Chat, type Persona } from "@marinara-engine/shared";
+import { chatPlayerCardId, findChatPlayerCard, type Chat, type Persona } from "@marinara-engine/shared";
 import {
   type CastCardLike,
   type CastCharacter,
@@ -12,8 +12,8 @@ import { useRef, Fragment } from "react";
 import { Shield, Pencil, X, Plus, Trash2 } from "lucide-react";
 import { PersonaHistoryReassignDropdown } from "./PersonaHistoryReassignDropdown";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
+import { Avatar } from "../../../components/ui/Avatar";
 import { useUIStore } from "../../../stores/ui.store";
-import { getAvatarCropStyle } from "../../../lib/utils";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import type { CharacterDisplayInfo } from "../../../lib/character-display";
 
@@ -70,19 +70,25 @@ export function GamePartySection({
   const { t } = useTranslation();
   const partyBtnRef = useRef<HTMLButtonElement>(null);
   const gamePersonaBtnRef = useRef<HTMLDivElement>(null);
+  // The player card from either library, read as the library it lives in now (#10015). Until the lists load,
+  // the field it is filed under says which.
+  const playerId = chatPlayerCardId(chat);
+  const player = findChatPlayerCard(chat, characters, personas);
+  const playerLibrary = player?.library ?? (chat.personaCharacterId ? "character" : "persona");
+  const playerName = player ? (player.library === "persona" ? player.card.name : charName(player.card)) : null;
   return (
     <ChatSettingsSection
       id="game-party"
       label={localizeUi("ui.chat.chatsettingsdrawer.party")}
       icon={<Shield size="0.875rem" />}
-      count={chatCharacterCount + (chat.personaId ? 1 : 0)}
+      count={chatCharacterCount + (playerId ? 1 : 0)}
       help={localizeUi("ui.chat.chatsettingsdrawer.yourInGamePartyPickAPersonaToPlay")}
     >
       <div ref={gamePersonaBtnRef} tabIndex={-1} className="space-y-1.5 outline-none">
         <label className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
           {localizeUi("ui.characters.cardlibrarydetailcard.persona")}
         </label>
-        {chat.personaId ? (
+        {playerId ? (
           <>
             <div className="flex items-center gap-2.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 ring-1 ring-[var(--primary)]/30">
               <button
@@ -92,7 +98,28 @@ export function GamePartySection({
                 title={localizeUi("ui.chat.chatsettingsdrawer.changePersona")}
               >
                 {(() => {
-                  const p = personas.find((persona) => persona.id === chat.personaId);
+                  // A Game player moved to Characters since keeps playing (#10015): shown as the card it is now.
+                  if (player?.library === "character") {
+                    const character = player.card;
+                    return (
+                      <>
+                        <Avatar
+                          src={character.avatarPath}
+                          crop={getCharacterInfo(character).avatarCrop}
+                          size="lg"
+                          className="bg-[var(--accent)] text-xs font-semibold"
+                          fallback={charName(character)[0]}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <span className="block truncate text-xs">{charName(character)}</span>
+                          <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
+                            {charTitle(character) || localizeUi("ui.chat.personapicker.characterSource")}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  }
+                  const p = player?.library === "persona" ? player.card : null;
                   return p ? (
                     <>
                       <DrawerPersonaAvatar persona={p} size="md" />
@@ -115,7 +142,7 @@ export function GamePartySection({
               <div className="ml-auto flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => toggleInlineResourceEditor("persona", chat.personaId!)}
+                  onClick={() => toggleInlineResourceEditor(playerLibrary, playerId)}
                   className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                   title={t("chat.settings.actions.editPersonaCard")}
                   aria-label={t("chat.settings.actions.editPersonaCard")}
@@ -124,7 +151,7 @@ export function GamePartySection({
                 </button>
                 <button
                   type="button"
-                  onClick={() => updateChat.mutate({ id: chat.id, personaId: null })}
+                  onClick={() => updateChat.mutate({ id: chat.id, playerCardId: null })}
                   className={CHAT_RESOURCE_REMOVE_BUTTON_CLASS}
                   data-chat-settings-remove-resource="persona"
                   title={localizeUi("ui.chat.chatsettingsdrawer.removePersona")}
@@ -134,9 +161,14 @@ export function GamePartySection({
               </div>
             </div>
             {renderInlineCardEditor(
-              "persona",
-              chat.personaId,
-              personas.find((persona) => persona.id === chat.personaId)?.name ?? "Unknown persona",
+              playerLibrary,
+              playerId,
+              playerName ??
+                localizeUi(
+                  playerLibrary === "character"
+                    ? "ui.chat.chatsettingsdrawer.unknownCharacter"
+                    : "ui.chat.chatsettingsdrawer.unknownPersona",
+                ),
             )}
           </>
         ) : (
@@ -144,12 +176,9 @@ export function GamePartySection({
             {localizeUi("ui.chat.chatsettingsdrawer.noPersonaSelected")}
           </p>
         )}
-        <PersonaHistoryReassignDropdown
-          chatId={chat.id}
-          targetName={personas.find((persona) => persona.id === chat.personaId)?.name ?? null}
-        />
+        <PersonaHistoryReassignDropdown chatId={chat.id} targetName={playerName} />
 
-        {!chat.personaId && (
+        {!playerId && (
           <button
             onClick={() => setShowPersonaPicker((open) => !open)}
             className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
@@ -166,13 +195,9 @@ export function GamePartySection({
           open={showPersonaPicker}
           onOpenChange={setShowPersonaPicker}
           anchorRef={gamePersonaBtnRef}
-          value={chat.personaId ? { persona: chat.personaId } : null}
+          value={playerId && playerLibrary === "persona" ? { persona: playerId } : null}
           onChange={(next) =>
-            updateChat.mutate({
-              id: chat.id,
-              personaId: next && "persona" in next ? next.persona : null,
-              personaCharacterId: null,
-            })
+            updateChat.mutate({ id: chat.id, playerCardId: next && "persona" in next ? next.persona : null })
           }
         />
       </div>
@@ -209,21 +234,15 @@ export function GamePartySection({
                       className="flex min-w-0 flex-1 items-center gap-2.5 text-left transition-colors hover:opacity-80"
                       title={localizeUi("ui.chat.chatsettingsdrawer.openCharacterCard")}
                     >
-                      {c.avatarPath ? (
-                        <span className="relative block h-7 w-7 shrink-0 overflow-hidden rounded-full">
-                          <img
-                            src={c.avatarPath}
-                            alt={name}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                            style={getAvatarCropStyle(getCharacterInfo(c).avatarCrop)}
-                          />
-                        </span>
-                      ) : (
-                        <div className="mari-avatar-placeholder mari-avatar-placeholder--character flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold">
-                          {name[0]}
-                        </div>
-                      )}
+                      <Avatar
+                        src={c.avatarPath}
+                        alt={name}
+                        crop={getCharacterInfo(c).avatarCrop}
+                        loading="lazy"
+                        fallbackFrameClassName="mari-avatar-placeholder mari-avatar-placeholder--character"
+                        fallbackClassName="text-[0.625rem] font-bold"
+                        fallback={name[0]}
+                      />
                       <div className="min-w-0 flex-1">
                         <span className="block truncate text-xs">{name}</span>
                         {title && (

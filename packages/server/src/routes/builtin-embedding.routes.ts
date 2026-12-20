@@ -11,6 +11,7 @@ import {
   BUILTIN_EMBEDDING_MODELS,
   DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY,
   type BuiltinEmbeddingModelId,
+  errorMessage,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -21,15 +22,11 @@ import {
   resetMemoryRecallVectorizerCache,
 } from "../services/memory-recall-embedding.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
-import { builtinEmbeddingService } from "../services/sidecar/builtin-embedding.service.js";
+import { builtinEmbeddingService } from "../platform/local-models/builtin-embedding.service.js";
 
 const modelIdSchema = z.enum(BUILTIN_EMBEDDING_MODELS.map((model) => model.id) as [BuiltinEmbeddingModelId]);
 const modelBody = z.object({ modelId: modelIdSchema });
 const rateLimit = { config: { rateLimit: UTILITY_SIDECAR_RATE_LIMIT } };
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export async function builtinEmbeddingRoutes(app: FastifyInstance) {
   // The page polls this once a second during a download, so it gets a poll-sized limit, not the utility one.
@@ -48,7 +45,7 @@ export async function builtinEmbeddingRoutes(app: FastifyInstance) {
     try {
       run = builtinEmbeddingService.startDownload(modelId);
     } catch (error) {
-      return reply.status(409).send({ error: message(error) });
+      return reply.status(409).send({ error: errorMessage(error) });
     }
     // Nobody waits on this response, so the re-index has no reply to report on.
     const noReply = { header: () => undefined } as unknown as Pick<FastifyReply, "header">;
@@ -83,7 +80,7 @@ export async function builtinEmbeddingRoutes(app: FastifyInstance) {
         return builtinEmbeddingService.getStatus();
       });
     } catch (error) {
-      return reply.status(400).send({ error: message(error) });
+      return reply.status(400).send({ error: errorMessage(error) });
     }
   });
 
@@ -94,7 +91,7 @@ export async function builtinEmbeddingRoutes(app: FastifyInstance) {
       await builtinEmbeddingService.ensureRunning();
       return builtinEmbeddingService.getStatus();
     } catch (error) {
-      return reply.status(400).send({ error: message(error) });
+      return reply.status(400).send({ error: errorMessage(error) });
     }
   });
 

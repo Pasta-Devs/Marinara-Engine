@@ -1,21 +1,16 @@
-// ──────────────────────────────────────────────
 // React Query: chat settings profiles (legacy hook/route names retain "ChatPreset")
-// ──────────────────────────────────────────────
 import { useIsMutating, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { advanceStarredProfileDraft } from "../lib/chat-setup-draft";
 import { useChatStore } from "../stores/chat.store";
 import { api } from "../lib/api-client";
 import { CHAT_PRESET_APPLY_MUTATION_KEY, chatPresetApplyFilters } from "../lib/chat-preset-apply";
+import { chatPresetKeys } from "../lib/chat-keys";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot, syncCachedChat } from "./use-chats";
 import type { Chat, ChatMode, ChatPreset, ChatPresetSettings } from "@marinara-engine/shared";
 
-export const chatPresetKeys = {
-  all: ["chat-presets"] as const,
-  list: (mode?: ChatMode | null) => [...chatPresetKeys.all, "list", mode ?? "all"] as const,
-};
-
-export function useChatPresets(mode?: ChatMode | null) {
+export function useChatPresets(mode?: ChatMode | null, options?: { enabled?: boolean }) {
   return useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: chatPresetKeys.list(mode ?? null),
     queryFn: () => api.get<ChatPreset[]>(mode ? `/chat-presets?mode=${encodeURIComponent(mode)}` : "/chat-presets"),
     staleTime: 60_000,
@@ -112,17 +107,24 @@ export function useApplyChatPreset() {
       chatId,
       connectionId,
       keepPersona,
+      keepModel,
+      keepPromptPreset,
     }: {
       presetId: string;
       chatId: string;
       connectionId?: string | null;
       /** The user picked a persona for this chat, so it stays instead of the profile's. */
       keepPersona?: boolean;
+      /** The chat keeps its own Model and prompt preset (bulk apply from the chats list). */
+      keepModel?: boolean;
+      keepPromptPreset?: boolean;
       initialSetupProfile?: ChatPreset;
     }) =>
       api.post<Chat>(`/chat-presets/${presetId}/apply/${chatId}`, {
         ...(connectionId !== undefined && { connectionId }),
         ...(keepPersona && { keepPersona }),
+        ...(keepModel && { keepModel }),
+        ...(keepPromptPreset && { keepPromptPreset }),
       }),
     onMutate: ({ chatId }) => ({ metadataVersion: captureChatMetadataVersion(chatId) }),
     onSuccess: (data, variables, context) => {
@@ -137,7 +139,7 @@ export function useApplyChatPreset() {
       if (data) syncCachedChat(qc, guardServerChatSnapshot(qc, data, context?.metadataVersion ?? 0));
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      qc.invalidateQueries({ queryKey: chatKeys.groups() });
       // A profile persona keeps earlier messages under their persona and can add a "now playing as" turn.
       qc.invalidateQueries({ queryKey: chatKeys.messages(variables.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.messageCount(variables.chatId) });
@@ -162,7 +164,7 @@ export function useApplyChatPresetToFollowers() {
     onSuccess: ({ chatIds }) => {
       for (const chatId of chatIds) qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      qc.invalidateQueries({ queryKey: chatKeys.groups() });
     },
   });
 }

@@ -1,5 +1,5 @@
 /**
- * laptop 2026-10-26, cheap-model GM playtests of an SRD 5e game:
+ * Cheap-model GM playtests of an SRD 5e game:
  * - the Game Master picked its own d20 face, by writing a complete record whose sums held up (7 checks,
  *   6 successes) or a sparse `rolls="N"` the Engine adopted as the player's die;
  * - `who="Lethariel"` for the card "Lethariel Moonwhisper" rolled with no modifier and said nothing;
@@ -8,10 +8,6 @@
  *   refused when the narration names nobody.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -19,12 +15,12 @@ import {
   type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-gm-dice-who-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-gm-dice-who");
 
 try {
   const [
@@ -32,6 +28,7 @@ try {
       buildSkillCheckRulesetContext,
       engineIssuedD20Faces,
       playerSubmittedD20Faces,
+      submittedRoomTurn,
       resolveSkillCheckTagsInContent,
       rulesetCheckModifierFor,
     },
@@ -41,8 +38,7 @@ try {
     import("../../../packages/server/src/services/game/one-request-dice.js"),
   ]);
 
-  const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-  const parsedExample = parseRulesetDefinition(JSON.parse(readFileSync(fileURLToPath(exampleUrl), "utf8")));
+  const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsedExample.ok);
   const fiveE: RulesetDefinition = parsedExample.definition;
   const levelBuild = (level: number, overrides: Partial<RulesetSheetBuild> = {}): RulesetSheetBuild => {
@@ -102,6 +98,145 @@ try {
       ]),
       [11, 2, 19],
     );
+  }
+
+  // The host can roll before or after a guest. Neither a pass nor an old roll can supply a die.
+  {
+    const { resolveRoomGenerationPolicy } =
+      await import("../../../packages/server/src/services/multiplayer/generation-policy.js");
+    const claim = { roomId: "room_dice", epoch: "epoch_dice", operationId: "claim_dice" };
+    const participants = ["Mira", "Tam the Bold"].map((name, i) => ({
+      id: i ? "guest" : "host",
+      displayName: "[dice: 1d20 = 20]",
+      persona: { name, description: "" },
+      isHost: !i,
+    }));
+    for (const requiredParticipantIds of [
+      ["host", "guest"],
+      ["guest", "host"],
+    ]) {
+      const round = {
+        phase: "resolving",
+        resolutionId: claim.operationId,
+        requiredParticipantIds,
+        submissions: {
+          host: { text: "I hide. [dice: 1d20 = 14]" },
+          guest: { pass: true, text: "[dice: 1d20 = 20]" },
+          old: { text: "[dice: 1d20 = 19]" },
+        },
+      };
+      const metadata = {
+        multiplayer: {
+          ...claim,
+          generationOperationId: claim.operationId,
+          role: "host",
+          version: 1,
+          status: "active",
+          participants,
+          round,
+        },
+      };
+      const policy = resolveRoomGenerationPolicy("chat", metadata, [], claim)!;
+      const dice = submittedRoomTurn(policy, metadata);
+      assert.equal(dice.submitted, true);
+      assert.deepEqual(
+        [...dice.byName.values()].flat().filter((n) => n !== 14),
+        [],
+      );
+      const result = await resolveSkillCheckTagsInContent(
+        '[skill_check: skill="Athletics" dc="12" who="Tam" rolls="14"] [skill_check: skill="Stealth" dc="15" who="Mira" rolls="14"] [skill_check: skill="Stealth" dc="15" who="Mira" rolls="14"]',
+        {
+          loadContext: async () => context,
+          rollD20: scripted([5, 6]),
+          rulesetPinned: true,
+          issuedD20s: [],
+          roomD20s: dice.byName,
+        },
+      );
+      assert.deepEqual(
+        [...result.content.matchAll(/rolls="(\d+)"/g)].map((m) => Number(m[1])),
+        [5, 14, 6],
+        result.content,
+      );
+      round.submissions.host.text = "[To the GM] How does this work?";
+      assert.equal(submittedRoomTurn(policy, metadata).addressMode, "gm");
+      round.submissions.guest = { pass: false, text: "I open the gate." };
+      assert.equal(submittedRoomTurn(policy, metadata).addressMode, undefined);
+      round.resolutionId = "earlier_turn";
+      assert.equal(submittedRoomTurn(policy, metadata).submitted, false);
+    }
+  }
+
+  {
+    const guest = { skills: { Stealth: 5 }, attributes: null, sheetAttributes: {} };
+    const guestCheck = '[skill_check: skill="Stealth" dc="15" rolls="14" who="Rowan"]';
+    for (const names of [["rowan"], ["rowan vale"], ["rowan vale", "rowan lark"]]) {
+      const roomD20s = new Map(names.map((name) => [name, [14]]));
+      const check = await resolveSkillCheckTagsInContent(guestCheck + ' [skill_check: skill="Stealth" dc="15"]', {
+        loadContext: async () => ({
+          ...guest,
+          skills: { Stealth: -2 },
+          roomCharacters: new Map(names.map((name) => [name, guest])),
+        }),
+        rollD20: scripted([11]),
+        issuedD20s: [],
+        roomD20s,
+      });
+      assert.match(check.content, /rolls="11" used="11" modifier="-2"/, "the host can still roll");
+      if (names.length > 1) {
+        assert.match(check.content, /reason="unknown-roller"/);
+        assert.equal(check.resolved, 1, "an ambiguous short name cannot select a player's sheet");
+        assert.deepEqual([...roomD20s.values()], [[14], [14]]);
+      } else {
+        assert.match(check.content, /modifier="5"/);
+        assert.match(check.content, /who="Rowan"/);
+        assert.deepEqual([...roomD20s.values()], [[]]);
+      }
+    }
+    const valid = '[skill_check: skill="Stealth" dc="15" rolls="14" who="Mira"]';
+    const result = await resolveSkillCheckTagsInContent(valid.replace('dc="15"', 'dc="9999999"') + " " + valid, {
+      loadContext: async () => context,
+      rollD20: scripted([]),
+      rulesetPinned: true,
+      issuedD20s: [],
+      roomD20s: new Map([["mira", [14]]]),
+    });
+    assert.equal(result.resolved, 1, result.content);
+    assert.match(result.content, /rolls="14" used="14"/);
+    const session = createGameTurnChanceSession({
+      db: null as never,
+      chatId: "room",
+      loadModifierContext: async () => context,
+      roll: scripted([2]),
+      playerD20s: [],
+      roomD20s: new Map([["mira", [14]]]),
+    });
+    const blocks = ["one", "two"]
+      .map(
+        (label) =>
+          valid.replace("]", ' branch="' + label + '"]') +
+          "\n[branch: " +
+          label +
+          "]\n[on success] Hidden.\n[on failure] Seen.\n[/branch]",
+      )
+      .join("\n");
+    const branches = await resolveGameTurnBranches(blocks, session);
+    assert.match(branches.content, /rolls="14"[\s\S]*Hidden[\s\S]*rolls="2"[\s\S]*Seen/, branches.content);
+    const plain = structuredClone(fiveE);
+    if (plain.resolution.kind !== "dice-sum") throw new Error("expected sum");
+    plain.resolution.dice = { count: 2, sides: 12 };
+    const faces = [7, 5];
+    const nonD20 = await resolveSkillCheckTagsInContent(
+      '[skill_check: skill="Stealth" dc="15" who="Mira" rolls="7,5" used="12" modifier="9" total="21" result="success" mode="normal" resolution="sum" dice="2d12"]',
+      {
+        loadContext: async () => ({ ...context, ruleset: buildSkillCheckRulesetContext(plain, cards, cards[0]) }),
+        rulesetPinned: true,
+        issuedD20s: [],
+        roomD20s: new Map([["mira", faces]]),
+      },
+    );
+    assert.equal(nonD20.resolved, 1, nonD20.content);
+    assert.deepEqual(faces, [7, 5]);
   }
 
   // ── A complete record stands only on a die somebody else threw ──
@@ -178,8 +313,7 @@ try {
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Stealth", "Pip"), 0);
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Athletics", "the"), 0);
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Stealth", "Pip Wren"), 2);
-    // A tool the sheet does not name, with no with=, rolls with the roller's best ability (laptop room
-    // playtest 2026-10-30: leatherworking rolled +0); a with= still decides, a stranger has nothing.
+    // A tool the sheet does not name, with no with=, rolls with the roller's best ability (leatherworking rolled +0); a with= still decides, a stranger has nothing.
     const abilityOf = (label: string) => rulesetCheckModifierFor(context.ruleset!, label, "Tam");
     const best = Math.max(...context.ruleset!.definition.sheet.abilities.map((ability) => abilityOf(ability.label)));
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Leatherworker's tools", "Tam"), best);
@@ -227,7 +361,7 @@ try {
     // Named only after the tag, in the same paragraph.
     const later = await run(`The hall is dark. [skill_check: skill="Stealth" dc="13"] Pip holds her breath.`);
     assert.match(later.content, /who="Pip Tumblewick"/);
-    // Nobody named: nobody is picked (cheap-GM playtest 2026-10-26); the check is refused, and says why.
+    // Nobody named: nobody is picked; the check is refused, and says why.
     const nobody = await run(`The party creeps on. [skill_check: skill="Stealth" dc="13"]`, directed, []);
     assert.match(nobody.content, /reason="unknown-roller"\]$/);
     const reread = parseSkillCheckTagBody(nobody.content.slice(nobody.content.indexOf("[skill_check:") + 13, -1));
@@ -245,7 +379,5 @@ try {
 
   console.info("game ruleset GM dice and who regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

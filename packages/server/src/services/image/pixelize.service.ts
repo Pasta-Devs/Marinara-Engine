@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Pixelize: deterministic post-processing for AI-generated pixel art (#5096)
-// ──────────────────────────────────────────────
 // Image models asked for pixel art return approximately pixel art: anti-aliased
 // edges, off-grid pixels, soft alpha, drifting palettes. This converts that
 // probabilistic output into an asset that can sit beside authored pixel art:

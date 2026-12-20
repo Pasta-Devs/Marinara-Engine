@@ -8,6 +8,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsWindow, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
 
@@ -48,6 +49,7 @@ const EXPECTED_SECTIONS: Record<ChatMode, string[]> = {
     "roleplay-chat-branches",
     "connection",
     "prompt-preset",
+    "preset-variables",
     "advanced-parameters",
     "roleplay-persona",
     "roleplay-characters",
@@ -85,6 +87,7 @@ const EXPECTED_SECTIONS: Record<ChatMode, string[]> = {
     "game-background",
     "game-gallery",
     "combat-style",
+    "game-icons",
     "game-widgets",
     "game-memory-recall",
     "function-calling",
@@ -98,42 +101,17 @@ async function createCharacter(request: APIRequestContext, name: string) {
   return ((await response.json()) as { id: string }).id;
 }
 
-async function createChat(request: APIRequestContext, mode: ChatMode, characterIds: string[]) {
-  const response = await request.post("/api/chats", {
-    data: { name: `${mode} Chat Settings sections`, mode, characterIds },
+async function createChat(request: APIRequestContext, mode: ChatMode, characterIds: string[], promptPresetId?: string) {
+  const chat = await createApiChat(request, {
+    name: `${mode} Chat Settings sections`,
+    mode,
+    characterIds,
+    ...(promptPresetId ? { promptPresetId } : {}),
+    metadata:
+      mode === "game" ? activeGame("chat-settings-sections-game") : mode === "roleplay" ? { enableAgents: true } : {},
+    messages: mode === "game" ? [{ role: "assistant", content: "The sections test game begins." }] : [],
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  const metadata =
-    mode === "game"
-      ? {
-          gameId: "chat-settings-sections-game",
-          gameSessionStatus: "active",
-          gameSessionNumber: 1,
-          gameIntroPresented: true,
-        }
-      : mode === "roleplay"
-        ? { enableAgents: true }
-        : null;
-  if (metadata) {
-    expect((await request.patch(`/api/chats/${chat.id}/metadata`, { data: metadata })).ok()).toBeTruthy();
-  }
-  if (mode === "game") {
-    const message = await request.post(`/api/chats/${chat.id}/messages`, {
-      data: { role: "assistant", content: "The sections test game begins." },
-    });
-    expect(message.ok()).toBeTruthy();
-  }
   return { id: chat.id, mode };
-}
-
-async function setActiveChat(page: Page, chatId: string) {
-  await page.evaluate(async (nextChatId) => {
-    const module = (await import("/src/stores/chat.store.ts" as string)) as {
-      useChatStore: { getState(): { setActiveChatId(id: string): void } };
-    };
-    module.useChatStore.getState().setActiveChatId(nextChatId);
-  }, chatId);
 }
 
 /**
@@ -152,28 +130,67 @@ async function visibleSections(page: Page, order: "screen" | "code" = "screen") 
   }, order === "screen");
 }
 
-test("Chat Settings shows every section for each chat mode, in order, and each one opens", async ({
-  page,
-  request,
-}) => {
-  const characterIds = [await createCharacter(request, "Section Ada"), await createCharacter(request, "Section Bo")];
-  const regexResponse = await request.post("/api/regex-scripts", {
+// Made once for the three tests: two characters, one with a regex script of its own, a preset with a choice block
+// (Preset Variables) for the roleplay chat, and a chat in each mode.
+const fixture: {
+  characterIds: string[];
+  regexId?: string;
+  presetId?: string;
+  chats: Partial<Record<ChatMode, string>>;
+} = { characterIds: [], chats: {} };
+
+test.beforeAll(async ({ request }) => {
+  fixture.characterIds = await Promise.all([
+    createCharacter(request, "Section Ada"),
+    createCharacter(request, "Section Bo"),
+  ]);
+  const [regexResponse, presetResponse] = await Promise.all([
+    request.post("/api/regex-scripts", {
+      data: {
+        name: "Chat Settings sections fixture",
+        findRegex: "SECTIONS_FIXTURE",
+        replaceString: "",
+        placement: ["ai_output"],
+        targetCharacterIds: [fixture.characterIds[0]],
+      },
+    }),
+    request.post("/api/prompts", { data: { name: "Chat Settings sections preset" } }),
+  ]);
+  expect(regexResponse.ok()).toBeTruthy();
+  fixture.regexId = ((await regexResponse.json()) as { id: string }).id;
+  expect(presetResponse.ok()).toBeTruthy();
+  fixture.presetId = ((await presetResponse.json()) as { id: string }).id;
+  // Every option needs an id, as the preset editor sends; the route answers 400 without one.
+  const choiceBlockResponse = await request.post(`/api/prompts/${fixture.presetId}/variables`, {
     data: {
-      name: "Chat Settings sections fixture",
-      findRegex: "SECTIONS_FIXTURE",
-      replaceString: "",
-      placement: ["ai_output"],
-      targetCharacterIds: [characterIds[0]],
+      variableName: "tone",
+      question: "Tone",
+      options: [
+        { id: "tone_warm", label: "Warm", value: "warm" },
+        { id: "tone_crisp", label: "Crisp", value: "crisp" },
+      ],
     },
   });
-  expect(regexResponse.ok()).toBeTruthy();
-  const regexId = ((await regexResponse.json()) as { id: string }).id;
-  const chats = [
-    await createChat(request, "conversation", characterIds),
-    await createChat(request, "roleplay", characterIds),
-    await createChat(request, "game", characterIds),
-  ];
-  try {
+  expect(choiceBlockResponse.ok(), await choiceBlockResponse.text()).toBeTruthy();
+  const chats = await Promise.all([
+    createChat(request, "conversation", fixture.characterIds),
+    createChat(request, "roleplay", fixture.characterIds, fixture.presetId),
+    createChat(request, "game", fixture.characterIds),
+  ]);
+  for (const chat of chats) fixture.chats[chat.mode] = chat.id;
+});
+
+test.afterAll(async ({ request }) => {
+  await Promise.all(Object.values(fixture.chats).map((id) => request.delete(`/api/chats/${id}?force=true`)));
+  if (fixture.presetId) await request.delete(`/api/prompts/${fixture.presetId}`);
+  if (fixture.regexId) await request.delete(`/api/regex-scripts/${fixture.regexId}`);
+  await Promise.all(fixture.characterIds.map((id) => request.delete(`/api/characters/${id}`)));
+});
+
+// One test per mode, each with its own time limit: the three modes open and close about 65 sections in all, which
+// took close to a single test's 60 s on Linux WebKit (#10872).
+for (const mode of Object.keys(EXPECTED_SECTIONS) as ChatMode[]) {
+  test(`Chat Settings shows every section for a ${mode} chat, in order, and each one opens`, async ({ page }) => {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await seedUIState(page, {
       hasCompletedOnboarding: true,
@@ -186,54 +203,42 @@ test("Chat Settings shows every section for each chat mode, in order, and each o
         localStorage.setItem("marinara:whats-new:seen-version", version);
         localStorage.setItem("marinara-active-chat-id", chatId);
       },
-      { chatId: chats[0]!.id, version: APP_VERSION },
+      { chatId: fixture.chats[mode]!, version: APP_VERSION },
     );
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     await page.goto("/");
 
-    for (const [index, chat] of chats.entries()) {
-      if (index > 0) await setActiveChat(page, chat.id);
-      await expect(page.locator(`[data-chat-mode="${chat.mode}"]`)).toBeVisible();
-      const settings = await openChatSettings(page);
-      // Sections that wait on data appear a moment later, so poll until the list settles.
-      await expect
-        .poll(() => visibleSections(page), { message: `${chat.mode} Chat Settings sections` })
-        .toEqual(EXPECTED_SECTIONS[chat.mode]);
-      // Keyboard and screen readers follow the page's code order, so it must match what's on screen.
-      expect(await visibleSections(page, "code"), `${chat.mode} sections in reading order`).toEqual(
-        EXPECTED_SECTIONS[chat.mode],
-      );
-      // The code order alone places the sections this fixture shows; a CSS order on one would let the two drift.
-      const reordered = await settings.evaluate((root) =>
-        Array.from(root.querySelector("[data-chat-control-dock]")!.parentElement!.children)
-          .filter((element) => getComputedStyle(element).order !== "0")
-          .map((element) => element.outerHTML.slice(0, 120)),
-      );
-      expect(reordered, `${chat.mode}: no section is moved by CSS order`).toEqual([]);
+    await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();
+    const settings = await openChatSettings(page);
+    // Sections that wait on data appear a moment later, so poll until the list settles.
+    await expect
+      .poll(() => visibleSections(page), { message: `${mode} Chat Settings sections` })
+      .toEqual(EXPECTED_SECTIONS[mode]);
+    // Keyboard and screen readers follow the page's code order, so it must match what's on screen.
+    expect(await visibleSections(page, "code"), `${mode} sections in reading order`).toEqual(EXPECTED_SECTIONS[mode]);
+    // The code order alone places the sections this fixture shows; a CSS order on one would let the two drift.
+    const reordered = await settings.evaluate((root) =>
+      Array.from(root.querySelector("[data-chat-control-dock]")!.parentElement!.children)
+        .filter((element) => getComputedStyle(element).order !== "0")
+        .map((element) => element.outerHTML.slice(0, 120)),
+    );
+    expect(reordered, `${mode}: no section is moved by CSS order`).toEqual([]);
 
-      // A section's body only renders while it is open, so open each one and check it has content. Each closes again
-      // after its check: a section still loading (its code or its data) grows when it lands, and moves the next
-      // section's header while that one is being clicked.
-      for (const id of EXPECTED_SECTIONS[chat.mode].filter((section) => section !== "settings-profiles")) {
-        const drawer = settings.locator(`[data-drawer="${id}"]`);
-        const toggle = drawerToggle(drawer);
-        await toggle.scrollIntoViewIfNeeded();
-        if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-        await expect(toggle, `${id} opens`).toHaveAttribute("aria-expanded", "true");
-        await expect(drawer.locator(":scope > .mari-drawer__body"), `${id} has content`).not.toBeEmpty();
-        await toggle.click();
-        await expect(toggle, `${id} closes`).toHaveAttribute("aria-expanded", "false");
-      }
-      // Checked again after opening everything, so a section that shows up late fails too.
-      expect(await visibleSections(page), `${chat.mode} sections after opening each one`).toEqual(
-        EXPECTED_SECTIONS[chat.mode],
-      );
-      expect(pageErrors, `${chat.mode}: no page errors`).toEqual([]);
+    // A section's body only renders while it is open, so open each one and check it has content. Each closes again
+    // after its check: a section still loading (its code or its data) grows when it lands, and moves the next
+    // section's header while that one is being clicked. A click scrolls its header into view by itself.
+    for (const id of EXPECTED_SECTIONS[mode].filter((section) => section !== "settings-profiles")) {
+      const drawer = settings.locator(`[data-drawer="${id}"]`);
+      const toggle = drawerToggle(drawer);
+      if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+      await expect(toggle, `${id} opens`).toHaveAttribute("aria-expanded", "true");
+      await expect(drawer.locator(":scope > .mari-drawer__body"), `${id} has content`).not.toBeEmpty();
+      await toggle.click();
+      await expect(toggle, `${id} closes`).toHaveAttribute("aria-expanded", "false");
     }
-  } finally {
-    await Promise.all(chats.map((chat) => request.delete(`/api/chats/${chat.id}?force=true`)));
-    await request.delete(`/api/regex-scripts/${regexId}`);
-    await Promise.all(characterIds.map((id) => request.delete(`/api/characters/${id}`)));
-  }
-});
+    // Checked again after opening everything, so a section that shows up late fails too.
+    expect(await visibleSections(page), `${mode} sections after opening each one`).toEqual(EXPECTED_SECTIONS[mode]);
+    expect(pageErrors, `${mode}: no page errors`).toEqual([]);
+  });
+}

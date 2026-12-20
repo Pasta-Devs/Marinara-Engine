@@ -1,3 +1,5 @@
+import { chosenGameSetting, filledInGameSetting } from "../../lib/game-setting";
+import { withChatPersona } from "../../lib/chat-cards";
 import { GameStoryBoundariesFields } from "./GameStoryBoundariesFields";
 import {
   audioConnectionSupportsGeneration,
@@ -20,13 +22,12 @@ import {
   type GenerateSpatialMapDraftResponse,
   type WorldKitInput,
 } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Game: Setup Wizard (initial game setup modal)
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, type ChangeEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   Wand2,
   ArrowRight,
@@ -104,7 +105,7 @@ import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { useDefaultPreset, usePresets } from "../../hooks/use-presets";
-import { useCharacterGroups, usePersonas } from "../../hooks/use-characters";
+import { useCharacterGroups, usePersona, usePersonas } from "../../hooks/use-characters";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 import { GameSetupRulesChooser, GameSetupRulesetSheetStatus } from "./GameSetupRulesChooser";
 import { getCombatStyle, isBuiltInCombatStyle, listCombatStyles, resolveCombatStyle } from "./combat-styles";
@@ -129,6 +130,7 @@ import {
 import { SettingsSwitchTrack } from "../panels/settings/SettingControls";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useEligibleLorebookEntries, useLorebooks, type EligibleLorebookEntry } from "../../hooks/use-lorebooks";
+import { GameVoicePicker } from "./GameVoicePicker";
 import { GameSetupLoreEntryPicker, SETUP_LORE_ENTRY_LIMIT } from "./GameSetupLoreEntryPicker";
 import {
   selectGameExperiencePackages,
@@ -146,8 +148,10 @@ import {
   buildGameSetupShareFile,
   parseGameSetupShareFileJson,
   resolveGameSetupImport,
+  setupGmVoice,
 } from "../../lib/game-setup-share";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
+import { openAddConnection } from "../../lib/add-connection";
 import {
   filterAudioGenerationConnections,
   matchesAudioGenerationConnectionId,
@@ -172,6 +176,8 @@ import { Modal } from "../ui/Modal";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { folderMoveOptions, withFolderDescendants } from "../../lib/folder-tree";
+import { spotifyKeys } from "../../lib/query-keys";
 
 /** The "Surprise me!" chip, told apart from the localized ideas by this value, never by its text. */
 const SURPRISE_SUGGESTION = "__surprise__";
@@ -205,13 +211,13 @@ export interface GameSetupWizardProps {
   onComplete: (
     config: GameSetupConfig,
     preferences: string,
-    connections: { gmConnectionId?: string; shareLabels?: GameInitialSetupLabels },
+    connections: { gmConnectionId?: string; shareLabels?: GameInitialSetupLabels; gmVoiceEdited: boolean },
     gameName?: string,
     mapPlan?:
       | { mode: "manual" }
       | { mode: "template"; selection: CapabilitySetupSelection }
       | { mode: "shared-world"; selection: CapabilitySetupSelection }
-      /** The atlas made from the game's world (worldgen W7), reviewed and saved like a drafted map. */
+      /** The atlas made from the game's world, reviewed and saved like a drafted map. */
       | { mode: "world"; draft: GenerateSpatialMapDraftResponse }
       | {
           mode: "ai";
@@ -399,7 +405,7 @@ function RememberedTextNote({ onClear }: { onClear: () => void }) {
   return (
     <div className="mt-1 flex items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
       <span>{localizeUi("ui.game.gamesetupwizard.fromYourLastGame")}</span>
-      {/* A button that reads as one, under each field it empties (laptop pass 5 2026-10-26: the
+      {/* A button that reads as one, under each field it empties (the
           second, a bare underlined word, was easy to miss). */}
       <button
         type="button"
@@ -576,11 +582,11 @@ export function GameSetupWizard({
   const [rulesetImportNotice, setRulesetImportNotice] = useState<string | null>(null);
   // Classic Game Mode or the Overworld RPG, chosen once for a new game; new games start on the Overworld.
   const [gameStyle, setGameStyle] = useState<GameStyle>("overworld");
-  // The setting kit (worldgen W0): only for a new game on the Overworld, where it is needed for its world.
+  // The setting kit: only for a new game on the Overworld, where it is needed for its world.
   const [worldKit, setWorldKit] = useState<WorldKitInput | null>(null);
   // Whether the player picked the kit: until they do, the Overworld's kit follows the chosen genre.
   const kitChosenRef = useRef(false);
-  // An Experience's map pack (worldgen W9e) owns the kit, and the world when it ships maps, while the
+  // An Experience's map pack owns the kit, and the world when it ships maps, while the
   // Experience is on. The player's own choices stay untouched underneath and come back once it is off.
   const mapPackQuery = useExperienceMapPack(
     activeExperience?.manifest.contributions?.gameSurface?.mapPack ? activeExperience.id : null,
@@ -601,7 +607,7 @@ export function GameSetupWizard({
   const overworldChosen = overworldEnabled && (Boolean(mapPack) || gameStyle === "overworld");
   const effectiveWorldKit: WorldKitInput | null = mapPack ? mapPack.kit : worldKit;
   const checkedWorldKit = isNewGame && overworldChosen && effectiveWorldKit ? parseWorldKit(effectiveWorldKit) : null;
-  // The world made in that kit's words (worldgen W1): off unless the player asks for one.
+  // The world made in that kit's words: off unless the player asks for one.
   const [worldDraft, setWorldDraft] = useState<WorldDraft | null>(null);
   const mapPackDraft = useMemo(
     () => (mapPackWorld ? worldDraftFromWorld(mapPackWorld.world, mapPackWorld.story, mapPackWorld.snapshot) : null),
@@ -615,7 +621,7 @@ export function GameSetupWizard({
   const [generationElapsedSeconds, setGenerationElapsedSeconds] = useState(0);
   const [gameName, setGameName] = useState("");
   const [genres, setGenres] = useState<string[]>(["Fantasy"]);
-  // Whether the player chose the genres: until they do, a picked setting kit sets its own (worldgen W6g).
+  // Whether the player chose the genres: until they do, a picked setting kit sets its own.
   const genresChosenRef = useRef(false);
   // The suggestions' rotation, drawn once each time the wizard opens.
   const [suggestionOffset] = useState(() => Math.floor(Math.random() * SUGGESTION_SETTINGS.length * 2));
@@ -630,15 +636,15 @@ export function GameSetupWizard({
   const combatStyles = rulesetCombatStyles(activeRuleset?.definition);
   const combatStyle = rulesetCombatStyle(activeRuleset?.definition, pickedCombatStyle, listCombatStyles());
   const [gmBossControl, setGmBossControl] = useState(true);
-  // The named and the brilliant opponents too (combat AI P9).
+  // The named and the brilliant opponents too.
   const [gmNamedControl, setGmNamedControl] = useState(true);
-  // A cruel opponent may strike the fallen (combat AI T3): off unless asked for.
+  // A cruel opponent may strike the fallen: off unless asked for.
   const [cruelOpponents, setCruelOpponents] = useState(false);
   const [marinaraClasses, setMarinaraClasses] = useState(false);
-  // Every new game is on MRPG classes, an Experience too (owner 2026-11-06).
+  // Every new game is on MRPG classes, an Experience too.
   const classicClasses = isNewGame || marinaraClasses;
   const [permadeath, setPermadeath] = useState(false);
-  // Companions fight on their own unless the player plays them (Alyssa 2026-10-26): on unless asked.
+  // Companions fight on their own unless the player plays them: on unless asked.
   const [companionsOnTheirOwn, setCompanionsOnTheirOwn] = useState(true);
   const [gmMode, setGmMode] = useState<GameGmMode>("standalone");
   // The GM intro message (1.339): null follows the Experience's own.
@@ -646,11 +652,13 @@ export function GameSetupWizard({
   // The picked Experience's art style (1.372); a setup file's own art style settings come first.
   const [experienceArtStylePrompt, setExperienceArtStylePrompt] = useState<string | null>(null);
   const [gmCharacterId, setGmCharacterId] = useState<string | null>(null);
+  const [gmVoice, setGmVoice] = useState(() => (isNewGame ? null : setupGmVoice(chatMetadata?.gameGmVoice)));
+  const gmVoiceEdited = useRef(false);
   const [partyCharacterIds, setPartyCharacterIds] = useState<string[]>(() =>
     Array.from(new Set(initialPartyCharacterIds.filter((id) => characters.some((character) => character.id === id)))),
   );
   // Somebody added to the chat while the wizard is open (from Characters) joins the party it starts
-  // with (laptop re-test 2026-10-24: a member added mid-setup was left out of the game).
+  // with (a member added mid-setup was left out of the game).
   const seenPartyIds = useRef(new Set(partyCharacterIds));
   const offeredPartyIds = initialPartyCharacterIds.join("\n");
   useEffect(() => {
@@ -803,6 +811,7 @@ export function GameSetupWizard({
   const { data: promptPresetsList, isLoading: promptPresetsLoading } = usePresets();
   const { data: defaultPreset } = useDefaultPreset();
   const { data: personasList, isLoading: personasLoading } = usePersonas();
+  const { data: selectedPersona } = usePersona(personaId, { inChat: true });
   const { data: characterGroupsList } = useCharacterGroups();
   const { data: lorebooksList, isLoading: lorebooksLoading } = useLorebooks();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
@@ -906,7 +915,7 @@ export function GameSetupWizard({
   const lorebookKeeperInstalled = installedAgentIds.has("lorebook-keeper");
   const illustratorInstalled = installedAgentIds.has("illustrator");
   const spotifyPlaylistsQuery = useQuery({
-    queryKey: ["spotify", "playlists", 50],
+    queryKey: spotifyKeys.playlists(50),
     queryFn: () =>
       api.get<{
         playlists: Array<{
@@ -994,7 +1003,7 @@ export function GameSetupWizard({
         : selectedPromptPreset?.gamePrompt?.trim() || DEFAULT_GAME_SYSTEM_PROMPT,
     [gamePresentation, selectedPromptPreset?.gamePrompt],
   );
-  const personas = useMemo(() => personasList ?? [], [personasList]);
+  const personas = useMemo(() => withChatPersona(personasList, selectedPersona), [personasList, selectedPersona]);
   const characterFolders = useMemo(
     () =>
       ((characterGroupsList ?? []) as CharacterGroup[]).map((group) => ({
@@ -1003,6 +1012,18 @@ export function GameSetupWizard({
       })),
     [characterGroupsList],
   );
+  // A folder adds what it and its subfolders hold (#10402); the choice lists them in tree order, named by their path.
+  const characterFolderChoices = useMemo(() => {
+    const byId = new Map(characterFolders.map((folder) => [folder.id, folder]));
+    return folderMoveOptions(characterFolders).map((option) => ({
+      ...option,
+      characterIds: [
+        ...new Set(
+          [...withFolderDescendants(characterFolders, [option.id])].flatMap((id) => byId.get(id)?.characterIds ?? []),
+        ),
+      ],
+    }));
+  }, [characterFolders]);
   const validCharacterIds = useMemo(() => new Set(characters.map((character) => character.id)), [characters]);
 
   const lorebooks = useMemo(
@@ -1131,7 +1152,7 @@ export function GameSetupWizard({
 
   const addPartyMembersFromFolder = useCallback(
     (folderId: string) => {
-      const folder = characterFolders.find((entry) => entry.id === folderId);
+      const folder = characterFolderChoices.find((entry) => entry.id === folderId);
       if (!folder) return;
       const folderCharacterIds = folder.characterIds.filter((id) => validCharacterIds.has(id) && id !== gmCharacterId);
       setPartyCharacterIds((prev) => {
@@ -1143,7 +1164,7 @@ export function GameSetupWizard({
       });
       setPartyFolderId("");
     },
-    [characterFolders, gmCharacterId, validCharacterIds],
+    [characterFolderChoices, gmCharacterId, validCharacterIds],
   );
 
   const applySuggestion = useCallback((setter: (v: string) => void, value: string) => {
@@ -1318,11 +1339,10 @@ export function GameSetupWizard({
     ? {
         connectionId: gmConnectionId,
         genre: genres.join(", ") || "Fantasy",
-        setting: setting || `A ${(genres[0] ?? "fantasy").toLowerCase()} world`,
+        setting: setting || filledInGameSetting(genres),
         tone: tones.join(", ") || "Heroic",
         language: normalizedLanguage || undefined,
-        // The world is written with the reasoning effort chosen here, as the game is (cheap-GM playtest
-        // 2026-10-26: Medium was chosen and the world was still asked for at the connection's maximum).
+        // The world is written with the reasoning effort chosen here, as the game is (Medium was chosen and the world was still asked for at the connection's maximum).
         ...(customizeParameters
           ? { generationParameters: { ...(importedGenerationParametersRef.current ?? {}), ...generationParameters } }
           : {}),
@@ -1361,7 +1381,7 @@ export function GameSetupWizard({
       }
 
       const shareFile = parseGameSetupShareFileJson(await file.text());
-      const warnings = applySetupShareFile(shareFile);
+      const warnings = applySetupShareFile(shareFile, "import");
       const warningCount = warnings.length;
       setImportedSetupNotice(
         warningCount > 0
@@ -1376,17 +1396,13 @@ export function GameSetupWizard({
       }
     } catch (error) {
       setImportedSetupNotice(null);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.game.gamesetupwizard.couldNotImportThisGameModeSetupFile"),
-      );
+      toastError(error, localizeUi("ui.game.gamesetupwizard.couldNotImportThisGameModeSetupFile"));
     }
   };
 
   /** Fills every step from a setup snapshot (a shared file, or this game's own saved setup) and
    *  returns the selections this install could not restore. */
-  const applySetupShareFile = (shareFile: GameSetupShareFile) => {
+  const applySetupShareFile = (shareFile: GameSetupShareFile, source: "import" | "restore") => {
     const imported = resolveGameSetupImport(shareFile, {
       characters,
       connections,
@@ -1478,7 +1494,8 @@ export function GameSetupWizard({
     genresChosenRef.current = true;
     setGenres(importedGenres.length > 0 ? importedGenres : ["Fantasy"]);
     setCustomGenre("");
-    setSetting(config.setting);
+    // A shared game whose Setting box was left empty carries only the stand-in: the box stays empty.
+    setSetting(chosenGameSetting(config) ?? "");
     setTones(importedTones.length > 0 ? importedTones : ["Heroic"]);
     setCustomTone("");
     setDifficulty(
@@ -1502,6 +1519,10 @@ export function GameSetupWizard({
     setGmMode(config.gmMode);
     setGameIntro(config.gameIntro ?? null);
     setGmCharacterId(config.gmCharacterId ?? null);
+    // Only this game's own snapshot can restore a voice. A pick or reset while the lists loaded wins.
+    if (source === "restore" && !gmVoiceEdited.current) {
+      setGmVoice(setupGmVoice(chatMetadata?.gameGmVoice, shareFile.setup.config.gmVoice));
+    }
     setPartyCharacterIds(config.partyCharacterIds);
     setPersonaId(config.personaId ?? null);
     setPlayerGoals(config.playerGoals);
@@ -1610,7 +1631,7 @@ export function GameSetupWizard({
           setup: saved,
         }),
       );
-      const warnings = applySetupShareFile(shareFile);
+      const warnings = applySetupShareFile(shareFile, "restore");
       // This game's own ruleset and Experience are already fixed: no notice about importing them.
       setRulesetImportNotice(null);
       setExperienceImportNotice(null);
@@ -1636,7 +1657,7 @@ export function GameSetupWizard({
     return {
       ...buildExperienceSetup(activeExperience, experienceSeed, isNewGame),
       genre: genres.join(", ") || "Fantasy",
-      setting: setting || `A ${(genres[0] ?? "fantasy").toLowerCase()} world`,
+      setting: setting || filledInGameSetting(genres),
       tone: tones.join(", ") || "Heroic",
       difficulty: normalizeGameDifficulty(difficulty),
       ...(isNewGame ? { gameStyle: overworldChosen ? ("overworld" as const) : ("classic" as const) } : {}),
@@ -1655,21 +1676,21 @@ export function GameSetupWizard({
       ...(checkedWorldKit?.ok ? { worldKit: checkedWorldKit.kit } : {}),
       ...(checkedWorld?.ok ? { world: checkedWorld.world } : {}),
       ...(checkedWorld?.ok && checkedWorld.story ? { story: checkedWorld.story } : {}),
-      // A world another generator made goes with its snapshot (W11), played as it was made.
+      // A world another generator made goes with its snapshot, played as it was made.
       ...(checkedWorld?.ok && checkedWorld.snapshot ? { worldSnapshot: checkedWorld.snapshot } : {}),
       combatDirector: true,
-      // New Overworld games take tactical turns one unit at a time in a rolled order (combat C6c); Classic
+      // New Overworld games take tactical turns one unit at a time in a rolled order; Classic
       // keeps the party's phase then the enemies', as it always has.
       ...(overworldChosen ? { tacticalTurnOrder: "initiative" as const } : {}),
       gmBossControl,
       ...(gmBossControl ? { gmNamedControl } : {}),
       ...(cruelOpponents ? { cruelOpponents } : {}),
-      // Every new game fights with Classic classes (owner 2026-11-06): Legacy sheets stay only in games
+      // Every new game fights with Classic classes: Legacy sheets stay only in games
       // made before, which can upgrade from their Journal. A game set up again keeps what it had.
       ...(classicClasses ? { marinaraClasses: true } : {}),
       ...(classicClasses && permadeath ? { permadeath } : {}),
       ...(companionsOnTheirOwn ? {} : { playerRunsCompanions: true }),
-      // The board's size is the Game Master's to choose, by the place (2026-10-24, Alyssa).
+      // The board's size is the Game Master's to choose, by the place.
       spatialMapInstructions:
         enableAgents && hierarchicalMapsInstalled && draftSpatialMap
           ? spatialMapInstructions.trim() || undefined
@@ -1695,6 +1716,7 @@ export function GameSetupWizard({
       ...(violence ? { violence } : {}),
       ...(contentBoundaries.trim() ? { contentBoundaries: contentBoundaries.trim() } : {}),
       gmMode,
+      ...(gmVoice ? { gmVoice } : {}),
       gmCharacterId: gmMode === "character" && gmCharacterId ? gmCharacterId : undefined,
       ...(gameIntroForSetup(gameIntro) ? { gameIntro: gameIntroForSetup(gameIntro) } : {}),
       partyCharacterIds,
@@ -1845,6 +1867,7 @@ export function GameSetupWizard({
       {
         gmConnectionId: gmConnectionId ?? undefined,
         shareLabels: buildSetupShareLabels(),
+        gmVoiceEdited: gmVoiceEdited.current,
       },
       gameName.trim() || undefined,
       enableAgents && hierarchicalMapsInstalled && worldSpatialMap && checkedWorld?.ok && checkedWorldKit?.ok
@@ -2788,6 +2811,14 @@ export function GameSetupWizard({
                       </div>
                     )}
 
+                    <GameVoicePicker
+                      gmVoice={gmVoice}
+                      onChange={(voice) => {
+                        gmVoiceEdited.current = true;
+                        setGmVoice(voice);
+                      }}
+                    />
+
                     {/* Party Members */}
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -2822,7 +2853,7 @@ export function GameSetupWizard({
                       />
                       {characterFolders.length > 0 && (
                         <div className="mt-1.5 overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]">
-                          <div className="flex items-center gap-2 px-3 py-2">
+                          <div className="flex items-center gap-2 px-3 py-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
                             <FolderOpen size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />
                             <Select
                               label={localizeUi("ui.game.gamesetupwizard.addPartyMembersFromFolder")}
@@ -2830,7 +2861,7 @@ export function GameSetupWizard({
                               placeholder={localizeUi("ui.noodle.noodlehome.addFromFolder")}
                               onChange={(next) => setPartyFolderId(next)}
                               className="min-w-0 flex-1 bg-transparent text-xs text-[var(--foreground)] outline-none"
-                              options={characterFolders.map((folder) => {
+                              options={characterFolderChoices.map((folder) => {
                                 const newCount = folder.characterIds.filter(
                                   (id) =>
                                     validCharacterIds.has(id) &&
@@ -3295,8 +3326,16 @@ export function GameSetupWizard({
                           className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
                         />
                         {audioConnections.length === 0 && (
-                          <p className="mt-1 text-[0.55rem] text-amber-700 dark:text-amber-400/80">
+                          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[0.55rem] text-amber-700 dark:text-amber-400/80">
                             {localizeUi("connections.audioGeneration.setupEmpty")}
+                            {/* Add account opens over the wizard on its Music filter, like the import button above. */}
+                            <button
+                              type="button"
+                              onClick={() => openAddConnection({ kind: "music" })}
+                              className="font-medium text-[var(--primary)] hover:underline focus-visible:underline focus-visible:outline-none max-sm:min-h-11"
+                            >
+                              {localizeUi("connections.add.title")}
+                            </button>
                           </p>
                         )}
                       </div>
@@ -3551,7 +3590,7 @@ export function GameSetupWizard({
 
                       {/* Search + add */}
                       <div className="overflow-hidden rounded-lg ring-1 ring-[var(--border)] bg-[var(--card)]">
-                        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5">
+                        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
                           <Search size={12} className="text-[var(--muted-foreground)]" />
                           <input
                             value={lbSearch}

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// React Query: remote login, signed-in devices and pairing codes
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
+import { accessKeys } from "../lib/query-keys";
 
 export type RemoteSession = {
   id: string;
@@ -15,11 +13,9 @@ export type RemoteSession = {
 };
 export type PairingCode = { code: string; expiresAt: number };
 
-const sessionsKey = ["access-sessions"] as const;
-
 export function useRemoteSessions(enabled: boolean) {
   return useQuery({
-    queryKey: sessionsKey,
+    queryKey: accessKeys.sessions,
     queryFn: () => api.get<{ sessions: RemoteSession[] }>("/access/sessions").then((body) => body.sessions),
     enabled,
     retry: false,
@@ -29,7 +25,7 @@ export function useRemoteSessions(enabled: boolean) {
 /** Whether the Settings login form takes the setup code; asked only when the access status is refused. */
 export function useLoginSetupCode(enabled: boolean) {
   return useQuery({
-    queryKey: ["access-setup-code"],
+    queryKey: accessKeys.setupCode,
     queryFn: () => api.get<{ waiting: boolean; docker: boolean }>("/access/setup-code"),
     enabled,
     retry: false,
@@ -43,10 +39,10 @@ function useLoginMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
     mutationFn,
     onSuccess: async () => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["access-status"] }),
-        qc.invalidateQueries({ queryKey: sessionsKey }),
-        qc.invalidateQueries({ queryKey: ["access-refusals"] }),
-        qc.invalidateQueries({ queryKey: ["access-setup-code"] }),
+        qc.invalidateQueries({ queryKey: accessKeys.status }),
+        qc.invalidateQueries({ queryKey: accessKeys.sessions }),
+        qc.invalidateQueries({ queryKey: accessKeys.refusals }),
+        qc.invalidateQueries({ queryKey: accessKeys.setupCode }),
       ]);
     },
   });

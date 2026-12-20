@@ -4,18 +4,12 @@
 // asset, so a later "assign that one" means the picture the user sees.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { mock } from "node:test";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const root = mkdtempSync(join(tmpdir(), "marinara-mari-image-lightbox-"));
-const originalEnv = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
-process.env.DATA_DIR = root;
-process.env.FILE_STORAGE_DIR = join(root, "storage");
+const store = makeTempStore("mari-image-lightbox");
 process.env.LOG_LEVEL = "silent";
 
 const PNG = Buffer.from(
@@ -32,17 +26,12 @@ const sent: Array<{
   height?: number;
   init_images?: string[];
 }> = [];
-const imageServer = createServer((request, response) => {
-  let body = "";
-  request.on("data", (chunk) => (body += chunk));
-  request.on("end", () => {
-    if (body) sent.push({ url: request.url ?? "", ...(JSON.parse(body) as object) });
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify({ images: [PNG.toString("base64")] }));
-  });
+const imageServer = await startFakeProvider((request, response, body) => {
+  if (body) sent.push({ url: request.url ?? "", ...(JSON.parse(body) as object) });
+  response.setHeader("content-type", "application/json");
+  response.end(JSON.stringify({ images: [PNG.toString("base64")] }));
 });
-await new Promise<void>((resolve) => imageServer.listen(0, "127.0.0.1", resolve));
-const imageBaseUrl = `http://127.0.0.1:${(imageServer.address() as AddressInfo).port}`;
+const imageBaseUrl = imageServer.origin;
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify");
@@ -115,6 +104,7 @@ try {
   const recordBody = record.json() as { asset: Asset; regenerable: boolean };
   assert.equal(recordBody.asset.url, original.url);
   assert.equal(recordBody.asset.prompt, "a quiet library at night");
+  assert.deepEqual([recordBody.asset.width, recordBody.asset.height], [1, 1], "the manifest reports output pixels");
   assert.equal(recordBody.regenerable, true, "a generated image can be regenerated");
   assert.equal(
     (await app.inject("/api/gallery/mari-images/assets/not-an-asset")).statusCode,
@@ -159,8 +149,8 @@ try {
   };
   assert.equal(sent.at(-1)?.prompt, "a quiet library at night, candles", "the edited prompt is sent as written");
   assert.equal(sent.at(-1)?.negative_prompt, "text, blurry");
-  assert.equal(sent.at(-1)?.width, 832, "the saved width is reused");
-  assert.equal(sent.at(-1)?.height, 512, "the saved height is reused");
+  assert.equal(sent.at(-1)?.width, 832, "regeneration reuses the request width");
+  assert.equal(sent.at(-1)?.height, 512, "regeneration reuses the request height");
   assert.notEqual(result.asset.id, original.id, "a new asset");
   assert.equal(result.asset.kind, "background");
   assert.equal(result.asset.connectionId, connection.id);
@@ -552,10 +542,6 @@ try {
 } finally {
   await app.close();
   await db._fileStore?.close?.();
-  imageServer.close();
-  for (const [key, value] of Object.entries(originalEnv)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  rmSync(root, { recursive: true, force: true });
+  await imageServer.close();
+  await store.remove();
 }

@@ -1,26 +1,26 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { CapabilityPromptContextRequest } from "../../packages/server/src/services/capability-packages/capability-prompt-context.service.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-capability-preview-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("capability-preview");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createPromptsStorage } = await import("../../packages/server/src/services/storage/prompts.storage.js");
 const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
+const { promptsRoutes } = await import("../../packages/server/src/routes/prompts.routes.js");
+const { createLorebooksStorage } = await import("../../packages/server/src/services/storage/lorebooks.storage.js");
+const { registerCapabilityLorebookClaims } =
+  await import("../../packages/server/src/services/capability-packages/capability-lorebook-claims.service.js");
 const { registerCapabilityPromptContext } =
   await import("../../packages/server/src/services/capability-packages/capability-prompt-context.service.js");
 const { replaceBuiltInAgentDefinitions } = await import("../../packages/shared/dist/index.js");
@@ -41,10 +41,8 @@ replaceBuiltInAgentDefinitions([
   },
 ]);
 let received = "";
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_req, res, raw) => {
+  const body = JSON.parse(raw);
   received = body.messages.map((message: { content: string }) => message.content).join("\n");
   res.writeHead(200, { "content-type": "text/event-stream" });
   res.end(
@@ -57,16 +55,14 @@ const presets = createPromptsStorage(db);
 const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(promptsRoutes, { prefix: "/api/prompts" });
 let release = () => {};
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Fixture",
     provider: "custom",
     model: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "fixture",
   });
   const { characterDataSchema } = await import("../../packages/shared/dist/index.js");
@@ -178,9 +174,12 @@ try {
           "Preview and generation honor chat and audience boundaries",
         );
       }
+      // 1.849: only the preview says `preview`, so packages record nothing for it; everything else matches.
+      assert.equal(calls[0]?.preview, true, "The preview tells contributors it is a preview");
+      assert.equal(calls[1]?.preview, undefined, "A real turn is not a preview");
       assert.deepEqual(
         calls[0],
-        calls[1],
+        { ...calls[1], preview: true },
         "Preview and generation supply the same chat, mode, character, persona and placement context",
       );
       if (positioned)
@@ -205,13 +204,66 @@ try {
       );
     }
   }
+  // The preset preview runs no contributors and no claimed-book fallback, so a book claimed by a package without a
+  // lorebook provider stays in its native scan instead of vanishing from the preview.
+  {
+    const lorebooks = createLorebooksStorage(db);
+    const book = (await lorebooks.create({ name: "Claimed global", isGlobal: true } as Parameters<
+      typeof lorebooks.create
+    >[0])) as unknown as { id: string };
+    await lorebooks.createEntry({
+      lorebookId: book.id,
+      name: "Claimed constant",
+      content: "CLAIMED_CONSTANT_LORE",
+      constant: true,
+      keys: [],
+    } as Parameters<typeof lorebooks.createEntry>[0]);
+    const preset = await presets.create({ name: "Claimed preview", wrapFormat: "xml" });
+    assert.ok(preset);
+    for (const [identifier, type] of [
+      ["before", "world_info_before"],
+      ["history", "chat_history"],
+    ] as const)
+      await presets.createSection({
+        presetId: preset.id,
+        identifier,
+        name: identifier,
+        isMarker: true,
+        markerConfig: { type },
+      });
+    const chat = await chats.create({
+      name: "Claimed preview",
+      mode: "roleplay",
+      characterIds: [],
+      promptPresetId: preset.id,
+    });
+    assert.ok(chat);
+    await chats.patchMetadata(chat.id, { enableAgents: false, enableMemoryRecall: false });
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Hello." });
+    const releaseClaim = registerCapabilityLorebookClaims("contributor-only", (request) =>
+      request.chatId === chat.id ? [book.id] : null,
+    );
+    try {
+      const claimed = await app.inject({
+        method: "POST",
+        url: `/api/prompts/${preset.id}/preview`,
+        payload: { chatId: chat.id },
+      });
+      assert.equal(claimed.statusCode, 200, claimed.body);
+      assert.ok(
+        JSON.stringify(claimed.json().messages).includes("CLAIMED_CONSTANT_LORE"),
+        "a book claimed without a provider stays in the preview's native scan",
+      );
+    } finally {
+      releaseClaim();
+    }
+  }
   console.info(
     "Capability prompt preview: real generation parity in all modes, preset placement, inputs and deactivation passed.",
   );
 } finally {
   release();
   await app.close();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -1,5 +1,5 @@
 /**
- * Wall lab (thread "Review Classic AI action weighing", 2026-11-02): how hard each bestiary family is to
+ * Wall lab (thread "Review Classic AI action weighing"): how hard each bestiary family is to
  * hurt, per class. Every class of the level's tier against one standard foe of every family at that
  * level, as the Engine builds them at a fight's start: the best expected damage one action does (any
  * option the class has, basic attack included), as a share of the foe's HP, so "turns to kill".

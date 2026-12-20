@@ -8,7 +8,7 @@ Code you write and import yourself is treated as an **External Extension**. It s
 
 External Extensions are hidden until you open both safety steps in [Allow third-party imports](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env`, and **Allow third-party extension imports** under **Settings → Advanced → Danger Zone**.
 
-Importing and managing extensions also needs localhost access or the admin secret. From a phone, LAN address or remote browser, set `ADMIN_SECRET` on the server and enter the same value under **Settings → Advanced → Admin Access**.
+Importing and managing extensions also needs localhost access or the admin secret. From a phone, LAN address or remote browser, set `ADMIN_SECRET` on the server and enter the same value under **Settings → Advanced → Server & Updates → Admin Access**.
 
 Choose the least powerful runtime that can do the job:
 

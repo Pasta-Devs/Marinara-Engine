@@ -6,7 +6,7 @@ A style profile is a reusable "house style" that shapes every image prompt befor
 
 Every generated image starts as a text prompt: avatars, portraits, Conversation selfies, scene backgrounds, illustrations and sprites. A style profile is a saved set of rules Marinara adds to that prompt. It can add positive words (what you want), negative words (what you want to avoid) and a preferred prompt style. You pick one profile as the app-wide default. You can override it for one chat or one image model.
 
-To find the editor, open **Settings → Generations → Image Generation** and scroll to **Style Profiles**.
+To find the editor, open **Settings → Images & Video → Style Profiles**. In the sidebar you pick the profile from a dropdown. In a wide Settings window, the profiles are listed beside the editor, with a search box.
 
 ## The built-in profiles
 
@@ -35,9 +35,9 @@ The built-in profiles are:
 
 The default profile applies to every image unless a chat or image model overrides it.
 
-1. Open **Settings → Generations → Image Generation → Style Profiles**.
-2. Open the **Default style** list.
-3. Pick a profile.
+1. Open **Settings → Images & Video → Style Profiles**.
+2. Pick a profile.
+3. Click **Use as default**. The button then reads **Default style**.
 
 Your choice saves at once, and new images use it.
 
@@ -45,14 +45,14 @@ Your choice saves at once, and new images use it.
 
 You can edit a built-in profile in place, or use **Clone** to keep the original and build your own.
 
-1. Open the **Editing** dropdown and pick the profile closest to what you want.
-2. Click **Clone**. Marinara makes a copy, selects it for editing, and immediately makes the copy your app-wide default style.
-3. Change the **Name** field to something you will recognize.
+1. Pick the profile closest to what you want. Picking a profile only opens it for editing; your default stays the same.
+2. Click **Clone**. Marinara makes a copy and opens it for editing. Your default style stays the same.
+3. On the **General** tab, change the **Name** field to something you will recognize.
 4. Pick a **Prompt grammar** (explained in the next section).
 5. Fill in **Style text** with a plain description of the look you want. When an AI writes the image prompt, as the Illustrator, selfies and Noodle do, it follows your Style text instead of copying it. Other images, such as avatars, may get the Style text added as written.
-6. Add **Positive tags** (words to include) and **Negative tags** (words to avoid).
-7. Open the **Per-image tags** section to add extra tags for each image kind (avatar, portrait, selfie, background, illustration, sprite).
-8. Your clone became the app-wide default in step 2. To hand that role back to another profile, open **Default style** and pick the profile you want.
+6. Under **Base tags**, add words to include on the **Positive** tab and words to avoid on the **Negative** tab. A dot marks a tab that has tags.
+7. Open the **Per-image tags** tab to add extra tags for each image kind (avatar, portrait, selfie, background, illustration, sprite).
+8. To make your clone the app-wide default, click **Use as default**. A chat or image model with its own style profile keeps using that one.
 
 Two buttons help you manage profiles:
 
@@ -85,15 +85,15 @@ With **Off**, Illustrator keeps your configured **Illustration** tags even when 
 
 You can select **Off** grammar on a profile that adds style tags. The built-in **Off** profile also leaves its style fields empty. Your saved profiles keep their existing grammar until you change it.
 
-## The Test bench
+## Preview prompt
 
-The **Test bench**, inside the Style Profiles editor, previews exactly what Marinara would send, with no real image made.
+The **Preview prompt** tab of the Style Profiles editor previews exactly what Marinara would send, with no real image made.
 
 1. Pick an **Image kind** (for example, portrait or background).
 2. Type a rough prompt into **Sample input**.
 3. Read the **Final positive prompt** and **Final negative prompt** boxes.
 
-The Test bench also shows a short note about cleanup. When it changes nothing, it says "No cleanup needed for this sample." When it edits your prompt, it says how many duplicate or misplaced fragments it cleaned.
+The tab also shows a short note about cleanup. When it changes nothing, it says "No cleanup needed for this sample." When it edits your prompt, it says how many duplicate or misplaced fragments it cleaned.
 
 ## How Marinara cleans the prompt
 
@@ -112,7 +112,7 @@ Say you pick the **Danbooru / Illustrious** profile, set **Image kind** to portr
 masterpiece, masterpiece, red-haired knight, no watermark
 ```
 
-The Test bench then shows this **Final positive prompt**:
+The tab then shows this **Final positive prompt**:
 
 ```
 detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres

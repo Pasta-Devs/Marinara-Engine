@@ -193,7 +193,7 @@ When a character returns after leaving the scene, the tracker reuses their lates
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default) and an optional **Auto-Generate NPC Avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the look alone.
+- **Key settings**: **Add as Prompt Section** (on by default) and an optional **Auto-Generate NPC Avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the look alone. **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets the tracker switch a chat character to the matching outfit or form from their card's wardrobe when the story changes their clothes or transforms them, or take it off again, so their sprites follow (see [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe)). Its **Wardrobe instruction** is added after the tracker's prompt and can be edited. A custom agent that returns Character Tracker results and may edit trackers has the same setting. **Character fields** has a switch for **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** and **Stats**, all on by default. A field you turn off is left out of the tracker's prompt, the character cards, the Game Mode party cards and the tracker state sent to chat, agent and custom tool prompts, in every chat (Storyboard still reads saved values). Values saved before stay and come back when you turn the field on again. New NPC portraits are drawn from the **Look**, so keep it on if you use **Auto-Generate NPC Avatars**. **Default custom fields** takes one name per line. Characters the tracker adds from then on get these custom fields, and the tracker is asked to fill them in the update that adds them. Characters it already tracks keep the fields they have.
 
 ### Beholder
 
@@ -209,11 +209,11 @@ Tracks each character's clothing by body slot, held items, wounds, missing body 
 
 ### Persona Stats
 
-Tracks status bars for your own character, such as Satiety, Energy, and Hygiene, plus any custom bars you add. Use it for survival or life-sim style play.
+Tracks status bars for your own character, such as Satiety, Energy, and Hygiene, plus any custom bars you add, and a status line. It can also track your persona's RPG pools, an outfit and custom fields. Use it for survival or life-sim style play.
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default). See [Character colors and stats](../characters/colors-and-stats.md).
+- **Key settings**: **Add as Prompt Section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md)). **Persona fields** has a switch for **Status**, **Status bars**, **RPG pools**, **Outfit** and **Custom fields**. **Status** and **Status bars** are on by default, the others off. **RPG pools** tracks HP, MP and the other pools from your persona's Roleplay Stats in each chat, starting from the values on the persona; attributes stay as set there. **Outfit** is a short line about what your persona wears, separate from the wardrobe. **Custom fields** takes one name per line under **Custom field names**; a chat without persona fields starts with these, and the agent fills them in. A field you turn off is left out of the agent's prompt, the trackers and the tracker state sent to prompts, in every chat. Values saved before stay and come back when you turn the field on again. See [Character colors and stats](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 
@@ -348,7 +348,7 @@ Adds clickable "What will you do?" choice buttons after each reply, for a choose
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. Turn on **Add CYOA choices to the message box instead of sending them** in **Settings → General → Input & Editing** to have clicked choices go into your message box.
+- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. **Guided** opens a window where you type what the new choices should do, then re-rolls them to follow it. Turn on **Add CYOA choices to the message box instead of sending them** in **Settings → General → Input & Editing** to have clicked choices go into your message box.
 
 ### Storyboard
 

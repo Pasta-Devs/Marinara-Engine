@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // Gallery actions offered by the chat surface that is on screen
 //
 // The Gallery drawer lives in Chat Settings, outside the chat surface that knows
 // how to illustrate, animate or storyboard. Each surface (Conversation,
 // Roleplay, Game) provides its actions here, keyed by chat id.
-// ──────────────────────────────────────────────
 import { useEffect } from "react";
 import { create } from "zustand";
 import type { ChatImage } from "./use-gallery";
+import type { ConversationSelfieRequest } from "../lib/selfie-command-args";
 
 export interface ChatGalleryActions {
   /** Manually trigger the Illustrator agent. */
@@ -15,7 +14,7 @@ export interface ChatGalleryActions {
   /** Manually trigger an active custom image-generation agent. */
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
   /** Generate an on-demand Conversation selfie. */
-  onGenerateSelfie?: (characterId?: string) => void | Promise<void>;
+  onGenerateSelfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   selfieCharacters?: Array<{ id: string; name: string }>;
   /** Run Illustrator in its background prompt mode. */
   onGenerateBackground?: () => void | Promise<void>;

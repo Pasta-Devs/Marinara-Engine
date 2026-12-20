@@ -125,23 +125,81 @@ assert.equal(
 );
 assert.equal(result.newlyGeneratedDays["02.08.2026"]?.summary, "A concise day summary.");
 
-const chatsRouteSource = await readFile(
-  new URL("../../packages/server/src/routes/chats.routes.ts", import.meta.url),
+// A reply cut off inside "keyDetails" (which comes before "summary") is a failed run, retried later, never a summary:
+// for a week, the raw JSON would replace the day summaries it consolidates (#10886).
+let summaryCalls = 0;
+const replying = (content: string) => ({
+  async chatComplete() {
+    summaryCalls += 1;
+    return { content, toolCalls: [], finishReason: "stop" };
+  },
+});
+const cutOffReply = '{"keyDetails": ["Jamie flies home Wednesday at 10am", "Robin works night';
+const summarizeDay = (content: string, now: string, metadata: Record<string, unknown> = {}) =>
+  generateMissingConversationSummaries({
+    messages: [{ id: "day-1", role: "user", content: "Flying home Wednesday.", createdAt: "2026-08-02T12:00:00.000Z" }],
+    metadata,
+    provider: replying(content) as never,
+    model: "summary-model",
+    personaName: "Mari",
+    charIdToName: new Map(),
+    now: new Date(now),
+    timeZone: "Europe/Warsaw",
+    timeoutMs: 50,
+  });
+
+const cutDay = await summarizeDay(cutOffReply, "2026-08-04T12:00:00.000Z");
+assert.equal(cutDay.daySummaries["02.08.2026"], undefined, "A cut-off day reply must not be saved as the summary");
+assert.equal(cutDay.failedDays[0]?.date, "02.08.2026");
+assert.equal(cutDay.summaryFailures.days["02.08.2026"]?.permanent, false, "A cut-off reply is retried");
+summaryCalls = 0;
+const failures = { conversationSummaryFailures: cutDay.summaryFailures };
+await summarizeDay(cutOffReply, "2026-08-04T12:01:00.000Z", failures);
+assert.equal(summaryCalls, 0, "A failed day waits out its retry delay instead of retrying on every message");
+const retriedDay = await summarizeDay(
+  JSON.stringify({ keyDetails: ["Jamie flies home Wednesday"], summary: "Short check-in." }),
+  "2026-08-04T12:10:00.000Z",
+  failures,
+);
+assert.equal(retriedDay.daySummaries["02.08.2026"]?.summary, "Short check-in.");
+assert.equal(retriedDay.summaryFailures.days["02.08.2026"], undefined);
+
+const dayEntry = { summary: "Quiet check-in.", keyDetails: ["Robin has Thursday off"] };
+const cutWeek = await generateMissingConversationSummaries({
+  messages: [],
+  metadata: { daySummaries: { "03.08.2026": dayEntry } },
+  provider: replying(cutOffReply) as never,
+  model: "summary-model",
+  personaName: "Mari",
+  charIdToName: new Map(),
+  now: new Date("2026-08-12T12:00:00.000Z"),
+  timeZone: "Europe/Warsaw",
+  timeoutMs: 50,
+});
+assert.equal(cutWeek.weekSummaries["03.08.2026"], undefined, "A cut-off week reply must not replace its days");
+assert.equal(cutWeek.summaryFailures.weeks["03.08.2026"]?.attempts, 1);
+assert.deepEqual(cutWeek.daySummaries["03.08.2026"], dayEntry);
+
+const proseDay = await summarizeDay("Short evening chat, both tired.", "2026-08-04T12:00:00.000Z");
+assert.deepEqual(proseDay.daySummaries["02.08.2026"], { summary: "Short evening chat, both tired.", keyDetails: [] });
+
+const summaryGenerationSource = await readFile(
+  new URL("../../packages/server/src/services/chat-summary/summary-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(
-  chatsRouteSource,
-  /backfill-summaries[\s\S]*?resolveChatSummaryConnection\([\s\S]*?maxTokens: clampRoleplaySummaryMaxTokens/u,
+  summaryGenerationSource,
+  /backfillConversationSummaries[\s\S]*?resolveChatSummaryConnection\([\s\S]*?maxTokens: clampRoleplaySummaryMaxTokens/u,
   "Conversation backfills should use the selected summary connection and configured output budget",
 );
 assert.match(
-  chatsRouteSource,
+  summaryGenerationSource,
   /computeSummaryMessageRange\(allMessages, selectedMessages\)[\s\S]*?rangeStartIndex: selectedRangeStartIndex/u,
   "Manual and backfilled summaries should persist their covered message range",
 );
 
 const generateRouteSource = await readFile(
-  new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(
@@ -235,7 +293,7 @@ assert.match(
   "Collapsing the drawer or closing Chat Settings during a batch should abort and discard active work",
 );
 assert.match(
-  chatsRouteSource,
+  summaryGenerationSource,
   /provider\.chatComplete\([\s\S]*?signal,[\s\S]*?throwIfChatSummaryAborted\(signal\)/u,
   "Summary generation should propagate disconnect cancellation and check it before persistence",
 );

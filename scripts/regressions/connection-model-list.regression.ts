@@ -22,6 +22,7 @@ const { eq } = await import("../../packages/server/src/db/file-query.js");
 const { connectionsRoutes } = await import("../../packages/server/src/routes/connections.routes.js");
 const { createConnectionExportEnvelope, normalizeImportedConnectionEntry } =
   await import("../../packages/client/src/lib/connection-transfer.js");
+const { accessCheckFields } = await import("../../packages/client/src/components/connections/AccessCheck.js");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 
 const SECRET = "fixture-secret-key-7098";
@@ -357,6 +358,73 @@ try {
     authorization: `Bearer ${SECRET}`,
     userAgent: `MarinaraEngine/${APP_VERSION}`,
   });
+
+  // #10193: a Custom address may be the whole /chat/completions endpoint. The model list, Test Connection and the
+  // live access check ask the part before it, not ".../chat/completions/models".
+  const fullEndpoint = `${baseUrl}/chat/completions/`;
+  const pasted = (await storage.create(
+    createConnectionSchema.parse({
+      name: "Pasted endpoint",
+      provider: "custom",
+      baseUrl: fullEndpoint,
+      apiKey: SECRET,
+    }),
+  ))!;
+  const callsBeforePasted = modelCalls;
+  const pastedList = await get(`/connections/${pasted.id}/models?refresh=true`);
+  assert.equal(pastedList.statusCode, 200, pastedList.body);
+  const pastedTest = await app.inject({ method: "POST", url: `/connections/${pasted.id}/test` });
+  assert.equal(pastedTest.json().success, true, pastedTest.body);
+  const pastedCheck = await app.inject({
+    method: "POST",
+    url: "/connections/check",
+    payload: { provider: "custom", baseUrl: fullEndpoint, apiKey: SECRET },
+  });
+  assert.equal(pastedCheck.json().reachable, true, pastedCheck.body);
+  assert.equal(pastedCheck.json().modelCount, 1, pastedCheck.body);
+  assert.equal(modelCalls, callsBeforePasted + 3, "list, test and check each reach the model list");
+  assert.deepEqual(
+    modelRequests.slice(-3).map((request) => request.path),
+    ["/v1/models", "/v1/models", "/v1/models"],
+  );
+
+  // Live address check names the server env flag when private/LAN URLs are blocked by policy,
+  // and keeps the generic message for other policy refusals (such as disallowed protocols).
+  const previousLocalUrls = process.env.PROVIDER_LOCAL_URLS_ENABLED;
+  process.env.PROVIDER_LOCAL_URLS_ENABLED = "false";
+  try {
+    const lanCheck = await app.inject({
+      method: "POST",
+      url: "/connections/check",
+      payload: { provider: "custom", baseUrl: "http://192.168.0.21:3050/v1" },
+    });
+    const lanBody = lanCheck.json();
+    assert.equal(lanBody.blocked, true, lanCheck.body);
+    assert.equal(lanBody.blockedFlag, "PROVIDER_LOCAL_URLS_ENABLED", lanCheck.body);
+
+    const protocolCheck = await app.inject({
+      method: "POST",
+      url: "/connections/check",
+      payload: { provider: "custom", baseUrl: "ftp://example.com/v1" },
+    });
+    const protocolBody = protocolCheck.json();
+    assert.equal(protocolBody.blocked, true, protocolCheck.body);
+    assert.equal(protocolBody.blockedFlag, undefined, protocolCheck.body);
+
+    const t = (key: string, options?: Record<string, unknown>) =>
+      options?.flag ? `${key}:${String(options.flag)}` : key;
+    assert.deepEqual(
+      accessCheckFields({ result: lanBody, checking: false }, { hasAddress: true, hasKey: false }, t).address,
+      { state: "warn", text: "connections.check.blockedLocal:PROVIDER_LOCAL_URLS_ENABLED" },
+    );
+    assert.deepEqual(
+      accessCheckFields({ result: protocolBody, checking: false }, { hasAddress: true, hasKey: false }, t).address,
+      { state: "warn", text: "connections.check.blocked" },
+    );
+  } finally {
+    if (previousLocalUrls === undefined) delete process.env.PROVIDER_LOCAL_URLS_ENABLED;
+    else process.env.PROVIDER_LOCAL_URLS_ENABLED = previousLocalUrls;
+  }
 
   console.info(
     "Connection model lists are saved with their fetch time, reused, refreshed and kept apart from secrets.",

@@ -8,7 +8,7 @@
 // It looks like the Tactical style's board on purpose, out of the same palettes, textures and token
 // shapes (`lib/tactical-board-look.ts`), because it IS the same battlefield: the same generator,
 // the same terrain and the same deployment. What it does with it is the ruleset's.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { Flag, Skull, Sword, Zap } from "lucide-react";
 import {
   creatureArtVariant,
@@ -30,13 +30,11 @@ import {
   tileShadow,
   heightWash,
 } from "../../lib/tactical-board-look";
+import { rulesetAimTake, rulesetAimTurning, type RulesetCellChoice } from "../../lib/ruleset-aim";
 import {
   rulesetAimCatchesAllies,
-  rulesetAimTake,
   rulesetAimTemplate,
-  rulesetAimTurning,
   rulesetBoardCells,
-  type RulesetCellChoice,
   RULESET_BOARD_FOG_KEYS,
   RULESET_BOARD_LIGHT_KEYS,
   rulesetCellKey,
@@ -60,7 +58,7 @@ import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePa
 import { ArtIcon } from "./ArtIcon";
 import { cn } from "../../lib/utils";
 import { rulesetHealthTone } from "./RulesetTurnOrder";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, matchesMediaQuery, useMatchMedia } from "../../hooks/use-match-media";
 
 /** The tints lasting areas are drawn in, one for each kind (`rulesetZoneTint`), none of them the blue
  *  of water. */
@@ -101,7 +99,7 @@ export interface RulesetCombatBoardProps {
   menuRef: RefObject<HTMLDivElement | null>;
   /** Whose token the pointer or the keyboard is on, so the pane can open their details. */
   onHover?: (id: string | null) => void;
-  /** Before the first turn (2026-10-24): the squares the player may set their party down on, lit,
+  /** Before the first turn: the squares the player may set their party down on, lit,
    *  and every square clicked handed to `onPlace`. */
   placing?: Set<string>;
   onPlace?: (cell: { x: number; y: number }) => void;
@@ -171,9 +169,7 @@ export function RulesetCombatBoard({
   const sparing = !!step?.alters?.some((id) => step.option.alters?.find((offer) => offer.id === id)?.spares);
   // A touch screen's first tap arms like every later one: before any pointer is seen, a coarse
   // pointer is taken for a finger.
-  const lastPointer = useRef<string>(
-    typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? "touch" : "mouse",
-  );
+  const lastPointer = useRef<string>(matchesMediaQuery(COARSE_POINTER_QUERY) ? "touch" : "mouse");
 
   // The keyboard starts on whoever is up, so a player who never touches the pointer is already
   // where the turn is. It follows the turn, and nothing else moves it.
@@ -183,7 +179,7 @@ export function RulesetCombatBoard({
   useEffect(() => {
     if (typeof actor?.x === "number" && typeof actor?.y === "number") setCursor({ x: actor.x, y: actor.y });
   }, [actor?.x, actor?.y]);
-  // A board too big for its room scrolls (2026-10-24: a lair, a war's battlefield): its squares keep
+  // A board too big for its room scrolls (a lair, a war's battlefield): its squares keep
   // a size a finger can pick, and the room brings whoever is up into the middle of it.
   const scrolls = grid.width > 14 || grid.height > 10;
   const room = useRef<HTMLDivElement>(null);
@@ -200,8 +196,7 @@ export function RulesetCombatBoard({
       behavior: "smooth",
     });
   }, [scrolls, actor?.x, actor?.y]);
-  // Setting the party down, the room opens on the squares they may stand on (laptop playtest
-  // 2026-10-24: a 40 by 26 board opened at its top, the party's rows off below it): once, at the
+  // Setting the party down, the room opens on the squares they may stand on (a 40 by 26 board opened at its top, the party's rows off below it): once, at the
   // middle of them, and the player scrolls from there.
   const placed = useRef(false);
   useEffect(() => {
@@ -232,7 +227,7 @@ export function RulesetCombatBoard({
       top: box.scrollTop + at.top - frame.top - (box.clientHeight - at.height) / 2,
     });
   }, [scrolls, placing]);
-  // Opponents past the room's edge on a board that scrolls (re-test 2026-10-24: on a phone nothing
+  // Opponents past the room's edge on a board that scrolls (on a phone nothing
   // said where the rest of the fight was): a mark on that edge counts them, and takes the room to
   // the nearest.
   const foes = useMemo(
@@ -250,8 +245,7 @@ export function RulesetCombatBoard({
     up: [],
     down: [],
   });
-  // The part of the room that is actually on screen, where the marks sit (laptop playtest 2026-10-24:
-  // a "▶19" stood at the middle of the whole room, 311px above the window, when the room ran past
+  // The part of the room that is actually on screen, where the marks sit (a "▶19" stood at the middle of the whole room, 311px above the window, when the room ran past
   // what its column and the window show). Measured against the box the marks are laid out in.
   const stage = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -377,13 +371,13 @@ export function RulesetCombatBoard({
   const focusCell = (x: number, y: number) => {
     const clampedX = Math.max(0, Math.min(grid.width - 1, x));
     const clampedY = Math.max(0, Math.min(grid.height - 1, y));
-    // Off the map is no square to stand the cursor on (2026-10-24).
+    // Off the map is no square to stand the cursor on.
     if (byKey.get(rulesetCellKey({ x: clampedX, y: clampedY }))?.outside) return;
     setCursor({ x: clampedX, y: clampedY });
     tiles.current.get(rulesetCellKey({ x: clampedX, y: clampedY }))?.focus();
   };
 
-  const touch = useMatchMedia("(pointer: coarse)");
+  const touch = useMatchMedia(COARSE_POINTER_QUERY);
   /** What clicking or pressing Enter on this square does, which is only ever finishing a step the
    *  player opened. A square outside the step is inert: it is information, not a command. */
   const takeCell = (cell: RulesetBoardCell) => {
@@ -628,7 +622,7 @@ export function RulesetCombatBoard({
             >
               {cells.map((cell) => {
                 const key = rulesetCellKey(cell);
-                // Beyond the board's outline (2026-10-24): nothing, not even a square's frame.
+                // Beyond the board's outline: nothing, not even a square's frame.
                 if (cell.outside) return <div key={key} aria-hidden="true" className="pointer-events-none" />;
                 const icon = resolveTerrainIcon(environment, cell.terrain);
                 const onPath = path.has(key);
@@ -747,7 +741,7 @@ export function RulesetCombatBoard({
                         }}
                       />
                     )}
-                    {/* Raised ground (combat C6b): lighter a level, marked in the corner. */}
+                    {/* Raised ground: lighter a level, marked in the corner. */}
                     {cell.height > 0 && art?.rim && (
                       <span className="pointer-events-none absolute inset-0" style={boardSliceStyle(art.rim)} />
                     )}
@@ -790,7 +784,10 @@ export function RulesetCombatBoard({
                           "pointer-events-none absolute inset-0 ring-1 ring-inset",
                           provokes
                             ? "bg-amber-400/35 ring-amber-300/70"
-                            : cn(!art?.reach && "bg-sky-400/35", "ring-sky-300/70"),
+                            : cn(
+                                !art?.reach && (cell.reach.actions ? "bg-sky-400/15" : "bg-sky-400/35"),
+                                "ring-sky-300/70",
+                              ),
                         )}
                         style={{ animation: "tc-move-range 1.5s ease-in-out infinite" }}
                       />
@@ -807,8 +804,15 @@ export function RulesetCombatBoard({
                         !
                       </span>
                     )}
+                    {/* The distance, and over it what the walk costs in actions, each on a line of its
+                      own so the narrowest square still shows both; the cell's label says it in full. */}
                     {cell.reach && (
-                      <span className="pointer-events-none absolute bottom-0 right-0 bg-black/60 px-[2px] text-[0.5rem] font-bold leading-tight tabular-nums text-white/90">
+                      <span className="pointer-events-none absolute bottom-0 right-0 flex flex-col items-end whitespace-nowrap bg-black/60 px-[2px] text-[0.5rem] font-bold leading-tight tabular-nums text-white/90">
+                        {cell.reach.actions ? (
+                          <span className="text-sky-200">
+                            {t("game.combat.ruleset.board.actionsPip", { count: cell.reach.actions })}
+                          </span>
+                        ) : null}
                         {rulesetDistanceText(cell.reach.cost, grid.distance, t)}
                       </span>
                     )}
@@ -1104,16 +1108,23 @@ export function RulesetCombatBoard({
                     {marked.length > 0 && !combatant.defeated && (
                       <span className="absolute -left-1.5 -top-1.5 flex items-center gap-px">
                         {marked.slice(0, 2).map((condition) => (
-                          <ArtIcon
-                            key={condition.id}
-                            ids={condition.icons ?? []}
-                            className="h-3.5 w-3.5 rounded-sm bg-black/70 ring-1 ring-white/60"
-                            fallback={
+                          <Fragment key={condition.id}>
+                            <ArtIcon
+                              ids={condition.icons ?? []}
+                              className="h-3.5 w-3.5 rounded-sm bg-black/70 ring-1 ring-white/60"
+                              fallback={
+                                <span className="rounded-[3px] bg-black/75 px-[2px] text-[0.45rem] font-bold leading-tight text-white ring-1 ring-white/50">
+                                  {condition.label.slice(0, 3)}
+                                </span>
+                              }
+                            />
+                            {/* The number it is held at (1.860), beside its mark. */}
+                            {condition.points !== undefined && (
                               <span className="rounded-[3px] bg-black/75 px-[2px] text-[0.45rem] font-bold leading-tight text-white ring-1 ring-white/50">
-                                {condition.label.slice(0, 3)}
+                                {condition.points}
                               </span>
-                            }
-                          />
+                            )}
+                          </Fragment>
                         ))}
                         {marked.length > 2 && (
                           <span className="rounded-[3px] bg-black/75 px-[2px] text-[0.45rem] font-bold leading-tight text-white">

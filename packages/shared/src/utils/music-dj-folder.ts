@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Music DJ: the folder on the server device that Custom mode plays from (#8901)
 //
 // Three places can hold it, and the first one set wins:
@@ -11,9 +10,9 @@
 // (chat metadata `customMusicGameAssetsFolder`), else the default (Music DJ settings `customMusicFolder`).
 // Older chats hold a `customMusicFolder` in their metadata that only copied the default and was never
 // used, so it is not read: those chats keep following the default.
-// ──────────────────────────────────────────────
 
 import { parseAgentSettingsRecord } from "../types/agent.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 export type MusicDjFolderSource = "chat" | "character" | "default";
 
@@ -24,12 +23,8 @@ export interface MusicDjFolderResolution {
   characterId: string | null;
 }
 
-function readFolder(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function readDefaultFolder(settings: Record<string, unknown>): string {
-  return readFolder(settings.customMusicExternalFolder ?? settings.localMusicExternalFolder);
+  return trimmedStringOrEmpty(settings.customMusicExternalFolder ?? settings.localMusicExternalFolder);
 }
 
 /** The character a chat's folder can come from: its only character. A group chat never follows one. */
@@ -44,7 +39,7 @@ export function readMusicDjCharacterFolders(settings: unknown): Record<string, s
   const folders: Record<string, string> = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return folders;
   for (const [characterId, value] of Object.entries(raw)) {
-    const folder = readFolder(value);
+    const folder = trimmedStringOrEmpty(value);
     if (folder) folders[characterId] = folder;
   }
   return folders;
@@ -53,7 +48,7 @@ export function readMusicDjCharacterFolders(settings: unknown): Record<string, s
 /** The character links with one link set to `folder`, or removed when `folder` is empty. */
 export function withMusicDjCharacterFolder(settings: unknown, characterId: string, folder: string) {
   const folders = readMusicDjCharacterFolders(settings);
-  const trimmed = readFolder(folder);
+  const trimmed = trimmedStringOrEmpty(folder);
   if (trimmed) folders[characterId] = trimmed;
   else delete folders[characterId];
   return folders;
@@ -66,7 +61,7 @@ export function resolveMusicDjExternalFolder(args: {
 }): MusicDjFolderResolution {
   const settings = parseAgentSettingsRecord(args.settings);
   const characterId = musicDjFolderCharacterId(args.chatCharacterIds);
-  const chatFolder = readFolder(args.chatMetadata?.customMusicExternalFolder);
+  const chatFolder = trimmedStringOrEmpty(args.chatMetadata?.customMusicExternalFolder);
   if (chatFolder) return { folder: chatFolder, source: "chat", characterId };
   const characterFolder = characterId ? readMusicDjCharacterFolders(settings)[characterId] : undefined;
   if (characterFolder) return { folder: characterFolder, source: "character", characterId };
@@ -87,7 +82,7 @@ export function listMusicDjFolders(settings: unknown, chatMetadata: Iterable<unk
   for (const metadata of chatMetadata) {
     // Most chats have no folder of their own, so their stored metadata is not parsed.
     if (typeof metadata === "string" && !metadata.includes("customMusicExternalFolder")) continue;
-    folders.add(readFolder(parseAgentSettingsRecord(metadata).customMusicExternalFolder));
+    folders.add(trimmedStringOrEmpty(parseAgentSettingsRecord(metadata).customMusicExternalFolder));
   }
   folders.delete("");
   return [...folders];
@@ -105,7 +100,7 @@ export function applyMusicDjChatFolder(
   chatCharacterIds: readonly string[] | null | undefined,
 ): Record<string, unknown> {
   if (agentType !== "spotify") return settings;
-  const gameAssetsFolder = readFolder(chatMetadata?.customMusicGameAssetsFolder);
+  const gameAssetsFolder = trimmedStringOrEmpty(chatMetadata?.customMusicGameAssetsFolder);
   const chatSettings = gameAssetsFolder ? { ...settings, customMusicFolder: gameAssetsFolder } : settings;
   const resolved = resolveMusicDjExternalFolder({ settings, chatMetadata, chatCharacterIds });
   if (resolved.source === "default") return chatSettings;

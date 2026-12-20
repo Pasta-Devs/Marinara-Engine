@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
 // Store: Game Assets
 //
 // Owns transient playback selections only. Server-backed
 // manifests and mutations live in use-game-assets.ts.
-// ──────────────────────────────────────────────
 import { create } from "zustand";
+import { readStoredText, writeStoredJson } from "../lib/stored-settings";
 
 interface GameAssetStore {
   /** Currently playing music tag */
@@ -29,13 +28,13 @@ export const useGameAssetStore = create<GameAssetStore>((set) => ({
   currentMusic: null,
   currentAmbient: null,
   currentBackground: null,
-  audioMuted: localStorage.getItem("game-audio-muted") === "true",
+  audioMuted: readStoredText("game-audio-muted") === "true",
 
   setCurrentMusic: (tag) => set({ currentMusic: tag }),
   setCurrentAmbient: (tag) => set({ currentAmbient: tag }),
   setCurrentBackground: (tag) => set({ currentBackground: tag }),
   setAudioMuted: (muted) => {
-    localStorage.setItem("game-audio-muted", JSON.stringify(muted));
+    writeStoredJson("game-audio-muted", muted);
     set({ audioMuted: muted });
   },
 

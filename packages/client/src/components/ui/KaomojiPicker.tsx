@@ -1,13 +1,10 @@
-// ──────────────────────────────────────────────
-// UI: Kaomoji Picker — lightweight anchored popover
-// ──────────────────────────────────────────────
 import { useState, useRef, useEffect, useCallback, useLayoutEffect, useMemo } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { KAOMOJI_CATEGORIES, KAOMOJI_ALL, searchKaomoji } from "../../lib/kaomoji-catalog";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
+import { Popover } from "./Popover";
 
 interface KaomojiPickerProps {
   open: boolean;
@@ -20,16 +17,11 @@ interface KaomojiPickerProps {
   embedded?: boolean;
 }
 
-const PICKER_WIDTH = 320;
-const PICKER_HEIGHT = 360;
-
 export function KaomojiPicker({ open, onClose, onSelect, anchorRef, containerRef, embedded }: KaomojiPickerProps) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState(0);
-  const panelRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [pos, setPos] = useState<{ top?: number; left?: number; right?: number; maxHeight?: number }>({});
   const recentKaomoji = useRecentMedia("kaomoji");
 
   const results = useMemo(() => {
@@ -53,84 +45,10 @@ export function KaomojiPicker({ open, onClose, onSelect, anchorRef, containerRef
     }
   }, [open]);
 
-  // Close on Escape (anchored mode only; the embedded host owns dismissal).
-  // Outside pointer presses are handled by the inert backdrop rendered beneath
-  // the panel so native Firefox scrollbar interactions never look like outside
-  // document clicks.
-  useEffect(() => {
-    if (!open || embedded) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, embedded]);
-
-  const updatePosition = useCallback(() => {
-    if (!anchorRef?.current) return;
-    const btnRect = anchorRef.current.getBoundingClientRect();
-    const pad = 8;
-    const viewport = window.visualViewport;
-    const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const vw = viewport?.width ?? window.innerWidth;
-    const vh = viewport?.height ?? window.innerHeight;
-    const visibleLeft = viewportLeft;
-    const visibleTop = viewportTop;
-    const visibleRight = viewportLeft + vw;
-    const panelWidth = Math.min(PICKER_WIDTH, Math.max(0, vw - 2 * pad));
-    const btnRight = btnRect.right + viewportLeft;
-
-    if (containerRef?.current) {
-      const barTop = containerRef.current.getBoundingClientRect().top + viewportTop;
-      const maxHeight = Math.min(PICKER_HEIGHT, Math.max(0, barTop - visibleTop - 2 * pad));
-      const top = Math.max(visibleTop + pad, barTop - maxHeight - pad);
-      if (vw < 480) {
-        setPos({ top, left: visibleLeft + Math.max(pad, (vw - panelWidth) / 2), maxHeight });
-      } else {
-        const alignedLeft = btnRight - panelWidth;
-        if (alignedLeft < visibleLeft + pad) setPos({ top, left: visibleLeft + pad, maxHeight });
-        else setPos({ top, right: Math.max(pad, visibleRight - btnRight), maxHeight });
-      }
-      return;
-    }
-
-    const maxHeight = Math.min(PICKER_HEIGHT, Math.max(0, vh - 2 * pad));
-    const btnBottom = btnRect.bottom + viewportTop;
-    const btnTop = btnRect.top + viewportTop;
-    const spaceBelow = visibleTop + vh - btnBottom;
-    const openBelow = spaceBelow >= maxHeight + pad || spaceBelow >= btnTop - visibleTop;
-    let top = openBelow ? btnBottom + pad : btnTop - pad - maxHeight;
-    top = Math.max(visibleTop + pad, Math.min(top, visibleTop + vh - maxHeight - pad));
-    let left = btnRight - panelWidth;
-    left = Math.max(visibleLeft + pad, Math.min(left, visibleRight - panelWidth - pad));
-    setPos({ top, left, maxHeight });
-  }, [anchorRef, containerRef]);
-
+  // Embedded, it takes focus at once; the popup focuses it through the Popover once placed.
   useLayoutEffect(() => {
-    if (!open || embedded) {
-      if (open && embedded) searchInputRef.current?.focus();
-      return;
-    }
-    updatePosition();
-    let frame = 0;
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(updatePosition);
-    };
-    window.addEventListener("resize", schedule);
-    window.addEventListener("scroll", schedule, true);
-    window.visualViewport?.addEventListener("resize", schedule);
-    window.visualViewport?.addEventListener("scroll", schedule);
-    searchInputRef.current?.focus();
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("scroll", schedule, true);
-      window.visualViewport?.removeEventListener("resize", schedule);
-      window.visualViewport?.removeEventListener("scroll", schedule);
-    };
-  }, [open, embedded, updatePosition]);
+    if (open && embedded) searchInputRef.current?.focus();
+  }, [open, embedded]);
 
   if (!open) return null;
 
@@ -222,30 +140,33 @@ export function KaomojiPicker({ open, onClose, onSelect, anchorRef, containerRef
 
   if (embedded) {
     return (
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-label={t("chat.kaomoji.title")}
-        className="flex h-full flex-col overflow-hidden"
-      >
+      <div role="dialog" aria-label={t("chat.kaomoji.title")} className="flex h-full flex-col overflow-hidden">
         {body}
       </div>
     );
   }
 
-  return createPortal(
-    <>
-      <div data-kaomoji-picker-backdrop aria-hidden="true" className="fixed inset-0 z-[59]" onPointerDown={onClose} />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-label={t("chat.kaomoji.title")}
-        className="fixed z-[60] flex w-80 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl"
-        style={{ top: pos.top, left: pos.left, right: pos.right, maxHeight: pos.maxHeight, width: PICKER_WIDTH }}
-      >
-        {body}
-      </div>
-    </>,
-    document.body,
+  if (!anchorRef) return null;
+  return (
+    <Popover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      // In a composer it sits above the whole input bar; elsewhere below its button, or above when there is no room.
+      verticalAnchorRef={containerRef}
+      side={containerRef ? "top" : "bottom"}
+      align="end"
+      gap={8}
+      zIndex={60}
+      // The back button does not close it, as before.
+      dismiss={{ back: false }}
+      initialFocusRef={searchInputRef}
+      role="dialog"
+      aria-label={t("chat.kaomoji.title")}
+      // Without the shared fade-in, as before.
+      className="flex max-h-[360px] w-[320px] flex-col overflow-hidden animate-none!"
+    >
+      {body}
+    </Popover>
   );
 }

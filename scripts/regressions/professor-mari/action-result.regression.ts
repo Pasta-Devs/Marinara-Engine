@@ -4,7 +4,6 @@ import type { MariDbCommandResult } from "@marinara-engine/shared";
 import {
   buildMariWorkspaceActionResult,
   parseAssistantWorkspaceAction,
-  answerEndsWithQuestion,
   scrubInternalNames,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { normalizeCommandCenterSessionState } from "../../../packages/client/src/lib/command-center.js";
@@ -85,7 +84,7 @@ const malformedAction = parseAssistantWorkspaceAction('<delete_everything>{"acti
 assert.equal(malformedAction.protocolValid, false, "unknown action tools are rejected");
 assert.equal(malformedAction.commands.length, 0, "rejected action tools cannot reach execution");
 
-// Slice 70: her visible words never carry internal tool, action or apply-flag names; commands stay raw.
+// Her visible words never carry internal tool, action or apply-flag names; commands stay raw.
 const toolNamesAction = parseAssistantWorkspaceAction(
   JSON.stringify({
     say: "I check replies with `chat.diagnose`, search the docs (docs_search / docs_read), and never run an apply:false preview.",
@@ -113,26 +112,6 @@ assert.equal(
   scrubInternalNames("Open character.json; marinara.ui.registerContribution stays."),
   "Open character.json; marinara.ui.registerContribution stays.",
   "file names and extension APIs are not action names",
-);
-
-// Slice 70: an answer that ends on a question gets one chips-only round when it carries no chips.
-assert.equal(
-  answerEndsWithQuestion("1. Tone\n2. Backstory\n\nWant me to apply all five, or pick specific ones?"),
-  true,
-);
-assert.equal(answerEndsWithQuestion("What direction do you want? **Give me the vibe?**"), true, "markdown after the ?");
-assert.equal(answerEndsWithQuestion("What's the vibe? Tell me what you want changed."), true, "an ask before the end");
-assert.equal(
-  answerEndsWithQuestion("Why does he forget?\n\n42 messages were not sent.\n- Budget: 8,000\n- Needed: 9,800"),
-  false,
-  "only the end counts",
-);
-assert.equal(answerEndsWithQuestion("- Darker\n- Funnier\n\nYour swamp, your call."), true, "options, then your call");
-assert.equal(answerEndsWithQuestion("Done."), false);
-assert.equal(
-  answerEndsWithQuestion('Or say "all of it" and I\'ll give him the full treatment.'),
-  true,
-  "an offer to answer",
 );
 
 const session = normalizeCommandCenterSessionState({
@@ -182,3 +161,32 @@ Command: app_data chat.updateMessage`,
   startedAt: 0,
 });
 assert.match(previewedRepair.title, /^Previewing .* · not saved$/);
+
+// A read of one record names it; a read of a card's wardrobe or alternatives is about the card, not the first outfit
+// or chat its result lists, so the step falls back to the card's own name.
+function readStep(action: string, output: string) {
+  return inferToolPresentation({
+    id: "t1",
+    name: "app_data",
+    status: "done",
+    input: { action, characterId: "c1" },
+    detail: null,
+    output,
+    startedAt: 0,
+  });
+}
+assert.equal(readStep("character.get", '{"id":"c1","name":"Miyu"}').detail, "Miyu");
+assert.equal(readStep("lorebook.getEntry", '{"id":"e1","name":"The pier"}').detail, "The pier");
+assert.equal(readStep("lorebook.entry.get", '{"id":"e1","name":"The pier"}').detail, "The pier");
+assert.equal(readStep("lorebook.entries.get", '{"id":"e1","name":"The pier"}').detail, "The pier");
+assert.equal(
+  readStep(
+    "character.alternatives.get",
+    '{"characterId":"c1","alternatives":[],"count":0,"chats":[{"id":"chat-1","name":"Beach day"}]}',
+  ).detail,
+  null,
+);
+assert.equal(
+  readStep("character.wardrobe.get", '{"characterId":"c1","items":[{"id":"w1","name":"Swimsuit"}],"count":1}').detail,
+  null,
+);

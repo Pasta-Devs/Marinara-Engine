@@ -1,6 +1,5 @@
 import type { WrapFormat } from "@marinara-engine/shared";
 
-// ──────────────────────────────────────────────────────────────────────────────
 // Prompt leaf handling — VERBATIM CONTENT.
 //
 // HARD RULE: do NOT (re-)introduce `<` / `>` / `&` escaping for prompt LEAF
@@ -17,7 +16,7 @@ import type { WrapFormat } from "@marinara-engine/shared";
 // `<thinking>`, HTML styling breaks, editing shows raw `&lt;`, and it wastes
 // tokens — while the "injection" it guards against is, for local single-user
 // RP, at worst a rare, self-inflicted, self-fixable annoyance (the user sees
-// the wacky output and edits their own card). Maintainer decision: verbatim
+// the wacky output and edits their own card). Verbatim
 // content wins. If you think this needs escaping again, it almost certainly
 // does not — check with a maintainer before changing it.
 //
@@ -42,7 +41,6 @@ import type { WrapFormat } from "@marinara-engine/shared";
 //   • There is also a `knowledge-router.ts` local function coincidentally also
 //     named `escapeXmlText` that legitimately DOES escape (agent entry catalog).
 //     Do not confuse it with the identity `passThroughLeaf` below.
-// ──────────────────────────────────────────────────────────────────────────────
 
 // The example-dialogue separator. Some import paths hand us this marker already
 // HTML-entity-escaped; we canonicalize ONLY this exact control marker back to

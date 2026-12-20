@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, APP_VERSION } from "./ui-state-fixture.js";
 
-const appVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 type RuntimeReport = {
   build: string;
   page: string;
@@ -12,40 +10,28 @@ type RuntimeReport = {
 };
 
 async function prepareClient(page: Page, chatId?: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(
-    page,
-    {
-      hasCompletedOnboarding: true,
-      rightPanelOpen: !chatId,
-      rightPanel: "settings",
-      settingsTab: "advanced",
-      sidebarOpen: false,
-      messagesPerPage: 20,
-      chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    },
-    "if-missing",
-  );
-  await page.addInitScript(
-    ({ version, id }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      if (id) localStorage.setItem("marinara-active-chat-id", id);
-      let copied = "";
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: async (value: string) => {
-            copied = value;
-          },
-          readText: async () => copied,
+  await prepareApp(page, {
+    chatId,
+    ui: { rightPanelOpen: !chatId, rightPanel: "settings", settingsTab: "advanced", messagesPerPage: 20 },
+    mode: "if-missing",
+  });
+  await page.addInitScript(() => {
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          copied = value;
         },
-      });
-    },
-    { version: appVersion, id: chatId },
-  );
+        readText: async () => copied,
+      },
+    });
+  });
 }
 
 async function copyReport(page: Page) {
+  await page.getByRole("tab", { name: "Advanced", exact: true }).click();
+  await page.locator("#settings-topic-support-diagnostics").click();
   await page.getByRole("button", { name: "Copy Support Diagnostics", exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Client runtime:");
   const report = await page.evaluate(() => navigator.clipboard.readText());
@@ -60,13 +46,15 @@ test("support diagnostics persists private-safe client errors and marks the exis
   await prepareClient(page);
   await page.goto("/");
   const before = await copyReport(page);
-  expect(before.runtime.build).toContain(appVersion);
+  expect(before.runtime.build).toContain(APP_VERSION);
   const sourcePage = before.runtime.page;
   await page.evaluate(() => {
     const error = new TypeError("PRIVATE_CHAT_TEXT: Minified React error #185");
     error.stack = "TypeError: PRIVATE_CHAT_TEXT\n at https://private-host.test/assets/ChatArea-probe.js:1:42";
     window.dispatchEvent(new ErrorEvent("error", { error }));
   });
+  await page.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await page.locator("#settings-topic-updates").click();
   await page.getByRole("button", { name: "Refresh App", exact: true }).click();
   await expect(page).toHaveURL(/spa_refresh=/);
   const { report, runtime } = await copyReport(page);
@@ -119,10 +107,12 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
   expect(created.ok()).toBeTruthy();
   const chat = (await created.json()) as { id: string };
   const ids: string[] = [];
-  let navigations = 0;
+  const addresses: string[] = [];
   const errors: string[] = [];
   page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) navigations++;
+    if (frame !== page.mainFrame()) return;
+    const url = new URL(frame.url());
+    addresses.push(`${url.pathname}${url.search}${url.hash}`);
   });
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -138,6 +128,8 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
     }
     await prepareClient(page, chat.id);
     await page.goto("/");
+    // Gone if another document replaces this one, even before that document finishes loading.
+    await page.evaluate(() => Object.assign(window, { firstDocument: true }));
     const transcript = page.locator("[data-chat-scroll]");
     const latest = page.locator(`[data-message-id="${ids.at(-1)}"]`);
     await expect(latest).toBeVisible();
@@ -169,7 +161,9 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
     expect(events.some((event) => event.kind === "message-edited")).toBe(true);
     expect(events.some((event) => event.kind === "reload-requested")).toBe(false);
     expect(recorded).not.toContain("PRIVATE_EDITED_MESSAGE");
-    expect(navigations).toBe(1);
+    // One document, whose address then names the open chat (#10436) through a history update.
+    expect(await page.evaluate(() => "firstDocument" in window)).toBe(true);
+    expect(addresses).toEqual(["/", `/?chat=${chat.id}`]);
     expect(errors).toEqual([]);
     await testInfo.attach("edit-and-scroll", { body: await page.screenshot(), contentType: "image/png" });
   } finally {

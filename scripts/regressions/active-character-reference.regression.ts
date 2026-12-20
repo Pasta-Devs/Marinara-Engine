@@ -91,6 +91,26 @@ try {
   assert.match(mixed.content, /SUSIE_CARD_TEXT, a friend of Mira\./u, "a referenced card names chat characters too");
   assert.doesNotMatch(mixed.content, /MIRA_CARD_TEXT/u, "a chat character's card is not added a second time");
 
+  // #10251: a Public Face's `{{<card ID>.field}}` counts as a reference, so a single-responder turn still resolves it.
+  const bob = await characters.create(
+    characterDataSchema.parse({
+      name: "Bob",
+      extensions: { publicFace: `Bob looks like {{${susie.id}.description}}.` },
+    }),
+  );
+  const faceReference = await buildReferencedCharacterContext({
+    db,
+    activeCharacterIds: [mira.id, bob.id],
+    sources: [],
+    chatMessages: [],
+    macroCtx,
+    wrapFormat: "xml",
+    chatId: "public-face",
+    includeLorebooks: false,
+    namesOnly: true,
+  });
+  assert.equal(faceReference.profiles[susie.id]?.description, `SUSIE_CARD_TEXT, a friend of {{${mira.id}}}.`);
+
   const withoutPreset = await buildPromptMacroContext({
     db,
     characterIds: [mira.id, kaelen.id],

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Browser (proxy to character sources)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyPluginOptions } from "fastify";
 import { fetchBotBrowserJson, type BotBrowserJsonFetchOptions } from "../services/bot-browser/fetch-json.js";
 import { resolveValidatedImage, safeFetch } from "../utils/security.js";
@@ -11,7 +8,7 @@ const CHUB_AVATARS = "https://avatars.charhub.io";
 const AVATAR_PROXY_MAX_BYTES = 10 * 1024 * 1024;
 const CARD_DOWNLOAD_MAX_BYTES = 256 * 1024 * 1024;
 
-async function fetchAvatarImage(url: string, signal: AbortSignal) {
+export async function fetchAvatarImage(url: string, signal: AbortSignal) {
   const res = await safeFetch(url, {
     signal,
     policy: { allowedProtocols: ["https:"] },
@@ -30,7 +27,7 @@ export interface BotBrowserRoutesOptions extends FastifyPluginOptions {
 
 export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowserRoutesOptions) {
   const fetchJson = options.fetchJson ?? fetchBotBrowserJson;
-  // ── Search characters on Chub ──
+  // Search characters on Chub
   app.get<{
     Querystring: {
       q?: string;
@@ -111,10 +108,8 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
       params.set("username", username);
     }
 
-    // Token limits
     if (max_tokens) params.set("max_tokens", max_tokens);
 
-    // Tag filters
     if (tags) params.set("topics", tags);
     if (excludeTags) params.set("excludetopics", excludeTags);
 
@@ -132,7 +127,7 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
     return data;
   });
 
-  // ── Search lorebooks on Chub ──
+  // Search lorebooks on Chub
   // Chub ignores its NSFW filters for lorebooks (identical results either way), so none are sent.
   app.get<{
     Querystring: {
@@ -180,7 +175,7 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
     });
   });
 
-  // ── Get a full lorebook (entries included) from Chub ──
+  // Get a full lorebook (entries included) from Chub
   // Search returns `lorebooks/<creator>/<slug>`; the detail API wants `<creator>/<slug>` (the prefix 404s).
   app.get<{ Params: { "*": string } }>("/chub/lorebook/*", async (req, reply) => {
     const rawPath = (req.params as Record<string, string>)["*"] ?? "";
@@ -196,7 +191,6 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
     });
   });
 
-  // ── Get full character data from Chub ──
   app.get<{ Params: { "*": string } }>("/chub/character/*", async (req) => {
     const fullPath = (req.params as Record<string, string>)["*"];
     if (!fullPath) throw new Error("Missing character path");
@@ -212,7 +206,7 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
     return data;
   });
 
-  // ── Download character card PNG from Chub (for import) ──
+  // Download character card PNG from Chub (for import)
   app.get<{ Params: { "*": string } }>("/chub/download/*", async (req, reply) => {
     const fullPath = (req.params as Record<string, string>)["*"];
     if (!fullPath) throw new Error("Missing character path");
@@ -240,7 +234,7 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
     }
   });
 
-  // ── Proxy character avatar images (avoids CORS for thumbnails) ──
+  // Proxy character avatar images (avoids CORS for thumbnails)
   // `full=1` prefers the card PNG over the compressed `avatar.webp` thumbnail,
   // for the enlarged view. Both sources are tried either way, so a card that
   // only publishes one of them still resolves.

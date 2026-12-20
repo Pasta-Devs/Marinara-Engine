@@ -4,14 +4,22 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { ttsConfigSchema, type TTSConfig } from "../../packages/shared/src/types/tts.js";
 import { normalizeTextForMatch } from "../../packages/shared/src/utils/text-matching.js";
-import type { GameNpc, PartyDialogueLine } from "../../packages/shared/src/types/game.js";
+import type { GameNpc, GameNpcVoice, PartyDialogueLine } from "../../packages/shared/src/types/game.js";
 import type { NarrationSegment } from "../../packages/client/src/components/game/GameNarration.js";
 import { normalizeSpriteExpressionKey } from "../../packages/client/src/lib/sprite-expression-match.js";
 import { normalizeGameTtsEmotion } from "../../packages/client/src/lib/game-tts-emotion.js";
+import { trackChatMetadataSave } from "../../packages/client/src/lib/chat-metadata-save-barrier.js";
+import { chatKeys } from "../../packages/client/src/lib/chat-keys.js";
+import { parseChatMetadata } from "../../packages/client/src/lib/chat-display.js";
+import { patchChatMetadata } from "../../packages/client/src/lib/chat-metadata-patch.js";
 import {
   buildTTSVoiceRequests,
+  withGameGmVoice,
   extractDialogueUtterances,
+  getTTSNarratorSource,
+  getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
+  isTTSNarratorSpeaker,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   splitTTSChunks,
@@ -44,7 +52,15 @@ function declarations(source: ts.SourceFile, names: string[]): string {
     .join("\n");
 }
 
-type VoiceMetadata = { speaker?: string; tone?: string; voice?: string; signal?: AbortSignal };
+type VoiceMetadata = {
+  campaignNarratorSource?: string;
+  audioConnectionId?: string;
+  speaker?: string;
+  tone?: string;
+  voice?: string;
+  narrator?: boolean;
+  signal?: AbortSignal;
+};
 type VoiceRequest = VoiceMetadata & { chunks: string[] };
 type VoiceJob = VoiceMetadata & { chunk: string; cacheKey: string; textCacheKey: string };
 const generated: Array<{ text: string; options: VoiceMetadata }> = [];
@@ -59,7 +75,10 @@ const dependencies = {
   normalizeSpriteExpressionKey,
   normalizeGameTtsEmotion,
   splitTTSChunks,
+  getTTSNarratorSource,
+  getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
+  isTTSNarratorSpeaker,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   ttsService,
@@ -265,6 +284,26 @@ assert.equal(
   "game-narrator-voice",
   "Game narration keeps its dedicated voice alongside the assigned persona",
 );
+// #9970: with a narrator source of its own, Game narration goes there even with no voice on the main source.
+const gameNarration: NarrationSegment = { ...main, type: "narration", content: "The room grows quiet." };
+const narratorIdentity = { source: "openai" as const, baseUrl: "http://narrator/v1", model: "kokoro", voice: "" };
+const narratorSourceConfig = {
+  ...config,
+  voice: "",
+  narratorVoiceEnabled: true,
+  narratorSource: "narrator-connection",
+  narratorSourceIdentity: narratorIdentity,
+};
+const narratorRequest = game.request(gameNarration, narratorSourceConfig);
+assert.equal(narratorRequest?.narrator, true);
+// A source the server no longer reports leaves narration to the main source: ElevenLabs with no voice skips it.
+const narratorSourceGone = { ...narratorSourceConfig, narratorSourceIdentity: null };
+assert.equal(game.request(gameNarration, narratorSourceGone), null);
+// A new model on the narrator's source makes new narration clips.
+const narratorOnNewModel = { ...narratorSourceConfig, narratorSourceIdentity: { ...narratorIdentity, model: "v4" } };
+assert.notEqual(game.signature(narratorOnNewModel), game.signature(narratorSourceConfig));
+const narratorJob = game.jobs("narration", [narratorRequest!], narratorSourceConfig)[0]!;
+assert.notEqual(game.textKey(narratorOnNewModel, narratorJob), game.textKey(narratorSourceConfig, narratorJob));
 
 // Execute the component's actual blocking effect with finished and interrupted playback state.
 function mentionsIdentifier(node: ts.Node, name: string): boolean {
@@ -495,3 +534,345 @@ assert.equal(
   "sato-voice",
   "a speaker no active card fits still takes the outside card's voice",
 );
+
+// #10907: the voice the player picks for an NPC in the Adventure Journal wins over the Random NPC voices pool, and over a
+// card that shares the NPC's name, while the voice source it was picked on speaks. Taking it back (no voice saved) is the
+// pool's voice again, and a voice picked on another source falls back to the pool instead of being sent to this one.
+const npcPool = ttsConfigSchema.parse({
+  enabled: true,
+  source: "elevenlabs",
+  voice: "fixture-voice",
+  voiceMode: "per-character",
+  npcDefaultVoicesEnabled: true,
+  npcDefaultMaleVoices: ["pool-voice"],
+  npcDefaultFemaleVoices: ["pool-voice"],
+});
+const guardNpc: GameNpc = {
+  id: "guard",
+  name: "Fatui Guard",
+  emoji: "",
+  description: "",
+  location: "",
+  reputation: 0,
+  notes: [],
+};
+const guardLine: NarrationSegment = { ...main, id: "guard", speaker: "Fatui Guard", content: "Halt!" };
+const npcVoice = (npc: GameNpc, current: TTSConfig = npcPool) => game.request(guardLine, current, [npc])?.voice;
+const pickedGuard: GameNpc = { ...guardNpc, ttsVoice: { id: "picked-voice", source: "tts-source:elevenlabs" } };
+assert.equal(npcVoice(guardNpc), "pool-voice", "an NPC with no voice of its own takes the pool's");
+assert.equal(npcVoice(pickedGuard), "picked-voice", "the voice picked for an NPC wins over the pool");
+assert.equal(
+  npcVoice(pickedGuard, {
+    ...npcPool,
+    voiceAssignments: [{ characterId: "guard-card", characterName: "Fatui Guard", voice: "card-voice" }],
+  }),
+  "picked-voice",
+  "the voice picked for an NPC wins over a card with the NPC's name, for this game only",
+);
+const { ttsVoice: _resetVoice, ...resetGuard } = pickedGuard;
+assert.equal(npcVoice(resetGuard), "pool-voice", "going back to the automatic voice takes the pool's again");
+assert.equal(npcVoice({ ...pickedGuard, ttsVoice: null }), "pool-voice", "a cleared voice takes the pool's");
+const onAudioConnection = ttsConfigSchema.parse({ ...npcPool, connectionId: "audio-connection" });
+assert.equal(
+  npcVoice(pickedGuard, onAudioConnection),
+  "pool-voice",
+  "a voice picked on another voice source is not sent to this one: the NPC takes the pool's",
+);
+assert.equal(
+  npcVoice({ ...guardNpc, ttsVoice: { id: "connection-voice", source: "audio-connection" } }, onAudioConnection),
+  "connection-voice",
+  "a voice picked on the Audio connection in use is read with it",
+);
+
+// #10913: a Game line's audio entry is keyed by the voice it resolved, so a line cached before an NPC's voice was picked
+// is read again in the picked voice instead of replaying the old clip.
+const guardSegmentKey = (npc: GameNpc) =>
+  game.segmentKey(guardLine, game.signature(npcPool), [game.request(guardLine, npcPool, [npc])!]);
+assert.notEqual(guardSegmentKey(pickedGuard), guardSegmentKey(guardNpc), "a picked voice reads a cached line again");
+const guardSideLine: PartyDialogueLine = { character: "Fatui Guard", type: "side", content: "Halt!" };
+const guardSideKey = (npc: GameNpc) =>
+  game.sideKey(main, guardSideLine, 0, game.signature(npcPool), [game.request(guardLine, npcPool, [npc])!]);
+assert.notEqual(guardSideKey(pickedGuard), guardSideKey(guardNpc), "a picked voice reads a cached side line again");
+
+// #10913: the Adventure Journal's voice pick, run as GameSurface defines it, saving through useUpdateChatMetadata's own
+// request code with the options GameSurface gives it. The server replaces the whole NPC list on each save. GameSurface
+// callbacks the pick calls (saveGameNpcsChange, #10924) run from their own source too.
+const compile = (code: string) =>
+  ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const surface = componentSource("GameSurface.tsx");
+const surfaceComponent = surface.statements.find(
+  (statement): statement is ts.FunctionDeclaration =>
+    ts.isFunctionDeclaration(statement) && statement.name?.text === "GameSurfaceComponent",
+);
+assert.ok(surfaceComponent?.body);
+const surfaceHooks = new Map<string, ts.CallExpression>();
+let pickVoiceCallback: ts.ArrowFunction | undefined;
+function findSurfaceHooks(node: ts.Node): void {
+  if (
+    ts.isVariableDeclaration(node) &&
+    ts.isIdentifier(node.name) &&
+    node.initializer &&
+    ts.isCallExpression(node.initializer) &&
+    ts.isIdentifier(node.initializer.expression)
+  ) {
+    const hook = node.initializer.expression.text;
+    if (["useRef", "useUpdateChatMetadata", "useCallback"].includes(hook)) {
+      surfaceHooks.set(node.name.text, node.initializer);
+    }
+    const [callback] = node.initializer.arguments;
+    if (node.name.text === "handleNpcVoiceChange" && callback && ts.isArrowFunction(callback))
+      pickVoiceCallback = callback;
+  }
+  ts.forEachChild(node, findSurfaceHooks);
+}
+findSurfaceHooks(surfaceComponent.body);
+assert.ok(pickVoiceCallback, "GameSurface still saves an NPC's voice pick");
+const pickVoiceNames = new Set<string>();
+(function collectNames(node: ts.Node): void {
+  if (ts.isIdentifier(node) && !pickVoiceNames.has(node.text)) {
+    pickVoiceNames.add(node.text);
+    const call = surfaceHooks.get(node.text);
+    if (call && (call.expression as ts.Identifier).text === "useCallback" && call.arguments[0]) {
+      collectNames(call.arguments[0]);
+    }
+  }
+  ts.forEachChild(node, collectNames);
+})(pickVoiceCallback);
+
+const chatHooks = ts.createSourceFile(
+  "use-chats.ts",
+  readFileSync(new URL("../../packages/client/src/hooks/use-chats.ts", import.meta.url), "utf8"),
+  ts.ScriptTarget.Latest,
+  true,
+);
+let metadataRequestCode = "";
+(function findMetadataRequest(node: ts.Node, inHook: boolean): void {
+  const hook = inHook || (ts.isFunctionDeclaration(node) && node.name?.text === "useUpdateChatMetadata");
+  if (hook && ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "mutationFn") {
+    metadataRequestCode = node.initializer.getText(chatHooks);
+    return;
+  }
+  ts.forEachChild(node, (child) => findMetadataRequest(child, hook));
+})(chatHooks, false);
+assert.ok(metadataRequestCode, "useUpdateChatMetadata still sends its own metadata request");
+
+type HeldSave = { gameNpcs: GameNpc[]; answer: () => void; fail: () => void };
+let heldSaves: HeldSave[] = [];
+let savedNpcs: GameNpc[] = [];
+const metadataApi = {
+  patch: (_path: string, metadata: { gameNpcs: GameNpc[] }) =>
+    new Promise((resolve, reject) => {
+      heldSaves.push({
+        gameNpcs: metadata.gameNpcs,
+        answer: () => {
+          savedNpcs = metadata.gameNpcs;
+          resolve({});
+        },
+        fail: () => reject(new Error("offline")),
+      });
+    }),
+};
+const metadataRequest = new Function(
+  "api",
+  "trackChatMetadataSave",
+  `${compile(`const request = (options) => (${metadataRequestCode});`)}\nreturn request;`,
+)(metadataApi, trackChatMetadataSave) as (options: unknown) => (variables: Record<string, unknown>) => Promise<unknown>;
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+async function answerEveryHeldSave() {
+  // The server answers the newest request first whenever more than one is in flight.
+  await settle();
+  while (heldSaves.length > 0) {
+    heldSaves.pop()!.answer();
+    await settle();
+  }
+}
+
+function journalVoicePicker(chatId: string, npcs: GameNpc[]) {
+  const store = {
+    npcs,
+    activeSessionChatId: chatId,
+    setNpcs(next: GameNpc[]) {
+      store.npcs = next;
+    },
+  };
+  // The game's cached chat, which saves read when the game is no longer open.
+  const cache = new Map<string, unknown>([
+    [JSON.stringify(chatKeys.detail(chatId)), { id: chatId, metadata: { gameNpcs: npcs } }],
+  ]);
+  const queryClient = {
+    getQueryData: (key: readonly unknown[]) => cache.get(JSON.stringify(key)),
+    setQueryData: (key: readonly unknown[], value: unknown) => cache.set(JSON.stringify(key), value),
+  };
+  const toasts: string[] = [];
+  const activeChatIdRef = { current: chatId };
+  const scope: Record<string, unknown> = {
+    activeChatId: chatId,
+    activeChatIdRef,
+    useGameModeStore: { getState: () => store },
+    normalizeGameNpcJournalName: normalizeTextForMatch,
+    cleanGameNpcDisplayName: (name: string) => name,
+    localizeUi: (key: string) => key,
+    toastError: (_error: unknown, message: string) => toasts.push(message),
+    queryClient,
+    chatKeys,
+    parseChatMetadata,
+    patchChatMetadata,
+    trackChatMetadataSave,
+    claimChatMetadataFields: () => 0,
+    syncCachedChat: (client: typeof queryClient, chat: { id: string }) =>
+      client.setQueryData(chatKeys.detail(chat.id), chat),
+  };
+  // In GameSurface's order, so a callback gets the refs and metadata saves declared before it.
+  for (const [name, call] of surfaceHooks) {
+    if (!pickVoiceNames.has(name) || Object.hasOwn(scope, name)) continue;
+    const [initial] = call.arguments;
+    const value = initial
+      ? new Function(
+          ...Object.keys(scope),
+          `${compile(`const value = (${initial.getText(surface)});`)}\nreturn value;`,
+        )(...Object.values(scope))
+      : undefined;
+    const hook = (call.expression as ts.Identifier).text;
+    scope[name] =
+      hook === "useRef" ? { current: value } : hook === "useCallback" ? value : { mutateAsync: metadataRequest(value) };
+  }
+  const pick = new Function(
+    ...Object.keys(scope),
+    `${compile(`const pick = ${pickVoiceCallback!.getText(surface)};`)}\nreturn pick;`,
+  )(...Object.values(scope)) as (npcName: string, voice: GameNpcVoice | null) => Promise<void>;
+  // GameSurface's own NPC list save, as a portrait upload makes it, and the list in the game's cached chat.
+  const saveNpcs = scope.saveGameNpcsChange as (
+    chatId: string,
+    change: (npcs: GameNpc[]) => GameNpc[],
+  ) => Promise<void>;
+  const cachedNpcs = () =>
+    (queryClient.getQueryData(chatKeys.detail(chatId)) as { metadata: { gameNpcs: GameNpc[] } }).metadata.gameNpcs;
+  return { pick, store, toasts, activeChatIdRef, saveNpcs, cachedNpcs };
+}
+const voiceA: GameNpcVoice = { id: "voice-a", source: "tts-source:elevenlabs" };
+const voiceB: GameNpcVoice = { id: "voice-b", source: "tts-source:elevenlabs" };
+const pip: GameNpc = { ...guardNpc, id: "pip", name: "Pip" };
+const voiceOf = (npcs: GameNpc[], name: string) => npcs.find((npc) => npc.name === name)?.ttsVoice?.id;
+
+// Two quick picks for two NPCs: each save sends the whole list, and the first one's list must not land last.
+{
+  heldSaves = [];
+  const picker = journalVoicePicker("campaign-a", [guardNpc, pip]);
+  const picks = [picker.pick("Fatui Guard", voiceA), picker.pick("Pip", voiceB)];
+  await answerEveryHeldSave();
+  await Promise.all(picks);
+  assert.deepEqual(
+    [voiceOf(savedNpcs, "Fatui Guard"), voiceOf(savedNpcs, "Pip")],
+    ["voice-a", "voice-b"],
+    "two quick voice picks are both saved, whatever order the server answers in",
+  );
+}
+
+// A save that fails after another campaign has loaded leaves that campaign's NPC of the same name alone.
+{
+  heldSaves = [];
+  const picker = journalVoicePicker("campaign-b", [guardNpc]);
+  const pick = picker.pick("Fatui Guard", voiceA);
+  await settle();
+  picker.activeChatIdRef.current = "campaign-c";
+  picker.store.activeSessionChatId = "campaign-c";
+  picker.store.npcs = [{ ...guardNpc, ttsVoice: voiceB }];
+  heldSaves.pop()!.fail();
+  await pick;
+  assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), "voice-b", "a failed save never changes another campaign");
+  assert.equal(picker.toasts.length, 1, "the failed save is still reported");
+}
+
+// An older pick's failed save never undoes a newer pick for the same NPC.
+{
+  heldSaves = [];
+  const picker = journalVoicePicker("campaign-d", [guardNpc]);
+  const older = picker.pick("Fatui Guard", voiceA);
+  const newer = picker.pick("Fatui Guard", voiceB);
+  await settle();
+  heldSaves.shift()!.fail();
+  await older;
+  assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), "voice-b", "an older failed save keeps the newer pick");
+  await answerEveryHeldSave();
+  await newer;
+  assert.equal(voiceOf(savedNpcs, "Fatui Guard"), "voice-b", "the newer pick is the one saved");
+}
+
+// The newest pick's failed save still goes back to the voice the NPC had.
+{
+  heldSaves = [];
+  const picker = journalVoicePicker("campaign-e", [{ ...guardNpc, ttsVoice: voiceA }]);
+  const pick = picker.pick("Fatui Guard", voiceB);
+  await settle();
+  heldSaves.pop()!.fail();
+  await pick;
+  assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), "voice-a", "a failed pick goes back to the earlier voice");
+}
+
+// Two picks in a row whose saves both fail go back to the voice last saved (here the automatic one), not to the first
+// failed pick, on screen and in the cached chat. A portrait saved afterwards, with another game open, keeps that
+// voice (#10924).
+{
+  heldSaves = [];
+  const picker = journalVoicePicker("campaign-f", [guardNpc]);
+  const first = picker.pick("Fatui Guard", voiceA);
+  const second = picker.pick("Fatui Guard", voiceB);
+  await settle();
+  heldSaves.shift()!.fail();
+  await first;
+  await settle();
+  heldSaves.shift()!.fail();
+  await second;
+  assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), undefined, "two failed picks go back to the saved voice");
+  assert.equal(voiceOf(picker.cachedNpcs(), "Fatui Guard"), undefined, "the cached chat goes back to it too");
+  picker.store.activeSessionChatId = "campaign-g";
+  picker.store.npcs = [];
+  const portrait = picker.saveNpcs("campaign-f", (npcs) => npcs.map((npc) => ({ ...npc, avatarUrl: "/guard.png" })));
+  await answerEveryHeldSave();
+  await portrait;
+  assert.deepEqual(
+    savedNpcs.map((npc) => [npc.avatarUrl, npc.ttsVoice?.id]),
+    [["/guard.png", undefined]],
+    "a later portrait saves the voice last saved",
+  );
+}
+
+// #11124: the voice selected in this campaign follows the active narrator source, never a connection named by a save.
+{
+  const shared = { ...config, local: false };
+  const source = "tts-source:elevenlabs";
+  const first = withGameGmVoice(shared, { source, id: "the-first" })!;
+  const second = withGameGmVoice(shared, { source, id: "the-second" })!;
+  assert.equal(game.request(gameNarration, first)?.voice, "the-first");
+  assert.equal(game.request({ ...main, speaker: "GM" }, first)?.voice, "the-first");
+  assert.equal(game.request(main, first)?.voice, shared.voice);
+  assert.equal(game.request(gameNarration, second)?.voice, "the-second");
+  assert.equal(game.request(gameNarration, shared)?.voice, shared.voice);
+  assert.notEqual(game.signature(first), game.signature(second));
+  assert.equal(withGameGmVoice(shared, null), shared);
+  assert.equal(withGameGmVoice(shared, { source: "unrelated-source", id: "voice-x" }), shared);
+
+  const own = { ...narratorSourceConfig, local: false, narratorSourceVoice: "default-narrator" };
+  const override = withGameGmVoice(own, { source: own.narratorSource, id: "narrator-a" })!;
+  const lost = { ...own, narratorSourceIdentity: null };
+  assert.equal(withGameGmVoice(lost, { source: own.narratorSource, id: "narrator-a" }), lost);
+  assert.equal(withGameGmVoice(own, { source, id: "cast-voice" }), own);
+  const ownJob = (cfg: TTSConfig) => game.jobs("same-line", [game.request(gameNarration, cfg)!], cfg)[0]!;
+  const sameName = { ...shared, narratorVoiceEnabled: true, narratorVoice: "the-first" };
+  assert.notEqual(game.signature(first), game.signature(sameName));
+  assert.notEqual(ownJob(first).textCacheKey, ownJob(sameName).textCacheKey);
+  await game.generate(ownJob(first), new AbortController());
+  assert.equal(generated.at(-1)?.options.campaignNarratorSource, source);
+  assert.equal(generated.at(-1)?.options.audioConnectionId, undefined);
+  assert.notEqual(ownJob(override).textCacheKey, ownJob(own).textCacheKey);
+  assert.notEqual(ownJob(override).cacheKey, ownJob(own).cacheKey);
+  await game.generate(ownJob(override), new AbortController());
+  const sent = generated.at(-1)!.options;
+  assert.equal(sent.voice, "narrator-a");
+  assert.equal(sent.campaignNarratorSource, own.narratorSource);
+  assert.equal(sent.audioConnectionId, undefined);
+  assert.equal(sent.narrator, true);
+  await game.generate(ownJob(own), new AbortController());
+  assert.equal(generated.at(-1)?.options.narrator, true);
+  assert.equal(generated.at(-1)?.options.audioConnectionId, undefined);
+}

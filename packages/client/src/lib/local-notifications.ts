@@ -20,6 +20,7 @@ type MarinaraAndroidNotificationBridge = {
 
 export type LocalMessageNotificationOptions = {
   enabled: boolean;
+  allowWhenFocused?: boolean;
   characterName?: string | null;
   title?: string;
   tag?: string;
@@ -113,11 +114,12 @@ function resolveMessageNotificationTitle(title?: string, characterName?: string 
 
 export async function showLocalMessageNotification({
   enabled,
+  allowWhenFocused = false,
   characterName,
   title,
   tag,
 }: LocalMessageNotificationOptions): Promise<boolean> {
-  if (!enabled || isAppFocusedForNotifications()) return false;
+  if (!enabled || (allowWhenFocused !== true && isAppFocusedForNotifications())) return false;
   if (getBrowserNotificationPermission() !== "granted") return false;
   if (typeof window === "undefined" || !("Notification" in window)) return false;
 
@@ -132,7 +134,7 @@ export async function showLocalMessageNotification({
 
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
-    if (isAppFocusedForNotifications()) return false;
+    if (allowWhenFocused !== true && isAppFocusedForNotifications()) return false;
     if (registration?.active && typeof registration.showNotification === "function") {
       await registration.showNotification(notificationTitle, options);
       return true;
@@ -141,7 +143,7 @@ export async function showLocalMessageNotification({
     console.warn("[Notifications] Service worker delivery failed:", error);
   }
 
-  if (isAppFocusedForNotifications()) return false;
+  if (allowWhenFocused !== true && isAppFocusedForNotifications()) return false;
   try {
     // Development and browsers without an active worker can use desktop notifications.
     const notification = new window.Notification(notificationTitle, options);
@@ -159,11 +161,12 @@ export async function showLocalMessageNotification({
 
 export function showNativeMessageNotification({
   enabled,
+  allowWhenFocused = false,
   characterName,
   title,
   tag,
 }: LocalMessageNotificationOptions): boolean {
-  if (!enabled || isAppFocusedForNotifications()) return false;
+  if (!enabled || (allowWhenFocused !== true && isAppFocusedForNotifications())) return false;
   const bridge = getAndroidNotificationBridge();
   if (typeof bridge?.showNotification !== "function" || getNativeNotificationPermission() !== "granted") {
     return false;

@@ -1,5 +1,5 @@
 /**
- * One place, the world's and the map's (worldgen W7).
+ * One place, the world's and the map's.
  *
  *   - The place in force is where the game's map has the party when that is one of the world's places
  *     (an atlas made from the world), else the place the replies last named; read as an answered place
@@ -9,10 +9,6 @@
  *     itself; a game whose map is not the world's is left alone.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   WORLD_GENERATOR_VERSION,
@@ -27,10 +23,10 @@ import {
   worldSpatialDraft,
   type GameWorld,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-one-place-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("world-one-place");
 // No local embedding model: memory recall would download one in the background after each turn, and the
 // process would wait for that download (or its timeout) before exiting.
 process.env.MARINARA_LITE = "true";
@@ -111,10 +107,8 @@ try {
 
   const replies: string[] = [];
   const prompts: string[] = [];
-  const standIn = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    prompts.push(Buffer.concat(chunks).toString());
+  const standIn = await startFakeProvider((_req, res, raw) => {
+    prompts.push(raw);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
@@ -124,9 +118,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -137,7 +128,7 @@ try {
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -269,11 +260,11 @@ try {
   } finally {
     await app.close();
     await closeDB();
-    await new Promise<void>((resolve) => standIn.close(() => resolve()));
+    await standIn.close();
   }
 
   console.log("World one place: the map's world place is in force, and the map follows the places the story names.");
 } finally {
   resetCapabilityServices();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

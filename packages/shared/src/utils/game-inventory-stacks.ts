@@ -235,8 +235,7 @@ export interface GameInventoryItemRules {
   /** Whose change this is. The player's own leave a bound cursed item bound and where it is; the
    *  Game Master can end a curse in the story. */
   actor?: "player" | "game-master";
-  /** Whether the Game Master's bare `[inventory: add]` of this item is refused (cheap-GM playtest
-   *  2026-10-26: a potion added from nowhere healed twice): an item a use spends, in a game whose
+  /** Whether the Game Master's bare `[inventory: add]` of this item is refused (a potion added from nowhere healed twice): an item a use spends, in a game whose
    *  ruleset sells or drops its items, so it comes by a buy, a loot roll, a won fight or a give. */
   sourcedOnly?(item: string): boolean;
   /** The item a Game Master's proposal makes (or the one of that name it made before, while any of it
@@ -286,7 +285,7 @@ function oneOf(word: string): string {
 }
 
 /** A name's words in any order, each as one of it ("Crossbow, heavy" and "Heavy Crossbows"): what a
- *  name is matched by when nothing has it as written (laptop playtest 2026-10-25). */
+ *  name is matched by when nothing has it as written. */
 export function gameInventoryLooseNameKey(name: string): string {
   return (
     name
@@ -1024,6 +1023,22 @@ export function gameInventoryCount(
   return scope.reduce((total, stack) => total + (items.has(gameInventoryItemId(stack)) ? stack.quantity : 0), 0);
 }
 
+/** These values belong to one copy and would be lost on a stack of several. */
+function hasCopyState(stack: GameInventoryStack): boolean {
+  return (
+    stack.loaded !== undefined ||
+    stack.charges !== undefined ||
+    stack.corroded !== undefined ||
+    stack.absorbedEver !== undefined ||
+    stack.callRoll !== undefined ||
+    stack.form !== undefined ||
+    stack.usesLeft !== undefined ||
+    stack.waits !== undefined ||
+    stack.storedEntries !== undefined ||
+    stack.on === true
+  );
+}
+
 /**
  * `amount` of the item `like` is into one bag: onto the bag's stacks of that item in order, each up to
  * `limit` (never onto a worn or bound one, which stays one item), then as new stacks of at most
@@ -1033,7 +1048,7 @@ export function gameInventoryCount(
  */
 function addLike(
   stacks: GameInventoryStack[],
-  like: { name: string; nickname?: string; item?: string; truly?: string; vanishesIn?: number },
+  like: Pick<GameInventoryStack, "name" | "nickname" | "item" | "truly" | "vanishesIn" | "inspected" | "suspect">,
   amount: number,
   holder: string | undefined,
   makeId: () => string,
@@ -1049,7 +1064,9 @@ function addLike(
     first ??= stack;
     // A worn stack, or one switched on (one item only), takes nothing more; nor does what is to vanish,
     // or anything onto what is not (1.760): each lasts as long as it was made to.
-    if (gameInventoryStackWorn(stack) || stack.on || stack.vanishesIn || like.vanishesIn) return stack;
+    if (gameInventoryStackWorn(stack) || hasCopyState(stack) || stack.vanishesIn || like.vanishesIn) return stack;
+    // A check applies to the items inspected together, never another copy in the same bag.
+    if (stack.inspected || stack.suspect || like.inspected || like.suspect) return stack;
     const topUp = Math.min(Math.max(0, limit - stack.quantity), left);
     if (topUp < 1) return stack;
     left -= topUp;
@@ -1072,6 +1089,8 @@ function addLike(
         quantity,
         holder,
         vanishesIn: like.vanishesIn,
+        inspected: like.inspected,
+        suspect: like.suspect,
       }),
     );
   }
@@ -1283,18 +1302,23 @@ export function giveGameInventoryStack(
   // What is to vanish (1.760) joins nothing, and nothing joins it.
   const existing = rest.find(
     (stack) =>
-      gameInventoryStackKind(stack) === kind && inBag(stack, receiver) && !stack.vanishesIn && !source.vanishesIn,
+      gameInventoryStackKind(stack) === kind &&
+      inBag(stack, receiver) &&
+      !stack.vanishesIn &&
+      !source.vanishesIn &&
+      !hasCopyState(stack),
   );
-  // A whole stack given to somebody with none of it keeps its id, so a selection follows it. Whoever
-  // receives it is not wearing it and has not bound it.
-  if (!existing && amount === source.quantity) {
+  // Remember per-copy state even if the ruleset no longer limits stacks to one.
+  // A changed limit can also require splitting a previously valid stack.
+  const limit = stackLimit(item, rules);
+  if (amount === source.quantity && amount <= limit && (!existing || limit === 1 || hasCopyState(source))) {
     const index = stacks.findIndex((stack) => stack.id === id);
     return {
       stacks: stacks.map((stack, i) => (i === index ? withHolder(unworn(stack), receiver.holder) : stack)),
       id,
     };
   }
-  return addLike(rest, source, amount, receiver.holder, makeId, stackLimit(item, rules));
+  return addLike(rest, source, amount, receiver.holder, makeId, limit);
 }
 
 /**
@@ -1630,7 +1654,7 @@ export function gameInventoryOverloads(
 /** What a ruleset's item asks of a stack before it may be used: worn where it takes slots, bound
  *  where it binds. The one rule the Use button, the fight menu and a fight's spends all read. An item
  *  drawn as it is used (1.808) is used while only carried, and the use puts it on; it is still bound
- *  where it binds (laptop v3 2026-10-26: a carried Longbow was never offered as an attack). */
+ *  where it binds (a carried Longbow was never offered as an attack). */
 export function gameInventoryWearNeeds(item: {
   slots?: Readonly<Record<string, number>>;
   binds?: unknown;

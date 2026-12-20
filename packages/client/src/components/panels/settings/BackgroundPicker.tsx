@@ -1,11 +1,13 @@
 import { useLibraryFolderDrag } from "../../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../../hooks/use-library-order";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useId, type DragEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpDown,
   Check,
-  ChevronDown,
+  ChevronRight,
+  Dices,
+  RotateCcw,
   Folder,
   FolderInput,
   FolderPlus,
@@ -24,17 +26,17 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  BACKGROUND_CHOICE_NOTE_KEY,
-  BACKGROUND_THUMBNAIL_WIDTH,
-  CHAT_IMAGE_PREVIEW_WIDTH,
-} from "@marinara-engine/shared";
+import { toastError } from "../../../lib/error-text";
+import { readStoredText, writeStoredText } from "../../../lib/stored-settings";
+import { BACKGROUND_CHOICE_NOTE_KEY, BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../../lib/backgrounds";
 import { saveExportUrl } from "../../../lib/file-download";
-import { cn, getAvatarCropStyle } from "../../../lib/utils";
+import { cn } from "../../../lib/utils";
 import { librarySortOptions } from "../../../lib/library-sort-options";
 import { avatarPreviewSrc } from "../../../lib/avatar-preview";
+import { TagFilterActiveChips, TagFilterPicker } from "../../ui/TagFilterPicker";
+import type { TagMatchMode } from "../../../lib/tag-filter";
 import {
   filterAndSortBackgrounds,
   getBackgroundLibraryTitle,
@@ -43,9 +45,9 @@ import {
   type BackgroundLibrarySort,
 } from "../../../lib/background-library";
 import {
+  showConfirmDialog,
   confirmNonEmptyFolderDelete,
   showChoiceDialog,
-  showConfirmDialog,
   showPromptDialog,
 } from "../../../lib/app-dialogs";
 import { DEFAULT_ROLEPLAY_BACKGROUND_URL, useUIStore } from "../../../stores/ui.store";
@@ -69,11 +71,11 @@ import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../..
 import { ChatResourceActionButton } from "../../chat/ChatResourceActionButton";
 import { ContextMenu, type ContextMenuItem } from "../../ui/ContextMenu";
 import { Select } from "../../ui/Select";
-import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
-} from "./SettingControls";
+import { Avatar } from "../../ui/Avatar";
+import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS, SettingsButton } from "./SettingControls";
+import { Input } from "../../ui/Input";
+import { Button, IconButton } from "../../ui/Button";
+import { backgroundKeys } from "../../../lib/query-keys";
 
 type BackgroundLibraryItem = {
   id: string;
@@ -95,11 +97,7 @@ type BackgroundLibraryItem = {
 const SHOW_VERSIONS_KEY = "marinara.backgrounds.showVersions";
 
 function readShowVersions(): boolean {
-  try {
-    return localStorage.getItem(SHOW_VERSIONS_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readStoredText(SHOW_VERSIONS_KEY) === "1";
 }
 
 type BackgroundLibraryFolder = {
@@ -136,8 +134,6 @@ type BackgroundPickerProps = {
 };
 
 const NO_OWNER_BACKGROUNDS: OwnerBackground[] = [];
-const BACKGROUND_QUERY_KEY = ["backgrounds"] as const;
-const BACKGROUND_FOLDER_QUERY_KEY = ["background-folders"] as const;
 const CARD_TEXT_FIELD_CLASS =
   "min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-[0.6875rem] max-sm:!text-base text-[var(--foreground)] outline-none focus:border-[var(--primary)]";
 
@@ -187,9 +183,9 @@ function CardNameForm({
         className={CARD_TEXT_FIELD_CLASS}
         autoFocus
       />
-      <button type="submit" disabled={pending} className={SETTINGS_BUTTON_CLASS}>
+      <SettingsButton type="submit" disabled={pending}>
         {saveLabel}
-      </button>
+      </SettingsButton>
     </form>
   );
 }
@@ -247,9 +243,9 @@ function CardTagInput({
           <option key={tag} value={tag} />
         ))}
       </datalist>
-      <button type="button" onClick={submit} disabled={!value.trim() || pending} className={SETTINGS_BUTTON_CLASS}>
+      <SettingsButton onClick={submit} disabled={!value.trim() || pending}>
         {addLabel}
-      </button>
+      </SettingsButton>
     </div>
   );
 }
@@ -341,6 +337,7 @@ export function BackgroundPicker({
   const folderDrag = useLibraryFolderDrag("background");
   const { t: localizeUi } = useUiTranslation();
   const [open, setOpen] = useState(false);
+  const selectionId = useId();
   const [pendingSelection, setPendingSelection] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [editingTags, setEditingTags] = useState<string | null>(null);
@@ -351,11 +348,7 @@ export function BackgroundPicker({
   const [showVersions, setShowVersionsState] = useState(readShowVersions);
   const setShowVersions = useCallback((on: boolean) => {
     setShowVersionsState(on);
-    try {
-      localStorage.setItem(SHOW_VERSIONS_KEY, on ? "1" : "0");
-    } catch {
-      /* only a convenience */
-    }
+    writeStoredText(SHOW_VERSIONS_KEY, on ? "1" : "0");
   }, []);
   const [sort, setSort] = useState<BackgroundLibrarySort>("name-asc");
   const [sourceFilter, setSourceFilter] = useState<"all" | "user" | "game_asset" | "characters">("all");
@@ -363,7 +356,8 @@ export function BackgroundPicker({
   const showAllCharacters = !hasChat || characterScope === "all";
   const [folderFilter, setFolderFilter] = useState<string>("all");
   const [includedTagValues, setIncludedTagValues] = useState<string[]>([]);
-  const [tagsExpanded, setTagsExpanded] = useState(false);
+  const [excludedTagValues, setExcludedTagValues] = useState<string[]>([]);
+  const [tagMode, setTagMode] = useState<TagMatchMode>("all");
   const [draggedBackgroundId, setDraggedBackgroundId] = useState<string | null>(null);
   const { data: assetManifest, refetch: refreshGameAssetManifest } = useGameAssetManifest();
   const qc = useQueryClient();
@@ -387,24 +381,24 @@ export function BackgroundPicker({
   }, [open]);
 
   const { data: backgrounds = [] } = useQuery({
-    queryKey: BACKGROUND_QUERY_KEY,
+    queryKey: backgroundKeys.all,
     queryFn: () => api.get<BackgroundLibraryItem[]>("/backgrounds"),
   });
 
   const { data: folders = [] } = useQuery({
-    queryKey: BACKGROUND_FOLDER_QUERY_KEY,
+    queryKey: backgroundKeys.folders,
     queryFn: () => api.get<BackgroundLibraryFolder[]>("/backgrounds/folders"),
   });
 
   const deleteBackground = useMutation({
     mutationFn: (filename: string) => api.delete(`/backgrounds/${encodeURIComponent(filename)}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
   const updateTags = useMutation({
     mutationFn: ({ filename, tags }: { filename: string; tags: string[] }) =>
       api.patch(`/backgrounds/${encodeURIComponent(filename)}/tags`, { tags }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
   const renameBackground = useMutation({
@@ -418,14 +412,14 @@ export function BackgroundPicker({
       if (selected === oldUrl) onSelect(data.url);
       if (defaultRoleplayBackground === oldUrl) onDefaultChange(data.url);
       setRenamingFile(null);
-      qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY });
+      qc.invalidateQueries({ queryKey: backgroundKeys.all });
     },
   });
 
   const createFolder = useMutation({
     mutationFn: (name: string) => api.post<BackgroundLibraryFolder>("/backgrounds/folders", { name }),
     onSuccess: (folder) => {
-      qc.setQueryData<BackgroundLibraryFolder[]>(BACKGROUND_FOLDER_QUERY_KEY, (current = []) => [...current, folder]);
+      qc.setQueryData<BackgroundLibraryFolder[]>(backgroundKeys.folders, (current = []) => [...current, folder]);
     },
   });
 
@@ -433,7 +427,7 @@ export function BackgroundPicker({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       api.patch<BackgroundLibraryFolder>(`/backgrounds/folders/${encodeURIComponent(id)}`, { name }),
     onSuccess: (updatedFolder) => {
-      qc.setQueryData<BackgroundLibraryFolder[]>(BACKGROUND_FOLDER_QUERY_KEY, (current = []) =>
+      qc.setQueryData<BackgroundLibraryFolder[]>(backgroundKeys.folders, (current = []) =>
         current.map((folder) => (folder.id === updatedFolder.id ? updatedFolder : folder)),
       );
     },
@@ -442,10 +436,10 @@ export function BackgroundPicker({
   const deleteFolder = useMutation({
     mutationFn: (folderId: string) => api.delete(`/backgrounds/folders/${encodeURIComponent(folderId)}`),
     onSuccess: (_data, folderId) => {
-      qc.setQueryData<BackgroundLibraryFolder[]>(BACKGROUND_FOLDER_QUERY_KEY, (current = []) =>
+      qc.setQueryData<BackgroundLibraryFolder[]>(backgroundKeys.folders, (current = []) =>
         current.filter((folder) => folder.id !== folderId),
       );
-      qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+      qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
         current.map((background) =>
           background.folderId === folderId ? { ...background, folderId: null } : background,
         ),
@@ -459,9 +453,9 @@ export function BackgroundPicker({
     mutationFn: ({ backgroundId, folderId }: { backgroundId: string; folderId: string | null }) =>
       api.patch("/backgrounds/organization", { backgroundId, folderId }),
     onMutate: async ({ backgroundId, folderId }) => {
-      await qc.cancelQueries({ queryKey: BACKGROUND_QUERY_KEY });
-      const before = qc.getQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY)?.find((b) => b.id === backgroundId);
-      qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+      await qc.cancelQueries({ queryKey: backgroundKeys.all });
+      const before = qc.getQueryData<BackgroundLibraryItem[]>(backgroundKeys.all)?.find((b) => b.id === backgroundId);
+      qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
         current.map((background) => (background.id === backgroundId ? { ...background, folderId } : background)),
       );
       return { previousFolderId: before ? before.folderId : undefined };
@@ -470,7 +464,7 @@ export function BackgroundPicker({
       // Put back only this picture's folder, and only if nothing changed it since: restoring the whole list from
       // before undid other moves and favourites made meanwhile.
       if (context && context.previousFolderId !== undefined)
-        qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+        qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
           current.map((background) =>
             background.id === backgroundId && background.folderId === folderId
               ? { ...background, folderId: context.previousFolderId ?? null }
@@ -479,16 +473,16 @@ export function BackgroundPicker({
         );
       toast.error(localizeUi("ui.panels.backgroundpicker.failedToMoveBackground"));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSettled: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
   const toggleFavorite = useMutation({
     mutationFn: ({ backgroundId, favorite }: { backgroundId: string; favorite: boolean }) =>
       api.patch("/backgrounds/favorite", { backgroundId, favorite }),
     onMutate: async ({ backgroundId, favorite }) => {
-      await qc.cancelQueries({ queryKey: BACKGROUND_QUERY_KEY });
-      const before = qc.getQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY)?.find((b) => b.id === backgroundId);
-      qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+      await qc.cancelQueries({ queryKey: backgroundKeys.all });
+      const before = qc.getQueryData<BackgroundLibraryItem[]>(backgroundKeys.all)?.find((b) => b.id === backgroundId);
+      qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
         current.map((background) => (background.id === backgroundId ? { ...background, favorite } : background)),
       );
       return { previousFavorite: before ? before.favorite : undefined, known: !!before };
@@ -496,7 +490,7 @@ export function BackgroundPicker({
     onError: (_error, { backgroundId, favorite }, context) => {
       // Only this picture's star, and only if nothing changed it since (as for moves above).
       if (context?.known)
-        qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+        qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
           current.map((background) =>
             background.id === backgroundId && background.favorite === favorite
               ? { ...background, favorite: context.previousFavorite }
@@ -505,10 +499,13 @@ export function BackgroundPicker({
         );
       toast.error(localizeUi("ui.panels.backgroundpicker.failedToUpdateFavorite"));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSettled: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
-  const includedTags = useMemo(() => new Set(includedTagValues), [includedTagValues]);
+  const canRandomize = useMemo(() => {
+    return backgrounds.some((b) => b.url !== selected);
+  }, [backgrounds, selected]);
+
   const allTags = useMemo(() => {
     const values = new Set<string>();
     for (const background of backgrounds) {
@@ -527,7 +524,13 @@ export function BackgroundPicker({
   }, [backgrounds]);
   const hasVersions = versionCounts.size > 0;
   const visibleBackgrounds = useMemo(() => {
-    const filtered = filterAndSortBackgrounds(backgrounds, { search: searchQuery, includedTags, sort });
+    const filtered = filterAndSortBackgrounds(backgrounds, {
+      search: searchQuery,
+      includedTags: includedTagValues,
+      excludedTags: excludedTagValues,
+      tagMode,
+      sort,
+    });
     return orderLibraryItems(
       filtered.filter((background) => {
         if (!showVersions && background.versionOf) return false;
@@ -538,7 +541,18 @@ export function BackgroundPicker({
         return true;
       }),
     );
-  }, [backgrounds, folderFilter, includedTags, searchQuery, showVersions, sort, sourceFilter, orderLibraryItems]);
+  }, [
+    backgrounds,
+    folderFilter,
+    includedTagValues,
+    excludedTagValues,
+    tagMode,
+    searchQuery,
+    showVersions,
+    sort,
+    sourceFilter,
+    orderLibraryItems,
+  ]);
   const activeFolder = folders.find((folder) => folder.id === folderFilter) ?? null;
   const previewUrl =
     selected ?? (sceneBackgroundTag ? gameAssetFileUrl(assetManifest?.assets[sceneBackgroundTag]?.path) : null);
@@ -580,6 +594,14 @@ export function BackgroundPicker({
     }),
     [allCharacterBackgrounds.length, backgrounds, hasChat, ownerBackgrounds.length],
   );
+
+  const handleRandomBackground = useCallback(() => {
+    const otherBackgrounds = backgrounds.filter((b) => b.url !== selected);
+    if (otherBackgrounds.length > 0) {
+      const randomIndex = Math.floor(Math.random() * otherBackgrounds.length);
+      onSelect(otherBackgrounds[randomIndex].url);
+    }
+  }, [backgrounds, selected, onSelect]);
 
   /**
    * Selecting a background closes the library shortly after, which is a race against any control
@@ -652,7 +674,7 @@ export function BackgroundPicker({
               toast.error(localizeUi("ui.panels.backgroundpicker.failedToMoveBackground"));
             }
           }
-          qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY });
+          qc.invalidateQueries({ queryKey: backgroundKeys.all });
           void refreshGameAssetManifest().catch(() => undefined);
           onSelect(successfulUploads[successfulUploads.length - 1]!.url);
           toast.success(
@@ -664,13 +686,12 @@ export function BackgroundPicker({
         }
         if (failed > 0) {
           const rejected = uploads.find((result) => result.status === "rejected");
-          toast.error(
-            rejected?.status === "rejected" && rejected.reason instanceof Error
-              ? rejected.reason.message
-              : localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
-                  value1: failed,
-                  value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+          toastError(
+            rejected?.status === "rejected" ? rejected.reason : null,
+            localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
+              value1: failed,
+              value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
           );
         }
       } catch {
@@ -860,10 +881,9 @@ export function BackgroundPicker({
     [defaultRoleplayBackground, deleteBackground, onDefaultChange, onSelect, selected, localizeUi],
   );
 
-  const toggleIncludedTag = useCallback((tag: string) => {
-    setIncludedTagValues((current) =>
-      current.includes(tag) ? current.filter((value) => value !== tag) : [...current, tag],
-    );
+  const handleTagFilterChange = useCallback((next: { includedTags: string[]; excludedTags: string[] }) => {
+    setIncludedTagValues(next.includedTags);
+    setExcludedTagValues(next.excludedTags);
   }, []);
 
   const renderCard = (background: BackgroundLibraryItem) => {
@@ -1045,55 +1065,55 @@ export function BackgroundPicker({
               payload={{ version: 1, kind: "background", ids: [background.url], label: title }}
               className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!size-11")}
             />
-            <button
-              type="button"
+            <Button
               data-background-move
               onClick={() => void handleMoveBackground(background)}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+              size="icon"
+              className="max-sm:!hidden"
               title={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
               aria-label={localizeUi("ui.panels.backgroundpicker.moveValue1ToAFolder", { value1: title })}
             >
               <FolderInput size="0.75rem" />
-            </button>
+            </Button>
             {isEditable && (
               <>
-                <button
-                  type="button"
+                <Button
                   onClick={() => {
                     cancelPendingClose();
                     setRenamingFile(background.id);
                   }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                  size="icon"
+                  className="max-sm:!hidden"
                   title={localizeUi("ui.panels.backgroundpicker.renameBackground")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.renameValue1", { value1: title })}
                 >
                   <Pencil size="0.75rem" />
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   data-background-edit-tags
                   onClick={() => {
                     cancelPendingClose();
                     setEditingTags(isEditingTags ? null : background.id);
                   }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                  size="icon"
+                  className="max-sm:!hidden"
                   title={localizeUi("ui.panels.backgroundpicker.editTags")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.editTagsForValue1", { value1: title })}
                   aria-pressed={isEditingTags}
                 >
                   <Tag size="0.75rem" />
-                </button>
+                </Button>
               </>
             )}
             {showRoleplayDefault && (
-              <button
-                type="button"
+              <Button
                 data-background-default-toggle
                 onClick={() => {
                   cancelPendingClose();
                   onDefaultChange(isDefaultRoleplay ? DEFAULT_ROLEPLAY_BACKGROUND_URL : background.url);
                 }}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                size="icon"
+                className="max-sm:!hidden"
                 title={
                   isDefaultRoleplay
                     ? localizeUi("ui.panels.backgroundpicker.removeAsRoleplayDefault")
@@ -1109,38 +1129,38 @@ export function BackgroundPicker({
                 aria-pressed={isDefaultRoleplay}
               >
                 <Pin size="0.75rem" />
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
               data-background-download
               onClick={() => {
                 cancelPendingClose();
                 void saveExportUrl(background.url, background.filename);
               }}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+              size="icon"
+              className="max-sm:!hidden"
               title={localizeUi("ui.panels.backgroundpicker.downloadBackground")}
               aria-label={localizeUi("ui.panels.backgroundpicker.downloadValue1", { value1: title })}
             >
               <Download size="0.75rem" />
-            </button>
+            </Button>
             {background.deletable !== false && isEditable && (
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   cancelPendingClose();
                   void handleDeleteBackground(background);
                 }}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger max-sm:!hidden")}
+                variant="danger"
+                size="icon"
+                className="max-sm:!hidden"
                 title={localizeUi("ui.panels.backgroundpicker.deleteBackground")}
                 aria-label={localizeUi("ui.panels.botbrowserpanel.deleteValue1", { value1: title })}
               >
                 <Trash2 size="0.75rem" />
-              </button>
+              </Button>
             )}
             {/* Phones: one 44px menu button instead of a crowded row of small icons. */}
-            <button
-              type="button"
+            <IconButton
               onClick={(event) => {
                 cancelPendingClose();
                 const items: ContextMenuItem[] = [
@@ -1189,12 +1209,12 @@ export function BackgroundPicker({
                 }
                 setCardMenu({ x: event.clientX, y: event.clientY, items });
               }}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!size-11 sm:!hidden")}
-              title={localizeUi("connections.accounts.header.more")}
-              aria-label={localizeUi("connections.accounts.header.more")}
+              size="icon"
+              className="max-sm:!size-11 sm:!hidden"
+              label={localizeUi("connections.accounts.header.more")}
             >
               <MoreHorizontal size="1rem" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
@@ -1222,17 +1242,16 @@ export function BackgroundPicker({
               {background.tags.map((tag) =>
                 // While editing, each tag is its own remove chip instead of a tiny X inside the pill.
                 isEditingTags ? (
-                  <button
+                  <SettingsButton
                     key={tag}
-                    type="button"
                     onClick={() => void removeTag(background.filename, background.tags, tag)}
                     disabled={updateTags.isPending}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-w-full")}
+                    className="max-w-full"
                     aria-label={localizeUi("ui.panels.backgroundpicker.removeTagValue1", { value1: tag })}
                   >
                     <span>{tag}</span>
                     <X size="0.75rem" />
-                  </button>
+                  </SettingsButton>
                 ) : (
                   <span
                     key={tag}
@@ -1315,45 +1334,63 @@ export function BackgroundPicker({
       {trigger ? (
         trigger(() => setOpen(true))
       ) : (
-        /* Big preview of the current value, the last picks one tap away, then the full library. */
+        /* Current background and shortcuts to other picks. */
         <div className="flex flex-col gap-3">
-          <div className="relative">
+          <div className="flex min-w-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setOpen(true)}
-              aria-label={localizeUi("ui.panels.backgroundpicker.browseLibrary")}
-              className="relative block h-28 w-full overflow-hidden rounded-xl bg-[var(--secondary)] text-left shadow-lg ring-1 ring-[var(--border)] transition-shadow hover:ring-[var(--primary)]/45"
+              aria-label={localizeUi("settings.backgroundPicker.chooseFromLibrary")}
+              aria-describedby={selectionId}
+              aria-haspopup="dialog"
+              className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)]/55 hover:ring-[var(--primary)]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
             >
-              {previewUrl ? (
-                <img
-                  src={`${previewUrl}?w=${CHAT_IMAGE_PREVIEW_WIDTH}`}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  decoding="async"
-                />
-              ) : (
-                <span className="flex h-full items-center justify-center text-[var(--muted-foreground)]/45">
-                  <Image size="2rem" />
-                </span>
-              )}
-              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-7 text-sm font-semibold text-white">
-                {selectedBackground
-                  ? getBackgroundLibraryTitle(selectedBackground)
-                  : selectedOwnerBackground
-                    ? selectedOwnerBackground.title
-                    : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
+              <span className="relative aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-[var(--secondary)] ring-1 ring-[var(--border)]">
+                {previewUrl ? (
+                  <img
+                    src={`${previewUrl}?w=${BACKGROUND_THUMBNAIL_WIDTH}`}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-[var(--muted-foreground)]/45">
+                    <Image size="1.25rem" />
+                  </div>
+                )}
               </span>
+              <span className="min-w-0 flex-1 basis-24">
+                <div id={selectionId} className="truncate text-xs font-semibold text-[var(--foreground)]">
+                  {selectedBackground
+                    ? getBackgroundLibraryTitle(selectedBackground)
+                    : (selectedOwnerBackground?.title ?? localizeUi("ui.panels.backgroundpicker.defaultBackground"))}
+                </div>
+                <div className="mt-0.5 truncate text-[0.6875rem] text-[var(--primary)]">
+                  {localizeUi("settings.backgroundPicker.chooseFromLibrary")}
+                </div>
+              </span>
+              <ChevronRight size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
             </button>
-            {selected && (
-              <button
-                type="button"
-                onClick={() => onSelect(null)}
-                aria-label={localizeUi("ui.panels.backgroundpicker.clearSelection")}
-                title={localizeUi("ui.panels.backgroundpicker.clearSelection")}
-                className="absolute right-2 top-2 flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/15 transition-transform active:scale-90"
+            {canRandomize && (
+              <IconButton
+                onClick={handleRandomBackground}
+                size="icon"
+                className="!min-h-11 !min-w-11 shrink-0"
+                label={localizeUi("settings.backgroundPicker.randomBackground")}
               >
-                <X size="0.875rem" />
-              </button>
+                <Dices size="0.875rem" aria-hidden="true" />
+              </IconButton>
+            )}
+            {selected && (
+              <IconButton
+                onClick={() => onSelect(null)}
+                size="icon"
+                className="!min-h-11 !min-w-11 shrink-0"
+                label={localizeUi("settings.backgroundPicker.resetToDefault")}
+              >
+                <RotateCcw size="0.875rem" aria-hidden="true" />
+              </IconButton>
             )}
           </div>
           {choiceNote && (
@@ -1442,11 +1479,6 @@ export function BackgroundPicker({
               </div>
             </div>
           )}
-          <button type="button" onClick={() => setOpen(true)} className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}>
-            <Image size="0.8125rem" />
-            {localizeUi("ui.panels.backgroundpicker.browseLibrary")}
-            <span className="opacity-70">· {backgrounds.length}</span>
-          </button>
         </div>
       )}
 
@@ -1465,23 +1497,23 @@ export function BackgroundPicker({
           <div className="flex gap-1.5">
             <div className="relative min-w-0 flex-1">
               <Search size="0.8125rem" className="mari-chrome-field-icon absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={localizeUi("ui.panels.backgroundpicker.searchBackgrounds")}
-                className="mari-chrome-field h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
+                className="h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
               />
               {searchQuery.trim() && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => setSearchQuery("")}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "absolute right-1.5 top-1/2 -translate-y-1/2")}
+                  size="icon"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2"
                   title={localizeUi("ui.noodle.noodlehome.clearSearch")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.clearBackgroundSearch")}
                 >
                   <X size="0.75rem" />
-                </button>
+                </Button>
               )}
             </div>
             <div className="relative shrink-0">
@@ -1543,16 +1575,15 @@ export function BackgroundPicker({
                 ["characters", localizeUi("ui.panels.backgroundpicker.characters")],
               ] as const
             ).map(([value, label]) => (
-              <button
+              <SettingsButton
                 key={value}
-                type="button"
                 onClick={() => setSourceFilter(value)}
-                className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                className="max-sm:!min-h-11 max-sm:!text-[13px]"
                 aria-pressed={sourceFilter === value}
               >
                 <span>{label}</span>
                 {sourceCounts[value] !== null && <span className="tabular-nums opacity-60">{sourceCounts[value]}</span>}
-              </button>
+              </SettingsButton>
             ))}
           </div>
 
@@ -1583,16 +1614,15 @@ export function BackgroundPicker({
                     ],
                   ] as const
                 ).map(([value, label, count]) => (
-                  <button
+                  <SettingsButton
                     key={value}
-                    type="button"
                     onClick={() => setFolderFilter(value)}
                     data-background-folder-filter-id={value}
                     {...(value === "unfiled" ? { "data-background-folder-root": "" } : {})}
                     // Only Unfiled is a drop target; All and Favorites are not folders.
                     onDragOver={value === "unfiled" ? allowFolderDrop : undefined}
                     onDrop={value === "unfiled" ? (event) => handleFolderDrop(event, null) : undefined}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                    className="max-sm:!min-h-11 max-sm:!text-[13px]"
                     aria-pressed={folderFilter === value}
                   >
                     {value === "favorites" && (
@@ -1600,19 +1630,18 @@ export function BackgroundPicker({
                     )}
                     {label}
                     <span className="tabular-nums opacity-60">{count}</span>
-                  </button>
+                  </SettingsButton>
                 ))}
                 {folderDrag.orderItems(folders).map((folder) => (
-                  <button
+                  <SettingsButton
                     key={folder.id}
-                    type="button"
                     onClick={() => setFolderFilter(folder.id)}
                     {...folderDrag.bind(folder.id)}
                     data-background-folder-filter-id={folder.id}
                     data-background-folder-id={folder.id}
                     onDragOver={allowFolderDrop}
                     onDrop={(event) => handleFolderDrop(event, folder.id)}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                    className="max-sm:!min-h-11 max-sm:!text-[13px]"
                     aria-pressed={folderFilter === folder.id}
                   >
                     <Folder size="0.75rem" />
@@ -1620,95 +1649,78 @@ export function BackgroundPicker({
                     <span className="tabular-nums opacity-60">
                       {backgrounds.filter((background) => background.folderId === folder.id).length}
                     </span>
-                  </button>
+                  </SettingsButton>
                 ))}
-                <button
-                  type="button"
+                <SettingsButton
                   onClick={() => void handleCreateFolder()}
                   disabled={createFolder.isPending}
-                  className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                  className="max-sm:!min-h-11 max-sm:!text-[13px]"
                   title={localizeUi("ui.panels.backgroundpicker.newFolder")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.newFolder")}
                 >
                   {createFolder.isPending ? <Spinner size="sm" /> : <FolderPlus size="0.75rem" />}
                   {localizeUi("ui.panels.backgroundpicker.newFolder")}
-                </button>
+                </SettingsButton>
                 {activeFolder && (
                   <>
-                    <button
-                      type="button"
+                    <Button
                       onClick={() => void handleRenameActiveFolder(activeFolder)}
-                      className={SETTINGS_ICON_BUTTON_CLASS}
+                      size="icon"
                       title={localizeUi("ui.panels.backgroundpicker.renameFolder")}
                       aria-label={localizeUi("ui.panels.backgroundpicker.renameFolderValue1", {
                         value1: activeFolder.name,
                       })}
                     >
                       <Pencil size="0.75rem" />
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
                       onClick={() =>
                         void handleDeleteFolder(
                           activeFolder,
                           backgrounds.filter((background) => background.folderId === activeFolder.id).length,
                         )
                       }
-                      className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
+                      variant="danger"
+                      size="icon"
                       title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
                       aria-label={localizeUi("ui.panels.backgroundpicker.deleteFolderValue1", {
                         value1: activeFolder.name,
                       })}
                     >
                       <Trash2 size="0.75rem" />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
 
               <div className="flex flex-wrap gap-1">
-                <button
-                  type="button"
-                  onClick={() => setIncludedTagValues([])}
-                  className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
-                  aria-pressed={includedTags.size === 0}
+                <SettingsButton
+                  onClick={() => handleTagFilterChange({ includedTags: [], excludedTags: [] })}
+                  className="max-sm:!min-h-11 max-sm:!text-[13px]"
+                  aria-pressed={includedTagValues.length === 0 && excludedTagValues.length === 0}
                 >
                   {localizeUi("ui.noodle.stageprofilesourcepicker.all")}
-                </button>
+                </SettingsButton>
                 {allTags.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setTagsExpanded((expanded) => !expanded)}
-                    // Selected while a tag filter is active: the counterpart of the pressed All chip.
-                    className={cn(
-                      SETTINGS_BUTTON_CLASS,
-                      "max-sm:!min-h-11 max-sm:!text-[13px]",
-                      includedTags.size > 0 && "mari-chrome-control--selected",
-                    )}
-                    aria-expanded={tagsExpanded}
-                  >
-                    <Tag size="0.75rem" />
-                    {localizeUi("ui.panels.backgroundpicker.tagsValue1", { value1: allTags.length })}
-                    <ChevronDown size="0.75rem" className={cn("transition-transform", tagsExpanded && "rotate-180")} />
-                  </button>
+                  <TagFilterPicker
+                    tags={allTags}
+                    includedTags={includedTagValues}
+                    excludedTags={excludedTagValues}
+                    matchMode={tagMode}
+                    onChange={handleTagFilterChange}
+                    onMatchModeChange={setTagMode}
+                    triggerClassName={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                    triggerData={{ "data-background-tag-filter-trigger": "" }}
+                  />
                 )}
               </div>
 
-              {tagsExpanded && allTags.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {allTags.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => toggleIncludedTag(tag)}
-                      className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
-                      aria-pressed={includedTags.has(tag)}
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <TagFilterActiveChips
+                includedTags={includedTagValues}
+                excludedTags={excludedTagValues}
+                matchMode={tagMode}
+                onChange={handleTagFilterChange}
+              />
 
               <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-[0.625rem] max-sm:!text-[13px] text-[var(--muted-foreground)]">
                 <span className="flex flex-wrap items-center gap-2">
@@ -1717,24 +1729,21 @@ export function BackgroundPicker({
                     {localizeUi("ui.panels.backgroundpicker.backgrounds")}
                   </span>
                   {hasVersions && (
-                    <button
-                      type="button"
+                    <SettingsButton
                       onClick={() => setShowVersions(!showVersions)}
-                      className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                      className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       aria-pressed={showVersions}
                       title={localizeUi("ui.panels.backgroundpicker.showVersionsHelp")}
                     >
                       <Layers size="0.75rem" />
                       <span>{localizeUi("ui.panels.backgroundpicker.showVersions")}</span>
-                    </button>
+                    </SettingsButton>
                   )}
                 </span>
                 {showRoleplayDefault && (
-                  <button
-                    type="button"
+                  <SettingsButton
                     onClick={() => onDefaultChange(DEFAULT_ROLEPLAY_BACKGROUND_URL)}
                     className={cn(
-                      SETTINGS_BUTTON_CLASS,
                       "max-sm:!min-h-11 max-sm:!text-[13px]",
                       defaultRoleplayBackground === DEFAULT_ROLEPLAY_BACKGROUND_URL && "invisible pointer-events-none",
                     )}
@@ -1743,7 +1752,7 @@ export function BackgroundPicker({
                   >
                     <Star size="0.75rem" />
                     {localizeUi("ui.panels.backgroundpicker.resetRoleplayDefault")}
-                  </button>
+                  </SettingsButton>
                 )}
               </div>
 
@@ -1773,16 +1782,15 @@ export function BackgroundPicker({
                       ],
                     ] as const
                   ).map(([value, label, count]) => (
-                    <button
+                    <SettingsButton
                       key={value}
-                      type="button"
                       onClick={() => setCharacterScope(value)}
-                      className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                      className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       aria-pressed={characterScope === value}
                     >
                       <span>{label}</span>
                       {count !== null && <span className="tabular-nums opacity-60">{count}</span>}
-                    </button>
+                    </SettingsButton>
                   ))}
                 </div>
               )}
@@ -1799,19 +1807,14 @@ export function BackgroundPicker({
                     </div>
                   )}
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                      {group.owner.avatarPath ? (
-                        <img
-                          src={avatarPreviewSrc(group.owner.avatarPath)}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(group.owner.avatarCrop)}
-                        />
-                      ) : (
-                        <User size="0.75rem" />
-                      )}
-                    </span>
+                    <Avatar
+                      src={group.owner.avatarPath ? avatarPreviewSrc(group.owner.avatarPath) : null}
+                      crop={group.owner.avatarCrop}
+                      size="sm"
+                      loading="lazy"
+                      className="bg-[var(--secondary)] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]"
+                      fallback={<User size="0.75rem" />}
+                    />
                     <h3
                       id={`owner-backgrounds-${group.owner.type}-${group.owner.id}`}
                       className="truncate text-xs font-semibold text-[var(--foreground)] max-sm:!text-[13px]"
@@ -1879,13 +1882,12 @@ export function BackgroundPicker({
                       </p>
                     )}
                     {!showAllCharacters && (
-                      <button
-                        type="button"
+                      <SettingsButton
                         onClick={() => setCharacterScope("all")}
-                        className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                        className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       >
                         {localizeUi("ui.panels.backgroundpicker.showAllCharacters")}
-                      </button>
+                      </SettingsButton>
                     )}
                   </div>
                 )}

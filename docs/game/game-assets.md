@@ -133,11 +133,28 @@ A Game Mode chat can use only some of your asset folders, for example to keep yo
 
 A bar shows "All folders included" or how many are excluded. **Reset to all** includes everything again. The choice is saved for that chat only. It changes which folders Game Mode may pick from, and does not delete or hide any file.
 
+## Match assets by meaning
+
+Game Mode and Roleplay **Sound Cues** pick an asset by the words in its folder and file names, so a request for "crackling fire" misses a file named `hearth.ogg`. **Match assets by meaning** also compares meanings. It uses embeddings: numbers a model makes from text, so that texts about the same thing get close numbers. It works for music, ambient sound, sound effects and backgrounds.
+
+**Before you start:** pick a model in the **Embeddings** job in **Connections**, or keep **Marinara's own search**. See [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. Open **Settings** and go to the **Imports** tab.
+2. In **Game Assets**, turn on **Match assets by meaning**.
+
+The setting starts off. When you turn it on, Marinara vectorizes every music, ambient, sound effect and background file: it makes the numbers for each file once. A large library takes a while, and until it is done a scene may use the match by words. After that, only new or changed files are vectorized, for example after an upload or **Rescan**. If you change the **Embeddings** model, Marinara vectorizes the library again.
+
+Marinara compares a request with each asset's category, folder names, file name, folder notes and, for a generated sound, its description. With an embedding model that reads pictures, such as the built-in Nemotron-3.5-Embed-1B, a background is also compared by what its picture shows, so a vague file name matters less. A file must be close enough in meaning to be picked. If none is, the match by words decides, as it does with the setting off.
+
+If it did not work: test your embedding model with **Test embedding** in its account. **Marinara's own search** does not run on Lite builds or on Android, so there pick an embedding model, or matching uses words only.
+
 ## Generated sound effects and music
 
 Game Mode can generate sound effects and music through a **Music & Sound Effects** account. Choose ElevenLabs, SunoAPI or a custom compatible server. Each new sound or track uses that service account. Bundled audio stays available without generation.
 
-**Before you start:** you need a **Music & Sound Effects** account. The **Add account** window has no tile for it. These accounts come from an upgrade or an import (**Import a backup** in **Connections**). See [provider setup and limits](../connections/providers-reference.md#music--sound-effects).
+**Before you start:** you need a **Music & Sound Effects** account. In **Connections → Add account**, click **Music**, then your service. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). With no such account, the **Game Audio** card in the setup wizard has an **Add account** button that opens the same window.
+
+To change the account later:
 
 1. In **Connections**, open the account's model with **Edit model**.
 2. Choose the service, enter its key and select the music and sound-effect models. SunoAPI music also needs a public HTTPS callback URL. A custom server needs its endpoint paths.
@@ -157,7 +174,7 @@ During play:
 - **Sound effects.** After GM turns, Marinara asks the service for short sounds that fit the scene.
 - **Music.** Marinara composes one instrumental track, about two minutes long, for each place the party visits and each kind of fight, such as a boss fight. Each track is made once and reused. A new place's track starts at a later scene change, so music does not cut in mid-scene. A fight's track fades in as soon as it is ready.
 
-Generated sounds and tracks are saved with your game assets, so the same sound is not made twice. If **Music DJ** plays music for the game, Game Mode does not generate music.
+Generated sounds and tracks are saved with your game assets, so the same sound is not made twice. A generated sound also keeps the description it was made from. Game Mode and Roleplay **Sound Cues** can then pick it for a later request worded differently. If **Music DJ** plays music for the game, Game Mode does not generate music.
 
 ## Custom music folder for Music DJ
 

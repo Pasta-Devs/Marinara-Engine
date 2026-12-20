@@ -4,7 +4,7 @@
 import { z } from "zod";
 
 /** A string held to `max` characters: a longer one is cut at the last word that fits, never refused
- *  (laptop playtest 2026-10-24: one encounter principle over 160 characters dropped a blueprint). */
+ *  (one encounter principle over 160 characters dropped a blueprint). */
 export function clipText(value: string, max: number): string {
   if (value.length <= max) return value;
   let cut = value.slice(0, max - 1);
@@ -103,3 +103,25 @@ export const gameSetupBlueprintSchema = z.object({
     })
     .optional(),
 });
+
+export function validateGameSetupPayload(setupData: Record<string, unknown>): string | null {
+  const missing: string[] = [];
+  if (!setupData.storyArc) missing.push("storyArc");
+  if (!setupData.worldOverview) missing.push("worldOverview");
+  if (!Array.isArray(setupData.plotTwists) || setupData.plotTwists.length === 0) missing.push("plotTwists");
+  const startingNpcs = setupData.startingNpcs;
+  if (!Array.isArray(startingNpcs) || startingNpcs.length === 0) {
+    missing.push("startingNpcs");
+  } else {
+    for (let index = 0; index < startingNpcs.length; index++) {
+      const npc = startingNpcs[index];
+      const name = npc && typeof npc === "object" && !Array.isArray(npc) ? (npc as Record<string, unknown>).name : null;
+      if (typeof name !== "string" || !name.trim()) {
+        missing.push(`startingNpcs[${index}].name`);
+      }
+    }
+  }
+  return missing.length > 0
+    ? `Setup generation incomplete — missing: ${missing.join(", ")}. Try again or repair the JSON manually.`
+    : null;
+}

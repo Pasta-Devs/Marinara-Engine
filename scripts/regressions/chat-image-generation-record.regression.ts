@@ -5,17 +5,15 @@
 // swaps it into the message attachment that showed the old one.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock } from "node:test";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-chat-image-generation-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
-process.env.MARINARA_ENV_FILE = join(fixtureDir, ".env");
+const store = makeTempStore("chat-image-generation");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 writeFileSync(process.env.MARINARA_ENV_FILE, "");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -30,7 +28,8 @@ const { buildChatImageGenerationRecord, parseChatImageGenerationRecord } =
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
 const { backupRoutes } = await import("../../packages/server/src/routes/backup.routes.js");
-const { resolveEntityImageGeneration } = await import("../../packages/server/src/routes/entity-image-edit.routes.js");
+const { resolveEntityImageGeneration } =
+  await import("../../packages/server/src/services/image/entity-image-variants.js");
 const { createCharacterGalleryStorage } =
   await import("../../packages/server/src/services/storage/character-gallery.storage.js");
 const { createPersonaGalleryStorage } =
@@ -61,10 +60,8 @@ const promptModelRequests: Array<{
 }> = [];
 let promptModelOutput = "";
 let promptModelFinish = "stop";
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+const provider = await startFakeProvider((request, response, rawBody) => {
+  const body = JSON.parse(rawBody);
   response.writeHead(200, { "content-type": "application/json" });
   if (request.url?.endsWith("/chat/completions")) {
     promptModelRequests.push(body);
@@ -188,8 +185,8 @@ try {
   assert.equal(parseChatImageGenerationRecord(storedLegacy?.generation), null);
 
   // Recorded reference sources are re-read from their current pictures; unknown ids are skipped.
-  mkdirSync(join(fixtureDir, "avatars"), { recursive: true });
-  writeFileSync(join(fixtureDir, "avatars", "arceana.png"), Buffer.from(png, "base64"));
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "arceana.png"), Buffer.from(png, "base64"));
   const references = await readRecordedReferenceImages({
     characterIds: ["arceana", "deleted-character"],
     personaId: "fel",
@@ -201,7 +198,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        useCharacterSheetAsReference: "false",
+        data: { extensions: { useCharacterSheetAsReference: "false" } },
       }),
     },
   });
@@ -216,7 +213,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        useCharacterSheetAsReference: "false",
+        data: { extensions: { useCharacterSheetAsReference: "false" } },
       }),
     },
   });
@@ -224,8 +221,8 @@ try {
   // A recorded avatar is sent again even if a character sheet was turned on since. The sheet has
   // different bytes, so the old sheet-first order would return it instead.
   const sheetPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
-  mkdirSync(join(fixtureDir, "gallery", "personas", "fel"), { recursive: true });
-  writeFileSync(join(fixtureDir, "gallery", "personas", "fel", "sheet.png"), Buffer.from(sheetPng, "base64"));
+  mkdirSync(join(store.dir, "gallery", "personas", "fel"), { recursive: true });
+  writeFileSync(join(store.dir, "gallery", "personas", "fel", "sheet.png"), Buffer.from(sheetPng, "base64"));
   const personaSheetGallery = {
     getById: async (id: string) => (id === "sheet-1" ? { personaId: "fel", filePath: "personas/fel/sheet.png" } : null),
   };
@@ -238,8 +235,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        characterSheetImageId: "sheet-1",
-        useCharacterSheetAsReference: "true",
+        data: { extensions: { characterSheetImageId: "sheet-1", useCharacterSheetAsReference: "true" } },
       }),
     },
   });
@@ -254,8 +250,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        characterSheetImageId: "sheet-1",
-        useCharacterSheetAsReference: "true",
+        data: { extensions: { characterSheetImageId: "sheet-1", useCharacterSheetAsReference: "true" } },
       }),
     },
   });
@@ -268,13 +263,10 @@ try {
   );
 
   // ── Regenerate route ──
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Regenerate fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "dall-e-3",
     imageService: "openai",
     imageGenerationSource: "openai",
@@ -305,7 +297,7 @@ try {
     name: "Chat canvas inheritance fixture",
     provider: "image_generation",
     imageService: "drawthings",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "fixture",
   });
   assert.ok(inheritedCanvas?.id);
@@ -349,7 +341,7 @@ try {
   assert.ok(novelAi?.id);
   const textFixture = {
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "fixture",
   } as const;
   const promptModel = await connections.create({
@@ -530,7 +522,7 @@ try {
   const qwen = await connections.create({
     name: "Qwen image fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "qwen-image",
     imageService: "openai",
     apiKey: "fixture",
@@ -773,8 +765,9 @@ try {
   // The row keeps the provider's display prompt; the record keeps the editable one, so the
   // character prompt is never folded in twice on the next regeneration.
   assert.equal(result.image.prompt, "2girls, throne room\n\nArceana: tall elf queen");
-  assert.deepEqual([result.image.width, result.image.height], [896, 1280]);
+  assert.deepEqual([result.image.width, result.image.height], [1, 1], "the row reports the mock's output pixels");
   const newRecord = parseChatImageGenerationRecord(result.image.generation);
+  assert.deepEqual(newRecord?.requestSize, { width: 896, height: 1280 }, "legacy dimensions remain the request canvas");
   assert.equal(newRecord?.prompt, "2girls, throne room");
   assert.equal(newRecord?.connectionId, connection.id);
   assert.equal(newRecord?.negativePrompt, "lowres", "the saved negative prompt is kept when not edited");
@@ -995,7 +988,7 @@ try {
   const xai = await connections.create({
     name: "xAI regenerate fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "grok-imagine-image",
     imageService: "xai",
     imageGenerationSource: "xai",
@@ -1036,7 +1029,7 @@ try {
   const sdWebUi = await connections.create({
     name: "SD Web UI regenerate fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "fixture",
     imageService: "automatic1111",
     imageGenerationSource: "automatic1111",
@@ -1094,7 +1087,7 @@ try {
   })
     .png()
     .toBuffer();
-  const naiGalleryDir = join(fixtureDir, "gallery", chat.id);
+  const naiGalleryDir = join(store.dir, "gallery", chat.id);
   mkdirSync(naiGalleryDir, { recursive: true });
   writeFileSync(join(naiGalleryDir, "nai-source.png"), naiCanvas);
 
@@ -1326,7 +1319,7 @@ try {
     assert.equal(typeof infillSavedRecord?.seed, "number");
 
     // 3) Fallback to PNG iTXt seed when legacy record has no stored seed field.
-    const savedFileBuffer = readFileSync(join(fixtureDir, "gallery", infillSavedRow.filePath));
+    const savedFileBuffer = readFileSync(join(store.dir, "gallery", infillSavedRow.filePath));
     assert.equal(readNovelAiPngSeed(savedFileBuffer), infillSavedRecord?.seed);
     const pngSeedSource = await gallery.create({
       chatId: chat.id,
@@ -1399,7 +1392,7 @@ try {
         model: "fixture",
         imageService: service,
         imageGenerationSource: service,
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${provider.origin}/v1`,
         apiKey: "fixture",
       });
       assert.ok(canvasConnection);
@@ -1431,6 +1424,116 @@ try {
         assert.equal(masked.statusCode, service === "drawthings" ? 400 : 200, masked.body);
       }
     }
+
+    // A package painting through /api/characters/avatar-generation sends NovelAI captions as the Illustrator does,
+    // and reads how many the connection takes from /avatar-generation/prompt-writer.
+    const writer = await app.inject({
+      method: "GET",
+      url: `/api/characters/avatar-generation/prompt-writer?connectionId=${novelAi45.id}`,
+    });
+    assert.equal(writer.statusCode, 200, writer.body);
+    assert.deepEqual(writer.json().characterPrompts, { limit: 6 });
+    assert.equal(writer.json().illustratorPromptMode, null, "no Illustrator installed");
+    // With the Illustrator installed, its selected mode comes whole, a saved default included.
+    const { replaceBuiltInAgentDefinitions } = await import("../../packages/shared/dist/index.js");
+    replaceBuiltInAgentDefinitions([
+      {
+        id: "illustrator",
+        name: "Illustrator",
+        description: "Fixture",
+        category: "misc",
+        phase: "post_processing",
+        enabledByDefault: false,
+        defaultPromptTemplate: "ILLUSTRATION_RULES",
+        defaultSettings: { defaultPromptTemplateName: "Illustration" },
+        promptTemplates: [{ id: "comic-page", name: "Comic Page", promptTemplate: "COMIC_PAGE_RULES" }],
+      },
+    ]);
+    try {
+      const modeOf = async (promptModeId?: string) =>
+        (
+          await app.inject({
+            method: "GET",
+            url: `/api/characters/avatar-generation/prompt-writer?connectionId=${novelAi45.id}${promptModeId ? `&promptModeId=${promptModeId}` : ""}`,
+          })
+        ).json().illustratorPromptMode;
+      assert.deepEqual(await modeOf(), { id: "default", name: "Illustration", promptTemplate: "ILLUSTRATION_RULES" });
+      await agents.update(illustrator.id, { settings: { maxTokens: 5230, defaultPromptTemplateId: "comic-page" } });
+      assert.deepEqual(await modeOf(), { id: "comic-page", name: "Comic Page", promptTemplate: "COMIC_PAGE_RULES" });
+      // A package that always draws Illustration asks for it by id, whatever the default is.
+      assert.deepEqual(await modeOf("default"), {
+        id: "default",
+        name: "Illustration",
+        promptTemplate: "ILLUSTRATION_RULES",
+      });
+      assert.equal((await modeOf("missing")).id, "comic-page", "an unknown id falls back to the selected mode");
+    } finally {
+      replaceBuiltInAgentDefinitions([]);
+      await agents.update(illustrator.id, { settings: { maxTokens: 5230 } });
+    }
+    const plainWriter = await app.inject({
+      method: "GET",
+      url: `/api/characters/avatar-generation/prompt-writer?connectionId=${connection.id}`,
+    });
+    assert.equal(plainWriter.json().characterPrompts, null, "only native NovelAI V4+ takes captions");
+    assert.equal(
+      (await app.inject({ method: "GET", url: "/api/characters/avatar-generation/prompt-writer?connectionId=nope" }))
+        .statusCode,
+      404,
+    );
+    // The editor draft's negative tags join an avatar's negative prompt, and no other purpose's.
+    const previewNegative = async (purpose: string) => {
+      const preview = await app.inject({
+        method: "POST",
+        url: "/api/characters/avatar-generation/preview",
+        payload: {
+          connectionId: connection.id,
+          name: "Kai",
+          appearance: "garden at dusk",
+          purpose,
+          negativeTags: "NEG_TAG_X",
+        },
+      });
+      assert.equal(preview.statusCode, 200, preview.body);
+      return preview.json().items[0].negativePrompt as string;
+    };
+    assert.match(await previewNegative("avatar"), /NEG_TAG_X/);
+    assert.doesNotMatch(await previewNegative("character-sheet"), /NEG_TAG_X/);
+    const sentBefore = novelAiRequests.length;
+    const painted = await app.inject({
+      method: "POST",
+      url: "/api/characters/avatar-generation",
+      payload: {
+        connectionId: novelAi45.id,
+        name: "Kai",
+        appearance: "1girl, 1boy, garden at dusk",
+        promptOverrides: [{ id: "avatar:kai", prompt: "1girl, 1boy, garden at dusk", negativePrompt: "lowres" }],
+        characterPrompts: [
+          {
+            name: "Kai",
+            prompt: "boy, silver hair, source#hug",
+            negativePrompt: "red hair",
+            position: { x: 0.3, y: 0.5 },
+          },
+          { name: "Mira", prompt: "girl, red hair, target#hug" },
+          { name: "", prompt: "dropped: no name" },
+        ],
+      },
+    });
+    assert.equal(painted.statusCode, 200, painted.body);
+    const v4 = (novelAiRequests[sentBefore]?.parameters as Record<string, any>).v4_prompt;
+    assert.equal(v4.caption.base_caption.startsWith("1girl, 1boy, garden at dusk"), true, v4.caption.base_caption);
+    assert.deepEqual(
+      v4.caption.char_captions.map((entry: { char_caption: string }) => entry.char_caption),
+      ["boy, silver hair, source#hug", "girl, red hair, target#hug"],
+    );
+    const negative = (novelAiRequests[sentBefore]?.parameters as Record<string, any>).v4_negative_prompt;
+    assert.equal(negative.caption.char_captions[0].char_caption, "red hair");
+    // The record keeps them, so a regeneration paints the same captions.
+    assert.deepEqual(
+      parseChatImageGenerationRecord(painted.json().generation)?.characterPrompts.map((entry) => entry.name),
+      ["Kai", "Mira"],
+    );
   } finally {
     fetchMock.mock.restore();
     dnsMock.mock.restore();
@@ -1439,7 +1542,9 @@ try {
   // Entity galleries reuse the editor without replacing originals, active avatars, or chat attachments.
   const entityCharacters = createCharactersStorage(db);
   const entityCharacter = await entityCharacters.create(characterDataSchema.parse({ name: "Edit owner" }));
-  const entityPersona = await entityCharacters.createPersona("Edit persona", "A gallery owner");
+  const entityPersona = await entityCharacters.createPersona({
+    persona: { name: "Edit persona", description: "A gallery owner" },
+  });
   assert.ok(entityCharacter && entityPersona);
   const characterImages = createCharacterGalleryStorage(db);
   const personaImages = createPersonaGalleryStorage(db);
@@ -1551,7 +1656,7 @@ try {
   );
 
   // Opening the current avatar for editing saves only a gallery source. It never applies an edit.
-  const avatarDirectory = join(fixtureDir, "avatars");
+  const avatarDirectory = join(store.dir, "avatars");
   mkdirSync(avatarDirectory, { recursive: true });
   const avatarBytes = await sharp({ create: { width: 64, height: 64, channels: 4, background: "#bb4488" } })
     .png()
@@ -1581,7 +1686,10 @@ try {
     assert.deepEqual(parseChatImageGenerationRecord(uploaded.json().generation), largeGeneration);
   }
 
-  const avatarOwner = await entityCharacters.createPersona("Avatar owner", "", "/api/avatars/file/edit-source.png");
+  const avatarOwner = await entityCharacters.createPersona({
+    persona: { name: "Avatar owner", description: "" },
+    avatarPath: "/api/avatars/file/edit-source.png",
+  });
   assert.ok(avatarOwner);
   const bootstrap = await app.inject({
     method: "POST",
@@ -1590,7 +1698,7 @@ try {
   assert.equal(bootstrap.statusCode, 200, bootstrap.body);
   const bootstrapImage = bootstrap.json();
   assert.equal(bootstrapImage.width, 64);
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", bootstrapImage.filePath)), avatarBytes);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", bootstrapImage.filePath)), avatarBytes);
   assert.equal((await entityCharacters.getPersona(avatarOwner.id))?.avatarPath, "/api/avatars/file/edit-source.png");
   const repeatBootstraps = await Promise.all(
     [1, 2].map(() =>
@@ -1605,11 +1713,10 @@ try {
     assert.equal(repeated.json().id, bootstrapImage.id, "opening an unchanged avatar reuses its saved source");
   }
   assert.equal((await personaImages.listByPersonaId(avatarOwner.id)).length, 1);
-  const otherAvatarOwner = await entityCharacters.createPersona(
-    "Other avatar owner",
-    "",
-    "/api/avatars/file/edit-source.png",
-  );
+  const otherAvatarOwner = await entityCharacters.createPersona({
+    persona: { name: "Other avatar owner", description: "" },
+    avatarPath: "/api/avatars/file/edit-source.png",
+  });
   assert.ok(otherAvatarOwner);
   const concurrentFirstOpens = await Promise.all(
     [1, 2].map(() =>
@@ -1637,9 +1744,9 @@ try {
   });
   assert.equal(changedBootstrap.statusCode, 200, changedBootstrap.body);
   assert.notEqual(changedBootstrap.json().id, bootstrapImage.id, "changed pixels get a separate source");
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", changedBootstrap.json().filePath)), changedAvatarBytes);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", changedBootstrap.json().filePath)), changedAvatarBytes);
   assert.deepEqual(
-    readFileSync(join(fixtureDir, "gallery", bootstrapImage.filePath)),
+    readFileSync(join(store.dir, "gallery", bootstrapImage.filePath)),
     avatarBytes,
     "the previous source remains unchanged",
   );
@@ -1665,7 +1772,7 @@ try {
     }),
   });
   assert.ok(versionSource);
-  writeFileSync(join(fixtureDir, "gallery", versionSource.filePath), naiCanvas);
+  writeFileSync(join(store.dir, "gallery", versionSource.filePath), naiCanvas);
   await characterImages.create({
     characterId: entityCharacter.id,
     sourceChatImageId: versionSource.id,
@@ -1690,6 +1797,47 @@ try {
     content: "Versions",
     extra: { attachments: [{ type: "image", galleryId: versionSource.id, url: "original", caption: "keep caption" }] },
   } as never);
+  // A picture the user sent from the composer: a plain image MIME type, its bytes kept in `data`, plus the gallery link.
+  const { generateRequestSchema } = await import("../../packages/shared/src/schemas/chat.schema.js");
+  const sentPicture = {
+    type: "image/png",
+    data: "data:image/png;base64,c3RhbGU=",
+    filename: "picture.png",
+    name: "picture.png",
+    galleryId: versionSource.id,
+    url: "original",
+    prompt: "original version",
+    pictureUse: "sent",
+    description: "a cat on a sill",
+    descriptionGalleryId: versionSource.id,
+  };
+  const { formatSentPictureNotes } =
+    await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+  const parsedRequest = generateRequestSchema.parse({ chatId: chat.id, attachments: [sentPicture] });
+  assert.deepEqual(parsedRequest.attachments, [sentPicture], "/generate keeps the gallery link of a sent picture");
+  const useChoice = { ...sentPicture, pictureUse: "reference", description: "a cat on a sill" };
+  assert.deepEqual(
+    generateRequestSchema.parse({ chatId: chat.id, attachments: [useChoice] }).attachments,
+    [useChoice],
+    "/generate keeps how a generated picture is sent, and its description",
+  );
+  assert.equal(
+    generateRequestSchema.safeParse({ chatId: chat.id, attachments: [{ ...sentPicture, pictureUse: "story" }] })
+      .success,
+    false,
+    "an unknown pictureUse is refused",
+  );
+  const plainUpload = { type: "image/png", data: "data:image/png;base64,UExBSU4=", name: "plain.png" };
+  const sentPictureMessage = await chats.createMessage({
+    chatId: chat.id,
+    role: "user",
+    content: "Look",
+    // An ordinary upload next to the sent picture: no gallery id, so version changes never touch it.
+    extra: { attachments: [...parsedRequest.attachments, plainUpload] },
+  } as never);
+  const sentPictureAttachments = async () =>
+    JSON.parse((await chats.getMessage(sentPictureMessage!.id))!.extra).attachments;
+  assert.equal((await sentPictureAttachments())[0].galleryId, versionSource.id, "the saved message keeps the link");
   const v2Response = await regenerateVersion("second version");
   assert.equal(v2Response.statusCode, 200, v2Response.body);
   const v2 = v2Response.json().image;
@@ -1704,6 +1852,19 @@ try {
   const attachmentIds = async () => JSON.parse((await chats.getMessage(versionMessage!.id))!.extra).attachments;
   assert.equal((await attachmentIds())[0].galleryId, v3.id, "editing an older version selects its result in chat");
   assert.equal((await attachmentIds())[0].caption, "keep caption");
+  const dataUrlOf = (row: { filePath: string }) =>
+    `data:image/png;base64,${readFileSync(join(store.dir, "gallery", row.filePath)).toString("base64")}`;
+  const sentAfterV3 = (await sentPictureAttachments())[0];
+  assert.equal(sentAfterV3.galleryId, v3.id, "a sent picture follows the version shown");
+  assert.equal(sentAfterV3.data, dataUrlOf(v3), "a sent picture's bytes follow the version shown");
+  assert.notEqual(sentAfterV3.data, sentPicture.data);
+  assert.equal(sentAfterV3.pictureUse, "sent");
+  // The typed description stays with the version it was typed for: the new one's note reads its own prompt.
+  assert.equal(sentAfterV3.description, "a cat on a sill");
+  assert.equal(sentAfterV3.descriptionGalleryId, versionSource.id);
+  assert.ok(!formatSentPictureNotes([sentAfterV3]).includes("a cat on a sill"), "B's note doesn't use A's text");
+  assert.ok(formatSentPictureNotes([sentAfterV3]).includes(sentAfterV3.prompt.slice(0, 20)));
+  assert.deepEqual((await sentPictureAttachments())[1], plainUpload, "an ordinary upload beside it is left as it is");
   // Empty generation references still inherit actual gallery membership, using the same files.
   const sourceIds = new Set([versionSource.id, v2.id, v3.id]);
   const entityStackRows = (rows: Awaited<ReturnType<typeof characterImages.listByCharacterId>>) =>
@@ -1800,7 +1961,7 @@ try {
     "repair never resurrects a deleted entity version",
   );
   assert.ok(
-    readFileSync(join(fixtureDir, "gallery", v2.filePath)).length,
+    readFileSync(join(store.dir, "gallery", v2.filePath)).length,
     "deleting one membership retains shared bytes",
   );
 
@@ -1847,6 +2008,79 @@ try {
   const choose = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${versionSource.id}/select` });
   assert.equal(choose.statusCode, 200, choose.body);
   assert.equal((await attachmentIds())[0].galleryId, versionSource.id);
+  assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "selecting refreshes sent bytes");
+  assert.equal(
+    formatSentPictureNotes([(await sentPictureAttachments())[0]]),
+    "\n[{{user}} sent a picture: a cat on a sill]",
+    "back on A (A to B to A) its typed description is back",
+  );
+  // A version that can't be read drops the bytes but keeps the picture's type, so a later readable one restores them.
+  const v2File = join(store.dir, "gallery", v2.filePath);
+  renameSync(v2File, `${v2File}.moved`);
+  const chooseUnreadable = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+  assert.equal(chooseUnreadable.statusCode, 200, chooseUnreadable.body);
+  const unreadable = (await sentPictureAttachments())[0];
+  assert.equal(unreadable.galleryId, v2.id);
+  assert.equal(unreadable.data, undefined, "an unreadable version leaves no stale bytes");
+  assert.equal(unreadable.type, "image/png");
+  renameSync(`${v2File}.moved`, v2File);
+  const chooseBack = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+  });
+  assert.equal(chooseBack.statusCode, 200, chooseBack.body);
+  assert.equal(
+    (await sentPictureAttachments())[0].data,
+    dataUrlOf(versionSource),
+    "a readable version restores the bytes",
+  );
+  // A file past the attachment limit is scaled down to fit, not stored whole.
+  const sharpForBig = await getSharp();
+  if (sharpForBig) {
+    const original = readFileSync(v2File);
+    const noise = Buffer.alloc(2600 * 2600 * 3);
+    for (let i = 0; i < noise.length; i += 1) noise[i] = (i * 2654435761 + (i >> 3)) & 255;
+    const big = await sharpForBig(noise, { raw: { width: 2600, height: 2600, channels: 3 } })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    assert.ok(big.byteLength > 6 * 1024 * 1024, "the fixture is past the limit");
+    writeFileSync(v2File, big);
+    const chooseBig = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+    assert.equal(chooseBig.statusCode, 200, chooseBig.body);
+    const scaled = (await sentPictureAttachments())[0];
+    assert.match(scaled.data, /^data:image\/webp;base64,/u, "a large picture is stored scaled down");
+    assert.equal(scaled.type, "image/webp");
+    assert.ok(Buffer.byteLength(scaled.data) < 6 * 1024 * 1024, "within the attachment limit");
+    writeFileSync(v2File, original);
+    const chooseSmall = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+    });
+    assert.equal(chooseSmall.statusCode, 200, chooseSmall.body);
+    assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "a small file stays as it is");
+    // An AVIF version goes out as WebP: Claude and other chat providers reject AVIF, small or not.
+    const { chatImages: chatImagesTable } = await import("../../packages/server/src/db/schema/index.js");
+    const { eq: eqColumn } = await import("../../packages/server/src/db/file-query.js");
+    const avifPath = v2.filePath.replace(/\.png$/u, ".avif");
+    writeFileSync(
+      join(store.dir, "gallery", avifPath),
+      await sharpForBig({ create: { width: 32, height: 32, channels: 3, background: "#44aa88" } })
+        .avif()
+        .toBuffer(),
+    );
+    await db.update(chatImagesTable).set({ filePath: avifPath }).where(eqColumn(chatImagesTable.id, v2.id));
+    const chooseAvif = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+    assert.equal(chooseAvif.statusCode, 200, chooseAvif.body);
+    const fromAvif = (await sentPictureAttachments())[0];
+    assert.equal(fromAvif.type, "image/webp", "an AVIF version is sent as WebP");
+    assert.match(fromAvif.data, /^data:image\/webp;base64,/u);
+    await db.update(chatImagesTable).set({ filePath: v2.filePath }).where(eqColumn(chatImagesTable.id, v2.id));
+    const chooseBackFromAvif = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+    });
+    assert.equal(chooseBackFromAvif.statusCode, 200, chooseBackFromAvif.body);
+  }
   assert.equal(parseChatImageGenerationRecord(choose.json().image.generation)?.negativePrompt, "original negative");
   assert.equal(
     parseChatImageGenerationRecord((await gallery.getById(v2.id, chat.id))!.generation)?.prompt,
@@ -1861,7 +2095,16 @@ try {
   const { copyChatImageVersionsForBranch, selectChatImageVersion, deleteChatImageVersions } =
     await import("../../packages/server/src/services/image/chat-image-variants.js");
   const branchExtra = {
-    attachments: [{ type: "image", galleryId: versionSource.id, url: "source URL", prompt: "stale prompt" }],
+    attachments: [
+      {
+        type: "image",
+        galleryId: versionSource.id,
+        url: "source URL",
+        prompt: "stale prompt",
+        description: "typed",
+        descriptionGalleryId: versionSource.id,
+      },
+    ],
   };
   await selectChatImageVersion(db, chat.id, v3.id);
   await copyChatImageVersionsForBranch(db, chat.id, otherVersionChat!.id, [branchExtra]);
@@ -1870,6 +2113,58 @@ try {
   assert.notEqual(branchExtra.attachments[0]!.galleryId, versionSource.id);
   assert.equal(groupChatImageVariants(branchRows)[0]!.selected.id, branchExtra.attachments[0]!.galleryId);
   assert.equal(branchExtra.attachments[0]!.prompt, versionSource.prompt);
+  assert.equal(
+    branchExtra.attachments[0]!.descriptionGalleryId,
+    branchExtra.attachments[0]!.galleryId,
+    "a typed description follows its picture into the branch's copy",
+  );
+  // A → B → branch: the description typed for A follows A's own copy, so selecting A there restores it.
+  const describedElsewhereChat = await chats.create({
+    name: "Described elsewhere",
+    mode: "roleplay",
+    characterIds: [],
+  });
+  const describedElsewhereExtra = {
+    attachments: [
+      {
+        type: "image/png",
+        data: "data:image/png;base64,c3RhbGU=",
+        pictureUse: "sent",
+        galleryId: v2.id,
+        url: "v2 URL",
+        prompt: "v2 prompt",
+        description: "typed for the first version",
+        descriptionGalleryId: versionSource.id,
+      },
+    ],
+  };
+  await copyChatImageVersionsForBranch(db, chat.id, describedElsewhereChat!.id, [describedElsewhereExtra]);
+  const describedElsewhereRows = await gallery.listByChatId(describedElsewhereChat!.id);
+  const copiedSource = describedElsewhereRows.find((row) => row.filePath === versionSource.filePath)!;
+  assert.ok(copiedSource);
+  assert.equal(
+    describedElsewhereExtra.attachments[0]!.descriptionGalleryId,
+    copiedSource.id,
+    "a description typed for a version that isn't shown follows that version's copy",
+  );
+  // Shown version first: B's note reads its own prompt. Selecting A's copy in the branch (the app's swap on a stored
+  // message) then reads the description typed for A.
+  const describedElsewhereMessage = await chats.createMessage({
+    chatId: describedElsewhereChat!.id,
+    role: "user",
+    content: "Look",
+    extra: describedElsewhereExtra,
+  } as never);
+  const describedElsewhereAttachment = async () =>
+    JSON.parse((await chats.getMessage(describedElsewhereMessage!.id))!.extra).attachments[0];
+  assert.ok(!formatSentPictureNotes([describedElsewhereExtra.attachments[0] as never]).includes("typed for the first"));
+  await selectChatImageVersion(db, describedElsewhereChat!.id, copiedSource.id);
+  const swappedToFirst = await describedElsewhereAttachment();
+  assert.equal(swappedToFirst.galleryId, copiedSource.id, "the branch's copy of the first version is shown");
+  assert.ok(
+    formatSentPictureNotes([swappedToFirst]).includes("typed for the first version"),
+    "the first version's note reads the description typed for it",
+  );
   const branchV2 = branchRows.find((row) => row.filePath === v2.filePath)!;
   assert.ok(branchV2);
   await selectChatImageVersion(db, otherVersionChat!.id, branchV2.id);
@@ -1883,7 +2178,7 @@ try {
   await deleteChatImageVersions(db, otherVersionChat!.id, branchV2.id, "stack");
   assert.ok(await gallery.getById(v2.id, chat.id), "deleting the branch stack retains source metadata");
   assert.ok(
-    readFileSync(join(fixtureDir, "gallery", v2.filePath)).length,
+    readFileSync(join(store.dir, "gallery", v2.filePath)).length,
     "deleting a branch cannot unlink the source file",
   );
   await selectChatImageVersion(db, chat.id, versionSource.id);
@@ -1927,8 +2222,8 @@ try {
     "a multi-version delete cannot partially commit",
   );
   assert.deepEqual(await attachmentIds(), beforeDeleteAttachments);
-  assert.ok(readFileSync(join(fixtureDir, "gallery", v2.filePath)).length);
-  assert.ok(readFileSync(join(fixtureDir, "gallery", v3.filePath)).length);
+  assert.ok(readFileSync(join(store.dir, "gallery", v2.filePath)).length);
+  assert.ok(readFileSync(join(store.dir, "gallery", v3.filePath)).length);
   const { sanitizeProfileTableRows } = await import("../../packages/server/src/routes/backup.routes.js");
   const exportedVersions = JSON.parse(
     JSON.stringify(sanitizeProfileTableRows("chat_images", await gallery.listByChatId(chat.id))),
@@ -1967,6 +2262,11 @@ try {
   });
   assert.equal(removeStack.statusCode, 200, removeStack.body);
   assert.deepEqual(await attachmentIds(), []);
+  assert.deepEqual(
+    await sentPictureAttachments(),
+    [plainUpload],
+    "deleting the stack removes a sent picture too, and only it",
+  );
   const importedProfile = await app.inject({
     method: "POST",
     url: "/api/backup/import-profile",
@@ -1983,7 +2283,7 @@ try {
     "native profile export/import restores the saved selection",
   );
   assert.equal(restoredStack?.versions.find((row) => row.id === v2.id)?.generation, v2.generation);
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", versionSource.filePath)), naiCanvas);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", versionSource.filePath)), naiCanvas);
   await deleteChatImageVersions(db, chat.id, versionSource.id, "stack");
   const boundary = "chat-image-version-profile";
   const zipImport = await app.inject({
@@ -2005,7 +2305,7 @@ try {
   assert.equal(zipStack?.versions.length, 3, "native profile ZIP restores every version");
   assert.equal(zipStack?.selected.id, versionSource.id);
   assert.equal(zipStack?.versions.find((row) => row.id === v2.id)?.generation, v2.generation);
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", versionSource.filePath)), naiCanvas);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", versionSource.filePath)), naiCanvas);
   const legacyGroups = groupChatImageVariants([
     { id: "one", chatId: "a", createdAt: "1" },
     { id: "two", chatId: "a", createdAt: "2" },
@@ -2038,8 +2338,7 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await closeDB?.().catch(() => {});
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await store.remove();
 }

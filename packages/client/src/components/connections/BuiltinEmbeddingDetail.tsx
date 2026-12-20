@@ -1,14 +1,14 @@
-// ──────────────────────────────────────────────
 // The built-in embedding model's page: a small search model the Engine downloads and runs itself, for semantic
 // search (lorebooks, Long-term memory). Same anatomy as the built-in model's page: hero with state, labelled
 // actions, one facts card, then its own controls.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { HardDriveDownload, Power, PowerOff, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  builtinEmbeddingDownloadBytes,
   type BuiltinEmbeddingModelId,
   type BuiltinEmbeddingModelInfo,
 } from "@marinara-engine/shared";
@@ -26,13 +26,21 @@ import {
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { JOB, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
+import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
-import { DetailHero, FactRow, formatBytes, SMALL_ACTION, StateWord, type EngineTone } from "./DeviceDetail";
+import {
+  DetailHero,
+  DEVICE_FIELD,
+  FactRow,
+  formatBytes,
+  SMALL_ACTION,
+  StateWord,
+  type EngineTone,
+} from "./DeviceDetail";
 import type { ConnectionExtraOption } from "./ConnectionSelect";
 import { ProviderIcon } from "./ProviderIcon";
 import { LocalModelSlotNote, UnloadWhenUnusedRow } from "./LocalModelShared";
-
-const FIELD = "mari-chrome-field h-8 w-full max-w-[18rem] px-2 text-xs max-md:h-11 max-sm:text-base";
+import { Button } from "../ui/Button";
 
 /** The page's state as one coloured word, shared with the On this device rows. */
 export function useBuiltinEmbeddingState(): { name: string; tone: EngineTone; state: string; detail: string } | null {
@@ -96,14 +104,16 @@ export function BuiltinEmbeddingDetail() {
       <Spinner size="sm" />
     );
   }
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
 
   const active = data.models.find((model) => model.id === data.activeModelId) ?? null;
   const downloading = data.download?.status === "downloading" ? data.download : null;
   const failedDownload = data.download?.status === "error" ? data.download : null;
   const choice =
     data.models.find((model) => model.id === picked) ?? active ?? data.models.find((model) => model.recommended)!;
+  // A model on the pinned llama.cpp build brings that build itself; the others run on the built-in model's.
+  const shown = active ?? choice;
+  const runtimeReady = shown.runtime === "pinned" || data.runtimeInstalled;
   const isDefault = embeddingDefault.data?.connectionId === BUILTIN_EMBEDDING_CONNECTION_ID;
   const busy =
     download.isPending ||
@@ -120,7 +130,9 @@ export function BuiltinEmbeddingDetail() {
       t(
         model.id === "qwen3-embedding-0.6b"
           ? "connections.builtinEmbedding.aboutQwen"
-          : "connections.builtinEmbedding.aboutGemma",
+          : model.id === "nemotron-3.5-embed-1b"
+            ? "connections.builtinEmbedding.aboutNemotron"
+            : "connections.builtinEmbedding.aboutGemma",
         { dimensions: model.dimensions, license: model.license },
       ),
     ]
@@ -130,11 +142,17 @@ export function BuiltinEmbeddingDetail() {
   const startDownload = async (model: BuiltinEmbeddingModelInfo) => {
     const confirmed = await showConfirmDialog({
       title: t("connections.builtinEmbedding.downloadTitle", { model: model.label }),
-      message: t("connections.builtinEmbedding.downloadBody", {
-        size: formatBytes(model.downloadSizeBytes),
-        memory: formatBytes(model.ramBytes),
-        license: model.license,
-      }),
+      // A model that reads pictures also downloads the part that does, and maybe the newer llama.cpp.
+      message: t(
+        model.projector
+          ? "connections.builtinEmbedding.downloadBodyPictures"
+          : "connections.builtinEmbedding.downloadBody",
+        {
+          size: formatBytes(builtinEmbeddingDownloadBytes(model)),
+          memory: formatBytes(model.ramBytes),
+          license: model.license,
+        },
+      ),
       confirmLabel: t("connections.device.download"),
     });
     if (!confirmed) return;
@@ -191,7 +209,7 @@ export function BuiltinEmbeddingDetail() {
           <button
             type="button"
             onClick={toggleLoad}
-            disabled={busy || data.starting || !data.runtimeInstalled}
+            disabled={busy || data.starting || !runtimeReady}
             className={SMALL_ACTION}
           >
             {load.isPending || unload.isPending || data.starting ? (
@@ -225,7 +243,7 @@ export function BuiltinEmbeddingDetail() {
         </div>
       )}
 
-      {!data.runtimeInstalled && (
+      {!runtimeReady && (
         <div className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-2.5 text-[0.6875rem]">
           <p className="text-[var(--foreground)]">{t("connections.builtinEmbedding.needsRuntime")}</p>
         </div>
@@ -249,30 +267,33 @@ export function BuiltinEmbeddingDetail() {
       <section className="flex flex-col">
         <FactRow label={t("connections.device.fact.model")} stack>
           {/* A dropdown, not chips: a phone has room for the name on one line and little more. */}
-          <select
+          <Select
             value={(active ?? choice).id}
             disabled={busy || !!downloading}
-            onChange={(event) => {
-              const model = data.models.find((entry) => entry.id === event.target.value);
+            onChange={(next) => {
+              const model = data.models.find((entry) => entry.id === next);
               if (model) void pickModel(model);
             }}
-            aria-label={t("connections.device.fact.model")}
-            className={FIELD}
-          >
-            {data.models.map((model) => (
-              <option key={model.id} value={model.id}>
-                {data.installed[model.id]
-                  ? model.label
-                  : t("connections.builtinEmbedding.optionToDownload", {
-                      model: model.label,
-                      size: formatBytes(model.downloadSizeBytes),
-                    })}
-              </option>
-            ))}
-          </select>
+            label={t("connections.device.fact.model")}
+            className={DEVICE_FIELD}
+            options={data.models.map((model) => ({
+              value: model.id,
+              label: data.installed[model.id]
+                ? model.label
+                : t("connections.builtinEmbedding.optionToDownload", {
+                    model: model.label,
+                    size: formatBytes(builtinEmbeddingDownloadBytes(model)),
+                  }),
+            }))}
+          />
           <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
             {describe(active ?? choice)}
           </span>
+        </FactRow>
+        <FactRow label={t("connections.builtinEmbedding.reads")}>
+          {shown.projector
+            ? t("connections.builtinEmbedding.readsTextAndPictures")
+            : t("connections.builtinEmbedding.readsText")}
         </FactRow>
         <FactRow label={t("connections.device.fact.memory")}>
           {data.running && data.memoryBytes
@@ -286,16 +307,17 @@ export function BuiltinEmbeddingDetail() {
           {isDefault ? t(jobLabelKey(JOB.embeddings)) : t("connections.device.usedBy.none")}
         </FactRow>
         <FactRow label={t("connections.builtinEmbedding.runsOn")} stack>
-          <select
+          <Select
             value={data.device}
             disabled={busy}
-            onChange={(event) => setDevice.mutate(event.target.value as "auto" | "cpu", { onError: report })}
-            aria-label={t("connections.builtinEmbedding.runsOn")}
-            className={FIELD}
-          >
-            <option value="auto">{t("connections.builtinEmbedding.device.auto")}</option>
-            <option value="cpu">{t("connections.builtinEmbedding.device.cpu")}</option>
-          </select>
+            onChange={(next) => setDevice.mutate(next, { onError: report })}
+            label={t("connections.builtinEmbedding.runsOn")}
+            className={DEVICE_FIELD}
+            options={[
+              { value: "auto", label: t("connections.builtinEmbedding.device.auto") },
+              { value: "cpu", label: t("connections.builtinEmbedding.device.cpu") },
+            ]}
+          />
           {data.device === "auto" && (
             <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
               {t("connections.builtinEmbedding.device.autoHint")}
@@ -334,18 +356,13 @@ export function BuiltinEmbeddingDetail() {
           </div>
         </div>
       ) : !active ? (
-        <button
-          type="button"
-          onClick={() => void startDownload(choice)}
-          disabled={busy}
-          className="mari-chrome-control mari-chrome-control--primary w-full"
-        >
+        <Button onClick={() => void startDownload(choice)} disabled={busy} variant="primary" className="w-full">
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", {
             model: choice.label,
-            size: formatBytes(choice.downloadSizeBytes),
+            size: formatBytes(builtinEmbeddingDownloadBytes(choice)),
           })}
-        </button>
+        </Button>
       ) : null}
 
       {failedDownload && (

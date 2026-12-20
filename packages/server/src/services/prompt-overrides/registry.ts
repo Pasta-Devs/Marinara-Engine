@@ -1,15 +1,15 @@
-// ──────────────────────────────────────────────
 // Prompt Override Registry — barrel
 //
 // Per-domain entries live in registry/*.ts. This
 // file aggregates them into the lookup table.
-// ──────────────────────────────────────────────
 import type { PromptOverrideKeyDef } from "./types.js";
 
 import {
+  CHARACTERS_AVATAR_PORTRAIT,
   CHARACTERS_EMOJI_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_LOREBOOK_COVER,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_STICKER_SHEET,
 } from "./registry/characters.js";
@@ -19,6 +19,7 @@ import {
   SPRITES_SINGLE_PORTRAIT,
   SPRITES_SINGLE_FULL_BODY,
   SPRITES_FULL_BODY_SHEET,
+  SPRITES_FULL_BODY_FRAMING,
 } from "./registry/sprites.js";
 import {
   GAME_NPC_PORTRAIT,
@@ -32,15 +33,14 @@ import {
 import { CONVERSATION_SELFIE, CONVERSATION_VIDEO } from "./registry/conversation.js";
 import { ROLEPLAY_CLIP_DIRECTOR, ROLEPLAY_GALLERY_VIDEO_DIRECTOR } from "./registry/roleplay.js";
 import {
-  CONVERSATION_CALL_VIDEO_CLIP_INSTRUCTION_BY_KIND,
-  CONVERSATION_CALL_VIDEO_CLIP_LABEL_BY_KIND,
   CONVERSATION_CALL_CUSTOM_VIDEO_PROMPT,
-  CONVERSATION_CALL_VIDEO_PROMPT_BY_KIND,
   CONVERSATION_CALL_VIDEO_PROMPTS,
 } from "./registry/conversation-call-videos.js";
 import { NOODLE_IMAGE_POST, NOODLE_TIMELINE_BASE, NOODLE_TIMELINE_VOICE } from "./registry/noodle.js";
 
 export const PROMPT_OVERRIDE_REGISTRY = [
+  CHARACTERS_AVATAR_PORTRAIT,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_STICKER_SHEET,
@@ -51,6 +51,7 @@ export const PROMPT_OVERRIDE_REGISTRY = [
   SPRITES_ANIMATED_PORTRAIT,
   SPRITES_SINGLE_FULL_BODY,
   SPRITES_FULL_BODY_SHEET,
+  SPRITES_FULL_BODY_FRAMING,
   GAME_NPC_PORTRAIT,
   GAME_BACKGROUND,
   MAPS_LOCATION_ARTWORK,
@@ -93,6 +94,8 @@ export function listPromptOverrideKeys(): string[] {
 
 // Re-export the typed key defs for direct import at call sites.
 export {
+  CHARACTERS_AVATAR_PORTRAIT,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_STICKER_SHEET,
@@ -103,6 +106,7 @@ export {
   SPRITES_ANIMATED_PORTRAIT,
   SPRITES_SINGLE_FULL_BODY,
   SPRITES_FULL_BODY_SHEET,
+  SPRITES_FULL_BODY_FRAMING,
   GAME_NPC_PORTRAIT,
   GAME_BACKGROUND,
   MAPS_LOCATION_ARTWORK,
@@ -112,39 +116,9 @@ export {
   GAME_VIDEO,
   ROLEPLAY_GALLERY_VIDEO_DIRECTOR,
   ROLEPLAY_CLIP_DIRECTOR,
-  CONVERSATION_CALL_VIDEO_PROMPTS,
-  CONVERSATION_CALL_CUSTOM_VIDEO_PROMPT,
-  CONVERSATION_CALL_VIDEO_PROMPT_BY_KIND,
-  CONVERSATION_CALL_VIDEO_CLIP_INSTRUCTION_BY_KIND,
-  CONVERSATION_CALL_VIDEO_CLIP_LABEL_BY_KIND,
   CONVERSATION_SELFIE,
   CONVERSATION_VIDEO,
-  NOODLE_IMAGE_POST,
-  NOODLE_TIMELINE_BASE,
-  NOODLE_TIMELINE_VOICE,
 };
-export type { CharactersLorebookCoverCtx, CharactersReferenceSheetCtx } from "./registry/characters.js";
-export type {
-  SpritesExpressionSheetCtx,
-  SpritesSinglePortraitCtx,
-  SpritesAnimatedPortraitCtx,
-  SpritesSingleFullBodyCtx,
-  SpritesFullBodySheetCtx,
-} from "./registry/sprites.js";
-export type {
-  GameNpcPortraitCtx,
-  GameBackgroundCtx,
-  MapsLocationArtworkCtx,
-  GameSceneIllustrationCtx,
-  GameNarrationSummarizerCtx,
-  GameImagePromptDirectorCtx,
-  GameVideoCtx,
-} from "./registry/game-assets.js";
-export type { RoleplayGalleryVideoDirectorCtx } from "./registry/roleplay.js";
-export type {
-  ConversationCallCustomVideoClipCtx,
-  ConversationCallVideoClipCtx,
-} from "./registry/conversation-call-videos.js";
+export type { GameSceneIllustrationCtx, GameVideoCtx } from "./registry/game-assets.js";
 export type { ConversationSelfieCtx } from "./registry/conversation.js";
-export type { NoodleImagePostCtx, NoodleTimelineBaseCtx, NoodleTimelineVoiceCtx } from "./registry/noodle.js";
-export type { PromptOverrideKeyDef, PromptVariable } from "./types.js";
+export type { PromptOverrideKeyDef } from "./types.js";

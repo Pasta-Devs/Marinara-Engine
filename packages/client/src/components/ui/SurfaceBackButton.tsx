@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Back button for full-page surfaces: pops the surface history stack and names where it lands.
-// ──────────────────────────────────────────────
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
@@ -72,6 +70,23 @@ function backLabelKey(destination: BackDestination, hasActiveChat: boolean): str
   }
 }
 
+/** The short text beside the arrow: the panel it returns to, else "Back". */
+function shortLabelKey(destination: BackDestination): string {
+  if (destination && "panel" in destination) {
+    switch (destination.panel) {
+      case "characters":
+        return "navigation.topbar.characters";
+      case "lorebooks":
+        return "navigation.topbar.lorebooks";
+      case "presets":
+        return "navigation.topbar.presets";
+      case "personas":
+        return "navigation.topbar.personas";
+    }
+  }
+  return "navigation.common.back";
+}
+
 interface Props {
   /** Defaults to closing the top surface; editors pass their save-and-leave handler. */
   onClick?: () => void;
@@ -80,6 +95,8 @@ interface Props {
   iconSize?: string;
   /** Overrides the destination label for a back that stays inside the surface. */
   label?: string;
+  /** Shows a short name of the destination beside the arrow. */
+  showLabel?: boolean;
 }
 
 export function SurfaceBackButton({
@@ -88,6 +105,7 @@ export function SurfaceBackButton({
   className = "mari-editor-action inline-flex",
   iconSize = "1.125rem",
   label,
+  showLabel = false,
 }: Props) {
   const { t } = useTranslation();
   const destination = useUIStore(useShallow(selectBackDestination));
@@ -103,6 +121,7 @@ export function SurfaceBackButton({
       aria-label={text}
     >
       <ArrowLeft size={iconSize} />
+      {showLabel && <span className="mari-editor-back-label">{t(shortLabelKey(destination))}</span>}
     </button>
   );
 }

@@ -15,7 +15,6 @@
 //   5. Garbage on both attempts → 422 truncated:false with the raw text so the
 //      package can degrade to its own defaults.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { characterDataSchema } from "../../packages/shared/src/schemas/character.schema.js";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { errorHandler } from "../../packages/server/src/middleware/error-handler.js";
@@ -23,6 +22,7 @@ import { rateLimitHook } from "../../packages/server/src/middleware/rate-limit.j
 import { gameRoutes } from "../../packages/server/src/routes/game.routes.js";
 import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const db = await getDB();
@@ -30,6 +30,7 @@ const chats = createChatsStorage(db);
 const connections = createConnectionsStorage(db);
 const { createLorebooksStorage } = await import("../../packages/server/src/services/storage/lorebooks.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
+const { personaWriteFromEncoded } = await import("../../packages/server/src/services/personas/persona-card-storage.js");
 const lorebooks = createLorebooksStorage(db);
 const characters = createCharactersStorage(db);
 const createdLorebookIds: string[] = [];
@@ -46,10 +47,8 @@ let upstreamBodies: Array<Record<string, unknown>> = [];
 
 const VALID_BRIEF = JSON.stringify({ version: 1, theme: "sci-fi-colony", settlementName: "Meridian Base" });
 
-const mockProvider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+const mockProvider = await startFakeProvider(async (_request, response, raw) => {
+  const body = JSON.parse(raw) as Record<string, unknown>;
   upstreamBodies.push(body);
   const attempt = upstreamBodies.length;
   const respond = (content: string, finishReason = "stop") => {
@@ -65,12 +64,14 @@ const mockProvider = createServer(async (request, response) => {
   };
   if (scenario === "happy") return respond(VALID_BRIEF);
   if (scenario === "setup")
-    return respond(JSON.stringify({
-      storyArc: "Explore the valley",
-      worldOverview: "A quiet valley",
-      plotTwists: ["An old road has reopened"],
-      startingNpcs: [{ name: "Mira", description: "A local guide" }],
-    }));
+    return respond(
+      JSON.stringify({
+        storyArc: "Explore the valley",
+        worldOverview: "A quiet valley",
+        plotTwists: ["An old road has reopened"],
+        startingNpcs: [{ name: "Mira", description: "A local guide" }],
+      }),
+    );
   if (scenario === "repair")
     return attempt === 1 ? respond("Sure! Here is your world, in prose.") : respond(VALID_BRIEF);
   if (scenario === "truncated") return respond('{"version":1,"theme":"sci-fi', "length");
@@ -87,10 +88,7 @@ const mockProvider = createServer(async (request, response) => {
   }
   return respond("no json here, ever");
 });
-await new Promise<void>((resolve) => mockProvider.listen(0, "127.0.0.1", resolve));
-const mockAddress = mockProvider.address();
-assert.ok(mockAddress && typeof mockAddress === "object");
-const mockBaseUrl = `http://127.0.0.1:${mockAddress.port}/v1`;
+const mockBaseUrl = `${mockProvider.origin}/v1`;
 
 const app = Fastify();
 app.decorate("db", db);
@@ -200,9 +198,13 @@ try {
     const companion = await characters.create(characterDataSchema.parse({ name: "Dialogue guide" }));
     assert.ok(companion);
     createdCharacterIds.push(companion.id);
-    const persona = await characters.createPersona("Dialogue traveler", "", undefined, {
-      summary: "METADATA_SYNOPSIS_STAYS_PRIVATE",
-      mes_example: "{{user}}: TRAVELER_DIALOGUE_REACHES_EXPERIENCE {{char}}.",
+    const persona = await characters.createPersona({
+      persona: {
+        name: "Dialogue traveler",
+        description: "",
+        summary: "METADATA_SYNOPSIS_STAYS_PRIVATE",
+        mes_example: "{{user}}: TRAVELER_DIALOGUE_REACHES_EXPERIENCE {{char}}.",
+      },
     });
     assert.ok(persona);
     createdPersonaIds.push(persona.id);
@@ -223,7 +225,10 @@ try {
       messages.includes("Dialogue traveler: TRAVELER_DIALOGUE_REACHES_EXPERIENCE Dialogue guide."),
       "selected lore resolves both speaker macros in authored persona dialogue",
     );
-    assert.ok(!messages.includes("{{user}}") && !messages.includes("{{char}}"), "speaker macros never reach the provider");
+    assert.ok(
+      !messages.includes("{{user}}") && !messages.includes("{{char}}"),
+      "speaker macros never reach the provider",
+    );
     assert.ok(
       !messages.includes("METADATA_SYNOPSIS_STAYS_PRIVATE"),
       "the metadata summary stays outside model prompts",
@@ -255,7 +260,9 @@ try {
       assert.equal(upstreamBodies.length, 1);
       const setupMessages = JSON.stringify(upstreamBodies[0]?.messages);
       assert.ok(
-        setupMessages.includes("Example dialogue: Dialogue traveler: TRAVELER_DIALOGUE_REACHES_EXPERIENCE Dialogue guide."),
+        setupMessages.includes(
+          "Example dialogue: Dialogue traveler: TRAVELER_DIALOGUE_REACHES_EXPERIENCE Dialogue guide.",
+        ),
         "built-in setup resolves persona dialogue speaker macros before the model call",
       );
       assert.ok(!setupMessages.includes("{{user}}") && !setupMessages.includes("{{char}}"));
@@ -267,7 +274,9 @@ try {
   // Selected lore must arrive whole after macros, or fail visibly without a call (#6145).
   {
     const chat = await createExperienceChat("Expanded world lore");
-    const persona = await characters.createPersona("World traveler", "Traveler lore. ".repeat(150));
+    const persona = await characters.createPersona({
+      persona: { name: "World traveler", description: "Traveler lore. ".repeat(150) },
+    });
     assert.ok(persona);
     createdPersonaIds.push(persona.id);
     await chats.update(chat.id, { personaId: persona.id });
@@ -434,16 +443,20 @@ try {
   {
     scenario = "happy";
     const chat = await createExperienceChat("Alternative persona lore");
-    const persona = await characters.createPersona("Scoped traveler", "BASE EXPERIENCE PERSONA", undefined, {
-      cardFieldAlternatives: JSON.stringify([
-        {
-          id: "experience-description",
-          field: "description",
-          value: "ALTERNATIVE EXPERIENCE PERSONA",
-          chatIds: [chat.id],
-        },
-      ]),
-    });
+    const persona = await characters.createPersona(
+      personaWriteFromEncoded({
+        name: "Scoped traveler",
+        description: "BASE EXPERIENCE PERSONA",
+        cardFieldAlternatives: JSON.stringify([
+          {
+            id: "experience-description",
+            field: "description",
+            value: "ALTERNATIVE EXPERIENCE PERSONA",
+            chatIds: [chat.id],
+          },
+        ]),
+      }),
+    );
     assert.ok(persona);
     createdPersonaIds.push(persona.id);
     await chats.update(chat.id, { personaId: persona.id });
@@ -461,7 +474,7 @@ try {
     const sent = JSON.stringify(upstreamBodies[0]?.messages);
     assert.match(sent, /ALTERNATIVE EXPERIENCE PERSONA/);
     assert.doesNotMatch(sent, /BASE EXPERIENCE PERSONA/);
-    assert.equal((await characters.getPersona(persona.id))!.description, "BASE EXPERIENCE PERSONA");
+    assert.equal((await characters.getPersona(persona.id))!.data.description, "BASE EXPERIENCE PERSONA");
   }
 } catch (error) {
   scenarioFailed = true;
@@ -488,12 +501,7 @@ if (previousMainFallbackId) {
   await runCleanup(() => connections.update(previousMainFallbackId, { fallbackForMain: true }));
 }
 await runCleanup(() => app.close());
-await runCleanup(
-  () =>
-    new Promise<void>((resolve, reject) => {
-      mockProvider.close((error) => (error ? reject(error) : resolve()));
-    }),
-);
+await runCleanup(() => mockProvider.close());
 await runCleanup(closeDB);
 
 if (scenarioFailed) {

@@ -1,24 +1,21 @@
-// ──────────────────────────────────────────────
 // Price catalog: model prices for the cost badges, from public price lists
-// ──────────────────────────────────────────────
 // The provider's own list wins: OpenRouter and Together send prices with their model list, which the catalog parse
 // already keeps. LinkAPI publishes its prices at `/api/pricing`; models.dev covers the rest. Both are public (no
 // key is sent), read at most once a day, and only after the user allowed it (`OUTSIDE_READS_SETTINGS_KEY`).
 import { connectionBalanceSource, type ModelCatalogPricing } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { safeFetch } from "../../utils/security.js";
+import { isRecord } from "../../utils/large-json.js";
 
 export const LINKAPI_API_ORIGIN = "https://api.linkapi.ai";
 const MODELS_DEV_URL = "https://models.dev/api.json";
 const DAY_MS = 24 * 60 * 60_000;
 const RETRY_MS = 15 * 60_000;
 
-type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value);
 const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
-// ── Cached public reads ─────────────────────────
+// Cached public reads
 
 const reads = new Map<string, { until: number; value: unknown; fetchedAt: string; loading?: Promise<unknown> }>();
 
@@ -51,7 +48,7 @@ async function readPublic<T>(url: string, parse: (json: unknown) => T, maxRespon
   return (await loading) as { value: T | null; fetchedAt: string };
 }
 
-// ── LinkAPI ─────────────────────────────────────
+// LinkAPI
 
 /** LinkAPI's money unit: `quota_per_unit` quota is one unit, shown as `unit` (CNY at `rate` per USD, or USD). */
 export interface LinkApiStatus {
@@ -163,7 +160,7 @@ export function parseLinkApiPricing(json: unknown): LinkApiPricing {
   return { models, groupRatio };
 }
 
-// ── models.dev ──────────────────────────────────
+// models.dev
 
 /** models.dev provider ids for Marinara providers; custom addresses map by host below. */
 const MODELS_DEV_PROVIDER: Record<string, string> = {
@@ -231,7 +228,7 @@ export function modelsDevPrice(
   return slash > 0 ? index.get(modelId.slice(0, slash))?.get(modelId.slice(slash + 1)) : undefined;
 }
 
-// ── Merge into a model list ─────────────────────
+// Merge into a model list
 
 const hasOwnPrice = (model: Record<string, unknown>) => {
   const pricing = model.pricing as ModelCatalogPricing | undefined;

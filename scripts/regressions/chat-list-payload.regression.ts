@@ -18,7 +18,7 @@ const { default: Fastify } = await import("../../packages/server/node_modules/fa
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { chats } = await import("../../packages/server/src/db/schema/chats.js");
 const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
-const { compressJsonHook } = await import("../../packages/server/src/middleware/compress-json.js");
+const { compressJsonHook } = await import("../../packages/server/src/platform/compress-json.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 
 const db = await getDB();
@@ -97,4 +97,120 @@ test("large returned chat lists compress over real HTTP and stay plain for inter
   const internal = await app.inject({ url: "/api/chats", headers: { "accept-encoding": "br, gzip" } });
   assert.equal(internal.headers["content-encoding"], undefined);
   assert.deepEqual(internal.json()[0].metadata, metadata);
+});
+
+test("the app's list view leaves out heavy metadata and keeps the rest (#10579)", async () => {
+  const response = await app.inject({ url: "/api/chats?view=list" });
+  assert.equal(response.statusCode, 200);
+  const [chat] = response.json();
+  assert.equal(chat.id, "payload-proof");
+  assert.deepEqual(chat.metadata, { tags: metadata.tags }, "the list view drops the summary and keeps other metadata");
+  assert.ok(!Object.hasOwn(chat, "embedding"), "the list view does not transfer the internal embedding either");
+  assert.equal((await app.inject({ url: "/api/chats?view=full" })).statusCode, 400, "an unknown view is refused");
+});
+
+test("the list filters by mode and the counts cover the chats it shows", async () => {
+  const { replaceBuiltInAgentDefinitions } = await import("../../packages/shared/dist/index.js");
+  replaceBuiltInAgentDefinitions([
+    {
+      id: "story-planner",
+      name: "Story Planner",
+      description: "Counts fixture",
+      phase: "pre_generation",
+      enabledByDefault: false,
+      category: "utility",
+      defaultTools: [],
+      defaultSettings: {},
+      defaultPromptTemplate: "Fixture",
+      packageId: "story-writer",
+    },
+    {
+      id: "story-editor",
+      name: "Story Editor",
+      description: "Counts fixture",
+      phase: "post_processing",
+      enabledByDefault: false,
+      category: "utility",
+      defaultTools: [],
+      defaultSettings: {},
+      defaultPromptTemplate: "Fixture",
+      packageId: "story-writer",
+    },
+  ]);
+  const agentsOn = (ids: string[]) => JSON.stringify({ enableAgents: true, activeAgentIds: ids });
+  const row = (id: string, mode: string, updatedAt: string, characterIds: string[], metadata = "{}") => ({
+    id,
+    name: id,
+    mode,
+    characterIds: JSON.stringify(characterIds),
+    metadata,
+    createdAt: updatedAt,
+    updatedAt,
+  });
+  await db
+    .insert(chats)
+    .values([
+      row(
+        "count-roleplay",
+        "roleplay",
+        "2026-10-29T00:00:00.000Z",
+        ["ana", "ben"],
+        agentsOn(["story-planner", "story-editor"]),
+      ),
+      row("count-game", "game", "2026-10-28T00:00:00.000Z", ["ana"], agentsOn(["story-planner", "loose-agent"])),
+      row(
+        "count-conversation",
+        "conversation",
+        "2026-10-27T00:00:00.000Z",
+        ["ben"],
+        JSON.stringify({ activeAgentIds: ["story-planner"] }),
+      ),
+      row(
+        "count-mari-home",
+        "conversation",
+        "2026-10-26T00:00:00.000Z",
+        ["ana"],
+        JSON.stringify({ internalAssistant: "professor-mari" }),
+      ),
+    ]);
+
+  const filtered = await app.inject({ url: "/api/chats?view=list&mode=game,roleplay" });
+  assert.equal(filtered.statusCode, 200);
+  assert.deepEqual(
+    filtered.json().map((chat: { id: string }) => chat.id),
+    ["payload-proof", "count-roleplay", "count-game"],
+    "only chats in the asked modes, in the list's own order",
+  );
+  assert.deepEqual(
+    (await app.inject({ url: "/api/chats?mode=conversation" })).json().map((chat: { id: string }) => chat.id),
+    ["count-conversation"],
+    "Mari's Home threads stay hidden from a filtered list",
+  );
+  assert.equal(
+    (await app.inject({ url: "/api/chats?mode=roleplay,story" })).statusCode,
+    400,
+    "an unknown mode is refused",
+  );
+  assert.equal(
+    (await app.inject({ url: "/api/chats?mode=roleplay&mode=game" })).statusCode,
+    400,
+    "a repeated mode is refused, not a server error",
+  );
+
+  const counts = async (by: string) => (await app.inject({ url: `/api/chats/counts?by=${by}` })).json();
+  assert.deepEqual(
+    await counts("mode"),
+    { roleplay: 2, game: 1, conversation: 1 },
+    "Mari's Home thread is not counted",
+  );
+  assert.deepEqual(await counts("character"), { ana: 2, ben: 2 });
+  assert.deepEqual(
+    await counts("package"),
+    { "story-writer": 2, "loose-agent": 1 },
+    "a package counts once per chat with agents on; an agent no package owns counts under its own id",
+  );
+  for (const url of ["/api/chats/counts", "/api/chats/counts?by=folder"]) {
+    const refused = await app.inject({ url });
+    assert.equal(refused.statusCode, 400, `${url} is refused`);
+  }
 });

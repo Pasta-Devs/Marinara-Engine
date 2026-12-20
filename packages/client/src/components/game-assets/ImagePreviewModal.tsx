@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Full-screen image preview with info panel
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { Info } from "lucide-react";
 import { ImageViewer, VIEWER_BUTTON_CLASS } from "../ui/ImageViewer";

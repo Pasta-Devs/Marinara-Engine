@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createDefaultVideoGenerationProfile } from "../packages/shared/src/constants/video-generation-defaults.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { pickerLabels } from "./select-field.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -25,7 +25,7 @@ async function seed(page: Page, theme: "dark" | "light") {
   return () => (syncedUi ? (JSON.parse(syncedUi) as Record<string, unknown>) : {});
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`generated image WebP settings are opt-in and persist in ${theme}`, async ({ page }, info) => {
     const syncedUi = await seed(page, theme);
     await page.route("**/api/capability-packages/installed", (route) =>
@@ -55,12 +55,15 @@ for (const theme of ["dark", "light"] as const) {
         ],
       }),
     );
-    const open = () =>
-      page.evaluate(async () => {
+    const open = async () => {
+      await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setSettingsTab("generations");
         useUIStore.getState().openRightPanel("settings");
       });
+      // Settings opens on its topics (#10553).
+      await page.locator("#settings-topic-overall-generations").click();
+    };
     await page.goto("/");
     await open();
     const toggle = page.getByRole("switch", { name: "Save generated images as WebP", exact: true });
@@ -168,6 +171,13 @@ for (const theme of ["dark", "light"] as const) {
           await expect(resolution).toHaveAttribute("data-value", "720p");
           expect(await pickerLabels(page, resolution)).not.toContain("768p");
           await page.getByRole("button", { name: "Save", exact: true }).click();
+          // Let this save finish before the connection is deleted. Deleted under it, the save's last request failed in
+          // the next connection's editor, and its error banner scrolled that editor while the Seedance row was being
+          // picked (nightly run 46562023409). The Save button stays disabled until the save and its refetches are done.
+          await expect
+            .poll(async () => (await (await request.get(`/api/connections/${id}`)).json()).model)
+            .toBe("google/veo-3.1");
+          await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
         }
       } finally {
         await request.delete(`/api/connections/${id}`);

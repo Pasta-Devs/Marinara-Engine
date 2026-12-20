@@ -2,12 +2,12 @@
 // V4/V4.5 still stop at six. Kept separate from the Illustrator regression so neither file
 // loads both the image-generation and agent-executor module graphs at once.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import {
   buildNovelAiV4CharacterPromptPayload,
   generateImage,
   getNovelAiDisplayPrompt,
 } from "../../../packages/server/src/services/image/image-generation.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const crowd = Array.from({ length: 25 }, (_, index) => `Colonist ${index + 1}`);
 const crowdPrompts = crowd.map((name) => ({ name, prompt: `girl, ${name}` }));
@@ -33,6 +33,9 @@ assert.equal(
   22,
   "V5 retains exactly its full caption capacity",
 );
+// #10018: without a writer position NovelAI places the characters itself, however many there are.
+assert.equal(buildNovelAiV4CharacterPromptPayload(crowdPrompts.slice(0, 3), "nai-diffusion-4-5-full").useCoords, false);
+assert.equal(buildNovelAiV4CharacterPromptPayload(sevenCaptions, "nai-diffusion-4-5-full").useCoords, true);
 const solo = crowdPrompts.slice(0, 1);
 assert.equal(buildNovelAiV4CharacterPromptPayload(solo, "nai-diffusion-5-full").useCoords, false);
 const center = { x: 0.2, y: 0.65 };
@@ -88,17 +91,12 @@ for (const baseUrl of ["http://image.novelai.net", "http://image.novelai.net."])
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const requests: Array<Record<string, unknown>> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+const server = await startFakeProvider((_request, response, raw) => {
+  requests.push(JSON.parse(raw));
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ data: [{ b64_json: png }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
   const result = await generateImage("novelai", "http://image.novelai.net", "synthetic", "novelai", {
     prompt: "2girls, forest",
     model: "nai-diffusion-5-full",
@@ -112,7 +110,7 @@ try {
       connectionName: "Local fixture",
       provider: "custom",
       source: "openai",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${server.origin}/v1`,
       apiKey: "",
       serviceHint: "openai",
       model: "dall-e-3",
@@ -128,5 +126,5 @@ try {
   assert.match(sentPrompt, /Briar: girl, blue hair/);
   assert.equal(result.effectivePrompt, sentPrompt, "gallery metadata matches the prompt the fallback received");
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }

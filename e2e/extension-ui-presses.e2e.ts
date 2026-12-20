@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { createChatSummaryEntry, type ChatSummaryEntry } from "@marinara-engine/shared";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsWindow, openChatSettings, openChatSettingsTool } from "./chat-settings-tools.js";
+import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const EXPANDED_SUMMARY_FIELD = '[data-component="ExpandedMacroEditor"] textarea';
@@ -209,6 +210,7 @@ test("Escape in a browser extension's card keeps a preset variable's value edito
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openPresetDetail(presetId);
     }, preset.id);
+    await openEditorSection(page, "Sections");
     const sections = page.locator('.mari-editor-shell [data-editor-section="sections"]');
     await sections.getByText("EXTENSION_TONE", { exact: true }).click();
     await sections.getByRole("button", { name: "Expand value editor", exact: true }).click();

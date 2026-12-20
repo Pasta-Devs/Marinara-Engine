@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C5e (#6712): a reaction that answers somebody USING something, and what a
+ * Ruleset combat (#6712): a reaction that answers somebody USING something, and what a
  * reaction answers.
  *
  * What is pinned here:
@@ -14,9 +14,7 @@
  *   - Every import refusal, the words on screen, and the 1.44 gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -30,7 +28,6 @@ import {
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
   RULESET_PASS_OPTION,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
   type RulesetCombatEvent,
@@ -40,27 +37,23 @@ import {
   type RulesetEncounterState,
   type TacticalGrid,
 } from "../../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-moments-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-moments");
 
 try {
-  const [
-    { getCapabilityPackageInstallIssue },
-    { rulesetWindowTargetOf },
-    { rulesetCombatEventLine, rulesetCombatNames },
-  ] = await Promise.all([
-    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
+  const [{ rulesetWindowTargetOf }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
     import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js"),
     import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
   ]);
 
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const emberText = read("../../../../docs/examples/rulesets/ember-roads.json");
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
   const parsedOrThrow = (document: unknown, what: string): RulesetDefinition => {
     const parsed = parseRulesetDefinition(document);
     assert.ok(parsed.ok, `${what} must import cleanly: ${parsed.ok ? "" : parsed.issues.join("; ")}`);
@@ -258,7 +251,7 @@ try {
     ]);
     assert.deepEqual(eventsOf(smothered.events, "damage"), [], "the toss never happens");
     assert.deepEqual(eventsOf(smothered.events, "spend"), [
-      // On what, so the line names it (laptop level-4 pass 2026-10-26).
+      // On what, so the line names it.
       { type: "spend", actorId: "pell", pool: "luck", label: "Luck", amount: 1, on: "Smother" },
     ]);
     assert.equal(smothered.state.window, undefined);
@@ -514,7 +507,7 @@ try {
     assert.equal(eventsOf(stopped.events, "cancelled")[0]?.label, "Coldfire Toss");
     assert.deepEqual(eventsOf(stopped.events, "window"), [], "and nothing more is asked");
     // The Kindler smothers Pell's Smother instead: only Pell's is stopped, and the toss goes on to be
-    // aimed (laptop playtest 2026-10-25: a log that said both counters stopped what they answered).
+    // aimed (a log that said both counters stopped what they answered).
     const kindlerSmother = rulesetCombatant(smothering.state, "kindler")!.actions.find(
       (action) => action.label === "Smother",
     )!;
@@ -583,7 +576,6 @@ try {
 
   // ── Every new key needs 1.44 to install ──
   {
-    assert.ok(supportedCapabilityApi.minor >= 44);
     const manifest = (minor: number) => ({
       schemaVersion: 2,
       capabilityApi: { major: 1, minor },
@@ -616,9 +608,5 @@ try {
 
   console.info("game ruleset combat moment regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

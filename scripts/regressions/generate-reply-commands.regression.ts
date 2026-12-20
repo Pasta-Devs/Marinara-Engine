@@ -3,6 +3,7 @@ import {
   parseConversationReplyCommands,
   parseRoleplayDmReplyCommands,
 } from "../../packages/server/src/routes/generate/reply-commands.js";
+import { stripCopiedPassedOnLines } from "../../packages/server/src/services/conversation/character-commands.js";
 import { replaceBuiltInAgentDefinitions } from "../../packages/shared/dist/index.js";
 
 // Pins the reply command parsing moved out of generate.routes.ts (#7573).
@@ -28,6 +29,57 @@ const charInfo = [
 ];
 const selfieMeta = { imageGenConnectionId: "image-default" };
 
+// A "Passed to" line copied from the history is no command and no text: neither the shown reply nor the saved command
+// text keeps it, and the real commands around it still run (#11182).
+{
+  const reply = (text: string) =>
+    parseConversationReplyCommands(text, {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-1",
+      speakerAttribution: false,
+    });
+  const copied = reply('on my way\n[Passed to "Café RP": Alice heads to [the old] bar.]\nsee you');
+  assert.equal(copied.text, "on my way\nsee you");
+  assert.equal(copied.changed, true);
+  assert.deepEqual(copied.commands, []);
+  const both = reply('[Passed to the roleplay: old news] here [selfie: context="bar"]');
+  assert.equal(both.text, "here");
+  assert.equal(both.commandContent, 'here [selfie: context="bar"]');
+  assert.deepEqual(
+    both.commands.map((command) => command.type),
+    ["selfie"],
+  );
+  assert.equal(reply('hey\n[Passed to "The "Big" RP": old news]\nyou').text, "hey\nyou", "quotes in the name");
+  assert.equal(reply('hey\n[Passed to "RP": Alice sent [[a map]] to Bob.]\nyou').text, "hey\nyou", "two levels");
+  assert.equal(reply('hi[Passed to "RP": old news] there').text, "hi there");
+  const selfie = (implicitSelfieText: string) =>
+    parseConversationReplyCommands("see you", {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-1",
+      speakerAttribution: false,
+      implicitSelfieText,
+    }).commands.length;
+  assert.equal(selfie("I just took a selfie for you!"), 1);
+  assert.equal(selfie('[Passed to "RP": I just took a selfie for you!]'), 0, "a copied line takes no selfie");
+  // Merged group: the next speaker's line stays a line of its own.
+  for (const said of ["hey ", ""])
+    assert.equal(
+      stripCopiedPassedOnLines(`Alice: ${said}[Passed to "RP": old news]\nBob: hi`),
+      `Alice: ${said}\nBob: hi`,
+    );
+  for (const text of ["I passed to [the left]", "[Passed to you: nothing]", '[Passed to "RP": cut off'])
+    assert.deepEqual({ text: reply(text).text, changed: reply(text).changed }, { text, changed: false });
+  const started = Date.now();
+  stripCopiedPassedOnLines('[Passed to "RP": ['.repeat(20000));
+  stripCopiedPassedOnLines('[Passed to "": '.repeat(20000));
+  stripCopiedPassedOnLines('[Passed to "RP": [['.repeat(20000));
+  assert.ok(Date.now() - started < 500, "a reply full of openers costs one pass");
+}
+
 // Merged group: each speaker's selfie is credited to that speaker.
 {
   const text = 'Alice: Here I am. [selfie: context="beach"]\nBob: Me too! [selfie: context="park"]';
@@ -47,6 +99,34 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   assert.equal(parsed.commandContent, text.trim(), "command content is the pre-parse reply");
   assert.equal(parsed.changed, true);
   assert.doesNotMatch(parsed.text, /\[selfie/u);
+}
+
+// [selfie: with="…"] names the others in a group selfie, in either order with context; the old forms read as before.
+{
+  const read = (text: string) =>
+    parseConversationReplyCommands(text, {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-1",
+      speakerAttribution: false,
+    });
+  assert.deepEqual(read('[selfie: with="Bob" context="at the beach"]').commands, [
+    { type: "selfie", context: "at the beach", withNames: ["Bob"] },
+  ]);
+  assert.deepEqual(read('[selfie: context="at the beach" with="Bob, Cy"]').commands, [
+    { type: "selfie", context: "at the beach", withNames: ["Bob", "Cy"] },
+  ]);
+  assert.deepEqual(read('[selfie: with="Bob"]').commands, [{ type: "selfie", context: undefined, withNames: ["Bob"] }]);
+  assert.deepEqual(read('[selfie: context="at the beach"]').commands, [{ type: "selfie", context: "at the beach" }]);
+  assert.deepEqual(read('[selfie: "at the beach"]').commands, [{ type: "selfie", context: "at the beach" }]);
+  assert.deepEqual(read("[selfie: at the beach]").commands, [{ type: "selfie", context: "at the beach" }]);
+  assert.deepEqual(read("[selfie]").commands, [{ type: "selfie", context: undefined }]);
+  assert.doesNotMatch(
+    read('Hi [selfie: with="Bob" context="beach"]').text,
+    /selfie/u,
+    "the tag is hidden from the reply",
+  );
 }
 
 // Without speaker attribution there is no per-command id list.
@@ -98,6 +178,49 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   assert.deepEqual(noImageGen.commands, [], "no recovery without an image generation connection");
 }
 
+// Implicit selfie: a promised, conditional, uncertain or refused photo sends nothing, asked for or not; a photo sent
+// now does, with its context from that sentence or bracketed action alone (#10926).
+{
+  const commandsFor = (text: string, latestUserMessage?: string) =>
+    parseConversationReplyCommands(text, {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-2",
+      speakerAttribution: false,
+      latestUserMessage,
+    }).commands;
+  for (const text of [
+    "maybe if you ask nicely I'll send you a pic later. anyway, lunch was great",
+    "I'll send you a selfie tomorrow, promise.",
+    "If you're good I might send a pic.",
+    "I can't send a pic right now, my phone is dead.",
+    "Not sending you a photo, nice try.",
+    "Gonna take a selfie for you tonight 😘",
+    "I could send you a picture of the view, but you'd have to come see it.",
+    "Here's a selfie I might send you tomorrow.",
+  ]) {
+    for (const asked of [undefined, "Can you send me a selfie?"]) {
+      assert.deepEqual(
+        commandsFor(text, asked),
+        [],
+        `no selfie for ${JSON.stringify(text)} (asked: ${Boolean(asked)})`,
+      );
+    }
+  }
+  for (const [text, context] of [
+    ["sending you a pic from the cafe. anyway, lunch was great", "from the cafe."],
+    ["Here's a selfie! Lunch was great, the soup was amazing.", undefined],
+    ['"Here\'s a selfie." Anyway, lunch was great.', undefined],
+    ["“Here’s a selfie.” Anyway, lunch was great.", undefined],
+    ["Here's a pic of my lunch, if you want it.", "of my lunch, if you want it."],
+    ["Ugh, fine. [sends a photo of her pouting at the camera] Happy now?", "of her pouting at the camera"],
+    ["I'll send more later. [sends a selfie from the beach]", "from the beach"],
+  ] as const) {
+    assert.deepEqual(commandsFor(text), [{ type: "selfie", context }], `a selfie for ${JSON.stringify(text)}`);
+  }
+}
+
 // Disabled commands are stripped from the text but leave no command content.
 {
   const parsed = parseConversationReplyCommands("Hello there. [selfie]", {
@@ -140,7 +263,18 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
 
   const none = await parseRoleplayDmReplyCommands("No messages here.\n\n\n", { charInfo, listCharacters });
   assert.equal(listed, 1, "listCharacters is not called without DM commands");
-  assert.deepEqual(none, { text: "No messages here.\n\n\n", changed: false, commands: [], activity: [] });
+  const { text, changed, commands, activity, sent, prefixes } = none;
+  assert.deepEqual(
+    { text, changed, commands, activity, sent },
+    {
+      text: "No messages here.\n\n\n",
+      changed: false,
+      commands: [],
+      activity: [],
+      sent: [],
+    },
+  );
+  assert.equal(prefixes.size, 0);
 }
 
 console.log("generate reply commands regression passed");

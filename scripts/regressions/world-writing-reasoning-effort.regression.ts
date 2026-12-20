@@ -1,5 +1,5 @@
 /**
- * A world is written with the reasoning effort the game's setup chose (cheap-GM playtest 2026-10-26: the
+ * A world is written with the reasoning effort the game's setup chose (the
  * wizard was set to Medium, and the world was still asked for at the connection's maximum, which stalled
  * the game).
  *
@@ -8,24 +8,19 @@
  *   - The wizard and the Journal's world maker send the game's settings with each request.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { WORLD_STARTER_KITS, parseWorldKit } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-effort-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("world-effort");
 
 const kit = parseWorldKit(WORLD_STARTER_KITS.find((one) => one.id === "modern_day"));
 assert.ok(kit.ok);
 const requests: Array<Record<string, unknown>> = [];
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider((_req, res, raw) => {
+  const body = JSON.parse(raw);
   requests.push(body);
   res.writeHead(200, { "content-type": "application/json" });
   res.end(
@@ -42,9 +37,6 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
 
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
@@ -62,7 +54,7 @@ try {
   const connection = await connections.create({
     name: "Stand-in",
     provider: "openai",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${server.origin}/v1`,
     model: "o4-mini",
     apiKey: "sk-stand-in",
   });
@@ -95,10 +87,10 @@ try {
 
   // ── Every world request carries the game's settings ──
   const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
-  const routes = read("packages/server/src/routes/game.routes.ts");
+  const worldWriting = read("packages/server/src/services/game/world-writing.service.ts");
   for (const route of ["world-kit", "world-brief", "world-canon"])
     assert.match(
-      routes,
+      worldWriting,
       new RegExp(`generationParameters: input\\.generationParameters,\\s*route: "${route}"`),
       `${route} sends the game's settings`,
     );
@@ -118,6 +110,6 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  rmSync(dataDir, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }

@@ -12,13 +12,9 @@ import {
 } from "../../../hooks/use-custom-generation-parameters";
 import { parseGenerationParameterDraft } from "../../../lib/generation-parameter-draft";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
-import { cn } from "../../../lib/utils";
-import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
-} from "./SettingControls";
+import { HelpTooltip } from "../../ui/HelpTooltip";
+import { SettingsButton, SettingsPrimaryButton } from "./SettingControls";
+import { IconButton } from "../../ui/Button";
 
 type DefinitionDraft = {
   id: string | null;
@@ -144,10 +140,6 @@ export function CustomGenerationParametersSettings() {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
-        {t("settings.customGenerationParameters.description")}
-      </p>
-
       {definitions.length > 0 ? (
         <div className="space-y-2">
           {definitions.map((definition) => (
@@ -161,6 +153,9 @@ export function CustomGenerationParametersSettings() {
                   <code className="text-[0.625rem] text-[var(--marinara-chat-chrome-button-text-active)]">
                     {definition.requestKey}
                   </code>
+                  {definition.requestKey === "min_p" && (
+                    <HelpTooltip text={t("settings.customGenerationParameters.minPBuiltIn")} />
+                  )}
                 </div>
                 <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
                   {t("settings.customGenerationParameters.range", {
@@ -169,37 +164,29 @@ export function CustomGenerationParametersSettings() {
                   })}
                 </p>
                 {definition.tooltip && (
-                  <p className="mt-1 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[0.625rem] text-[var(--muted-foreground)]">
                     {definition.tooltip}
                   </p>
                 )}
-                {definition.requestKey === "min_p" && (
-                  <p className="mt-1 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                    {t("settings.customGenerationParameters.minPBuiltIn")}
-                  </p>
-                )}
               </div>
-              {/* 16px (1rem) icons here are a maintainer choice from #4125; core-flows pins them. */}
+              {/* 16px (1rem) icons here are a choice from #4125; core-flows pins them. */}
               <div className="flex shrink-0 gap-1">
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => openForEdit(definition)}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
-                  aria-label={t("settings.customGenerationParameters.editAction", { name: definition.name })}
-                  title={t("settings.customGenerationParameters.editAction", { name: definition.name })}
+                  size="icon"
+                  label={t("settings.customGenerationParameters.editAction", { name: definition.name })}
                 >
                   <Pencil size="1rem" className="shrink-0" />
-                </button>
-                <button
-                  type="button"
+                </IconButton>
+                <IconButton
                   onClick={() => void deleteDefinition(definition)}
                   disabled={saveDefinitions.isPending}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                  aria-label={t("settings.customGenerationParameters.deleteActionNamed", { name: definition.name })}
-                  title={t("settings.customGenerationParameters.deleteActionNamed", { name: definition.name })}
+                  variant="danger"
+                  size="icon"
+                  label={t("settings.customGenerationParameters.deleteActionNamed", { name: definition.name })}
                 >
                   <Trash2 size="1rem" className="shrink-0" />
-                </button>
+                </IconButton>
               </div>
             </div>
           ))}
@@ -271,33 +258,30 @@ export function CustomGenerationParametersSettings() {
           </label>
           {validationKey && <p className="text-[0.625rem] text-amber-500">{t(validationKey)}</p>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={resetForm} className={SETTINGS_BUTTON_CLASS}>
+            <SettingsButton onClick={resetForm}>
               <X size="0.75rem" />
               {t("chat.delete.dialog.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void saveDraft()}
-              disabled={saveDefinitions.isPending}
-              className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
-            >
+            </SettingsButton>
+            <SettingsButton onClick={() => void saveDraft()} disabled={saveDefinitions.isPending} variant="primary">
               <Check size="0.75rem" />
               {t("settings.customGenerationParameters.save")}
-            </button>
+            </SettingsButton>
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setDraft(EMPTY_DRAFT);
-            setFormOpen(true);
-          }}
-          className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-        >
-          <Plus size="0.8125rem" />
-          {t("settings.customGenerationParameters.add")}
-        </button>
+        <div className="flex items-center gap-2">
+          <SettingsPrimaryButton
+            onClick={() => {
+              setDraft(EMPTY_DRAFT);
+              setFormOpen(true);
+            }}
+            className="min-w-0 flex-1"
+          >
+            <Plus size="0.8125rem" />
+            {t("settings.customGenerationParameters.add")}
+          </SettingsPrimaryButton>
+          <HelpTooltip text={t("settings.customGenerationParameters.description")} />
+        </div>
       )}
     </div>
   );

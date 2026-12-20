@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
+import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
 
@@ -321,7 +322,7 @@ test("Roleplay VN waits for complete streaming paragraphs and discards old swipe
       async ({ chatId, messageId, characterId }) => {
         const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
         const store = useChatStore.getState();
-        store.setRegenerateMessageId(messageId);
+        store.setRegenerateMessageId(messageId, chatId);
         store.setStreamingCharacterId(characterId);
         store.setStreamBuffer("An unfinished first paragraph", chatId);
         store.setStreaming(true, chatId);
@@ -346,11 +347,11 @@ test("Roleplay VN waits for complete streaming paragraphs and discards old swipe
     await expect(paragraph).toHaveText("First complete.");
     await page.getByRole("button", { name: "Next paragraph" }).click();
     await expect(paragraph).toHaveText("Second complete.");
-    await page.evaluate(async () => {
+    await page.evaluate(async (chatId) => {
       const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
       useChatStore.getState().setStreaming(false);
-      useChatStore.getState().setRegenerateMessageId(null);
-    });
+      useChatStore.getState().setRegenerateMessageId(null, chatId);
+    }, data.chat.id);
     // Nothing was saved, so the old swipe returns where the reader was.
     await expect(paragraph).toContainText("We have a new experiment");
     await page.evaluate(async () => {
@@ -466,6 +467,7 @@ test("Roleplay VN starts an inactive chat's completed regenerated swipe at its f
     await open(page, data.chat.id);
     const paragraph = page.getByRole("region", { name: "Current paragraph" });
     await page.getByRole("button", { name: "Show chat history" }).click();
+    await showMessageActions(page.locator(`[data-chat-scroll] [data-message-id="${data.message.id}"]`).first());
     await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
     const confirmRegenerate = page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true });
     if (await confirmRegenerate.isVisible().catch(() => false)) await confirmRegenerate.click();
@@ -592,29 +594,42 @@ test("Roleplay VN starts each group turn at its first paragraph and keeps the co
   }
 });
 
-test("Roleplay VN opens a continuation on the paragraph its new text extends", async ({ page, request }) => {
-  const data = await fixture(request);
-  try {
-    await open(page, data.chat.id);
-    const paragraph = page.getByRole("region", { name: "Current paragraph" });
-    await page.evaluate(
-      async ({ chatId, messageId, content }) => {
-        const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
-        const store = useChatStore.getState();
-        store.setContinuationStream(chatId, { messageId, content, addNewline: true });
-        store.setStreaming(true, chatId);
-        store.setStreamBuffer("An added paragraph.\n\nPartial", chatId);
-      },
-      { chatId: data.chat.id, messageId: data.message.id, content: data.message.content },
-    );
-    await expect(page.locator("[data-roleplay-vn-navigation] > span")).toHaveText("3 / 4+");
-    await expect(paragraph).toHaveText("A small light flickers across the desk.");
-    await page.getByRole("button", { name: "Next paragraph" }).click();
-    await expect(paragraph).toHaveText("An added paragraph.");
-  } finally {
-    await data.cleanup();
-  }
-});
+for (const reread of [false, true]) {
+  test(`Roleplay VN opens a continuation on the paragraph its new text extends${reread ? " after Previous and Next" : ""}`, async ({
+    page,
+    request,
+  }) => {
+    const data = await fixture(request);
+    try {
+      await open(page, data.chat.id);
+      const paragraph = page.getByRole("region", { name: "Current paragraph" });
+      const counter = page.locator("[data-roleplay-vn-navigation] > span");
+      if (reread) {
+        // Back on the last paragraph, the continuation keeps its place and the live text must keep its count.
+        await expect(paragraph).toHaveText("A small light flickers across the desk.");
+        await page.getByRole("button", { name: "Previous paragraph" }).click();
+        await page.getByRole("button", { name: "Next paragraph" }).click();
+        await expect(counter).toHaveText("3 / 3");
+      }
+      await page.evaluate(
+        async ({ chatId, messageId, content }) => {
+          const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
+          const store = useChatStore.getState();
+          store.setContinuationStream(chatId, { messageId, content, addNewline: true });
+          store.setStreaming(true, chatId);
+          store.setStreamBuffer("An added paragraph.\n\nPartial", chatId);
+        },
+        { chatId: data.chat.id, messageId: data.message.id, content: data.message.content },
+      );
+      await expect(counter).toHaveText("3 / 4+");
+      await expect(paragraph).toHaveText("A small light flickers across the desk.");
+      await page.getByRole("button", { name: "Next paragraph" }).click();
+      await expect(paragraph).toHaveText("An added paragraph.");
+    } finally {
+      await data.cleanup();
+    }
+  });
+}
 
 test("Roleplay VN keeps each swipe's own text when a held rewrite finishes", async ({ page, request }) => {
   const data = await fixture(request);
@@ -645,6 +660,7 @@ test("Roleplay VN keeps each swipe's own text when a held rewrite finishes", asy
     await vn.getByRole("button", { name: "Show chat history" }).click();
     const message = page.locator(`[data-chat-scroll] [data-message-id="${data.message.id}"]`).first();
     const previousSwipe = message.getByRole("button", { name: "Previous swipe", exact: true });
+    await showMessageActions(message);
     await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
     const confirmRegenerate = page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true });
     if (await confirmRegenerate.isVisible().catch(() => false)) await confirmRegenerate.click();
@@ -734,7 +750,7 @@ test("Roleplay wizard and Appearance persist the VN choice and art scales", asyn
       await slider.press("Home");
       for (let step = 0; step < Math.round((Number(value) - 0.75) / 0.05); step++) await slider.press("ArrowRight");
     }
-    const autoplay = page.getByRole("switch", { name: "Auto-play VN paragraphs", exact: true });
+    const autoplay = page.getByRole("switch", { name: "Auto-play paragraphs", exact: true });
     await expect(autoplay).not.toBeChecked();
     const delay = page.locator("#settings-control-roleplay-vn-autoplay-delay input");
     await expect(delay).toBeVisible();
@@ -1102,6 +1118,7 @@ for (const automatic of [false, true]) {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setRoleplayVnAutoPlay(true);
       });
+      // A fixed wait: auto-play must not move on before the line has been spoken.
       await page.waitForTimeout(400);
       await expect(paragraph).toContainText("The archive falls quiet");
       await page.evaluate(() => (window as any).__vnSpeechAudio.dispatchEvent(new Event("ended")));
@@ -1110,6 +1127,7 @@ for (const automatic of [false, true]) {
         const { ttsService } = await import("/src/lib/tts-service.ts" as string);
         ttsService.pause();
       });
+      // A fixed wait: a paused voice must not move on in this time.
       await page.waitForTimeout(400);
       await expect(paragraph).toContainText("We have a new experiment");
       await page.evaluate(async () => {

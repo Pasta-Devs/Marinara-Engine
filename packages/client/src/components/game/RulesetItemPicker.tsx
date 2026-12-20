@@ -26,6 +26,7 @@ import {
   CATALOG_VISIBLE_LIMIT,
   catalogFilterViews,
   filterCatalogEntries,
+  rulesetPutsText,
 } from "../../lib/ruleset-catalog";
 import { Modal } from "../ui/Modal";
 import { GAME_DIALOG_CLASS } from "../../lib/chat-widget-colors";
@@ -154,7 +155,9 @@ function rulesetItemAttackLines(facts: RulesetItemFacts, t: TFunction, rt: Rules
           ? t(
               clause.save.onSuccess === "half"
                 ? "ui.game.gameinventory.attackPlusSaveHalf"
-                : "ui.game.gameinventory.attackPlusSaveNone",
+                : clause.save.onSuccess === "basic"
+                  ? "ui.game.gameinventory.attackPlusSaveBasic"
+                  : "ui.game.gameinventory.attackPlusSaveNone",
               { save: clause.save.save, difficulty: clause.save.difficulty },
             )
           : "",
@@ -199,19 +202,31 @@ function rulesetItemAttackLines(facts: RulesetItemFacts, t: TFunction, rt: Rules
 }
 
 /** A use's save: "Steel save of 7 for half", or without its number where the item does not give it. */
-function rulesetItemUseSaveText(save: NonNullable<NonNullable<RulesetItemFacts["use"]>["save"]>, t: TFunction): string {
+function rulesetItemUseSaveText(
+  save: NonNullable<NonNullable<RulesetItemFacts["use"]>["save"]>,
+  damage: boolean,
+  t: TFunction,
+): string {
   const saved =
     save.difficulty !== undefined
       ? t("ui.game.gameinventory.useSaveOf", { save: save.save, difficulty: save.difficulty })
       : t("ui.game.gameinventory.useSave", { save: save.save });
   if (save.onSuccess === "half") return t("ui.game.gameinventory.useSaveHalf", { save: saved });
+  // One that still puts something on (1.860) keeps off the damage alone.
+  if (save.onSuccess === "negates" && save.puts)
+    return damage ? t("ui.game.gameinventory.useSaveAvoids", { save: saved }) : saved;
   if (save.onSuccess === "negates") return t("ui.game.gameinventory.useSaveNegates", { save: saved });
+  if (save.onSuccess === "basic") return t("ui.game.gameinventory.useSaveBasic", { save: saved });
   return saved;
 }
 
 /** What using an item does, in one line: "Use (Action): heals 1d4+1, used up". Empty for an item
- *  nobody uses. */
-function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
+ *  nobody uses. `rt` puts the names of what it puts on in the ruleset's own translation. */
+export function rulesetItemUseLine(
+  facts: RulesetItemFacts,
+  t: TFunction,
+  rt: RulesetText = RULESET_TEXT_AS_IS,
+): string {
   const use = facts.use;
   if (!use) return "";
   const distance = (value: number) =>
@@ -228,8 +243,14 @@ function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
         ? t("ui.game.gameinventory.useToHitAt", { toHit: use.toHit, target: use.target })
         : t("ui.game.gameinventory.useToHit", { toHit: use.toHit })
       : "",
-    use.save ? rulesetItemUseSaveText(use.save, t) : "",
-    use.applies?.length ? t("ui.game.gameinventory.useApplies", { conditions: use.applies.join(", ") }) : "",
+    use.save ? rulesetItemUseSaveText(use.save, !!use.amount, t) : "",
+    use.applies?.length
+      ? t("ui.game.gameinventory.useApplies", {
+          conditions: use.puts
+            ? rulesetPutsText(use.puts, t, (english) => rulesetWords(english, rt))
+            : use.applies.join(", "),
+        })
+      : "",
     use.temporary ? t("ui.game.gameinventory.useTemporary", { amount: use.temporary }) : "",
     use.restore ? t("ui.game.gameinventory.useRestore", { amount: use.restore.amount, pool: use.restore.pool }) : "",
     use.range !== undefined ? t("game.ruleset.catalog.mechanics.range", { distance: distance(use.range) }) : "",
@@ -251,6 +272,7 @@ function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
         : t("game.ruleset.catalog.mechanics.ends", { conditions: use.ends.conditions.join(", ") })
       : "",
     use.stabilizes ? t("game.ruleset.catalog.mechanics.stabilizes") : "",
+    use.sparesWounded ? t("game.ruleset.catalog.mechanics.sparesWounded", { wounded: use.sparesWounded }) : "",
     use.revives
       ? t("game.ruleset.catalog.mechanics.revives", {
           count: use.revives.withinRounds,
@@ -291,9 +313,11 @@ function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
         : t("ui.game.gameinventory.useGate", { check: use.gate.check, difficulty: use.gate.difficulty ?? "?" })
       : "",
   ].filter(Boolean);
-  return use.budget
-    ? t("ui.game.gameinventory.use", { budget: use.budget, does: parts.join(", ") })
-    : t("ui.game.gameinventory.useFree", { does: parts.join(", ") });
+  return use.budget && use.actions
+    ? t("ui.game.gameinventory.usePriced", { count: use.actions, budget: use.budget, does: parts.join(", ") })
+    : use.budget
+      ? t("ui.game.gameinventory.use", { budget: use.budget, does: parts.join(", ") })
+      : t("ui.game.gameinventory.useFree", { does: parts.join(", ") });
 }
 
 /** A value off the sheet an item reads, in words: "Wits modifier", "Charm items", or its label. */
@@ -420,7 +444,7 @@ export function rulesetItemEffectLines(
 ): string[] {
   const t = withRulesetWords(localize, rt);
   const phrase = (fact: RulesetItemEffectFact) => rulesetEffectPhrase(fact, t);
-  const useLine = rulesetItemUseLine(facts, t);
+  const useLine = rulesetItemUseLine(facts, t, rt);
   return [
     ...rulesetItemAttackLines(facts, t, rt),
     ...(useLine ? [useLine] : []),

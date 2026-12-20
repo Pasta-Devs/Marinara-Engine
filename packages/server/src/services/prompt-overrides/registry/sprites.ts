@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
 // Registered prompt-override keys: sprite generation
 //
 // Sprite-sheet generation is a 4-way switch in
-// sprites.routes.ts. Each branch is its own
+// services/sprites/sprite-prompts.ts. Each branch is its own
 // override key so users can customise them
 // independently.
-// ──────────────────────────────────────────────
 import type { PromptOverrideKeyDef } from "../types.js";
 
-// ── Multi-cell expression sheet ──
+// Multi-cell expression sheet
 
 export interface SpritesExpressionSheetCtx extends Record<string, string | number | undefined> {
   cols: number;
@@ -81,7 +79,7 @@ export const SPRITES_EXPRESSION_SHEET: PromptOverrideKeyDef<SpritesExpressionShe
   },
 };
 
-// ── Single portrait (1×1, head & shoulders) ──
+// Single portrait (1×1, head & shoulders)
 //
 // Used both for explicit 1×1 portrait requests and as the GPT-Image
 // fallback path that generates expressions one at a time. Same prompt
@@ -119,7 +117,7 @@ export const SPRITES_SINGLE_PORTRAIT: PromptOverrideKeyDef<SpritesSinglePortrait
   },
 };
 
-// ── Animated portrait expression clip ──
+// Animated portrait expression clip
 
 export interface SpritesAnimatedPortraitCtx extends Record<string, string | number | undefined> {
   appearance: string;
@@ -169,7 +167,7 @@ export const SPRITES_ANIMATED_PORTRAIT: PromptOverrideKeyDef<SpritesAnimatedPort
   },
 };
 
-// ── Single full-body sprite (1×1) ──
+// Single full-body sprite (1×1)
 
 export interface SpritesSingleFullBodyCtx extends Record<string, string | number | undefined> {
   appearance: string;
@@ -205,7 +203,7 @@ export const SPRITES_SINGLE_FULL_BODY: PromptOverrideKeyDef<SpritesSingleFullBod
   },
 };
 
-// ── Multi-cell full-body pose sheet ──
+// Multi-cell full-body pose sheet
 
 export interface SpritesFullBodySheetCtx extends Record<string, string | number | undefined> {
   cols: number;
@@ -284,4 +282,26 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
     cellWidth: 512,
     cellHeight: 768,
   },
+};
+
+// Full-body framing, added after every full-body sprite prompt
+
+/**
+ * The framing rule added after a full-body sprite prompt is compiled, so the tag compiler can't drop it. It follows the
+ * Single Full Body and Full Body Sheet templates, so it is its own key: blank appends nothing. The framing negative tags
+ * are not part of it and always stay.
+ */
+export const SPRITES_FULL_BODY_FRAMING: PromptOverrideKeyDef<Record<string, never>> = {
+  key: "sprites.fullBodyFraming",
+  label: "Full-Body Sprite Framing",
+  description:
+    "Sprites → Full-body → Generate Sprites: the framing rule added after every full-body sprite prompt, single pictures and sheets. Save it blank to add nothing; the full-body negative tags stay.",
+  allowEmpty: true,
+  variables: [],
+  defaultBuilder: () =>
+    [
+      `MANDATORY FULL-BODY COMPOSITION: use tall, pulled-back long shots. In every requested image or sheet cell, show the complete character continuously from the top of the hair through both shoes and the soles of both feet. Keep every silhouette inside its frame with generous empty matte above the head, beside the body, and below the feet. Each character may occupy at most 76% of its image or cell height. A waist-up, knees-up, bust, portrait, close-up, cropped-leg, or missing-feet result is invalid.`,
+      `Portrait reference images define identity and facial expression only. Never copy their camera distance, crop, canvas proportions, or missing lower body.`,
+    ].join("\n\n"),
+  exampleContext: {},
 };

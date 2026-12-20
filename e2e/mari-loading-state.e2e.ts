@@ -9,7 +9,7 @@ const APP_VERSION = (
 const PROOF_DIR = fileURLToPath(new URL("../.tmp/omnibar-ux/round9/slice-83/", import.meta.url));
 
 /**
- * Slice 83 (item 7): while Professor Mari's chat loads she shows a calm skeleton: her sprite, soft rows,
+ * While Professor Mari's chat loads she shows a calm skeleton: her sprite, soft rows,
  * and nothing before ~150 ms. The probe holds her chat request open so the loading state stays on screen.
  */
 async function openMariWithSlowLoad(page: Page, theme: "dark" | "light", width: number, height: number) {
@@ -35,11 +35,10 @@ async function openMariWithSlowLoad(page: Page, theme: "dark" | "light", width: 
   await page.keyboard.press("Control+j");
 }
 
+// It checks no colour, so the dark theme alone (see ONE_THEME in ui-state-fixture.ts).
 for (const [theme, width, height] of [
   ["dark", 1440, 900],
-  ["light", 1440, 900],
   ["dark", 390, 844],
-  ["light", 390, 844],
 ] as const) {
   test(`Mari's loading state is a calm skeleton after a short delay (${theme}, ${width})`, async ({ page }) => {
     await openMariWithSlowLoad(page, theme, width, height);

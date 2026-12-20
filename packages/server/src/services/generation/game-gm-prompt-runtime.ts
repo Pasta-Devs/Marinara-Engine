@@ -24,12 +24,13 @@ import {
   resolveGameContentBoundaries,
   resolveGameStoryStyle,
   resolveGameViolenceLevel,
+  readCardFields,
 } from "@marinara-engine/shared";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
 import { getMoraleTier, formatMoraleContext } from "../game/morale.service.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { isInferenceAvailable as isSidecarInferenceAvailable } from "../sidecar/sidecar-inference.service.js";
 import { cardPromptText } from "../prompt/card-text.js";
 import { buildPartyNpcId, isPartyNpcId } from "./game-party-utils.js";
@@ -41,7 +42,7 @@ import { parseJsonOrNull } from "../../utils/large-json.js";
 const turnBestiaries = new Map<string, Promise<RulesetCatalogEntriesById>>();
 
 /**
- * The bestiary creatures some words of the story name (laptop 2026-10-26: a player's "the Giant
+ * The bestiary creatures some words of the story name (a player's "the Giant
  * Crocodile from the river, the real beast itself" met an "Enraged River Queen" the Game Master made
  * up). Only for a ruleset that resolves its own fights and holds a bestiary; empty on any failure.
  */
@@ -170,7 +171,7 @@ export function gameGmPromptDecisionTexts(chatMetadata: Record<string, unknown>,
 
 function appendGameCardDetails(parts: string[], card: Record<string, unknown> | undefined): void {
   if (!card) return;
-  // MRPG classes: the class they fight as, which the fights and the sheet go by (owner 2026-11-06). A
+  // MRPG classes: the class they fight as, which the fights and the sheet go by. A
   // class text the story gave them that says something else is kept as their role in the story.
   const progression = readMarinaraCardProgression(card.marinara);
   const mrpg = progression && marinaraClass(progression.activeClass);
@@ -227,7 +228,7 @@ export async function injectGameGmPromptRuntime(args: {
   chatId: string;
   chat: ChatLike;
   chatMetadata: Record<string, unknown>;
-  /** The game's world (worldgen W1), as `loadGameWorld` reads it. */
+  /** The game's world, as `loadGameWorld` reads it. */
   world: GameWorld | null;
   ruleset?: GmPromptContext["ruleset"];
   /** The package the ruleset came from, for its bestiary. */
@@ -336,7 +337,8 @@ export async function injectGameGmPromptRuntime(args: {
   const roomPersona = roomHostIdentity();
   if (playerPersonaId || roomPersona) {
     try {
-      const persona = roomPersona ?? (await args.chars.getPersona(playerPersonaId!, args.chatId));
+      const stored = roomPersona ? null : await args.chars.getPersona(playerPersonaId!, args.chatId);
+      const persona = roomPersona ?? (stored ? readCardFields(stored.data) : null);
       if (persona) {
         const parts = [`Name: ${persona.name}`];
         const description = cardPromptText(persona.description);
@@ -347,7 +349,7 @@ export async function injectGameGmPromptRuntime(args: {
         if (personality) parts.push(`Personality: ${personality}`);
         if (backstory) parts.push(`Backstory: ${backstory}`);
         if (appearance) parts.push(`Appearance: ${appearance}`);
-        const example = cardPromptText(persona.mesExample ?? persona.mes_example);
+        const example = cardPromptText(persona.mesExample);
         if (example) parts.push(`Example dialogue: ${example}`);
         appendGameCardDetails(parts, gameCardByName.get(normalizeTextForMatch(persona.name)));
         playerCard = parts.join("\n");
@@ -366,7 +368,7 @@ export async function injectGameGmPromptRuntime(args: {
       participant.persona.description,
     ];
     appendGameCardDetails(parts, gameCardByName.get(normalizeTextForMatch(name)));
-    // Never among the ones the Game Master "also plays" (laptop room playtest 2026-10-30: told so, it
+    // Never among the ones the Game Master "also plays" (told so, it
     // gave a seated guest's Guest Hero lines of their own).
     partyIdNamePairs.push({ id: participant.id, name });
     partyCards.push({ name, card: parts.join("\n") });
@@ -386,7 +388,7 @@ export async function injectGameGmPromptRuntime(args: {
   }
 
   const sceneConnectionId = (setupConfig?.sceneConnectionId as string) || null;
-  const sidecarCfg = sidecarModelService.getConfig();
+  const sidecarCfg = localModels.chat.getConfig();
   const sidecarHandlesScene = sidecarCfg.useForGameScene && (await isSidecarInferenceAvailable());
   const hasSceneModel = !!sceneConnectionId || sidecarHandlesScene;
   const gameTurnNumber = args.mappedMessages.filter((message) => message.role === "user").length + 1;
@@ -455,7 +457,7 @@ export async function injectGameGmPromptRuntime(args: {
         weather: latestSnapshot?.weather ?? null,
         timeOfDay: latestSnapshot?.time ?? null,
         presentNpcNames: presentNpcs,
-        // The setting's own scenes (worldgen W6d), so its places read as the kind of place they are.
+        // The setting's own scenes, so its places read as the kind of place they are.
         scenes: gameWorldBattlefields(args.chatMetadata)?.scenes,
       };
       const hints = generatePerceptionHints(perceptionContext);
@@ -493,7 +495,7 @@ export async function injectGameGmPromptRuntime(args: {
       gameActiveState === "combat" && resolvedCombatStyle === "tactical"
         ? summarizeTacticalBattlefield(args.chatMetadata.gameTacticalCombatSnapshot)
         : undefined,
-    // A game with a setting kit is never "fantasy" by default (worldgen W6f).
+    // A game with a setting kit is never "fantasy" by default.
     genre: (setupConfig?.genre as string) || gameWorldKitFromMetadata(args.chatMetadata)?.label || "fantasy",
     setting: (setupConfig?.setting as string) || "original",
     tone: (setupConfig?.tone as string) || "balanced",

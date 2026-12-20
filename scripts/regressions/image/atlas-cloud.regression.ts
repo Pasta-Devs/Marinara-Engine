@@ -34,6 +34,20 @@ assert.deepEqual(
 );
 assert.deepEqual(
   buildAtlasCloudImageRequest({
+    model: "google/nano-banana-2.1/text-to-image",
+    prompt: "marinara laboratory",
+    width: 2048,
+    height: 1152,
+  }),
+  {
+    model: "google/nano-banana-2.1/text-to-image",
+    prompt: "marinara laboratory",
+    aspect_ratio: "16:9",
+    resolution: "2k",
+  },
+);
+assert.deepEqual(
+  buildAtlasCloudImageRequest({
     model: "black-forest-labs/flux-kontext-pro/image-to-image",
     prompt: "add blue light",
     width: 1024,

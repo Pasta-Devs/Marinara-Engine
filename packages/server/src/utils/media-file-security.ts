@@ -1,34 +1,31 @@
-import { open, realpath, type FileHandle } from "node:fs/promises";
-import { basename, extname, posix, resolve, win32 } from "node:path";
 import type { FastifyReply } from "fastify";
-import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
+import type { MediaStore } from "../platform/media-store.js";
+import { basename, extname } from "../platform/host-path.js";
+import type { ValidatedImageFile, ValidatedVideoFile } from "../platform/media-files.js";
+import { notFound } from "./not-found.js";
 import { isAllowedImageBuffer, resolveInside } from "./security.js";
 
 const RASTER_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
-const SVG_EXTENSION = ".svg";
-const IMAGE_HEADER_BYTES = 4096;
-const SVG_IMAGE_MAX_BYTES = 50 * 1024 * 1024;
+export const SVG_EXTENSION = ".svg";
 
 export type ValidatedImageAsset = {
   mimeType: string;
   isSvg: boolean;
 };
 
-export type ValidatedImageFile = ValidatedImageAsset & {
-  handle: FileHandle;
-  size: number;
-  mtimeMs: number;
-};
-
 export type ValidatedVideoAsset = {
   mimeType: string;
 };
 
-export type ValidatedVideoFile = ValidatedVideoAsset & {
-  handle: FileHandle;
-  size: number;
-  mtimeMs: number;
-};
+// The file checks open the file, so they live in platform/media-files.ts; their names are exported here as well, for
+// the files that import them from this path.
+export {
+  isCanonicalMediaPathInsideRoot,
+  validateImageAssetFile,
+  validateVideoAssetFile,
+  type ValidatedImageFile,
+  type ValidatedVideoFile,
+} from "../platform/media-files.js";
 
 type ByteRange = { start: number; end: number } | "unsatisfiable" | null;
 
@@ -61,6 +58,36 @@ function parseSingleByteRange(header: string | undefined, size: number): ByteRan
 }
 
 /**
+ * How to answer a request for a file of `size` bytes last changed at `mtimeMs`: its validators, whether the
+ * client's copy is current (304), and the byte range to send (null for the whole file).
+ */
+export function planFileAnswer(
+  headers: { ifNoneMatch?: string; ifModifiedSince?: string; ifRange?: string | string[]; range?: string },
+  size: number,
+  mtimeMs: number,
+) {
+  const etag = `W/"${size}-${mtimeMs}"`;
+  const lastModified = new Date(mtimeMs).toUTCString();
+  const lastModifiedTime = Date.parse(lastModified);
+  // RFC 9110 §13.2.2: If-None-Match (weak comparison) replaces If-Modified-Since, and both precede Range.
+  const notModified =
+    headers.ifNoneMatch !== undefined
+      ? headers.ifNoneMatch.split(",").some((tag) => {
+          const value = tag.trim();
+          return value === "*" || value.replace(/^W\//u, "") === etag.slice("W/".length);
+        })
+      : lastModifiedTime <= Date.parse(headers.ifModifiedSince ?? "");
+  // As @fastify/send did, an If-Range naming this ETag or Last-Modified keeps the Range; any other
+  // value asks for the whole current file rather than a slice of changed bytes.
+  const rangeIsFresh =
+    headers.ifRange === undefined ||
+    headers.ifRange === etag ||
+    Date.parse(String(headers.ifRange)) === lastModifiedTime;
+  const range = parseSingleByteRange(rangeIsFresh ? headers.range : undefined, size);
+  return { etag, lastModified, notModified, range };
+}
+
+/**
  * Send the already-validated descriptor, retaining ordinary single-range video playback.
  * ETag and Last-Modified come from the descriptor's own fstat, so a revisit costs a 304.
  */
@@ -69,36 +96,26 @@ export async function sendValidatedMediaFile(
   media: ValidatedImageFile | ValidatedVideoFile,
   options: { method?: string; rangeHeader?: string; cacheControl?: string } = {},
 ) {
-  const etag = `W/"${media.size}-${media.mtimeMs}"`;
-  const lastModified = new Date(media.mtimeMs).toUTCString();
-  const lastModifiedTime = Date.parse(lastModified);
   const {
     "if-none-match": ifNoneMatch,
     "if-modified-since": ifModifiedSince,
     "if-range": ifRange,
   } = reply.request.headers;
+  const { etag, lastModified, notModified, range } = planFileAnswer(
+    { ifNoneMatch, ifModifiedSince, ifRange, range: options.rangeHeader },
+    media.size,
+    media.mtimeMs,
+  );
   reply
     .header("Cache-Control", options.cacheControl ?? "public, max-age=0")
     .header("ETag", etag)
     .header("Last-Modified", lastModified);
 
-  // RFC 9110 §13.2.2: If-None-Match (weak comparison) replaces If-Modified-Since, and both precede Range.
-  const notModified =
-    ifNoneMatch !== undefined
-      ? ifNoneMatch.split(",").some((tag) => {
-          const value = tag.trim();
-          return value === "*" || value.replace(/^W\//u, "") === etag.slice("W/".length);
-        })
-      : lastModifiedTime <= Date.parse(ifModifiedSince ?? "");
   if (notModified) {
     await media.handle.close().catch(() => undefined);
     return reply.status(304).send();
   }
 
-  // As @fastify/send did, an If-Range naming this ETag or Last-Modified keeps the Range; any other
-  // value asks for the whole current file rather than a slice of changed bytes.
-  const rangeIsFresh = ifRange === undefined || ifRange === etag || Date.parse(String(ifRange)) === lastModifiedTime;
-  const range = parseSingleByteRange(rangeIsFresh ? options.rangeHeader : undefined, media.size);
   reply.header("Content-Type", media.mimeType).header("Accept-Ranges", "bytes");
 
   if (range === "unsatisfiable") {
@@ -269,49 +286,13 @@ function hasUnsafeSvgHref(source: string): boolean {
   return false;
 }
 
-/** Compare canonical paths using the host filesystem's case and separator rules. */
-export function isCanonicalMediaPathInsideRoot(
-  canonicalPath: string,
-  canonicalRoot: string,
-  platform: NodeJS.Platform = process.platform,
-): boolean {
-  const pathApi = platform === "win32" ? win32 : posix;
-  const normalizeCase = (value: string) => (platform === "win32" ? value.toLowerCase() : value);
-  const relativePath = pathApi.relative(normalizeCase(canonicalRoot), normalizeCase(canonicalPath));
-  return (
-    relativePath === "" ||
-    (relativePath !== ".." && !relativePath.startsWith(`..${pathApi.sep}`) && !pathApi.isAbsolute(relativePath))
-  );
-}
-
-/** Resolve symlinks and permit reads only from Marinara's configured media roots. */
-async function resolveAllowedMediaPath(filePath: string, additionalRoot?: string): Promise<string | null> {
-  let canonicalPath: string;
-  try {
-    canonicalPath = await realpath(resolve(filePath));
-  } catch {
-    return null;
-  }
-
-  for (const configuredRoot of new Set(
-    [getDataDir(), getFileStorageDir(), additionalRoot].filter(Boolean) as string[],
-  )) {
-    try {
-      const canonicalRoot = await realpath(resolve(configuredRoot));
-      if (isCanonicalMediaPathInsideRoot(canonicalPath, canonicalRoot)) return canonicalPath;
-    } catch {
-      // A configured root may not exist yet; it cannot contain this file.
-    }
-  }
-  return null;
-}
-
 /**
  * SVG remains a supported sprite/game-asset format, but active document
  * features are not needed for artwork and are unsafe on a same-origin route.
  */
-export function isSafeSvgImageBuffer(buffer: Buffer): boolean {
-  const source = buffer.toString("utf8");
+export function isSafeSvgImageBuffer(buffer: Uint8Array): boolean {
+  // Keeps a leading byte-order mark, as Buffer#toString("utf8") did.
+  const source = new TextDecoder("utf-8", { ignoreBOM: true }).decode(buffer);
   if (source.includes("\ufffd") || !/<svg(?:\s|>)/iu.test(source)) return false;
   // Preserve ordinary SVG 1.1 exports while rejecting internal subsets and
   // non-SVG declarations. Entity declarations remain forbidden below.
@@ -343,7 +324,7 @@ export function isSafeSvgImageBuffer(buffer: Buffer): boolean {
 
 /** Validate bytes and ensure their detected type agrees with the filename. */
 export function validateImageAssetBuffer(
-  buffer: Buffer,
+  buffer: Uint8Array,
   filename: string,
   options: { allowSvg?: boolean } = {},
 ): ValidatedImageAsset | null {
@@ -379,71 +360,6 @@ export function validateVideoAssetBuffer(buffer: Buffer, filename: string): Vali
   return null;
 }
 
-/** Read only enough bytes to identify a raster image; SVG needs a full safety scan. */
-export async function validateImageAssetFile(
-  filePath: string,
-  filename = basename(filePath),
-  options: { allowSvg?: boolean; additionalRoot?: string } = {},
-): Promise<ValidatedImageFile | null> {
-  const safeFilePath = await resolveAllowedMediaPath(filePath, options.additionalRoot);
-  if (!safeFilePath) return null;
-  let handle: FileHandle | null = null;
-  if (extname(filename).toLowerCase() === SVG_EXTENSION) {
-    if (!options.allowSvg) return null;
-    try {
-      handle = await open(safeFilePath, "r");
-      const file = await handle.stat();
-      if (!file.isFile() || file.size > SVG_IMAGE_MAX_BYTES) throw new Error("Invalid SVG file");
-      const bytes = Buffer.alloc(file.size + 1);
-      const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
-      if (bytesRead !== file.size) throw new Error("Incomplete SVG read");
-      const image = validateImageAssetBuffer(bytes.subarray(0, bytesRead), filename, options);
-      if (!image) throw new Error("Unsafe SVG file");
-      return { ...image, handle, size: file.size, mtimeMs: file.mtimeMs };
-    } catch {
-      await handle?.close().catch(() => undefined);
-      return null;
-    }
-  }
-
-  try {
-    handle = await open(safeFilePath, "r");
-    const header = Buffer.alloc(IMAGE_HEADER_BYTES);
-    const { bytesRead } = await handle.read(header, 0, header.length, 0);
-    const image = validateImageAssetBuffer(header.subarray(0, bytesRead), filename, options);
-    if (!image) throw new Error("Invalid image file");
-    const file = await handle.stat();
-    if (!file.isFile()) throw new Error("Invalid image file");
-    return { ...image, handle, size: file.size, mtimeMs: file.mtimeMs };
-  } catch {
-    await handle?.close().catch(() => undefined);
-    return null;
-  }
-}
-
-export async function validateVideoAssetFile(
-  filePath: string,
-  filename = basename(filePath),
-  options: { additionalRoot?: string } = {},
-): Promise<ValidatedVideoFile | null> {
-  const safeFilePath = await resolveAllowedMediaPath(filePath, options.additionalRoot);
-  if (!safeFilePath) return null;
-  let handle: FileHandle | null = null;
-  try {
-    handle = await open(safeFilePath, "r");
-    const header = Buffer.alloc(IMAGE_HEADER_BYTES);
-    const { bytesRead } = await handle.read(header, 0, header.length, 0);
-    const video = validateVideoAssetBuffer(header.subarray(0, bytesRead), filename);
-    if (!video) throw new Error("Invalid video file");
-    const file = await handle.stat();
-    if (!file.isFile()) throw new Error("Invalid video file");
-    return { ...video, handle, size: file.size, mtimeMs: file.mtimeMs };
-  } catch {
-    await handle?.close().catch(() => undefined);
-    return null;
-  }
-}
-
 /** Flat-file stores must never interpret an imported row value as a path. */
 export function resolveFlatMediaFile(rootDir: string, storedFilePath: unknown): string | null {
   if (typeof storedFilePath !== "string" || !storedFilePath || storedFilePath.includes("\0")) return null;
@@ -455,4 +371,30 @@ export function resolveFlatMediaFile(rootDir: string, storedFilePath: unknown): 
   } catch {
     return null;
   }
+}
+
+/** A picture name as the preset, Agent, Connection and Lorebook picture routes take it: no "..", slash or NUL. */
+export function isPlainPictureName(filename: string): boolean {
+  return (
+    !!filename &&
+    !filename.includes("..") &&
+    !filename.includes("/") &&
+    !filename.includes("\\") &&
+    !filename.includes("\0")
+  );
+}
+
+/**
+ * Sends the picture of a preset, Agent, Connection or Lorebook, a file directly in `store`'s folder, as the image type
+ * its bytes show. Each upload gets a new name, so the answer is cached for a year. 404 "Image not found" for a name
+ * isPlainPictureName refuses, no file, or bytes that are no picture.
+ */
+export async function sendStoredPicture(reply: FastifyReply, store: MediaStore, filename: string) {
+  const bytes = isPlainPictureName(filename) ? await store.read(filename) : null;
+  const image = bytes ? isAllowedImageBuffer(bytes) : null;
+  if (!image) return notFound(reply, "Image not found");
+  return reply
+    .header("Content-Type", image.mimeType)
+    .header("Cache-Control", "public, max-age=31536000, immutable")
+    .send(bytes);
 }

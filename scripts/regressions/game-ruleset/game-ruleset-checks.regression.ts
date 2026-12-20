@@ -1,13 +1,9 @@
 /**
- * Slice 2 of Game Mode rulesets: a game that pinned a ruleset rolls its checks through the
+ * Game Mode rulesets: a game that pinned a ruleset rolls its checks through the
  * ruleset's `dice-sum` kind and the party's ruleset sheets, and a game that pinned nothing is
  * untouched, prompt and result alike.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
   evaluateRulesetSheet,
@@ -18,12 +14,12 @@ import {
   type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-checks-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-checks");
 
 try {
   const [
@@ -36,8 +32,7 @@ try {
     import("../../../packages/server/src/services/game/one-request-dice.js"),
   ]);
 
-  const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-  const parsedExample = parseRulesetDefinition(JSON.parse(readFileSync(fileURLToPath(exampleUrl), "utf8")));
+  const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsedExample.ok);
   const fiveE: RulesetDefinition = parsedExample.definition;
 
@@ -253,8 +248,7 @@ try {
     assert.match(stranger.content, /modifier="0" total="10"/);
 
     // Defaults are not neutral in every system. A party member without a sheet gets the ruleset's
-    // blank build; a stranger gets no modifier at all; a name two cards share is not rolled (cheap-GM
-    // playtest 2026-10-26: a flat die stood in for a hero's check).
+    // blank build; a stranger gets no modifier at all; a name two cards share is not rolled (a flat die stood in for a hero's check).
     const gritty: RulesetDefinition = {
       ...fiveE,
       resolution: {
@@ -376,7 +370,8 @@ try {
 
   // ── The sighted pool rolls for the named party member too ──
   {
-    const { createGameDicePoolSession } = await import("../../../packages/server/src/services/game/dice-pool.service.js");
+    const { createGameDicePoolSession } =
+      await import("../../../packages/server/src/services/game/dice-pool.service.js");
     const { createGameDicePool, DEFAULT_GAME_DICE_POOL_WINDOW, DEFAULT_GAME_DICE_POOL_AGE_TURNS } =
       await import("../../../packages/shared/src/index.js");
     const pool = createGameDicePool(() => 1);
@@ -453,7 +448,8 @@ try {
 
   // ── A failed load on the pool path still saves the ask with its name ──
   {
-    const { createGameDicePoolSession } = await import("../../../packages/server/src/services/game/dice-pool.service.js");
+    const { createGameDicePoolSession } =
+      await import("../../../packages/server/src/services/game/dice-pool.service.js");
     const { createGameDicePool, DEFAULT_GAME_DICE_POOL_WINDOW, DEFAULT_GAME_DICE_POOL_AGE_TURNS } =
       await import("../../../packages/shared/src/index.js");
     const pool = createGameDicePool(() => 1);
@@ -585,7 +581,5 @@ try {
 
   console.info("game ruleset check regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

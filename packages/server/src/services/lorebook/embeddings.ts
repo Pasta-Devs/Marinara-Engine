@@ -1,13 +1,13 @@
 import { LIMITS, type Lorebook, type LorebookEntry } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { localEmbed } from "../local-embedder.js";
+import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "../memory-recall.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 
 const DEFAULT_SEMANTIC_TOP_K = 40;
 const DEFAULT_WARMUP_BATCH_SIZE = 32;
-const SEMANTIC_CALIBRATION_TEXTS = [
+export const SEMANTIC_CALIBRATION_TEXTS = [
   "A recipe explains how to bake a loaf of bread.",
   "A spacecraft studies distant galaxies and nebulae.",
   "A city council reviews municipal zoning regulations.",

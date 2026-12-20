@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // ConnectionRow — one saved Model in the Connections panel: the shared two-line ModelRow plus its ⋯ menu.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import {
   BadgeCheck,
@@ -26,12 +24,16 @@ import {
   type CachedCatalogFacts,
 } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { toastError } from "../../lib/error-text";
 import { api } from "../../lib/api-client";
+import { cn } from "../../lib/utils";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { JOB, JOBS, jobLabelKey, rowJobs } from "../../lib/connection-jobs";
 import { modelKindOf, modelSubtitle } from "../../lib/connection-identity";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { useContextMenu } from "../../hooks/use-context-menu";
 import type { ComponentProps } from "react";
 import { MEDIA_KIND, ModelRow, ModelTile, menuAt, modelRoleLabels, type MenuAt } from "./ModelRow";
 import { useFollowVoiceJob, useVoiceRowId } from "../../hooks/use-tts";
@@ -120,6 +122,9 @@ export function ConnectionRow({
   dragProps,
   onPictureClick,
   catalog,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
 }: {
   row: ConnectionRowData;
   /** The Connection the Model runs on; a Connection without a key, or off, makes the Model unavailable. */
@@ -147,6 +152,9 @@ export function ConnectionRow({
   onPictureClick?: (at: MenuAt) => void;
   /** Cost and retirement from the Connection's cached catalogs. */
   catalog?: CachedCatalogFacts;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }) {
   const { t } = useTranslation();
   const voiceRowId = useVoiceRowId();
@@ -154,10 +162,15 @@ export function ConnectionRow({
   const duplicateConnection = useDuplicateConnection();
   const deleteConnection = useDeleteConnection();
   const updateConnection = useUpdateConnection();
-  const openConnectionDetail = useUIStore((s) => s.openConnectionDetail);
+  // Rows show only in the Connections panel: a model opened from its floating window steps it aside (#10124).
+  const openConnectionDetail = useAsideOpener(
+    "connections",
+    useUIStore((s) => s.openConnectionDetail),
+  );
   const [menu, setMenu] = useState<MenuAt | null>(null);
   // A pick closes the ⋯ menu, so "Use for…" opens a second menu at its place.
   const [subMenu, setSubMenu] = useState<{ at: MenuAt; items: ContextMenuItem[] } | null>(null);
+  const rowContextMenu = useContextMenu<void>({ surface: "library", disabled: selectionMode });
 
   const chatModel = isChatProvider(row.provider);
   const unavailable = account && account.state !== "ok" ? account.state : null;
@@ -186,7 +199,11 @@ export function ConnectionRow({
     if (await confirmModelDelete(row.id, title, t)) deleteConnection.mutate(row.id);
   };
 
-  const openSub = (items: ContextMenuItem[]) => menu && setSubMenu({ at: menu, items });
+  const openSub = (items: ContextMenuItem[]) => {
+    const at =
+      menu ?? (rowContextMenu.menu ? { x: rowContextMenu.menu.x, y: rowContextMenu.menu.y, keyboard: false } : null);
+    if (at) setSubMenu({ at, items });
+  };
 
   const menuItems: ContextMenuItem[] = [
     ...(onUseInChat && !unavailable
@@ -278,16 +295,47 @@ export function ConnectionRow({
       rowProps={{
         "data-connection-id": row.id,
         ...dragProps,
+        onContextMenu: (event) => {
+          if (rowContextMenu.open(event, undefined)) {
+            setMenu(null);
+            setSubMenu(null);
+          }
+        },
+        className: cn(
+          dragProps?.className,
+          selectionMode &&
+            selected &&
+            "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+        ),
       }}
-      onClick={openEditor}
-      aria-current={current ? "true" : undefined}
+      role={selectionMode ? "checkbox" : undefined}
+      onClick={selectionMode ? onToggleSelect : openEditor}
+      aria-checked={selectionMode ? selected : undefined}
+      aria-current={selectionMode ? undefined : current ? "true" : undefined}
       aria-label={
-        unavailable
-          ? t("connections.row.editUnavailable", { name: title, state: unavailableLabel })
-          : t("connections.row.edit", { name: title })
+        selectionMode
+          ? title
+          : unavailable
+            ? t("connections.row.editUnavailable", { name: title, state: unavailableLabel })
+            : t("connections.row.edit", { name: title })
+      }
+      lead={
+        selectionMode ? (
+          <span
+            aria-hidden
+            className={cn(
+              "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+              selected
+                ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]"
+                : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
+            )}
+          >
+            {selected && <Check size="0.75rem" />}
+          </span>
+        ) : undefined
       }
       tile={<ModelTile row={row} account={account} dim={!!unavailable} />}
-      onPictureClick={onPictureClick}
+      onPictureClick={selectionMode ? undefined : onPictureClick}
       pictureLabel={t("connections.picture.change", { name: title })}
       title={title}
       // The full id, upstream prefix included, which the subtitle may drop.
@@ -301,48 +349,61 @@ export function ConnectionRow({
       customized={customSettings}
       facts={facts}
       showPaid={catalog?.showPaid}
-      current={current}
+      current={selectionMode ? false : current}
       dim={!!unavailable}
       end={
-        <>
-          {/* The row opens the editor; "…" sits beside it, never inside it. */}
-          <button
-            type="button"
-            onClick={(event) => {
-              stop(event);
-              setMenu(menuAt(event));
-            }}
-            className={ROW_BUTTON}
-            title={t("connections.accounts.row.actions", { name: title })}
-            aria-label={t("connections.accounts.row.actions", { name: title })}
-            aria-haspopup="menu"
-            aria-expanded={!!menu}
-          >
-            <MoreHorizontal size="1rem" />
-          </button>
-          {menu && (
-            <span onClick={stop} onKeyDown={stop}>
-              <ContextMenu
-                x={menu.x}
-                y={menu.y}
-                items={menuItems}
-                autoFocus={menu.keyboard}
-                onClose={() => setMenu(null)}
-              />
-            </span>
-          )}
-          {subMenu && (
-            <span onClick={stop} onKeyDown={stop}>
-              <ContextMenu
-                x={subMenu.at.x}
-                y={subMenu.at.y}
-                items={subMenu.items}
-                autoFocus={subMenu.at.keyboard}
-                onClose={() => setSubMenu(null)}
-              />
-            </span>
-          )}
-        </>
+        selectionMode ? undefined : (
+          <>
+            {/* The row opens the editor; "…" sits beside it, never inside it. */}
+            <button
+              type="button"
+              onClick={(event) => {
+                stop(event);
+                setMenu(menuAt(event));
+              }}
+              className={ROW_BUTTON}
+              title={t("connections.accounts.row.actions", { name: title })}
+              aria-label={t("connections.accounts.row.actions", { name: title })}
+              aria-haspopup="menu"
+              aria-expanded={!!menu}
+            >
+              <MoreHorizontal size="1rem" />
+            </button>
+            {menu && (
+              <span onClick={stop} onKeyDown={stop}>
+                <ContextMenu
+                  x={menu.x}
+                  y={menu.y}
+                  items={menuItems}
+                  autoFocus={menu.keyboard}
+                  onClose={() => setMenu(null)}
+                />
+              </span>
+            )}
+            {rowContextMenu.menu && (
+              <span onClick={stop} onKeyDown={stop}>
+                <ContextMenu
+                  x={rowContextMenu.menu.x}
+                  y={rowContextMenu.menu.y}
+                  targetDocument={rowContextMenu.menu.targetDocument}
+                  items={menuItems}
+                  onClose={rowContextMenu.close}
+                />
+              </span>
+            )}
+            {subMenu && (
+              <span onClick={stop} onKeyDown={stop}>
+                <ContextMenu
+                  x={subMenu.at.x}
+                  y={subMenu.at.y}
+                  items={subMenu.items}
+                  autoFocus={subMenu.at.keyboard}
+                  onClose={() => setSubMenu(null)}
+                />
+              </span>
+            )}
+          </>
+        )
       }
     />
   );
@@ -479,7 +540,8 @@ export function useUseFor(row: ConnectionRowData): ContextMenuItem[] {
       onSelect: () => {
         updateConnection.mutate({ id: row.id, [job.flag]: true });
         // The Voice job is the row saved in the speech settings, not only the audio flag.
-        if (job.key === "voice") void followVoiceJob(row.id).catch(() => {});
+        if (job.key === "voice")
+          void followVoiceJob(row.id).catch((error) => toastError(error, t("connections.defaults.saveFailed")));
       },
     })),
     ...(chatModel ? JOBS.filter((job) => job.feature) : []).map((job) => ({

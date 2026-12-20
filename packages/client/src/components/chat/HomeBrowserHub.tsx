@@ -11,7 +11,11 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
+import { Popover, handleMenuKeyDown } from "../ui/Popover";
+import { fitHomeTabs } from "../../lib/home-tab-overflow";
+import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
+import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -28,6 +32,7 @@ import {
   ExternalLink,
   GripVertical,
   Pencil,
+  Pin,
   Heart,
   LibraryBig,
   MessageCircle,
@@ -56,6 +61,7 @@ import { useCoveredSurfaceFlag } from "../../hooks/use-covered-surface-flag";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { useSeasonalTheme } from "../../hooks/use-seasonal-theme";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { MARI_ASSET_TIER, mariImgLoading } from "../../lib/mari-work-animations";
 import { MariHold } from "./mari/MariHold";
@@ -80,11 +86,12 @@ import {
 } from "../../lib/capability-package-localization";
 import { isApplePlatform } from "../../lib/command-center";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
+import { readStoredJson, readStoredText, writeStoredJson, writeStoredText } from "../../lib/stored-settings";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { MarinaraWordmark } from "../ui/MarinaraWordmark";
-import { MOBILE_SHELL_MEDIA_QUERY, useUIStore } from "../../stores/ui.store";
+import { MOBILE_SHELL_MEDIA_QUERY, selectIsHomeSurfaceVisible, useUIStore } from "../../stores/ui.store";
 import { startSceneWithPromptPreferences } from "../../lib/scene-generation";
 import { useChatStore } from "../../stores/chat.store";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
@@ -101,6 +108,7 @@ import { RecentChats } from "./RecentChats";
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
 import { capabilityPackageAssetUrl } from "../../lib/capability-package-assets";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { appUpdateKeys, homeBrowserKeys } from "../../lib/query-keys";
 
 const HOME_BROWSER_PANEL_ID = "marinara-home-browser-panel";
 // Outside homeBrowserTabId's `marinara-home-tab-` namespace, so no package id can produce them.
@@ -173,7 +181,7 @@ function CustomAgentHomeWidget({
 }) {
   const { t } = useTranslation();
   const state = useQuery({
-    queryKey: ["agent-home-widget", agentId, widgetId],
+    queryKey: homeBrowserKeys.agentWidget(agentId, widgetId),
     queryFn: () =>
       api.get<{ text: string; updatedAt: string | null }>(
         `/agents/${encodeURIComponent(agentId)}/home-widgets/${encodeURIComponent(widgetId)}/state`,
@@ -241,20 +249,12 @@ function isHomeWidgetId(value: unknown): value is HomeWidgetId {
 }
 
 function readSeenNoodleRefreshMarker(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(NOODLE_REFRESH_SEEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return readStoredText(NOODLE_REFRESH_SEEN_STORAGE_KEY);
 }
 
+/** Where storage is unavailable, the badge still clears for the current mount. */
 function rememberSeenNoodleRefreshMarker(marker: string) {
-  try {
-    window.localStorage.setItem(NOODLE_REFRESH_SEEN_STORAGE_KEY, marker);
-  } catch {
-    /* Local storage is optional; the badge still clears for the current mount. */
-  }
+  writeStoredText(NOODLE_REFRESH_SEEN_STORAGE_KEY, marker);
 }
 
 function BrowserPackageTabIcon({
@@ -390,36 +390,23 @@ type HomeBrowserHubProps = {
 };
 
 function readHomeWidgetOrder(): HomeWidgetId[] {
-  if (typeof window === "undefined") return [...DEFAULT_HOME_WIDGET_ORDER];
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(HOME_WIDGET_ORDER_STORAGE_KEY) ?? "null") as unknown;
-    if (!Array.isArray(parsed)) return [...DEFAULT_HOME_WIDGET_ORDER];
-    const valid = parsed.filter(
-      (value, index): value is HomeWidgetId => isHomeWidgetId(value) && parsed.indexOf(value) === index,
-    );
-    return valid.length > 0 ? valid : [...DEFAULT_HOME_WIDGET_ORDER];
-  } catch {
-    return [...DEFAULT_HOME_WIDGET_ORDER];
-  }
+  const parsed = readStoredJson(HOME_WIDGET_ORDER_STORAGE_KEY);
+  if (!Array.isArray(parsed)) return [...DEFAULT_HOME_WIDGET_ORDER];
+  const valid = parsed.filter(
+    (value, index): value is HomeWidgetId => isHomeWidgetId(value) && parsed.indexOf(value) === index,
+  );
+  return valid.length > 0 ? valid : [...DEFAULT_HOME_WIDGET_ORDER];
 }
 
 function readHomeWidgetVisibility(): HomeWidgetId[] {
-  if (typeof window === "undefined") return [...DEFAULT_VISIBLE_HOME_WIDGETS];
-  try {
-    const current = window.localStorage.getItem(HOME_WIDGET_VISIBILITY_STORAGE_KEY);
-    if (current !== null) {
-      const parsed = JSON.parse(current) as unknown;
-      if (!Array.isArray(parsed)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
-      return parsed.filter((id, index): id is HomeWidgetId => isHomeWidgetId(id) && parsed.indexOf(id) === index);
-    }
-    const legacy = JSON.parse(
-      window.localStorage.getItem(LEGACY_HOME_WIDGET_VISIBILITY_STORAGE_KEY) ?? "null",
-    ) as unknown;
-    if (!Array.isArray(legacy)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
-    return HOME_WIDGET_IDS.filter((id) => legacy.includes(id) || NEW_DEFAULT_HOME_WIDGET_IDS.includes(id));
-  } catch {
-    return [...DEFAULT_VISIBLE_HOME_WIDGETS];
+  if (readStoredText(HOME_WIDGET_VISIBILITY_STORAGE_KEY) !== null) {
+    const parsed = readStoredJson(HOME_WIDGET_VISIBILITY_STORAGE_KEY);
+    if (!Array.isArray(parsed)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
+    return parsed.filter((id, index): id is HomeWidgetId => isHomeWidgetId(id) && parsed.indexOf(id) === index);
   }
+  const legacy = readStoredJson(LEGACY_HOME_WIDGET_VISIBILITY_STORAGE_KEY);
+  if (!Array.isArray(legacy)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
+  return HOME_WIDGET_IDS.filter((id) => legacy.includes(id) || NEW_DEFAULT_HOME_WIDGET_IDS.includes(id));
 }
 
 function homeWidgetSpotCount(
@@ -493,17 +480,10 @@ function widgetOrderFromSlots(slots: readonly HomeWidgetSlot[]) {
 
 function readHomeWidgetLayouts(visibleWidgets = readHomeWidgetVisibility()): HomeWidgetLayouts {
   const legacyOrder = readHomeWidgetOrder();
-  let parsed: Partial<Record<HomeGridColumns, unknown>> = {};
-  if (typeof window !== "undefined") {
-    try {
-      const stored = JSON.parse(window.localStorage.getItem(HOME_WIDGET_LAYOUT_STORAGE_KEY) ?? "null") as unknown;
-      if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-        parsed = stored as Partial<Record<HomeGridColumns, unknown>>;
-      }
-    } catch {
-      /* A malformed preference falls back to the stable legacy order. */
-    }
-  }
+  const stored = readStoredJson(HOME_WIDGET_LAYOUT_STORAGE_KEY);
+  // A malformed preference falls back to the stable legacy order.
+  const parsed: Partial<Record<HomeGridColumns, unknown>> =
+    stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   return {
     1: normalizeHomeWidgetSlots(parsed[1], 1, legacyOrder, visibleWidgets),
     2: normalizeHomeWidgetSlots(parsed[2], 2, legacyOrder, visibleWidgets),
@@ -593,7 +573,7 @@ function HomeWidgetFrame({
         aria-label={dragLabel}
         title={dragLabel}
         className={cn(
-          "mari-home-widget__drag-handle mari-chrome-accent-text-muted absolute right-2 top-2 z-20 flex h-7 w-5 cursor-grab [@media(pointer:coarse)]:right-0.5 [@media(pointer:coarse)]:top-0.5 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 touch-none select-none items-center justify-center opacity-100 transition-[opacity,color,transform] hover:text-[var(--foreground)] active:cursor-grabbing active:scale-95 focus-visible:outline-none focus-visible:text-[var(--marinara-app-accent-solid)] [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100",
+          "mari-home-widget__drag-handle mari-chrome-accent-text-muted absolute right-2 top-2 z-20 flex h-7 w-5 cursor-grab [@media(pointer:coarse)]:right-0.5 [@media(pointer:coarse)]:top-0.5 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 touch-none select-none items-center justify-center opacity-100 transition-[opacity,color,transform] hover:text-[var(--foreground)] active:cursor-grabbing active:scale-95 rounded-md focus-visible:outline-none focus-visible:text-[var(--marinara-app-accent-solid)] focus-visible:ring-2 focus-visible:ring-[var(--marinara-app-accent-solid)] [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100",
           dragging && "!cursor-grabbing !text-[var(--marinara-app-accent-solid)]",
         )}
         onClick={(event) => event.stopPropagation()}
@@ -669,7 +649,7 @@ function BrowserBookmark({
 }
 
 // A header menu closes on Escape or on a press outside it and its trigger. Escape from inside the menu hands
-// focus back to the trigger, or to the Home tab if the trigger has gone.
+// focus back to the trigger, or to the page under the tabs if the trigger has gone.
 function useHeaderMenuDismiss(
   open: boolean,
   setOpen: (open: boolean) => void,
@@ -683,10 +663,18 @@ function useHeaderMenuDismiss(
       const focusWasInside = Boolean(menuRef.current?.contains(menuRef.current.ownerDocument.activeElement));
       setOpen(false);
       if (focusWasInside) {
-        (triggerRef.current ?? menuRef.current?.ownerDocument.getElementById(homeBrowserTabId("home")))?.focus();
+        (triggerRef.current ?? menuRef.current?.ownerDocument.getElementById(HOME_BROWSER_PANEL_ID))?.focus();
       }
     },
     { openerRef: triggerRef },
+  );
+}
+
+function bookmarkRowSurface(current: boolean) {
+  return cn(
+    "border border-[color-mix(in_srgb,var(--bookmark-tone)_24%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_7%,var(--card))] hover:border-[color-mix(in_srgb,var(--bookmark-tone)_46%,var(--border))] hover:bg-[color-mix(in_srgb,var(--bookmark-tone)_13%,var(--card))]",
+    current &&
+      "border-[color-mix(in_srgb,var(--bookmark-tone)_58%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_16%,var(--card))]",
   );
 }
 
@@ -696,6 +684,7 @@ function MobileBrowserBookmark({
   icon,
   tone,
   current = false,
+  embedded = false,
   children,
 }: {
   href?: string;
@@ -704,13 +693,14 @@ function MobileBrowserBookmark({
   tone: string;
   /** The tab already open, in the folded tab menu. */
   current?: boolean;
+  /** Compact app rows share their colored surface with the drag and pin controls. */
+  embedded?: boolean;
   children: ReactNode;
 }) {
   const style = { "--bookmark-tone": tone } as CSSProperties;
   const className = cn(
-    "group flex min-h-9 w-full items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--bookmark-tone)_24%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_7%,var(--card))] px-2.5 py-1 text-left text-xs font-semibold text-[var(--foreground)] transition-[background-color,border-color,transform] hover:border-[color-mix(in_srgb,var(--bookmark-tone)_46%,var(--border))] hover:bg-[color-mix(in_srgb,var(--bookmark-tone)_13%,var(--card))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bookmark-tone)] active:scale-[0.985]",
-    current &&
-      "border-[color-mix(in_srgb,var(--bookmark-tone)_58%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_16%,var(--card))]",
+    "group flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1 text-left text-xs font-semibold text-[var(--foreground)] transition-[background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--bookmark-tone)] active:scale-[0.985]",
+    embedded ? "hover:bg-[var(--accent)]" : bookmarkRowSurface(current),
   );
   const content = (
     <>
@@ -824,10 +814,7 @@ function FeedModule({
           className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]"
         />
       )}
-      <span
-        className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-[color-mix(in_srgb,var(--home-module-accent)_11%,transparent)] blur-3xl"
-        aria-hidden="true"
-      />
+      <span className="mari-home-module-glow" aria-hidden="true" />
       {art ? (
         <img
           src={art}
@@ -903,12 +890,22 @@ function ShortcutIcon({ tone, children }: { tone: string; children: ReactNode })
 }
 
 export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProps) {
+  const compactAppHeader = useUIStore((s) => s.compactAppHeader);
+  const hiddenHomeTabIds = useUIStore((s) => s.hiddenHomeTabIds);
+  const homeTabOrder = useUIStore((s) => s.homeTabOrder);
+  const setHomeTabOrder = useUIStore((s) => s.setHomeTabOrder);
+  const fontFamily = useUIStore((s) => s.fontFamily);
+  const toggleHomeTabPin = useUIStore((s) => s.toggleHomeTabPin);
+  const activeChatId = useChatStore((s) => s.activeChatId);
+  const [compactHeaderHost, setCompactHeaderHost] = useState<HTMLElement | null>(null);
   const {
     id: mariPackId,
     season: mariPackSeason,
     poses: mariPoses,
     portraits: mariPortraits,
   } = useMariAppearancePack();
+  const { themeId } = useSeasonalTheme();
+  const guideHoliday = mariPackSeason === themeId ? mariPackSeason : undefined;
   const { t, i18n } = useTranslation();
   const connectionsQuery = useConnections();
   // Hidden while loading, so a returning user never sees it flash.
@@ -918,7 +915,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       (c) => isChatProvider(c.provider) && !!c.model,
     );
   const installedChannel = useQuery<{ channel: "stable" | "staging" }>({
-    queryKey: ["update-channel"],
+    queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),
     staleTime: 30_000,
   });
@@ -928,7 +925,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   );
   const queryClient = useQueryClient();
   const customWidgetsQuery = useQuery({
-    queryKey: ["home-custom-widgets"],
+    queryKey: homeBrowserKeys.customWidgets,
     queryFn: () => api.get<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`),
   });
   const customWidgets = useMemo(() => customWidgetsQuery.data?.widgets ?? [], [customWidgetsQuery.data?.widgets]);
@@ -953,8 +950,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       }
       throw new Error("Home widget catalog changed repeatedly; try again.");
     },
-    onSuccess: (catalog) => queryClient.setQueryData(["home-custom-widgets"], catalog),
-    onError: () => queryClient.invalidateQueries({ queryKey: ["home-custom-widgets"] }),
+    onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
+    onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
   });
   const updateCustomWidgetMutation = useMutation({
     mutationFn: async (updated: HomeCustomWidget) => {
@@ -974,8 +971,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       }
       throw new Error("Home widget catalog changed repeatedly; try again.");
     },
-    onSuccess: (catalog) => queryClient.setQueryData(["home-custom-widgets"], catalog),
-    onError: () => queryClient.invalidateQueries({ queryKey: ["home-custom-widgets"] }),
+    onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
+    onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
   });
   const installed = useInstalledCapabilityPackages();
   const catalog = useCapabilityCatalog();
@@ -1058,11 +1055,20 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   );
   const localizedBrowserPackages = useMemo(
     () =>
-      browserPackages.map((item) => ({
-        item,
-        display: resolveCapabilityPackageDisplay(item.manifest, i18n.resolvedLanguage ?? i18n.language),
-      })),
-    [browserPackages, i18n.language, i18n.resolvedLanguage],
+      [...browserPackages]
+        .sort((a, b) => {
+          if (!compactAppHeader) return 0;
+          const rank = (id: string) => {
+            const index = homeTabOrder.indexOf(id);
+            return index < 0 ? homeTabOrder.length : index;
+          };
+          return rank(a.id) - rank(b.id);
+        })
+        .map((item) => ({
+          item,
+          display: resolveCapabilityPackageDisplay(item.manifest, i18n.resolvedLanguage ?? i18n.language),
+        })),
+    [browserPackages, i18n.language, i18n.resolvedLanguage, compactAppHeader, homeTabOrder],
   );
   const noodleBrowserPackage = useMemo(
     () => browserPackages.find((item) => item.id === "noodle") ?? null,
@@ -1075,6 +1081,11 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const activeBrowserPackageId = pageActive && browserPackages.some((item) => item.id === activeTab) ? activeTab : null;
   const activeBrowserPackageIdRef = useRef(activeBrowserPackageId);
   const browserFullscreen = activeBrowserPackageId !== null && fullscreenPackageId === activeBrowserPackageId;
+  const homeSurfaceVisible = useUIStore((s) => selectIsHomeSurfaceVisible(s, activeChatId, mobileShell));
+  const compactHomeControlsVisible = compactAppHeader && pageActive && homeSurfaceVisible && !browserFullscreen;
+  useLayoutEffect(() => {
+    setCompactHeaderHost(compactHomeControlsVisible ? document.getElementById("compact-home-tabs") : null);
+  }, [compactHomeControlsVisible]);
   // CapabilityElement delivers props in a child layout effect. Publish the committed identity
   // before that delivery, while leaving abandoned renders unable to change the request guard.
   useInsertionEffect(() => {
@@ -1086,7 +1097,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   useLayoutEffect(() => {
     setFullscreenPackageId((current) => (current === activeBrowserPackageId ? current : null));
   }, [activeBrowserPackageId]);
-  // A package's fullscreen takes the whole screen (the maintainer's, 2026-11-16): the top bar hides
+  // A package's fullscreen takes the whole screen: the top bar hides
   // (homeBrowserFullscreen) and the page goes into the browser's own fullscreen where it has one. iPhone Safari offers
   // that only for video, so there the top bar alone hides. Leaving the browser's fullscreen (Escape, Back) leaves the
   // package's too; the browser's is left only when this entered it.
@@ -1171,10 +1182,53 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const [tabMenuOpen, setTabMenuOpen] = useState(false);
   const [tabStripWidth, setTabStripWidth] = useState(0);
   const [collapsedTabsFor, setCollapsedTabsFor] = useState<string | null>(null);
+  const [compactTabFit, setCompactTabFit] = useState<{ key: string; ids: string[] } | null>(null);
   const tabStripRef = useRef<HTMLDivElement | null>(null);
+  const brandRef = useRef<HTMLDivElement | null>(null);
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const tabMenuRef = useRef<HTMLDivElement | null>(null);
   const tabMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [draggedHomeTabId, setDraggedHomeTabId] = useState<string | null>(null);
+  const reorderHomeTab = (id: string, destination: number) => {
+    const ids = localizedBrowserPackages.map(({ item }) => item.id);
+    const source = ids.indexOf(id);
+    if (source < 0) return;
+    ids.splice(source, 1);
+    ids.splice(Math.max(0, Math.min(destination, ids.length)), 0, id);
+    setHomeTabOrder(ids);
+  };
+  const { startTouchDrag: startHomeTabTouchDrag, startMouseDrag: startHomeTabMouseDrag } = useTouchFolderDrag({
+    onActivate: setDraggedHomeTabId,
+    onCancel: () => setDraggedHomeTabId(null),
+    onDrop: (id, x, y) => {
+      setDraggedHomeTabId(null);
+      const source = localizedBrowserPackages.findIndex(({ item }) => item.id === id);
+      const destination = getTouchReorderDropIndex({
+        x,
+        y,
+        itemSelector: '[data-touch-reorder-item="home-tab"]',
+        rootSelector: '[data-component="HomeBrowserHub.TabMenu"]',
+        itemCount: localizedBrowserPackages.length,
+      });
+      if (destination !== null) reorderHomeTab(id, destination > source ? destination - 1 : destination);
+    },
+  });
+  const [fontRevision, setFontRevision] = useState(0);
+  useEffect(() => {
+    const fonts = document.fonts;
+    let active = true;
+    const refresh = () => {
+      if (active) setFontRevision((revision) => revision + 1);
+    };
+    const frame = requestAnimationFrame(refresh);
+    void fonts.ready.then(refresh);
+    fonts.addEventListener("loadingdone", refresh);
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      fonts.removeEventListener("loadingdone", refresh);
+    };
+  }, [fontFamily]);
   const [draggedWidgetId, setDraggedWidgetId] = useState<HomeWidgetId | null>(null);
   const draggedWidgetIdRef = useRef<HomeWidgetId | null>(null);
   const lastDragTargetRef = useRef<string | null>(null);
@@ -1186,7 +1240,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const dragPreviewRemovalTimerRef = useRef<number | null>(null);
   const [discoveryIndex, setDiscoveryIndex] = useState(0);
   const noodleRefreshIndicator = useQuery({
-    queryKey: ["home-browser", "noodle-refresh-indicator", noodleBrowserPackage?.version ?? "unavailable"],
+    queryKey: homeBrowserKeys.noodleRefreshIndicator(noodleBrowserPackage?.version ?? "unavailable"),
     queryFn: () => api.get<{ marker: string | null }>("/noodle/refresh-indicator"),
     enabled: pageActive && Boolean(noodleBrowserPackage),
     staleTime: 10_000,
@@ -1228,13 +1282,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
 
   useEffect(() => {
     if (!customWidgetsQuery.isSuccess) return;
-    let knownIds: string[] = [];
-    try {
-      const parsed = JSON.parse(window.localStorage.getItem(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY) ?? "[]") as unknown;
-      if (Array.isArray(parsed)) knownIds = parsed.filter((id): id is string => typeof id === "string");
-    } catch {
-      /* A malformed marker simply makes the current catalog visible once. */
-    }
+    // A malformed marker simply makes the current catalog visible once.
+    const parsed = readStoredJson(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY);
+    const knownIds = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
     const catalogIds = customWidgets.map((widget) => widget.id);
     const catalogWidgetIds = new Set(catalogIds.map(customHomeWidgetId));
     const newlyCreated = catalogIds.filter((id) => !knownIds.includes(id)).map(customHomeWidgetId);
@@ -1242,11 +1292,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       ...current.filter((id) => !id.startsWith("custom:") || catalogWidgetIds.has(id)),
       ...newlyCreated.filter((id) => !current.includes(id)),
     ]);
-    try {
-      window.localStorage.setItem(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY, JSON.stringify(catalogIds));
-    } catch {
-      /* Local storage is optional; the current session still updates. */
-    }
+    writeStoredJson(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY, catalogIds);
   }, [customWidgets, customWidgetsQuery.isSuccess]);
 
   useEffect(() => {
@@ -1337,37 +1383,123 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     mobileBookmarksRef,
     mobileBookmarksTriggerRef,
   );
-  useHeaderMenuDismiss(tabMenuOpen, setTabMenuOpen, tabMenuRef, tabMenuTriggerRef);
+  useHeaderMenuDismiss(!compactAppHeader && tabMenuOpen, setTabMenuOpen, tabMenuRef, tabMenuTriggerRef);
 
-  // Tabs that do not fit fold into one menu instead of scrolling; Home always stays a tab. Any change to the
-  // strip's width or to its tabs tries the full row again, and the layout effect folds it before paint.
+  // Compact tabs fill the available room with pinned apps, keeping the active app first. The original
+  // header folds as a group. A changed width or tab set is measured in full before paint.
   const tabFitKey = [
+    compactAppHeader,
     tabStripWidth,
+    fontFamily,
+    fontRevision,
+    browserFullscreen,
+    hiddenHomeTabIds.join(","),
     mobileShell,
     activeTab,
-    t("home.browser.homeTab"),
     t("home.browser.professorTab"),
     ...localizedBrowserPackages.map(
       ({ item, display }) => `${item.id}:${display.homeBrowserTab?.label ?? display.name}`,
     ),
   ].join("|");
-  const tabsCollapsed = collapsedTabsFor === tabFitKey;
+  const compactVisibleIds = compactAppHeader && compactTabFit?.key === tabFitKey ? new Set(compactTabFit.ids) : null;
+  const tabsCollapsed = compactAppHeader
+    ? compactVisibleIds !== null && compactVisibleIds.size < localizedBrowserPackages.length
+    : collapsedTabsFor === tabFitKey;
+  // Compact mode always offers the menu, so favorites can be pinned even in a wide window.
+  // Keep the focused trigger and menu mounted while measuring a new font or width. The trigger
+  // leaves the flex layout for that pass so the full row has all the space it would get without a menu.
+  const showTabMenu = compactAppHeader ? localizedBrowserPackages.length > 0 : collapsedTabsFor !== null;
   useLayoutEffect(() => {
     const strip = tabStripRef.current;
     if (!strip) return;
-    setTabStripWidth(strip.clientWidth);
+    let width = strip.clientWidth;
+    setTabStripWidth(width);
     if (typeof ResizeObserver === "undefined") return;
     // Observers run after layout and before paint. Rendering here, not later, keeps a rotation or a header
-    // that reappears (fullscreen exit, keyboard closing) from painting the unfolded row for a frame.
-    const observer = new ResizeObserver(() => flushSync(() => setTabStripWidth(strip.clientWidth)));
+    // that reappears (fullscreen exit, keyboard closing) from painting the unfolded row for a frame. flushSync
+    // also commits every other render the app has waiting; when one of them starts another observer, WebKit
+    // reports a "ResizeObserver loop" (as in Tabs, #10105). Opening the Card browser from Home did that: Home's
+    // grid observer restarted inside this callback. So only a drawn strip whose width changed commits here: the
+    // first callback after observe() changes nothing, and a hidden strip (width 0) has no frame to keep.
+    const observer = new ResizeObserver(() => {
+      if (strip.clientWidth === width) return;
+      width = strip.clientWidth;
+      if (width) flushSync(() => setTabStripWidth(width));
+      else setTabStripWidth(0);
+    });
     observer.observe(strip);
     return () => observer.disconnect();
-  }, []);
+  }, [compactHeaderHost, compactAppHeader, pageActive, browserFullscreen]);
+  // The pasta logo stands right under the top bar's Home button. The two bars size them apart (a phone's bar
+  // spreads its buttons across the width), so the logo moves by the gap between their centres whenever the
+  // button or this row resizes. Only while Home is above the logo: a hidden bar measures 0, and a desktop bar
+  // mirrored for a sidebar docked left puts Home on the far side. A transform, so the move resizes nothing
+  // (the tab strip's own observer would otherwise fire again inside this one).
   useLayoutEffect(() => {
-    setTabMenuOpen(false);
+    if (compactAppHeader) return;
+    const brand = brandRef.current;
+    const row = brand?.parentElement;
+    const logo = brand?.querySelector("img");
+    const home = document.querySelector('[data-component="TopBar"] [data-topbar-hover-key="home"]');
+    if (!brand || !row || !logo || !home || typeof ResizeObserver === "undefined") return;
+    const align = () => {
+      brand.style.removeProperty("--mari-home-logo-shift");
+      const homeBox = home.getBoundingClientRect();
+      const logoBox = logo.getBoundingClientRect();
+      const shift = homeBox.left + homeBox.width / 2 - (logoBox.left + logoBox.width / 2);
+      if (homeBox.width && logoBox.width && Math.abs(shift) <= logoBox.width) {
+        brand.style.setProperty("--mari-home-logo-shift", `${shift}px`);
+      }
+    };
+    const observer = new ResizeObserver(align);
+    observer.observe(home);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [compactAppHeader]);
+  useLayoutEffect(() => {
     const list = tabListRef.current;
-    if (list && list.scrollWidth > list.clientWidth + 1) setCollapsedTabsFor(tabFitKey);
-  }, [tabFitKey]);
+    const strip = tabStripRef.current;
+    if (!list || !strip) return;
+    if (!compactAppHeader) {
+      if (collapsedTabsFor === tabFitKey) return;
+      if (list.scrollWidth > list.clientWidth + 1) {
+        setCollapsedTabsFor(tabFitKey);
+      } else {
+        // The trigger is going away. Home has no tab, so fall back to its focusable panel.
+        const focused = document.activeElement;
+        if (focused && (focused === tabMenuTriggerRef.current || tabMenuRef.current?.contains(focused))) {
+          (document.getElementById(homeBrowserTabId(activeTab)) ?? contentRef.current)?.focus({ preventScroll: true });
+        }
+        setCollapsedTabsFor(null);
+        setTabMenuOpen(false);
+      }
+      return;
+    }
+    setCollapsedTabsFor(null);
+    const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
+    const menuWidth = tabMenuTriggerRef.current?.getBoundingClientRect().width ?? 0;
+    const stripGap = menuWidth ? Number.parseFloat(getComputedStyle(strip).columnGap) || 0 : 0;
+    const tabs = Array.from(list.querySelectorAll<HTMLElement>("[data-home-package-id]")).map((tab) => ({
+      id: tab.dataset.homePackageId!,
+      width: tab.getBoundingClientRect().width,
+    }));
+    setCompactTabFit({
+      key: tabFitKey,
+      ids: fitHomeTabs(tabs, strip.clientWidth - menuWidth - stripGap, gap, activeTab, hiddenHomeTabIds),
+    });
+  }, [tabFitKey, compactAppHeader, compactHeaderHost, activeTab, hiddenHomeTabIds, collapsedTabsFor]);
+  useEffect(() => {
+    if (compactAppHeader && browserFullscreen) setTabMenuOpen(false);
+  }, [compactAppHeader, browserFullscreen]);
+  useEffect(() => setTabMenuOpen(false), [activeTab, compactAppHeader, browserFullscreen]);
+  useEffect(() => {
+    if (!homeSurfaceVisible || !pageActive) setTabMenuOpen(false);
+  }, [homeSurfaceVisible, pageActive]);
+  useEffect(() => {
+    if (!compactAppHeader || !tabMenuOpen) return;
+    const frame = requestAnimationFrame(() => tabMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [compactAppHeader, tabMenuOpen]);
 
   useEffect(() => {
     if (activeTab === "home" || activeTab === "professor") return;
@@ -1393,16 +1525,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   }, [activeTab, latestNoodleRefreshMarker]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(HOME_WIDGET_LAYOUT_STORAGE_KEY, JSON.stringify(widgetLayouts));
-      window.localStorage.setItem(HOME_WIDGET_VISIBILITY_STORAGE_KEY, JSON.stringify(visibleWidgets));
-      window.localStorage.setItem(
-        HOME_WIDGET_ORDER_STORAGE_KEY,
-        JSON.stringify(widgetOrderFromSlots(activeWidgetSlots)),
-      );
-    } catch {
-      /* Local storage is optional; the current-session order still works. */
-    }
+    writeStoredJson(HOME_WIDGET_LAYOUT_STORAGE_KEY, widgetLayouts);
+    writeStoredJson(HOME_WIDGET_VISIBILITY_STORAGE_KEY, visibleWidgets);
+    writeStoredJson(HOME_WIDGET_ORDER_STORAGE_KEY, widgetOrderFromSlots(activeWidgetSlots));
   }, [activeWidgetSlots, visibleWidgets, widgetLayouts]);
 
   const installedIds = useMemo(() => new Set((installed.data ?? []).map((item) => item.id)), [installed.data]);
@@ -1478,10 +1603,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     requestAnimationFrame(() => {
       const focused = document.activeElement;
       // The closing menu stays mounted while it animates out, still holding focus on the picked entry.
-      if (focused && focused !== document.body && !tabMenuRef.current?.contains(focused)) return;
+      if (
+        focused &&
+        focused !== document.body &&
+        focused !== tabMenuTriggerRef.current &&
+        !tabMenuRef.current?.contains(focused)
+      )
+        return;
       const target =
         tab === "professor"
-          ? (tabMenuTriggerRef.current ?? document.getElementById(homeBrowserTabId("home")))
+          ? (tabMenuTriggerRef.current ?? document.getElementById(HOME_BROWSER_PANEL_ID))
           : document.getElementById(homeBrowserTabId(tab));
       target?.focus();
     });
@@ -1779,11 +1910,352 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       .catch(() => undefined)
       .finally(() => void queryClient.invalidateQueries({ queryKey: achievementKeys.all }));
   };
+  const homeTabMenuItems = (
+    <>
+      {!compactAppHeader ? (
+        <MobileBrowserBookmark
+          onClick={() => pickFromTabMenu("professor")}
+          icon={
+            <img
+              src={mariPoses.head}
+              {...mariImgLoading(MARI_ASSET_TIER.poses.head)}
+              width={16}
+              height={16}
+              alt=""
+              className="h-4 w-4 rounded-sm object-cover"
+            />
+          }
+          tone={HOME_TAB_MENU_TONES[0]}
+          current={activeTab === "professor"}
+        >
+          {t("home.browser.professorTab")}
+        </MobileBrowserBookmark>
+      ) : null}
+      {localizedBrowserPackages.map(({ item, display }, index) => {
+        const tab = display.homeBrowserTab;
+        const destination = (
+          <MobileBrowserBookmark
+            key={item.id}
+            onClick={() => pickFromTabMenu(item.id)}
+            icon={<BrowserPackageTabIcon packageId={item.id} version={item.version} iconPaths={tab?.iconPaths} />}
+            tone={HOME_TAB_MENU_TONES[(index + 1) % HOME_TAB_MENU_TONES.length]!}
+            current={activeTab === item.id}
+            embedded={compactAppHeader}
+          >
+            {tab?.label ?? display.name}
+            {item.id === "noodle" && noodleRefreshUnread ? (
+              <span className="mari-chrome-accent-tile mari-accent-animated ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 align-middle text-[0.58rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]">
+                <span aria-hidden="true">1</span>
+                <span className="sr-only">{t("home.browser.newTimelineRefresh")}</span>
+              </span>
+            ) : null}
+          </MobileBrowserBookmark>
+        );
+        return compactAppHeader ? (
+          <div
+            key={item.id}
+            data-touch-reorder-item="home-tab"
+            data-touch-reorder-index={index}
+            style={
+              { "--bookmark-tone": HOME_TAB_MENU_TONES[(index + 1) % HOME_TAB_MENU_TONES.length]! } as CSSProperties
+            }
+            className={cn(
+              "flex items-center rounded-lg",
+              bookmarkRowSurface(activeTab === item.id),
+              draggedHomeTabId === item.id && "opacity-40",
+            )}
+          >
+            <div className="min-w-0 flex-1">{destination}</div>
+            <button
+              type="button"
+              aria-label={t("home.browser.reorderTab", { name: tab?.label ?? display.name })}
+              title={t("home.browser.reorderTabHint")}
+              className="flex h-11 w-11 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              onMouseDown={(event) =>
+                startHomeTabMouseDrag(event, item.id, {
+                  allowInteractiveTarget: true,
+                  sourceElement: event.currentTarget.parentElement,
+                })
+              }
+              onTouchStart={(event) =>
+                startHomeTabTouchDrag(event, item.id, {
+                  allowInteractiveTarget: true,
+                  sourceElement: event.currentTarget.parentElement,
+                })
+              }
+              onKeyDown={(event) => {
+                if (!event.altKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                reorderHomeTab(item.id, index + (event.key === "ArrowUp" ? -1 : 1));
+              }}
+            >
+              <GripVertical size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={!hiddenHomeTabIds.includes(item.id)}
+              aria-label={t("home.browser.pinTab", { name: tab?.label ?? display.name })}
+              title={t(!hiddenHomeTabIds.includes(item.id) ? "home.browser.unpinTab" : "home.browser.pinTab", {
+                name: tab?.label ?? display.name,
+              })}
+              onClick={() => toggleHomeTabPin(item.id)}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] aria-pressed:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]"
+            >
+              <Pin
+                size={16}
+                aria-hidden="true"
+                className={!hiddenHomeTabIds.includes(item.id) ? "fill-current" : undefined}
+              />
+            </button>
+          </div>
+        ) : (
+          destination
+        );
+      })}
+    </>
+  );
+  const activeBrowserDisplay = localizedBrowserPackages.find(({ item }) => item.id === activeTab)?.display;
+  const activeBrowserLabel =
+    activeBrowserDisplay?.homeBrowserTab?.ariaLabel ??
+    activeBrowserDisplay?.homeBrowserTab?.label ??
+    activeBrowserDisplay?.name;
+  const homeTabMenuTrigger = showTabMenu ? (
+    <button
+      ref={tabMenuTriggerRef}
+      type="button"
+      className={cn(
+        !compactAppHeader && !tabsCollapsed ? "absolute" : "relative",
+        "flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
+        tabMenuOpen && "bg-[var(--accent)]",
+      )}
+      aria-label={t("home.browser.tabMenu")}
+      title={t("home.browser.tabMenu")}
+      aria-expanded={tabMenuOpen}
+      aria-controls={HOME_BROWSER_TAB_MENU_ID}
+      aria-describedby={noodleRefreshUnread ? HOME_BROWSER_TAB_MENU_ACTIVITY_ID : undefined}
+      onClick={() => {
+        setMobileBookmarksOpen(false);
+        setTabMenuOpen((open) => !open);
+      }}
+      data-topbar-pull-control={compactAppHeader ? "" : undefined}
+      data-component="HomeBrowserHub.TabMenuTrigger"
+    >
+      <span aria-hidden="true" className="flex items-center gap-[3px]">
+        {HOME_TAB_MENU_TONES.map((color) => (
+          <span key={color} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+        ))}
+      </span>
+      {noodleRefreshUnread ? (
+        <span
+          id={HOME_BROWSER_TAB_MENU_ACTIVITY_ID}
+          aria-label={t("home.browser.newTimelineRefresh")}
+          className="mari-chrome-accent-tile mari-accent-animated absolute right-0 top-0 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[0.5rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]"
+        >
+          <span aria-hidden="true">1</span>
+        </span>
+      ) : null}
+    </button>
+  ) : null;
+  const homeTabRow = (
+    <div
+      className={cn(
+        "mari-home-browser-tab-row relative flex min-w-0 items-end gap-1 sm:gap-2",
+        compactAppHeader ? "h-11 w-full" : "h-10 border-b border-[var(--border)]/45 px-2 sm:px-3",
+      )}
+    >
+      {!compactAppHeader ? (
+        <div
+          ref={brandRef}
+          className="relative z-10 flex shrink-0 self-center items-center gap-2 pr-1 sm:pr-3"
+          data-component="HomeBrowserHub.Brand"
+        >
+          <img
+            src="/logo-splash.gif"
+            alt=""
+            data-component="HomeBrowserHub.AnimatedLogo"
+            className="h-8 w-8 shrink-0 translate-x-[var(--mari-home-logo-shift,0px)] object-contain drop-shadow-[0_0_10px_color-mix(in_srgb,var(--marinara-app-accent-solid)_28%,transparent)]"
+          />
+          <div className="hidden min-w-0 sm:block">
+            <MarinaraWordmark className="block text-xs leading-none" />
+            <span className="mt-0.5 block text-[0.5rem] font-semibold tracking-[0.14em] text-[var(--muted-foreground)]">
+              {versionLabel}
+            </span>
+          </div>
+        </div>
+      ) : null}
+      {/* #5743: a SIBLING of the tab list, never a child - a tablist may
+                only contain tabs, and two independent reviews flagged the
+                nesting. In the phone shell (portrait or landscape) this is the
+                only way to the bookmarks, and only on the Home tab. */}
+      {mobileShell && activeTab === "home" ? (
+        <button
+          ref={mobileBookmarksTriggerRef}
+          type="button"
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent text-[var(--primary)] transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
+            mobileBookmarksOpen && "bg-[var(--accent)]",
+          )}
+          aria-label={t("home.browser.bookmarksCompact")}
+          title={t("home.browser.bookmarksCompact")}
+          aria-expanded={mobileBookmarksOpen}
+          aria-controls="marinara-mobile-bookmarks"
+          onClick={() => {
+            setTabMenuOpen(false);
+            setMobileBookmarksOpen((open) => !open);
+          }}
+          data-topbar-pull-control={compactAppHeader ? "" : undefined}
+          data-component="HomeBrowserHub.MobileBookmarksTrigger"
+        >
+          <Bookmark size="1rem" aria-hidden="true" />
+        </button>
+      ) : null}
+      <div
+        ref={tabStripRef}
+        className={cn("flex min-w-0 flex-1 items-end gap-0.5", !mobileShell && "sm:gap-1")}
+        data-component="HomeBrowserHub.TabStrip"
+        data-tabs-collapsed={tabsCollapsed ? "" : undefined}
+      >
+        {compactAppHeader ? homeTabMenuTrigger : null}
+        <div
+          ref={tabListRef}
+          className={cn(
+            "flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto overflow-y-hidden",
+            !mobileShell && "sm:gap-1",
+          )}
+          data-topbar-pull-control={compactAppHeader ? "" : undefined}
+          role="tablist"
+          aria-label={t("home.browser.tabsLabel")}
+          data-component="HomeBrowserHub.TabList"
+        >
+          {/* Home is the top bar's Home button, so it has no tab here. Folded, the row keeps the open tab;
+                    the menu holds the rest. */}
+          {!compactAppHeader && (!tabsCollapsed || activeTab === "professor") ? (
+            <button
+              id={homeBrowserTabId("professor")}
+              type="button"
+              role="tab"
+              aria-controls={HOME_BROWSER_PANEL_ID}
+              aria-label={t("home.browser.professorTab")}
+              aria-selected={activeTab === "professor"}
+              onClick={openProfessor}
+              className={cn(
+                "flex min-h-9 min-w-0 items-center justify-center rounded-t-lg border border-b-0 text-[0.65rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+                !mobileShell && "sm:min-w-[6.5rem] sm:w-auto sm:flex-none sm:gap-1.5 sm:px-3 sm:text-xs",
+                activeTab === "professor" ? "min-w-[6.5rem] flex-1 gap-1 px-2" : "w-9 flex-none gap-0 px-0",
+                activeTab === "professor"
+                  ? "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
+                  : "border-transparent text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
+              )}
+            >
+              <img
+                src={mariPoses.head}
+                {...mariImgLoading(MARI_ASSET_TIER.poses.head)}
+                width={16}
+                height={16}
+                alt=""
+                className="h-4 w-4 rounded-sm object-cover"
+              />
+              <span className={cn("min-w-0 truncate", activeTab === "professor" || !mobileShell ? "block" : "hidden")}>
+                {t("home.browser.professorTab")}
+              </span>
+            </button>
+          ) : null}
+          {localizedBrowserPackages.map(({ item, display }) => {
+            const tab = display.homeBrowserTab;
+            const tabActive = activeTab === item.id;
+            if (!tabActive && (compactAppHeader ? compactVisibleIds && !compactVisibleIds.has(item.id) : tabsCollapsed))
+              return null;
+            const hasUnreadRefresh = item.id === "noodle" && noodleRefreshUnread;
+            const activityDescriptionId = `${homeBrowserTabId(item.id)}-activity`;
+            return (
+              <button
+                key={item.id}
+                data-home-package-id={item.id}
+                id={homeBrowserTabId(item.id)}
+                type="button"
+                role="tab"
+                aria-controls={HOME_BROWSER_PANEL_ID}
+                aria-label={tab?.ariaLabel ?? tab?.label ?? display.name}
+                aria-describedby={hasUnreadRefresh ? activityDescriptionId : undefined}
+                aria-selected={tabActive}
+                onClick={() => selectTab(item.id)}
+                className={cn(
+                  "relative flex min-h-9 min-w-0 items-center justify-center rounded-t-lg border border-b-0 text-[0.65rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+                  !mobileShell && "sm:min-w-[6.5rem] sm:w-auto sm:flex-none sm:gap-1.5 sm:px-3 sm:text-xs",
+                  tabActive ? "min-w-[6.5rem] flex-1 gap-1 px-2" : "w-9 flex-none gap-0 px-0",
+                  tabActive
+                    ? "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
+                    : "border-transparent text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
+                )}
+              >
+                <BrowserPackageTabIcon packageId={item.id} version={item.version} iconPaths={tab?.iconPaths} />
+                <span className={cn("min-w-0 truncate", tabActive || !mobileShell ? "block" : "hidden")}>
+                  {tab?.label ?? display.name}
+                </span>
+                {hasUnreadRefresh ? (
+                  <span
+                    id={activityDescriptionId}
+                    aria-label={t("home.browser.newTimelineRefresh")}
+                    data-component="HomeBrowserHub.NoodleRefreshBadge"
+                    className="mari-chrome-accent-tile mari-accent-animated absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.58rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]"
+                  >
+                    <span aria-hidden="true">1</span>
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+        {/* A sibling of the tab list, like the bookmarks button: a tablist may only contain tabs. */}
+        {!compactAppHeader ? homeTabMenuTrigger : null}
+        {compactAppHeader ? (
+          <Popover
+            open={tabMenuOpen && showTabMenu && compactHomeControlsVisible}
+            onClose={() => setTabMenuOpen(false)}
+            anchorRef={tabMenuTriggerRef}
+            align="start"
+            gap={6}
+            className="mari-menu--solid mari-chrome-token-scope mari-compact-home-menu w-80 p-1.5"
+          >
+            <div
+              ref={tabMenuRef}
+              id={HOME_BROWSER_TAB_MENU_ID}
+              data-component="HomeBrowserHub.TabMenu"
+              // The rows tint the menu under them, not the app's card, so they go with the menu's text color.
+              className="grid gap-1 [--card:transparent]"
+              onKeyDown={handleMenuKeyDown}
+            >
+              {homeTabMenuItems}
+            </div>
+          </Popover>
+        ) : null}
+        {/* The original Home layout retains its existing menu and keyboard order. */}
+        <AnimatePresence initial={false}>
+          {!compactAppHeader && showTabMenu && tabMenuOpen ? (
+            <motion.div
+              ref={tabMenuRef}
+              id={HOME_BROWSER_TAB_MENU_ID}
+              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute z-50 left-2 right-2 top-[calc(100%+0.35rem)] grid max-h-[calc(100dvh-8rem)] gap-1 overflow-y-auto rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_96%,var(--background))] p-1.5 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.72)] ring-1 ring-[color-mix(in_srgb,var(--foreground)_7%,transparent)] sm:left-auto sm:w-72"
+              data-component="HomeBrowserHub.TabMenu"
+            >
+              {homeTabMenuItems}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
   return (
     <div
       className="mari-chrome-token-scope relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--marinara-app-background-color,var(--background))]"
       data-component="HomeBrowserHub"
     >
+      {compactHeaderHost && compactHomeControlsVisible ? createPortal(homeTabRow, compactHeaderHost) : null}
       <div
         className={cn(
           "mari-home-page flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--marinara-home-page-wash)]",
@@ -1795,262 +2267,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           hidden={browserFullscreen}
           className="mari-home-browser-chrome relative z-40 shrink-0 border-b border-[var(--marinara-topbar-border)] bg-[var(--marinara-topbar-surface)] shadow-[0_8px_28px_-26px_rgba(0,0,0,0.8)] backdrop-blur-sm"
         >
-          <div className="mari-home-browser-tab-row relative flex h-10 min-w-0 items-end gap-1 border-b border-[var(--border)]/45 px-2 sm:gap-2 sm:px-3">
-            <div
-              className="relative z-10 flex shrink-0 self-center items-center gap-2 pr-1 sm:pr-3"
-              data-component="HomeBrowserHub.Brand"
-            >
-              <img
-                src="/logo-splash.gif"
-                alt=""
-                data-component="HomeBrowserHub.AnimatedLogo"
-                className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_0_10px_color-mix(in_srgb,var(--marinara-app-accent-solid)_28%,transparent)]"
-              />
-              <div className="hidden min-w-0 sm:block">
-                <MarinaraWordmark className="block text-xs leading-none" />
-                <span className="mt-0.5 block text-[0.5rem] font-semibold tracking-[0.14em] text-[var(--muted-foreground)]">
-                  {versionLabel}
-                </span>
-              </div>
-            </div>
-            {/* #5743: a SIBLING of the tab list, never a child - a tablist may
-                only contain tabs, and two independent reviews flagged the
-                nesting. In the phone shell (portrait or landscape) this is the
-                only way to the bookmarks, and only on the Home tab. */}
-            {mobileShell && activeTab === "home" ? (
-              <button
-                ref={mobileBookmarksTriggerRef}
-                type="button"
-                className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent text-[var(--primary)] transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
-                  mobileBookmarksOpen && "bg-[var(--accent)]",
-                )}
-                aria-label={t("home.browser.bookmarksCompact")}
-                title={t("home.browser.bookmarksCompact")}
-                aria-expanded={mobileBookmarksOpen}
-                aria-controls="marinara-mobile-bookmarks"
-                onClick={() => {
-                  setTabMenuOpen(false);
-                  setMobileBookmarksOpen((open) => !open);
-                }}
-                data-component="HomeBrowserHub.MobileBookmarksTrigger"
-              >
-                <Bookmark size="1rem" aria-hidden="true" />
-              </button>
-            ) : null}
-            <div
-              ref={tabStripRef}
-              className={cn("flex min-w-0 flex-1 items-end gap-0.5", !mobileShell && "sm:gap-1")}
-              data-component="HomeBrowserHub.TabStrip"
-              data-tabs-collapsed={tabsCollapsed ? "" : undefined}
-            >
-              <div
-                ref={tabListRef}
-                className={cn(
-                  "flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto overflow-y-hidden",
-                  !mobileShell && "sm:gap-1",
-                )}
-                role="tablist"
-                aria-label={t("home.browser.tabsLabel")}
-                data-component="HomeBrowserHub.TabList"
-              >
-                <button
-                  id={homeBrowserTabId("home")}
-                  type="button"
-                  role="tab"
-                  aria-controls={HOME_BROWSER_PANEL_ID}
-                  aria-label={t("home.browser.homeTab")}
-                  aria-selected={activeTab === "home"}
-                  onClick={() => selectTab("home")}
-                  className={cn(
-                    "flex min-h-9 min-w-0 items-center justify-center rounded-t-lg border border-b-0 text-[0.65rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[oklch(0.79_0.16_205)]",
-                    !mobileShell && "sm:min-w-[6.5rem] sm:w-auto sm:flex-none sm:gap-1.5 sm:px-3 sm:text-xs",
-                    activeTab === "home" ? "min-w-[6.5rem] flex-1 gap-1 px-2" : "w-9 flex-none gap-0 px-0",
-                    activeTab === "home"
-                      ? "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
-                      : "border-transparent text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-                  )}
-                >
-                  <img src="/home/tab-icons/home.png" alt="" className="h-[1.125rem] w-[1.125rem] object-contain" />
-                  <span className={cn("min-w-0 truncate", activeTab === "home" || !mobileShell ? "block" : "hidden")}>
-                    {t("home.browser.homeTab")}
-                  </span>
-                </button>
-                {/* Folded, the row keeps Home and the open tab; the menu holds the rest. */}
-                {!tabsCollapsed || activeTab === "professor" ? (
-                  <button
-                    id={homeBrowserTabId("professor")}
-                    type="button"
-                    role="tab"
-                    aria-controls={HOME_BROWSER_PANEL_ID}
-                    aria-label={t("home.browser.professorTab")}
-                    aria-selected={activeTab === "professor"}
-                    onClick={openProfessor}
-                    className={cn(
-                      "flex min-h-9 min-w-0 items-center justify-center rounded-t-lg border border-b-0 text-[0.65rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
-                      !mobileShell && "sm:min-w-[6.5rem] sm:w-auto sm:flex-none sm:gap-1.5 sm:px-3 sm:text-xs",
-                      activeTab === "professor" ? "min-w-[6.5rem] flex-1 gap-1 px-2" : "w-9 flex-none gap-0 px-0",
-                      activeTab === "professor"
-                        ? "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
-                        : "border-transparent text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-                    )}
-                  >
-                    <img
-                      src={mariPoses.profile}
-                      {...mariImgLoading(MARI_ASSET_TIER.poses.profile)}
-                      width={16}
-                      height={16}
-                      alt=""
-                      className="h-4 w-4 rounded-sm object-cover"
-                    />
-                    <span
-                      className={cn("min-w-0 truncate", activeTab === "professor" || !mobileShell ? "block" : "hidden")}
-                    >
-                      {t("home.browser.professorTab")}
-                    </span>
-                  </button>
-                ) : null}
-                {localizedBrowserPackages.map(({ item, display }) => {
-                  const tab = display.homeBrowserTab;
-                  const tabActive = activeTab === item.id;
-                  if (tabsCollapsed && !tabActive) return null;
-                  const hasUnreadRefresh = item.id === "noodle" && noodleRefreshUnread;
-                  const activityDescriptionId = `${homeBrowserTabId(item.id)}-activity`;
-                  return (
-                    <button
-                      key={item.id}
-                      id={homeBrowserTabId(item.id)}
-                      type="button"
-                      role="tab"
-                      aria-controls={HOME_BROWSER_PANEL_ID}
-                      aria-label={tab?.ariaLabel ?? tab?.label ?? display.name}
-                      aria-describedby={hasUnreadRefresh ? activityDescriptionId : undefined}
-                      aria-selected={tabActive}
-                      onClick={() => selectTab(item.id)}
-                      className={cn(
-                        "relative flex min-h-9 min-w-0 items-center justify-center rounded-t-lg border border-b-0 text-[0.65rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
-                        !mobileShell && "sm:min-w-[6.5rem] sm:w-auto sm:flex-none sm:gap-1.5 sm:px-3 sm:text-xs",
-                        tabActive ? "min-w-[6.5rem] flex-1 gap-1 px-2" : "w-9 flex-none gap-0 px-0",
-                        tabActive
-                          ? "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
-                          : "border-transparent text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-                      )}
-                    >
-                      <BrowserPackageTabIcon packageId={item.id} version={item.version} iconPaths={tab?.iconPaths} />
-                      <span className={cn("min-w-0 truncate", tabActive || !mobileShell ? "block" : "hidden")}>
-                        {tab?.label ?? display.name}
-                      </span>
-                      {hasUnreadRefresh ? (
-                        <span
-                          id={activityDescriptionId}
-                          aria-label={t("home.browser.newTimelineRefresh")}
-                          data-component="HomeBrowserHub.NoodleRefreshBadge"
-                          className="mari-chrome-accent-tile mari-accent-animated absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.58rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]"
-                        >
-                          <span aria-hidden="true">1</span>
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-              {/* A sibling of the tab list, like the bookmarks button: a tablist may only contain tabs. */}
-              {tabsCollapsed ? (
-                <button
-                  ref={tabMenuTriggerRef}
-                  type="button"
-                  className={cn(
-                    "relative flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
-                    tabMenuOpen && "bg-[var(--accent)]",
-                  )}
-                  aria-label={t("home.browser.tabMenu")}
-                  title={t("home.browser.tabMenu")}
-                  aria-expanded={tabMenuOpen}
-                  aria-controls={HOME_BROWSER_TAB_MENU_ID}
-                  aria-describedby={noodleRefreshUnread ? HOME_BROWSER_TAB_MENU_ACTIVITY_ID : undefined}
-                  onClick={() => {
-                    setMobileBookmarksOpen(false);
-                    setTabMenuOpen((open) => !open);
-                  }}
-                  data-component="HomeBrowserHub.TabMenuTrigger"
-                >
-                  <span aria-hidden="true" className="flex items-center gap-[3px]">
-                    {HOME_TAB_MENU_TONES.map((color) => (
-                      <span key={color} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
-                    ))}
-                  </span>
-                  {noodleRefreshUnread ? (
-                    <span
-                      id={HOME_BROWSER_TAB_MENU_ACTIVITY_ID}
-                      aria-label={t("home.browser.newTimelineRefresh")}
-                      className="mari-chrome-accent-tile mari-accent-animated absolute right-0 top-0 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[0.5rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]"
-                    >
-                      <span aria-hidden="true">1</span>
-                    </span>
-                  ) : null}
-                </button>
-              ) : null}
-              {/* Right after its trigger, so the keyboard reaches the entries next. */}
-              <AnimatePresence initial={false}>
-                {tabsCollapsed && tabMenuOpen ? (
-                  <motion.div
-                    ref={tabMenuRef}
-                    id={HOME_BROWSER_TAB_MENU_ID}
-                    initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                    transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
-                    className="absolute z-50 left-2 right-2 top-[calc(100%+0.35rem)] grid max-h-[calc(100dvh-8rem)] gap-1 overflow-y-auto rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_96%,var(--background))] p-1.5 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.72)] ring-1 ring-[color-mix(in_srgb,var(--foreground)_7%,transparent)] sm:left-auto sm:w-72"
-                    data-component="HomeBrowserHub.TabMenu"
-                  >
-                    <MobileBrowserBookmark
-                      onClick={() => pickFromTabMenu("professor")}
-                      icon={
-                        <img
-                          src={mariPoses.profile}
-                          {...mariImgLoading(MARI_ASSET_TIER.poses.profile)}
-                          width={16}
-                          height={16}
-                          alt=""
-                          className="h-4 w-4 rounded-sm object-cover"
-                        />
-                      }
-                      tone={HOME_TAB_MENU_TONES[0]}
-                      current={activeTab === "professor"}
-                    >
-                      {t("home.browser.professorTab")}
-                    </MobileBrowserBookmark>
-                    {localizedBrowserPackages.map(({ item, display }, index) => {
-                      const tab = display.homeBrowserTab;
-                      return (
-                        <MobileBrowserBookmark
-                          key={item.id}
-                          onClick={() => pickFromTabMenu(item.id)}
-                          icon={
-                            <BrowserPackageTabIcon
-                              packageId={item.id}
-                              version={item.version}
-                              iconPaths={tab?.iconPaths}
-                            />
-                          }
-                          tone={HOME_TAB_MENU_TONES[(index + 1) % HOME_TAB_MENU_TONES.length]!}
-                          current={activeTab === item.id}
-                        >
-                          {tab?.label ?? display.name}
-                          {item.id === "noodle" && noodleRefreshUnread ? (
-                            <span className="mari-chrome-accent-tile mari-accent-animated ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 align-middle text-[0.58rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]">
-                              <span aria-hidden="true">1</span>
-                              <span className="sr-only">{t("home.browser.newTimelineRefresh")}</span>
-                            </span>
-                          ) : null}
-                        </MobileBrowserBookmark>
-                      );
-                    })}
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </div>
-          </div>
+          {!compactAppHeader ? homeTabRow : null}
 
           {showHomeBrowserAddressBar && !mobileShell ? (
             <div
@@ -2296,7 +2513,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           id={HOME_BROWSER_PANEL_ID}
           ref={contentRef}
           role="tabpanel"
-          aria-labelledby={homeBrowserTabId(activeTab)}
+          aria-labelledby={
+            activeTab === "home" || (compactAppHeader && browserFullscreen) ? undefined : homeBrowserTabId(activeTab)
+          }
+          aria-label={
+            activeTab === "home"
+              ? t("home.browser.homeTab")
+              : compactAppHeader && browserFullscreen
+                ? activeBrowserLabel
+                : undefined
+          }
           tabIndex={0}
           className={cn("min-h-0 flex-1", activeTab === "professor" ? "overflow-hidden" : "overflow-y-auto")}
           data-component="HomeBrowserHub.Content"
@@ -2480,50 +2706,66 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <section
                         className="mari-chrome-accent-frame mari-chrome-accent-panel mari-accent-animated mari-home-professor-widget relative grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)] gap-x-[min(0.75rem,12px)] rounded-2xl border p-(--mari-home-professor-pad) [--mari-home-professor-pad:0.75rem] sm:[--mari-home-professor-pad:clamp(0.85rem,1vw,1.2rem)]"
                         data-component="HomeBrowserHub.ProfessorWidget"
+                        data-guide-holiday={guideHoliday}
                       >
-                        {/* The card does not clip, so Mari can stand in its bottom padding (#7032). The text column
-                            clips instead, reaching into the card's vertical padding so a large UI font is cut at
-                            the card's padding edge, as before, rather than further in. */}
+                        {/* Keep the sprite at the card edge. Only the description scrolls when space is tight. */}
                         <div
-                          className="relative z-[2] -my-(--mari-home-professor-pad) flex min-h-0 min-w-0 flex-col items-start justify-center overflow-y-clip py-(--mari-home-professor-pad)"
+                          className="relative z-[2] -my-(--mari-home-professor-pad) flex min-h-0 min-w-0 flex-col items-start"
                           data-home-professor-content
                         >
-                          <p className="mari-chrome-accent-icon mari-accent-animated text-[0.625rem] font-extrabold uppercase tracking-[0.16em]">
+                          <p className="mari-chrome-accent-icon mari-accent-animated max-w-full shrink-0 truncate text-[0.625rem] font-extrabold uppercase tracking-[0.16em]">
                             {t("home.professorMari.eyebrow")}
                           </p>
-                          <h2 className="mt-0.5 text-sm font-bold text-[var(--foreground)] sm:text-base">
+                          <h2 className="mt-0.5 max-w-full shrink-0 truncate text-sm font-bold text-[var(--foreground)] sm:text-base">
                             {t("home.shortcuts.professorMari")}
                           </h2>
                           <p
-                            className="mt-1 line-clamp-6 min-w-0 text-[clamp(0.56rem,2.4cqw,0.75rem)] leading-[1.3] text-[var(--muted-foreground)] sm:mt-1.5 sm:line-clamp-7"
+                            className="mt-1 mb-1.5 min-h-0 min-w-0 overflow-y-auto text-[clamp(0.56rem,2.4cqw,0.75rem)] leading-[1.3] text-[var(--muted-foreground)] sm:mt-1.5"
                             data-home-professor-description
                           >
-                            {mariPackSeason
-                              ? t(`home.professorMari.${mariPackId}.widgetDescription`, {
-                                  mod: formatShortcutKey("Mod"),
-                                })
-                              : t("home.professorMari.widgetDescription", { mod: formatShortcutKey("Mod") })}
+                            {t(
+                              [
+                                `home.professorMari.${mariPackId}.widgetDescription`,
+                                "home.professorMari.widgetDescription",
+                              ],
+                              {
+                                mod:
+                                  mariPackId === "golden"
+                                    ? formatShortcutKey("Mod").toUpperCase()
+                                    : formatShortcutKey("Mod"),
+                              },
+                            )}
                           </p>
                           <button
                             type="button"
                             onClick={openProfessor}
-                            className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-2 h-8 max-w-full px-2 text-center text-[clamp(0.56rem,2.2cqw,0.75rem)] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
+                            className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-auto h-8 max-w-full px-2 text-center text-[clamp(0.56rem,2.2cqw,0.75rem)] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
                             data-home-professor-action
                           >
-                            <MessageCircle size="0.8rem" className="mari-rgb-static-icon text-current" />{" "}
-                            {t("home.professorMari.ask")}
+                            <MessageCircle size="0.8rem" className="mari-rgb-static-icon text-current" />
+                            <span>{t("home.professorMari.ask")}</span>
                           </button>
-                          {mariPackSeason ? (
+                          {guideHoliday && (
                             <p className="mari-home-professor-greeting">
-                              {t(`home.professorMari.${mariPackId}.greeting`)}
+                              {(i18n.resolvedLanguage ?? i18n.language).startsWith("en") ? (
+                                <img
+                                  src={`/seasonal/${guideHoliday}/guide-greeting.webp`}
+                                  alt={t(`home.professorMari.${mariPackId}.greeting`)}
+                                />
+                              ) : (
+                                t(`home.professorMari.${mariPackId}.greeting`)
+                              )}
                             </p>
-                          ) : null}
+                          )}
                         </div>
-                        {/* Slice 85: the navigator's idle portrait with its blink on top, scaled to 192 px tall
-                            and standing on the card's bottom border. */}
+                        {guideHoliday && (
+                          <div className="mari-guide-decor" aria-hidden="true">
+                            <img src={`/seasonal/${guideHoliday}/guide-decor.webp`} alt="" />
+                          </div>
+                        )}
                         <MariHold heldSrc={mariPortraits.drag} onTap={openProfessor}>
                           <div
-                            className="group/home-mari relative z-[1] -mb-(--mari-home-professor-pad) h-[192px] w-[128px] self-end"
+                            className="relative z-[1] -mb-(--mari-home-professor-pad) self-end"
                             data-home-professor-art
                             aria-hidden="true"
                           >
@@ -2535,7 +2777,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               alt=""
                               data-part="sprite"
                               draggable={false}
-                              className="block h-[192px] w-[128px] max-w-none select-none"
+                              className="mari-home-professor-idle"
                             />
                             <img
                               src={mariPortraits.blink}
@@ -2544,9 +2786,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               height={192}
                               alt=""
                               draggable={false}
-                              className="mari-home-professor-blink absolute inset-0 block h-[192px] w-[128px] max-w-none select-none"
+                              className="mari-home-professor-blink"
                             />
-                            {/* Slice 85 hover: mouse only, over the idle and blink layers; the same box, so nothing moves. */}
+                            {/* Hover: mouse only, over the idle and blink layers; the same box, so nothing moves. */}
                             <img
                               src={mariPortraits.hover}
                               {...mariImgLoading(MARI_ASSET_TIER.portraits.hover)}
@@ -2554,7 +2796,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               height={192}
                               alt=""
                               draggable={false}
-                              className="absolute inset-0 block h-[192px] w-[128px] max-w-none select-none opacity-0 [@media(hover:hover)]:group-hover/home-mari:opacity-100"
+                              className="mari-home-professor-hover"
                             />
                           </div>
                         </MariHold>
@@ -3106,7 +3348,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               void updateCustomWidgetMutation
                 .mutateAsync(editingCustomWidget)
                 .then(() => setEditingCustomWidget(null))
-                .catch(() => {});
+                .catch(() => {
+                  // The form shows the failure (isError) and stays open.
+                });
             }}
           >
             <label className="grid gap-1 text-sm">

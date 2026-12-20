@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Zustand Store: Chat Slice
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { subscribeWithSelector } from "zustand/middleware";
@@ -16,6 +13,14 @@ import type {
 } from "@marinara-engine/shared";
 import type { CharacterMap, PersonaInfo } from "../components/chat/chat-area.types";
 import { api } from "../lib/api-client";
+import {
+  readStoredJson,
+  readStoredText,
+  removeStoredValue,
+  writeStoredJson,
+  writeStoredText,
+} from "../lib/stored-settings";
+import { generateClientId } from "../lib/utils";
 import { useAgentStore } from "./agent.store";
 import { useGameStateStore } from "./game-state.store";
 
@@ -95,7 +100,7 @@ function loadDrafts(): Map<string, string> {
       return new Map(JSON.parse(legacyRaw));
     }
   } catch {
-    /* ignore */
+    // Blocked storage or a damaged entry: start with no drafts.
   }
   return new Map();
 }
@@ -107,45 +112,67 @@ function saveDrafts(m: Map<string, string>) {
     else localStorage.setItem(DRAFTS_KEY, JSON.stringify([...m]));
     sessionStorage.removeItem(DRAFTS_KEY);
   } catch {
-    /* ignore */
+    // Blocked or full storage: drafts last for this visit only.
   }
 }
 
 function loadPendingSpatialTransitions(): Map<string, PendingSpatialTransitionDraft> {
-  try {
-    const raw = localStorage.getItem(SPATIAL_TRANSITIONS_KEY);
-    if (!raw) return new Map();
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return new Map();
-    return new Map(
-      parsed.filter(
-        (entry): entry is [string, PendingSpatialTransitionDraft] =>
-          Array.isArray(entry) &&
-          typeof entry[0] === "string" &&
-          !!entry[1] &&
-          typeof entry[1] === "object" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).transition?.commandId === "string" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).transition?.destinationId === "string" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).destinationName === "string",
-      ),
-    );
-  } catch {
-    return new Map();
-  }
+  const parsed = readStoredJson(SPATIAL_TRANSITIONS_KEY);
+  if (!Array.isArray(parsed)) return new Map();
+  return new Map(
+    parsed.filter(
+      (entry): entry is [string, PendingSpatialTransitionDraft] =>
+        Array.isArray(entry) &&
+        typeof entry[0] === "string" &&
+        !!entry[1] &&
+        typeof entry[1] === "object" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).transition?.commandId === "string" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).transition?.destinationId === "string" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).destinationName === "string",
+    ),
+  );
 }
 
 function savePendingSpatialTransitions(m: Map<string, PendingSpatialTransitionDraft>) {
-  try {
-    if (m.size === 0) localStorage.removeItem(SPATIAL_TRANSITIONS_KEY);
-    else localStorage.setItem(SPATIAL_TRANSITIONS_KEY, JSON.stringify([...m]));
-  } catch {
-    /* ignore */
-  }
+  if (m.size === 0) removeStoredValue(SPATIAL_TRANSITIONS_KEY);
+  else writeStoredJson(SPATIAL_TRANSITIONS_KEY, [...m]);
 }
 
+/** #10955: each generation request's `stopId`, by the controller that stops it in this tab. */
+const generationStopIds = new WeakMap<AbortController, string>();
+
+// A continuation replaces a take even in Conversation, which has no Roleplay continuation stream.
+const generationTargets = new WeakMap<AbortController, string>();
+
+export function generationTargetMessageId(controller: AbortController): string | undefined {
+  return generationTargets.get(controller);
+}
+
+/** The `stopId` for a generation request that `controller` stops; its Stop sends the same id. */
+export function generationStopId(controller: AbortController): string {
+  let stopId = generationStopIds.get(controller);
+  if (!stopId) generationStopIds.set(controller, (stopId = generateClientId()));
+  return stopId;
+}
+
+/**
+ * Stops the chat's generation. With the controller of a request that sent a `stopId`, the Stop names that generation,
+ * so one that reaches the server after it ended leaves the chat's next generation running.
+ */
 export async function abortGenerationForChat(chatId: string, controller?: AbortController): Promise<void> {
   controller?.abort();
-  await api.post("/generate/abort", { chatId });
+  await api.post("/generate/abort", { chatId, stopId: controller && generationStopIds.get(controller) });
+}
+
+/** Drops a Conversation reply still waiting out its presence delay, so a reply asked for now can start. */
+export async function cancelDelayedReply(chatId: string): Promise<void> {
+  const state = useChatStore.getState();
+  const controller = state.abortControllers.get(chatId);
+  controller?.abort();
+  state.setAbortController(chatId, null);
+  state.setPerChatDelayed(chatId, null);
+  state.setDelayedCharacterInfo(null);
+  await abortGenerationForChat(chatId, controller).catch(() => undefined);
 }
 
 const notificationAutoDismissTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -241,8 +268,13 @@ interface ChatState {
    * writing" apart from "the model is done and the turn is being assembled".
    */
   narrationSavedChatIds: Set<string>;
-  /** When regenerating, the ID of the message being regenerated (so streaming shows in-place). */
+  /** When the open chat is regenerating, the ID of the message being regenerated (so streaming shows in-place). */
   regenerateMessageId: string | null;
+  /**
+   * Per-chat message being regenerated, so a swipe in one chat does not hide another chat's live reply
+   * (a chat without a regenerate target shows its stream as a new row) and switching back restores it.
+   */
+  regenerateMessageIds: Map<string, string>;
   /** During group chat individual mode, the character currently streaming. */
   streamingCharacterId: string | null;
   /** Smart response queues keyed by chatId. */
@@ -288,7 +320,7 @@ interface ChatState {
   activeConversationCall: ActiveConversationCallSnapshot | null;
   /** When true, show the active Conversation call as the full call surface instead of the micro panel. */
   conversationCallExpanded: boolean;
-  /** F10: a Mari run failed before the server ever saw it (404/network error), so the server's
+  /** A Mari run failed before the server ever saw it (404/network error), so the server's
    * in-memory workspace status has nothing to show — the top-bar edge needs its own signal. */
   mariClientRunFailed: boolean;
 
@@ -302,7 +334,7 @@ interface ChatState {
   setPendingVnReply: (chatId: string, reply: Pick<Message, "id" | "activeSwipeIndex" | "content"> | null) => void;
   setMariPhase: (chatId: string, phase: "thinking" | "updating" | "idle") => void;
   setMariDraft: (chatId: string, draft: string | null) => void;
-  setAbortController: (chatId: string, controller: AbortController | null) => void;
+  setAbortController: (chatId: string, controller: AbortController | null, targetMessageId?: string) => void;
   setBackgroundIllustration: (chatId: string, pending: boolean) => void;
   setNarrationSaved: (chatId: string, saved: boolean) => void;
   stopGeneration: (chatId?: string) => void;
@@ -312,7 +344,7 @@ interface ChatState {
   appendThinkingBuffer: (text: string, chatId?: string) => void;
   setThinkingBuffer: (text: string, chatId?: string) => void;
   clearThinkingBuffer: (chatId?: string) => void;
-  setRegenerateMessageId: (id: string | null) => void;
+  setRegenerateMessageId: (id: string | null, chatId: string) => void;
   setStreamingCharacterId: (id: string | null) => void;
   setResponseQueue: (chatId: string, characterIds: string[]) => void;
   removeFromResponseQueue: (chatId: string, characterId: string) => void;
@@ -377,13 +409,7 @@ interface ChatState {
 
 export const useChatStore = create<ChatState>()(
   subscribeWithSelector((set, get) => ({
-    activeChatId: (() => {
-      try {
-        return localStorage.getItem(STORAGE_KEY) || null;
-      } catch {
-        return null;
-      }
-    })(),
+    activeChatId: readStoredText(STORAGE_KEY) || null,
     activeChat: null,
     pendingNewChatSetups: {},
     setPendingNewChatSetup: (chat) =>
@@ -409,6 +435,7 @@ export const useChatStore = create<ChatState>()(
     backgroundIllustrationChatIds: new Set(),
     narrationSavedChatIds: new Set(),
     regenerateMessageId: null,
+    regenerateMessageIds: new Map(),
     streamingCharacterId: null,
     responseQueues: new Map(),
     typingCharacterName: null,
@@ -487,7 +514,14 @@ export const useChatStore = create<ChatState>()(
         // Clearing it would cause a black flash and wipe the background for new chats.
         // Restore per-chat typing/delayed indicators for the newly active chat
         if (id) {
-          const { perChatTyping, perChatDelayed, abortControllers, streamBuffers, thinkingBuffers } = get();
+          const {
+            perChatTyping,
+            perChatDelayed,
+            abortControllers,
+            streamBuffers,
+            thinkingBuffers,
+            regenerateMessageIds,
+          } = get();
           const typing = perChatTyping.get(id) ?? null;
           const delayed = perChatDelayed.get(id) ?? null;
           // If this chat has an active generation, restore streaming state so the
@@ -500,6 +534,7 @@ export const useChatStore = create<ChatState>()(
             streamingChatId: hasActiveGeneration ? id : null,
             streamBuffer: hasActiveGeneration ? (streamBuffers.get(id) ?? "") : "",
             thinkingBuffer: hasActiveGeneration ? (thinkingBuffers.get(id) ?? "") : "",
+            regenerateMessageId: hasActiveGeneration ? (regenerateMessageIds.get(id) ?? null) : null,
           });
         } else {
           set({
@@ -509,15 +544,12 @@ export const useChatStore = create<ChatState>()(
             streamingChatId: null,
             streamBuffer: "",
             thinkingBuffer: "",
+            regenerateMessageId: null,
           });
         }
       }
-      try {
-        if (id) localStorage.setItem(STORAGE_KEY, id);
-        else localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        /* ignore */
-      }
+      if (id) writeStoredText(STORAGE_KEY, id);
+      else removeStoredValue(STORAGE_KEY);
     },
     setStreaming: (streaming, chatId) =>
       set((state) => {
@@ -569,7 +601,7 @@ export const useChatStore = create<ChatState>()(
         else pendingVnReplies.delete(chatId);
         return { pendingVnReplies };
       }),
-    setAbortController: (chatId, controller) =>
+    setAbortController: (chatId, controller, targetMessageId) =>
       set((state) => {
         const abortControllers = new Map(state.abortControllers);
         if (!controller) {
@@ -577,12 +609,22 @@ export const useChatStore = create<ChatState>()(
           return { abortControllers };
         }
 
+        if (targetMessageId) generationTargets.set(controller, targetMessageId);
         abortControllers.set(chatId, controller);
         const backgroundIllustrationChatIds = new Set(state.backgroundIllustrationChatIds);
         backgroundIllustrationChatIds.delete(chatId);
         const narrationSavedChatIds = new Set(state.narrationSavedChatIds);
         narrationSavedChatIds.delete(chatId);
-        return { abortControllers, backgroundIllustrationChatIds, narrationSavedChatIds };
+        // A new run owns the chat from here: an earlier swipe's target must not outlive it. A swipe sets its own next.
+        const regenerateMessageIds = new Map(state.regenerateMessageIds);
+        regenerateMessageIds.delete(chatId);
+        return {
+          abortControllers,
+          backgroundIllustrationChatIds,
+          narrationSavedChatIds,
+          regenerateMessageIds,
+          ...(state.activeChatId === chatId ? { regenerateMessageId: null } : {}),
+        };
       }),
     setBackgroundIllustration: (chatId, pending) =>
       set((state) => {
@@ -608,7 +650,9 @@ export const useChatStore = create<ChatState>()(
             ? [streamingChatId]
             : [...abortControllers.keys()];
       for (const targetChatId of new Set(targetIds)) {
-        void abortGenerationForChat(targetChatId, abortControllers.get(targetChatId)).catch(() => {});
+        void abortGenerationForChat(targetChatId, abortControllers.get(targetChatId)).catch(() => {
+          // The local stream is already cut; telling the server is best-effort.
+        });
       }
     },
     appendStreamBuffer: (text, chatId) =>
@@ -685,7 +729,16 @@ export const useChatStore = create<ChatState>()(
         };
       }),
 
-    setRegenerateMessageId: (id) => set({ regenerateMessageId: id }),
+    setRegenerateMessageId: (id, chatId) =>
+      set((state) => {
+        const regenerateMessageIds = new Map(state.regenerateMessageIds);
+        if (id) regenerateMessageIds.set(chatId, id);
+        else regenerateMessageIds.delete(chatId);
+        return {
+          regenerateMessageIds,
+          ...(state.activeChatId === chatId ? { regenerateMessageId: id } : {}),
+        };
+      }),
 
     setStreamingCharacterId: (id) => set({ streamingCharacterId: id }),
 
@@ -1081,7 +1134,9 @@ export const useChatStore = create<ChatState>()(
       chatNotificationSources.clear();
       const { abortControllers } = useChatStore.getState();
       for (const [chatId, controller] of abortControllers) {
-        void abortGenerationForChat(chatId, controller).catch(() => {});
+        void abortGenerationForChat(chatId, controller).catch(() => {
+          // The local stream is already cut; telling the server is best-effort.
+        });
       }
       clearAllNotificationTimers();
       currentInputSnapshot = "";
@@ -1106,6 +1161,7 @@ export const useChatStore = create<ChatState>()(
         backgroundIllustrationChatIds: new Set(),
         narrationSavedChatIds: new Set(),
         regenerateMessageId: null,
+        regenerateMessageIds: new Map(),
         streamingCharacterId: null,
         responseQueues: new Map(),
         typingCharacterName: null,
@@ -1133,7 +1189,7 @@ export const useChatStore = create<ChatState>()(
         localStorage.removeItem(DRAFTS_KEY);
         sessionStorage.removeItem(DRAFTS_KEY);
       } catch {
-        /* ignore */
+        // Blocked storage: there is nothing to remove.
       }
     },
   })),

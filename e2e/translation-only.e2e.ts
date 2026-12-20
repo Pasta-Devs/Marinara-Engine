@@ -1,8 +1,73 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { createChat, openChat } from "./chat-fixture.js";
+import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+test("translations apply display regexes and keep plain paragraphs when the original has HTML", async ({
+  page,
+  request,
+}, info) => {
+  const character = (await (
+    await request.post("/api/characters", { data: { data: { name: "Alice", first_mes: "" } } })
+  ).json()) as { id: string };
+  const script = (await (
+    await request.post("/api/regex-scripts", {
+      data: {
+        name: "Translation marker",
+        findRegex: "ARCHIVE",
+        replaceString: "<mark>Archive</mark>",
+        placement: ["ai_output"],
+        targetCharacterIds: [character.id],
+      },
+    })
+  ).json()) as { id: string };
+  const translated = (content: string, translation: string) => ({
+    role: "assistant",
+    characterId: character.id,
+    content,
+    extra: { translation, translationSource: content, translationHidden: false },
+  });
+  const plain = "Cisza.\n\nDrzwi się otwierają.";
+  const chat = await createChat(request, {
+    name: "Translation formatting",
+    mode: "roleplay",
+    characterIds: [character.id],
+    metadata: { scopedRegexMode: "chat", translationDisplayOnly: false },
+    messages: [
+      translated("We reach ARCHIVE.", "Docieramy do ARCHIVE."),
+      translated("ARCHIVE is quiet.\n\nThe door opens.", plain),
+      translated("We leave.", "Opuszczamy ARCHIVE."),
+    ],
+  });
+  try {
+    await openChat(page, chat.id);
+    const body = page.locator(".mari-message-content");
+    const below = page.locator(".translation-text");
+    const checkTranslations = async (rows: Locator) => {
+      await expect(rows.filter({ hasText: "Docieramy" }).locator("mark")).toHaveText("Archive");
+      const html = rows.filter({ hasText: "Opuszczamy" });
+      await expect(html.locator("mark")).toHaveText("Archive");
+      await expect(html).toHaveCSS("white-space", "normal");
+      // String matchers normalize whitespace. Compare the rendered line breaks exactly.
+      expect(await rows.filter({ hasText: "Cisza." }).innerText()).toBe(plain);
+    };
+    await expect(body.filter({ hasText: "We reach" }).locator("mark")).toHaveText("Archive");
+    await checkTranslations(below);
+    await page.screenshot({ path: info.outputPath("translation-regex-both.png") });
+    await request.patch(`/api/chats/${chat.id}/metadata`, { data: { translationDisplayOnly: true } });
+    await page.reload();
+    await checkTranslations(body);
+    await expect(below).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("translation-regex-only.png") });
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+    await request.delete(`/api/regex-scripts/${script.id}`);
+    await request.delete(`/api/characters/${character.id}`);
+  }
+});
 
 for (const mode of ["roleplay", "conversation", "game"] as const) {
   test(`${mode}: automatic translation replaces the original only while its source matches`, async ({
@@ -178,7 +243,8 @@ for (const mode of ["roleplay", "conversation", "game"] as const) {
           const action = row.getByRole("button", { name: "Regenerate", exact: true });
           if (isMobile) {
             // Use touch input and keep an already revealed action bar open.
-            if (!(await action.isVisible())) await row.tap();
+            if (mode === "roleplay") await showMessageActions(row);
+            else if (!(await action.isVisible())) await row.tap();
             await action.tap();
             await page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true }).tap();
           } else {

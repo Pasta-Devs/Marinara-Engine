@@ -206,19 +206,35 @@ function enumTableShape(node) {
   properties.table.maxProperties = 40;
 }
 
-// What winning a contest does is at least one thing: it applies, ends, pushes or stabilizes (1.193). A
-// refinement, so the editor is told here. Found by its shape: the first three side by side. A contest
-// is rolled against a defender or a fixed difficulty (1.193), exactly one: found by the two side by side.
+// What a contest's result does is at least one thing: it applies, ends, pushes (by `push`, `pushRead` or
+// both), stabilizes, or puts conditions on both sides (1.193), or deals damage (1.862). A refinement, so
+// the editor is told here. Found by its shape: the first three side by side with `both`, which an entry's
+// mechanics, an item's use and a creature's action never have. A contest is rolled against
+// a defender, a fixed difficulty (1.193), the target's own DC (1.862) or the dying's recovery DC (1.876),
+// exactly one: found by the first two side by side. A critical failure does something too.
 function contestDoesSomething(node) {
   if (Array.isArray(node)) return node.forEach(contestDoesSomething);
   if (!node || typeof node !== "object") return;
   Object.values(node).forEach(contestDoesSomething);
   const properties = node.properties;
   if (node.type === "object" && properties?.defender && properties.difficulty && properties.attacker) {
-    node.allOf = [...(node.allOf ?? []), { oneOf: [{ required: ["defender"] }, { required: ["difficulty"] }] }];
+    const against = ["defender", "difficulty", "defenderDc", "recoveryDc"].filter((key) => properties[key]);
+    node.allOf = [...(node.allOf ?? []), { oneOf: against.map((key) => ({ required: [key] })) }];
+    // The target's own DC is read off one save or one check.
+    if (properties.defenderDc) properties.defenderDc.oneOf = [{ required: ["save"] }, { required: ["check"] }];
+    if (properties.onCriticalLoss) requireAnyOf(properties.onCriticalLoss, ["appliesToActor", "raisesDying"]);
   }
-  if (node.type !== "object" || !properties?.applies || !properties.ends || !properties.push) return;
-  requireAnyOf(node, ["applies", "ends", "push", ...(properties.stabilizes ? ["stabilizes"] : [])]);
+  if (node.type !== "object" || !properties?.applies || !properties.ends || !properties.push || !properties.both)
+    return;
+  requireAnyOf(node, [
+    "applies",
+    "ends",
+    "push",
+    ...(properties.pushRead ? ["pushRead"] : []),
+    ...(properties.stabilizes ? ["stabilizes"] : []),
+    "both",
+    ...(properties.damage ? ["damage"] : []),
+  ]);
 }
 
 // A rest step's `to` is a word only on a state, where it is "default" or one of the state's values;
@@ -495,6 +511,8 @@ function oneSourceForCreature(node) {
   if (node.type !== "object" || !properties?.sheet || !properties.actions || !properties.tier) return;
   const casting = properties.spellcasting;
   casting.properties.spells.uniqueItems = true;
+  // Each habitat once (1.863).
+  if (properties.habitats) properties.habitats.uniqueItems = true;
   casting.allOf = [
     {
       if: { required: ["coven"] },
@@ -793,6 +811,122 @@ function boundSpellcastingRecords(node) {
   }
 }
 
+// The draft-7 keywords whose value is a schema, a list of schemas, or a map of names to schemas. Only
+// these places may hold a `$ref`: an `enum`, `const` or `required` value is data, whatever it looks like.
+const SCHEMA_KEYWORDS = new Set([
+  "additionalItems",
+  "additionalProperties",
+  "contains",
+  "else",
+  "if",
+  "items",
+  "not",
+  "propertyNames",
+  "then",
+]);
+const SCHEMA_LIST_KEYWORDS = new Set(["allOf", "anyOf", "items", "oneOf"]);
+const SCHEMA_MAP_KEYWORDS = new Set(["dependencies", "patternProperties", "properties"]);
+
+/** Calls `visit(holder, key)` for each object subschema directly under a schema node. */
+function forEachSubschema(node, visit) {
+  for (const [keyword, value] of Object.entries(node)) {
+    if (!value || typeof value !== "object") continue;
+    if (Array.isArray(value)) {
+      if (SCHEMA_LIST_KEYWORDS.has(keyword)) value.forEach((_, index) => visit(value, index));
+    } else if (SCHEMA_KEYWORDS.has(keyword)) visit(node, keyword);
+    else if (SCHEMA_MAP_KEYWORDS.has(keyword)) {
+      // A `dependencies` value that lists property names is data too.
+      for (const [name, child] of Object.entries(value)) {
+        if (child && typeof child === "object" && !Array.isArray(child)) visit(value, name);
+      }
+    }
+  }
+}
+
+const DEFINITIONS = "#/definitions/";
+
+/**
+ * Zod writes a subschema out again wherever it is used: one value reference appeared 549 times and
+ * the file came to 3 MB. Each subschema that repeats is written once under `definitions` and named
+ * with a `$ref` wherever it stood (`definitions` is draft-7's name for what later drafts call `$defs`).
+ * This runs last, on the finished tree, because a pass above may have changed one copy and not
+ * another: only copies that came out identical are shared. A `$ref` node holds nothing else, since
+ * draft-7 ignores whatever sits beside a `$ref`.
+ */
+function shareRepeatedSubschemas(root) {
+  const unshared = JSON.stringify(root);
+  const counts = new Map();
+  const count = (node) =>
+    forEachSubschema(node, (holder, key) => {
+      const text = JSON.stringify(holder[key]);
+      counts.set(text, (counts.get(text) ?? 0) + 1);
+      count(holder[key]);
+    });
+  count(root);
+
+  // A subschema with a `default` anywhere in it stays in place too, or a validator that fills defaults
+  // in would fill different ones: Ajv's `useDefaults` does not follow a property's `$ref` to its
+  // default, and it fills in the defaults behind a `$ref` that an `anyOf` around it would have skipped.
+  const holdsDefault = (node) => {
+    if (node.default !== undefined) return true;
+    let found = false;
+    forEachSubschema(node, (holder, key) => {
+      found ||= holdsDefault(holder[key]);
+    });
+    return found;
+  };
+  const definitions = {};
+  const names = new Map();
+  const share = (node) =>
+    forEachSubschema(node, (holder, key) => {
+      const text = JSON.stringify(holder[key]);
+      // A `$ref` costs about 30 characters, so a subschema shorter than two of them is left in place.
+      if (counts.get(text) < 2 || text.length <= 60 || holdsDefault(holder[key])) return share(holder[key]);
+      let name = names.get(text);
+      if (!name) {
+        name = `s${names.size.toString(36)}`;
+        names.set(text, name);
+        definitions[name] = holder[key];
+        share(holder[key]);
+      }
+      holder[key] = { $ref: `${DEFINITIONS}${name}` };
+    });
+  share(root);
+
+  // A subschema inside a shared one was counted once for each copy of its parent, so some
+  // definitions are used only once. Those go back where they stood.
+  const uses = new Map();
+  const tally = (node) =>
+    forEachSubschema(node, (holder, key) => {
+      const ref = holder[key].$ref;
+      if (ref) uses.set(ref, (uses.get(ref) ?? 0) + 1);
+      else tally(holder[key]);
+    });
+  [root, ...Object.values(definitions)].forEach(tally);
+  const restore = (node) =>
+    forEachSubschema(node, (holder, key) => {
+      const ref = holder[key].$ref;
+      if (ref && uses.get(ref) === 1) {
+        const name = ref.slice(DEFINITIONS.length);
+        holder[key] = definitions[name];
+        delete definitions[name];
+      }
+      if (!holder[key].$ref) restore(holder[key]);
+    });
+  [root, ...Object.values(definitions)].forEach(restore);
+
+  // With every `$ref` written back in, the tree must be the one this started from, character for
+  // character, or an editor would be reading a different schema.
+  const expand = (node) => {
+    if (Array.isArray(node)) return node.map(expand);
+    if (!node || typeof node !== "object") return node;
+    if (node.$ref) return expand(definitions[node.$ref.slice(DEFINITIONS.length)]);
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, expand(value)]));
+  };
+  if (JSON.stringify(expand(root)) !== unshared) throw new Error("Sharing subschemas changed the ruleset schema");
+  root.definitions = definitions;
+}
+
 const schema = rulesetDefinitionSchema.toJSONSchema({ target: "draft-7", io: "input", reused: "inline" });
 // Zod refinements are not emitted, but JSON Schema can express unique clock sizes directly.
 schema.properties.clocks.properties.sizes.uniqueItems = true;
@@ -839,17 +973,15 @@ enumTableShape(schema);
 restStepTo(schema);
 contestDoesSomething(schema);
 allowAnnotations(schema);
-const text = `${JSON.stringify(
-  {
-    $schema: schema.$schema,
-    title: "Marinara Engine Game Mode ruleset",
-    description:
-      "Generated by scripts/generate-ruleset-schema.mjs from packages/shared/src/schemas/ruleset.schema.ts. Do not edit by hand.",
-    ...schema,
-  },
-  null,
-  2,
-)}\n`;
+shareRepeatedSubschemas(schema);
+// Compact: editors read this file, never people, and pretty-printing made it 13 MB in every clone.
+const text = `${JSON.stringify({
+  $schema: schema.$schema,
+  title: "Marinara Engine Game Mode ruleset",
+  description:
+    "Generated by scripts/generate-ruleset-schema.mjs from packages/shared/src/schemas/ruleset.schema.ts. Do not edit by hand.",
+  ...schema,
+})}\n`;
 
 if (process.argv.includes("--check")) {
   // A Windows checkout may hold the file with CRLF line endings; that is not staleness.

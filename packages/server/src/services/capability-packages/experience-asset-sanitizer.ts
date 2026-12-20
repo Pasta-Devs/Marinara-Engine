@@ -4,7 +4,7 @@
 // and comment chunks and anything after their end. Music loses its tags (ID3, APE, RIFF INFO, Ogg
 // comments and cover art). Data must be JSON. What is stored is only what plays or draws.
 import { ExperienceFileError, experienceFileType } from "@marinara-engine/shared";
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
@@ -66,7 +66,7 @@ function describe(extension: string) {
 
 const ascii = (data: Buffer, start: number, length: number) => data.toString("latin1", start, start + length);
 
-// ── PNG: keep the chunks that draw the picture, in order, and nothing after IEND ──
+// PNG: keep the chunks that draw the picture, in order, and nothing after IEND
 
 const PNG_KEPT = new Set([
   "IHDR",
@@ -105,7 +105,7 @@ function stripPng(data: Buffer): Buffer {
   return Buffer.concat(parts);
 }
 
-// ── JPEG: drop APPn (but JFIF and Adobe) and comments, and anything after EOI ──
+// JPEG: drop APPn (but JFIF and Adobe) and comments, and anything after EOI
 
 function stripJpeg(data: Buffer): Buffer {
   const parts: Buffer[] = [data.subarray(0, 2)];
@@ -155,7 +155,7 @@ function stripJpeg(data: Buffer): Buffer {
   return Buffer.concat(parts);
 }
 
-// ── GIF: keep frames, frame timing and the loop count; drop comments, text and other extensions ──
+// GIF: keep frames, frame timing and the loop count; drop comments, text and other extensions
 
 function stripGif(data: Buffer): Buffer {
   if (data.length < 13) malformed("it stops before its end");
@@ -202,7 +202,7 @@ function stripGif(data: Buffer): Buffer {
   return Buffer.concat(parts);
 }
 
-// ── RIFF (WebP, WAV): keep the chunks that draw or play, rewrite the size ──
+// RIFF (WebP, WAV): keep the chunks that draw or play, rewrite the size
 
 function stripRiff(data: Buffer, form: string, kept: Set<string>, onKept?: (type: string, chunk: Buffer) => Buffer) {
   if (data.length < 12 || ascii(data, 0, 4) !== "RIFF" || ascii(data, 8, 4) !== form)
@@ -249,7 +249,7 @@ function stripWav(data: Buffer): Buffer {
   return stripped;
 }
 
-// ── MP3: drop ID3v2 tags in front, ID3v1 and APE tags behind; what is left starts with a frame ──
+// MP3: drop ID3v2 tags in front, ID3v1 and APE tags behind; what is left starts with a frame
 
 function stripMp3(data: Buffer): Buffer {
   let start = 0;
@@ -294,7 +294,7 @@ function stripMp3(data: Buffer): Buffer {
   return data.subarray(start, end);
 }
 
-// ── Ogg: Vorbis or Opus streams only; their comment packet is blanked in place, pages re-checksummed ──
+// Ogg: Vorbis or Opus streams only; their comment packet is blanked in place, pages re-checksummed
 
 const OGG_CRC = (() => {
   const table = new Uint32Array(256);

@@ -73,13 +73,13 @@ In Roleplay **Individual** mode with **Smart** or **Manual** order, the picker's
 
 ### Trigger a reply by hand
 
-Use the **Trigger Response** picker to choose a speaker. On a computer it is a button beside **Send**, labeled **Trigger character response**. On a phone it is under **Trigger Response** in the tools tray you open from the message bar. To name a speaker in text, type `@` and the character name. An autocomplete list appears.
+Use the **Trigger Response** picker to choose a speaker. It is a button beside **Send**, labeled **Trigger character response**, on a computer and on a phone. To name a speaker in text, type `@` and the character name. An autocomplete list appears.
 
 ### More Individual settings
 
 - **Add Turn To Prompt** is on by default. It adds a short instruction naming which character should reply.
 - **Name Prefix History** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
-- **Others' Public Faces** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public Face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public Face, and inactive characters, are left out. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card-tab).
+- **Others' Public Faces** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public Face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public Face, and inactive characters, are left out. They go right after the first system message unless your preset has an **Others' Public Faces** marker, which puts them wherever it sits. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card-tab). For the marker, see [Prompt Presets](../prompts/presets.md).
 
 In Roleplay Individual mode, each character's turn sends only its own character card, with its Example Dialogue, Depth Prompt, and Post-History Instructions. The lorebook entries that apply to that character, the Author's Note, and preset sections stay whole, even when they describe another character, so use them for what every character should know. To give the characters another member's card, put that member's card ID macro in a preset section. This needs a chat with a prompt preset. See [Reference another card by its ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -91,7 +91,15 @@ In Conversation Individual mode, each turn also leaves out text marked as anothe
 
 ### Character Exchanges (Conversation)
 
-Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to let characters talk to each other while you are away. It is off by default and appears only in a group chat. It runs only while Marinara is open in your browser, and it shares the daily message limit of autonomous messages. It works with or without character schedules. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to let the characters talk to each other, not only to you. It is off by default and appears only in a group chat. It works with or without character schedules.
+
+- **After your message.** In an **Individual** chat, once the characters have answered you, another character answers the last one after a short pause. The more talkative a character, the more likely it is the one who answers. Up to two more replies may follow, each depending on the talkativeness of the character who answers. Sending a new message or pressing **Stop** ends it. This works with **Autonomous Messages** on or off, runs only in the chat you have open, and doesn't count toward the daily message limit. In a **Grouped** chat, the characters already talk to each other inside the one reply.
+- **On their own.** Only while **Autonomous Messages** is on too. Once the chat has been quiet for a character's check-in wait, that character may start a conversation with the others. More talkative characters start more often. A character who is offline, busy, paused in the group or in a scene doesn't take part. The characters only start after you have written in the chat once.
+- **How it sounds.** In a **Grouped** chat, the opening character and the others talk in one reply. In an **Individual** chat, the others answer one at a time, up to three replies per exchange. After a check-in, the others can still answer it the same way.
+- **When it pauses.** After two exchanges you haven't seen, the characters wait until you open the chat. After six exchanges since your last message, they wait until you write something, whether you read them or not. Each exchange without a reply from you also makes the next one wait a little longer.
+- **Limits.** Exchanges that start on their own, and replies to a check-in, share the daily message limit of autonomous messages. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+- **Where it runs.** Exchanges that start on their own run while Marinara is open, in this chat or in the background, and on the server while no browser has Marinara open.
+- **With a linked Roleplay.** When the chat follows its Roleplay's time, the characters don't start an exchange while you are playing that Roleplay.
 
 ## Settings and defaults
 

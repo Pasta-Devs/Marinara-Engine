@@ -18,9 +18,11 @@ import {
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { RulesetSpendToggle } from "./RulesetSpendToggle";
+import { RulesetDyingValue } from "./RulesetDyingValue";
 import { ArtIcon } from "./ArtIcon";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { rulesetCombatNames, type RulesetCombatNames } from "../../lib/ruleset-combat-log";
+import { rulesetConditionName } from "../../lib/ruleset-condition-name";
 import { initialsOf } from "../../lib/tactical-board-look";
 import { rulesetHealthPercent } from "../../lib/ruleset-combat-board";
 import { cn } from "../../lib/utils";
@@ -121,7 +123,7 @@ export function RulesetTurnOrder({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onControl: (id: string, controller: CombatController) => void;
-  /** Every companion at once (Alyssa 2026-10-26: "let this toggle be easy to find"). */
+  /** Every companion at once ("let this toggle be easy to find"). */
   onControlCompanions?: (controller: CombatController) => void;
   /** Whether the player picks their own symbol spends (1.382), in a fight that has them. */
   onSpends?: (choose: boolean) => void;
@@ -140,7 +142,7 @@ export function RulesetTurnOrder({
   // The leader is the character the player plays as their own, as the fight says; else whoever of the
   // party is still standing first, as the old controls said. Theirs is shown and locked.
   const leader = view.lead ?? units.find((unit) => unit.side === "player" && unit.hp > 0)?.id;
-  // In a shared room (2026-10-26) only the viewer's own are theirs to command; the rest say who plays them.
+  // In a shared room only the viewer's own are theirs to command; the rest say who plays them.
   const yours = (id: string) => !view.yours || view.yours.includes(id);
   // The companions, all at once: every party member but the leader, whoever was called aside.
   const companions = view.combatants.filter(
@@ -222,7 +224,7 @@ export function RulesetTurnOrder({
             playedBy,
             combatant.kind ? rulesetKindLine(combatant.kind, text) : "",
             combatant.tier ? t("game.combat.ruleset.status.tier", { label: names.tier(combatant.tier) }) : "",
-            // Its legendary points as they stand, on the board's table too (laptop 2026-10-26: shown
+            // Its legendary points as they stand, on the board's table too (shown
             // only on the classic status list).
             combatant.legendary
               ? t("game.combat.ruleset.status.legendary", {
@@ -374,7 +376,11 @@ function RulesetCombatantDetail({
     !combatant.concentrating &&
     !(combatant.damageModifiers?.length ?? 0) &&
     !(combatant.saveModifiers?.length ?? 0);
-  const track = combatant.dying ? combatant.deathTrack : undefined;
+  const dyingRule = definition.combat?.dying;
+  const dyingSaves = dyingRule?.kind === "saves" ? dyingRule : undefined;
+  const deathTrack = combatant.deathTrack;
+  const track = combatant.dying && deathTrack && "successes" in deathTrack ? deathTrack : undefined;
+  const dyingValue = deathTrack && "dying" in deathTrack ? deathTrack : undefined;
   return (
     <div
       data-combatant-detail={combatant.id}
@@ -385,9 +391,7 @@ function RulesetCombatantDetail({
           {combatant.conditions.map((condition) => (
             <span key={condition.id} className={CHIP}>
               <ArtIcon ids={rulesetConditionIcons(definition, condition.id)} className="h-3.5 w-3.5" />
-              {typeof condition.rounds === "number"
-                ? t("game.combat.ruleset.status.conditionRounds", { label: condition.label, rounds: condition.rounds })
-                : condition.label}
+              {rulesetConditionName(condition, t)}
             </span>
           ))}
           {combatant.concentrating && (
@@ -398,6 +402,7 @@ function RulesetCombatantDetail({
           {profile && <span className={CHIP}>{profile}</span>}
         </div>
       )}
+      {dyingValue && <RulesetDyingValue track={dyingValue} names={names} t={t} />}
       {track && (
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
           {(
@@ -407,7 +412,7 @@ function RulesetCombatantDetail({
             ] as const
           ).map(([which, value, max, tone]) => (
             <Fragment key={which}>
-              <span>{names.track(definition.combat?.dying?.[which] ?? "")}</span>
+              <span>{names.track(dyingSaves?.[which] ?? "")}</span>
               <span
                 role="img"
                 aria-label={t("game.combat.ruleset.screen.ofMax", { value, max })}
@@ -434,7 +439,9 @@ function RulesetCombatantDetail({
       ))}
       {combatant.damageModifiers?.map((source, index) => (
         <p key={`damage-${index}`} className="m-0">
-          <span className="font-semibold text-[var(--foreground)]">{source.name}.</span>{" "}
+          <span className="font-semibold text-[var(--foreground)]">
+            {rulesetConditionName({ label: source.name, points: source.points }, t)}.
+          </span>{" "}
           {source.facts.map((fact) => rulesetEffectPhrase(fact, t)).join("; ")}
         </p>
       ))}
@@ -456,7 +463,9 @@ function RulesetCombatantDetail({
             .join(", ")}
         </p>
       ) : null}
-      {empty && !combatant.carrying?.length && <p className="m-0">{t("game.combat.ruleset.screen.nothingSpecial")}</p>}
+      {empty && !combatant.carrying?.length && !(dyingValue?.dying || dyingValue?.wounded || dyingValue?.doomed) && (
+        <p className="m-0">{t("game.combat.ruleset.screen.nothingSpecial")}</p>
+      )}
     </div>
   );
 }

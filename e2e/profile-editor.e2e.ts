@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 
@@ -26,6 +26,8 @@ test("profile editor keeps library navigation accessible and saves native select
   const personaResponse = await request.post("/api/characters/personas", { data: { name: personaName } });
   expect(personaResponse.ok()).toBeTruthy();
   const persona = (await personaResponse.json()) as { id: string };
+  // An open chat list synced to the shared server by an earlier spec would cover the chat on a phone.
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -160,6 +162,9 @@ test("profile editor keeps library navigation accessible and saves native select
       const profileField = reopenedSettings.getByLabel("Profile", { exact: true });
       // The open profile editor may cover the field, so open it from the keyboard, as a user would.
       const pickProfile = async (profile: { id: string; name: string }) => {
+        // A dialog moves focus a frame after it opens or closes. The chats step hands it back to New, which opened the
+        // editor. Let that frame pass first, or the late focus takes the Enter meant for this field.
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
         await profileField.focus();
         await page.keyboard.press("Enter");
         const picker = page.getByRole("dialog", { name: "Profile", exact: true });

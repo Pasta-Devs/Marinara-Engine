@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
 // Middleware helper: recently refused devices
-// ──────────────────────────────────────────────
 // Remembers, in memory only, which devices the access gates turned away, so the
 // host can tell the owner that a device tried to connect. Keeps no addresses in
 // the answer: a device label and the reason are enough to act on.
 
-import { randomBytes } from "node:crypto";
+import { bytesToBase64Url } from "@marinara-engine/shared";
 import type { FastifyRequest } from "fastify";
 import { deviceLabel } from "../config/login-credential.js";
-import { multiplayerPeerSocketKey as clientAddressKey } from "../services/multiplayer/peer-server.js";
+import { multiplayerPeerSocketKey as clientAddressKey } from "../platform/multiplayer/peer-server.js";
 
 export type RefusalReason = "noLogin" | "allowlist";
 export type RefusedDevice = { id: string; label: string; reason: RefusalReason; at: number };
@@ -33,7 +31,12 @@ export function recordRefusal(request: FastifyRequest, reason: RefusalReason): v
   const key = `${address}|${label}|${reason}`;
   const known = refusals.get(key);
   refusals.delete(key);
-  refusals.set(key, { id: known?.id ?? randomBytes(9).toString("base64url"), label, reason, at: now });
+  refusals.set(key, {
+    id: known?.id ?? bytesToBase64Url(crypto.getRandomValues(new Uint8Array(9))),
+    label,
+    reason,
+    at: now,
+  });
   if (refusals.size > MAX_REFUSALS) refusals.delete(refusals.keys().next().value!);
 }
 

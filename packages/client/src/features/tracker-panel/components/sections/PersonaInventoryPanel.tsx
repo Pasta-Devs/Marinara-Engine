@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { HeartPulse, Sparkles } from "lucide-react";
+import { HeartPulse, Shirt, Sparkles } from "lucide-react";
 import type { CharacterStat, Persona } from "@marinara-engine/shared";
-import { isTrackerFieldLocked, personaStatTrackerLockKey, personaStatusTrackerLockKey } from "@marinara-engine/shared";
+import {
+  isTrackerFieldLocked,
+  personaStatTrackerLockKey,
+  personaPoolTrackerLockKey,
+  personaStatusTrackerLockKey,
+  personaOutfitTrackerLockKey,
+  personaCustomFieldTrackerLockKey,
+} from "@marinara-engine/shared";
 import type { TrackerPanelSide, TrackerStatDisplayMode } from "../../../../stores/ui.store";
 import { useCharacterSprites, type SpriteInfo } from "../../../../hooks/use-characters";
 import { getTrackerCardPortraitView, parseTrackerCardColorConfig } from "../../../../lib/tracker-card-colors";
@@ -44,6 +51,7 @@ import type { PersonaPortraitSaveSnapshot } from "../../hooks/use-persona-portra
 import type { StatIconLookup } from "../../hooks/use-stat-icons";
 import { PersonaPortraitStage } from "./PersonaPortraitStage";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { usePersonaStatsFieldSettings } from "../../hooks/use-persona-stats-field-settings";
 
 const PERSONA_COCKPIT_SHELF_CLASS = cn(
   "pointer-events-none absolute inset-x-0 top-5 z-0 h-[9rem] overflow-hidden border-b border-[color-mix(in_srgb,var(--tracker-profile-dialogue-border)_46%,transparent)] shadow-[inset_0_10px_18px_color-mix(in_srgb,var(--background)_20%,transparent),inset_0_-12px_22px_color-mix(in_srgb,var(--background)_44%,transparent)] @min-[380px]:h-[10.5rem]",
@@ -66,9 +74,15 @@ export function PersonaInventoryPanel({
   statDisplayMode,
   resolveStatIcon,
   personaStats,
+  personaPools,
+  outfit,
+  customFields,
   action,
   onSaveStatus,
   onUpdatePersonaStats,
+  onUpdatePersonaPools,
+  onSaveOutfit,
+  onUpdateCustomFields,
   onAddPersonaStat,
   deleteMode,
   addMode,
@@ -84,9 +98,15 @@ export function PersonaInventoryPanel({
   statDisplayMode: TrackerStatDisplayMode;
   resolveStatIcon: StatIconLookup;
   personaStats: CharacterStat[];
+  personaPools: CharacterStat[];
+  outfit: string;
+  customFields: Array<{ name: string; value: string }>;
   action?: ReactNode;
   onSaveStatus: (status: string) => void;
   onUpdatePersonaStats: (stats: CharacterStat[]) => void;
+  onUpdatePersonaPools: (pools: CharacterStat[]) => void;
+  onSaveOutfit: (outfit: string) => void;
+  onUpdateCustomFields: (fields: Array<{ name: string; value: string }>) => void;
   onAddPersonaStat: () => void;
   deleteMode: boolean;
   addMode: boolean;
@@ -96,6 +116,7 @@ export function PersonaInventoryPanel({
   onToggleCollapsed?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const { fieldsOn } = usePersonaStatsFieldSettings();
   const { fieldLocks, lockMode, onToggleFieldLock } = useTrackerLockContext();
   const trackerWindow = useTrackerWindow();
   const personaPortraitSaveTimeoutsRef = useRef(new Map<string, number>());
@@ -147,7 +168,8 @@ export function PersonaInventoryPanel({
           personaPortraitSaveTimeoutsRef.current.set(persona.id, timeoutId);
         }
       : undefined;
-  const showPersonaStatDeck = personaStats.length > 0 || addMode;
+  const showPersonaStatDeck = fieldsOn.includes("stats") && (personaStats.length > 0 || addMode);
+  const showPersonaPools = fieldsOn.includes("pools") && personaPools.length > 0;
   const renderPersonaGauges = shouldRenderStatGauges(statDisplayMode, addMode, deleteMode, lockMode);
   const personaPortraitSide = getTrackerProfilePortraitSide(trackerPanelSide);
   const personaDetailsSide = getOppositeTrackerProfileSide(personaPortraitSide);
@@ -242,12 +264,70 @@ export function PersonaInventoryPanel({
               <div
                 className={cn(
                   PERSONA_PROFILE_DETAILS_COLUMN_CLASS,
+                  (fieldsOn.includes("outfit") || fieldsOn.includes("customFields")) && "overflow-y-auto",
                   TRACKER_PROFILE_PORTRAIT_FRAME_STAGE_MAX_CLASS,
                   TRACKER_PROFILE_ORDER_CLASS_BY_SIDE[personaDetailsSide],
                   TRACKER_PROFILE_DETAILS_SEAM_BORDER_CLASS_BY_SIDE[personaDetailsSide],
                 )}
               >
-                {renderStatusStrip()}
+                {fieldsOn.includes("status") && renderStatusStrip()}
+                {fieldsOn.includes("outfit") && (
+                  <div className={PERSONA_STATUS_STRIP_CLASS}>
+                    <Shirt
+                      size="0.75rem"
+                      className="relative z-[1] mt-0.5 shrink-0 text-[var(--tracker-profile-label-icon)]"
+                    />
+                    <InlineEdit
+                      value={outfit}
+                      onSave={onSaveOutfit}
+                      placeholder={localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
+                      className="relative z-[1] min-h-5 flex-1 rounded-[2px] px-0.5 py-0 text-[0.6875rem] font-medium leading-[0.875rem] text-[color-mix(in_srgb,var(--tracker-profile-text)_92%,var(--muted-foreground)_8%)] hover:bg-[var(--accent)]/18"
+                      title={outfit || localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
+                      ariaLabel={localizeUi("ui.trackerPanel.personainventorypanel.value1Outfit", {
+                        value1: personaName,
+                      })}
+                      previewLineCount={3}
+                      showEditHint={false}
+                      locked={isTrackerFieldLocked(fieldLocks, personaOutfitTrackerLockKey())}
+                      lockMode={lockMode}
+                      onToggleLock={() => onToggleFieldLock?.(personaOutfitTrackerLockKey())}
+                    />
+                  </div>
+                )}
+                {fieldsOn.includes("customFields") && customFields.length > 0 && (
+                  <div className="relative z-[1] mt-1 grid gap-px border-t border-[color-mix(in_srgb,var(--tracker-profile-rule)_34%,transparent)] pt-1 text-[0.5625rem] @min-[176px]:text-[0.625rem]">
+                    {customFields.map((field, index) => (
+                      <div
+                        key={`${field.name}-${index}`}
+                        className="grid min-w-0 grid-cols-[minmax(2.05rem,0.42fr)_minmax(0,1fr)] items-center gap-0.5 @min-[176px]:grid-cols-[minmax(2.35rem,0.42fr)_minmax(0,1fr)] @min-[176px]:gap-1"
+                      >
+                        <span className="min-w-0 truncate px-0.5 py-0 font-medium" title={field.name}>
+                          {field.name}
+                        </span>
+                        <InlineEdit
+                          value={field.value}
+                          onSave={(value) =>
+                            onUpdateCustomFields(
+                              customFields.map((row, rowIndex) => (rowIndex === index ? { ...row, value } : row)),
+                            )
+                          }
+                          placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
+                          ariaLabel={localizeUi("ui.chat.combinedplayerpanel.value1Value", { value1: field.name })}
+                          className="min-w-0 px-0.5 py-0"
+                          scrollOnHover
+                          locked={isTrackerFieldLocked(
+                            fieldLocks,
+                            personaCustomFieldTrackerLockKey(field, "value", index),
+                          )}
+                          lockMode={lockMode}
+                          onToggleLock={() =>
+                            onToggleFieldLock?.(personaCustomFieldTrackerLockKey(field, "value", index))
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
               <PersonaPortraitStage
                 persona={persona}
@@ -261,23 +341,52 @@ export function PersonaInventoryPanel({
                 onPortraitFocusChange={updatePersonaPortraitFocus}
               />
 
-              {showPersonaStatDeck && (
+              {(showPersonaStatDeck || showPersonaPools) && (
                 <div className={cn(PERSONA_STAT_DECK_CLASS, renderPersonaGauges ? "p-px" : "p-1")}>
-                  <StatList
-                    stats={personaStats}
-                    onUpdate={onUpdatePersonaStats}
-                    onAdd={onAddPersonaStat}
-                    deleteMode={deleteMode}
-                    addMode={addMode}
-                    visualTone="instrument"
-                    displayMode={statDisplayMode}
-                    resolveIcon={(stat, occurrence) => resolveStatIcon.resolvePersonaStatIcon(stat.name, occurrence)}
-                    onSetIcon={(stat, occurrence, icon) =>
-                      resolveStatIcon.setPersonaStatIcon(stat.name, occurrence, icon)
-                    }
-                    onRemapIcons={resolveStatIcon.remapPersonaStatIcons}
-                    getLockKey={(index, field, stat) => personaStatTrackerLockKey(stat ?? index, field, index)}
-                  />
+                  {showPersonaStatDeck && (
+                    <StatList
+                      stats={personaStats}
+                      onUpdate={onUpdatePersonaStats}
+                      onAdd={onAddPersonaStat}
+                      deleteMode={deleteMode}
+                      addMode={addMode}
+                      visualTone="instrument"
+                      displayMode={statDisplayMode}
+                      resolveIcon={(stat, occurrence) => resolveStatIcon.resolvePersonaStatIcon(stat.name, occurrence)}
+                      onSetIcon={(stat, occurrence, icon) =>
+                        resolveStatIcon.setPersonaStatIcon(stat.name, occurrence, icon)
+                      }
+                      onRemapIcons={resolveStatIcon.remapPersonaStatIcons}
+                      getLockKey={(index, field, stat) => personaStatTrackerLockKey(stat ?? index, field, index)}
+                    />
+                  )}
+                  {showPersonaPools && (
+                    <div
+                      className={
+                        showPersonaStatDeck
+                          ? "space-y-1 border-t border-[var(--tracker-profile-slot-rule)]/40 pt-1"
+                          : undefined
+                      }
+                    >
+                      <StatList
+                        stats={personaPools}
+                        onUpdate={onUpdatePersonaPools}
+                        onAdd={() => {}}
+                        visualTone="instrument"
+                        displayMode={renderPersonaGauges ? "gauges" : "bars"}
+                        resolveIcon={(stat, occurrence) =>
+                          resolveStatIcon.resolvePersonaStatIcon(stat.name, occurrence, "pools")
+                        }
+                        onSetIcon={(stat, occurrence, icon) =>
+                          resolveStatIcon.setPersonaStatIcon(stat.name, occurrence, icon, "pools")
+                        }
+                        onRemapIcons={(previous, next, previousIndexForNext) =>
+                          resolveStatIcon.remapPersonaStatIcons(previous, next, previousIndexForNext, "pools")
+                        }
+                        getLockKey={(index, field, stat) => personaPoolTrackerLockKey(stat ?? index, field, index)}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>

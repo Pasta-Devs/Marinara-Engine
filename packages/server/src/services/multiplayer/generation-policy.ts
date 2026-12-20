@@ -1,6 +1,8 @@
+import type { messages, messageSwipes, gameStateSnapshots } from "../../db/schema/index.js";
+import type { GameDicePoolRow } from "../storage/game-dice-pools.storage.js";
 import type { ChatUserIdentity } from "../chat-user-identity.js";
-import { AsyncLocalStorage } from "node:async_hooks";
-import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS } from "@marinara-engine/shared";
+import { createAsyncContext } from "../../platform/async-context.js";
+import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS, recordOrEmpty } from "@marinara-engine/shared";
 import { buildPartyNpcId, isPartyNpcId } from "../generation/game-party-utils.js";
 
 /** Only the host's room coordinator constructs this authority; it is never request JSON. */
@@ -28,14 +30,99 @@ export interface RoomGenerationPolicy extends GenerationRoomContext {
   memories: Record<string, Array<{ from: string; summary: string }>>;
 }
 
-const roomGeneration = new AsyncLocalStorage<RoomGenerationPolicy | null>();
+const roomGeneration = createAsyncContext<RoomGenerationPolicy | null>();
 export const currentRoomGeneration = (): RoomGenerationPolicy | undefined => roomGeneration.getStore() ?? undefined;
 export function runWithRoomGeneration<T>(policy: RoomGenerationPolicy | null, operation: () => T): T {
   return roomGeneration.run(policy, operation);
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+export interface RoomMessageRows {
+  message: typeof messages.$inferSelect;
+  swipe: typeof messageSwipes.$inferSelect;
+}
+
+export interface PendingGameReply {
+  roomId: string;
+  epoch: string;
+  messageId: string;
+  content: string;
+  /** Present on disk only while the chat, reply and game state are being flushed. */
+  writing?: RoomMessageRows & {
+    state: typeof gameStateSnapshots.$inferSelect | null;
+    dice?: GameDicePoolRow;
+  };
+  players: Array<{ id: string; name: string; isHost: boolean; classic?: unknown }>;
+}
+
+// A finish receipt only replays the shard writes. The chat already contains the
+// applied turn or ended room, so running the GM commands again would double them.
+export interface PendingGameFinish {
+  roomId: string;
+  epoch: string;
+  finishing:
+    | { weather: { snapshotId: string; messageId: string; weather?: string; temperature?: string } }
+    | { archive: RoomMessageRows[] };
+}
+
+export function pendingGameWrite(metadata: Record<string, unknown>) {
+  const room = recordOrEmpty(metadata.multiplayer);
+  const pending = metadata.multiplayerGamePending as PendingGameReply | PendingGameFinish | undefined;
+  if (
+    pending &&
+    typeof pending === "object" &&
+    room.role === "host" &&
+    pending.roomId === room.roomId &&
+    pending.epoch === room.epoch
+  )
+    return pending;
+}
+
+export function pendingGameReply(metadata: Record<string, unknown>) {
+  const pending = pendingGameWrite(metadata);
+  if (pending && !("finishing" in pending)) return pending;
+}
+
+export function assertRoomGameSettled(metadata: Record<string, unknown>) {
+  assertSoloGameSettled(metadata);
+  if (pendingGameWrite(metadata))
+    throw Object.assign(new Error("Retry or resume the pending multiplayer Game turn before continuing."), {
+      statusCode: 409,
+    });
+}
+
+export function assertRoomRepliesRemovable(metadata: Record<string, unknown>, ids: readonly string[]) {
+  const pending = pendingGameWrite(metadata);
+  if (!pending) return;
+  const blocked =
+    "finishing" in pending
+      ? "archive" in pending.finishing
+        ? pending.finishing.archive.some(({ message }) => ids.includes(message.id))
+        : ids.includes(pending.finishing.weather.messageId)
+      : ids.includes(pending.messageId);
+  if (blocked)
+    throw Object.assign(
+      new Error(
+        "The multiplayer Game turn still needs this reply. Retry or resume the turn before deleting it. If the room ended, restart the Engine with multiplayer enabled for recovery.",
+      ),
+      { statusCode: 409 },
+    );
+}
+
+/** Ending a room revokes access immediately. A deferred turn must settle before solo play can change its state. */
+export function assertSoloGameSettled(metadata: Record<string, unknown>) {
+  if (recordOrEmpty(metadata.multiplayer).status === "ended" && pendingGameWrite(metadata))
+    throw Object.assign(
+      new Error(
+        "The last multiplayer Game turn needs recovery. Restart the Engine with multiplayer enabled before continuing this Game.",
+      ),
+      { statusCode: 409 },
+    );
+}
+
+/** A chat that hosts a live room: its replies get no connected-chat context, so previews of them get none either. */
+export function hostsLiveRoom(metadata: Record<string, unknown>): boolean {
+  const room = recordOrEmpty(metadata.multiplayer);
+  return room.role === "host" && room.status !== "ended";
 }
 
 export function resolveRoomGenerationPolicy(
@@ -45,8 +132,9 @@ export function resolveRoomGenerationPolicy(
   authority?: GenerationRoomContext,
 ): RoomGenerationPolicy | null {
   authority?.signal?.throwIfAborted();
-  const room = record(metadata.multiplayer);
-  if (room.role !== "host" || room.status === "ended") {
+  const room = recordOrEmpty(metadata.multiplayer);
+  if (!hostsLiveRoom(metadata)) {
+    assertSoloGameSettled(metadata);
     if (authority) throw new Error("The room generation authority is no longer active.");
     return null;
   }
@@ -63,8 +151,8 @@ export function resolveRoomGenerationPolicy(
     throw new Error("Shared-room generation must be coordinated by the active host room.");
   const participants = Array.isArray(room.participants)
     ? room.participants.filter((value): value is Participant => {
-        const participant = record(value);
-        const persona = record(participant.persona);
+        const participant = recordOrEmpty(value);
+        const persona = recordOrEmpty(participant.persona);
         return (
           participant.joinsNextRound !== true &&
           typeof participant.id === "string" &&
@@ -78,8 +166,8 @@ export function resolveRoomGenerationPolicy(
   if (!participants.length || participants.filter((participant) => participant.isHost).length !== 1)
     throw new Error("The room's approved roster is invalid.");
   // In a game each player plays the card bound to them, which the Game Master must not voice either
-  // (laptop room playtest 2026-10-30: the GM spoke for a guest's "Guest Hero" in the opening).
-  const cards = Array.isArray(metadata.gameCharacterCards) ? metadata.gameCharacterCards.map(record) : [];
+  // (the GM spoke for a guest's "Guest Hero" in the opening).
+  const cards = Array.isArray(metadata.gameCharacterCards) ? metadata.gameCharacterCards.map(recordOrEmpty) : [];
   for (const [index, participant] of participants.entries()) {
     const bound = cards.find((card) => card.multiplayerParticipantId === participant.id);
     const name = typeof bound?.name === "string" ? bound.name.trim().slice(0, 80) : "";
@@ -87,7 +175,7 @@ export function resolveRoomGenerationPolicy(
   }
   const characters: RoomGenerationPolicy["characters"] = Array.isArray(room.characters)
     ? room.characters.flatMap((value) => {
-        const character = record(value);
+        const character = recordOrEmpty(value);
         return typeof character.id === "string" &&
           typeof character.name === "string" &&
           (character.role === "character" || character.role === "gm")
@@ -97,11 +185,11 @@ export function resolveRoomGenerationPolicy(
     : [];
   const approvedCharacterIds = characters.map((character) => character.id);
   const memories: RoomGenerationPolicy["memories"] = {};
-  for (const [id, values] of Object.entries(record(metadata.multiplayerCharacterMemories))) {
+  for (const [id, values] of Object.entries(recordOrEmpty(metadata.multiplayerCharacterMemories))) {
     if (!approvedCharacterIds.includes(id) || !Array.isArray(values)) continue;
     memories[id] = values
       .flatMap((value) => {
-        const memory = record(value);
+        const memory = recordOrEmpty(value);
         return typeof memory.from === "string" && typeof memory.summary === "string"
           ? [{ from: memory.from, summary: memory.summary }]
           : [];
@@ -163,7 +251,7 @@ export function roomAgentAllowed(type: string, settings?: unknown): boolean {
   if (room.signal?.aborted) return false;
   const results = ROOM_AGENT_RESULTS[type];
   if (!results) return false;
-  const resultType = record(settings).resultType;
+  const resultType = recordOrEmpty(settings).resultType;
   return resultType === undefined || (typeof resultType === "string" && results.includes(resultType));
 }
 
@@ -174,7 +262,7 @@ export function filterRoomGamePartyCharacterIds(
 ): string[] {
   const trackedNpcIds = new Set(
     (Array.isArray(metadata.gameNpcs) ? metadata.gameNpcs : []).flatMap((value) => {
-      const name = record(value).name;
+      const name = recordOrEmpty(value).name;
       return typeof name === "string" && name.trim() ? [buildPartyNpcId(name)] : [];
     }),
   );
@@ -196,13 +284,13 @@ export function roomGenerationMetadata(metadata: Record<string, unknown>): Recor
     gamePartyCharacterIds: filterRoomGamePartyCharacterIds(metadata, room.characterIds),
     discordWebhookUrl: "",
     conversationCommandToggles: {
-      ...record(metadata.conversationCommandToggles),
+      ...recordOrEmpty(metadata.conversationCommandToggles),
       ...Object.fromEntries(
         CONVERSATION_COMMAND_KEYS.filter((key) => !ROOM_CONVERSATION_COMMANDS.has(key)).map((key) => [key, false]),
       ),
     },
     roleplayCommandToggles: {
-      ...record(metadata.roleplayCommandToggles),
+      ...recordOrEmpty(metadata.roleplayCommandToggles),
       ...Object.fromEntries(
         ROLEPLAY_COMMAND_KEYS.filter((key) => !ROOM_ROLEPLAY_COMMANDS.has(key)).map((key) => [key, false]),
       ),
@@ -258,8 +346,17 @@ export function roomHostIdentity(): ChatUserIdentity | null {
     scenario: "",
     backstory: "",
     appearance: "",
+    outfit: "",
+    currentWardrobe: [],
+    wardrobeTriggers: [],
     publicFace: "",
     imageAppearanceOverride: "",
+    wardrobeOutfitTags: null,
+    wardrobeSpriteLink: null,
+    wardrobeReferenceImages: [],
+    wardrobeSpriteFolderIds: [],
+    wardrobeChoices: null,
+    imageNegativeTags: "",
     avatarPath: null,
     avatarCrop: null,
     nameColor: null,

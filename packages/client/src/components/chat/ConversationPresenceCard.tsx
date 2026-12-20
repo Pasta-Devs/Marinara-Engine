@@ -8,25 +8,27 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, ChevronDown, RefreshCw, Settings2, Trash2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CalendarClock, ChevronDown, Clock, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   getActiveStatusOverride,
+  getConversationSentInfluences,
   type ConversationPresenceStatus,
   type ConversationStatusOverride,
   type WeekSchedule,
 } from "@marinara-engine/shared";
 import type { Message } from "@marinara-engine/shared";
-import { chatKeys, conversationStatusKeys, useUpdateChatMetadata } from "../../hooks/use-chats";
+import { chatKeys, useConversationStatuses, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { characterKeys, useUpdateCharacter } from "../../hooks/use-characters";
-import { useGenerate } from "../../hooks/use-generate";
+import { useConversationReplyNow } from "../../hooks/use-conversation-reply-now";
 import { api } from "../../lib/api-client";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
-import { useChatStore } from "../../stores/chat.store";
+import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { isDesktopShellNavigationTarget } from "../../lib/chat-floating-ui-events";
 import { Popover } from "../ui/Popover";
+import { Avatar } from "../ui/Avatar";
 import type { CharacterMap } from "./chat-area.types";
 import {
   CHAT_TOOLBAR_IDENTITY_PILL_SIZE_CLASS,
@@ -42,21 +44,9 @@ import {
 } from "../ui/neutral-surface-styles";
 import { ConversationPresenceScheduleSection } from "./ConversationPresenceScheduleSection";
 import { formatRelativeContact } from "../../lib/relative-time";
+import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
-
-type StatusEntry = {
-  status: ConversationPresenceStatus;
-  activity: string;
-  schedule?: WeekSchedule;
-  override?: ConversationStatusOverride;
-  lastContact?: string;
-};
-
-type StatusResponse = {
-  statuses: Record<string, StatusEntry>;
-  needsRefresh?: boolean;
-};
 
 type OpenSettingsOptions = { initialSection?: "autonomous" | null };
 
@@ -79,20 +69,6 @@ const STATUS_OPTIONS: Array<{ status: ConversationPresenceStatus; label: string 
   { status: "dnd", label: "Busy" },
   { status: "offline", label: "Offline" },
 ];
-
-function statusDotClass(status?: string) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
-}
-
-function statusLabel(status?: string) {
-  return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
-}
 
 function asStatus(value: unknown): ConversationPresenceStatus {
   return value === "idle" || value === "dnd" || value === "offline" ? value : "online";
@@ -147,7 +123,6 @@ export function ConversationPresenceCard({
   const [editingCharacterId, setEditingCharacterId] = useState<string | null>(null);
   const [statusMenuCharacterId, setStatusMenuCharacterId] = useState<string | null>(null);
   const [pendingStatuses, setPendingStatuses] = useState<Record<string, ConversationPresenceStatus>>({});
-  const [replyNowCharacterId, setReplyNowCharacterId] = useState<string | null>(null);
   const [draftActivity, setDraftActivity] = useState("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -164,13 +139,8 @@ export function ConversationPresenceCard({
   const qc = queryClient;
   const updateMeta = useUpdateChatMetadata();
   const updateCharacter = useUpdateCharacter();
-  const { generate } = useGenerate();
-  const activeAbortController = useChatStore((s) => s.abortControllers.get(chatId) ?? null);
-  const delayedInfo = useChatStore((s) => s.perChatDelayed.get(chatId) ?? null);
+  const { activeAbortController, delayedInfo, activeReply, replyNow } = useConversationReplyNow(chatId);
   const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
-  const setAbortController = useChatStore((s) => s.setAbortController);
-  const setDelayedCharacterInfo = useChatStore((s) => s.setDelayedCharacterInfo);
-  const setPerChatDelayed = useChatStore((s) => s.setPerChatDelayed);
   const overrides = useMemo(
     () => parseOverrides(chatMeta.conversationStatusOverrides),
     [chatMeta.conversationStatusOverrides],
@@ -179,12 +149,7 @@ export function ConversationPresenceCard({
   const schedulesEnabled =
     chatMeta.conversationSchedulesEnabled === true ||
     (chatMeta.conversationSchedulesEnabled == null && Object.keys(schedules).length > 0);
-  const statusesQuery = useQuery({
-    queryKey: conversationStatusKeys.detail(chatId),
-    queryFn: async ({ signal }) => api.get<StatusResponse>(`/conversation/status/${chatId}`, { signal }),
-    enabled: !!chatId && chatCharIds.length > 0,
-    refetchInterval: () => (document.hidden ? false : 60_000),
-  });
+  const statusesQuery = useConversationStatuses(chatId, chatCharIds.length > 0);
   const statusInvalidationSignature = useMemo(() => {
     const statuses = statusesQuery.data?.statuses;
     if (!statuses) return null;
@@ -358,6 +323,18 @@ export function ConversationPresenceCard({
     [chatCharIds, chatId, needsScheduleRefresh, queryClient, refetchStatuses],
   );
 
+  // A message, another swipe or something passed on changes how long the chat stays on its Roleplay's time.
+  const lastMessage = messages?.at(-1);
+  const lastMessageKey = lastMessage
+    ? `${lastMessage.id}:${lastMessage.activeSwipeIndex}:${getConversationSentInfluences({ ...lastMessage.extra }).length}`
+    : null;
+  const readMessageKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!lastMessageKey || readMessageKeyRef.current === lastMessageKey) return;
+    readMessageKeyRef.current = lastMessageKey;
+    void refetchStatuses();
+  }, [lastMessageKey, refetchStatuses]);
+
   // Only characters explicitly opted into automatic renewal report needsRefresh.
   useEffect(() => {
     if (!chatId || !needsScheduleRefresh || isRefreshing) return;
@@ -375,11 +352,16 @@ export function ConversationPresenceCard({
     className:
       "min-w-[8.5rem] max-w-[min(20rem,calc(100vw-8rem))] justify-start gap-2 px-2.5 text-[var(--foreground)]/80 hover:text-[var(--foreground)]/90 max-md:min-w-[7.5rem] max-md:max-w-[calc(100vw-5.75rem)]",
   });
-  const avatarShellClass =
-    "relative block h-5 w-5 overflow-hidden rounded-full ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6";
-  const avatarFallbackClass =
-    "flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)]/10 text-[0.5rem] font-bold text-[var(--foreground)]/70 ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6 max-md:text-[0.5625rem]";
-  const title = characters.map((c) => `${c.name}: ${c.activity || statusLabel(c.status)}`).join(", ");
+  const storyTime = statusesQuery.data?.storyTime ?? null;
+  const storyTimeLabel = storyTime
+    ? storyTime.now
+      ? localizeUi("chat.presence.storyTime.titleWithTime", { time: storyTime.now })
+      : localizeUi("chat.presence.storyTime.title")
+    : null;
+  const title = [
+    characters.map((c) => `${c.name}: ${c.activity || statusLabel(c.status)}`).join(", "),
+    ...(storyTimeLabel ? [storyTimeLabel] : []),
+  ].join("\n");
 
   const saveOverride = async (
     characterId: string,
@@ -418,11 +400,7 @@ export function ConversationPresenceCard({
         delete next[characterId];
         return next;
       });
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.conversationpresencecard.failedToSavePresenceOverride"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToSavePresenceOverride"));
       return false;
     }
   };
@@ -442,38 +420,11 @@ export function ConversationPresenceCard({
       await qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       void statusesQuery.refetch();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.conversationpresencecard.failedToClearPresenceOverride"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToClearPresenceOverride"));
     }
   };
 
-  const replyNow = async (characterId: string) => {
-    if (replyNowCharacterId || !delayedInfo?.characterIds?.includes(characterId)) return;
-    setReplyNowCharacterId(characterId);
-    try {
-      activeAbortController?.abort();
-      setAbortController(chatId, null);
-      setPerChatDelayed(chatId, null);
-      setDelayedCharacterInfo(null);
-      await api.post("/generate/abort", { chatId }).catch(() => undefined);
-      const produced = await generate({
-        chatId,
-        connectionId: null,
-        forCharacterId: characterId,
-        skipPresenceDelay: true,
-      });
-      if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
-      );
-    } finally {
-      setReplyNowCharacterId(null);
-    }
-  };
+  const canReplyAll = characters.length > 1 && !!activeAbortController && !!delayedInfo?.characterIds?.length;
 
   const beginEditing = (character: (typeof characters)[number]) => {
     setEditingCharacterId(character.id);
@@ -540,18 +491,16 @@ export function ConversationPresenceCard({
         {characters.length === 1 ? (
           <>
             <div className="relative flex-shrink-0">
-              {characters[0].avatarUrl ? (
-                <span className={avatarShellClass}>
-                  <img
-                    src={avatarPreviewSrc(characters[0].avatarUrl)}
-                    alt={characters[0].name}
-                    className="h-full w-full object-cover"
-                    style={getAvatarCropStyle(characters[0].avatarCrop)}
-                  />
-                </span>
-              ) : (
-                <div className={avatarFallbackClass}>{characters[0].name[0]}</div>
-              )}
+              <Avatar
+                src={characters[0].avatarUrl ? avatarPreviewSrc(characters[0].avatarUrl) : null}
+                alt={characters[0].name}
+                crop={characters[0].avatarCrop}
+                size="xs"
+                className="ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6"
+                fallbackFrameClassName="bg-[var(--foreground)]/10"
+                fallbackClassName="text-[0.5rem] font-bold text-[var(--foreground)]/70 max-md:text-[0.5625rem]"
+                fallback={characters[0].name[0]}
+              />
               <span
                 className={cn(
                   "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-[1.5px] ring-[var(--card)]",
@@ -576,18 +525,16 @@ export function ConversationPresenceCard({
             >
               {characters.slice(0, 3).map((character, index) => (
                 <div key={character.id} className="absolute top-0" style={{ left: index * 12 }}>
-                  {character.avatarUrl ? (
-                    <span className={avatarShellClass}>
-                      <img
-                        src={avatarPreviewSrc(character.avatarUrl)}
-                        alt={character.name}
-                        className="h-full w-full object-cover"
-                        style={getAvatarCropStyle(character.avatarCrop)}
-                      />
-                    </span>
-                  ) : (
-                    <div className={avatarFallbackClass}>{character.name[0]}</div>
-                  )}
+                  <Avatar
+                    src={character.avatarUrl ? avatarPreviewSrc(character.avatarUrl) : null}
+                    alt={character.name}
+                    crop={character.avatarCrop}
+                    size="xs"
+                    className="ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6"
+                    fallbackFrameClassName="bg-[var(--foreground)]/10"
+                    fallbackClassName="text-[0.5rem] font-bold text-[var(--foreground)]/70 max-md:text-[0.5625rem]"
+                    fallback={character.name[0]}
+                  />
                   <span
                     className={cn(
                       "absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full ring-[1px] ring-[var(--card)]",
@@ -607,6 +554,14 @@ export function ConversationPresenceCard({
             </span>
           </>
         )}
+        {storyTimeLabel && (
+          <Clock
+            size="0.75rem"
+            role="img"
+            aria-label={storyTimeLabel}
+            className="ml-auto shrink-0 text-[var(--muted-foreground)]"
+          />
+        )}
       </button>
 
       {open &&
@@ -614,7 +569,7 @@ export function ConversationPresenceCard({
           <div
             ref={popoverRef}
             data-chat-floating-panel
-            className={cn(NEUTRAL_PANEL_SHELL, "mari-chat-style-surface fixed z-[9999] overflow-hidden")}
+            className={cn(NEUTRAL_PANEL_SHELL, "mari-chat-style-surface fixed z-(--mari-layer-popup) overflow-hidden")}
             style={{
               top: position.top,
               left: `max(calc(var(--mari-chat-ui-inset-left, 0px) + 0.75rem), min(${position.left}px, calc(100vw - var(--mari-chat-ui-inset-right, 0px) - ${position.width}px - 0.75rem)))`,
@@ -666,6 +621,34 @@ export function ConversationPresenceCard({
                 "max-h-[min(28rem,calc(100vh-12rem))] space-y-2 overflow-y-auto p-2",
               )}
             >
+              {storyTime && (
+                <div className="flex items-start gap-2 rounded-xl bg-[var(--secondary)]/70 px-3 py-2.5 ring-1 ring-[var(--border)]">
+                  <Clock size="0.8125rem" aria-hidden className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
+                  <div className="min-w-0">
+                    <div className="break-words text-xs font-medium text-[var(--foreground)]">{storyTimeLabel}</div>
+                    <div className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+                      {storyTime.roundsOnceHeard !== null && storyTime.roundsOnceHeard < storyTime.roundsLeft
+                        ? localizeUi("chat.presence.storyTime.roundsOrHeard", {
+                            count: storyTime.roundsLeft,
+                            heard: storyTime.roundsOnceHeard,
+                          })
+                        : localizeUi("chat.presence.storyTime.rounds", { count: storyTime.roundsLeft })}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {canReplyAll && (
+                <button
+                  type="button"
+                  disabled={!!activeReply}
+                  className="inline-flex w-full items-center justify-center rounded-md bg-[var(--foreground)]/8 px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] disabled:cursor-wait disabled:opacity-60"
+                  onClick={() => void replyNow(null)}
+                >
+                  {activeReply && activeReply.characterId === null
+                    ? localizeUi("ui.chat.conversationpresencecard.replyingNow")
+                    : localizeUi("ui.chat.conversationpresencecard.replyAll")}
+                </button>
+              )}
               {characters.map((character) => {
                 const activity = character.override?.activity ?? character.activity;
                 const isManual = !!character.override;
@@ -676,7 +659,7 @@ export function ConversationPresenceCard({
                   statusesQuery.data?.statuses[character.id]?.lastContact ?? lastContactByCharacterId[character.id];
                 const lastContactLabel = lastContact ? formatRelativeContact(lastContact) : null;
                 const canReplyNow = !!activeAbortController && !!delayedInfo?.characterIds?.includes(character.id);
-                const isReplyNowPending = replyNowCharacterId === character.id;
+                const isReplyNowPending = activeReply?.characterId === character.id;
 
                 return (
                   <div
@@ -688,20 +671,17 @@ export function ConversationPresenceCard({
                   >
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-start gap-3">
-                        {character.avatarUrl ? (
-                          <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-xl ring-1 ring-[var(--border)]/80">
-                            <img
-                              src={avatarPreviewSrc(character.avatarUrl)}
-                              alt={character.name}
-                              className="h-full w-full object-cover"
-                              style={getAvatarCropStyle(character.avatarCrop)}
-                            />
-                          </span>
-                        ) : (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-xs font-bold text-[var(--foreground)]/70 ring-1 ring-[var(--border)]/80">
-                            {character.name[0]}
-                          </div>
-                        )}
+                        <Avatar
+                          src={character.avatarUrl ? avatarPreviewSrc(character.avatarUrl) : null}
+                          alt={character.name}
+                          crop={character.avatarCrop}
+                          size="xl"
+                          shape="rounded"
+                          className="rounded-xl ring-1 ring-[var(--border)]/80"
+                          fallbackFrameClassName="bg-[var(--secondary)]"
+                          fallbackClassName="text-xs font-bold text-[var(--foreground)]/70"
+                          fallback={character.name[0]}
+                        />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-center gap-2">
@@ -817,7 +797,7 @@ export function ConversationPresenceCard({
                       {canReplyNow && (
                         <button
                           type="button"
-                          disabled={!!replyNowCharacterId}
+                          disabled={!!activeReply}
                           className="mt-2 inline-flex w-full items-center justify-center rounded-md bg-[var(--foreground)]/8 px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] disabled:cursor-wait disabled:opacity-60"
                           onClick={() => void replyNow(character.id)}
                         >
@@ -834,7 +814,7 @@ export function ConversationPresenceCard({
                       anchorRef={statusAnchorRef}
                       role="menu"
                       aria-label={localizeUi("ui.chat.conversationpresencecard.chooseConversationStatus")}
-                      className="w-[180px] rounded-lg bg-[var(--popover)] p-1 text-[var(--popover-foreground)] ring-1 ring-[var(--border)]"
+                      className="w-[180px] p-1"
                     >
                       {STATUS_OPTIONS.map((option) => {
                         const selected = (pendingStatuses[character.id] ?? character.status) === option.status;
@@ -850,7 +830,7 @@ export function ConversationPresenceCard({
                               "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.6875rem] transition-colors disabled:opacity-60",
                               selected
                                 ? "bg-[var(--accent)] text-[var(--foreground)]"
-                                : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
+                                : "text-[var(--foreground)] hover:bg-[var(--accent)]",
                             )}
                           >
                             <span className={cn("h-2 w-2 shrink-0 rounded-full", statusDotClass(option.status))} />

@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Store: floating windows (open state, z-order, remembered layout)
 //
 // Every window built on <FloatingWindow> shares this store, keyed by window id.
 // Open state, hosts and stacking order are runtime only; pinned windows reopen from the layout (geometry,
 // pinned, locked, popped-out drawers) belongs to the open chat, which loads it
 // with `hydrate` and saves `selectWindowLayoutSnapshot` (use-chat-window-layout).
-// ──────────────────────────────────────────────
 import { create } from "zustand";
+import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
 import {
   isHostDrawerWindowId,
   mergePhoneMenuOrder,
@@ -31,7 +30,7 @@ export const TRACKER_PANEL_BUBBLE_ID = "tracker-panel";
 /** Above the chat HUD (z-40/50), below menus (9000+), modals (10000) and the Help overlay (10050). */
 export const FLOATING_WINDOW_Z_BASE = 70;
 /**
- * A `layer="top"` window: one above --mari-layer-omnibar (mari.css), so Professor Mari's modal never covers it.
+ * A `layer="top"` window: one above --mari-layer-omnibar (globals.css), so Professor Mari's modal never covers it.
  * Written against the variable, so it follows the layer; command-center.regression.ts limits who may use it.
  */
 export const TOP_LAYER_WINDOW_Z_INDEX = "calc(var(--mari-layer-omnibar) + 1)";
@@ -76,7 +75,7 @@ interface FloatingWindowState {
   dockDrawer: (id: FloatingWindowId) => void;
   /** Shrinks a minimizable window back to its bubble (one never opened is minimized already). */
   minimizeWindow: (id: FloatingWindowId) => void;
-  /** Restores the default view: every window back in place and every drawer back in its host. */
+  /** Restores the default view on this device: computer windows, drawers and buttons, or phone bubbles and menu. */
   resetView: () => void;
   /** Loads a chat's saved layout, replacing the previous chat's. */
   hydrate: (snapshot: unknown) => void;
@@ -197,14 +196,13 @@ export const useFloatingWindowStore = create<FloatingWindowState>()((set, get) =
         stack: state.stack.filter((entry) => entry !== id),
       };
     }),
+  // Desktop and phone layouts are saved side by side, so Reset View clears only the viewport it runs on.
+  // `detached` is one shared flag per drawer: a phone keeps it (the drawer stays a bubble, back at its default spot).
   resetView: () =>
     set((state) => ({
-      layouts: {},
-      detached: {},
-      phoneBubbles: {},
-      bubbles: {},
-      phoneMenu: undefined,
-      buttonLayout: undefined,
+      ...(isPhoneWindowLayout()
+        ? { phoneBubbles: {}, phoneMenu: undefined }
+        : { layouts: {}, detached: {}, bubbles: {}, buttonLayout: undefined }),
       resetRevision: state.resetRevision + 1,
     })),
   hydrate: (snapshot) => {
@@ -270,11 +268,8 @@ export function selectWindowRestored(
   return isPhoneWindowLayout() ? state.open[id] === true : state.layouts[id]?.minimized === false;
 }
 
-/** The chat's phone presentation: windows show as sheets, and minimizable ones as bubbles. */
-export const PHONE_LAYOUT_QUERY = "(max-width: 767px)";
-
 export function isPhoneWindowLayout() {
-  return typeof window !== "undefined" && window.matchMedia?.(PHONE_LAYOUT_QUERY).matches === true;
+  return matchesMediaQuery(PHONE_LAYOUT_QUERY);
 }
 
 /** Pinned windows ignore outside presses and other panels. Phones show windows as sheets, which never pin. */

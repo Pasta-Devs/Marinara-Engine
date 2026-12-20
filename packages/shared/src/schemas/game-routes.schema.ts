@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TTS_VOICE_MAX_LENGTH } from "../types/tts.js";
 import { GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
 import { TACTICAL_BATTLEFIELD_SIZES, TERRAIN_DATA } from "../features/tactical-combat/types.js";
 import { SYMBOL_DICE_NOTATION_MAX_LENGTH } from "../features/rulesets/symbol-dice-notation.js";
@@ -64,6 +65,8 @@ export const gameRouteSetupSchema = z.object({
   preferences: z.string().max(5000).default(""),
   streaming: z.boolean().optional().default(true),
   debugMode: z.boolean().optional().default(false),
+  /** #10955: the id the setup's Stop sends, as a generation request's `stopId`. */
+  stopId: z.string().min(1).max(100).optional(),
 });
 
 export const gameRouteGameStartSchema = z.object({
@@ -118,7 +121,7 @@ export const gameRouteRecruitPartyMemberSchema = z.object({
   copyOf: z.string().min(1).max(200).optional(),
   /** A condition of the pinned ruleset the copy holds from the start: Simulacrum's halved health. */
   condition: z.string().min(1).max(80).optional(),
-  /** MRPG games (owner 2026-11-06): the level the Game Master has this late joiner come in at, and their
+  /** MRPG games: the level the Game Master has this late joiner come in at, and their
    *  growths and stats off the norm as it wrote them ("strength+30, speed+20"). */
   mrpg: z
     .object({
@@ -166,7 +169,7 @@ export const gameRouteWorldKitWriteSchema = z.object({
   start: worldKitSchema.optional(),
   language: z.string().max(100).optional(),
   /** The generation settings the game's setup chose (its reasoning effort among them), over the connection's
-   *  own (cheap-GM playtest 2026-10-26: a world written at the connection's maximum effort, not the Medium
+   *  own (a world written at the connection's maximum effort, not the Medium
    *  the wizard was set to, stalled the game). */
   generationParameters: z.unknown().optional(),
   debugMode: z.boolean().optional(),
@@ -333,6 +336,9 @@ export const gameRouteSetupConfigSchema = z.object({
   violence: z.enum(GAME_VIOLENCE_LEVELS).optional(),
   contentBoundaries: z.string().max(GAME_CONTENT_BOUNDARIES_MAX_CHARS).nullable().optional(),
   gmCharacterId: z.string().nullable().optional(),
+  gmVoice: z
+    .object({ id: z.string().trim().min(1).max(TTS_VOICE_MAX_LENGTH), source: z.string().trim().min(1).max(200) })
+    .optional(),
   partyCharacterIds: z.array(z.string()),
   personaId: z.string().nullable().optional(),
   /** Installed package that provides this game's experience. Same shape the manifest allows for an id,
@@ -348,10 +354,10 @@ export const gameRouteSetupConfigSchema = z.object({
     .optional(),
   worldKit: worldKitSchema.optional(),
   world: gameWorldSchema.optional(),
-  /** The world as it was made (W11), for a world another generator made: checked whole when read, kept
+  /** The world as it was made, for a world another generator made: checked whole when read, kept
    *  as the game's snapshot, and never stored in the game's metadata. */
   worldSnapshot: z.unknown().optional(),
-  /** The world's story script (worldgen W10): read here, checked against the world once it is read. */
+  /** The world's story script: read here, checked against the world once it is read. */
   story: storyScriptSchema.optional(),
   /** Opaque config owned by that experience — persisted verbatim, never read by the host. */
   experienceConfig: z
@@ -590,7 +596,7 @@ export const gameRouteCombatRoundBodySchema = z.object({
         name: gameRouteGeneratedRequiredStringSchema,
         description: gameRouteGeneratedRequiredStringSchema,
         ownerName: gameRouteGeneratedOptionalStringSchema,
-        // A word the Engine has none of ("charge") goes off as an attack does (laptop playtest 2026-10-25).
+        // A word the Engine has none of ("charge") goes off as an attack does.
         trigger: z.enum(["round_interval", "hp_threshold", "on_hit", "on_attack", "passive"]).catch("on_attack"),
         interval: z.number().optional(),
         hpThreshold: z.number().optional(),
@@ -689,7 +695,7 @@ export const gameRouteTacticalStateSchema = z
   .object({
     schemaVersion: z.literal(1),
     weather: combatWeatherSchema.optional(),
-    // The setting's elements (worldgen W6c): a state the client sends back is checked before it is read.
+    // The setting's elements: a state the client sends back is checked before it is read.
     elements: worldElementSetSchema.optional(),
     grid: z
       .object({
@@ -737,7 +743,7 @@ export const gameRouteTacticalStateSchema = z
     log: z.array(z.record(z.string(), z.unknown())).max(2000),
     difficulty: z.string(),
     outcome: z.enum(["victory", "defeat", "fled"]).optional(),
-    // The order a fight by initiative takes turns in (combat C6c): ids, at most one a unit.
+    // The order a fight by initiative takes turns in: ids, at most one a unit.
     initiative: z
       .object({ order: z.array(z.string().min(1).max(200)).max(40) })
       .strict()
@@ -763,7 +769,7 @@ export const gameRouteCombatTacticalStartBodySchema = z.object({
   enemies: z.array(gameRouteTacticalCombatantSchema).min(1).max(20),
   seed: tacticalBattlefieldSeedSchema.optional(),
   weather: combatWeatherSchema.nullable().optional(),
-  // Scene-derived battlefield theming (Round 2). Unknown strings normalize
+  // Scene-derived battlefield theming. Unknown strings normalize
   // in the engine (environment → default, formation → "line").
   environment: z.string().optional(),
   formation: z.string().optional(),
@@ -776,7 +782,7 @@ export const gameRouteCombatTacticalActionBodySchema = z.object({
   action: gameRouteTacticalActionSchema,
 });
 
-// An action's span, or (the overworld's real time, worldgen W8) a number of minutes.
+// An action's span, or (the overworld's real time) a number of minutes.
 export const gameRouteTimeAdvanceBodySchema = z.union([
   z.object({ chatId: z.string().min(1), action: z.string().min(1).max(50) }),
   z.object({
@@ -1072,6 +1078,18 @@ export const gameRouteGenerateAssetsSchema = z.object({
     .max(10)
     .optional(),
   forceNpcAvatarNames: z.array(z.string().min(1).max(200)).max(10).optional(),
+  /** NPC profiles read from the story for the prompt review (its `npcStoryProfiles`), sent back on confirmation. */
+  npcStoryProfiles: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(200),
+        description: z.string().min(1).max(500),
+        gender: z.string().max(80).nullable().optional(),
+        pronouns: z.string().max(80).nullable().optional(),
+      }),
+    )
+    .max(10)
+    .optional(),
   illustration: z
     .object({
       segment: z.number().int().min(0).max(500).optional(),

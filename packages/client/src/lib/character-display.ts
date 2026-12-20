@@ -37,6 +37,12 @@ export function getCharacterTitle(character: CharacterDisplayInfo | null | undef
   return title || null;
 }
 
+/** "Name - Title" for a one-line label, so two cards with the same name stay apart (#10085). */
+export function formatCharacterNameWithTitle(character: CharacterDisplayInfo): string {
+  const title = getCharacterTitle(character);
+  return title ? `${character.name} - ${title}` : character.name;
+}
+
 export function getCharacterLookupAliases(character: CharacterDisplayInfo | null | undefined): string[] {
   const aliases: string[] = [];
   const seen = new Set<string>();

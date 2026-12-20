@@ -1,21 +1,19 @@
-// ──────────────────────────────────────────────
 // Hook: Background Autonomous Polling
-// ──────────────────────────────────────────────
 // Polls for autonomous messages on inactive conversation chats.
 // Lives at the AppShell level so it persists across chat switches.
 // The active chat's autonomous messaging is handled by ConversationView.
 
 import { useEffect, useRef } from "react";
 import { normalizeAvatarCrop, type AvatarCrop, type Chat, type Message } from "@marinara-engine/shared";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, ApiError } from "../lib/api-client";
 import { shouldSuppressAutonomousMessages, toAutonomousPresenceStatus } from "../lib/user-status";
-import { useChatStore } from "../stores/chat.store";
+import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../lib/local-notifications";
 import { playConfiguredNotificationPing } from "../lib/notification-sound";
-import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
+import { captureChatMetadataVersion, chatKeys, chatListQuery, guardServerChatSnapshot } from "./use-chats";
 import { characterKeys } from "./use-characters";
 import { upsertPersistedMessages } from "./use-generate";
 
@@ -26,6 +24,7 @@ interface AutonomousCheckResult {
   inactivityMs: number;
   generationStartedAt?: number;
   autonomousIntentKey?: string;
+  chainExchangeReplies?: boolean;
 }
 
 interface BusyDelayResult {
@@ -60,7 +59,7 @@ function parseMeta(chat: RawChat): Record<string, unknown> {
  * Fetch the ids of chats eligible for background autonomous messaging.
  *
  * Prefers the lightweight server-filtered endpoint (#4704). Falls back to the
- * legacy full-list fetch with local filtering when the endpoint is missing or
+ * app's cached chat list with local filtering when the endpoint is missing or
  * returns an unexpected shape (an older server routes the path to GET /:id),
  * so a new client against an old server keeps working instead of going
  * silently dead. A definitive 404 latches the fallback for the session so we
@@ -69,7 +68,7 @@ function parseMeta(chat: RawChat): Record<string, unknown> {
  */
 let candidatesEndpointUnavailable = false;
 
-async function fetchAutonomousCandidates(): Promise<Array<{ id: string }>> {
+async function fetchAutonomousCandidates(qc: QueryClient): Promise<Array<{ id: string }>> {
   if (!candidatesEndpointUnavailable) {
     try {
       const candidates = await api.get<Array<{ id: string }>>("/chats/autonomous-candidates");
@@ -86,7 +85,7 @@ async function fetchAutonomousCandidates(): Promise<Array<{ id: string }>> {
       // Fall through to the legacy path either way.
     }
   }
-  const allChats = await api.get<RawChat[]>("/chats");
+  const allChats: RawChat[] = await qc.fetchQuery({ ...chatListQuery, retry: false });
   return allChats.filter((chat) => {
     if (chat.mode !== "conversation") return false;
     try {
@@ -115,6 +114,8 @@ export function useBackgroundAutonomousPolling() {
   useEffect(() => {
     mountedRef.current = true;
     const delayTimers = busyDelayTimers.current;
+    // The Set is never replaced, so cleanup can use the one captured here.
+    const generatingFor = generatingForRef.current;
 
     const poll = async () => {
       if (!mountedRef.current) return;
@@ -135,7 +136,7 @@ export function useBackgroundAutonomousPolling() {
       // that would restart the timer.
       let candidateChats: Array<{ id: string }>;
       try {
-        candidateChats = await fetchAutonomousCandidates();
+        candidateChats = await fetchAutonomousCandidates(qc);
       } catch {
         schedulePoll();
         return;
@@ -159,7 +160,9 @@ export function useBackgroundAutonomousPolling() {
             backgroundChats.map((chat) =>
               api
                 .post("/conversation/activity/presence", { chatId: chat.id, userStatus: autonomousPresenceStatus })
-                .catch(() => {}),
+                .catch(() => {
+                  // Presence is a hint for the scheduler; the next poll sends it again.
+                }),
             ),
           );
         }
@@ -182,16 +185,26 @@ export function useBackgroundAutonomousPolling() {
             const characterId = result.characterIds[0]!;
             const generationStartedAt = result.generationStartedAt;
 
-            // Check busy delay
-            const delay = await api.post<BusyDelayResult>("/conversation/busy-delay", { chatId: chat.id, characterId });
+            const isExchange =
+              result.autonomousIntentKey === "exchange_opener" || result.autonomousIntentKey === "exchange_reply";
+            // Exchange participants are already filtered for availability by the server.
+            const delayMs = isExchange
+              ? 0
+              : (await api.post<BusyDelayResult>("/conversation/busy-delay", { chatId: chat.id, characterId })).delayMs;
 
             // Generate in background (after optional delay)
             generatingForRef.current.add(chat.id);
-            const doGenerate = async () => {
-              let receivedTokens = false;
+            const doGenerate = async (
+              characterId: string,
+              autonomousIntentKey?: string,
+              generationStartedAt?: number,
+            ): Promise<string | undefined> => {
               const savedMessages = new Map<string, Message>();
-              let shouldClearAutonomousFlag = true;
+              let produced = false;
+              // An error after a saved message still shows that message, but no reply follows it.
+              let streamFailed = false;
               try {
+                if (!mountedRef.current) return;
                 const currentUserStatus = useUIStore.getState().userStatus;
                 if (shouldSuppressAutonomousMessages(currentUserStatus)) {
                   await api
@@ -199,21 +212,15 @@ export function useBackgroundAutonomousPolling() {
                       chatId: chat.id,
                       userStatus: toAutonomousPresenceStatus(currentUserStatus),
                     })
-                    .catch(() => {});
+                    .catch(() => {
+                      // Presence is a hint for the scheduler; the next poll sends it again.
+                    });
                   return;
                 }
 
                 // Re-check guard — a generation may have started for this chat
                 // during the busy delay.
                 if (useChatStore.getState().abortControllers.has(chat.id)) {
-                  shouldClearAutonomousFlag = false;
-                  generatingForRef.current.delete(chat.id);
-                  await api
-                    .post("/conversation/autonomous/clear-in-progress", {
-                      chatId: chat.id,
-                      startedAt: generationStartedAt,
-                    })
-                    .catch(() => {});
                   return;
                 }
 
@@ -228,20 +235,22 @@ export function useBackgroundAutonomousPolling() {
                       connectionId: null,
                       forCharacterId: characterId,
                       autonomous: true,
-                      autonomousIntentKey: result.autonomousIntentKey,
+                      autonomousIntentKey,
                       skipPresenceDelay: true,
                       streaming: useUIStore.getState().enableStreaming,
+                      stopId: generationStopId(abortController),
                     },
                     abortController.signal,
                   )) {
                     const streamEvent = event as { type: string; data?: unknown };
                     const eventType = streamEvent.type;
-                    if (eventType === "token") receivedTokens = true;
-                    else if (eventType === "message_saved") {
+                    if (eventType === "error") {
+                      streamFailed = true;
+                      break;
+                    } else if (eventType === "message_saved") {
                       const savedMessage = streamEvent.data as Message;
                       if (savedMessage?.id && savedMessage.chatId === chat.id) {
                         savedMessages.set(savedMessage.id, savedMessage);
-                        if (savedMessage.role === "assistant") receivedTokens = true;
                       }
                     } else if (eventType === "text_rewrite") {
                       const rewrite = streamEvent.data as { editedText?: unknown };
@@ -262,7 +271,6 @@ export function useBackgroundAutonomousPolling() {
                         }
                       }
                     } else if (eventType === "generation_discarded") {
-                      receivedTokens = false;
                       savedMessages.clear();
                     }
                   }
@@ -272,8 +280,12 @@ export function useBackgroundAutonomousPolling() {
                   }
                 }
 
-                // Only notify if the generation actually produced a message
-                if (!receivedTokens) return;
+                // Only notify and chain replies after an assistant message was saved.
+                const lastAssistant = Array.from(savedMessages.values())
+                  .reverse()
+                  .find((message) => message.role === "assistant");
+                if (!lastAssistant) return;
+                produced = true;
 
                 // Paint the exact persisted SSE row before notifying. A reset
                 // leaves a window where the sound and unread badge arrive while
@@ -327,21 +339,24 @@ export function useBackgroundAutonomousPolling() {
 
                 void showLocalMessageNotification({
                   enabled: useUIStore.getState().conversationBrowserNotifications,
+                  allowWhenFocused: uiState.notificationsWhenFocused,
                   characterName: charName,
                   tag: `marinara-chat-${chat.id}`,
                 });
                 showNativeMessageNotification({
                   enabled: useUIStore.getState().conversationMobileNotifications,
+                  allowWhenFocused: uiState.notificationsWhenFocused,
                   characterName: charName,
                   tag: `marinara-chat-${chat.id}`,
                 });
 
                 // Show a global toast so the user knows even from a different chat
                 toast(`${charName} sent you a message`, { icon: "💬" });
+                return streamFailed ? undefined : (lastAssistant.characterId ?? characterId);
               } catch {
                 // generation failed — non-critical
               } finally {
-                if (!receivedTokens && shouldClearAutonomousFlag) {
+                if (!produced) {
                   try {
                     await api.post("/conversation/autonomous/clear-in-progress", {
                       chatId: chat.id,
@@ -351,18 +366,55 @@ export function useBackgroundAutonomousPolling() {
                     /* non-critical */
                   }
                 }
+              }
+            };
+
+            const generateWithExchanges = async () => {
+              try {
+                let lastSpeakerCharId = await doGenerate(characterId, result.autonomousIntentKey, generationStartedAt);
+                if (result.chainExchangeReplies === false) return;
+
+                for (let reply = 0; reply < 3; reply++) {
+                  if (
+                    !lastSpeakerCharId ||
+                    !mountedRef.current ||
+                    shouldSuppressAutonomousMessages(useUIStore.getState().userStatus) ||
+                    useChatStore.getState().abortControllers.has(chat.id)
+                  ) {
+                    return;
+                  }
+
+                  const currentChat = await api.get<RawChat>(`/chats/${chat.id}`);
+                  if (!parseMeta(currentChat).characterExchanges) return;
+                  if (!mountedRef.current || useChatStore.getState().abortControllers.has(chat.id)) return;
+
+                  const exchange = await api.post<AutonomousCheckResult>("/conversation/autonomous/exchange", {
+                    chatId: chat.id,
+                    lastSpeakerCharId,
+                  });
+                  if (!exchange.shouldTrigger || exchange.characterIds.length === 0) return;
+                  lastSpeakerCharId = await doGenerate(
+                    exchange.characterIds[0]!,
+                    exchange.autonomousIntentKey,
+                    exchange.generationStartedAt,
+                  );
+                  if (exchange.chainExchangeReplies === false) return;
+                }
+              } catch {
+                // Exchange check failed — stop the chain for this chat.
+              } finally {
                 generatingForRef.current.delete(chat.id);
               }
             };
 
-            if (delay.delayMs > 0) {
+            if (delayMs > 0) {
               const timerId = setTimeout(() => {
                 busyDelayTimers.current.delete(timerId);
-                doGenerate();
-              }, delay.delayMs);
+                void generateWithExchanges();
+              }, delayMs);
               busyDelayTimers.current.set(timerId, { chatId: chat.id, startedAt: generationStartedAt });
             } else {
-              doGenerate();
+              void generateWithExchanges();
             }
           }
         } catch {
@@ -387,12 +439,15 @@ export function useBackgroundAutonomousPolling() {
       clearTimeout(pollTimerRef.current);
       for (const [timer, lock] of delayTimers) {
         clearTimeout(timer);
+        generatingFor.delete(lock.chatId);
         void api
           .post("/conversation/autonomous/clear-in-progress", {
             chatId: lock.chatId,
             startedAt: lock.startedAt,
           })
-          .catch(() => {});
+          .catch(() => {
+            // The server drops a claim after 5 minutes anyway.
+          });
       }
       delayTimers.clear();
     };

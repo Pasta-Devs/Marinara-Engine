@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
+import { Avatar } from "./Avatar";
+import { Checkbox } from "./Checkbox";
 import { dismissActiveDialog, resolveActiveDialog } from "../../lib/app-dialogs";
 import { useDialogStore } from "../../stores/dialog.store";
-import { getAvatarCropStyle } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 function getDialogTitle(
@@ -21,6 +22,12 @@ export function AppDialogRenderer() {
   const dialog = useDialogStore((state) => state.dialog);
   const [promptValue, setPromptValue] = useState("");
   const promptInputRef = useRef<HTMLInputElement>(null);
+  const [optionChecked, setOptionChecked] = useState(false);
+
+  // Every new dialog starts with its option unticked.
+  useEffect(() => {
+    setOptionChecked(false);
+  }, [dialog]);
 
   useEffect(() => {
     if (dialog?.kind !== "prompt") {
@@ -59,14 +66,14 @@ export function AppDialogRenderer() {
     // chatFloatingPanel: app dialogs are topmost confirmations — clicking them
     // must never register as an outside click that closes a chat drawer (and
     // unmounts the very modal whose dirty-draft guard opened the dialog).
-    // topLayer: they also open above every overlay, including package screens.
+    // App dialogs also open above the UI Editor and other overlays.
     <Modal
       open={dialog !== null}
       onClose={dismissActiveDialog}
       title={getDialogTitle(shown.kind, localizeUi, shown.title)}
       width="max-w-sm"
       chatFloatingPanel
-      topLayer
+      layer="app-dialog"
       pullToClose={false}
       closeButtonClassName="max-sm:hidden"
       panelClassName={shown.chatStyle ? "mari-chat-style-surface mari-chat-action-panel" : undefined}
@@ -120,16 +127,23 @@ export function AppDialogRenderer() {
 
         {shown.kind === "confirm" && (
           <div className="space-y-4">
+            {shown.option && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--foreground)] sm:min-h-7">
+                <Checkbox checked={optionChecked} onChange={(event) => setOptionChecked(event.target.checked)} />
+                <span className="min-w-0 flex-1">{shown.option.label}</span>
+              </label>
+            )}
             <div className="flex flex-row-reverse items-center justify-start gap-2 max-sm:flex-col max-sm:items-stretch">
               <button
                 type="button"
-                onClick={() => resolveActiveDialog(true)}
+                onClick={() => resolveActiveDialog(shown.option ? { option: optionChecked } : true)}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass} ${chatControlClass}`}
               >
                 {shown.confirmLabel ?? "Confirm"}
               </button>
               <button
                 type="button"
+                data-autofocus
                 onClick={dismissActiveDialog}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] ${chatControlClass}`}
               >
@@ -162,24 +176,15 @@ export function AppDialogRenderer() {
                     onClick={() => resolveActiveDialog(choice.key)}
                     className="flex w-full items-center gap-3 rounded-lg border border-[var(--border)] px-3 py-2 text-left text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
                   >
-                    {choice.avatar.url ? (
-                      <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-full">
-                        <img
-                          src={choice.avatar.url}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(choice.avatar.crop)}
-                        />
-                      </span>
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold"
-                      >
-                        {choice.label[0]}
-                      </span>
-                    )}
+                    <Avatar
+                      src={choice.avatar.url}
+                      crop={choice.avatar.crop}
+                      size="xl"
+                      loading="lazy"
+                      fallbackFrameClassName="bg-[var(--accent)]"
+                      fallbackClassName="text-xs font-bold"
+                      fallback={choice.label[0]}
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{choice.label}</span>
                       {choice.description && (

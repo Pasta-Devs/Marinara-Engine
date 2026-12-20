@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: a mesh-avatar rig from one sprite (lane: generation)
-// ──────────────────────────────────────────────
 // The user's vision model reads the sprite with the 2D agent's `avatar-mesh-rig-layout` template and
 // answers with the layout JSON (`layoutSchema`, mesh-rig-layout.ts); a JavaScript layer builder on sharp
 // (mesh-layer-builder.ts) cuts the layers, and the result is packed as a `.mavatar` that blinks and talks
@@ -14,6 +12,8 @@ import {
   type AvatarGenerationResponse,
   type AvatarMeshRigRequest,
   type AvatarOwnerRef,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
 import { debugJson, logDebugOverride } from "../../../lib/logger.js";
@@ -115,7 +115,7 @@ async function visionView(source: AvatarSourceSprite) {
     .composite([{ input: Buffer.from(grid) }])
     .png()
     .toBuffer();
-  return { dataUrl: `data:image/png;base64,${png.toString("base64")}`, width, height, factor };
+  return { dataUrl: `data:image/png;base64,${bytesToBase64(png)}`, width, height, factor };
 }
 
 /** Asks the vision model for the layout, checks it, and asks once more with the reasons when it can't
@@ -219,11 +219,11 @@ async function layoutPreview(source: AvatarSourceSprite, rig: MeshRig): Promise<
     .composite([{ input: Buffer.from(svg) }])
     .webp({ quality: 85 })
     .toBuffer();
-  return `data:image/webp;base64,${image.toString("base64")}`;
+  return `data:image/webp;base64,${bytesToBase64(image)}`;
 }
 
 /** Reads a `.mavatar` with the 2D importer, exactly as an uploaded one would be. */
-async function importMeshArchive(owner: AvatarOwnerRef, bytes: Buffer) {
+async function importMeshArchive(owner: AvatarOwnerRef, bytes: Uint8Array) {
   const input = { owner, filename: "generated.mavatar", bytes: new Uint8Array(bytes) };
   try {
     return await mavatarImporter.extract(await mavatarImporter.validate(input), input);
@@ -293,7 +293,7 @@ export async function generateMeshRig(
     const archive = packMeshAvatar(files);
     const extracted = await importMeshArchive(request.owner, archive);
     return {
-      archive: archive.toString("base64"),
+      archive: bytesToBase64(archive),
       preview: await layoutPreview(source, rig),
       warnings: extracted.warnings,
     };
@@ -304,7 +304,7 @@ export async function generateMeshRig(
 /** Stores a kept mesh avatar draft. The archive comes back from the browser, so it is checked by the
  *  2D importer like any uploaded `.mavatar`. */
 export async function saveMeshRig(request: MeshRigSaveRequest): Promise<AvatarGenerationResponse> {
-  const extracted = await importMeshArchive(request.owner, Buffer.from(request.archive, "base64"));
+  const extracted = await importMeshArchive(request.owner, base64ToBytes(request.archive));
   const saved = await saveExtractedAvatar(request.owner, {
     ...extracted,
     data: { ...extracted.data, source: "generated" },

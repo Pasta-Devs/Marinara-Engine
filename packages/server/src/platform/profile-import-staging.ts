@@ -1,0 +1,254 @@
+// Stages a profile import's asset files, then promotes, rolls back or cleans them up, so a failed import leaves the
+// data folder as it was. Which paths may restore lives in services/import/profile-import-assets.ts.
+import { createWriteStream, existsSync } from "node:fs";
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { spriteCatalogSchema } from "@marinara-engine/shared";
+import { dirname, join } from "node:path";
+import { Transform, type Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { finishCrc32, updateCrc32State } from "../utils/crc32.js";
+import { resolveInside } from "../utils/security.js";
+import { validateImageAssetFile, validateVideoAssetFile } from "../utils/media-file-security.js";
+import { prepareImportedAdoptions } from "./package-file-store.js";
+import {
+  ProfileImportAssetValidationError,
+  profileImportAssetCheck,
+  safeRelativeAssetParts,
+} from "../services/import/profile-import-assets.js";
+
+export type ProfileImportAssetStream = {
+  stream: Readable;
+  expectedCrc32: number;
+};
+
+export type ProfileImportAssetInput<TContents = Buffer | ProfileImportAssetStream> = {
+  /** Where the file is written, relative to the data folder. */
+  path: string;
+  /** The file's path in the profile, when it is written elsewhere: it must pass that path's check. */
+  checkedAs?: string;
+  expectedSize: number;
+  read: () => TContents | null | Promise<TContents | null>;
+};
+
+type StagedProfileImportAsset = {
+  path: string;
+  stagedPath: string;
+  outputPath: string;
+  backupPath: string;
+  hadExistingOutput: boolean;
+  promotionAttempted: boolean;
+};
+
+export type StagedProfileImportAssets = {
+  rootDir: string;
+  assets: StagedProfileImportAsset[];
+  skipped: Array<{ path: string; message: string }>;
+  totalBytes: number;
+};
+
+async function validateProfileImportAsset(path: string, stagedPath: string, stagedRoot: string): Promise<void> {
+  const check = profileImportAssetCheck(path);
+  if (check.kind === "sprite-catalog") {
+    try {
+      spriteCatalogSchema.parse(JSON.parse(await readFile(stagedPath, "utf8")));
+    } catch {
+      throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a valid sprite catalog.`);
+    }
+    return;
+  }
+  if (check.kind === "empty-marker") {
+    const marker = await stat(stagedPath);
+    if (marker.size !== 0) {
+      throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a supported image file.`);
+    }
+    return;
+  }
+  if (check.kind === "video") {
+    const normalized = path.replace(/\\/g, "/");
+    const video = await validateVideoAssetFile(stagedPath, normalized, { additionalRoot: stagedRoot });
+    if (!video) {
+      throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a supported video file.`);
+    }
+    await video.handle.close();
+    return;
+  }
+  if (check.kind === "refused-image") {
+    throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a supported image file.`);
+  }
+  if (check.kind === "none") return;
+  const image = await validateImageAssetFile(stagedPath, path, { ...check.policy, additionalRoot: stagedRoot });
+  if (!image) {
+    throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a supported image file.`);
+  }
+  await image.handle.close();
+}
+
+async function stageStreamedAsset(
+  source: ProfileImportAssetStream,
+  stagedPath: string,
+  expectedSize: number,
+  remainingBytes = Number.MAX_SAFE_INTEGER,
+) {
+  if (!Number.isSafeInteger(source.expectedCrc32) || source.expectedCrc32 < 0 || source.expectedCrc32 > 0xffffffff) {
+    throw new ProfileImportAssetValidationError("Profile asset has an invalid CRC manifest.");
+  }
+
+  let bytesRead = 0;
+  let crcState = 0xffffffff;
+  const inspect = new Transform({
+    transform(chunk: Buffer | Uint8Array | string, _encoding, callback) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      bytesRead += buffer.length;
+      if (bytesRead > expectedSize || bytesRead > remainingBytes) {
+        callback(new ProfileImportAssetValidationError("Profile archive restored assets are too large."));
+        return;
+      }
+      crcState = updateCrc32State(crcState, buffer);
+      callback(null, buffer);
+    },
+  });
+  try {
+    await pipeline(source.stream, inspect, createWriteStream(stagedPath, { mode: 0o600 }));
+  } catch (error) {
+    if (error instanceof ProfileImportAssetValidationError) throw error;
+    throw new ProfileImportAssetValidationError("Profile asset could not be read from its archive.");
+  }
+
+  if (bytesRead !== expectedSize) {
+    throw new ProfileImportAssetValidationError("Profile asset does not match its manifest size.");
+  }
+  const crc32 = finishCrc32(crcState);
+  if (crc32 !== source.expectedCrc32) {
+    throw new ProfileImportAssetValidationError("Profile asset failed its archive CRC check.");
+  }
+  return bytesRead;
+}
+
+export async function stageProfileImportAssets(
+  dataDir: string,
+  inputs: Array<ProfileImportAssetInput>,
+  totalByteLimit = Number.MAX_SAFE_INTEGER,
+): Promise<StagedProfileImportAssets> {
+  await mkdir(dataDir, { recursive: true });
+  const rootDir = await mkdtemp(join(dataDir, ".profile-import-"));
+  const stagedDataDir = join(rootDir, "staged");
+  const rollbackDataDir = join(rootDir, "rollback");
+  const assets: StagedProfileImportAsset[] = [];
+  const skipped: StagedProfileImportAssets["skipped"] = [];
+  const seenPaths = new Set<string>();
+  let totalBytes = 0;
+  let declaredBytes = 0;
+
+  try {
+    for (const input of inputs) {
+      // Checks and warnings name the file as the profile has it.
+      const profilePath = input.checkedAs ?? input.path;
+      const parts = safeRelativeAssetParts(input.path);
+      if (seenPaths.has(input.path)) {
+        throw new ProfileImportAssetValidationError(`Profile contains duplicate asset path ${input.path}.`);
+      }
+      seenPaths.add(input.path);
+      if (!Number.isSafeInteger(input.expectedSize) || input.expectedSize < 0) {
+        skipped.push({ path: profilePath, message: `Profile asset ${profilePath} has an invalid manifest size.` });
+        continue;
+      }
+      if (declaredBytes + input.expectedSize > totalByteLimit) {
+        throw new ProfileImportAssetValidationError(
+          `Profile archive restored assets are too large (${declaredBytes + input.expectedSize} bytes, limit ${totalByteLimit} bytes).`,
+        );
+      }
+      declaredBytes += input.expectedSize;
+
+      const stagedPath = resolveInside(stagedDataDir, ...parts);
+      const outputPath = resolveInside(dataDir, ...parts);
+      const backupPath = resolveInside(rollbackDataDir, ...parts);
+      try {
+        const contents = await input.read();
+        if (!contents) continue;
+        await mkdir(dirname(stagedPath), { recursive: true });
+        if (Buffer.isBuffer(contents)) {
+          if (contents.byteLength !== input.expectedSize) {
+            throw new ProfileImportAssetValidationError(
+              `Profile asset ${profilePath} does not match its manifest size.`,
+            );
+          }
+          await writeFile(stagedPath, contents, { mode: 0o600 });
+        } else {
+          try {
+            await stageStreamedAsset(contents, stagedPath, input.expectedSize, totalByteLimit - totalBytes);
+          } catch (error) {
+            if (error instanceof ProfileImportAssetValidationError && !error.message.includes(profilePath)) {
+              error.message = `Profile asset ${profilePath}: ${error.message}`;
+            }
+            throw error;
+          }
+        }
+        await validateProfileImportAsset(profilePath, stagedPath, stagedDataDir);
+      } catch (error) {
+        if (!(error instanceof ProfileImportAssetValidationError)) throw error;
+        await rm(stagedPath, { force: true }).catch(() => undefined);
+        skipped.push({ path: profilePath, message: error.message });
+        continue;
+      }
+      totalBytes += input.expectedSize;
+      assets.push({
+        path: input.path,
+        stagedPath,
+        outputPath,
+        backupPath,
+        hadExistingOutput: false,
+        promotionAttempted: false,
+      });
+    }
+
+    return { rootDir, assets, skipped, totalBytes };
+  } catch (error) {
+    await rm(rootDir, { recursive: true, force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function promoteStagedProfileAssets(stage: StagedProfileImportAssets, undo = false): Promise<void> {
+  await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets, undo);
+  for (const asset of stage.assets) {
+    await mkdir(dirname(asset.outputPath), { recursive: true });
+    asset.hadExistingOutput = existsSync(asset.outputPath);
+    if (asset.hadExistingOutput) {
+      await mkdir(dirname(asset.backupPath), { recursive: true });
+      await copyFile(asset.outputPath, asset.backupPath);
+    }
+
+    asset.promotionAttempted = true;
+    try {
+      await rename(asset.stagedPath, asset.outputPath);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | null)?.code;
+      if (code !== "EEXIST" && code !== "EPERM") throw error;
+      await rm(asset.outputPath, { force: true });
+      await rename(asset.stagedPath, asset.outputPath);
+    }
+  }
+}
+
+export async function rollbackPromotedProfileAssets(stage: StagedProfileImportAssets): Promise<void> {
+  const errors: unknown[] = [];
+  for (const asset of [...stage.assets].reverse()) {
+    if (!asset.promotionAttempted) continue;
+    try {
+      if (asset.hadExistingOutput) {
+        await copyFile(asset.backupPath, asset.outputPath);
+      } else {
+        await rm(asset.outputPath, { force: true });
+      }
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length > 0) {
+    throw new AggregateError(errors, `Failed to roll back ${errors.length} profile asset(s)`);
+  }
+}
+
+export async function cleanupStagedProfileAssets(stage: StagedProfileImportAssets): Promise<void> {
+  await rm(stage.rootDir, { recursive: true, force: true });
+}

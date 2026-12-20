@@ -2,7 +2,7 @@
 // shows on a fight board. The avatar by default, a picture from the card's own gallery (uploaded
 // here or already there), or the initials. A token with no picture always falls back to initials.
 import { useState } from "react";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Upload } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { parseCombatIconChoice, resolveCombatIconUrl, type CombatIconChoice } from "@marinara-engine/shared";
@@ -158,7 +158,7 @@ function GameModeIconSection({
       const image = await onUpload(file);
       if (image) pickImage(image);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("ui.characters.combatIcon.uploadFailed"));
+      toastError(error, t("ui.characters.combatIcon.uploadFailed"));
     }
   };
 
@@ -169,13 +169,13 @@ function GameModeIconSection({
   ];
 
   return (
-    <div className="space-y-3 border-t border-[var(--border)] pt-6" data-testid="game-mode-icon">
+    <div className="mari-editor-card" data-testid="game-mode-icon">
       <div>
         <h3 className="text-sm font-semibold">{t("ui.characters.combatIcon.title")}</h3>
         <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t("ui.characters.combatIcon.subtitle")}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+      <div className="flex flex-wrap items-center gap-4">
         {/* Drawn the way a party token is: round, with the initials when there is no picture. */}
         <div
           className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#9dbdff] bg-[rgba(42,71,120,0.92)]"

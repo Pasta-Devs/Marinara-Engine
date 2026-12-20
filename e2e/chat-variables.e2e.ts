@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 // Queued variable edits must target the last successfully saved name, including
 // when a preceding rename fails. Hold real requests to exercise that ordering.
@@ -67,11 +68,7 @@ async function holdFirstMetadataPatch(
   return { release: () => release(), started: () => started };
 }
 
-const createChat = async (request: import("@playwright/test").APIRequestContext, name: string) => {
-  const created = await request.post("/api/chats", { data: { name, mode: "roleplay", characterIds: [] } });
-  expect(created.ok()).toBeTruthy();
-  return (await created.json()) as { id: string };
-};
+const createChat = (request: APIRequestContext, name: string) => createApiChat(request, { name, mode: "roleplay" });
 
 const storedVariables = async (request: import("@playwright/test").APIRequestContext, chatId: string) =>
   record((await (await request.get(`/api/chats/${chatId}`)).json()).metadata).macroVariables ?? {};
@@ -83,7 +80,7 @@ const confirmRemoval = async (page: import("@playwright/test").Page) =>
     .getByRole("button", { name: "Remove", exact: true })
     .click();
 
-test("a new variable row validates only after the user starts editing", async ({ page, request }) => {
+test("a new variable row validates only after the user starts editing @desktop-only", async ({ page, request }) => {
   const chat = await createChat(request, "New variable validation");
   const drawer = await openChatVariables(page, chat.id);
   await drawer.getByRole("button", { name: "Add variable", exact: true }).click();
@@ -95,7 +92,10 @@ test("a new variable row validates only after the user starts editing", async ({
   await expect(name).toHaveAttribute("aria-invalid", "false");
 });
 
-test("removing a variable asks first, and only a confirmed removal is saved", async ({ page, request }) => {
+test("removing a variable asks first, and only a confirmed removal is saved @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chat = await createChat(request, "Confirm variable removal");
   try {
     await request.patch(`/api/chats/${chat.id}/metadata`, { data: { macroVariables: { char1: "Mary" } } });
@@ -227,6 +227,8 @@ test("a value edit is sent for a name only {{setvar}} could have created", async
   await value.press("Enter");
 
   await expect.poll(() => patches).toEqual([{ macroVariables: { "story.day": "4" } }]);
+  // The save can trigger another GET while the route is still reading the response.
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 for (const action of ["delete", "rename"] as const) {

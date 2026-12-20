@@ -1,5 +1,5 @@
-import { basename } from "node:path";
-import { groupChatImageVariants } from "@marinara-engine/shared";
+import { basename, extname } from "../../utils/posix-path.js";
+import { groupChatImageVariants, bytesToBase64 } from "@marinara-engine/shared";
 import { and, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { chatImages, chats, messages, messageSwipes } from "../../db/schema/index.js";
@@ -8,6 +8,19 @@ import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGameStoryboardsStorage } from "../storage/game-storyboards.storage.js";
 import { prepareChatGalleryImageDeletion } from "./chat-gallery-cascade-deletion.js";
 import { newId } from "../../utils/id-generator.js";
+import { IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT, isSentSelfieAttachment } from "../generation/prompt-attachments.js";
+import { getSharp } from "../../utils/sharp.js";
+import { findGalleryImageFile } from "./gallery-image-path.js";
+import { openMediaStore } from "../../platform/media-store.js";
+
+const PICTURE_MIME_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  avif: "image/avif",
+  gif: "image/gif",
+};
 
 const queues = new Map<string, Promise<unknown>>();
 
@@ -31,9 +44,41 @@ export function chatImageVariantUrl(image: Pick<ImageRow, "chatId" | "filePath">
 async function replaceReferences(tx: DB, chatId: string, ids: string[], selected: ImageRow | null) {
   const oldIds = new Set(ids);
   const patch = selected
-    ? { galleryId: selected.id, url: chatImageVariantUrl(selected), prompt: selected.prompt }
+    ? {
+        galleryId: selected.id,
+        url: chatImageVariantUrl(selected),
+        prompt: selected.prompt,
+      }
     : null;
-  const swap = (raw: unknown) => {
+  // A picture the user sent from the composer keeps its bytes in `data` (the model sees them), so a newly shown
+  // version replaces them too. Read once, and only if such an attachment turns up.
+  let selectedPicture: Promise<{ type: string; data: string } | null> | null = null;
+  const readSelectedPicture = () => {
+    selectedPicture ??= (async () => {
+      const file = selected ? findGalleryImageFile(selected) : null;
+      const type = file ? PICTURE_MIME_TYPES[extname(file).slice(1).toLowerCase()] : undefined;
+      if (!file || !type) return null;
+      const bytes = await openMediaStore("gallery").read(file);
+      if (!bytes) return null;
+      // Chat providers read PNG, JPEG, WebP and GIF (Claude rejects AVIF), so an AVIF version is converted below.
+      if (type !== "image/avif" && bytes.byteLength <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) {
+        return { type, data: `data:${type};base64,${bytesToBase64(bytes)}` };
+      }
+      // Past the size the model reads, or in a format it doesn't take, the picture goes out as a WebP that fits;
+      // without sharp it drops its bytes.
+      const sharp = await getSharp();
+      if (!sharp) return null;
+      const scaled = await sharp(bytes, { animated: false })
+        .rotate()
+        .resize(2048, 2048, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 85 })
+        .toBuffer();
+      if (scaled.byteLength > IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) return null;
+      return { type: "image/webp", data: `data:image/webp;base64,${bytesToBase64(scaled)}` };
+    })().catch(() => null);
+    return selectedPicture;
+  };
+  const swap = async (raw: unknown) => {
     let parsed: unknown;
     try {
       parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -44,16 +89,34 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
     const extra = parsed as Record<string, unknown>;
     if (!Array.isArray(extra.attachments)) return null;
     let changed = false;
-    const attachments = extra.attachments.flatMap((attachment: unknown) => {
+    const attachments: unknown[] = [];
+    for (const attachment of extra.attachments as unknown[]) {
       if (
         !attachment ||
         typeof attachment !== "object" ||
         !oldIds.has(String((attachment as Record<string, unknown>).galleryId))
-      )
-        return [attachment];
+      ) {
+        attachments.push(attachment);
+        continue;
+      }
       changed = true;
-      return patch ? [{ ...attachment, ...patch }] : [];
-    });
+      if (!patch) continue;
+      const next: Record<string, unknown> = { ...attachment, ...patch };
+      // A composer picture is told by its image MIME type, so a version that can't be read now leaves it ready for the
+      // next readable one (Illustrator and selfie attachments have the type "image" and no bytes).
+      if (typeof next.type === "string" && /^image\//.test(next.type)) {
+        const picture = await readSelectedPicture();
+        if (picture) Object.assign(next, picture);
+        else delete next.data;
+      }
+      // A vision caption described the picture shown before; the next reply captions the new one again.
+      for (const key of Object.keys(next)) if (key.startsWith("imageCaption")) delete next[key];
+      // A composer picture's typed description stays with the version it was typed for (`descriptionGalleryId`); the
+      // note reads it only while that version is shown, else the shown version's prompt.
+      // A selfie's history note reads its caption from the attachment, so it follows the shown version.
+      if (isSentSelfieAttachment(next)) next.selfieCaption = selected?.description ?? undefined;
+      attachments.push(next);
+    }
     return changed ? JSON.stringify({ ...extra, attachments }) : null;
   };
   const replacedMessageIds: string[] = [];
@@ -61,13 +124,13 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
   const swipes = await createChatsStorage(tx).getSwipesByMessageId(chatMessages.map((message) => message.id));
   for (const message of chatMessages) {
     let changed = false;
-    const extra = swap(message.extra);
+    const extra = await swap(message.extra);
     if (extra) {
       await tx.update(messages).set({ extra }).where(eq(messages.id, message.id));
       changed = true;
     }
     for (const swipe of swipes.get(message.id) ?? []) {
-      const swipeExtra = swap(swipe.extra);
+      const swipeExtra = await swap(swipe.extra);
       if (!swipeExtra) continue;
       await tx.update(messageSwipes).set({ extra: swipeExtra }).where(eq(messageSwipes.id, swipe.id));
       changed = true;
@@ -180,6 +243,8 @@ export async function copyChatImageVersionsForBranch(
       const mentioned = new Set(attachments.map((attachment) => attachment.galleryId));
       const rows = await createGalleryStorage(tx).listByChatId(sourceChatId);
       const copied = new Map<string, ImageRow>();
+      // Each source version's own copy, so a description typed for a version that isn't shown still finds it.
+      const versionCopies = new Map<string, string>();
       for (const stack of groupChatImageVariants(rows)) {
         if (!stack.versions.some((row) => mentioned.has(row.id))) continue;
         const groupId = stack.versions.length > 1 || stack.selected.variantGroupId ? newId() : null;
@@ -196,14 +261,19 @@ export async function copyChatImageVersionsForBranch(
             variantSelected: source.id === capturedId ? 1 : 0,
           };
           await tx.insert(chatImages).values(image);
+          versionCopies.set(source.id, image.id);
           if (source.id === capturedId) selectedCopy = image;
         }
         for (const source of stack.versions) copied.set(source.id, selectedCopy!);
       }
       for (const attachment of attachments) {
         const image = copied.get(String(attachment.galleryId));
-        if (image)
+        if (image) {
+          // A typed description follows the version it was written for into the branch's copy.
+          const describedCopy = versionCopies.get(String(attachment.descriptionGalleryId));
           Object.assign(attachment, { galleryId: image.id, url: chatImageVariantUrl(image), prompt: image.prompt });
+          if (describedCopy) attachment.descriptionGalleryId = describedCopy;
+        }
       }
     }),
   );

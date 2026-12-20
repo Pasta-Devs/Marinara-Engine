@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Settings > Advanced > Access: the app login, signed-in devices and "Add a device"
-// ──────────────────────────────────────────────
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -16,7 +14,13 @@ import {
 import { ApiError } from "../../../lib/api-client";
 import { formatRelativeContact } from "../../../lib/relative-time";
 import type { AccessStatus } from "../../diagnostics/use-access-warning-banner";
-import { SETTINGS_BUTTON_CLASS, SETTINGS_PRIMARY_BUTTON_CLASS } from "./SettingControls";
+import {
+  SETTINGS_FIELD_INPUT_CLASS,
+  SETTINGS_FIELD_LABEL_CLASS,
+  SETTINGS_HINT_CLASS,
+  SettingsButton,
+  SettingsPrimaryButton,
+} from "./SettingControls";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 
 /** Same as MIN_LOGIN_PASSWORD_LENGTH on the server, which checks it again. */
@@ -32,11 +36,7 @@ export const LOGIN_USER_INPUT_ID = "remote-login-user";
 
 const BLOCK_CLASS = "flex flex-col gap-2 border-t border-[var(--border)] pt-3";
 const HEADING_CLASS = "font-semibold text-[var(--foreground)]";
-const HINT_CLASS = "text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]";
 const ERROR_CLASS = "text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-accent)]";
-const LABEL_CLASS = "flex flex-col gap-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)]";
-const INPUT_CLASS =
-  "w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]";
 
 /** Owner controls; shown only after /api/access/status answered, so the caller is the owner. */
 export function RemoteLoginSettings({ status }: { status: AccessStatus }) {
@@ -94,7 +94,7 @@ function LoginForm({
     return (
       <div className={BLOCK_CLASS}>
         <p className={HEADING_CLASS}>{t("settings.accessStatus.login.title")}</p>
-        <p className={HINT_CLASS}>{t("settings.accessStatus.login.fromEnv")}</p>
+        <p className={SETTINGS_HINT_CLASS}>{t("settings.accessStatus.login.fromEnv")}</p>
       </div>
     );
   }
@@ -132,7 +132,7 @@ function LoginForm({
   return (
     <form onSubmit={submit} className={BLOCK_CLASS}>
       <p className={HEADING_CLASS}>{t("settings.accessStatus.login.title")}</p>
-      <p className={HINT_CLASS}>
+      <p className={SETTINGS_HINT_CLASS}>
         {t(
           setupCode
             ? "settings.accessStatus.login.setupCodeHint"
@@ -144,9 +144,11 @@ function LoginForm({
       {setupCode && (
         <>
           {setupCode.docker && (
-            <p className={`${HINT_CLASS} break-words`}>{t("settings.accessStatus.login.setupCodeDocker", CONTAINER)}</p>
+            <p className={`${SETTINGS_HINT_CLASS} break-words`}>
+              {t("settings.accessStatus.login.setupCodeDocker", CONTAINER)}
+            </p>
           )}
-          <label className={LABEL_CLASS}>
+          <label className={SETTINGS_FIELD_LABEL_CLASS}>
             {t("settings.accessStatus.login.setupCode")}
             <input
               value={code}
@@ -156,14 +158,14 @@ function LoginForm({
               spellCheck={false}
               placeholder={CODE_SHAPE}
               required
-              className={`${INPUT_CLASS} font-mono`}
+              className={`${SETTINGS_FIELD_INPUT_CLASS} font-mono`}
             />
           </label>
         </>
       )}
       {needsCurrentPassword && (
         <>
-          <label className={LABEL_CLASS}>
+          <label className={SETTINGS_FIELD_LABEL_CLASS}>
             {t("settings.accessStatus.login.currentPassword")}
             <input
               type="password"
@@ -172,15 +174,15 @@ function LoginForm({
               autoComplete="current-password"
               required
               aria-describedby="remote-login-current-hint"
-              className={INPUT_CLASS}
+              className={SETTINGS_FIELD_INPUT_CLASS}
             />
           </label>
-          <p id="remote-login-current-hint" className={HINT_CLASS}>
+          <p id="remote-login-current-hint" className={SETTINGS_HINT_CLASS}>
             {t("settings.accessStatus.login.currentPasswordHint")} {t("settings.accessStatus.login.forgot", CONTAINER)}
           </p>
         </>
       )}
-      <label className={LABEL_CLASS}>
+      <label className={SETTINGS_FIELD_LABEL_CLASS}>
         {t("settings.accessStatus.login.user")}
         <input
           id={LOGIN_USER_INPUT_ID}
@@ -191,10 +193,10 @@ function LoginForm({
           spellCheck={false}
           maxLength={128}
           required
-          className={INPUT_CLASS}
+          className={SETTINGS_FIELD_INPUT_CLASS}
         />
       </label>
-      <label className={LABEL_CLASS}>
+      <label className={SETTINGS_FIELD_LABEL_CLASS}>
         {t(hasLogin ? "settings.accessStatus.login.newPassword" : "settings.accessStatus.login.password")}
         <input
           type="password"
@@ -205,10 +207,10 @@ function LoginForm({
           maxLength={1024}
           required
           aria-describedby="remote-login-password-hint"
-          className={INPUT_CLASS}
+          className={SETTINGS_FIELD_INPUT_CLASS}
         />
       </label>
-      <p id="remote-login-password-hint" className={HINT_CLASS}>
+      <p id="remote-login-password-hint" className={SETTINGS_HINT_CLASS}>
         {t("settings.accessStatus.login.passwordHint", { count: MIN_PASSWORD_LENGTH })}
       </p>
       {error && (
@@ -217,18 +219,16 @@ function LoginForm({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={!valid || save.isPending} className={SETTINGS_PRIMARY_BUTTON_CLASS}>
+        <SettingsPrimaryButton type="submit" disabled={!valid || save.isPending}>
           {t(hasLogin ? "settings.accessStatus.login.change" : "settings.accessStatus.login.set")}
-        </button>
+        </SettingsPrimaryButton>
         {hasLogin && (
-          <button
-            type="button"
+          <SettingsButton
             onClick={removeLogin}
             disabled={remove.isPending || (needsCurrentPassword && currentPassword === "")}
-            className={SETTINGS_BUTTON_CLASS}
           >
             {t("settings.accessStatus.login.remove")}
-          </button>
+          </SettingsButton>
         )}
       </div>
     </form>
@@ -266,7 +266,7 @@ function SignedInDevices() {
       {isError ? (
         <p className={ERROR_CLASS}>{t("settings.accessStatus.devices.loadFailed")}</p>
       ) : sessions?.length === 0 ? (
-        <p className={HINT_CLASS}>{t("settings.accessStatus.devices.empty")}</p>
+        <p className={SETTINGS_HINT_CLASS}>{t("settings.accessStatus.devices.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {sessions?.map((session) => (
@@ -283,10 +283,9 @@ function SignedInDevices() {
                     </span>
                   )}
                 </p>
-                <p className={HINT_CLASS}>{sessionDetails(session, t, i18n.language)}</p>
+                <p className={SETTINGS_HINT_CLASS}>{sessionDetails(session, t, i18n.language)}</p>
               </div>
-              <button
-                type="button"
+              <SettingsButton
                 onClick={(event) => {
                   // On a fast server the list updates between the two clicks of a double click, so
                   // the second one would land on the next row's button and sign that device out too.
@@ -300,10 +299,9 @@ function SignedInDevices() {
                 }}
                 disabled={end.isPending}
                 aria-label={t("settings.accessStatus.devices.signOutNamed", { device: session.label })}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {t("settings.accessStatus.devices.signOut")}
-              </button>
+              </SettingsButton>
             </li>
           ))}
         </ul>
@@ -314,14 +312,9 @@ function SignedInDevices() {
         </p>
       )}
       {hasOthers && (
-        <button
-          type="button"
-          onClick={endAllOthers}
-          disabled={endOthers.isPending}
-          className={`${SETTINGS_BUTTON_CLASS} self-start`}
-        >
+        <SettingsButton onClick={endAllOthers} disabled={endOthers.isPending} className="self-start">
           {t("settings.accessStatus.devices.signOutOthers")}
-        </button>
+        </SettingsButton>
       )}
     </div>
   );
@@ -352,7 +345,7 @@ function AddDevice() {
   return (
     <div className={BLOCK_CLASS}>
       <p className={HEADING_CLASS}>{t("settings.accessStatus.pairing.title")}</p>
-      <p className={HINT_CLASS}>{t("settings.accessStatus.pairing.hint")}</p>
+      <p className={SETTINGS_HINT_CLASS}>{t("settings.accessStatus.pairing.hint")}</p>
       {code ? (
         <div className="flex flex-col items-start gap-2 rounded-lg bg-[var(--background)] p-3 ring-1 ring-[var(--border)]">
           <p
@@ -361,20 +354,13 @@ function AddDevice() {
           >
             {code}
           </p>
-          <p className={HINT_CLASS}>{t("settings.accessStatus.pairing.validity")}</p>
-          <button type="button" onClick={() => setCode(null)} className={SETTINGS_BUTTON_CLASS}>
-            {t("settings.accessStatus.pairing.done")}
-          </button>
+          <p className={SETTINGS_HINT_CLASS}>{t("settings.accessStatus.pairing.validity")}</p>
+          <SettingsButton onClick={() => setCode(null)}>{t("settings.accessStatus.pairing.done")}</SettingsButton>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={add}
-          disabled={create.isPending}
-          className={`${SETTINGS_PRIMARY_BUTTON_CLASS} self-start`}
-        >
+        <SettingsPrimaryButton onClick={add} disabled={create.isPending} className="self-start">
           {t("settings.accessStatus.pairing.add")}
-        </button>
+        </SettingsPrimaryButton>
       )}
       {create.isError && !code && (
         <p role="alert" className={ERROR_CLASS}>

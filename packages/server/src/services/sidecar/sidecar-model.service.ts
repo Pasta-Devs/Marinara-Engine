@@ -1,19 +1,13 @@
-// ──────────────────────────────────────────────
 // Sidecar Local Model - Model Lifecycle Service
 //
 // Owns the persisted sidecar config plus local
 // model download/list/delete flows for curated
 // and custom HuggingFace models, including the
 // Apple Silicon MLX-native path.
-// ──────────────────────────────────────────────
 
-import { basename, isAbsolute, join, relative, resolve, sep } from "path";
 import { sleep } from "../../utils/sleep.js";
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync } from "fs";
 import {
   SIDECAR_DEFAULT_CONFIG,
-  SIDECAR_EMBEDDING_POOLING_TYPES,
-  SIDECAR_RUNTIME_PREFERENCES,
   SIDECAR_MLX_MODELS,
   SIDECAR_MODELS,
   type DecisionThinkingMode,
@@ -26,123 +20,99 @@ import {
   type SidecarStatus,
   type SidecarStatusResponse,
 } from "@marinara-engine/shared";
-import { getDataDir } from "../../utils/data-dir.js";
-import { downloadFileWithProgress, fetchJson, isAbortError } from "./sidecar-download.js";
-import { mlxRuntimeService } from "./mlx-runtime.service.js";
-import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
+import {
+  fileInfoSync,
+  makeFolderSync,
+  pathExists,
+  readTextFileSync,
+  realPathSync,
+  removeFileSync,
+} from "../../platform/files.js";
+import {
+  CONFIG_PATH,
+  CUSTOM_MODELS_DIR,
+  customModelRelativePath,
+  isAbsoluteModelPath,
+  isSafeRelativeModelPath,
+  LEGACY_RUNTIME_STAMP_PATH,
+  modelFileName,
+  MODELS_DIR,
+  resolveModelPath,
+} from "../../platform/local-models/sidecar-model-folder.js";
+import { downloadFileWithProgress, fetchJson, isAbortError } from "../../platform/local-models/sidecar-download.js";
+import { mlxRuntimeService } from "../../platform/local-models/mlx-runtime.service.js";
+import { sidecarRuntimeService } from "../../platform/local-models/sidecar-runtime.service.js";
 import {
   assertSupportedLlamaCppModelPath,
   isSupportedLlamaCppModelFilename,
   validateLocalGgufPath,
-} from "./sidecar-model-files.js";
+} from "../../platform/local-models/sidecar-model-files.js";
+import {
+  buildHuggingFaceDownloadUrl,
+  isEmbeddingPooling,
+  isRuntimePreference,
+  isValidRepoPath,
+  normalizeBooleanSetting,
+  normalizeFloatSetting,
+  normalizeIntegerSetting,
+  normalizeRepoPath,
+  repoLeaf,
+  slugifyRepo,
+  type HuggingFaceModelApiResponse,
+  type HuggingFaceTreeEntry,
+} from "./sidecar-model-catalog.js";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../../platform/atomic-write.js";
 
-export const MODELS_DIR = join(getDataDir(), "models");
-export const CUSTOM_MODELS_DIR = join(MODELS_DIR, "custom");
-export const CONFIG_PATH = join(MODELS_DIR, "sidecar-config.json");
-export const LEGACY_RUNTIME_STAMP_PATH = join(MODELS_DIR, "sidecar-runtime-stamp.txt");
+// The models folder's paths moved to platform/local-models/sidecar-model-folder.ts; importers keep this path.
+export { CONFIG_PATH, CUSTOM_MODELS_DIR, LEGACY_RUNTIME_STAMP_PATH, MODELS_DIR };
 
 type ProgressCallback = (progress: SidecarDownloadProgress) => void;
 
-interface HuggingFaceTreeEntry {
-  type?: string;
-  path?: string;
-  size?: number;
-  lfs?: { size?: number };
-}
-
-interface HuggingFaceModelApiResponse {
-  id?: string;
-  library_name?: string | null;
-  tags?: string[];
-  gguf?: unknown;
-  safetensors?: { total?: number } | null;
-  config?: {
-    quantization_config?: {
-      bits?: number;
-    };
-  } | null;
-}
-
-function normalizeRepoPath(repo: string): string {
-  return repo.trim().replace(/^\/+|\/+$/g, "");
-}
-
-function isValidRepoPath(repo: string): boolean {
-  return /^[^/\s]+\/[^/\s]+$/.test(repo);
-}
-
-function buildHuggingFaceDownloadUrl(repo: string, modelPath: string): string {
-  const encodedPath = modelPath
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-  return `https://huggingface.co/${repo}/resolve/main/${encodedPath}`;
-}
-
-function slugifyRepo(repo: string): string {
-  return repo.replace(/[^A-Za-z0-9._-]+/g, "__");
-}
-
 function extractQuantizationLabel(filename: string): string | null {
-  const stem = basename(filename, ".gguf");
+  const stem = modelFileName(filename, ".gguf");
   const match = stem.match(/(?:^|[-_.])(IQ\d+(?:_[A-Z0-9]+)*|Q\d+(?:_[A-Z0-9]+)*)(?:$|[-_.])/i);
   return match?.[1]?.toUpperCase() ?? null;
-}
-
-function ensureWithinModelsDir(targetPath: string): string {
-  const resolvedRoot = resolve(MODELS_DIR);
-  const resolvedTarget = resolve(targetPath);
-  if (resolvedTarget !== resolvedRoot && !resolvedTarget.startsWith(resolvedRoot + sep)) {
-    throw new Error("Resolved model path escaped the sidecar models directory");
-  }
-  return resolvedTarget;
 }
 
 function isMacAppleSilicon(): boolean {
   return process.platform === "darwin" && process.arch === "arm64";
 }
 
-function repoLeaf(repo: string): string {
-  return repo.split("/").filter(Boolean).pop() ?? repo;
-}
-
-function isRuntimePreference(value: unknown): value is SidecarConfig["runtimePreference"] {
-  return typeof value === "string" && (SIDECAR_RUNTIME_PREFERENCES as readonly string[]).includes(value);
-}
-
-function isEmbeddingPooling(value: unknown): value is SidecarConfig["embeddingPooling"] {
-  return typeof value === "string" && (SIDECAR_EMBEDDING_POOLING_TYPES as readonly string[]).includes(value);
-}
-
-function normalizeIntegerSetting(value: unknown, fallback: number, min: number, max?: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  const rounded = Math.max(min, Math.round(value));
-  return max === undefined ? rounded : Math.min(max, rounded);
-}
-
-function normalizeFloatSetting(value: unknown, fallback: number, min: number, max: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
-}
-
-function normalizeBooleanSetting(value: unknown, fallback: boolean): boolean {
-  return typeof value === "boolean" ? value : fallback;
-}
-
 class SidecarModelService {
-  private config: SidecarConfig;
-  private status: SidecarStatus = "not_downloaded";
+  private loadedConfig: SidecarConfig | null = null;
+  private currentStatus: SidecarStatus = "not_downloaded";
   private downloadAbort: AbortController | null = null;
   private progressListeners = new Set<ProgressCallback>();
 
-  constructor() {
-    mkdirSync(MODELS_DIR, { recursive: true });
-    mkdirSync(CUSTOM_MODELS_DIR, { recursive: true });
-    this.config = this.loadConfig();
-    this.status = this.detectStatus();
+  /** Creates the model folders and reads the config on first use, so importing this module does no disk work. */
+  private ensureLoaded(): SidecarConfig {
+    if (!this.loadedConfig) {
+      makeFolderSync(MODELS_DIR);
+      makeFolderSync(CUSTOM_MODELS_DIR);
+      this.loadedConfig = this.loadConfig();
+      this.currentStatus = this.detectStatus();
+    }
+    return this.loadedConfig;
+  }
+
+  private get config(): SidecarConfig {
+    return this.ensureLoaded();
+  }
+
+  private set config(next: SidecarConfig) {
+    this.ensureLoaded();
+    this.loadedConfig = next;
+  }
+
+  private get status(): SidecarStatus {
+    this.ensureLoaded();
+    return this.currentStatus;
+  }
+
+  private set status(next: SidecarStatus) {
+    this.ensureLoaded();
+    this.currentStatus = next;
   }
 
   private loadConfig(): SidecarConfig {
@@ -150,8 +120,8 @@ class SidecarModelService {
     let shouldRewrite = false;
 
     try {
-      if (existsSync(CONFIG_PATH)) {
-        const raw = JSON.parse(readFileSync(CONFIG_PATH, "utf-8")) as Partial<SidecarConfig>;
+      if (pathExists(CONFIG_PATH)) {
+        const raw = JSON.parse(readTextFileSync(CONFIG_PATH)) as Partial<SidecarConfig>;
         nextConfig = { ...SIDECAR_DEFAULT_CONFIG, ...raw };
         nextConfig.contextSize = normalizeIntegerSetting(
           nextConfig.contextSize,
@@ -192,7 +162,7 @@ class SidecarModelService {
         }
         if (
           nextConfig.externalModelPath &&
-          (typeof nextConfig.externalModelPath !== "string" || !isAbsolute(nextConfig.externalModelPath))
+          (typeof nextConfig.externalModelPath !== "string" || !isAbsoluteModelPath(nextConfig.externalModelPath))
         ) {
           nextConfig.externalModelPath = null;
           shouldRewrite = true;
@@ -226,7 +196,7 @@ class SidecarModelService {
           shouldRewrite = true;
         }
 
-        if (nextConfig.modelPath && !this.isSafeRelativeModelPath(nextConfig.modelPath)) {
+        if (nextConfig.modelPath && !isSafeRelativeModelPath(nextConfig.modelPath)) {
           nextConfig.modelPath = null;
           nextConfig.quantization = null;
           nextConfig.customModelRepo = null;
@@ -273,20 +243,6 @@ class SidecarModelService {
     return this.hasConfiguredModel() ? "downloaded" : "not_downloaded";
   }
 
-  private isSafeRelativeModelPath(modelPath: string): boolean {
-    try {
-      const resolved = this.resolveModelPath(modelPath);
-      const rel = relative(resolve(MODELS_DIR), resolved);
-      return rel !== "" && !rel.startsWith("..") && !rel.split(/[\\/]/).includes("..");
-    } catch {
-      return false;
-    }
-  }
-
-  private resolveModelPath(modelPath: string): string {
-    return ensureWithinModelsDir(join(MODELS_DIR, modelPath));
-  }
-
   private resolveBackend(config: SidecarConfig = this.config): SidecarBackend {
     if (config.modelPath || config.externalModelPath) {
       return "llama_cpp";
@@ -306,18 +262,18 @@ class SidecarModelService {
 
   private getModelFilePathForConfig(config: SidecarConfig = this.config): string | null {
     if (config.externalModelPath) {
-      return existsSync(config.externalModelPath) ? config.externalModelPath : null;
+      return pathExists(config.externalModelPath) ? config.externalModelPath : null;
     }
     if (!config.modelPath) return null;
-    const resolved = this.resolveModelPath(config.modelPath);
-    return existsSync(resolved) ? resolved : null;
+    const resolved = resolveModelPath(config.modelPath);
+    return pathExists(resolved) ? resolved : null;
   }
 
   private getConfiguredModelFileTarget(config: SidecarConfig): string | null {
     if (config.externalModelPath) return config.externalModelPath;
     if (!config.modelPath) return null;
     try {
-      return this.resolveModelPath(config.modelPath);
+      return resolveModelPath(config.modelPath);
     } catch {
       return null;
     }
@@ -360,7 +316,7 @@ class SidecarModelService {
     }
 
     try {
-      return statSync(modelPath).size;
+      return fileInfoSync(modelPath).size;
     } catch {
       return null;
     }
@@ -368,7 +324,7 @@ class SidecarModelService {
 
   private isUsableModelFile(path: string, expectedSize: number | null | undefined): boolean {
     try {
-      const actualSize = statSync(path).size;
+      const actualSize = fileInfoSync(path).size;
       if (actualSize <= 0) {
         return false;
       }
@@ -386,7 +342,7 @@ class SidecarModelService {
 
   private removeInvalidModelFile(path: string): void {
     try {
-      unlinkSync(path);
+      removeFileSync(path);
     } catch {
       // Best-effort cleanup; the follow-up download will surface persistent filesystem errors.
     }
@@ -403,7 +359,7 @@ class SidecarModelService {
     }
 
     const modelPath = this.getModelFilePathForConfig(config);
-    return modelPath ? basename(modelPath) : null;
+    return modelPath ? modelFileName(modelPath) : null;
   }
 
   private cleanupPreviousModel(previousConfig: SidecarConfig, nextConfig: SidecarConfig): void {
@@ -419,7 +375,7 @@ class SidecarModelService {
     }
 
     const previousPath = this.getConfiguredModelFileTarget(previousConfig);
-    if (!previousPath || !existsSync(previousPath)) {
+    if (!previousPath || !pathExists(previousPath)) {
       return;
     }
 
@@ -430,7 +386,7 @@ class SidecarModelService {
       }
     }
 
-    unlinkSync(previousPath);
+    removeFileSync(previousPath);
   }
 
   private async fetchRepoInfo(repo: string): Promise<HuggingFaceModelApiResponse> {
@@ -603,10 +559,6 @@ class SidecarModelService {
     return this.getModelFilePathForConfig();
   }
 
-  getModelRelativePath(): string | null {
-    return this.getModelFilePath() ? this.config.modelPath : null;
-  }
-
   isReady(): boolean {
     return this.status === "ready" || this.status === "downloaded" || this.status === "starting_server";
   }
@@ -700,12 +652,12 @@ class SidecarModelService {
     }
 
     const relativePath = modelInfo.filename;
-    const destination = this.resolveModelPath(relativePath);
+    const destination = resolveModelPath(relativePath);
     if (
       previousConfig.externalModelPath &&
-      existsSync(destination) &&
-      existsSync(previousConfig.externalModelPath) &&
-      realpathSync(destination) === realpathSync(previousConfig.externalModelPath)
+      pathExists(destination) &&
+      pathExists(previousConfig.externalModelPath) &&
+      realPathSync(destination) === realPathSync(previousConfig.externalModelPath)
     ) {
       throw new Error("This file is already selected from disk. Keep that selection or choose a different download.");
     }
@@ -719,12 +671,12 @@ class SidecarModelService {
       quantization,
       customModelRepo: null,
     };
-    if (existsSync(destination) && this.isUsableModelFile(destination, expectedBytes)) {
+    if (pathExists(destination) && this.isUsableModelFile(destination, expectedBytes)) {
       this.cleanupPreviousModel(previousConfig, nextConfig);
       this.config = nextConfig;
       this.saveConfig();
       this.status = "downloaded";
-      const downloadedBytes = expectedBytes ?? statSync(destination).size;
+      const downloadedBytes = expectedBytes ?? fileInfoSync(destination).size;
       this.emitProgress(
         {
           phase: "model",
@@ -738,7 +690,7 @@ class SidecarModelService {
       );
       return;
     }
-    if (existsSync(destination)) {
+    if (pathExists(destination)) {
       this.removeInvalidModelFile(destination);
     }
 
@@ -785,7 +737,7 @@ class SidecarModelService {
         const path = entry.path!;
         return {
           path,
-          filename: basename(path),
+          filename: modelFileName(path),
           sizeBytes: entry.size ?? entry.lfs?.size ?? null,
           quantizationLabel: extractQuantizationLabel(path),
           downloadUrl: buildHuggingFaceDownloadUrl(repo, path),
@@ -841,13 +793,13 @@ class SidecarModelService {
     }
     assertSupportedLlamaCppModelPath(selected.path);
 
-    const relativePath = join("custom", `${slugifyRepo(repo)}__${selected.filename}`).replace(/\\/g, "/");
-    const destination = this.resolveModelPath(relativePath);
+    const relativePath = customModelRelativePath(slugifyRepo(repo), selected.filename);
+    const destination = resolveModelPath(relativePath);
     if (
       previousConfig.externalModelPath &&
-      existsSync(destination) &&
-      existsSync(previousConfig.externalModelPath) &&
-      realpathSync(destination) === realpathSync(previousConfig.externalModelPath)
+      pathExists(destination) &&
+      pathExists(previousConfig.externalModelPath) &&
+      realPathSync(destination) === realPathSync(previousConfig.externalModelPath)
     ) {
       throw new Error("This file is already selected from disk. Keep that selection or choose a different download.");
     }
@@ -860,11 +812,11 @@ class SidecarModelService {
       quantization: null,
       customModelRepo: repo,
     };
-    if (existsSync(destination) && !this.isUsableModelFile(destination, selected.sizeBytes)) {
+    if (pathExists(destination) && !this.isUsableModelFile(destination, selected.sizeBytes)) {
       this.removeInvalidModelFile(destination);
     }
 
-    if (!existsSync(destination)) {
+    if (!pathExists(destination)) {
       await this.downloadModelFile(
         {
           url: selected.downloadUrl,
@@ -923,7 +875,7 @@ class SidecarModelService {
 
     this.status = "downloading_model";
     this.downloadAbort = new AbortController();
-    const destination = this.resolveModelPath(input.relativePath);
+    const destination = resolveModelPath(input.relativePath);
 
     try {
       await downloadFileWithProgress({
@@ -959,7 +911,7 @@ class SidecarModelService {
   private async removeModelFileWithRetry(modelPath: string): Promise<void> {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       try {
-        unlinkSync(modelPath);
+        removeFileSync(modelPath);
         return;
       } catch (error) {
         const code = error instanceof Error && "code" in error ? String((error as NodeJS.ErrnoException).code) : "";
@@ -978,7 +930,7 @@ class SidecarModelService {
       mlxRuntimeService.clearModelCache();
     } else {
       const modelPath = this.getModelFilePath();
-      if (modelPath && !this.config.externalModelPath && existsSync(modelPath)) {
+      if (modelPath && !this.config.externalModelPath && pathExists(modelPath)) {
         await this.removeModelFileWithRetry(modelPath);
       }
     }
@@ -1009,14 +961,19 @@ class SidecarModelService {
     this.status = status;
   }
 
+  /** Whether the config has been read, which also created the model folders. */
+  isConfigLoaded(): boolean {
+    return this.loadedConfig !== null;
+  }
+
   emitExternalProgress(progress: SidecarDownloadProgress): void {
     this.emitProgress(progress);
   }
 
   clearLegacyRuntimeStamp(): void {
     try {
-      if (existsSync(LEGACY_RUNTIME_STAMP_PATH)) {
-        unlinkSync(LEGACY_RUNTIME_STAMP_PATH);
+      if (pathExists(LEGACY_RUNTIME_STAMP_PATH)) {
+        removeFileSync(LEGACY_RUNTIME_STAMP_PATH);
       }
     } catch {
       // Best-effort cleanup for v1.5.x build stamp residue.

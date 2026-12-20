@@ -4,7 +4,7 @@
  * knows it, as Advanced Memory does since #7239. Narrator-only sections stay out. Text outside every
  * condition keeps its usual reading, {{char}} included. A chosen responder does not pin a merged reply
  * to one speaker, so it still marks. Individual mode, impersonation and single-character chats read the
- * summary as on staging, except that a section for someone else leaves no empty line (Mari, 2026-10-14).
+ * summary as on staging, except that a section for someone else leaves no empty line.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -295,9 +295,9 @@ try {
 
   // Generation and the prompt preview both hand the readers to every summary placement.
   const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-  const generate = source("../../packages/server/src/routes/generate.routes.ts");
-  const preview = source("../../packages/server/src/routes/generate/dry-run-route.ts");
-  const peek = source("../../packages/server/src/routes/chats.routes.ts");
+  const generate = source("../../packages/server/src/services/generation/run-generation.ts");
+  const preview = source("../../packages/server/src/services/generation/dry-run/prepare-dry-run.ts");
+  const peek = source("../../packages/server/src/services/prompt/peek-prompt.ts");
   for (const [name, text] of [
     ["generation", generate],
     ["preview", preview],
@@ -307,7 +307,7 @@ try {
   }
   assert.match(
     generate,
-    /appendFallbackChatSummaryToSystemPrompt\(\s*finalMessages,\s*activeChatSummary,[^)]*chatSummaryReaders,\s*\)/u,
+    /appendFallbackChatSummaryToSystemPrompt\(\s*finalMessages,\s*activeChatSummary,[^)]*chatSummaryReaders,\s*activeChatSummarySource\.layout,\s*\)/u,
     "preset-less generation passes them too",
   );
   // A chosen responder in a merged chat still voices the cast (mergedSpeaksOnlyTarget), as Advanced Memory reads it.
@@ -318,8 +318,18 @@ try {
   );
   assert.match(
     peek,
-    /chatSummary: activeChatSummary,\n[^\n]*\n\s+chatSummaryReaders: activeChatSummary\s+\? mergedChatSummaryReaders\(/u,
+    /const activeChatSummaryReaders =\s+activeChatSummary \|\| activeChatSummaryLayout\s+\? mergedChatSummaryReaders\(/u,
     "Peek Prompt's live preview reads the summary as generation does",
+  );
+  assert.match(
+    peek,
+    /chatSummary: activeChatSummary,\n[^\n]*\n\s+chatSummaryReaders: activeChatSummaryReaders,/u,
+    "Peek Prompt's preset preview passes the readers to the assembler",
+  );
+  assert.match(
+    peek,
+    /appendFallbackChatSummaryToSystemPrompt\(\s*messages,\s*activeChatSummary,[^;]*?activeChatSummaryReaders,\s*activeChatSummaryLayout,\s*\)/u,
+    "Peek Prompt's preset-less preview shows the summary as preset-less generation does",
   );
 } finally {
   closeDB?.();

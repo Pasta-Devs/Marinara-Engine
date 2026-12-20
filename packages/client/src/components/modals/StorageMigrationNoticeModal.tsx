@@ -40,8 +40,10 @@ export function StorageMigrationNoticeModal({ presentationAllowed }: { presentat
   // Format 11 converts persona rows in place without sharding anything, so the chat-split text
   // only shows when a table was actually split.
   const shardedCount = notice.migratedTables.length;
-  const personasConverted = (notice.convertedTables ?? []).includes("personas");
-  const showChatSplit = shardedCount > 0 || !personasConverted;
+  // Format 12 moves personas into the character tables ("persona_library"); its text replaces format 11's.
+  const personaLibrary = (notice.convertedTables ?? []).includes("persona_library");
+  const personasConverted = !personaLibrary && (notice.convertedTables ?? []).includes("personas");
+  const showChatSplit = shardedCount > 0 || (!personasConverted && !personaLibrary);
 
   const handleDismiss = () => {
     setDismissed(true);
@@ -86,6 +88,11 @@ export function StorageMigrationNoticeModal({ presentationAllowed }: { presentat
             {personasConverted ? (
               <p className="text-sm leading-6 text-[var(--muted-foreground)]">
                 {localizeUi("ui.modals.storagemigrationnoticemodal.personasNowUseTheCardFormat")}
+              </p>
+            ) : null}
+            {personaLibrary ? (
+              <p className="text-sm leading-6 text-[var(--muted-foreground)]">
+                {localizeUi("ui.modals.storagemigrationnoticemodal.personasJoinedTheCardLibrary")}
               </p>
             ) : null}
           </div>
@@ -139,6 +146,9 @@ export function StorageMigrationNoticeModal({ presentationAllowed }: { presentat
             {shardedCount > 0 ? <li>{localizeUi("ui.modals.storagemigrationnoticemodal.technicalBackups")}</li> : null}
             {personasConverted ? (
               <li>{localizeUi("ui.modals.storagemigrationnoticemodal.technicalPersonaCards")}</li>
+            ) : null}
+            {personaLibrary ? (
+              <li>{localizeUi("ui.modals.storagemigrationnoticemodal.technicalPersonaLibrary")}</li>
             ) : null}
             <li>{localizeUi("ui.modals.storagemigrationnoticemodal.technicalDowngrade")}</li>
           </ul>

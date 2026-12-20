@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { isolateSyncedUISettings } from "./ui-state-fixture.js";
+
+test.beforeEach(({ page }) => isolateSyncedUISettings(page));
 
 test("clicking a worker notification focuses Marinara or opens it when no window remains", async ({ page }) => {
   await page.goto("/");

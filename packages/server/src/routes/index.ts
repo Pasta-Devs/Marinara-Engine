@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Route Registration
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { chatsRoutes } from "./chats.routes.js";
+import { startSummaryVectorAutosave } from "../services/generation/summary-vector-autosave.js";
 import { chatInsightsRoutes } from "./chat-insights.routes.js";
 import { advancedMemoryRoutes } from "./advanced-memory.routes.js";
 import { charactersRoutes } from "./characters.routes.js";
@@ -12,7 +10,8 @@ import { connectionsRoutes } from "./connections.routes.js";
 import { connectionAccountsRoutes } from "./connection-accounts.routes.js";
 import { agentsRoutes } from "./agents.routes.js";
 import { customToolsRoutes } from "./custom-tools.routes.js";
-import { generateRoutes, type GenerationRunner } from "./generate.routes.js";
+import { generateRoutes } from "./generate.routes.js";
+import type { GenerationRunner } from "../services/generation/run-generation.js";
 import { utilitySidecarRoutes } from "./utility-sidecar.routes.js";
 import { builtinEmbeddingRoutes } from "./builtin-embedding.routes.js";
 import { localModelsRoutes } from "./local-models.routes.js";
@@ -27,8 +26,7 @@ import { avatarGenerationRoutes } from "./avatar-generation.routes.js";
 import { spritesRoutes } from "./sprites.routes.js";
 import { adminRoutes } from "./admin.routes.js";
 import { regexScriptsRoutes } from "./regex-scripts.routes.js";
-import { customEmojisRoutes } from "./custom-emojis.routes.js";
-import { customStickersRoutes } from "./custom-stickers.routes.js";
+import { customEmojisRoutes, customStickersRoutes } from "./custom-emojis-stickers.routes.js";
 import { encounterRoutes } from "./encounter.routes.js";
 import { sceneRoutes } from "./scene.routes.js";
 import { fontsRoutes } from "./fonts.routes.js";
@@ -59,7 +57,8 @@ import { themesRoutes } from "./themes.routes.js";
 import { appSettingsRoutes } from "./app-settings.routes.js";
 import { achievementsRoutes } from "./achievements.routes.js";
 import { gameRoutes } from "./game.routes.js";
-import { combatDirectorRoutes, type RoomFightBridge } from "./combat-director.routes.js";
+import { combatDirectorRoutes } from "./combat-director.routes.js";
+import type { RoomFightBridge } from "../services/game/combat-director-session.js";
 import { gameInventoryRoutes } from "./game-inventory.routes.js";
 import { gameAssetsRoutes } from "./game-assets.routes.js";
 import { gameRulesetsRoutes } from "./game-rulesets.routes.js";
@@ -86,15 +85,17 @@ import { androidLocalAuthRoutes } from "../middleware/android-local-auth.js";
 import { loginRoutes } from "../middleware/basic-auth.js";
 import { multiplayerRoutes } from "./multiplayer.routes.js";
 import { MultiplayerService, type MultiplayerGameRuntime } from "../services/multiplayer/service.js";
-import { loadTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
+import { loadMultiplayerTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
+import { getHostCapabilities } from "../platform/host.js";
 
 export async function registerRoutes(app: FastifyInstance) {
   // Sibling routes must see the same in-flight generations as the generation plugin.
   if (!app.hasDecorator("activeGenerations")) app.decorate("activeGenerations", new Map());
+  if (!app.hasDecorator("activeAgentRuns")) app.decorate("activeAgentRuns", new Map());
   const multiplayer = new MultiplayerService({
     db: app.db,
     available: multiplayerAvailable,
-    tls: loadTlsOptions,
+    tls: loadMultiplayerTlsOptions,
     abortGeneration: (chatId) => {
       const active = (
         app as unknown as {
@@ -110,6 +111,8 @@ export async function registerRoutes(app: FastifyInstance) {
   app.addHook("onClose", () => multiplayer.close());
   await app.register(androidLocalAuthRoutes, { prefix: "/api/android-auth" });
   await app.register(loginRoutes);
+  const stopSummaryVectorAutosave = startSummaryVectorAutosave(app.db);
+  app.addHook("onClose", () => stopSummaryVectorAutosave());
   await app.register(chatsRoutes, { prefix: "/api/chats" });
   await app.register(advancedMemoryRoutes, { prefix: "/api/chats" });
   await app.register(chatInsightsRoutes, { prefix: "/api/chat-insights" });
@@ -172,6 +175,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(achievementsRoutes, { prefix: "/api/achievements" });
   await app.register(gameRoutes, {
     prefix: "/api/game",
+    roomSessions: multiplayer,
     onRoomRuntimeReady: (runtime: MultiplayerGameRuntime) => multiplayer.setGameRuntime(runtime),
   });
   await app.register(multiplayerRoutes, { prefix: "/api/multiplayer", service: multiplayer });
@@ -179,7 +183,7 @@ export async function registerRoutes(app: FastifyInstance) {
     prefix: "/api/game/combat/director",
     room: {
       absent: (chatId: string) => multiplayer.fightAbsent(chatId),
-      changed: (chatId: string) => multiplayer.fightChanged(chatId),
+      changed: (chatId: string) => multiplayer.gameChanged(chatId),
       ready: (bridge: RoomFightBridge) => multiplayer.setFightBridge(bridge),
     },
   });
@@ -203,7 +207,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(customAgentRepositoriesRoutes, { prefix: "/api/custom-agent-repositories" });
   await app.register(personalExtensionsRoutes, { prefix: "/api/personal-extensions" });
   await app.register(notificationSoundRoutes, { prefix: "/api/notification-sound" });
-  if (process.env.MARINARA_LITE !== "true" && process.env.MARINARA_LITE !== "1") {
+  if (getHostCapabilities().localModels) {
     await app.register(sidecarRoutes, { prefix: "/api/sidecar" });
   }
 }

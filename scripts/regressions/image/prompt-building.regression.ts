@@ -17,7 +17,7 @@ import {
 import {
   addNameLookupEntry,
   findCharAvatarFuzzy,
-  loadCharacterLibraryAvatarLookup,
+  loadScopedCharacterAvatarLookup,
 } from "../../../packages/server/src/services/game/npc-avatar-utils.js";
 import { loadGameVideoPrompt } from "../../../packages/server/src/services/video/game-video-prompt.js";
 import {
@@ -46,11 +46,13 @@ import {
   buildDynamicGameImagePromptMessages,
   dynamicGameImagePromptRequestOptions,
   resolveDynamicGameImagePromptConnection,
-  resolveNpcPortraitAppearance,
-  sanitizeNpcPortraitAppearanceText,
   selectLatestGameTurnNarration,
   shouldUseDynamicGameImagePromptGenerator,
-} from "../../../packages/server/src/routes/game.routes.js";
+} from "../../../packages/server/src/services/game/game-image-prompts.js";
+import {
+  resolveNpcPortraitAppearance,
+  sanitizeNpcPortraitAppearanceText,
+} from "../../../packages/server/src/services/game/scene-asset-npcs.js";
 import type { PromptOverridesStorage } from "../../../packages/server/src/services/storage/prompt-overrides.storage.js";
 import {
   listPromptOverrideKeys,
@@ -180,8 +182,8 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/client/src/hooks/use-game-storyboards.ts", import.meta.url),
         "utf8",
       );
-      const gameRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
+      const storyboardServiceSource = readFileSync(
+        new URL("../../../packages/server/src/services/game/game-storyboards.service.ts", import.meta.url),
         "utf8",
       );
 
@@ -214,16 +216,16 @@ const cases: RegressionCase[] = [
         /onClick=\{\(\) => void handleGenerateTurnStoryboard\(\)\}[\s\S]{0,300}manualStoryboardReviewActive/,
       );
       assert.match(storyboardHookSource, /previewOnly: true/);
-      assert.match(gameRouteSource, /if \(input\.previewOnly\)/);
-      assert.match(gameRouteSource, /createStoryboardReviewPlanEnvelope\(\{/);
-      assert.match(gameRouteSource, /plannerWarning: illustratorErrorMessage/);
+      assert.match(storyboardServiceSource, /if \(input\.previewOnly\)/);
+      assert.match(storyboardServiceSource, /createStoryboardReviewPlanEnvelope\(\{/);
+      assert.match(storyboardServiceSource, /plannerWarning: illustratorErrorMessage/);
       assert.match(
-        gameRouteSource,
+        storyboardServiceSource,
         /usedFallbackStoryboardPlanner = reviewedStoryboard\.usedFallbackPlanner \|\| !reviewedPlanHasRenderableKeyframe/u,
       );
       assert.match(gameSurfaceSource, /preview\.plannerWarning/);
-      assert.match(gameRouteSource, /storyboardPromptOverrideById\.get\(`storyboard:\$\{frame\.index\}`\)/);
-      assert.match(gameRouteSource, /\[debug\/game\/storyboard-image-preview\]/);
+      assert.match(storyboardServiceSource, /storyboardPromptOverrideById\.get\(`storyboard:\$\{frame\.index\}`\)/);
+      assert.match(storyboardServiceSource, /\[debug\/game\/storyboard-image-preview\]/);
     },
   },
   {
@@ -385,7 +387,7 @@ const cases: RegressionCase[] = [
       // Writer paths pass the active grammar to cleanup before configured text is added.
       const routeSource = (path: string) =>
         readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
-      const generateRoute = routeSource("routes/generate.routes.ts");
+      const generateRoute = routeSource("services/generation/run-generation.ts");
       assert.match(
         generateRoute,
         /const writerPrompt = removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\);/u,
@@ -395,20 +397,17 @@ const cases: RegressionCase[] = [
         /const writerSources = buildIllustratorPromptSources\(\{\s*generatedStyle: writerStyle,\s*imagePrompt: writerPrompt,\s*imagePositivePrompt,\s*promptMode,\s*\}\);\s*let fullPrompt = writerSources\.prompt;/u,
       );
       assert.equal(generateRoute.match(/generatedStyle: writerSources\.generatedStyle,/gu)?.length, 2);
-      const retryRoute = routeSource("routes/generate/retry-agents-route.ts");
+      const retryRoute = routeSource("services/generation/agent-retry/retry-agent-effects.ts");
       assert.match(
         retryRoute,
         /generatedStyle: writerStyle,\s+imagePrompt: removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\),/u,
       );
       assert.equal(retryRoute.match(/generatedStyle: writerSources\.generatedStyle,/gu)?.length, 2);
-      assert.match(
-        routeSource("routes/gallery.routes.ts"),
-        /removeCopiedPromptGuidance\(\s*\(promptResult\.content \?\? ""\)\.trim\(\),\s*\[styleGuidance, imageConn\.imagePromptInstructions, characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
-      );
-      // The Conversation selfie writer strips leading reasoning first, then the copied guidance.
+      // The Conversation selfie writer strips leading reasoning first, then the copied guidance. The Gallery's selfie
+      // and /selfie use this same writer since #10507.
       assert.match(
         routeSource("services/generation/conversation-selfie-command-runtime.ts"),
-        /removeCopiedPromptGuidance\(\s*answer,\s*\[styleGuidance, imgConnFull\.imagePromptInstructions, characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
+        /removeCopiedPromptGuidance\(\s*written\.prompt,\s*\[styleGuidance, imgConnFull\.imagePromptInstructions, characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
       );
       assert.match(
         routeSource("services/generation/illustrator-background-generation.ts"),
@@ -786,12 +785,12 @@ const cases: RegressionCase[] = [
       );
 
       const galleryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/gallery.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/gallery/gallery-videos.ts", import.meta.url),
         "utf8",
       );
       assert.match(galleryRouteSource, /!promptDraft && chat\.mode === "roleplay"/u);
       // Roleplay planning goes through the shared clip writer, which uses the Prompt Model and the director messages.
-      assert.match(galleryRouteSource, /writeRoleplayClipDirection\(app\.db/u);
+      assert.match(galleryRouteSource, /writeRoleplayClipDirection\(db/u);
       const clipWriterSource = readFileSync(
         new URL("../../../packages/server/src/services/video/roleplay-clip-writer.ts", import.meta.url),
         "utf8",
@@ -1767,11 +1766,12 @@ const cases: RegressionCase[] = [
       });
 
       const galleryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/gallery.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/gallery/gallery-image-requests.ts", import.meta.url),
         "utf8",
       );
       const compilerStart = galleryRouteSource.indexOf("async function compileGalleryImageRequest");
-      const compilerEnd = galleryRouteSource.indexOf("async function collectChatAssetParticipants", compilerStart);
+      // Up to the next function: the composer's picture compiler that follows sends the setting on purpose.
+      const compilerEnd = galleryRouteSource.indexOf("\n  async function ", compilerStart + 1);
       const compilerSource = galleryRouteSource.slice(compilerStart, compilerEnd);
       assert.match(compilerSource, /mapsArtworkContext:/);
       assert.match(compilerSource, /genre: context\.genre/);
@@ -2123,16 +2123,34 @@ const cases: RegressionCase[] = [
         "partial matches require word boundaries",
       );
 
-      let warned = false;
-      let updateByMessageCalled = false;
-      const unavailableLibrary = await loadCharacterLibraryAvatarLookup(
+      let emptyLoaderCalled = false;
+      const emptyScoped = await loadScopedCharacterAvatarLookup(
+        ["", "  "],
         async () => {
+          emptyLoaderCalled = true;
+          return [];
+        },
+        () => {
+          throw new Error("empty scope should not error");
+        },
+      );
+      assert.equal(emptyScoped.size, 0);
+      assert.equal(emptyLoaderCalled, false, "empty scoped characterIds must skip the loader");
+
+      let warned = false;
+      let receivedScopedIds: string[] = [];
+      let updateByMessageCalled = false;
+      const unavailableLibrary = await loadScopedCharacterAvatarLookup(
+        [" char-1 ", "char-1", "char-2"],
+        async (ids) => {
+          receivedScopedIds = ids;
           throw new Error("library unavailable");
         },
         () => {
           warned = true;
         },
       );
+      assert.deepEqual(receivedScopedIds, ["char-1", "char-2"]);
       const gameStateStore = {
         async updateByMessage() {
           updateByMessageCalled = true;

@@ -34,6 +34,8 @@ export type AvailableSpriteCharacter = {
   expressions: string[];
   expressionChoices?: string[];
   expressionAliases?: Record<string, string>;
+  /** Handles in sprite folders a wardrobe item links but the chat doesn't wear (#10095): no plain roll lands on them. */
+  heldBack?: string[];
 };
 
 export type SpriteExpressionEntry = {
@@ -100,14 +102,19 @@ export function buildAvailableSpriteCharacter(
     automaticFullBody: string[];
     expressionAliases?: Record<string, string>;
     fullBodyAliases?: Record<string, string>;
+    /** Catalog handles (`full_` included) held back from plain rolls, from `listCharacterSprites`. */
+    heldBack?: readonly string[];
   },
   displayModes: readonly SpriteDisplayMode[],
 ): AvailableSpriteCharacter | null {
+  const heldCatalog = new Set(sprites.heldBack ?? []);
+  const heldBack: string[] = [];
   const expressions = displayModes.includes("expressions") ? uniqueStrings(sprites.expressions) : [];
   const portraits = new Map(expressions.map((expression) => [expression.toLowerCase(), expression]));
   const expressionAliases: Record<string, string> = Object.create(null);
   for (const expression of expressions) {
     expressionAliases[expression] = sprites.expressionAliases?.[expression] ?? expression;
+    if (heldCatalog.has(expression)) heldBack.push(expression);
   }
   if (displayModes.includes("full-body")) {
     for (const expression of uniqueStrings([...sprites.fullBody, ...sprites.automaticFullBody])) {
@@ -119,6 +126,7 @@ export function buildAvailableSpriteCharacter(
       const handle = portrait || label.toLowerCase() !== baseLabel ? `full_${expression}` : expression;
       expressions.push(handle);
       expressionAliases[handle] = label;
+      if (heldCatalog.has(`full_${expression}`)) heldBack.push(handle);
     }
   }
 
@@ -131,6 +139,7 @@ export function buildAvailableSpriteCharacter(
       expressions.map((expression) => expressionAliases[expression] ?? expression),
     ),
     expressionAliases,
+    ...(heldBack.length > 0 ? { heldBack } : {}),
   };
 }
 
@@ -239,10 +248,45 @@ function resolveCharacter(
   return null;
 }
 
+/**
+ * Drops held-back handles (#10095) from a set of equally good candidates, unless nothing else is left: an expression
+ * only an unworn outfit's folder has still resolves to it.
+ */
+function preferNotHeldBack(candidates: string[], heldBack?: ReadonlySet<string>): string[] {
+  if (!heldBack?.size) return candidates;
+  const kept = candidates.filter((candidate) => !heldBack.has(candidate));
+  return kept.length > 0 ? kept : candidates;
+}
+
+/**
+ * Held-back handles in label space: a label is held back only when every handle carrying it is. Compared without
+ * case, like `uniqueStrings`, which keeps whichever spelling comes first.
+ */
+function heldBackLabels(
+  availableExpressions: string[],
+  aliases: Record<string, string>,
+  heldBack?: ReadonlySet<string>,
+): Set<string> | undefined {
+  if (!heldBack?.size) return undefined;
+  const free = new Set<string>();
+  const labels = new Set<string>();
+  for (const entry of availableExpressions) {
+    const label = aliases[entry] ?? entry;
+    labels.add(label);
+    if (!heldBack.has(entry)) free.add(label.toLowerCase());
+  }
+  return new Set([...labels].filter((label) => !free.has(label.toLowerCase())));
+}
+
+function sameLabel(left: string, right: string): boolean {
+  return left.toLowerCase() === right.toLowerCase();
+}
+
 function resolveExpression(
   expression: string,
   availableExpressions: string[],
   aliases?: Record<string, string>,
+  heldBack?: ReadonlySet<string>,
 ): string | null {
   const trimmed = expression.trim();
   if (!trimmed) return null;
@@ -256,8 +300,14 @@ function resolveExpression(
     const label = resolveExpression(
       trimmed,
       uniqueStrings(availableExpressions.map((entry) => aliases[entry] ?? entry)),
+      undefined,
+      heldBackLabels(availableExpressions, aliases, heldBack),
     );
-    const choices = label ? availableExpressions.filter((entry) => (aliases[entry] ?? entry) === label) : [];
+    const choices = preferNotHeldBack(
+      // Without case, like `uniqueStrings`: a free `Calm` must stay a choice when the label kept is a held `calm`.
+      label ? availableExpressions.filter((entry) => sameLabel(aliases[entry] ?? entry, label)) : [],
+      heldBack,
+    );
     if (choices.length) return choices.length === 1 ? choices[0]! : pickRandomExpression(choices);
   }
 
@@ -274,7 +324,10 @@ function resolveExpression(
     // A concrete numbered handle such as happy_pajamas_02 is never rerolled to a sibling variant.
     if (exact && facetKey !== lower) return exact;
     const facetMatch = pickRandomExpression(
-      findSpriteExpressionFacetMatches(availableExpressions, trimmed, (entry) => entry),
+      preferNotHeldBack(
+        findSpriteExpressionFacetMatches(availableExpressions, trimmed, (entry) => entry),
+        heldBack,
+      ),
     );
     if (facetMatch) return facetMatch;
   }
@@ -283,9 +336,16 @@ function resolveExpression(
     ? availableExpressions.filter((entry) => !isSpriteTalkOrBlinkFrame(spriteExpressionFacetKey(entry)))
     : availableExpressions;
 
-  const prefixMatches = pool.filter((entry) => getExpressionPrefixVariant(entry, trimmed));
-  if (prefixMatches.length > 1) {
-    const groupPool = exact ? [exact, ...prefixMatches] : prefixMatches;
+  // PNGTuber talk and blink frames (neutral_talk) are frames of a face, never a face to roll: picking `neutral`
+  // must not show an open mouth (#10076).
+  const prefixMatches = pool.filter(
+    (entry) => getExpressionPrefixVariant(entry, trimmed) && !isSpriteTalkOrBlinkFrame(spriteExpressionFacetKey(entry)),
+  );
+  // An unworn outfit's variant (neutral_white) never stands in for a plain group key, and an unworn outfit's own
+  // plain `neutral` gives way to a free `neutral_casual` even when that is the only variant (#10095).
+  const heldExact = Boolean(exact && heldBack?.has(exact));
+  if (prefixMatches.length > 1 || (heldExact && prefixMatches.length > 0)) {
+    const groupPool = preferNotHeldBack(exact ? [exact, ...prefixMatches] : prefixMatches, heldBack);
     const randomGroupMatch = pickRandomExpression(groupPool);
     if (randomGroupMatch) return randomGroupMatch;
   }
@@ -298,14 +358,14 @@ function resolveExpression(
 
   // With no facet left to match, a faceted name falls back to its own group key's variants before any loose
   // substring match, which could land on an unrelated name (unhappy_pajamas for happy_pajamas).
-  const groupFallback = faceted ? resolveExpression(groupKey, pool) : null;
+  const groupFallback = faceted ? resolveExpression(groupKey, pool, undefined, heldBack) : null;
   if (groupFallback) return groupFallback;
 
   return (
-    pool.find((entry) => {
-      const option = normalizeExpressionToken(entry);
-      return hasUsefulContainmentMatch(normalized, option);
-    }) ?? null
+    preferNotHeldBack(
+      pool.filter((entry) => hasUsefulContainmentMatch(normalized, normalizeExpressionToken(entry))),
+      heldBack,
+    )[0] ?? null
   );
 }
 
@@ -313,22 +373,29 @@ function pickFallbackExpression(
   expressions: string[],
   sourceText: string,
   aliases?: Record<string, string>,
+  heldBack?: ReadonlySet<string>,
 ): string | null {
   if (aliases) {
     const label = pickFallbackExpression(
       uniqueStrings(expressions.map((expression) => aliases[expression] ?? expression)),
       sourceText,
+      undefined,
+      heldBackLabels(expressions, aliases, heldBack),
     );
-    const matches = label ? expressions.filter((expression) => (aliases[expression] ?? expression) === label) : [];
+    const matches = preferNotHeldBack(
+      label ? expressions.filter((expression) => sameLabel(aliases[expression] ?? expression, label)) : [],
+      heldBack,
+    );
     return matches.length === 1 ? matches[0]! : pickRandomExpression(matches);
   }
   for (const candidate of inferExpressionCandidates(sourceText)) {
-    const resolved = resolveExpression(candidate, expressions);
+    const resolved = resolveExpression(candidate, expressions, undefined, heldBack);
     if (resolved) return resolved;
   }
 
-  const broadChoices = expressions.filter((expression) => !isOverSpecificFallbackExpression(expression));
-  return pickStableExpression(broadChoices.length > 0 ? broadChoices : expressions, sourceText);
+  const choices = preferNotHeldBack(expressions, heldBack);
+  const broadChoices = choices.filter((expression) => !isOverSpecificFallbackExpression(expression));
+  return pickStableExpression(broadChoices.length > 0 ? broadChoices : choices, sourceText);
 }
 
 export function completeRequiredSpriteExpressionEntries<T extends SpriteExpressionEntry>(
@@ -357,7 +424,12 @@ export function completeRequiredSpriteExpressionEntries<T extends SpriteExpressi
     if (!character) continue;
 
     const sourceText = options.sourceTextByCharacterId?.get(characterId) ?? options.defaultSourceText ?? "";
-    const expression = pickFallbackExpression(character.expressions, sourceText, character.expressionAliases);
+    const expression = pickFallbackExpression(
+      character.expressions,
+      sourceText,
+      character.expressionAliases,
+      character.heldBack ? new Set(character.heldBack) : undefined,
+    );
     if (!expression) continue;
 
     completed.push({
@@ -417,7 +489,12 @@ export function validateSpriteExpressionEntries<T extends SpriteExpressionEntry>
     const requestedHandle = entry.expression.trim().toLowerCase();
     const expression = options.resolvedHandles
       ? (character.expressions.find((handle) => handle.toLowerCase() === requestedHandle) ?? null)
-      : resolveExpression(entry.expression, character.expressions, character.expressionAliases);
+      : resolveExpression(
+          entry.expression,
+          character.expressions,
+          character.expressionAliases,
+          character.heldBack ? new Set(character.heldBack) : undefined,
+        );
     if (!expression) {
       warnings.push({
         message: `Expression agent chose "${entry.expression}" for ${character.characterName} which doesn't exist — removing`,

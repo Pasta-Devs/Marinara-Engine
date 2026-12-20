@@ -12,10 +12,9 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, of, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   RULESET_MOVE_OPTION,
   applyRulesetCombatChoice,
@@ -25,28 +24,16 @@ import {
   rulesetCombatConditions,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCombatChoice,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-behavior-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("behavior");
 const { rulesetClosingMove } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 259);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const conditionsOf = (doc: Record<string, any>, id: string) =>
     doc.combat.conditions.find((entry: { condition: string }) => entry.condition === id);
   const document = (edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
@@ -87,11 +74,6 @@ try {
     );
     edit(doc);
     return doc;
-  };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refused = (doc: unknown, pattern: RegExp) => {
     const result = parseRulesetDefinition(doc);
@@ -169,8 +151,6 @@ try {
   const who = (state: RulesetEncounterState, id: string) => rulesetCombatant(state, id)!;
   const has = (state: RulesetEncounterState, id: string, condition: string) =>
     rulesetCombatConditions(definition, who(state, id)).includes(condition);
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
   const step = (state: RulesetEncounterState, choice: RulesetCombatChoice) =>
     applyRulesetCombatChoice(definition, state, choice, roll);
   const act = (state: RulesetEncounterState, choice: RulesetCombatChoice) => {
@@ -392,19 +372,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with a condition that decides its holder's turn, or a save spent an action on, requires schemaVersion 2 and capabilityApi 1.264 or newer";
     const without = JSON.parse(fiveEText);
@@ -430,5 +397,5 @@ try {
     "Ruleset forced behavior: Turn Undead flees and only dashes, Command approaches or halts, Confusion's d10 wanders, freezes or lashes out at whoever is near, Irresistible Dance is a save spent an action on; gated at 1.264.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

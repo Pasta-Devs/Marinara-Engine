@@ -11,13 +11,15 @@ import {
 } from "@marinara-engine/shared";
 import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib/connection-filters";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
+import { ConnectionEditorLoading } from "./ConnectionEditorLoading";
+import { ConnectionEditorShell } from "./ConnectionEditorFloat";
+import { usePanelFloatAvailable } from "../layout/PanelFloatHost";
+import { leaveWithoutSaving, registerEditorLeaveHandler } from "../../lib/editor-leave";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { useEffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
-// ──────────────────────────────────────────────
 // Full-Page Connection Editor
 // Click a connection → opens this editor (like presets/characters)
-// ──────────────────────────────────────────────
-import { useState, useCallback, useEffect, useId, useMemo, useRef, type ChangeEvent, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import {
   useConnection,
@@ -75,7 +77,6 @@ import { AtlasCloudModelOptions } from "./AtlasCloudModelOptions";
 import { ServiceRow } from "./ServiceRow";
 import { confirmModelDelete, useUseFor, type ConnectionRowData } from "./ConnectionRow";
 import { menuAt, type MenuAt } from "./ModelRow";
-import { Modal } from "../ui/Modal";
 import { ContextMenu } from "../ui/ContextMenu";
 import { useModelStar } from "../../hooks/use-model-star";
 import { ConnectionModelPicker } from "./ConnectionModelPicker";
@@ -85,6 +86,10 @@ import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { priceBadge } from "./CostBadge";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { PickerChevron, useFieldWindow } from "../ui/PickerField";
+import { PickerFolderList } from "../ui/PickerFolderList";
+import { PickerWindow } from "../ui/PickerWindow";
+import { SELECT_SEARCH_MIN, describedSelectOptions } from "../../lib/select-options";
 import { SettingsCheckbox, SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   CONNECTION_PARAMETER_DEFAULTS,
@@ -158,6 +163,11 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { Checkbox } from "../ui/Checkbox";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { Button } from "../ui/Button";
+import { Input, Textarea } from "../ui/Input";
+import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -327,9 +337,7 @@ function normalizeMaxParallelJobs(value: unknown): number {
   return Math.min(MAX_PARALLEL_JOBS, Math.floor(numeric));
 }
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 
 /** A card of the Model editor; `advanced` starts collapsed. It hides itself when no field applies. */
 function EditorSection({ title, advanced, children }: { title: string; advanced?: boolean; children: ReactNode }) {
@@ -356,7 +364,7 @@ function EditorSection({ title, advanced, children }: { title: string; advanced?
   );
 }
 
-interface ConnectionEditorProps {
+export interface ConnectionEditorProps {
   /** Use a specific Model without changing the app-shell editor selection. */
   connectionId?: string;
   onSaved?: () => void;
@@ -376,6 +384,11 @@ function markEditor(editors: Set<string>, key: string, on: boolean, publish: (an
   publish(editors.size > 0);
 }
 
+/** Prof. Mari's window is open and what was just pressed is inside it (her model menu). */
+function focusInsideMari() {
+  return useUIStore.getState().omnibarOpen && !!document.activeElement?.closest('[data-component="GlobalOmnibar"]');
+}
+
 export function ConnectionEditor({
   connectionId,
   onSaved,
@@ -388,10 +401,26 @@ export function ConnectionEditor({
   const storedConnectionDetailId = useUIStore((s) => s.connectionDetailId);
   const connectionDetailId = connectionId ?? storedConnectionDetailId;
   const closeConnectionDetail = useUIStore((s) => s.closeConnectionDetail);
-  const closeEditor = closeConnectionDetail;
+  // Its own ways out (Done, Discard, Save & close, delete, unstar) are already decided: they pass its leave gate.
+  const closeEditor = useCallback(() => leaveWithoutSaving(closeConnectionDetail), [closeConnectionDetail]);
+  // A delete or unstar that finishes after another connection was picked in the list (the window has no backdrop)
+  // closes nothing: only the connection it was for.
+  const closeEditorFor = useCallback(
+    (id: string | null) => {
+      if (useUIStore.getState().connectionDetailId === id) closeEditor();
+    },
+    [closeEditor],
+  );
+  // #10124: on a computer it is a floating window, not a dialog. A connection opened from Prof. Mari's model menu
+  // shows as the dialog: her window is on a layer above every app window, so a window would open beneath her. Asked
+  // again for every connection opened, so one picked from her menu while the window is open shows above her too.
+  const floatAvailable = usePanelFloatAvailable();
+  const [overMari, setOverMari] = useState(() => ({ id: connectionDetailId, over: focusInsideMari() }));
+  if (overMari.id !== connectionDetailId) setOverMari({ id: connectionDetailId, over: focusInsideMari() });
+  const openedOverMari = overMari.over;
+  const floats = floatAvailable && !openedOverMari && !part && !connectionId;
 
   const { data: conn, isLoading } = useConnection(connectionDetailId);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [useForMenu, setUseForMenu] = useState<MenuAt | null>(null);
   const modelStar = useModelStar();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -442,6 +471,39 @@ export function ConnectionEditor({
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
+  // #10124: with no backdrop, anything can leave it: another connection picked in the list, a chat, a search result.
+  // With unsaved changes the store holds that move (editor-leave) and the warning asks first; Discard or Save & close
+  // then makes it.
+  const pendingLeaveRef = useRef<(() => void) | null>(null);
+  const leaveDirtyRef = useRef(dirty);
+  useLayoutEffect(() => {
+    leaveDirtyRef.current = dirty;
+  });
+  useLayoutEffect(() => {
+    if (part || connectionId || !connectionDetailId) return;
+    return registerEditorLeaveHandler({
+      key: `connectionDetailId:${connectionDetailId}`,
+      request: (proceed) => {
+        if (!leaveDirtyRef.current) return false;
+        pendingLeaveRef.current = proceed;
+        setShowUnsavedWarning(true);
+        return true;
+      },
+    });
+  }, [part, connectionId, connectionDetailId]);
+  // Switched to another connection in the same window: nothing of the last one's warning or flash carries over.
+  useEffect(() => {
+    pendingLeaveRef.current = null;
+    setShowUnsavedWarning(false);
+    setSavedFlash(false);
+  }, [connectionDetailId]);
+  /** Discard or Save & close: the move the warning held, or closing the editor. */
+  const leaveAfterWarning = () => {
+    const proceed = pendingLeaveRef.current;
+    pendingLeaveRef.current = null;
+    setShowUnsavedWarning(false);
+    leaveWithoutSaving(proceed ?? closeConnectionDetail);
+  };
   // The window's own body is what scrolls, so the keyboard check reaches it, not just the content inside it.
   // The unsaved and save-error banners sit at the top of the scrolling body; bring them into view when they appear.
   useEffect(() => {
@@ -487,6 +549,8 @@ export function ConnectionEditor({
   const [localShowUsageWeekly, setLocalShowUsageWeekly] = useState(true);
   const [localModel, setLocalModel] = useState("");
   const [localMaxContext, setLocalMaxContext] = useState(128000);
+  // Where the size came from ("user", "server", "catalog" or "" when not recorded); typing it makes it the user's.
+  const [localMaxContextSource, setLocalMaxContextSource] = useState("");
   const [localMaxParallelJobs, setLocalMaxParallelJobs] = useState(DEFAULT_MAX_PARALLEL_JOBS);
   const [localMaxRequestsPerMinute, setLocalMaxRequestsPerMinute] = useState<number | null>(null);
   const [localEnableCaching, setLocalEnableCaching] = useState(false);
@@ -568,6 +632,20 @@ export function ConnectionEditor({
     latencyMs: number;
     error?: string;
   } | null>(null);
+  // Send test message shows how long it has waited, and the button cancels it meanwhile.
+  const testMessageControllerRef = useRef<AbortController | null>(null);
+  const [testMessageStartedAt, setTestMessageStartedAt] = useState<number | null>(null);
+  const [testMessageElapsed, setTestMessageElapsed] = useState(0);
+  useEffect(() => {
+    if (testMessageStartedAt === null) return;
+    setTestMessageElapsed(0);
+    const timer = window.setInterval(
+      () => setTestMessageElapsed(Math.floor((Date.now() - testMessageStartedAt) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, [testMessageStartedAt]);
+  useEffect(() => () => testMessageControllerRef.current?.abort(), []);
   const [imgTestResult, setImgTestResult] = useState<{
     success: boolean;
     base64: string | null;
@@ -641,6 +719,7 @@ export function ConnectionEditor({
     setLocalShowUsageWeekly(!isConnectionFlagFalse(c.showUsageWeekly));
     setLocalModel(normalizeGrokCliEditorModel(provider, model));
     setLocalMaxContext(normalizeConnectionMaxContext(provider, c.maxContext));
+    setLocalMaxContextSource(typeof c.maxContextSource === "string" ? c.maxContextSource : "");
     setLocalMaxParallelJobs(normalizeMaxParallelJobs(c.maxParallelJobs));
     setLocalMaxRequestsPerMinute(
       typeof c.maxRequestsPerMinute === "number" && c.maxRequestsPerMinute > 0 ? c.maxRequestsPerMinute : null,
@@ -762,6 +841,10 @@ export function ConnectionEditor({
     setImgTestResult(null);
     setVidTestResult(null);
     setClaudeDiagResult(null);
+    // A test still running belongs to the connection it was sent for: its Cancel and timer do not carry over.
+    testMessageControllerRef.current?.abort();
+    testMessageControllerRef.current = null;
+    setTestMessageStartedAt(null);
     return () => audioTestControllerRef.current?.abort();
   }, [connectionDetailId, clearAudioTest]);
 
@@ -1003,6 +1086,7 @@ export function ConnectionEditor({
 
   const handleClose = useCallback(() => {
     if (dirty) {
+      pendingLeaveRef.current = null;
       setShowUnsavedWarning(true);
       return;
     }
@@ -1079,6 +1163,7 @@ export function ConnectionEditor({
       baseUrl: isLocalAuthProvider ? "" : baseUrlValidation.value,
       model: normalizedModel,
       maxContext: localMaxContext,
+      maxContextSource: localMaxContextSource,
       maxParallelJobs: localMaxParallelJobs,
       maxRequestsPerMinute: localMaxRequestsPerMinute,
       enableCaching: localEnableCaching,
@@ -1239,6 +1324,9 @@ export function ConnectionEditor({
         });
       }
       await updateConnection.mutateAsync(payload as { id: string } & Record<string, unknown>);
+      // Another connection picked while it saved (the floating window has no backdrop): the server save stands, but
+      // the editor now shows that one, so nothing here may touch its fields or mark it saved.
+      if (useUIStore.getState().connectionDetailId !== connectionDetailId) return;
       if (isLocalAuthProvider && localBaseUrl) {
         setLocalBaseUrl("");
       } else if (baseUrlValidation.value !== localBaseUrl.trim()) {
@@ -1264,13 +1352,18 @@ export function ConnectionEditor({
       setTimeout(() => setSavedFlash(false), 1500);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to save connection";
-      setSaveError(message);
+      // Its error belongs to its own connection, not one picked while it saved.
+      // An editor given its connectionId does not follow that pick, so its error is always its own.
+      if (connectionId !== undefined || useUIStore.getState().connectionDetailId === connectionDetailId) {
+        setSaveError(message);
+      }
       throw err instanceof Error ? err : new Error(message);
     }
   }, [
     accountId,
     onSaved,
     t,
+    connectionId,
     connectionDetailId,
     localName,
     localProvider,
@@ -1285,6 +1378,7 @@ export function ConnectionEditor({
     localShowUsageWeekly,
     localModel,
     localMaxContext,
+    localMaxContextSource,
     localMaxParallelJobs,
     localMaxRequestsPerMinute,
     localEnableCaching,
@@ -1353,8 +1447,8 @@ export function ConnectionEditor({
     ) {
       return;
     }
-    deleteConnection.mutate(connectionDetailId, { onSuccess: () => closeConnectionDetail() });
-  }, [closeConnectionDetail, conn?.name, connectionDetailId, deleteConnection, localizeUi]);
+    deleteConnection.mutate(connectionDetailId, { onSuccess: () => closeEditorFor(connectionDetailId) });
+  }, [closeEditorFor, conn?.name, connectionDetailId, deleteConnection, localizeUi]);
 
   const handleExportConnection = useCallback(async () => {
     if (!conn) return;
@@ -1421,6 +1515,7 @@ export function ConnectionEditor({
       baseUrl: isLocalAuthProvider ? "" : localBaseUrl,
       model: normalizeGrokCliEditorModel(localProvider, localModel),
       maxContext: localMaxContext,
+      maxContextSource: localMaxContextSource,
       maxTokensOverride: localMaxTokensOverride ?? null,
       maxParallelJobs: localMaxParallelJobs,
       maxRequestsPerMinute: localMaxRequestsPerMinute,
@@ -1517,6 +1612,7 @@ export function ConnectionEditor({
     localBaseUrl,
     localModel,
     localMaxContext,
+    localMaxContextSource,
     localMaxTokensOverride,
     localMaxParallelJobs,
     localMaxRequestsPerMinute,
@@ -1638,22 +1734,52 @@ export function ConnectionEditor({
     }
     if (testScopeRef.current !== requestScope) return;
     setMsgResult(null);
-    testMessage.mutate(connectionDetailId, {
-      onSuccess: (data) => {
-        if (testScopeRef.current !== requestScope) return;
-        setMsgResult(data as { success: boolean; response: string; latencyMs: number; error?: string });
+    const controller = new AbortController();
+    testMessageControllerRef.current?.abort();
+    testMessageControllerRef.current = controller;
+    setTestMessageStartedAt(Date.now());
+    const settle = () => {
+      if (testMessageControllerRef.current !== controller) return;
+      testMessageControllerRef.current = null;
+      setTestMessageStartedAt(null);
+    };
+    testMessage.mutate(
+      { id: connectionDetailId, signal: controller.signal },
+      {
+        onSuccess: (data) => {
+          settle();
+          if (testScopeRef.current !== requestScope) return;
+          setMsgResult({
+            ...data,
+            // A test that ran out of time says so in plain words, in the app's language.
+            ...(data.errorCode === "TIMEOUT"
+              ? {
+                  error: localizeUi("ui.connections.connectioneditor.testMessageTimedOut", {
+                    seconds: Math.round((data.timeoutMs ?? 0) / 1000),
+                  }),
+                }
+              : {}),
+          });
+        },
+        onError: (err) => {
+          settle();
+          // Cancel is the user's own choice: nothing failed, so nothing is shown.
+          if (controller.signal.aborted || testScopeRef.current !== requestScope) return;
+          setMsgResult({
+            success: false,
+            response: "",
+            latencyMs: 0,
+            error: err instanceof Error ? err.message : "Failed",
+          });
+        },
       },
-      onError: (err) => {
-        if (testScopeRef.current !== requestScope) return;
-        setMsgResult({
-          success: false,
-          response: "",
-          latencyMs: 0,
-          error: err instanceof Error ? err.message : "Failed",
-        });
-      },
-    });
-  }, [connectionDetailId, dirty, handleSave, testMessage]);
+    );
+  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi]);
+  const cancelTestMessage = useCallback(() => {
+    testMessageControllerRef.current?.abort();
+    testMessageControllerRef.current = null;
+    setTestMessageStartedAt(null);
+  }, []);
 
   const handleDiagnoseClaudeSubscription = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1847,7 +1973,10 @@ export function ConnectionEditor({
         setLocalVideoGenerationSource(provider);
         setLocalVideoService(videoProviderServiceForModel(provider, model, localBaseUrl));
       }
-      if (fields.maxContext) setLocalMaxContext(fields.maxContext);
+      if (fields.maxContext) {
+        setLocalMaxContext(fields.maxContext);
+        setLocalMaxContextSource("catalog");
+      }
       if (fields.maxTokensOverride) setLocalMaxTokensOverride(fields.maxTokensOverride);
       testScopeRef.current++;
       clearAudioTest();
@@ -1979,28 +2108,33 @@ export function ConnectionEditor({
 
   if (!connectionDetailId) return null;
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="shimmer h-8 w-48 rounded-xl" />
-          <div className="shimmer h-4 w-32 rounded-xl" />
-        </div>
-      </div>
+  if (isLoading)
+    return floats ? (
+      <ConnectionEditorShell floats open title={localName || localModel} onClose={closeEditor}>
+        <ConnectionEditorLoading />
+      </ConnectionEditorShell>
+    ) : (
+      <ConnectionEditorLoading />
     );
-  }
 
   if (!conn) {
-    return (
+    const notFound = (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
         <p className="mari-editor-empty px-4 py-3 text-sm">
           {localizeUi("ui.connections.connectioneditor.connectionNotFound")}
         </p>
       </div>
     );
+    return floats ? (
+      <ConnectionEditorShell floats open title={localName || localModel} onClose={closeEditor}>
+        {notFound}
+      </ConnectionEditorShell>
+    ) : (
+      notFound
+    );
   }
 
-  // ── Test Section ── (last in the Model tab; last on the page for media Models)
+  // Test Section (last in the Model tab; last on the page for media Models)
   const musicTestSection = (
     <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
       <h3 className="text-sm font-semibold">{localizeUi("ui.connections.connectioneditor.connectionTests")}</h3>
@@ -2044,57 +2178,55 @@ export function ConnectionEditor({
         {/* A chat Model of a Connection is tested on its card; only a Model with its own endpoint tests here. A
             Decision Model always does: only this Test reports an answer slower than its time limit. */}
         {(!accountLinked || hasOwnEndpoint || isDecisionProvider) && (
-          <button
-            onClick={handleTestConnection}
-            disabled={testConnection.isPending}
-            className="mari-chrome-control px-3"
-          >
+          <Button onClick={handleTestConnection} disabled={testConnection.isPending} className="px-3">
             {testConnection.isPending ? <Spinner size="sm" /> : <Wifi size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testConnection")}
-          </button>
+          </Button>
         )}
         {!isMediaGenerationProvider && (
-          <button
-            onClick={handleTestMessage}
-            disabled={testMessage.isPending || !canSendTestMessage}
-            className="mari-chrome-control px-3"
+          <Button
+            onClick={testMessageStartedAt !== null ? cancelTestMessage : handleTestMessage}
+            disabled={testMessageStartedAt === null && (testMessage.isPending || !canSendTestMessage)}
+            className="px-3"
           >
-            {testMessage.isPending ? <Spinner size="sm" /> : <MessageSquare size="0.8125rem" />}
-            {localizeUi("ui.connections.connectioneditor.sendTestMessage")}
-          </button>
+            {testMessageStartedAt !== null ? <Spinner size="sm" /> : <MessageSquare size="0.8125rem" />}
+            {testMessageStartedAt !== null
+              ? localizeUi("ui.connections.connectioneditor.cancelTestMessage", { seconds: testMessageElapsed })
+              : localizeUi("ui.connections.connectioneditor.sendTestMessage")}
+          </Button>
         )}
         {localProvider === "image_generation" && (
-          <button
+          <Button
             onClick={handleTestImage}
             disabled={testImageGeneration.isPending}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={dirty ? localizeUi("ui.connections.connectioneditor.saveFirstToTestImageGeneration") : undefined}
           >
             {testImageGeneration.isPending ? <Spinner size="sm" /> : <ImageIcon size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testImage")}
-          </button>
+          </Button>
         )}
         {localProvider === "video_generation" && (
-          <button
+          <Button
             onClick={handleTestVideo}
             disabled={testVideoGeneration.isPending}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={dirty ? localizeUi("ui.connections.connectioneditor.saveFirstToTestVideoGeneration") : undefined}
           >
             {testVideoGeneration.isPending ? <Spinner size="sm" /> : <Film size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testVideo")}
-          </button>
+          </Button>
         )}
         {isClaudeSubscriptionProvider && (
-          <button
+          <Button
             onClick={handleDiagnoseClaudeSubscription}
             disabled={diagnoseClaudeSubscription.isPending || !localModel}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={localizeUi("ui.connections.connectioneditor.verifyWhichModelTheSdkActuallyBillsAgainstCatches")}
           >
             {diagnoseClaudeSubscription.isPending ? <Spinner size="sm" /> : <AlertCircle size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.diagnoseModelRouting")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -2347,14 +2479,15 @@ export function ConnectionEditor({
           <label className="block text-xs" htmlFor="decision-state-tokens">
             {t("connections.decision.stateTokens")}
           </label>
-          <input
+          <DraftNumberInput
             id="decision-state-tokens"
-            type="number"
             min={1}
             max={30000}
             value={localMaxStateTokens}
-            onChange={(event) => {
-              setLocalMaxStateTokens(Math.min(30000, Math.max(1, Math.trunc(Number(event.target.value)) || 1)));
+            allowEmpty
+            commitOnValidChange
+            onCommit={(next) => {
+              setLocalMaxStateTokens(next ?? 1);
               markDirty();
             }}
             className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
@@ -2405,13 +2538,13 @@ export function ConnectionEditor({
         <span className="text-xs font-medium text-[var(--muted-foreground)]">
           {localizeUi("ui.connections.connectioneditor.defaultVoice")}
         </span>
-        <input
+        <Input
           value={localAudioVoice}
           onChange={(event) => {
             setLocalAudioVoice(event.target.value);
             markDirty();
           }}
-          className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+          className="h-11 w-full px-3 text-xs md:h-9"
           placeholder={
             AUDIO_SOURCE_OPTIONS.find((candidate) => candidate.id === localAudioSource)?.defaultVoice ||
             localizeUi("ui.connections.connectioneditor.eGAVoiceIdFromYourProvider")
@@ -2509,18 +2642,18 @@ export function ConnectionEditor({
   );
   const embeddingFields = (
     <>
-      {/* ── Embedding Model (for lorebook vectorization) ── */}
+      {/* Embedding Model (for lorebook vectorization) */}
       {!isMediaGenerationProvider && (
         <FieldGroup label={localizeUi("ui.connections.connectioneditor.semanticSearchEmbeddings")}>
           {supportsDirectEmbeddingConfig ? (
             <>
-              <input
+              <Input
                 value={localEmbeddingModel}
                 onChange={(e) => {
                   setLocalEmbeddingModel(e.target.value);
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 font-mono text-xs md:h-9"
+                className="h-11 w-full px-3 font-mono text-xs md:h-9"
                 placeholder={localizeUi("ui.connections.connectioneditor.eGTextEmbedding3Small")}
               />
 
@@ -2529,14 +2662,14 @@ export function ConnectionEditor({
                 <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">
                   {localizeUi("ui.connections.connectioneditor.embeddingEndpointUrl")}
                 </label>
-                <input
+                <Input
                   value={localEmbeddingBaseUrl}
                   onChange={(e) => {
                     setLocalEmbeddingBaseUrl(e.target.value);
                     markDirty();
                   }}
                   className={cn(
-                    "mari-chrome-field h-11 w-full px-3 font-mono text-xs md:h-9",
+                    "h-11 w-full px-3 font-mono text-xs md:h-9",
                     embeddingBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
                   )}
                   placeholder={localizeUi("ui.connections.connectioneditor.eGHttpLocalhost5002V1")}
@@ -2569,7 +2702,7 @@ export function ConnectionEditor({
                 markDirty();
               }}
               defaultLabel={localizeUi("ui.connections.connectioneditor.sameAsThisConnection")}
-              includeLocalSidecar={import.meta.env.VITE_MARINARA_LITE !== "true"}
+              includeLocalSidecar={!IS_LITE_BUILD}
               rowFilter={(row) => row.id !== connectionDetailId && isChatProvider(row.provider)}
               className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
               extraOptions={builtinEmbeddingOption ? [builtinEmbeddingOption] : []}
@@ -2577,15 +2710,14 @@ export function ConnectionEditor({
           </div>
 
           <div className="mt-3 space-y-3">
-            <button
-              type="button"
+            <Button
               onClick={handleTestEmbedding}
               disabled={testEmbedding.isPending || !canTestEmbedding}
-              className="mari-chrome-control px-3"
+              className="px-3"
             >
               {testEmbedding.isPending ? <Spinner size="sm" /> : <Search size="0.8125rem" />}
               {t("connections.embeddingTest.button")}
-            </button>
+            </Button>
             {embeddingTestResult && (
               <TestResultCard
                 label={t("connections.embeddingTest.button")}
@@ -2615,14 +2747,18 @@ export function ConnectionEditor({
         {part === "embeddings" && embeddingFields}
         {saveError && <p className="text-xs text-[var(--destructive)]">{saveError}</p>}
         {dirty && (
-          <button
-            type="button"
-            onClick={() => void handleSave().catch(() => {})}
+          <Button
+            onClick={() =>
+              void handleSave().catch(() => {
+                // handleSave already put the error in saveError, shown under the fields.
+              })
+            }
             disabled={editorBusy}
-            className="mari-chrome-control mari-chrome-control--primary text-xs disabled:opacity-50"
+            variant="primary"
+            className="text-xs disabled:opacity-50"
           >
             {localizeUi("ui.noodle.noodlehome.save")}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -2638,10 +2774,13 @@ export function ConnectionEditor({
     }
   };
   const done = async () => {
-    if (!dirty || (await save())) closeEditor();
+    // Closes the connection it saved, not one picked while it saved.
+    const savingFor = connectionDetailId;
+    if (!dirty || (await save())) closeEditorFor(savingFor);
   };
   return (
-    <Modal
+    <ConnectionEditorShell
+      floats={floats}
       open
       onClose={handleClose}
       title={localName || localModel}
@@ -2679,8 +2818,7 @@ export function ConnectionEditor({
       footer={
         <div className="mari-connection-scope flex w-full flex-wrap items-center gap-2">
           {canUnstar && (
-            <button
-              type="button"
+            <Button
               disabled={editorBusy}
               onClick={() => {
                 if (dirty) return setShowUnsavedWarning(true);
@@ -2690,14 +2828,14 @@ export function ConnectionEditor({
                     true,
                   )
                   .then(
-                    (removed) => removed === true && closeEditor(),
+                    (removed) => removed === true && closeEditorFor(connectionDetailId),
                     () => {},
                   );
               }}
-              className="mari-chrome-control px-3 text-xs disabled:opacity-50"
+              className="px-3 text-xs disabled:opacity-50"
             >
               {t("connections.editor.unstar")}
-            </button>
+            </Button>
           )}
           <button
             type="button"
@@ -2727,22 +2865,21 @@ export function ConnectionEditor({
             {dirty && !saveError && (
               <span className="text-xs text-amber-400">{localizeUi("ui.connections.connectioneditor.unsaved")}</span>
             )}
-            <button
-              type="button"
+            <Button
               onClick={() => void save()}
               disabled={editorBusy || !!swarmUiWorkflowError}
-              className="mari-chrome-control px-3 text-xs disabled:opacity-50"
+              className="px-3 text-xs disabled:opacity-50"
             >
               {localizeUi("ui.noodle.noodlehome.save")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={() => void done()}
               disabled={editorBusy || !!swarmUiWorkflowError}
-              className="mari-chrome-control mari-chrome-control--primary text-xs disabled:opacity-50"
+              variant="primary"
+              className="text-xs disabled:opacity-50"
             >
               {t("connections.editor.done")}
-            </button>
+            </Button>
           </div>
         </div>
       }
@@ -2750,18 +2887,24 @@ export function ConnectionEditor({
       <div ref={contentRef} className="mari-connection-scope flex flex-col gap-6">
         {/* Unsaved warning */}
         {showUnsavedWarning && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+          <div
+            data-editor-banner=""
+            className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 px-4 py-2 text-xs text-amber-400"
+          >
             <span>{localizeUi("ui.connections.connectioneditor.youHaveUnsavedChanges")}</span>
             <div className="flex gap-2">
               <button
-                onClick={() => setShowUnsavedWarning(false)}
+                onClick={() => {
+                  pendingLeaveRef.current = null;
+                  setShowUnsavedWarning(false);
+                }}
                 disabled={editorBusy}
                 className="mari-editor-action mari-editor-action--compact inline-flex rounded-lg px-3 py-1 disabled:opacity-50"
               >
                 {localizeUi("ui.connections.connectioneditor.keepEditing")}
               </button>
               <button
-                onClick={closeEditor}
+                onClick={leaveAfterWarning}
                 disabled={editorBusy}
                 className="mari-editor-action mari-editor-action--accent mari-editor-action--compact inline-flex rounded-lg px-3 py-1 disabled:opacity-50"
               >
@@ -2769,12 +2912,16 @@ export function ConnectionEditor({
               </button>
               <button
                 onClick={async () => {
+                  const savingFor = connectionDetailId;
                   try {
                     await handleSave();
-                    closeEditor();
                   } catch {
                     // Keep the editor open so the user can fix the failed save.
+                    return;
                   }
+                  // Another connection picked while it saved stays open, with its own warning state.
+                  if (useUIStore.getState().connectionDetailId !== savingFor) return;
+                  leaveAfterWarning();
                 }}
                 disabled={editorBusy}
                 className="mari-editor-action mari-editor-action--primary mari-editor-action--compact inline-flex rounded-lg px-3 py-1 disabled:opacity-50"
@@ -2786,7 +2933,10 @@ export function ConnectionEditor({
         )}
         {/* Save error banner */}
         {saveError && (
-          <div className="flex items-center gap-2 bg-[var(--destructive)]/10 px-4 py-2 text-xs text-[var(--destructive)]">
+          <div
+            data-editor-banner=""
+            className="flex items-center gap-2 bg-[var(--destructive)]/10 px-4 py-2 text-xs text-[var(--destructive)]"
+          >
             <AlertCircle size="0.8125rem" />
             <span className="flex-1">{saveError}</span>
             <button
@@ -2809,13 +2959,9 @@ export function ConnectionEditor({
               </span>
             ))}
             {useFor.length > 0 && (
-              <button
-                type="button"
-                onClick={(event) => setUseForMenu(menuAt(event))}
-                className="mari-chrome-control mari-chrome-control--small text-[0.6875rem]"
-              >
+              <Button onClick={(event) => setUseForMenu(menuAt(event))} size="small" className="text-[0.6875rem]">
                 {t("connections.row.useFor")}
-              </button>
+              </Button>
             )}
           </div>
           {useForMenu && (
@@ -2833,21 +2979,21 @@ export function ConnectionEditor({
           )}
         </EditorSection>
         <>
-          {/* ── Model Name ── */}
+          {/* Model Name */}
 
           <FieldGroup label={localizeUi("connections.editor.name")}>
-            <input
+            <Input
               value={localName}
               onChange={(e) => {
                 setLocalName(e.target.value);
                 markDirty();
               }}
-              className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+              className="h-11 w-full px-3 text-xs md:h-9"
               placeholder={localizeUi("connections.editor.modelName")}
             />
           </FieldGroup>
 
-          {/* ── Provider (or the Connection that owns the credentials) ── */}
+          {/* Provider (or the Connection that owns the credentials) */}
           {accountLinked ? (
             <button
               type="button"
@@ -2901,6 +3047,7 @@ export function ConnectionEditor({
                           ? GROK_CLI_DEFAULT_CONTEXT_TOKENS
                           : Number(defaultModel?.context) || 128000,
                       );
+                      setLocalMaxContextSource(defaultModel?.context ? "catalog" : "");
                       setLocalMaxTokensOverride(null);
                       setLocalDefaultParametersEnabled(false);
                       setLocalDefaultParameters(
@@ -2944,7 +3091,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Claude (Subscription) — prerequisites notice ── */}
+          {/* Claude (Subscription) — prerequisites notice */}
           {isClaudeSubscriptionProvider && (
             <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
               <p className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
@@ -2974,10 +3121,10 @@ export function ConnectionEditor({
             </div>
           )}
 
-          {/* ── Claude (Subscription) — plan usage ── */}
+          {/* Claude (Subscription) — plan usage */}
           {isClaudeSubscriptionProvider && !accountLinked && <div className="space-y-3">{usageWidgetControls}</div>}
 
-          {/* ── OpenAI (ChatGPT) — prerequisites notice ── */}
+          {/* OpenAI (ChatGPT) — prerequisites notice */}
           {isOpenAIChatGPTProvider && (
             <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
               <p className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
@@ -3005,10 +3152,10 @@ export function ConnectionEditor({
             </div>
           )}
 
-          {/* ── OpenAI (ChatGPT) — plan usage ── */}
+          {/* OpenAI (ChatGPT) — plan usage */}
           {isOpenAIChatGPTProvider && !accountLinked && <div className="space-y-3">{usageWidgetControls}</div>}
 
-          {/* ── Grok CLI (Subscription) — prerequisites notice ── */}
+          {/* Grok CLI (Subscription) — prerequisites notice */}
           {isGrokSubscriptionProvider && (
             <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
               <p className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
@@ -3061,10 +3208,10 @@ export function ConnectionEditor({
 
           {!isLocalAuthProvider && !isCodexImageService && (
             <>
-              {/* ── API Key ── */}
+              {/* API Key */}
               {!accountLinked && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.apiKey")}>
-                  <input
+                  <Input
                     disabled={isDecisionProvider && !!localCredentialsFrom}
                     value={localApiKey}
                     onChange={(e) => {
@@ -3072,7 +3219,7 @@ export function ConnectionEditor({
                       markDirty();
                     }}
                     type="password"
-                    className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                    className="h-11 w-full px-3 text-xs md:h-9"
                     placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                   />
                   {apiKeyLink && (
@@ -3094,20 +3241,20 @@ export function ConnectionEditor({
                 </FieldGroup>
               )}
 
-              {/* ── NanoGPT management token + subscription usage ── */}
+              {/* NanoGPT management token + subscription usage */}
               {isNanoGptProvider && !accountLinked && (
                 // A fragment's children are not direct children of the parent's
                 // space-y-6, so this block carries its own vertical rhythm.
                 <div className="space-y-6">
                   <FieldGroup label={localizeUi("ui.connections.connectioneditor.managementToken")}>
-                    <input
+                    <Input
                       value={localManagementToken}
                       onChange={(e) => {
                         setLocalManagementToken(e.target.value);
                         markDirty();
                       }}
                       type="password"
-                      className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                      className="h-11 w-full px-3 text-xs md:h-9"
                       placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                     />
                     <label className="mt-1.5 flex w-fit cursor-pointer items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3137,10 +3284,10 @@ export function ConnectionEditor({
                 </div>
               )}
 
-              {/* ── Base URL ── */}
+              {/* Base URL */}
               {(!accountLinked || hasOwnEndpoint) && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.baseUrl")}>
-                  <input
+                  <Input
                     disabled={isDecisionProvider && localDecisionSource === "openrouter"}
                     value={localBaseUrl}
                     onChange={(e) => {
@@ -3148,7 +3295,7 @@ export function ConnectionEditor({
                       markDirty();
                     }}
                     className={cn(
-                      "mari-chrome-field h-11 w-full px-3 font-mono text-xs md:h-9",
+                      "h-11 w-full px-3 font-mono text-xs md:h-9",
                       baseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
                     )}
                     placeholder={providerDef?.defaultBaseUrl || "https://api.example.com/v1"}
@@ -3202,11 +3349,11 @@ export function ConnectionEditor({
             </>
           )}
 
-          {/* ── Own address: another path on the Connection's server, for this Model only ── */}
+          {/* Own address: another path on the Connection's server, for this Model only */}
           {canOwnAddress &&
             (ownAddressOpen ? (
               <FieldGroup label={t("connections.ownAddress.label")} help={t("connections.ownAddress.help")}>
-                <input
+                <Input
                   data-own-address
                   value={localModelBaseUrl}
                   onChange={(e) => {
@@ -3218,7 +3365,7 @@ export function ConnectionEditor({
                   autoCorrect="off"
                   inputMode="url"
                   className={cn(
-                    "mari-chrome-field h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9",
+                    "h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9",
                     modelBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
                   )}
                   placeholder={accountAddress}
@@ -3246,7 +3393,7 @@ export function ConnectionEditor({
               </button>
             ))}
 
-          {/* ── Image Service (only for image_generation provider) ── */}
+          {/* Image Service (only for image_generation provider) */}
           {!accountLinked && localProvider === "image_generation" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.service")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3414,7 +3561,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Audio Source (only for audio provider) ── */}
+          {/* Audio Source (only for audio provider) */}
           {isAudioProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.audioSource")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3438,7 +3585,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Generative audio source (only for audio_generation provider) ── */}
+          {/* Generative audio source (only for audio_generation provider) */}
           {isGenerativeAudioProvider && (
             <FieldGroup label={t("connections.audioGeneration.source")}>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -3584,7 +3731,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Model Selection ── */}
+          {/* Model Selection */}
           <FieldGroup
             label={
               isGenerativeAudioProvider
@@ -3594,15 +3741,10 @@ export function ConnectionEditor({
           >
             {isGrokSubscriptionProvider && (
               // An empty model id lets the Grok CLI pick its own default.
-              <button
-                type="button"
-                aria-pressed={!localModel}
-                onClick={() => selectModel({ model: "" })}
-                className="mari-chrome-control mb-2"
-              >
+              <Button aria-pressed={!localModel} onClick={() => selectModel({ model: "" })} className="mb-2">
                 {!localModel && <Check aria-hidden="true" />}
                 {localizeUi("ui.connections.connectioneditor.useGrokCliDefault")}
-              </button>
+              </Button>
             )}
             <ConnectionModelPicker
               className="h-80 overflow-hidden rounded-xl border border-[var(--border)]"
@@ -3649,7 +3791,7 @@ export function ConnectionEditor({
             )}
           </FieldGroup>
 
-          {/* ── Image reading ── */}
+          {/* Image reading */}
           {isChatProvider(localProvider) && (
             <FieldGroup label={t("connections.editor.imageInput.label")}>
               <Select
@@ -3669,10 +3811,10 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── RunPod Endpoint ID ── */}
+          {/* RunPod Endpoint ID */}
           {localProvider === "image_generation" && selectedImageService === "runpod_comfyui" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.runpodEndpointId")}>
-              <input
+              <Input
                 type="text"
                 value={localImageEndpointId}
                 onChange={(e) => {
@@ -3680,12 +3822,12 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.abc123def456")}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="h-11 w-full px-3 text-xs md:h-9"
               />
             </FieldGroup>
           )}
 
-          {/* ── ComfyUI Workflow ── */}
+          {/* ComfyUI Workflow */}
           {usesComfyUiWorkflow && (
             <FieldGroup
               label={localizeUi("ui.connections.connectioneditor.comfyuiWorkflowValue1", {
@@ -3695,7 +3837,7 @@ export function ConnectionEditor({
                     : localizeUi("ui.connections.connectioneditor.optional"),
               })}
             >
-              <textarea
+              <Textarea
                 ref={comfyWorkflowTextareaRef}
                 value={localComfyuiWorkflow}
                 onChange={(e) => {
@@ -3706,7 +3848,7 @@ export function ConnectionEditor({
                   "ui.connections.connectioneditor.pasteWorkflowJsonHereExportedFromComfyuiViaSave",
                 )}
                 className={cn(
-                  "mari-chrome-field max-h-[300px] min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
+                  "max-h-[300px] min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
                   comfyWorkflowValidation?.parseError || swarmUiWorkflowError
                     ? "border-[var(--destructive)]"
                     : undefined,
@@ -3785,7 +3927,7 @@ export function ConnectionEditor({
 
           {localProvider === "image_generation" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.imagePromptingInstructions")}>
-              <textarea
+              <Textarea
                 value={localImagePromptInstructions}
                 maxLength={MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH}
                 onChange={(event) => {
@@ -3793,14 +3935,14 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.imagePromptingInstructionsPlaceholder")}
-                className="mari-chrome-field min-h-[96px] w-full resize-y px-3 py-2 text-xs"
+                className="min-h-[96px] w-full resize-y px-3 py-2 text-xs"
               />
             </FieldGroup>
           )}
 
           {isVideoGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.videoPromptingInstructions")}>
-              <textarea
+              <Textarea
                 value={localVideoPromptInstructions}
                 maxLength={MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH}
                 onChange={(event) => {
@@ -3808,7 +3950,7 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.videoPromptingInstructionsPlaceholder")}
-                className="mari-chrome-field min-h-[96px] w-full resize-y px-3 py-2 text-xs"
+                className="min-h-[96px] w-full resize-y px-3 py-2 text-xs"
               />
             </FieldGroup>
           )}
@@ -3839,7 +3981,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Transparent backgrounds ── */}
+          {/* Transparent backgrounds */}
           {localProvider === "image_generation" && (
             <FieldGroup
               label={t("connections.editor.imageTransparency.label")}
@@ -3942,8 +4084,10 @@ export function ConnectionEditor({
                   value={localMaxContext}
                   min={1}
                   selectOnFocus
-                  onCommit={(nextValue) => {
+                  onCommit={(nextValue, typed) => {
                     setLocalMaxContext(nextValue);
+                    // A blur without typing must not claim a server- or catalog-sourced size as the user's.
+                    if (typed) setLocalMaxContextSource("user");
                     markDirty();
                   }}
                   className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
@@ -3954,7 +4098,7 @@ export function ConnectionEditor({
               </div>
             </FieldGroup>
           )}
-          {/* ── Max Output Tokens Override ── */}
+          {/* Max Output Tokens Override */}
           {!isMediaGenerationProvider && !isLocalAuthProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxOutputTokensOverride")}>
               <div className="flex items-center gap-3">
@@ -3973,7 +4117,7 @@ export function ConnectionEditor({
                 {localMaxTokensOverride ? (
                   <span className="text-xs text-[var(--muted-foreground)]">
                     {localizeUi("ui.connections.connectioneditor.value1TokensMax", {
-                      value1: localMaxTokensOverride.toLocaleString(),
+                      value1: formatNumber(localMaxTokensOverride),
                     })}
                   </span>
                 ) : null}
@@ -3989,7 +4133,7 @@ export function ConnectionEditor({
               : "connections.editor.section.chatDefaults",
           )}
         >
-          {/* ── Prompt Preset Override ── */}
+          {/* Prompt Preset Override */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptPresetOverride")}>
               <Select
@@ -4002,13 +4146,13 @@ export function ConnectionEditor({
                 className="mari-preset-native-select mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
                 options={[
                   { value: "", label: localizeUi("ui.connections.connectioneditor.useChatSPromptPreset") },
-                  ...(allPresets ?? []).map((preset) => ({ value: preset.id, label: preset.name })),
+                  ...describedSelectOptions(allPresets ?? []),
                 ]}
               />
             </FieldGroup>
           )}
 
-          {/* ── Default Chat Parameters ── */}
+          {/* Default Chat Parameters */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.defaultChatParameters")}>
               <SettingsSwitch
@@ -4054,7 +4198,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Prompt Caching (Anthropic, and Claude, Gemini and Qwen on OpenRouter) ── */}
+          {/* Prompt Caching (Anthropic, and Claude, Gemini and Qwen on OpenRouter) */}
           {(localProvider === "anthropic" || localProvider === "openrouter") && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptCaching")}>
               <SettingsSwitch
@@ -4184,7 +4328,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Claude (Subscription) — Fast Mode toggle ── */}
+          {/* Claude (Subscription) — Fast Mode toggle */}
           {isClaudeSubscriptionProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.fastMode")}>
               <SettingsSwitch
@@ -4242,101 +4386,90 @@ export function ConnectionEditor({
         {isAudioProvider && voiceFields}
 
         <EditorSection title={t("connections.editor.section.advanced")} advanced>
-          <div className="grid gap-6 empty:hidden sm:grid-cols-2">
-            {/* ── Agent Parallel Jobs ── */}
-            {!isMediaGenerationProvider && (
-              <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxParallelAgentJobs")}>
-                <div className="flex items-center gap-3">
-                  <DraftNumberInput
-                    value={localMaxParallelJobs}
-                    min={1}
-                    max={MAX_PARALLEL_JOBS}
-                    selectOnFocus
-                    onCommit={(nextValue) => {
-                      setLocalMaxParallelJobs(normalizeMaxParallelJobs(nextValue));
-                      markDirty();
-                    }}
-                    className="mari-chrome-field h-11 w-24 px-3 text-xs md:h-9"
-                  />
-                  <span className="text-xs text-[var(--muted-foreground)]">
-                    {localMaxParallelJobs === 1
-                      ? localizeUi("ui.connections.connectioneditor.oneAgentJobAtATime")
-                      : localizeUi("ui.connections.connectioneditor.value1AgentJobs", {
-                          value1: localMaxParallelJobs,
-                        })}
-                  </span>
-                </div>
-              </FieldGroup>
-            )}
-
-            {/* ── Rate Limit (requests per minute) ── */}
-            {!isMediaGenerationProvider && (
-              <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxRequestsPerMinute")}>
-                <div className="flex items-center gap-3">
-                  <DraftNumberInput
-                    allowEmpty
-                    value={localMaxRequestsPerMinute}
-                    ariaLabel={localizeUi("ui.connections.connectioneditor.maxRequestsPerMinute")}
-                    min={0}
-                    max={600}
-                    selectOnFocus
-                    placeholder={localizeUi("ui.connections.connectioneditor.requestsPerMinuteUnlimited")}
-                    onCommit={(nextValue) => {
-                      setLocalMaxRequestsPerMinute(nextValue && nextValue > 0 ? Math.floor(nextValue) : null);
-                      markDirty();
-                    }}
-                    className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
-                  />
-                  {localMaxRequestsPerMinute !== null && (
+          {!isMediaGenerationProvider && (
+            <div className="grid gap-6 empty:hidden sm:grid-cols-2">
+              {/* Agent Parallel Jobs */}
+              {!isMediaGenerationProvider && (
+                <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxParallelAgentJobs")}>
+                  <div className="flex items-center gap-3">
+                    <DraftNumberInput
+                      value={localMaxParallelJobs}
+                      min={1}
+                      max={MAX_PARALLEL_JOBS}
+                      selectOnFocus
+                      onCommit={(nextValue) => {
+                        setLocalMaxParallelJobs(normalizeMaxParallelJobs(nextValue));
+                        markDirty();
+                      }}
+                      className="mari-chrome-field h-11 w-24 px-3 text-xs md:h-9"
+                    />
                     <span className="text-xs text-[var(--muted-foreground)]">
-                      {localizeUi("ui.connections.connectioneditor.value1RequestsPerMinute", {
-                        value1: localMaxRequestsPerMinute,
-                      })}
+                      {localMaxParallelJobs === 1
+                        ? localizeUi("ui.connections.connectioneditor.oneAgentJobAtATime")
+                        : localizeUi("ui.connections.connectioneditor.value1AgentJobs", {
+                            value1: localMaxParallelJobs,
+                          })}
                     </span>
-                  )}
-                </div>
-              </FieldGroup>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setMoreOpen((open) => !open)}
-            aria-expanded={moreOpen}
-            className="mari-chrome-control mari-chrome-control--small text-xs self-start"
-          >
-            <ChevronDown size="0.75rem" aria-hidden className={cn("transition-transform", moreOpen && "rotate-180")} />
-            {t("connections.editor.more")}
-          </button>
-          {moreOpen && (
-            <div className="space-y-6">
-              {canTreatAsLocalEndpoint && !accountLinked && (
-                <FieldGroup label={localizeUi("ui.connections.connectioneditor.localCustomEndpoint")}>
-                  <SettingsSwitch
-                    label={localizeUi("ui.connections.connectioneditor.treatAsLocalCustomEndpoint")}
-                    checked={localTreatAsLocalEndpoint}
-                    onChange={(checked) => {
-                      setLocalTreatAsLocalEndpoint(checked);
-                      markDirty();
-                    }}
-                  />
+                  </div>
                 </FieldGroup>
               )}
 
-              {/* ── OpenRouter Provider Preference ── */}
+              {/* Rate Limit (requests per minute) */}
+              {!isMediaGenerationProvider && (
+                <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxRequestsPerMinute")}>
+                  <div className="flex items-center gap-3">
+                    <DraftNumberInput
+                      allowEmpty
+                      value={localMaxRequestsPerMinute}
+                      ariaLabel={localizeUi("ui.connections.connectioneditor.maxRequestsPerMinute")}
+                      min={0}
+                      max={600}
+                      selectOnFocus
+                      placeholder={localizeUi("ui.connections.connectioneditor.requestsPerMinuteUnlimited")}
+                      onCommit={(nextValue) => {
+                        setLocalMaxRequestsPerMinute(nextValue && nextValue > 0 ? Math.floor(nextValue) : null);
+                        markDirty();
+                      }}
+                      className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+                    />
+                    {localMaxRequestsPerMinute !== null && (
+                      <span className="text-xs text-[var(--muted-foreground)]">
+                        {localizeUi("ui.connections.connectioneditor.value1RequestsPerMinute", {
+                          value1: localMaxRequestsPerMinute,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </FieldGroup>
+              )}
+
+              {/* OpenRouter Provider Preference */}
               {localProvider === "openrouter" && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.preferredProvider")}>
-                  <input
+                  <Input
                     value={localOpenrouterProvider}
                     onChange={(e) => {
                       setLocalOpenrouterProvider(e.target.value);
                       markDirty();
                     }}
-                    className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                    className="h-11 w-full px-3 text-xs md:h-9"
                     placeholder={localizeUi("ui.connections.connectioneditor.eGAnthropicGoogleAmazonBedrock")}
                   />
                 </FieldGroup>
               )}
             </div>
+          )}
+          {canTreatAsLocalEndpoint && !accountLinked && (
+            <FieldGroup label={localizeUi("ui.connections.connectioneditor.localCustomEndpoint")}>
+              <SettingsSwitch
+                label={localizeUi("ui.connections.connectioneditor.treatAsLocalCustomEndpoint")}
+                checked={localTreatAsLocalEndpoint}
+                onChange={(checked) => {
+                  setLocalTreatAsLocalEndpoint(checked);
+                  markDirty();
+                }}
+              />
+            </FieldGroup>
           )}
           {isChatProvider(localProvider) && captioningFields}
           {embeddingFields}
@@ -4344,13 +4477,11 @@ export function ConnectionEditor({
 
         {testSection}
       </div>
-    </Modal>
+    </ConnectionEditorShell>
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Helpers
-// ═══════════════════════════════════════════════
+// Helpers
 
 function FieldGroup({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
@@ -4439,7 +4570,6 @@ function ImageGenerationDefaultsPanel({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const activeServiceRef = useRef(service);
-  const novelAiStylePlateInputRef = useRef<HTMLInputElement>(null);
   activeServiceRef.current = service;
   const updateSeed = (seed: number) => {
     onChange({ ...value, seed });
@@ -4490,18 +4620,15 @@ function ImageGenerationDefaultsPanel({
     });
   };
 
-  const handleNovelAiStylePlateUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
+  const handleNovelAiStylePlateUpload = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.chooseAnImageFileForTheNovelaiStylePlate"));
-      input.value = "";
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.theNovelaiStylePlateMustBe10MbOr"));
-      input.value = "";
       return;
     }
 
@@ -4519,8 +4646,6 @@ function ImageGenerationDefaultsPanel({
     } catch (error) {
       console.error("[ConnectionEditor] Failed to prepare NovelAI style plate", error);
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.theNovelaiStylePlateCouldNotBeRead"));
-    } finally {
-      input.value = "";
     }
   };
 
@@ -4808,7 +4933,6 @@ function ImageGenerationDefaultsPanel({
                   />
                 )}
                 <ComfyUiLoraSettings
-                  idPrefix="image-comfyui"
                   value={comfyui.loras}
                   availableLoras={remoteLoras}
                   onChange={(loras) => updateComfyUi({ loras })}
@@ -4868,6 +4992,18 @@ function ImageGenerationDefaultsPanel({
                   className="border border-[var(--border)] px-3 py-2"
                   labelClassName="text-[var(--foreground)]"
                 />
+                <SettingsCheckbox
+                  label={localizeUi(
+                    "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyle",
+                  )}
+                  description={localizeUi(
+                    "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyleHelp",
+                  )}
+                  checked={novelai.referenceType === "character"}
+                  onChange={(checked) => updateNovelAi({ referenceType: checked ? "character" : "character&style" })}
+                  className="border border-[var(--border)] px-3 py-2"
+                  labelClassName="text-[var(--foreground)]"
+                />
                 <div className="space-y-2 rounded-lg border border-[var(--border)] px-3 py-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -4883,7 +5019,12 @@ function ImageGenerationDefaultsPanel({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => novelAiStylePlateInputRef.current?.click()}
+                        onClick={() =>
+                          pickFiles({
+                            accept: "image/png,image/jpeg,image/webp",
+                            onSelect: (files) => void handleNovelAiStylePlateUpload(files),
+                          })
+                        }
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[0.625rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
                       >
                         <Upload size="0.6875rem" />
@@ -4891,14 +5032,6 @@ function ImageGenerationDefaultsPanel({
                           ? localizeUi("settings.notifications.customSound.actions.replace")
                           : localizeUi("ui.connections.imagegenerationdefaultspanel.chooseImage")}
                       </button>
-                      <input
-                        ref={novelAiStylePlateInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        tabIndex={-1}
-                        onChange={handleNovelAiStylePlateUpload}
-                      />
                       {novelai.styleReferenceImage && (
                         <button
                           type="button"
@@ -4936,6 +5069,23 @@ function ImageGenerationDefaultsPanel({
                     />
                   </div>
                 </div>
+                {/* #10227: each Precise Reference costs Anlas, so a connection can cap them; empty sends them all. */}
+                <div className="space-y-1">
+                  <NumberSetting
+                    label={localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget")}
+                    value={novelai.referenceBudget}
+                    min={0}
+                    max={16}
+                    placeholder={localizeUi(
+                      "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit",
+                    )}
+                    onClear={() => updateNovelAi({ referenceBudget: null })}
+                    onCommit={(referenceBudget) => updateNovelAi({ referenceBudget })}
+                  />
+                  <p className="text-[0.55rem] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp")}
+                  </p>
+                </div>
                 <p className="text-[0.55rem] text-[var(--muted-foreground)]">
                   {localizeUi(
                     "ui.connections.imagegenerationdefaultspanel.theseValuesAreSentWithNativeNovelaiRequestsAnd",
@@ -4964,12 +5114,12 @@ function TextSetting({
   return (
     <label className="block">
       <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
-      <textarea
+      <Textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={2}
         placeholder={placeholder}
-        className="mari-chrome-field mt-1 w-full resize-y px-3 py-2 text-xs"
+        className="mt-1 w-full resize-y px-3 py-2 text-xs"
       />
     </label>
   );
@@ -5273,7 +5423,6 @@ function VideoGenerationDefaultsPanel({
                 )}
                 {service === "comfyui" && (
                   <ComfyUiLoraSettings
-                    idPrefix="video-comfyui"
                     value={value.comfyui.loras}
                     availableLoras={remoteLoras}
                     onChange={(loras) => updateComfyUi({ loras })}
@@ -5338,18 +5487,16 @@ function VideoGenerationDefaultsPanel({
 }
 
 function ComfyUiLoraSettings({
-  idPrefix,
   value,
   availableLoras,
   onChange,
 }: {
-  idPrefix: string;
   value: ComfyUiLoraSetting[];
   availableLoras: RemoteConnectionModel[];
   onChange: (value: ComfyUiLoraSetting[]) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const datalistId = `${idPrefix}-lora-models`;
+  const loraOptions = availableLoras.map((lora) => ({ value: lora.id, label: lora.name }));
   const slots = Array.from({ length: 5 }, (_, index) => value[index] ?? { model: "", strength: 1 });
   const updateSlot = (index: number, patch: Partial<ComfyUiLoraSetting>) => {
     const next = slots.map((slot, slotIndex) => (slotIndex === index ? { ...slot, ...patch } : slot));
@@ -5367,28 +5514,15 @@ function ComfyUiLoraSettings({
           {localizeUi("ui.connections.comfyuilorasettings.chooseUpToFiveLoras")}
         </p>
       </div>
-      <datalist id={datalistId}>
-        {availableLoras.map((lora) => (
-          <option key={lora.id} value={lora.id}>
-            {lora.name}
-          </option>
-        ))}
-      </datalist>
       {slots.map((slot, index) => (
         <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem]">
-          <label className="block">
-            <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-              {localizeUi("ui.connections.comfyuilorasettings.loraNumber", { value1: index + 1 })}
-            </span>
-            <input
-              type="text"
-              list={datalistId}
-              value={slot.model}
-              onChange={(event) => updateSlot(index, { model: event.target.value })}
-              placeholder={localizeUi("ui.connections.comfyuilorasettings.selectOrEnterLora")}
-              className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
-            />
-          </label>
+          <ChoiceSetting
+            label={localizeUi("ui.connections.comfyuilorasettings.loraNumber", { value1: index + 1 })}
+            value={slot.model}
+            options={loraOptions}
+            placeholder={localizeUi("ui.connections.comfyuilorasettings.selectOrEnterLora")}
+            onChange={(model) => updateSlot(index, { model })}
+          />
           <NumberSetting
             label={localizeUi("ui.connections.comfyuilorasettings.strength")}
             value={slot.strength}
@@ -5406,37 +5540,100 @@ function ComfyUiLoraSettings({
   );
 }
 
+/**
+ * A text field with suggestions, for values a backend may name its own way (a sampler, a LoRA file). Typing filters
+ * the suggestions (a datalist); the chevron opens every option whatever the field holds, since a datalist only offers
+ * the options matching the field's text, so a filled-in field offered nothing else until it was cleared (#10082).
+ */
 function ChoiceSetting({
   label,
   value,
   options,
+  placeholder,
   onChange,
 }: {
   label: string;
   value: string;
   options: ReadonlyArray<{ value: string; label: string }>;
+  /** Defaults to "Backend default". */
+  placeholder?: string;
   onChange: (value: string) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const listId = `image-default-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const inputId = useId();
+  const listId = useId();
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const { open, triggerRef, close, toggle } = useFieldWindow(false);
+  const withSearch = options.length >= SELECT_SEARCH_MIN;
+  const showAll = localizeUi("ui.connections.choicesetting.showAllOptions", { label });
   return (
-    <label className="block">
-      <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
-      <input
-        list={listId}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
-        placeholder={localizeUi("ui.connections.choicesetting.backendDefault")}
-      />
+    <div>
+      <label htmlFor={inputId} className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+        {label}
+      </label>
+      <div ref={fieldRef} className="relative mt-1">
+        <input
+          id={inputId}
+          list={listId}
+          value={value}
+          autoComplete="off"
+          onChange={(event) => onChange(event.target.value)}
+          // A click in the text closes the full list, so the field isn't typed into behind it.
+          onPointerDown={open ? close : undefined}
+          // The browser's own list arrow is hidden: it opens the datalist, which shows only the matching options.
+          className={cn(
+            "mari-chrome-field h-11 w-full px-3 text-xs md:h-9 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-list-button]:hidden",
+            options.length > 0 && "pr-11 md:pr-9",
+          )}
+          placeholder={placeholder ?? localizeUi("ui.connections.choicesetting.backendDefault")}
+        />
+        {options.length > 0 && (
+          <button
+            ref={triggerRef}
+            type="button"
+            aria-label={showAll}
+            title={showAll}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={toggle}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] md:w-9"
+          >
+            <PickerChevron open={open} />
+          </button>
+        )}
+      </div>
       <datalist id={listId}>
         {options.map((option) => (
-          <option key={`${label}-${option.value}`} value={option.value}>
+          <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </datalist>
-    </label>
+      {open && (
+        <PickerWindow title={label} anchorRef={fieldRef} onClose={close} hug={!withSearch}>
+          <PickerFolderList
+            items={options.map((option) => ({
+              id: option.value,
+              label: option.label,
+              // The field holds the value, so a row names it when the label differs ("dpmpp_2m" under "DPM++ 2M").
+              subtitle: option.value && option.value !== option.label ? option.value : undefined,
+              searchText: option.value,
+            }))}
+            folders={[]}
+            selectedIds={[value]}
+            onToggle={(next) => {
+              if (next !== value) onChange(next);
+              close();
+            }}
+            searchable={withSearch}
+            listLabel={label}
+            searchLabel={localizeUi("ui.select.search")}
+            emptyLabel={localizeUi("ui.select.empty")}
+            noMatchesLabel={localizeUi("ui.select.noMatches")}
+          />
+        </PickerWindow>
+      )}
+    </div>
   );
 }
 
@@ -5486,7 +5683,7 @@ function NumberSetting({
   return (
     <label className="block">
       <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
-      <input
+      <Input
         value={draft}
         type="number"
         min={min}
@@ -5500,7 +5697,7 @@ function NumberSetting({
             event.currentTarget.blur();
           }
         }}
-        className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+        className="mt-1 h-11 w-full px-3 text-xs md:h-9"
       />
     </label>
   );

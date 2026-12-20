@@ -37,6 +37,9 @@ export function usePanelKeyboardFocus({
     const tryFocus = () => {
       const container = containerRef.current;
       if (!container) return;
+      // A field already focused in the panel (its search, tapped while the sheet slides in) keeps focus and what is
+      // being typed into it.
+      if (container.contains(document.activeElement)) return;
       container.focus({ preventScroll: true });
       if (document.activeElement !== container && !container.contains(document.activeElement) && attempts++ < 8) {
         timer = window.setTimeout(tryFocus, 60);

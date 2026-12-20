@@ -206,7 +206,10 @@ test("summary selected actions save only changed IDs and preserve Combine, Selec
   }
 });
 
-test("summary toggles keep other entries usable and toggle all in one save", async ({ page, request }, info) => {
+test("summary toggles keep other entries usable and toggle all in one save @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const created = await request.post("/api/chats", { data: { name: "Summary controls", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -277,7 +280,7 @@ test("summary toggles keep other entries usable and toggle all in one save", asy
   }
 });
 
-// Maintainer request (2026-10-14): on phones a summary's row cut off its title and message range.
+// On phones a summary's row cut off its title and message range.
 test("Chat Summary shows an opened summary's whole title and range on phones, with a plain Delete", async ({
   page,
   request,
@@ -444,7 +447,10 @@ test("Chat Summary range fields fit long message numbers in a quiet box", async 
 });
 
 // Until the message count arrives, the chat looks only as long as its loaded messages.
-test("Chat Summary keeps a remembered range when the message count arrives late", async ({ page, request }, info) => {
+test("Chat Summary keeps a remembered range when the message count arrives late @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const created = await request.post("/api/chats", { data: { name: "Summary late count", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -739,7 +745,10 @@ async function keepsFieldAboveKeyboard(page: Page, request: APIRequestContext, i
 }
 
 // Older messages no summary covers yet are still sent past the recent tail, so the tail says how many (#8831).
-test("Chat Summary counts older unsummarized messages still sent past the recent tail", async ({ page, request }) => {
+test("Chat Summary counts older unsummarized messages still sent past the recent tail @desktop-only", async ({
+  page,
+  request,
+}) => {
   const created = await request.post("/api/chats", { data: { name: "Summary backlog", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -806,7 +815,10 @@ test("Chat Summary counts older unsummarized messages still sent past the recent
 });
 
 // The count is asked for as soon as the switch shows hiding on, before the save that hides anything lands (#8831).
-test("Chat Summary counts the backlog again once turning on hiding is saved", async ({ page, request }) => {
+test("Chat Summary counts the backlog again once turning on hiding is saved @desktop-only", async ({
+  page,
+  request,
+}) => {
   const created = await request.post("/api/chats", { data: { name: "Summary backlog save", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -859,6 +871,182 @@ test("Chat Summary counts the backlog again once turning on hiding is saved", as
       ),
     ).toBeVisible();
   } finally {
+    await request.delete(`/api/chats/${id}?force=true`);
+  }
+});
+
+test("Chat Summary sorts by range, exposes tail before hiding, fits retrieval controls, and notes Advanced Memory", async ({
+  page,
+  request,
+}) => {
+  const entries = [
+    createChatSummaryEntry({
+      id: "range-9702",
+      title: "Messages #9702–#9702",
+      content: "Late beat.",
+      rangeStartIndex: 9702,
+      rangeEndIndex: 9702,
+    }),
+    createChatSummaryEntry({
+      id: "rangeless-note",
+      origin: "manual",
+      title: "Campaign note",
+      content: "General overview.",
+    }),
+    createChatSummaryEntry({
+      id: "range-1-62",
+      title: "Messages #1–#62",
+      content: "Opening arc.",
+      rangeStartIndex: 1,
+      rangeEndIndex: 62,
+    }),
+    createChatSummaryEntry({
+      id: "range-211-213",
+      title: "Messages #211–#213",
+      content: "Middle beat.",
+      rangeStartIndex: 211,
+      rangeEndIndex: 213,
+    }),
+  ];
+  const created = await request.post("/api/chats", { data: { name: "Summary controls #10850", mode: "roleplay" } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  try {
+    const patched = await request.patch(`/api/chats/${id}/metadata`, {
+      data: {
+        summaryEntries: entries,
+        hideSummarisedMessages: false,
+        summaryTailMessages: 25,
+        semanticSummaryRetrievalEnabled: true,
+        semanticSummaryRecentCount: 3,
+        semanticSummaryOlderCount: 5,
+        semanticSummaryMinSimilarity: 0.15,
+        advancedMemory: { enabled: true },
+      },
+    });
+    expect(patched.ok()).toBeTruthy();
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+    });
+    await page.addInitScript(
+      ({ id, version }) => {
+        localStorage.setItem("marinara-active-chat-id", id);
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+      },
+      { id, version },
+    );
+    await page.goto("/");
+    const panel = await openChatSettingsTool(page, "chat-summary");
+
+    // Recent message tail is visible and editable even while Hide summarised messages is off.
+    await expect(panel.getByLabel("Hide summarised messages", { exact: true })).not.toBeChecked();
+    const tailInput = panel.getByRole("textbox", { name: "Recent message tail", exact: true });
+    await expect(tailInput).toBeVisible();
+    await expect(tailInput).toHaveValue("25");
+
+    // Semantic retrieval values fit inside their cards without overflowing horizontally.
+    for (const label of ["Recent summaries", "Older summaries", "Relevance threshold"]) {
+      const card = panel.locator("label").filter({ hasText: label }).first();
+      await expect(card).toBeVisible();
+      const overflow = await card.evaluate((node) => {
+        const cardRect = node.getBoundingClientRect();
+        const spans = Array.from(node.querySelectorAll("span"));
+        return spans.some((span) => span.getBoundingClientRect().right > cardRect.right + 1);
+      });
+      expect(overflow, `${label} card must not overflow horizontally`).toBe(false);
+    }
+
+    // Advanced Memory override is surfaced explicitly inside the Semantic retrieval section.
+    await expect(
+      panel.getByText(
+        "Advanced Memory handles summary recall for this chat, so Semantic retrieval is not used while it is on.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    // Sort by range orders ranged entries ascending and keeps rangeless entries at the end.
+    const sortButton = panel.getByRole("button", { name: "Sort by range", exact: true });
+    await expect(sortButton).toBeEnabled();
+    await sortButton.click();
+    await expect
+      .poll(() =>
+        panel
+          .locator("[data-summary-entry-id]")
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-summary-entry-id"))),
+      )
+      .toEqual(["range-1-62", "range-211-213", "range-9702", "rangeless-note"]);
+    await expect(sortButton).toBeDisabled();
+  } finally {
+    await request.delete(`/api/chats/${id}?force=true`);
+  }
+});
+
+test("previous summaries setting supports per-chat override, reset, and saving as global default", async ({
+  page,
+  request,
+}, info) => {
+  test.skip(info.project.name === "mobile-webkit", "Desktop and mobile Chromium cover the previous-summaries control.");
+  const priorGlobalResp = await request.get("/api/app-settings/chat-summary-prompts");
+  const priorGlobalValue = priorGlobalResp.ok() ? ((await priorGlobalResp.json()).value ?? "") : "";
+  const created = await request.post("/api/chats", { data: { name: "Previous summaries #10902", mode: "roleplay" } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  try {
+    await request.put("/api/app-settings/chat-summary-prompts", {
+      data: { value: JSON.stringify({ templates: [], activeTemplateId: null, previousSummaryCount: 3 }) },
+    });
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+    });
+    await page.addInitScript(
+      ({ id, version }) => {
+        localStorage.setItem("marinara-active-chat-id", id);
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+      },
+      { id, version },
+    );
+    await page.goto("/");
+    const panel = await openChatSettingsTool(page, "chat-summary");
+
+    const prevInput = panel.getByRole("textbox", { name: "Previous summaries", exact: true });
+    await expect(prevInput).toBeVisible();
+    await expect(prevInput).toHaveValue("3");
+    await expect(panel.getByText("Using global default (3)", { exact: true })).toBeVisible();
+
+    // Editing sets a per-chat override.
+    await prevInput.fill("6");
+    await prevInput.blur();
+    await expect(panel.getByText("This chat only", { exact: true })).toBeVisible();
+    await expect
+      .poll(async () => (await (await request.get(`/api/chats/${id}`)).json()).metadata.summaryPreviousCount)
+      .toBe(6);
+
+    // Reset returns to the global default.
+    await panel.getByRole("button", { name: "Reset (3)", exact: true }).click();
+    await expect(prevInput).toHaveValue("3");
+    await expect(panel.getByText("Using global default (3)", { exact: true })).toBeVisible();
+
+    // Editing again and saving as default promotes the count globally and clears the chat override.
+    await prevInput.fill("5");
+    await prevInput.blur();
+    await panel.getByRole("button", { name: "Save as default", exact: true }).click();
+    await expect(panel.getByText("Using global default (5)", { exact: true })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const resp = await request.get("/api/app-settings/chat-summary-prompts");
+        return JSON.parse((await resp.json()).value).previousSummaryCount;
+      })
+      .toBe(5);
+  } finally {
+    await request.put("/api/app-settings/chat-summary-prompts", { data: { value: priorGlobalValue } });
     await request.delete(`/api/chats/${id}?force=true`);
   }
 });

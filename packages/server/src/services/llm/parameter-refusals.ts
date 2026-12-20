@@ -1,15 +1,11 @@
-// ──────────────────────────────────────────────
 // Parameter refusals: settings a service has refused for a model
-// ──────────────────────────────────────────────
 // Some services block a setting whatever the model would take (a router that drops penalties, a proxy whose upstream
 // refuses top_k). Most never say so up front, only by refusing a request. When a refusal names one of these settings,
 // the request is sent again without it (AI Horde names one per refusal, so this repeats), and once a request goes
 // through, the settings are remembered for that service and model: later requests leave them out, and Advanced
 // Parameters hides them like any other unsupported setting.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { capabilityModelId, type GenerationParameterKey } from "@marinara-engine/shared";
-import { getDataDir } from "../../utils/data-dir.js";
+import { readParameterRefusalsFile, writeParameterRefusalsFile } from "../../platform/parameter-refusals-file.js";
 import { logger } from "../../lib/logger.js";
 
 /** Request fields the parameter panel controls, by their Chat Completions names. */
@@ -85,25 +81,18 @@ const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 500;
 let store: Map<string, Entry> | null = null;
 
-function storePath(): string {
-  return join(getDataDir(), "parameter-refusals.json");
-}
-
 function load(): Map<string, Entry> {
   if (store) return store;
   store = new Map();
   try {
-    const path = storePath();
-    if (existsSync(path)) {
-      const parsed = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
-      for (const [key, value] of Object.entries(parsed ?? {})) {
-        const entry = value as Partial<Entry> | null;
-        if (!entry || !Array.isArray(entry.fields) || typeof entry.at !== "number") continue;
-        const fields = entry.fields.filter(
-          (field): field is string => typeof field === "string" && field in REFUSABLE_PARAMETER_FIELDS,
-        );
-        if (fields.length > 0) store.set(key, { fields, at: entry.at });
-      }
+    const parsed = readParameterRefusalsFile() as Record<string, unknown> | undefined;
+    for (const [key, value] of Object.entries(parsed ?? {})) {
+      const entry = value as Partial<Entry> | null;
+      if (!entry || !Array.isArray(entry.fields) || typeof entry.at !== "number") continue;
+      const fields = entry.fields.filter(
+        (field): field is string => typeof field === "string" && field in REFUSABLE_PARAMETER_FIELDS,
+      );
+      if (fields.length > 0) store.set(key, { fields, at: entry.at });
     }
   } catch (error) {
     logger.warn(error, "[parameter-refusals] Could not read the saved refusals; starting empty");
@@ -113,11 +102,7 @@ function load(): Map<string, Entry> {
 
 function save(entries: Map<string, Entry>): void {
   try {
-    const path = storePath();
-    mkdirSync(dirname(path), { recursive: true });
-    const temp = `${path}.tmp`;
-    writeFileSync(temp, JSON.stringify(Object.fromEntries(entries), null, 2));
-    renameSync(temp, path);
+    writeParameterRefusalsFile(Object.fromEntries(entries));
   } catch (error) {
     logger.warn(error, "[parameter-refusals] Could not save the refusals");
   }

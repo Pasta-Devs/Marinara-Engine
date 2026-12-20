@@ -1,19 +1,16 @@
-// Reported to the maintainer: past 21 image style profiles, Clone renamed the last profile (adding "Custom")
+// Past 21 image style profiles, Clone renamed the last profile (adding "Custom")
 // instead of adding one. Each copy's id was its source's id plus "-custom", ids are cut at 80 characters, and
 // two cut ids collided, so the merge by id replaced the older profile. Through the real id helper, normalizer,
 // settings route and server loader: every copy is added and distinct, there is no count cap, and 300 profiles
 // save and load.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 import type { ImageStyleProfile, ImageStyleProfileSettings } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-style-profile-ids-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-process.env.MARINARA_FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("style-profile-ids");
+process.env.MARINARA_FILE_STORAGE_DIR = join(store.dir, "storage");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -47,7 +44,7 @@ try {
       negativeTags,
     }));
 
-  // What the editor's Clone button does (ImageStyleProfilesEditor.cloneSelected in SettingsPanel.tsx).
+  // What the editor's Clone button does (ImageStyleProfilesEditor.cloneSelected in settings/ImageStyleProfilesEditor.tsx).
   const clone = (settings: ImageStyleProfileSettings, sourceId: string) => {
     const source = settings.profiles.find((profile) => profile.id === sourceId);
     assert.ok(source, `clone source ${sourceId} exists`);
@@ -93,7 +90,11 @@ try {
   settings = normalizeImageStyleProfileSettings(null);
   newestId = "danbooru";
   for (let copy = 0; copy < 35; copy += 1) ({ settings, id: newestId } = clone(settings, newestId));
-  const deleted = new Set([newestId, settings.profiles[builtInCount + 3]!.id, settings.profiles[builtInCount + 20]!.id]);
+  const deleted = new Set([
+    newestId,
+    settings.profiles[builtInCount + 3]!.id,
+    settings.profiles[builtInCount + 20]!.id,
+  ]);
   settings = normalizeImageStyleProfileSettings({
     ...settings,
     profiles: settings.profiles.filter((profile) => !deleted.has(profile.id)),
@@ -166,7 +167,5 @@ try {
   console.log("image style profile ids regression passed");
 } finally {
   await app?.close();
-  const { closeDB } = await import("../../../packages/server/src/db/connection.js");
-  await closeDB().catch(() => undefined);
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

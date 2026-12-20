@@ -4,6 +4,7 @@ import {
   type CardFieldAlternative,
 } from "../schemas/card-field-alternative.schema.js";
 import type { CardFieldKey } from "../types/card-field.js";
+import { chatPlayerCardId } from "./chat-persona.js";
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value === "string") {
@@ -63,10 +64,9 @@ export function cardEntityBelongsToChat(chatValue: unknown, kind: "character" | 
   const chat = record(chatValue);
   const metadata = record(chat.metadata);
   const setup = record(metadata.gameSetupConfig);
-  if (kind === "persona") {
-    if (chat.personaCharacterId) return false;
-    return (chat.personaId || (chat.mode === "game" ? setup.personaId : null)) === entityId;
-  }
+  // The chat's player belongs whichever library its card sits in now (#10015).
+  const player = chatPlayerCardId(chat as { personaId?: string | null; personaCharacterId?: string | null });
+  if (kind === "persona") return (player || (chat.mode === "game" ? setup.personaId : null)) === entityId;
   let characterIds = chat.characterIds;
   if (typeof characterIds === "string") {
     try {
@@ -75,8 +75,7 @@ export function cardEntityBelongsToChat(chatValue: unknown, kind: "character" | 
       characterIds = [];
     }
   }
-  if ((Array.isArray(characterIds) && characterIds.includes(entityId)) || chat.personaCharacterId === entityId)
-    return true;
+  if ((Array.isArray(characterIds) && characterIds.includes(entityId)) || player === entityId) return true;
   if (chat.mode !== "game") return false;
   const gmId = Object.hasOwn(metadata, "gameGmCharacterId") ? metadata.gameGmCharacterId : setup.gmCharacterId;
   const partyIds = Array.isArray(metadata.gamePartyCharacterIds)
@@ -100,12 +99,13 @@ export function cardFieldAlternativeValues(
 /**
  * The image tags that go with a chat's Appearance alternative. An alternative without its own
  * ticked tags turns the override off, so image prompts fall back to the alternative's prose,
- * never to the main card's tags (which describe a different look).
+ * never to the main card's tags (which describe a different look). Its negative tags replace the
+ * card's the same way.
  */
 function appearanceAlternativeImageTags(
   value: unknown,
   chatId: string | undefined,
-): { imageAppearance: string; imageAppearanceEnabled: boolean } | null {
+): { imageAppearance: string; imageNegativeTags: string; imageAppearanceEnabled: boolean } | null {
   if (!chatId) return null;
   const alternative = normalizeCardFieldAlternatives(value).find(
     (entry) => entry.field === "appearance" && entry.chatIds.includes(chatId),
@@ -113,6 +113,7 @@ function appearanceAlternativeImageTags(
   if (!alternative) return null;
   return {
     imageAppearance: alternative.imageAppearance ?? "",
+    imageNegativeTags: alternative.imageNegativeTags ?? "",
     imageAppearanceEnabled: alternative.imageAppearanceEnabled === true,
   };
 }
@@ -155,6 +156,7 @@ export function applyPersonaCardFieldAlternatives<
     ...persona,
     ...values,
     imageAppearance: imageTags.imageAppearance,
+    imageNegativeTags: imageTags.imageNegativeTags,
     imageAppearanceEnabled: enabled,
   };
 }

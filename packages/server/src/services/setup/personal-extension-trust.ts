@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Personal Extension trust migration
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import { normalizePersonalExtensionCapabilities } from "@marinara-engine/shared";
 import { eq } from "../../db/file-query.js";

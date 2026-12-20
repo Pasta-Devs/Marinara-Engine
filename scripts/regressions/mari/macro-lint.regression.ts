@@ -103,7 +103,7 @@ try {
   assert.equal(badEntry.ok, false);
   assert.match(String(badEntry.error), /content opens "\{\{"/u);
 
-  // Slice 2 (#7995): macros are refused in fields that never interpolate them.
+  // #7995: macros are refused in fields that never interpolate them.
   const literalName = (await mari.executeAction({
     action: "character.create",
     name: "{{temper}}",

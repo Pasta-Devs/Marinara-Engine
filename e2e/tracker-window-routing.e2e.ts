@@ -1,24 +1,19 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
+import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
+import { deflateSync, crc32 } from "node:zlib";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const characterWindowId = "drawer:trackers:tracker-characters";
 test.use({ reducedMotion: "reduce" });
 
-async function createChat(request: APIRequestContext) {
-  const response = await request.post("/api/chats", {
-    data: { name: "Tracker routing and readable cards", mode: "roleplay", characterIds: [] },
+async function createChat(request: APIRequestContext, thrumCardId?: string) {
+  const chat = await createApiChat(request, {
+    name: "Tracker routing and readable cards",
+    mode: "roleplay",
+    characterIds: thrumCardId ? [thrumCardId] : [],
+    metadata: { enableAgents: true, activeAgentIds: ["character-tracker"] },
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = await response.json();
-  expect(
-    (
-      await request.patch(`/api/chats/${chat.id}/metadata`, {
-        data: { enableAgents: true, activeAgentIds: ["character-tracker"] },
-      })
-    ).ok(),
-  ).toBeTruthy();
   expect(
     (
       await request.patch(`/api/chats/${chat.id}/game-state`, {
@@ -26,7 +21,7 @@ async function createChat(request: APIRequestContext) {
           manual: true,
           presentCharacters: [
             {
-              characterId: "thrum",
+              characterId: thrumCardId ?? "thrum",
               name: "Thrum",
               emoji: "🧔",
               mood: "determined",
@@ -52,29 +47,13 @@ async function createChat(request: APIRequestContext) {
       })
     ).ok(),
   ).toBeTruthy();
-  return chat as { id: string };
+  return chat;
 }
 
-async function prepare(page: Page, chatId: string, ui: Record<string, unknown>) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    appAccentPulseMode: false,
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
-}
+const prepare = (page: Page, chatId: string, ui: UIStateSeed) =>
+  prepareApp(page, { chatId, ui: { appAccentPulseMode: false, ...ui } });
 
-for (const theme of ["dark", "light"]) {
+for (const theme of ["dark", "light"] as const) {
   test(`detached characters have one heading and readable cards that reflow (${theme})`, async ({
     page,
     request,
@@ -232,5 +211,409 @@ test("Trackers reopens the selected panel and respects each chat's choice", asyn
     await expect(panel).toBeVisible();
   } finally {
     await Promise.all([first, second].map((chat) => request.delete(`/api/chats/${chat.id}?force=true`)));
+  }
+});
+
+/** A one-colour PNG, so each picture in a test can be told apart by its bytes. */
+function solidPng(red: number, green: number, blue: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const frame = Buffer.alloc(8);
+    frame.writeUInt32BE(data.length, 0);
+    frame.writeUInt32BE(crc32(body), 4);
+    return Buffer.concat([frame.subarray(0, 4), body, frame.subarray(4)]);
+  };
+  const size = 64;
+  const header = Buffer.from([0, 0, 0, size, 0, 0, 0, size, 8, 2, 0, 0, 0]);
+  const row = Buffer.from([0, ...Array.from({ length: size }, () => [red, green, blue]).flat()]);
+  const pixels = deflateSync(Buffer.concat(Array.from({ length: size }, () => row)));
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", header),
+    chunk("IDAT", pixels),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+// #11177: a tracked character's picture can come from the chat's lorebooks or gallery, not only from a file.
+test("a tracked character's picture comes from a lorebook, the gallery or a file", async ({
+  page,
+  request,
+  isMobile,
+}, info) => {
+  test.slow();
+  const card = await request.post("/api/characters", { data: { data: { name: "Thrum" } } });
+  expect(card.ok()).toBeTruthy();
+  const { id: cardId } = await card.json();
+  const chat = await createChat(request, cardId);
+  const file = (name: string, buffer: Buffer) => ({ file: { name, mimeType: "image/png", buffer } });
+  const pictures = {
+    elara: solidPng(200, 30, 30),
+    group: solidPng(30, 200, 30),
+    other: solidPng(30, 30, 200),
+    gallery: solidPng(200, 200, 30),
+    upload: solidPng(30, 200, 200),
+  };
+  const bookIds: string[] = [];
+  const addBook = async (name: string, entries: Array<[string, Buffer]>) => {
+    const book = await (await request.post("/api/lorebooks", { data: { name } })).json();
+    bookIds.push(book.id);
+    for (const [entryName, picture] of entries) {
+      const entry = await (
+        await request.post(`/api/lorebooks/${book.id}/entries`, { data: { name: entryName, content: "Seen here." } })
+      ).json();
+      const saved = await request.post(`/api/lorebooks/${book.id}/entries/${entry.id}/images`, {
+        multipart: file("entry.png", picture),
+      });
+      expect(saved.ok()).toBeTruthy();
+    }
+    return book.id as string;
+  };
+  const savedPortrait = async (name = "Elara", field = "avatarPath") => {
+    const state = await (await request.get(`/api/chats/${chat.id}/game-state`)).json();
+    const path = state.presentCharacters.find((character: { name: string }) => character.name === name)[field];
+    if (!path) return null;
+    const bytes = await (await request.get(path)).body();
+    return { path, picture: Object.entries(pictures).find(([, picture]) => picture.equals(bytes))?.[0] };
+  };
+  const savedPicture = async () => (await savedPortrait())?.picture;
+  try {
+    const bookId = await addBook("Tracker picker people", [
+      ["Zed", pictures.other],
+      ["Elara and Thrum", pictures.group],
+      ["Elara", pictures.elara],
+    ]);
+    await addBook("Tracker picker unrelated book", [["Stranger", pictures.other]]);
+    expect(
+      (await request.patch(`/api/chats/${chat.id}/metadata`, { data: { activeLorebookIds: [bookId] } })).ok(),
+    ).toBeTruthy();
+    expect(
+      (await request.post(`/api/gallery/${chat.id}/upload`, { multipart: file("harbor.png", pictures.gallery) })).ok(),
+    ).toBeTruthy();
+
+    await prepare(page, chat.id, { theme: "dark", trackerPanelEnabled: true, trackerPanelOpen: true });
+    await trackPageFetches(page);
+    // Counts the pictures the app itself has finished reading, the last step before it decides to upload one.
+    await page.addInitScript(() => {
+      const read = FileReader.prototype.readAsDataURL;
+      FileReader.prototype.readAsDataURL = function (blob) {
+        this.addEventListener("loadend", () => {
+          document.documentElement.dataset.picturesRead = String(
+            Number(document.documentElement.dataset.picturesRead ?? 0) + 1,
+          );
+        });
+        read.call(this, blob);
+      };
+    });
+    await page.goto("/");
+    if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+    const picturesRead = () => page.evaluate(() => Number(document.documentElement.dataset.picturesRead ?? 0));
+    const panel = page.locator('[data-component="TrackerDataSidebar"]:visible');
+    const picker = page.getByRole("dialog", { name: /^Choose a picture for (Elara|Thrum)$/ });
+    const open = (name = "Elara") =>
+      panel.getByRole("button", { name: new RegExp(`^(Change|Upload) ${name} avatar$`) }).click();
+
+    const uploadUrl = `**/api/avatars/npc/${chat.id}`;
+    const untilUploaded = async (action: () => Promise<unknown> | void) => {
+      const upload = page.waitForResponse(uploadUrl, { timeout: 10_000 });
+      await action();
+      const response = await upload;
+      expect(response.ok()).toBeTruthy();
+      return (await response.json()).avatarPath as string;
+    };
+
+    // The lorebook opens first when it has pictures: this chat's books only, the character's own entry on top.
+    await open();
+    const tiles = picker.locator("button:has(img)");
+    await expect(tiles).toHaveText(["Elara", "Elara and Thrum", "Zed"]);
+    await page.screenshot({ path: info.outputPath("tracker-picker-lorebook.png"), animations: "disabled" });
+    await picker.getByRole("searchbox", { name: "Search pictures" }).fill("thrum");
+    await expect(tiles).toHaveText(["Elara and Thrum"]);
+    await picker.getByRole("searchbox", { name: "Search pictures" }).fill("");
+    await untilUploaded(() => tiles.first().click());
+    await expect(picker).toHaveCount(0);
+    await expect.poll(savedPicture).toBe("elara");
+
+    await open();
+    await picker.getByRole("button", { name: "Gallery", exact: true }).click();
+    await expect(tiles).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath("tracker-picker-gallery.png"), animations: "disabled" });
+    await untilUploaded(() => tiles.first().click());
+    await expect.poll(savedPicture).toBe("gallery");
+
+    // A picture made since the gallery was last open is listed, and a search is not "no match" before it has run.
+    expect(
+      (await request.post(`/api/gallery/${chat.id}/upload`, { multipart: file("later.png", pictures.other) })).ok(),
+    ).toBeTruthy();
+    await open();
+    await picker.getByRole("button", { name: "Gallery", exact: true }).click();
+    await expect(tiles).toHaveCount(2);
+    const search = picker.getByRole("searchbox", { name: "Search pictures" });
+    // While a search loads, the last one's pictures cannot be picked by mistake.
+    let finishSearch = () => {};
+    const searchHeld = new Promise<void>((resolve) => (finishSearch = resolve));
+    await page.route("**/api/gallery/assets/**search=nothing**", async (route) => {
+      await searchHeld;
+      await route.continue();
+    });
+    await search.fill("nothing like this");
+    await expect(picker.getByRole("status", { name: "Loading pictures" })).toBeVisible();
+    await expect(tiles).toHaveCount(0);
+    finishSearch();
+    await expect(picker.getByText("No pictures match your search.")).toBeVisible();
+    await search.fill("gallery");
+    await expect(picker.getByRole("status", { name: "Loading pictures" })).toBeVisible();
+    await expect(tiles).toHaveCount(2);
+    await picker.getByRole("button", { name: "Close", exact: false }).first().click();
+
+    // Both NPCs and cards save the newer pick even when the first upload cannot reach the server.
+    let uploads = 0;
+    let hold: Promise<void> | undefined;
+    const holdNextUpload = () => {
+      let release = () => {};
+      hold = new Promise<void>((resolve) => (release = resolve));
+      return release;
+    };
+    await page.route(uploadUrl, async (route) => {
+      uploads += 1;
+      const pending = hold;
+      hold = undefined;
+      await pending;
+      await route.continue();
+    });
+    for (const [name, field] of [
+      ["Elara", "avatarPath"],
+      ["Thrum", "scenePortraitPath"],
+    ] as const) {
+      const release = holdNextUpload();
+      try {
+        await open(name);
+        await tiles.filter({ hasText: /^Elara$/ }).click();
+        await expect.poll(() => hold === undefined).toBe(true);
+        await open(name);
+        const second = await untilUploaded(() => tiles.filter({ hasText: "Elara and Thrum" }).click());
+        const expected = { path: second, picture: "group" };
+        await expect.poll(() => savedPortrait(name, field)).toEqual(expected);
+
+        const first = await untilUploaded(release);
+        expect(first.split("?")[0]).not.toBe(second.split("?")[0]);
+        await waitForPageFetchesToSettle(page);
+        expect(await savedPortrait(name, field)).toEqual(expected);
+      } finally {
+        release();
+      }
+    }
+
+    // A pick made while the tracker reloads is saved once the reload ends.
+    uploads = 0;
+    const setReloading = (reloading: boolean) =>
+      page.evaluate(
+        async ([id, on]) => {
+          const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+          const store = useGameStateStore.getState();
+          if (on) store.setRefreshingChat(id);
+          else store.clearRefreshingChat(id);
+        },
+        [chat.id, reloading] as const,
+      );
+    await open();
+    await setReloading(true);
+    const readBeforeReload = await picturesRead();
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect(picker).toHaveCount(0);
+    await expect.poll(picturesRead).toBe(readBeforeReload + 1);
+    expect(uploads).toBe(0);
+    expect(await savedPicture()).toBe("group");
+    await untilUploaded(() => setReloading(false));
+    await expect.poll(savedPicture).toBe("other");
+    expect(uploads).toBe(1);
+
+    // The retry's last GET brings a new mood and the old portrait. An upload finishing during it must keep both edits.
+    const finishUnderReload = holdNextUpload();
+    await open();
+    await tiles.filter({ hasText: /^Elara$/ }).click();
+    await expect.poll(() => uploads).toBe(2);
+    await page.route("**/api/generate/retry-agents", (route) =>
+      route.fulfill({ contentType: "text/event-stream", body: 'data: {"type":"done","data":null}\n\n' }),
+    );
+    const stateUrl = `/api/chats/${chat.id}/game-state`;
+    const refreshed = await (await request.get(stateUrl)).json();
+    refreshed.presentCharacters.find((c: { name: string }) => c.name === "Elara").mood = "watchful";
+    let finishRefresh = () => {};
+    const refreshing = new Promise<void>((resolve) => (finishRefresh = resolve));
+    await page.route(
+      `**${stateUrl}`,
+      async (route) => {
+        await refreshing;
+        await route.fulfill({ json: refreshed });
+      },
+      { times: 1 },
+    );
+    const refresh = page.waitForRequest(`**${stateUrl}`);
+    await panel.getByRole("button", { name: "Re-run character tracker" }).click();
+    await refresh;
+    const uploaded = await untilUploaded(finishUnderReload);
+    finishRefresh();
+    await expect.poll(() => savedPortrait()).toEqual({ path: uploaded, picture: "elara" });
+    const avatar = panel.getByRole("button", { name: "Change Elara avatar" }).locator("img");
+    await expect(avatar).toHaveAttribute("src", uploaded);
+    await expect(panel.getByText("watchful", { exact: true })).toBeVisible();
+    // The chat remembers the pick, so Elara gets it back after a long absence.
+    const rememberedPick = async () => {
+      const { metadata } = await (await request.get(`/api/chats/${chat.id}`)).json();
+      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits?.elara?.file;
+    };
+    await expect.poll(rememberedPick).toBe(uploaded.split("/").at(-1));
+
+    // A swipe opened while a retry's last GET is under way keeps its own tracker.
+    let finishLateRefresh = () => {};
+    const lateRefresh = new Promise<void>((resolve) => (finishLateRefresh = resolve));
+    await page.route(
+      `**${stateUrl}`,
+      async (route) => {
+        await lateRefresh;
+        await route.fulfill({ json: refreshed });
+      },
+      { times: 1 },
+    );
+    // The empty retry above says no agents ran, which covers the button on a phone.
+    await page.getByRole("button", { name: "Close toast" }).first().click();
+    const lateRequest = page.waitForRequest(`**${stateUrl}`);
+    await panel.getByRole("button", { name: "Re-run character tracker" }).click();
+    await lateRequest;
+    /** Runs in the page: shows another swipe's tracker, or puts the first one back. */
+    const showSwipe = (swipeIndex: number) =>
+      page.evaluate(async (index) => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const store = useGameStateStore.getState();
+        store.setGameState({ ...store.current, swipeIndex: index });
+      }, swipeIndex);
+    const shownSwipe = () =>
+      page.evaluate(async () => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const { current, isRefreshing } = useGameStateStore.getState();
+        return { swipeIndex: current?.swipeIndex, isRefreshing };
+      });
+    const firstSwipe = (await shownSwipe()).swipeIndex;
+    await showSwipe(firstSwipe + 1);
+    finishLateRefresh();
+    await expect.poll(async () => (await shownSwipe()).isRefreshing).toBe(false);
+    expect((await shownSwipe()).swipeIndex).toBe(firstSwipe + 1);
+    await showSwipe(firstSwipe);
+
+    // A reply that arrives while a picture uploads takes the tracker with it, and the picture too.
+    const finishUnderReply = holdNextUpload();
+    await open();
+    await tiles.filter({ hasText: "Elara and Thrum" }).click();
+    await expect.poll(() => uploads).toBe(3);
+    const reply = await request.post(`/api/chats/${chat.id}/messages`, {
+      data: { role: "assistant", content: "Elara nods." },
+    });
+    expect(reply.ok()).toBeTruthy();
+    const { id: replyId } = await reply.json();
+    await page.evaluate(async (messageId) => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, messageId, swipeIndex: 0 });
+    }, replyId);
+    const carried = await untilUploaded(finishUnderReply);
+    await expect.poll(() => savedPortrait()).toEqual({ path: carried, picture: "group" });
+
+    // Deleting a reply shows the one before it again, which is an older scene, so the picture is left out of that too.
+    const finishUnderDelete = holdNextUpload();
+    await open();
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect.poll(() => uploads).toBe(4);
+    await page.evaluate(async () => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, messageId: "an-older-reply", createdAt: "2000-01-01T00:00:00.000Z" });
+    });
+    const tooLate = await untilUploaded(finishUnderDelete);
+    await waitForPageFetchesToSettle(page);
+    await expect(avatar).not.toHaveAttribute("src", tooLate);
+    await page.evaluate(async (messageId) => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, messageId, createdAt: new Date().toISOString() });
+    }, replyId);
+
+    // Another swipe is another scene, so the picture is left out of it, be it of the same reply or of a later one.
+    const showReply = (messageId: string, swipeIndex: number) =>
+      page.evaluate(
+        async (target) => {
+          const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+          const store = useGameStateStore.getState();
+          store.setGameState({ ...store.current, ...target });
+        },
+        { messageId, swipeIndex },
+      );
+    for (const [index, otherReply] of [replyId, "a-later-reply"].entries()) {
+      const finishUnderSwipe = holdNextUpload();
+      await open();
+      await tiles.filter({ hasText: "Zed" }).click();
+      await expect.poll(() => uploads).toBe(5 + index);
+      await showReply(otherReply, 1);
+      const leftOut = await untilUploaded(finishUnderSwipe);
+      await waitForPageFetchesToSettle(page);
+      await expect(avatar).not.toHaveAttribute("src", leftOut);
+      await showReply(replyId, 0);
+    }
+
+    // The picker belongs to the scene it was opened on, and closes when another one is shown.
+    await open();
+    await expect(picker).toBeVisible();
+    await showReply(replyId, 1);
+    await expect(picker).toHaveCount(0);
+    await showReply(replyId, 0);
+    await expect(avatar).toBeVisible();
+    await expect(picker).toHaveCount(0);
+
+    // A picture whose read never ends does not hold up the next pick.
+    let stalled = false;
+    await page.route("**/api/lorebooks/entry-images/**", async (route) => {
+      if (route.request().resourceType() !== "fetch") await route.continue();
+      else stalled = true;
+    });
+    await open();
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect.poll(() => stalled).toBe(true);
+
+    await open();
+    const chooser = page.waitForEvent("filechooser");
+    await picker.getByRole("button", { name: "Upload from this device" }).click();
+    const fileChooser = await chooser;
+    await untilUploaded(() =>
+      fileChooser.setFiles({ name: "upload.png", mimeType: "image/png", buffer: pictures.upload }),
+    );
+    await expect(picker).toHaveCount(0);
+    await expect.poll(savedPicture).toBe("upload");
+    expect(uploads).toBe(7);
+
+    // Such a read gives up in the end, and says so.
+    await page.evaluate(() => {
+      const { setTimeout } = window;
+      window.setTimeout = ((run: () => void, ms?: number) =>
+        setTimeout(run, ms === 60_000 ? 500 : ms)) as typeof window.setTimeout;
+    });
+    const failure = page.getByText("Couldn't use that picture.");
+    await open();
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect(failure).toBeVisible();
+    expect(await savedPicture()).toBe("upload");
+    await page.getByRole("button", { name: "Close toast" }).first().click();
+    await expect(failure).toHaveCount(0);
+
+    // A picture that cannot be read leaves the old one and says so.
+    await page.route("**/api/lorebooks/entry-images/**", (route) => route.abort());
+    await open();
+    await tiles.first().click();
+    await expect(failure).toBeVisible();
+    expect(await savedPicture()).toBe("upload");
+    expect(uploads).toBe(7);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+    await request.delete(`/api/characters/${cardId}`);
+    await Promise.all(bookIds.map((id) => request.delete(`/api/lorebooks/${id}`)));
   }
 });

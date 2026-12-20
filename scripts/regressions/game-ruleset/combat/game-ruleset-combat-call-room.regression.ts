@@ -1,5 +1,5 @@
 /**
- * What a call brings is set down where ALL of it fits (cloud AI fights 2026-10-25): eight Draft
+ * What a call brings is set down where ALL of it fits: eight Draft
  * Horses called by Conjure Animals were set down by one cell each, so a Large horse stood on the
  * Gladiator it was called to fight and on the party beside it.
  *
@@ -7,8 +7,8 @@
  *   - One of a cell still comes to the nearest open cell.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -21,10 +21,6 @@ import {
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
 
-const fiveEText = readFileSync(
-  fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-  "utf8",
-);
 const slam = { id: "slam", name: "Slam", budget: "action", toHit: 5, reach: 5, damage: { flat: 3 } };
 const creature = (actions: unknown[], size?: string) => ({
   health: 20,
@@ -152,7 +148,7 @@ const overlaps = (state: RulesetEncounterState) => {
 }
 
 // ── Only in its area: every one where all of it fits inside (Ruleset 0.435 proof
-//    2026-10-25: of Giant Insect's three Large spiders, only two came) ──
+//    Of Giant Insect's three Large spiders, only two came) ──
 {
   const definition = definitionWith("large");
   const bestiary: RulesetCatalogEntriesById = {

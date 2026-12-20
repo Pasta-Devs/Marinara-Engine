@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // Public DeepSeek Chat Completions shape; synthetic local responses, no live API call.
 let visibleText = "The experiment is ready.";
 let combined = false;
-const server = createServer(async (request, response) => {
-  let input = "";
-  for await (const chunk of request) input += chunk;
+const server = await startFakeProvider((_request, response, input) => {
   const body = JSON.parse(input);
   assert.equal(body.model, "deepseek-flash");
   const usage = { prompt_tokens: 20, completion_tokens: 56, completion_tokens_details: { reasoning_tokens: 50 } };
@@ -33,18 +31,8 @@ const server = createServer(async (request, response) => {
     `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }], usage })}\n\ndata: [DONE]\n\n`,
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const provider = new OpenAIProvider(
-    `http://127.0.0.1:${address.port}/v1`,
-    "fixture",
-    undefined,
-    undefined,
-    undefined,
-    "custom",
-  );
+  const provider = new OpenAIProvider(`${server.origin}/v1`, "fixture", undefined, undefined, undefined, "custom");
   for (const text of ["The experiment is ready.", ""]) {
     visibleText = text;
     for (const captureThinking of [false, true]) {
@@ -87,6 +75,5 @@ try {
   }
   console.info("DeepSeek-shaped reasoning/content fixture passed for both provider entry points.");
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }

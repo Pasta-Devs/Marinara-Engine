@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { EditorSectionHeading } from "./EditorShell";
 
 /**
  * Load media/library sections near the viewport once; keep their drafts mounted afterward.
@@ -32,6 +33,7 @@ export function LazyEditorSection({
   const sectionAttributes = nested ? { "data-editor-subsection": id } : { "data-editor-section": id };
   return (
     <section ref={ref} {...sectionAttributes} aria-busy={!reached} className={reached ? undefined : "min-h-64"}>
+      {!nested && <EditorSectionHeading id={id} />}
       {/* A still bar, not .shimmer: these sit off screen until scrolled to, and an endless shimmer there repainted
           the whole editor every frame (phone heat/battery). */}
       {reached ? (

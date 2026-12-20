@@ -5,6 +5,7 @@ import {
   ROLEPLAY_COMMAND_KEYS,
   ROLEPLAY_COMMAND_NOTICE_DISPLAY_MODES,
   getRoleplayCommandNoticeDisplay,
+  getRoleplaySoundSource,
   isRoleplayCommandEnabled,
   roleplayCommandsEnabled,
   type Chat,
@@ -33,8 +34,11 @@ export function RoleplayCommandsSettings({
   const metadata = chat.metadata;
   const enabled = roleplayCommandsEnabled(metadata);
   const noticeDisplay = getRoleplayCommandNoticeDisplay(metadata);
+  const soundSource = getRoleplaySoundSource(metadata);
   const individual = characters.length > 1 && metadata.groupChatMode === "individual";
   const privateAvailable = characters.length === 1 || individual;
+  // The Merged narrator keeps notes for itself and each character, marked with who knows them; whispers need Individual.
+  const notesAvailable = characters.length > 0;
   const hasNarrator = characters.some((character) => character.id === metadata.roleplayCommandNarratorId);
   return (
     <div className="mb-3" data-roleplay-commands>
@@ -107,9 +111,11 @@ export function RoleplayCommandsSettings({
                         ? installedAgentIds.has("spotify") &&
                           metadata.enableAgents === true &&
                           metadata.activeAgentIds?.includes("spotify") === true
-                        : key === "notes" || key === "memory" || key === "whisper"
+                        : key === "whisper"
                           ? privateAvailable
-                          : true;
+                          : key === "notes" || key === "memory"
+                            ? notesAvailable
+                            : true;
                 const checked = available && isRoleplayCommandEnabled(metadata, key);
                 const audienceKey =
                   key === "roll"
@@ -251,6 +257,38 @@ export function RoleplayCommandsSettings({
               </div>
             )}
             {isRoleplayCommandEnabled(metadata, "sound") && (
+              <div className="flex flex-col gap-1.5 text-xs">
+                <label htmlFor={`${chat.id}:command-sound-source`} className="font-medium">
+                  {t("roleplay.commands.sound.source.label")}
+                </label>
+                <Select
+                  id={`${chat.id}:command-sound-source`}
+                  aria-describedby={`${chat.id}:command-sound-source-description`}
+                  label={t("roleplay.commands.sound.source.label")}
+                  value={soundSource}
+                  options={[
+                    {
+                      value: "library_then_generate",
+                      label: t("roleplay.commands.sound.source.libraryThenGenerate"),
+                    },
+                    { value: "library", label: t("roleplay.commands.sound.source.library") },
+                  ]}
+                  onChange={(value) => update.mutate({ id: chat.id, roleplaySoundSource: value })}
+                  className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 focus-visible:outline focus-visible:outline-[var(--primary)]"
+                />
+                <span
+                  id={`${chat.id}:command-sound-source-description`}
+                  className="text-[0.6875rem] text-[var(--muted-foreground)]"
+                >
+                  {t(
+                    soundSource === "library"
+                      ? "roleplay.commands.sound.source.libraryHint"
+                      : "roleplay.commands.sound.source.libraryThenGenerateHint",
+                  )}
+                </span>
+              </div>
+            )}
+            {isRoleplayCommandEnabled(metadata, "sound") && soundSource === "library_then_generate" && (
               <div className="flex flex-col gap-1.5 text-xs">
                 <label htmlFor={`${chat.id}:command-sound-connection`} className="font-medium">
                   {t("roleplay.commands.sound.connection")}

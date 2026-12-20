@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // "Move to connection…": step 1 lists the Connections a Model can move to — the same service first (an instant
 // move), then chat Connections of other services. Picking another service opens step 2, "Choose the model on X":
 // the server's best non-variant match is preselected, variants are marked and never preselected, and the target's
 // saved catalog can be searched (a custom endpoint also takes any typed id).
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, RefreshCw } from "lucide-react";
@@ -12,13 +10,15 @@ import { useTranslation } from "react-i18next";
 import type { ConnectionAccountListItem } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
-import { useMoveConnection } from "../../hooks/use-connections";
+import { useMoveConnection, connectionKeys } from "../../hooks/use-connections";
 import { useCatalogSearch, useSplitModel } from "../../hooks/use-connection-accounts";
 import { Modal } from "../ui/Modal";
 import { ListFrame } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
 import { ServiceRow } from "./ServiceRow";
 import type { ConnectionRowData } from "./ConnectionRow";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 type MoveCandidate = { id: string; name: string; match: "exact" | "prefix" | "catalog"; variant: boolean };
 type MovePlan = {
@@ -179,7 +179,7 @@ function ModelStep({
 }) {
   const { t } = useTranslation();
   const plan = useQuery({
-    queryKey: ["connections", "move-candidates", row.id, target.id],
+    queryKey: connectionKeys.moveCandidates(row.id, target.id),
     queryFn: () =>
       api.get<MovePlan>(`/connections/${row.id}/move-candidates?accountId=${encodeURIComponent(target.id)}`),
   });
@@ -248,15 +248,14 @@ function ModelStep({
               <p className="min-w-0 flex-1 text-xs font-semibold">
                 {t("connections.move.catalogFailed", { connection: target.name })}
               </p>
-              <button
-                type="button"
+              <Button
                 data-move-catalog-retry
                 onClick={() => plan.refetch()}
                 disabled={plan.isFetching}
-                className="mari-chrome-control shrink-0"
+                className="shrink-0"
               >
                 {t("connections.picker.retry")}
-              </button>
+              </Button>
             </div>
           ) : (
             !candidates.length &&
@@ -285,10 +284,10 @@ function ModelStep({
               !search.isFetching && (
                 <div role="alert" className="mb-2 flex items-center gap-2 text-[0.6875rem]">
                   <span className="min-w-0 flex-1 text-foreground/60">{t("connections.move.searchFailed")}</span>
-                  <button type="button" onClick={() => void search.refetch()} className="mari-chrome-control px-3">
+                  <Button onClick={() => void search.refetch()} className="px-3">
                     <RefreshCw size="0.75rem" aria-hidden />
                     {t("connections.picker.retry")}
-                  </button>
+                  </Button>
                 </div>
               )
             }
@@ -339,7 +338,7 @@ function ModelStep({
           {plan.data?.manualModelAllowed && (
             <label className="flex flex-col gap-1 text-xs font-semibold text-[var(--muted-foreground)]">
               {t("connections.move.manualLabel")}
-              <input
+              <Input
                 data-move-manual
                 value={manual}
                 onChange={(event) => setManual(event.target.value)}
@@ -347,7 +346,7 @@ function ModelStep({
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="mari-chrome-field h-11 w-full px-3 text-xs font-normal max-sm:text-base md:h-9"
+                className="h-11 w-full px-3 text-xs font-normal max-sm:text-base md:h-9"
               />
             </label>
           )}

@@ -1,23 +1,34 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LogIn, Power, PowerOff, Users } from "lucide-react";
-import type {
-  MultiplayerGuestSession,
-  MultiplayerPersona,
-  MultiplayerPreview,
-  MultiplayerPreviewBody,
+import {
+  multiplayerJoinBodySchema,
+  type MultiplayerGuestSession,
+  type MultiplayerPersona,
+  type MultiplayerPreview,
+  type MultiplayerPreviewBody,
 } from "@marinara-engine/shared";
 import { multiplayerActionError, useMultiplayerMutation, useMultiplayerStatus } from "../../hooks/use-multiplayer";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
+  SettingsButton,
+  SettingsPrimaryButton,
   SettingsSection,
 } from "../../components/panels/settings/SettingControls";
+import { Button } from "../../components/ui/Button";
 import { ChatModeSelectorModal, type ChatLaunchMode } from "../../components/chat/ChatModeSelectorModal";
-import { MultiplayerPersonaFields, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
+import {
+  MultiplayerHostingHelp,
+  MultiplayerPasswordField,
+  MultiplayerPersonaFields,
+  MULTIPLAYER_BUTTON_CLASS,
+  MULTIPLAYER_BUTTON_LAYOUT_CLASS,
+  MULTIPLAYER_INPUT_CLASS,
+} from "./MultiplayerFields";
+import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { uiLocale } from "../../lib/format";
 
 export function MultiplayerSettings() {
   const { t } = useTranslation();
@@ -40,14 +51,13 @@ export function MultiplayerSettings() {
       anchorId="settings-section-multiplayer"
     >
       <div className="space-y-3">
-        <button
-          type="button"
-          className={SETTINGS_BUTTON_CLASS}
-          disabled={status.isFetching}
-          onClick={() => void status.refetch()}
-        >
+        <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.settingsRequirements")}</p>
+        {!joinOpen && (
+          <MultiplayerHostingHelp tlsAvailable={status.data?.enabled ? status.data.tlsAvailable : undefined} />
+        )}
+        <SettingsButton disabled={status.isFetching} onClick={() => void status.refetch()}>
           {t("multiplayer.refreshStatus")}
-        </button>
+        </SettingsButton>
         {status.isLoading ? (
           <p role="status" className="text-xs">
             {t("multiplayer.loading")}
@@ -63,36 +73,41 @@ export function MultiplayerSettings() {
                 {t("multiplayer.consent")}
               </label>
             )}
-            <button
-              type="button"
+            <Button
               role="switch"
               aria-checked={status.data.enabled}
               aria-describedby={id}
               disabled={settings.isPending || (!status.data.enabled && !consent)}
-              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              variant={status.data.enabled ? undefined : "primary"}
+              className={status.data.enabled ? MULTIPLAYER_BUTTON_LAYOUT_CLASS : "text-xs w-full"}
               onClick={() =>
                 settings.mutate(
                   { enabled: !status.data!.enabled, consent: true },
-                  { onSuccess: () => setConsent(false) },
+                  {
+                    onSuccess: () => {
+                      setConsent(false);
+                      setJoinOpen(false);
+                    },
+                  },
                 )
               }
             >
               {status.data.enabled ? <PowerOff size="0.8125rem" /> : <Power size="0.8125rem" />}
               {t(status.data.enabled ? "multiplayer.disable" : "multiplayer.enable")}
-            </button>
+            </Button>
             <p id={id} className="text-xs text-[var(--muted-foreground)]">
               {t("multiplayer.activationHelp")}
             </p>
             {status.data.enabled && (
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => setCreateOpen(true)}>
+                <button type="button" className={MULTIPLAYER_BUTTON_CLASS} onClick={() => setCreateOpen(true)}>
                   {t("multiplayer.create")}
                 </button>
                 <button
                   type="button"
                   disabled={"MarinaraAndroidNative" in window}
                   aria-expanded={joinOpen}
-                  className={SETTINGS_BUTTON_CLASS}
+                  className={MULTIPLAYER_BUTTON_CLASS}
                   onClick={() => setJoinOpen((value) => !value)}
                 >
                   {t("multiplayer.join")}
@@ -136,12 +151,31 @@ export function MultiplayerSettings() {
   );
 }
 
+function admissionError(error: unknown, fallback: string) {
+  const code = multiplayerActionError(error);
+  if (code === "wrong-password") return "multiplayer.joinPasswordFailed";
+  if (code === "identity-changed") return "multiplayer.joinIdentityChanged";
+  if (
+    code &&
+    [
+      "invalid-invite",
+      "expired-invite",
+      "incompatible-version",
+      "identity-conflict",
+      "rate-limited",
+      "room-full",
+    ].includes(code)
+  )
+    return multiplayerGuestErrorLabelKey(code);
+  return fallback;
+}
+
 function MultiplayerJoin() {
   const { t } = useTranslation();
   const status = useMultiplayerStatus();
   const id = useId();
-  const [inviteCode, setInviteCode] = useState("");
-  const [reviewedCode, setReviewedCode] = useState("");
+  const [code, setCode] = useState("");
+  const inviteCode = code.trim();
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [persona, setPersona] = useState<MultiplayerPersona>({ name: "", description: "" });
@@ -151,9 +185,10 @@ function MultiplayerJoin() {
     MultiplayerGuestSession,
     { inviteCode: string; password: string; displayName: string; persona: MultiplayerPersona; consent: boolean }
   >("/multiplayer/join");
-  const reviewed = preview.data && reviewedCode === inviteCode;
+  const reviewed = preview.data && preview.variables?.inviteCode === inviteCode;
   return (
     <div className="space-y-3 border-t border-[var(--border)] pt-3">
+      <p className="text-xs leading-relaxed">{t("multiplayer.joinHelp")}</p>
       <label htmlFor={`${id}-invite`} className="block text-xs font-medium">
         {t("multiplayer.inviteCode")}
       </label>
@@ -161,24 +196,32 @@ function MultiplayerJoin() {
         id={`${id}-invite`}
         rows={3}
         maxLength={4096}
-        value={inviteCode}
+        spellCheck={false}
+        autoCapitalize="off"
+        disabled={join.isPending}
+        value={code}
         onChange={(event) => {
-          setInviteCode(event.target.value);
+          setCode(event.target.value);
+          if (event.target.value.trim() === inviteCode) return;
+          // Changing the destination invalidates both the host review and its room password.
+          preview.reset();
+          join.reset();
+          setPassword("");
           setConsent(false);
         }}
         className={MULTIPLAYER_INPUT_CLASS}
       />
       <button
         type="button"
-        className={SETTINGS_BUTTON_CLASS}
-        disabled={!inviteCode.trim() || preview.isPending}
-        onClick={() => preview.mutate({ inviteCode }, { onSuccess: () => setReviewedCode(inviteCode) })}
+        className={MULTIPLAYER_BUTTON_CLASS}
+        disabled={!inviteCode || preview.isPending || join.isPending}
+        onClick={() => preview.mutate({ inviteCode })}
       >
         {t("multiplayer.reviewInvite")}
       </button>
       {preview.isError && (
         <p role="alert" className="text-xs text-[var(--destructive)]">
-          {t("multiplayer.inviteFailed")}
+          {t(admissionError(preview.error, "multiplayer.inviteFailed"))}
         </p>
       )}
       {reviewed && (
@@ -187,22 +230,16 @@ function MultiplayerJoin() {
             <p className="font-semibold">
               {preview.data.name} · {t(`multiplayer.guest.modes.${preview.data.mode}`)}
             </p>
+            <p>
+              {t("multiplayer.host.inviteExpires", {
+                time: new Date(preview.data.expiresAt).toLocaleString(uiLocale()),
+              })}
+            </p>
             <p>{t("multiplayer.fingerprint")}</p>
             <p className="break-all font-mono">{preview.data.fingerprint}</p>
             <p>{t("multiplayer.verifyHost")}</p>
           </div>
-          <label htmlFor={`${id}-password`} className="block text-xs font-medium">
-            {t("multiplayer.password")}
-          </label>
-          <input
-            id={`${id}-password`}
-            type="password"
-            autoComplete="off"
-            maxLength={128}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
-          />
+          <MultiplayerPasswordField value={password} onChange={setPassword} />
           <label htmlFor={`${id}-display`} className="block text-xs font-medium">
             {t("multiplayer.displayName")}
           </label>
@@ -218,13 +255,25 @@ function MultiplayerJoin() {
             <Checkbox className="mt-0.5" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             {t("multiplayer.joinConsent")}
           </label>
-          <button
-            type="button"
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-            disabled={join.isPending || !consent || !password || !displayName.trim() || !persona.name.trim()}
+          <SettingsPrimaryButton
+            className="w-full"
+            disabled={
+              join.isPending ||
+              !consent ||
+              !multiplayerJoinBodySchema.shape.password.safeParse(password).success ||
+              !displayName.trim() ||
+              !persona.name.trim()
+            }
             onClick={() =>
               join.mutate(
-                { inviteCode, password, displayName, persona, consent },
+                {
+                  inviteCode,
+                  password,
+                  displayName,
+                  persona:
+                    preview.data.mode === "game" ? persona : { name: persona.name, description: persona.description },
+                  consent,
+                },
                 {
                   onSuccess: (session) => {
                     setPassword("");
@@ -237,13 +286,13 @@ function MultiplayerJoin() {
           >
             <LogIn size="0.8125rem" />
             {t("multiplayer.requestJoin")}
-          </button>
+          </SettingsPrimaryButton>
           {join.isError && (
             <p role="alert" className="text-xs text-[var(--destructive)]">
               {t(
                 multiplayerActionError(join.error) === "busy" && (status.data?.joined || status.data?.hosting)
                   ? "multiplayer.leaveCurrentFirst"
-                  : "multiplayer.joinFailed",
+                  : admissionError(join.error, "multiplayer.joinFailed"),
               )}
             </p>
           )}

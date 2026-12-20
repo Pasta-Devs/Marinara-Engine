@@ -18,7 +18,8 @@ import {
   type TrackerCardPaintOpacity,
 } from "../../lib/tracker-card-colors";
 import { ColorPicker } from "./ColorPicker";
-import { SETTINGS_BUTTON_CLASS } from "../panels/settings/SettingControls";
+import { Slider } from "./Slider";
+import { SettingsButton } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 export type TrackerCardColorEntityLabel = "Character" | "Persona";
@@ -319,17 +320,16 @@ export function TrackerCardColorControls({
                   const Icon = option.icon;
                   const selected = option.mode === mode;
                   return (
-                    <button
+                    <SettingsButton
                       key={option.mode}
-                      type="button"
                       onClick={() => updateMode(option.mode)}
                       disabled={disabled}
                       aria-pressed={selected}
-                      className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                      className="flex-auto"
                     >
                       {selected ? <Check size="0.75rem" /> : <Icon size="0.75rem" />}
                       <span className="truncate">{option.label}</span>
-                    </button>
+                    </SettingsButton>
                   );
                 })}
               </div>
@@ -345,18 +345,17 @@ export function TrackerCardColorControls({
                   const selected = option.value === portraitStageBackground;
 
                   return (
-                    <button
+                    <SettingsButton
                       key={option.value}
-                      type="button"
                       title={option.title}
                       onClick={() => updatePortraitStageBackground(option.value)}
                       disabled={disabled}
                       aria-pressed={selected}
-                      className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                      className="flex-auto"
                     >
                       {selected ? <Check size="0.75rem" /> : <Icon size="0.75rem" />}
                       <span className="truncate">{option.label}</span>
-                    </button>
+                    </SettingsButton>
                   );
                 })}
               </div>
@@ -376,17 +375,16 @@ export function TrackerCardColorControls({
                     finish.contrastIntensity === preset.finish.contrastIntensity;
 
                   return (
-                    <button
+                    <SettingsButton
                       key={preset.label}
-                      type="button"
                       title={preset.title}
                       onClick={() => updateFinishPreset(preset.finish)}
                       disabled={disabled}
                       aria-pressed={selected}
-                      className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                      className="flex-auto"
                     >
                       {preset.label}
-                    </button>
+                    </SettingsButton>
                   );
                 })}
               </div>
@@ -404,8 +402,7 @@ export function TrackerCardColorControls({
                     <span className="truncate text-[0.5625rem] font-semibold text-[var(--foreground)]/80">
                       {option.label}
                     </span>
-                    <input
-                      type="range"
+                    <Slider
                       aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
                         value1: option.label,
                         value2: option.title,
@@ -414,9 +411,9 @@ export function TrackerCardColorControls({
                       min={0}
                       max={100}
                       value={value}
-                      onChange={(event) => updateFinish(option.key, Number(event.target.value))}
+                      onChange={(next) => updateFinish(option.key, next)}
                       disabled={disabled}
-                      className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                      className="h-1.5 w-full min-w-0 cursor-pointer"
                     />
                     <span className="justify-self-end font-mono text-[0.5625rem] tabular-nums text-[var(--muted-foreground)]">
                       {value}%
@@ -464,8 +461,7 @@ export function TrackerCardColorControls({
                           onChange={(checked) => updatePaintEnabled(option.enabledKey, checked)}
                         />
                       </span>
-                      <input
-                        type="range"
+                      <Slider
                         aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
                           value1: option.label,
                           value2: option.title,
@@ -474,9 +470,9 @@ export function TrackerCardColorControls({
                         min={0}
                         max={100}
                         value={sliderEnabled ? value : 0}
-                        onChange={(event) => updatePaintOpacity(option.key, Number(event.target.value))}
+                        onChange={(next) => updatePaintOpacity(option.key, next)}
                         disabled={disabled || !sliderEnabled}
-                        className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                        className="h-1.5 w-full min-w-0 cursor-pointer"
                       />
                       <span className="justify-self-end font-mono text-[0.5625rem] tabular-nums text-[var(--muted-foreground)]">
                         {getChannelValueLabel(channelEnabled, hasSourcePaint, value)}
@@ -539,8 +535,7 @@ export function TrackerCardColorControls({
                             {getChannelValueLabel(channelEnabled, hasCustomPaint, value)}
                           </span>
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
                             value1: option.label,
                             value2: option.title,
@@ -549,9 +544,9 @@ export function TrackerCardColorControls({
                           min={0}
                           max={100}
                           value={sliderEnabled ? value : 0}
-                          onChange={(event) => updatePaintOpacity(option.key, Number(event.target.value))}
+                          onChange={(next) => updatePaintOpacity(option.key, next)}
                           disabled={disabled || !sliderEnabled}
-                          className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                          className="h-1.5 w-full min-w-0 cursor-pointer"
                         />
                       </label>
                     </div>

@@ -1,10 +1,4 @@
-// ──────────────────────────────────────────────
-// Routes: Agents
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import { extname, join } from "path";
 import {
   addsMusicDjFolderPath,
   agentSuiteRewriteSchema,
@@ -35,14 +29,17 @@ import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { applyIllustratorChatRunInterval } from "../services/generation/agent-cadence.js";
+import { summarizeAgentModels } from "../services/generation/agent-model-summary.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
+import { sendStoredPicture } from "../utils/media-file-security.js";
+import { parseImageUpload } from "../utils/image-sniffing.js";
 import { notFound } from "../utils/not-found.js";
 import { z } from "zod";
 
-const AGENT_IMAGES_DIR = join(DATA_DIR, "agents", "images");
+const agentImages = openMediaStore("agentImages");
 const IMPORT_UNSAFE_AGENT_SETTING_KEYS = new Set([
   "spotifyAccessToken",
   "spotifyRefreshToken",
@@ -183,19 +180,6 @@ function normalizeRunInterval(value: unknown, fallback: number, max = 100): numb
   return Number.isFinite(parsed) && parsed >= 1 ? Math.min(max, Math.floor(parsed)) : fallback;
 }
 
-function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
-  let base64 = image;
-  let hintedExt = "png";
-  if (base64.startsWith("data:")) {
-    const match = base64.match(/^data:image\/([\w.+-]+);base64,/i);
-    if (match?.[1]) {
-      hintedExt = match[1].replace("+xml", "");
-      base64 = base64.slice(base64.indexOf(",") + 1);
-    }
-  }
-  return { buffer: Buffer.from(base64, "base64"), hintedExt };
-}
-
 /**
  * A typed Music DJ folder path is saved only with the folder picker's access, because the Music DJ lists and plays
  * the files in it (#8901). Keeping a saved folder or clearing one is not gated.
@@ -209,15 +193,6 @@ async function allowsMusicDjFolderPaths(
   if (!addsMusicDjFolderPath({}, nextSettings)) return true;
   if (!addsMusicDjFolderPath(await readPreviousSettings(), nextSettings)) return true;
   return requirePrivilegedAccess(req, reply, { feature: "Custom music folder" });
-}
-
-function getSafeAgentImagePath(filename: string): string | null {
-  if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
-  try {
-    return resolveInside(AGENT_IMAGES_DIR, filename);
-  } catch {
-    return null;
-  }
 }
 
 export async function agentsRoutes(app: FastifyInstance) {
@@ -250,6 +225,17 @@ export async function agentsRoutes(app: FastifyInstance) {
 
   app.get("/import-policy", async () => getCustomAgentImportPolicy(app.db));
 
+  // Each agent's model, fallback and budgets for the Agents list, read in a chat when chatId is given (#10017).
+  app.get<{ Querystring: { chatId?: string } }>("/model-summary", async (req) => {
+    const chat = req.query.chatId ? await chats.getById(req.query.chatId) : null;
+    return summarizeAgentModels({
+      connections,
+      configuredAgents: await storage.list(),
+      chatMetadata: chat ? parseAgentSettings(chat.metadata) : undefined,
+      chatConnectionId: chat?.connectionId && chat.connectionId !== "random" ? chat.connectionId : null,
+    });
+  });
+
   app.patch("/import-policy", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom Agent imports" })) return;
     const { enabled } = customAgentImportPolicyUpdateSchema.parse(req.body);
@@ -274,19 +260,9 @@ export async function agentsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get<{ Params: { filename: string } }>("/images/file/:filename", async (req, reply) => {
-    const filepath = getSafeAgentImagePath(req.params.filename);
-    if (!filepath || !existsSync(filepath)) return notFound(reply, "Image not found");
-
-    const buffer = await readFile(filepath);
-    const imageInfo = isAllowedImageBuffer(buffer, extname(filepath));
-    if (!imageInfo) return notFound(reply, "Image not found");
-
-    return reply
-      .header("Content-Type", imageInfo.mimeType)
-      .header("Cache-Control", "public, max-age=31536000, immutable")
-      .send(buffer);
-  });
+  app.get<{ Params: { filename: string } }>("/images/file/:filename", (req, reply) =>
+    sendStoredPicture(reply, agentImages, req.params.filename),
+  );
 
   /** Get editable custom-agent outputs for a roleplay chat. */
   app.get<{ Params: { chatId: string }; Querystring: { limit?: string } }>("/runs/:chatId/custom", async (req) => {
@@ -558,12 +534,10 @@ export async function agentsRoutes(app: FastifyInstance) {
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid agent image" });
 
     const ext = extensionFromImageMime(imageInfo.mimeType);
-    await mkdir(AGENT_IMAGES_DIR, { recursive: true });
     const filename = `agent-${config.id.replace(/[^a-zA-Z0-9_-]/g, "-")}-${Date.now()}-${Math.random()
       .toString(36)
       .slice(2, 8)}.${ext}`;
-    const filepath = resolveInside(AGENT_IMAGES_DIR, filename);
-    await writeFile(filepath, buffer);
+    await agentImages.write(filename, buffer);
 
     const updated = await storage.update(config.id, { imagePath: `/api/agents/images/file/${filename}` });
     if (!updated) return notFound(reply, "Agent not found");
@@ -623,7 +597,6 @@ export async function agentsRoutes(app: FastifyInstance) {
     return storage.getEchoMessages(req.params.chatId);
   });
 
-  /** Clear all echo chamber messages for a chat. */
   app.delete<{ Params: { chatId: string } }>("/echo-messages/:chatId", async (req, reply) => {
     await storage.clearEchoMessages(req.params.chatId);
     return reply.status(204).send();

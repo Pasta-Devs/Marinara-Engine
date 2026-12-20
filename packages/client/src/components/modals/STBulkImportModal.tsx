@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: SillyTavern Bulk Import
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
@@ -30,6 +27,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { describeBulkImportReport, type STBulkImportReport, type STNotBroughtOver } from "../../lib/st-import-report";
 import { Checkbox } from "../ui/Checkbox";
+import { uiLocale } from "../../lib/format";
 
 interface Props {
   open: boolean;
@@ -151,7 +149,7 @@ function formatModifiedAt(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(uiLocale(), {
     year: "numeric",
     month: "short",
     day: "numeric",

@@ -80,6 +80,7 @@ __resetModalOverlayRegistryForTests();
 const readSource = (relativePath: string) =>
   readFileSync(new URL(`../../../${relativePath}`, import.meta.url), "utf8")
     .replace(/\r\n/gu, "\n")
+    .replace(/^\s*\/\/[^\n]*/gmu, "")
     .replace(/\s+/gu, " ");
 
 const modalSource = readSource("packages/client/src/components/ui/Modal.tsx");
@@ -95,7 +96,7 @@ assert.match(
 );
 assert.match(
   modalSource,
-  /e\.key !== "Escape" \|\| closeDisabled\) return;\s*if \(!overlayRegistrationRef\.current\?\.isTopmost\(\)\) return;\s*onClose\(\);/u,
+  /e\.key !== "Escape" \|\| closeDisabled\) return;\s*if \(!overlayRegistrationRef\.current\?\.isTopmost\(\)\) return;\s*e\.preventDefault\(\);\s*onClose\(\);/u,
   "Modal's Escape handler must act only when its own registration is the topmost open overlay",
 );
 

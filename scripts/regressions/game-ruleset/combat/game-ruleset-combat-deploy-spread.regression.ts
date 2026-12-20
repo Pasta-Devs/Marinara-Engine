@@ -1,20 +1,17 @@
 /**
- * Deploying spread against a blast (combat AI S1a).
+ * Deploying spread against a blast.
  *
  *   - A party facing an opponent that holds an area that harms starts spread by its size, not in a
  *     block its opening blast catches whole.
  *   - Against opponents with none it still starts together.
  *   - The same for the other side: `placeSpawns` spreads whichever side it is asked to, never nearer
  *     the other.
- *   - Each one by its own mind (2026-10-24, Alyssa): a tactical one keeps exactly the blast's size
+ *   - Each one by its own mind: a tactical one keeps exactly the blast's size
  *     off, a cunning one only sometimes (a third of them, the same in a replay), a wolf or a zombie
  *     never; a zombie stays bunched beside the cultist who keeps clear of them.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   createRulesetEncounter,
   defaultRulesetSheetBuild,
@@ -25,17 +22,13 @@ import {
 import { placeSpawns } from "../../../../packages/shared/src/features/tactical-combat/grid-gen.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-deploy-spread-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("deploy-spread");
 const { createRulesetFight, rulesetDeploySpread } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const slam = { id: "slam", name: "Slam", budget: "action", toHit: 5, reach: 5, damage: { dice: "1d6" } };
   const blast = {
     id: "blast",
@@ -94,7 +87,7 @@ try {
     Math.max(...cells.map((centre) => cells.filter((one) => gap(one, centre) <= radius).length));
 
   {
-    // Nobody on the party's side is refused in words (Kenhito prep K3).
+    // Nobody on the party's side is refused in words.
     const definition = withMage([slam]);
     const empty = createRulesetFight({
       definition,
@@ -122,7 +115,7 @@ try {
     const together = deploy(withMage([slam]));
     assert.equal(closest(together), 1, `against a slam the party starts together: ${JSON.stringify(together)}`);
     const spread = deploy(withMage([slam, blast]));
-    // The blast's size and one more, not closed back up by where each one's role stands it (D5).
+    // The blast's size and one more, not closed back up by where each one's role stands it.
     assert.ok(closest(spread) >= 3, `against a blast it starts spread: ${JSON.stringify(spread)}`);
     assert.ok(
       mostCaught(spread, 2) < mostCaught(together, 2),
@@ -135,7 +128,7 @@ try {
   }
 
   {
-    // Only a side with somebody in it that thinks about the fight (S1b re-test): a wolf pack or a
+    // Only a side with somebody in it that thinks about the fight: a wolf pack or a
     // horde of zombies facing the same blast comes on bunched as it always does.
     const definition = withMage([slam]);
     const sides = (mind: string | ((i: number) => string), count = 3, seed = 1) =>
@@ -251,5 +244,5 @@ try {
     "Deploying spread: a party facing a blast starts spread by its size, one facing none starts together, and either side spreads without stepping toward the other.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

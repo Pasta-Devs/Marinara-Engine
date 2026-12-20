@@ -90,7 +90,7 @@ const drainKeep = async (mari: MariDbService) => {
   assert.doesNotMatch(persistentCap!, /XXXXX/, "an over-budget persistent body is NOT inlined");
   assert.match(persistentCap!, /too long to inline/, "the renderer reports the omitted persistent body");
 
-  // F5: the whole section (heading + body + separators) is charged, so a long heading with a tiny
+  // The whole section (heading + body + separators) is charged, so a long heading with a tiny
   // body still respects the budget (an oversized region cannot escape by having short bodies).
   const headingCharged = renderMariMemoryPrompt(
     [mk({ id: "h", name: "A very long persistent memory heading indeed", persistent: true, content: "x" })],
@@ -100,7 +100,7 @@ const drainKeep = async (mari: MariDbService) => {
   assert.doesNotMatch(headingCharged!, /### A very long persistent memory heading/, "a long heading with a tiny body is charged against the budget");
   assert.match(headingCharged!, /too long to inline/, "the over-budget persistent row is reported");
 
-  // F8 (CONTRIBUTING.md leaf-content invariant): memory content reaches the model VERBATIM; angle
+  // The CONTRIBUTING.md leaf-content invariant: memory content reaches the model VERBATIM; angle
   // brackets and the block sentinel are NOT escaped or rewritten; the fixed wrapper provides structure.
   // Index/heading fields are only flattened to a single line so a newline can't split an entry.
   const verbatim = renderMariMemoryPrompt([
@@ -118,7 +118,7 @@ try {
   try {
     const mari = new MariDbService(db);
     const store = createMariInstructionsStorage(db);
-    // instruction.list returns a paged envelope (F4); the helper unwraps .items for the
+    // instruction.list returns a paged envelope; the helper unwraps .items for the
     // callers that only care about the current (small) contents.
     const listMemories = async () =>
       ((await mari.executeAction({ action: "instruction.list" })).output as {
@@ -203,7 +203,7 @@ try {
       "Restore reverts the memory edit",
     );
 
-    // (F9) A description can be cleared through update: "" is applied, not silently dropped.
+    // A description can be cleared through update: "" is applied, not silently dropped.
     await mari.executeAction({ action: "instruction.update", id: mem.id, data: { description: "" }, apply: true });
     await drainKeep(mari);
     assert.equal(
@@ -359,7 +359,7 @@ try {
     assert.equal(await store.remove(created.id), true, "the panel delete removes the memory");
     assert.equal(await store.get(created.id), null, "the deleted memory is gone");
 
-    // (F3) The generic raw `mari db` path CANNOT write mari_instructions: every memory mutation
+    // The generic raw `mari db` path CANNOT write mari_instructions: every memory mutation
     // must go through instruction.* so the length caps + enabled=0 forcing apply. A raw insert is
     // blocked (even one trying enabled:"true"), and so is an over-cap raw insert, because the cap that
     // lives only in the instruction.* builders can't be bypassed through the raw path.
@@ -377,7 +377,7 @@ try {
     });
     assert.equal(rawOversize.ok, false, "an over-cap raw memory insert is blocked (the cap can't be bypassed via the raw path)");
 
-    // (F4) instruction.list is paginated so memories past the first page stay discoverable AND
+    // instruction.list is paginated so memories past the first page stay discoverable AND
     // fetchable by id (the bug severed ids when the unbounded list hit the read clip). Seed enough
     // rows to require multiple pages, then walk them. Page size: default 40, hard max 50 (kept
     // under the read budget by construction, see the list handler).

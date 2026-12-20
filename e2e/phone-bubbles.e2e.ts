@@ -2,13 +2,9 @@
 // share a movable Chat tools menu; tracker buttons remain separate. Each tool opens as a sheet. On a computer,
 // package toolbars and Beholder become control windows, and a dot shows while agents run.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { openChatTool } from "./chat-settings-tools.js";
-import { seedUIState } from "./ui-state-fixture.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
+import { prepareApp } from "./ui-state-fixture.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 const CHAT_NAME_DRAWER = "drawer:chat-settings:chat-name";
 const TOOLS_MENU = "chat-tools-menu";
@@ -29,27 +25,15 @@ async function createChat(
   metadata: Record<string, unknown> = {},
   options: { connected?: boolean } = {},
 ) {
-  const response = await request.post("/api/chats", { data: { name: `Phone ${mode}`, mode, characterIds: [] } });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  const gameMetadata =
-    mode === "game"
-      ? { gameId: "phone-bubbles", gameSessionStatus: "active", gameSessionNumber: 1, gameIntroPresented: true }
-      : {};
-  const merged = { ...gameMetadata, ...metadata };
-  if (Object.keys(merged).length > 0) {
-    expect((await request.patch(`/api/chats/${chat.id}/metadata`, { data: merged })).ok()).toBeTruthy();
-  }
-  expect(
-    (
-      await request.post(`/api/chats/${chat.id}/messages`, { data: { role: "assistant", content: "Hello there." } })
-    ).ok(),
-  ).toBeTruthy();
+  const chat = await createApiChat(request, {
+    name: `Phone ${mode}`,
+    mode,
+    metadata: { ...(mode === "game" ? activeGame("phone-bubbles") : {}), ...metadata },
+    messages: [{ role: "assistant", content: "Hello there." }],
+  });
   const cleanup = [chat.id];
   if (options.connected) {
-    const partner = (await (
-      await request.post("/api/chats", { data: { name: "Phone partner", mode: "conversation", characterIds: [] } })
-    ).json()) as { id: string };
+    const partner = await createApiChat(request, { name: "Phone partner", mode: "conversation" });
     cleanup.push(partner.id);
     expect(
       (await request.post(`/api/chats/${chat.id}/connect`, { data: { targetChatId: partner.id } })).ok(),
@@ -62,24 +46,6 @@ async function createChat(
       for (const id of cleanup) await request.delete(`/api/chats/${id}?force=true`);
     },
   };
-}
-
-async function prepare(page: Page, chatId: string, ui: Record<string, unknown> = {}) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId, version: APP_VERSION },
-  );
 }
 
 async function readSavedLayout(request: APIRequestContext, chatId: string): Promise<SavedLayout> {
@@ -210,7 +176,7 @@ test.describe("phone bubbles", () => {
       { connected: true },
     );
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible({ timeout: 30_000 });
       const launcher = bubble(page, TOOLS_MENU);
@@ -387,7 +353,7 @@ test.describe("phone bubbles", () => {
     }, testInfo) => {
       const chat = await createChat(request, "game", {}, { connected: true });
       try {
-        await prepare(page, chat.id, { theme, appAccentPulseMode: false });
+        await prepareApp(page, { chatId: chat.id, ui: { theme, appAccentPulseMode: false } });
         await page.goto("/");
         await expect(page.locator('[data-chat-mode="game"]')).toBeVisible({ timeout: 30_000 });
         const launcher = bubble(page, TOOLS_MENU);
@@ -482,7 +448,7 @@ test.describe("phone bubbles", () => {
     const chat = await createChat(request, "game", {}, { connected: true });
     const cdp = nativeTouch ? await page.context().newCDPSession(page) : null;
     try {
-      await prepare(page, chat.id, { chatWidgetPreset: "dottore" });
+      await prepareApp(page, { chatId: chat.id, ui: { chatWidgetPreset: "dottore" } });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="game"]')).toBeVisible({ timeout: 30_000 });
       const launcher = bubble(page, TOOLS_MENU);
@@ -519,6 +485,7 @@ test.describe("phone bubbles", () => {
               x: start.x + ((end.x - start.x) * step) / 16,
               y: start.y + ((end.y - start.y) * step) / 16,
             });
+            // A drag's pace: one move a frame.
             await page.waitForTimeout(16);
           }
           // Framer's Reorder moves a tool one place per pointer move and ignores moves that arrive before its last
@@ -561,6 +528,11 @@ test.describe("phone bubbles", () => {
       });
       // A deliberate next tap must open immediately, even if the browser omitted the drag-release click.
       if (cdp) {
+        // Chromium on Linux sends no click for a tap made just after a touch drag (CI run 46492034392 tapped 150 ms
+        // after the release), so withhold any click here too and every platform covers that path.
+        await movedTool.evaluate((element) =>
+          element.addEventListener("click", (event) => event.stopImmediatePropagation(), { capture: true, once: true }),
+        );
         const target = await box(movedTool.locator("svg").first());
         const point = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
@@ -581,7 +553,7 @@ test.describe("phone bubbles", () => {
     test.skip(!testInfo.project.name.includes("chromium"), "Touch input is sent through Chromium's DevTools.");
     const chat = await createChat(request, "conversation", {}, { connected: true });
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible({ timeout: 30_000 });
       const target = bubble(page, TOOLS_MENU);
@@ -668,16 +640,19 @@ test.describe("phone bubbles", () => {
             })
           ).ok(),
         ).toBeTruthy();
-        await prepare(page, chat.id, {
-          theme,
-          chatWidgetPreset: preset,
-          chatWidgetFont: "@mono",
-          chatWidgetBorderColor: "#f4cb78",
-          chatWidgetBackgroundColor: "#14243b",
-          chatWidgetTextColor: "#f5eed6",
-          trackerPanelEnabled: false,
-          trackerPanelOpen: false,
-          trackerPanelHideHudWidgets: true,
+        await prepareApp(page, {
+          chatId: chat.id,
+          ui: {
+            theme,
+            chatWidgetPreset: preset,
+            chatWidgetFont: "@mono",
+            chatWidgetBorderColor: "#f4cb78",
+            chatWidgetBackgroundColor: "#14243b",
+            chatWidgetTextColor: "#f5eed6",
+            trackerPanelEnabled: false,
+            trackerPanelOpen: false,
+            trackerPanelHideHudWidgets: true,
+          },
         });
         await page.goto("/");
         const world = bubble(page, "control:tracker-world");
@@ -779,10 +754,13 @@ test.describe("phone bubbles", () => {
       activeAgentIds: ["world-state", "persona-stats"],
     });
     try {
-      await prepare(page, chat.id, {
-        trackerPanelEnabled: false,
-        trackerPanelOpen: false,
-        trackerPanelHideHudWidgets: false,
+      await prepareApp(page, {
+        chatId: chat.id,
+        ui: {
+          trackerPanelEnabled: false,
+          trackerPanelOpen: false,
+          trackerPanelHideHudWidgets: false,
+        },
       });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible({ timeout: 30_000 });
@@ -844,15 +822,18 @@ test.describe("phone bubbles", () => {
     const chat = await createChat(request, "game", { windowLayout: null, enableAgents: false });
     const id = "control:map";
     try {
-      await prepare(page, chat.id, {
-        theme: "dark",
-        chatWidgetPreset: "dottore",
-        chatWidgetBorderColor: "#ccaa77",
-        chatWidgetBackgroundColor: "#112233",
-        chatWidgetTextColor: "#e6efff",
-        chatWidgetApplyFont: false,
-        chatWidgetApplyShape: false,
-        chatWidgetApplyColors: false,
+      await prepareApp(page, {
+        chatId: chat.id,
+        ui: {
+          theme: "dark",
+          chatWidgetPreset: "dottore",
+          chatWidgetBorderColor: "#ccaa77",
+          chatWidgetBackgroundColor: "#112233",
+          chatWidgetTextColor: "#e6efff",
+          chatWidgetApplyFont: false,
+          chatWidgetApplyShape: false,
+          chatWidgetApplyColors: false,
+        },
       });
       await page.goto("/");
       const launcher = bubble(page, id);
@@ -910,7 +891,7 @@ test.describe("phone bubbles", () => {
   }, testInfo) => {
     const chat = await createChat(request, "game", {}, { connected: true });
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="game"]')).toBeVisible({ timeout: 30_000 });
       const launcher = bubble(page, TOOLS_MENU);
@@ -961,7 +942,7 @@ test.describe("phone bubbles", () => {
   }, testInfo) => {
     const chat = await createChat(request, "game", {}, { connected: true });
     try {
-      await prepare(page, chat.id, { appAccentPulseMode: false });
+      await prepareApp(page, { chatId: chat.id, ui: { appAccentPulseMode: false } });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="game"]')).toBeVisible({ timeout: 30_000 });
       const launcher = bubble(page, TOOLS_MENU);
@@ -1056,7 +1037,7 @@ test.describe("phone bubbles", () => {
     const chat = await createChat(request, "game", {}, { connected: true });
     try {
       await page.setViewportSize({ width: 390, height: 520 });
-      await prepare(page, chat.id, { chatWidgetButtonSize: 96, appAccentPulseMode: false });
+      await prepareApp(page, { chatId: chat.id, ui: { chatWidgetButtonSize: 96, appAccentPulseMode: false } });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="game"]')).toBeVisible({ timeout: 30_000 });
       const launcher = bubble(page, TOOLS_MENU);
@@ -1128,7 +1109,7 @@ test.describe("phone bubbles", () => {
   test("bubbles stay clear of the keyboard and the message box when the screen shrinks", async ({ page, request }) => {
     const chat = await createChat(request, "conversation", {}, { connected: true });
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible({ timeout: 30_000 });
       const target = bubble(page, TOOLS_MENU);
@@ -1160,7 +1141,7 @@ test.describe("phone bubbles", () => {
   test("a phone turned sideways shows the chat's windows without sideways scrolling", async ({ page, request }) => {
     const chat = await createChat(request, "game", {}, { connected: true });
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       const portrait = page.viewportSize()!;
       await page.setViewportSize({ width: portrait.height, height: portrait.width });
       await page.goto("/");
@@ -1233,7 +1214,7 @@ test.describe("chat windows on desktop (step 6)", () => {
           ],
         }),
       );
-      await prepare(page, conversation.id);
+      await prepareApp(page, { chatId: conversation.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible({ timeout: 30_000 });
       const toolbarBubble = bubble(page, "control:package:phone-toolbar");
@@ -1270,7 +1251,7 @@ test.describe("chat windows on desktop (step 6)", () => {
   }) => {
     const chat = await createChat(request, "roleplay", { enableAgents: true, activeAgentIds: ["world-state"] });
     try {
-      await prepare(page, chat.id, { trackerPanelEnabled: false });
+      await prepareApp(page, { chatId: chat.id, ui: { trackerPanelEnabled: false } });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible({ timeout: 30_000 });
       const button = chatSettingsButton(page);

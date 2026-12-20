@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Theme Types
-// ──────────────────────────────────────────────
-
 /** A synced custom theme stored on the Marinara server. */
 export interface Theme {
   id: string;

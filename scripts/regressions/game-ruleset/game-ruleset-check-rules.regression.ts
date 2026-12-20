@@ -23,9 +23,7 @@
  *   - Every new key needs Capability API 1.37 to install, inline or in a catalog file.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -45,23 +43,19 @@ import {
   type SkillCheckResult,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-check-rules-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-check-rules");
 
 const [
   { boundPoolCheckRequest, buildSkillCheckRulesetContext, resolveSkillCheckTagsInContent, readRulesetDifficulty },
   { buildGmFormatReminder },
-  { getCapabilityPackageInstallIssue },
   { createGameTurnChanceSession, resolveGameTurnBranches },
 ] = await Promise.all([
   import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
   import("../../../packages/server/src/services/game/gm-prompts.js"),
-  import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
   import("../../../packages/server/src/services/game/one-request-dice.js"),
 ]);
 
@@ -149,7 +143,7 @@ const only = (rolled: Awaited<ReturnType<typeof resolve>>): SkillCheckResult => 
 };
 
 try {
-  // ── G3: a ladder step, picked by name ──
+  // ── A ladder step, picked by name ──
   {
     // The lookup: without case or punctuation, and only a name exactly one step answers to.
     assert.equal(rulesetDifficultyStep(gravewatch, "Grim")?.label, "Grim");
@@ -297,7 +291,7 @@ try {
     assert.equal(readRulesetDifficulty({ skill: "Ward", difficulty: "Grim" }).dc, undefined);
   }
 
-  // ── G4: a pool rule's face, moved for one check ──
+  // ── A pool rule's face, moved for one check ──
   {
     // The schema: a rule says something, its default is not below how far a check may move it, and
     // every face it names is a face of the die.
@@ -406,7 +400,7 @@ try {
     assert.doesNotMatch(unmoved.content, /explode=/, "the file's own face is not news");
   }
 
-  // ── G5: two abilities rolled together ──
+  // ── Two abilities rolled together ──
   {
     const pair = matchRulesetCheckTarget(gravewatch, "Nerve", "Warmth");
     assert.deepEqual(pair, { type: "ability", id: "nerve", label: "Nerve", withAbility: "warmth" });
@@ -424,8 +418,7 @@ try {
     // Without the switch, `with=` on an ability check still means nothing.
     const unpaired = pool((doc) => delete doc.resolution.pool.abilityPlusAbility);
     assert.equal(matchRulesetCheckTarget(unpaired, "Nerve", "Warmth")?.withAbility, undefined);
-    // A tool that is no skill on the sheet, rolled with an ability, is that ability's check (laptop
-    // room playtest 2026-10-30: "Leatherworker's tools" rolled +0); with none it is still nothing.
+    // A tool that is no skill on the sheet, rolled with an ability, is that ability's check ("Leatherworker's tools" rolled +0); with none it is still nothing.
     const tool = matchRulesetCheckTarget(gravewatch, "Tanner's tools", "Warmth");
     assert.deepEqual(tool, { type: "ability", id: "warmth", label: "Tanner's tools" });
     assert.equal(rulesetCheckModifier(warden, tool), 4);
@@ -439,7 +432,7 @@ try {
     assert.equal(only(plainRoll).withAbility, undefined, "a pairing that did not happen is not claimed");
   }
 
-  // ── G13: a botch off half the dice ──
+  // ── A botch off half the dice ──
   {
     const half = pool((doc) => {
       delete doc.layers;
@@ -747,9 +740,5 @@ try {
 
   console.info("game ruleset check-rule regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

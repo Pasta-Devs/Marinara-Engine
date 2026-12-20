@@ -1,5 +1,5 @@
 /**
- * A world's snapshot (worldgen W11): the world kept as data, so a game plays on in the same world after
+ * A world's snapshot: the world kept as data, so a game plays on in the same world after
  * the generator changes.
  *
  *   - For every starter kit, a world read back from its snapshot (through JSON, as storage keeps it) is the
@@ -22,10 +22,6 @@ import {
   parseGameSetupShareFileJson,
   resolveGameSetupImport,
 } from "../../packages/client/src/lib/game-setup-share.js";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   WORLD_GENERATOR_VERSION,
@@ -56,6 +52,8 @@ import {
   type WorldKit,
   type WorldPresent,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
 const NAMES = {
   given: ["Ama", "Tobin", "Hesk", "Mira", "Oswin", "Bryn", "Calla", "Doran", "Edda", "Fenn"],
@@ -366,9 +364,7 @@ for (const raw of WORLD_STARTER_KITS) {
 }
 
 // ── Through the routes ──
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-save-state-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("world-save-state");
 process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
@@ -383,10 +379,8 @@ const { chatsRoutes } = await import("../../packages/server/src/routes/chats.rou
 const { gameWorldsRoutes } = await import("../../packages/server/src/routes/game-worlds.routes.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const prompts: string[] = [];
-const standIn = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  prompts.push(Buffer.concat(chunks).toString());
+const standIn = await startFakeProvider((_req, res, rawBody) => {
+  prompts.push(rawBody);
   res.writeHead(200, { "content-type": "application/json" });
   res.end(
     JSON.stringify({
@@ -394,9 +388,6 @@ const standIn = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-const address = standIn.address();
-assert.ok(address && typeof address !== "string");
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
@@ -415,7 +406,7 @@ try {
     createConnectionSchema.parse({
       name: "Stand-in",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${standIn.origin}/v1`,
       model: "stand-in",
       apiKey: "sk-stand-in",
     }),
@@ -530,7 +521,7 @@ try {
     assert.equal(refused.statusCode, 409, `${path} is refused for a world from an earlier generator`);
     assert.match(refused.json().error, /earlier version of the world generator/);
   }
-  // Its file carries the snapshot (W11d): read back, it is the world as made, kit, recipe and all.
+  // Its file carries the snapshot: read back, it is the world as made, kit, recipe and all.
   const oldFile = await app.inject({ method: "GET", url: `/api/game/${chatId}/world/file` });
   assert.equal(oldFile.statusCode, 200, oldFile.body);
   assert.equal(oldFile.json().world.generatorVersion, WORLD_GENERATOR_VERSION + 1, "the generator that made it");
@@ -619,7 +610,7 @@ try {
   const started = await app.inject({ method: "POST", url: "/api/game/session/start", payload: { gameId } });
   assert.equal(started.statusCode, 200, started.body);
   const second = started.json().sessionChat.id as string;
-  // It folds on from the living world the first session left (W11), not from the carried tags: with them
+  // It folds on from the living world the first session left, not from the carried tags: with them
   // wiped, the twenty days still stand.
   const fold = await snapshots.getFold(second);
   assert.equal(fold?.present.day, 20, "the session starts from the first one's living world");
@@ -672,8 +663,8 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  await new Promise<void>((resolve) => standIn.close(() => resolve()));
-  rmSync(dataDir, { recursive: true, force: true });
+  await standIn.close();
+  await store.remove();
 }
 
 console.log(`world-save-state regression passed (largest snapshot ${Math.round(largest / 1024)} KB)`);

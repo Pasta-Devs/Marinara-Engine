@@ -1,9 +1,5 @@
-// ──────────────────────────────────────────────
-// Spotify: Global Mini Player
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  GripVertical,
   Laptop,
   Music2,
   Pause,
@@ -28,6 +24,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { api, ApiError } from "../../lib/api-client";
 import {
   SPOTIFY_SCENE_TRACK_CHANGE_EVENT,
@@ -37,8 +34,27 @@ import {
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MusicSourceButton } from "../music/MusicSourceButton";
+import {
+  MobileMusicWidget,
+  MUSIC_PLAYER_ACTION_BG_CLASS,
+  MUSIC_PLAYER_ACTION_TEXT_CLASS,
+  MUSIC_PLAYER_BORDER_CLASS,
+  MUSIC_PLAYER_BUTTON_BG_CLASS,
+  MUSIC_PLAYER_ICON_CLASS,
+  MUSIC_PLAYER_ICON_HOVER_CLASS,
+  MUSIC_PLAYER_MUTED_CLASS,
+  MUSIC_PLAYER_PROGRESS_BG_CLASS,
+  MUSIC_PLAYER_SHELL_BG_CLASS,
+  MUSIC_PLAYER_SHELL_BORDER_CLASS,
+  MUSIC_PLAYER_TEXT_CLASS,
+  MUSIC_PLAYER_TILE_BG_CLASS,
+  MUSIC_PLAYER_TILE_RING_CLASS,
+} from "../music/MobileMusicWidget";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { Slider } from "../ui/Slider";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { spotifyKeys } from "../../lib/query-keys";
 
 type SpotifyRepeatState = "off" | "track" | "context";
 
@@ -141,38 +157,13 @@ declare global {
   }
 }
 
-const spotifyKeys = {
-  status: ["spotify", "status"] as const,
-  player: ["spotify", "player"] as const,
-  devices: ["spotify", "devices"] as const,
-};
-
 const SPOTIFY_GREEN_CLASS = "text-[#1DB954]";
 const SPOTIFY_GREEN_BG_CLASS = "bg-[#1DB954]";
-const MUSIC_PLAYER_SHELL_BORDER_CLASS = "border-[var(--marinara-music-player-shell-border)]";
-const MUSIC_PLAYER_SHELL_BG_CLASS = "bg-[var(--marinara-music-player-shell-bg)]";
-const MUSIC_PLAYER_BORDER_CLASS = "border-[var(--marinara-music-player-button-border)]";
-const MUSIC_PLAYER_BUTTON_BG_CLASS = "bg-[var(--marinara-music-player-button-bg)]";
-const MUSIC_PLAYER_TILE_BG_CLASS = "bg-[var(--marinara-music-player-tile-bg)]";
-const MUSIC_PLAYER_TILE_RING_CLASS = "ring-[var(--marinara-music-player-tile-ring)]";
-const MUSIC_PLAYER_TEXT_CLASS = "text-[var(--marinara-music-player-text)]";
-const MUSIC_PLAYER_MUTED_CLASS = "text-[var(--marinara-music-player-muted)]";
-const MUSIC_PLAYER_ICON_CLASS = "text-[var(--marinara-music-player-icon)]";
-const MUSIC_PLAYER_ICON_HOVER_CLASS =
-  "hover:bg-[var(--marinara-music-player-button-bg-hover)] hover:text-[var(--marinara-music-player-icon-hover)]";
-const MUSIC_PLAYER_ACTION_BG_CLASS = "bg-[var(--marinara-music-player-action-bg)]";
-const MUSIC_PLAYER_ACTION_TEXT_CLASS = "text-[var(--marinara-music-player-action-text)]";
-const MUSIC_PLAYER_PROGRESS_BG_CLASS = "bg-[var(--marinara-music-player-progress-bg)]";
 const REPEAT_TRACK_END_GRACE_MS = 15_000;
 const REPEAT_TRACK_REPLAY_COOLDOWN_MS = 8_000;
 const MANUAL_CONTROL_REPEAT_SUPPRESS_MS = 15_000;
 const DJ_MARI_PLAYLIST_READY_TOAST_MS = 20_000;
 const DOTTOR_SUPPORT_GIF = "/sprites/dottore/dottore_jumping.gif";
-const MOBILE_WIDGET_COLLAPSED_SIZE = 48;
-const MOBILE_WIDGET_EXPANDED_MAX_WIDTH = 320;
-const MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER = 24;
-const MOBILE_WIDGET_EXPANDED_HEIGHT = 132;
-const MOBILE_WIDGET_VIEWPORT_PADDING = 8;
 const SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE =
   "This Spotify device does not allow remote volume control. Use the device volume buttons instead.";
 
@@ -223,73 +214,6 @@ function isPersonalMobileSpotifyDeviceType(type: string | null | undefined): boo
   return normalized === "smartphone" || normalized === "tablet";
 }
 
-function clampMobilePosition(x: number, y: number, collapsed: boolean) {
-  if (typeof window === "undefined") return { x, y };
-  const width = collapsed
-    ? MOBILE_WIDGET_COLLAPSED_SIZE
-    : Math.min(MOBILE_WIDGET_EXPANDED_MAX_WIDTH, window.innerWidth - MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER);
-  const height = collapsed ? MOBILE_WIDGET_COLLAPSED_SIZE : MOBILE_WIDGET_EXPANDED_HEIGHT;
-  return {
-    x: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerWidth - width - MOBILE_WIDGET_VIEWPORT_PADDING, x),
-    ),
-    y: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(window.innerHeight - height - MOBILE_WIDGET_VIEWPORT_PADDING, y),
-    ),
-  };
-}
-
-function getMobileWidgetStyle(
-  position: { x: number; y: number },
-  collapsed: boolean,
-  viewportWidth?: number,
-  viewportHeight?: number,
-): Pick<CSSProperties, "left" | "top"> {
-  if (typeof window === "undefined") {
-    return { left: position.x, top: position.y };
-  }
-  const width = viewportWidth ?? window.innerWidth;
-  const height = viewportHeight ?? window.innerHeight;
-
-  return {
-    left: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(width - MOBILE_WIDGET_COLLAPSED_SIZE - MOBILE_WIDGET_VIEWPORT_PADDING, position.x),
-    ),
-    top: Math.max(
-      MOBILE_WIDGET_VIEWPORT_PADDING,
-      Math.min(
-        height -
-          (collapsed ? MOBILE_WIDGET_COLLAPSED_SIZE : MOBILE_WIDGET_EXPANDED_HEIGHT) -
-          MOBILE_WIDGET_VIEWPORT_PADDING,
-        position.y,
-      ),
-    ),
-  };
-}
-
-function getMobileExpandedPanelStyle(position: { x: number; y: number }, viewportWidth?: number): CSSProperties {
-  if (typeof window === "undefined") return {};
-  const availableWidth = viewportWidth ?? window.innerWidth;
-
-  const width = Math.min(MOBILE_WIDGET_EXPANDED_MAX_WIDTH, availableWidth - MOBILE_WIDGET_EXPANDED_HORIZONTAL_GUTTER);
-  const opensLeft =
-    position.x + width > availableWidth - MOBILE_WIDGET_VIEWPORT_PADDING ||
-    position.x + MOBILE_WIDGET_COLLAPSED_SIZE / 2 > availableWidth / 2;
-  const preferredLeft = opensLeft ? position.x + MOBILE_WIDGET_COLLAPSED_SIZE - width : position.x;
-  const clampedLeft = Math.max(
-    MOBILE_WIDGET_VIEWPORT_PADDING,
-    Math.min(availableWidth - width - MOBILE_WIDGET_VIEWPORT_PADDING, preferredLeft),
-  );
-
-  return {
-    width,
-    transform: `translateX(${Math.round(clampedLeft - position.x)}px)`,
-  };
-}
-
 function isSpotifyVolumeUnsupportedError(error: unknown): boolean {
   if (error instanceof ApiError) {
     const payload = error.payload;
@@ -318,53 +242,19 @@ export function SpotifyMiniPlayer({
   const enabled = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "spotify");
   const openRightPanel = useUIStore((s) => s.openRightPanel);
   const openAgentDetail = useUIStore((s) => s.openAgentDetail);
-  const collapsed = useUIStore((s) => s.spotifyMobileWidgetCollapsed);
   const setCollapsed = useUIStore((s) => s.setSpotifyMobileWidgetCollapsed);
-  const mobilePosition = useUIStore((s) => s.spotifyMobileWidgetPosition);
-  const setMobilePosition = useUIStore((s) => s.setSpotifyMobileWidgetPosition);
   const [sdkDeviceId, setSdkDeviceId] = useState<string | null>(null);
   const [sdkError, setSdkError] = useState<string | null>(null);
   const [browserPlaybackRequested, setBrowserPlaybackRequested] = useState(false);
   const [volumeDraft, setVolumeDraft] = useState(50);
   const [volumeUnsupportedDeviceKey, setVolumeUnsupportedDeviceKey] = useState<string | null>(null);
-  const [viewport, setViewport] = useState(() => ({
-    w: typeof window === "undefined" ? 0 : window.innerWidth,
-    h: typeof window === "undefined" ? 0 : window.innerHeight,
-  }));
   const previousVolumeRef = useRef(50);
   const previousPlaybackRef = useRef<SpotifyPlaybackState | null>(null);
   const repeatReplayRef = useRef<{ key: string; at: number } | null>(null);
   const suppressRepeatRecoveryUntilRef = useRef(0);
   const djMariToastRef = useRef<string | number | null>(null);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
   const floating = mobile || forceFloating;
   const wasForceFloatingRef = useRef(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    let frame = 0;
-    const updateViewport = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        setViewport({ w: window.innerWidth, h: window.innerHeight });
-      });
-    };
-    updateViewport();
-    window.addEventListener("resize", updateViewport);
-    window.addEventListener("orientationchange", updateViewport);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("resize", updateViewport);
-      window.removeEventListener("orientationchange", updateViewport);
-    };
-  }, []);
 
   const statusQuery = useQuery({
     queryKey: spotifyKeys.status,
@@ -569,9 +459,7 @@ export function SpotifyMiniPlayer({
         toast.info(localizeUi("ui.spotify.spotifyminiplayer.spotifyRejectedThatCommandOnTheCurrentDeviceOpen"));
         return;
       }
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.spotify.spotifyminiplayer.spotifyControlFailed"),
-      );
+      toastError(error, localizeUi("ui.spotify.spotifyminiplayer.spotifyControlFailed"));
     },
   });
 
@@ -596,9 +484,7 @@ export function SpotifyMiniPlayer({
         toast.info(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE);
         return;
       }
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.spotify.spotifyminiplayer.spotifyVolumeFailed"),
-      );
+      toastError(error, localizeUi("ui.spotify.spotifyminiplayer.spotifyVolumeFailed"));
     },
   });
 
@@ -682,11 +568,7 @@ export function SpotifyMiniPlayer({
     },
     onError: (error) => {
       dismissDjMariToast();
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.spotify.spotifyminiplayer.djMariCouldNotCreateThePlaylist"),
-      );
+      toastError(error, localizeUi("ui.spotify.spotifyminiplayer.djMariCouldNotCreateThePlaylist"));
     },
   });
 
@@ -800,62 +682,6 @@ export function SpotifyMiniPlayer({
     });
   }, [player, runControl, sdkDeviceId]);
 
-  const startDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!floating) return;
-      if (event.target instanceof Element && event.target.closest("button,a,input,textarea,select,[role='button']")) {
-        return;
-      }
-      event.preventDefault();
-      dragRef.current = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        originX: mobilePosition.x,
-        originY: mobilePosition.y,
-      };
-      try {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // Some mobile browsers can deny capture if the pointer was already cancelled.
-      }
-    },
-    [floating, mobilePosition.x, mobilePosition.y],
-  );
-
-  const moveDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      event.preventDefault();
-      const next = clampMobilePosition(
-        drag.originX + event.clientX - drag.startX,
-        drag.originY + event.clientY - drag.startY,
-        collapsed,
-      );
-      setMobilePosition(next);
-    },
-    [collapsed, setMobilePosition],
-  );
-
-  const endDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      const moved = Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY);
-      dragRef.current = null;
-      try {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-      } catch {
-        // Ignore browsers that already released capture.
-      }
-      if (moved < 6 && floating && collapsed) setCollapsed(false);
-    },
-    [collapsed, floating, setCollapsed],
-  );
-
   const title = item?.name ?? (!spotifyConnected ? "Spotify not connected" : "Spotify");
   const subtitle = item
     ? formatArtists(item.artists)
@@ -892,16 +718,6 @@ export function SpotifyMiniPlayer({
       "--range-thumb-shadow": "0 0 0 0.125rem var(--marinara-music-player-shell-bg)",
     }),
     [volumeDraft],
-  );
-  const viewportWidth = viewport.w;
-  const viewportHeight = viewport.h;
-  const mobileWidgetStyle = useMemo(
-    () => getMobileWidgetStyle(mobilePosition, collapsed, viewportWidth, viewportHeight),
-    [collapsed, mobilePosition, viewportHeight, viewportWidth],
-  );
-  const mobileExpandedPanelStyle = useMemo(
-    () => getMobileExpandedPanelStyle(mobilePosition, viewportWidth),
-    [mobilePosition, viewportWidth],
   );
   const volumeControls = useMemo(() => {
     const stopPointer = (event: ReactPointerEvent<HTMLElement>) => event.stopPropagation();
@@ -957,13 +773,13 @@ export function SpotifyMiniPlayer({
         >
           <VolumeIcon size="0.75rem" />
         </button>
-        <input
-          type="range"
+        <Slider
+          accent={false}
           min={0}
           max={100}
           step={1}
           value={volumeDraft}
-          onChange={(event) => setVolumeDraft(Number(event.target.value))}
+          onChange={(volume) => setVolumeDraft(volume)}
           onPointerUp={commitVolume}
           onKeyUp={commitVolume}
           onBlur={commitVolume}
@@ -1164,61 +980,19 @@ export function SpotifyMiniPlayer({
 
   if (floating) {
     return (
-      <div
+      <MobileMusicWidget
         data-component={mobile ? "SpotifyMiniPlayer.Mobile" : "SpotifyMiniPlayer.Floating"}
-        className={cn("fixed z-[45] touch-none select-none", mobile && "md:hidden")}
-        style={mobileWidgetStyle}
-        onPointerDown={startDrag}
-        onPointerMove={moveDrag}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        className={mobile ? "md:hidden" : undefined}
+        followViewport
+        collapsedIcon={<Music2 size="1.125rem" />}
+        collapsedClassName={SPOTIFY_GREEN_CLASS}
+        label={player?.device?.name ?? "Spotify"}
+        collapseTitle={localizeUi("ui.spotify.spotifyminiplayer.closePlayer")}
+        collapseButtonTransition={false}
+        volumeControls={volumeControls}
       >
-        {collapsed ? (
-          <div
-            className={cn(
-              "flex h-12 w-12 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl",
-              MUSIC_PLAYER_SHELL_BORDER_CLASS,
-              MUSIC_PLAYER_SHELL_BG_CLASS,
-              SPOTIFY_GREEN_CLASS,
-            )}
-          >
-            <Music2 size="1.125rem" />
-          </div>
-        ) : (
-          <div
-            className={cn(
-              "rounded-xl border p-2 shadow-2xl backdrop-blur-xl",
-              MUSIC_PLAYER_SHELL_BORDER_CLASS,
-              MUSIC_PLAYER_SHELL_BG_CLASS,
-            )}
-            style={mobileExpandedPanelStyle}
-          >
-            <div className="mb-1 flex items-center gap-1">
-              <GripVertical size="0.875rem" className={MUSIC_PLAYER_ICON_CLASS} />
-              <span className={cn("flex-1 truncate text-[0.625rem] font-medium", MUSIC_PLAYER_ICON_CLASS)}>
-                {player?.device?.name ?? "Spotify"}
-              </span>
-              <button
-                type="button"
-                onPointerDown={(event) => event.stopPropagation()}
-                onPointerMove={(event) => event.stopPropagation()}
-                onPointerUp={(event) => event.stopPropagation()}
-                onPointerCancel={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setCollapsed(true);
-                }}
-                className={cn("rounded-full p-1", MUSIC_PLAYER_ICON_CLASS, MUSIC_PLAYER_ICON_HOVER_CLASS)}
-                title={localizeUi("ui.spotify.spotifyminiplayer.closePlayer")}
-              >
-                <X size="0.875rem" />
-              </button>
-            </div>
-            <div className="flex items-center gap-2">{compactBody}</div>
-            <div className="mt-2">{volumeControls}</div>
-          </div>
-        )}
-      </div>
+        {compactBody}
+      </MobileMusicWidget>
     );
   }
 
@@ -1247,26 +1021,9 @@ export function SpotifyMiniPlayer({
 
 export function SpotifyMobileWidget() {
   const enabled = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "spotify");
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const isMobileViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   if (!enabled || !isMobileViewport) return null;
 
   return <SpotifyMiniPlayer mobile />;
-}
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia(query).matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
 }

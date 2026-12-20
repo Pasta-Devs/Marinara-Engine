@@ -180,7 +180,7 @@ const capabilityPackageManifestBaseSchema = z
               })
               .strict()
               .optional(),
-            /** A map pack (worldgen W9e): the Experience's own setting kit, ready-made worlds built with it
+            /** A map pack: the Experience's own setting kit, ready-made worlds built with it
              *  and its own tile pack, as the kit, world and tile pack share files among its assets. A new
              *  game with the Experience on is locked to its kit, and to one of its worlds when it ships
              *  any; its overworld and towns are drawn with its tiles. Requires Capability API 1.72. */
@@ -421,6 +421,22 @@ const capabilityPackageManifestBaseSchema = z
       .min(1),
     permissions: z.array(capabilityPermissionSchema),
     restartRequired: z.boolean().default(false),
+    /**
+     * Capability API 1.866. Folders inside the data folder, written "a/b", that this package kept its files in before
+     * api.files. Only these may be passed to api.files.adoptLegacyFolder, which adds the Engine's own checks.
+     */
+    legacyDataFolders: z
+      .array(
+        z
+          .string()
+          .max(240)
+          .regex(
+            /^[A-Za-z0-9_][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/u,
+            'A legacy data folder is a path inside the data folder: names joined by "/", none starting with "." or "-"',
+          ),
+      )
+      .max(8)
+      .optional(),
   })
   .strict();
 
@@ -734,7 +750,7 @@ const capabilityPackageManifestBaseSchema = z
 // 1.71: `listMessages` records carry `agentContent` in Roleplay outside hosted rooms: the message as Engine
 //        agents read it, with its whispers. Soft seam: a package reads `agentContent ?? content`, so it does not
 //        need to declare 1.71. Requires `chat-read`, like `listMessages`.
-// 1.72: an Experience may ship a map pack (`contributions.gameSurface.mapPack`, worldgen W9e): its
+// 1.72: an Experience may ship a map pack (`contributions.gameSurface.mapPack`): its
 //        setting kit, ready-made worlds and tile pack as kit, world and tile pack share files among
 //        its declared assets. A new game with the Experience on is locked to them.
 // 1.73: the Engine hosts the 2D and 3D avatar agents (`2d-avatars`, `3d-avatars`, types/avatars.ts): it
@@ -748,11 +764,11 @@ const capabilityPackageManifestBaseSchema = z
 //        read these refuses the whole ruleset or catalog file, so a package that ships any of them
 //        declares 1.74. No permission.
 // 1.75: a ruleset's `combat.elevation` says what a board's height does in its fights: how high a level
-//        is, what higher ground gives an attack and a shot, and what a fall does (combat C6b). Boards
+//        is, what higher ground gives an attack and a shot, and what a fall does. Boards
 //        may have height whatever a ruleset says. Not a soft seam, for the same reason as 1.20 through
 //        1.74: an Engine that cannot read it refuses the whole ruleset file, so a package that ships it
 //        declares 1.75. No permission.
-// 1.76: a ruleset's conditions may change the action economy (combat C6d, as Haste and Slow do):
+// 1.76: a ruleset's conditions may change the action economy (as Haste and Slow do):
 //        `budgets`, `grants`, `exclusive`, `attacksPerTurn` and `onEnd`, and a budget may have a count of
 //        0 for one only a condition fills. Not a soft seam, for the same reason as 1.20 through 1.75: an
 //        Engine that cannot read these refuses the whole ruleset file, so a package that ships any of
@@ -760,7 +776,7 @@ const capabilityPackageManifestBaseSchema = z
 // 1.77: a ruleset's `sheet.migrations` say how a sheet stored on an older layout reads on this one
 //        (C6e-0): fields, abilities, skills and saves renamed, one field routed by another's text, and
 //        a live pool or track routed to the one the migrated sheet shows. A rest's poolGroup restore
-//        may also be `shared` (C6e): its fraction worked out on the whole group. Not a soft seam, for
+//        may also be `shared`: its fraction worked out on the whole group. Not a soft seam, for
 //        the same reason as 1.20 through 1.76: an Engine that cannot read it refuses the whole ruleset
 //        file, so a package that ships it declares 1.77. No permission.
 // 1.78: a ruleset's `items.startingGear` (P1-6): gear a character may take into their bag at the start,
@@ -1563,12 +1579,12 @@ const capabilityPackageManifestBaseSchema = z
 //        Engine that cannot read these refuses the whole ruleset file, so a package that ships either
 //        declares 1.813. No permission.
 // 1.814: a language model message's `cacheBreakpoint`: the prompt up to and including it is cached on providers
-//        that take cache breakpoints (Anthropic), whatever the connection's caching switch says, for the connection's
-//        cache time; and a completion's usage reports `cachedPromptTokens` and `cacheWritePromptTokens`. A soft seam:
-//        older Engines ignore the field. No permission.
-// 1.815: a language model call's `cacheTtl` ("5m" or "1h"): how long its marked prefix stays cached on Anthropic,
-//        whatever the connection's cache time says; left out, the connection's applies. A soft seam: older Engines
-//        ignore the option. No permission.
+//        that take cache breakpoints (Anthropic) when the connection's prompt caching is on (1.840), in place of the
+//        connection's own breakpoints; and a completion's usage reports `cachedPromptTokens` and
+//        `cacheWritePromptTokens`. A soft seam: older Engines ignore the field. No permission.
+// 1.815: a language model call's `cacheTtl` ("5m" or "1h"): how long its prompt stays cached on Anthropic when the
+//        connection's 1-hour cache is off (1.840); with it on, an hour. A soft seam: older Engines ignore the
+//        option. No permission.
 // 1.816: an image request's `animation` ({ frameCount?, frameDurationMs? }): one looping GIF, drawn from the
 //        prompt alone, from GPT Image 2.6 on an OpenAI connection; refused before any paid call when the
 //        connection can't make one or a picture is sent (the avatar-generation route answers 400 code
@@ -1651,7 +1667,165 @@ const capabilityPackageManifestBaseSchema = z
 // 1.837: how a ruleset sheet shows a skill's or save's rank (`sheet.rankDisplay`: its check value, its tier's
 //        name, dots, Roman numerals or its number). Not a soft seam: an Engine that cannot read it refuses the
 //        whole ruleset file. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 837 } as const);
+// 1.838: `runtime.resources.listPersonas` and `createPersona` give a persona's card as `data` (the CharacterData
+//        object, like a character's card) with `comment`, `avatarPath`, `isActive`, `createdAt` and `updatedAt`
+//        on the record. Before, `data` was the flat persona row. Not a soft seam: a package reads both shapes
+//        (Marinara-Agents #2555). No permission.
+// 1.839: runtime.wardrobe reads card wardrobes and chat picks, and changes picks with chat-write; sprites.resolve
+//        accepts wardrobeItem to use its linked sprite folder, with a Form's folder locked (#10119).
+// 1.840: a `runtime.languageModels` call follows its connection's prompt caching like any other call on it (#10159):
+//        off, no caching is asked for and `cacheBreakpoint` marks are ignored; on, every call is cached, at its marks
+//        where the provider takes them, else where the connection caches (OpenRouter included). The connection's
+//        1-hour cache wins over `cacheTtl`. Claude (Subscription) still caches on its own and takes that cache time on
+//        every call, "5m" included. An older Engine caches only marked calls, whatever the switch says, and gives
+//        Claude (Subscription) the connection's hour only on marked calls. No permission.
+// 1.841: wardrobe items carry `tags` in runtime.wardrobe.list, and runtime.wardrobe.setTags changes one item's tags
+//        with character-write (#10142).
+// 1.842: runtime.wardrobe marks the card's `default` outfit, `active` says when the default is worn or the outfit
+//        was taken off, and `setActive({ outfitOff: true })` takes it off, default included (#10170).
+// 1.843: runtime.wardrobe lists each item's `triggerTags` (keyword tags) and `setTags` takes `{ triggerTags }` (#10176).
+// 1.844: chat records carry `player: { id, library } | null`, the card the user plays from either library (#10015).
+// 1.845: Forms take keyword tags too (list, setTags), and a worn Form with prose takes the default outfit off in
+//        runtime.wardrobe.active (#10255).
+// 1.846: `view="detail"` receives `onOpenDocs(guideId?: string)` in `capabilityProps` to open the Engine's package
+//        guide modal (overview by default, or a registered topic ID; invalid slugs fall back to overview).
+//        Soft seam: an older Engine leaves it undefined, so a package checks `props.onOpenDocs?.(...)`.
+// 1.847: each runtime.resources.listLorebooks record carries `disabledFolderIds`, the folders switched off directly or
+//        through a parent, whose entries play skips (#2637). Soft seam: older Engines leave it out.
+// 1.848: the host's `components` gain the shared searchable pickers (`CharacterSelect`, `LorebookPickerField`,
+//        `LorebookListField`, `LorebookPickerWindow`, `PickerField`, `PickerListField`, `PickerListWindow`) and
+//        `FloatingWindow`. Agent detail pages also receive `onOpenCharacter(id)`, `onOpenPersona(id)` and optional
+//        `entryId` on `onOpenLorebook(lorebookId, entryId?)`. Not a soft seam, as 1.830. No permission.
+// 1.849: lorebook management for packages. `resources` gains `listLorebookSummaries`, `createLorebookEntry` and
+//        `updateLorebookEntry` (validated and synced like the editor's saves, locked entries refused);
+//        `api.registerLorebookClaims(resolver)` lets a package that injects some lorebooks itself have the Engine's
+//        scan skip them in a chat (requires `prompt-context`); `api.registerPromptContext(fn, { timeoutMs })` may
+//        ask for up to 5 s, and a claiming package whose contributor fails has its claimed books re-scanned that turn. Shared `EntityRef` helpers name relationship targets (`char:`, `persona:`, `book:`,
+//        `loc:`), and duplicating a lorebook keeps those links. Soft seam: the resource methods are optional and the
+//        others feature-detect, so a package declares 1.849 only when it cannot work without them.
+// 1.850: registerLorebookProvider places claimed lore through native Before/After/Depth/Outlet buckets,
+//        with post-macro groupTag wrappers and failed-provider native fallback. Requires prompt-context.
+// 1.851: `__MARINARA_HOST__.components.HelpTooltip`, the shared `?` help icon (hover or tap; one open at a time).
+//        Soft seam: feature-detect it. No permission.
+// 1.852: Persona Stats accepts incremental totals with server-owned bar definitions and per-bar clamping.
+//        Tracker packages may require this minor and use direct incremental prompts without a host marker.
+// 1.853: runtime.wardrobe gains `addItem` and `updateItem` (requires `character-write`): a package adds an outfit or
+//        Form, or changes one's name, kind, summary, description, tags, keywords or default. No delete. Items gain
+//        `summary`, the one-line description the Character Tracker sees. Soft seam: feature-detect the methods.
+// 1.854: Persona Stats fields (#10479). The agent's settings switch status, stats, pools, outfit and customFields;
+//        switched-off keys are cut from its output schema. Replies may carry `pools` (live RPG pool totals),
+//        `outfit` and `customFields`. Persona Stats packages using those keys require this minor.
+// 1.855: a ruleset's attack-vs-defense fight may read its own outcome bands (#10557, #10559):
+//        `combat.attackRoll.outcomes: "resolution"` makes attacks and saves land in the bands of
+//        `resolution.outcomes` (four degrees of success), `onSuccess: "basic"` on a save takes nothing, half,
+//        all or twice by band, and `combat.attackRoll.critical: "double-total"` doubles the whole blow, flat
+//        included. Not a soft seam: an Engine that cannot read them refuses the whole ruleset file, so a
+//        package that ships any declares 1.855. No permission.
+// 1.856: a ruleset's attack-vs-defense fight may take a penalty on each attack after the first of a turn
+//        (#10561): `combat.attackRoll.multipleAttack` holds the steps, with `lighter` steps for an attack
+//        marked `lighter` on a catalog entry, an item's attack or use, or a bestiary action. An action may
+//        cost more than one of its budget (#10563): `actions` on a catalog entry's mechanics, an item's
+//        use, a bestiary action or a contest, `actions: { column }` on an ability list, and
+//        `combat.standardCosts` for the standard actions. Not a soft seam: an Engine that cannot read them
+//        refuses the whole ruleset file, so a package that ships any declares 1.856. No permission.
+// 1.857: `__MARINARA_HOST__.services.audio.registerMusicSource(packageId, source)` lets a package supply the music
+//        player itself. The source joins the music-source picker as `package:<id>`, Music DJ hands it each play
+//        intent, Game Mode hands it the current scene (`setScene`) and the user gets a volume/stop player for it.
+//        Soft seam: feature-detect the function. No permission.
+// 1.858: `services.tts.ttsService.cleanSpeechText(text)` returns a line's text after the user's saved TTS settings
+//        clean it, the same cleanup Speak and auto-play give theirs (cleanTTSInputText), or "" when nothing is left
+//        to say. Soft seam: an older Engine leaves it undefined, so a package feature-detects it and declares 1.858
+//        only when it cannot work without it. No permission.
+// 1.859: `__MARINARA_HOST__.components.ContextMenu`, the shared portal-rendered right-click menu (`x`, `y`, `items`,
+//        `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`,
+//        `targetDocument`), with viewport clamping, divider support (`dividerBefore`), keyboard navigation, and
+//        mobile bottom-sheet layout. Soft seam: feature-detect the component. No permission.
+// 1.860: a ruleset's combat condition may hold a number (#10565): `value` on a `combat.conditions` entry
+//        (a whole number up to `max`, counted down by `decreases`), `perValue` on its modifiers and
+//        budgets, a whole-number `value` and `on` (the result bands that put it on) on a condition an
+//        action applies, and `kind` on a modifier of a condition, a level or an item, so changes of one
+//        kind do not add up. Not a soft seam: an Engine that cannot read them refuses the whole ruleset
+//        file, so a package that ships any declares 1.860. No permission.
+// 1.861: a package's client script may compile and run WebAssembly (#10847): the page policy allows
+//        'wasm-unsafe-eval', and eval() and new Function() stay refused. A package that needs it declares
+//        1.861 so an older Engine, which refuses WebAssembly, does not install it. No permission.
+// 1.862: a ruleset's contest may be rolled against the target's own DC (#10600): `defenderDc` on a
+//        `combat.contests` entry (`base` plus the target's bonus on a save or a combat check), `onCriticalWin`
+//        and `onCriticalLoss` (conditions on the actor) in a fight that reads four results, `damage` on a
+//        contest's result, and a whole-number `value` on a condition a contest puts on. Not a soft seam: an
+//        Engine that cannot read them refuses the whole ruleset file, so a package that ships any declares
+//        1.862. No permission.
+// 1.863: ruleset bestiary creatures for the world map's wild encounters (#10929): a creature's `habitats`
+//        (the lands it lives in, as the Engine's world map names them) and `wild: false` (never met at
+//        random), and `combat.threat.wildLevels` (the party levels the land spans, from where a game starts
+//        to its harshest reaches). Not a soft seam: an Engine that cannot read them refuses the whole
+//        ruleset file, so a ruleset that uses them declares 1.863. No permission.
+// 1.864: walking may cost an action (#10599): `combat.economy.movementCosts` names a per-turn budget that each
+//        purchase of up to a speed's worth of cells is paid from. Not a soft seam: an Engine that cannot read
+//        the key refuses the whole ruleset file, so a ruleset that uses it declares 1.864. No permission.
+// 1.865: the host's pickers draw above a full-screen package surface (z-index 10020, World Maps' editor):
+//        `Select` and the other picker fields (a popover, or a sheet on a phone), `Popover` and `ContextMenu` open
+//        over it. The host's underline `Tabs` bring a selected or arrow-key-focused tab into view by scrolling only
+//        their own row, never the page or a panel around it. Not a soft seam: an older Engine opens a picker's phone
+//        sheet, a Popover and a ContextMenu behind the surface and can pull the page down to the tab bar, so a
+//        package that relies on either declares 1.865. No permission.
+// 1.866: a package's own files and web routes (#10605). `api.files` keeps files in data-folder/package-data/<id>
+//        (read, readText, write, append, move, remove, list, stat, serve; needs `storage`), and
+//        `api.files.adoptLegacyFolder` copies a folder the manifest names in `legacyDataFolders` into it once,
+//        checking every copy. `api.registerRoutes` takes routes on standard Request and Response (needs `routes`).
+//        The new members are a soft seam: feature-detect them. `legacyDataFolders` is not: a manifest that lists
+//        any declares 1.866.
+// 1.867: the Engine's pictures and private files without node:fs (#10605). `api.media.read(url)` and `stat(url)`
+//        read, read-only, a picture the Engine serves at that URL: a character or persona avatar, a chat's avatar, a
+//        chat, character, persona or Global Gallery picture, or a bundled sprite such as Professor Mari's (a chat's
+//        pictures need `chat-read`). `api.media.saveChatAvatar` and `removeChatAvatar` save and remove a picture in a
+//        chat's avatar folder (needs `storage`). `api.files.write` and `append` take `{ private: true }` for an
+//        owner-only file. A soft seam: feature-detect `api.media`. No new permission.
+// 1.868: what `registerPrivilegedRoutes` packages still needed Fastify for, on `api.registerRoutes` (#10605). A handler's
+//        second argument adds `query` and `body` (a JSON body parsed, a text/plain body's text), a handler may return
+//        any value instead of a Response and the Engine sends it as JSON, and a body of a type the Engine has no parser
+//        for (such as application/zip) reaches the handler unread, held to the route's `bodyLimit`, instead of a 415.
+//        Not a soft seam: an older Engine passes no `query` or `body`, fails a handler that returns anything but a
+//        Response, and answers 415 for other types, so a package that relies on them declares 1.868. No permission.
+// 1.869: `media: true` on an `api.registerRoutes` GET route (#10605): the route takes the access the Engine's own media
+//        file routes take (such as /api/avatars/file), instead of the package routes' admin check, because <video>,
+//        <audio> and <img> send neither the admin secret nor the CSRF header. Another method with it is refused, and a
+//        path first served through registerPrivilegedRoutes keeps the check until a restart. A soft seam: an older
+//        Engine ignores the field and keeps the admin check. No permission.
+// 1.870: ruleset gathering and recipes (#11108): `items.gathering` (lines naming the loot table a world map gathering
+//        spot rolls, by the map's lands and, when they say, the kind of spot) and `items.recipes` (what the party
+//        makes at a camp or a workshop, from which of the ruleset's items, and how long it takes). What a gathered or
+//        made thing does stays its item's `use`. Not a soft seam: an Engine that cannot read them refuses the whole
+//        ruleset file, so a ruleset that uses them declares 1.870. No permission.
+// 1.871: builder grant chains (#11077). `applyGrants` on a grant's `entries.add` or `entries.choose` applies the
+//        given entries' own grants as a pick's; `stacks` on `entries.add` gives each entry once per source;
+//        `trained.fromChoices` trains what earlier skill or save choices hold to the grant's tier, never lower.
+//        A catalog step counts as writing only what its `filters` and `within` can offer, so a later step may
+//        read a field only another step's entries set. Not a soft seam: an older Engine refuses the keys, so
+//        a ruleset that uses them declares 1.871. No permission.
+// 1.873: ruleset supplies (#11130): `items.supplies`, what the party carries and uses up out on the land (food and
+//        water, light, tents, a vehicle's upkeep): which of the ruleset's items count, used per day away from town,
+//        per rest out, per hours in the dark or per map cells a vehicle goes, for each member, the party or each
+//        vehicle, more in harsh lands, and what running out does from a fixed menu plus a ruleset condition. Not a
+//        soft seam: an older Engine refuses the key, so a ruleset that uses it declares 1.873. No permission.
+// 1.874: `invented: false` (#11119) on a ruleset's `combat.abilities` source closes that list to opponents the
+//        Game Master invents, boss or not: they are not shown it, and rows they write to it are dropped. A bestiary
+//        creature's sheet and the party's keep it. Not a soft seam: an older Engine refuses the key, so a ruleset
+//        that uses it declares 1.874. No permission.
+//        Also 1.874: `targetsPerCostStepsEvery` on a catalog entry's mechanics adds `targetsPerCostStep` once for
+//        every this many steps of a higher cost. An older Engine refuses the key, so a ruleset that uses it
+//        declares 1.874. No permission.
+// 1.875: `combat.dying.kind: "value"`, a dying rule kept as one counter (dying 1 to 4, with wounded and doomed beside
+//        it) in place of two tracks of death saves: dropped at 0 a character carries the counter up, makes a flat
+//        check each turn that moves it, and dies on reaching its limit. Not a soft seam: an older Engine refuses the
+//        kind, so a ruleset that uses it declares 1.875. No permission.
+// 1.876: more of dying kept as a value. `combat.dying.recovery.dc` may be a value the sheet works out, and
+//        `combat.dying.rescue` names a pool spent to be brought back; a contest may roll against the target's
+//        recovery DC (`recoveryDc`, with `targetDying`) and raise its dying on a critical loss
+//        (`onCriticalLoss.raisesDying`); a heal may spare the wounded count (`sparesWounded`, on an entry's
+//        mechanics or an item's use); a sheet may declare up to 320 fields, 240 before. An older Engine refuses
+//        each, so a ruleset that uses one declares 1.876. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 876 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -1895,6 +2069,17 @@ export const capabilityPackageManifestSchema = z
           code: z.ZodIssueCode.custom,
           path: ["permissions"],
           message: 'The "mari-actions" permission requires schemaVersion 2 and capabilityApi 1.50 or newer',
+        });
+      }
+    }
+    // Same reason as `tools`: `api.files.adoptLegacyFolder` only exists on an Engine this new.
+    if (manifest.legacyDataFolders?.length) {
+      const api = manifest.schemaVersion === 2 ? manifest.capabilityApi : null;
+      if (!api || api.major < 1 || (api.major === 1 && api.minor < 866)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["legacyDataFolders"],
+          message: "legacyDataFolders requires schemaVersion 2 and capabilityApi 1.866 or newer",
         });
       }
     }

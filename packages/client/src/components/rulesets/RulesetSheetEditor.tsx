@@ -38,6 +38,7 @@ import {
   workOutRulesetListRow,
   listRulesetLivePools,
   rulesetTierRank,
+  clamp,
 } from "@marinara-engine/shared";
 import { RulesetCatalogPicker } from "./RulesetCatalogPicker";
 import { RulesetSheetBuilder } from "./RulesetSheetBuilder";
@@ -49,7 +50,7 @@ import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
 import { RulesetTextContext, useRulesetText } from "../../lib/ruleset-text";
 import { useRulesetDefinitionText } from "../../hooks/use-ruleset-text";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
-import { clamp, inputClass, labelClass, rulesetPickCount, TypedInput, type Scalar } from "./RulesetTypedInput";
+import { inputClass, labelClass, rulesetPickCount, TypedInput, type Scalar } from "./RulesetTypedInput";
 import { RollCellButton } from "./RulesetRollCellButton";
 import { Tabs } from "../ui/Tabs";
 import { Select } from "../ui/Select";
@@ -628,7 +629,7 @@ function SheetEditor({ definition, layerOptions, envelope, onChange, live, items
             </div>
           </div>
         )}
-        {/* Its attacks as a fight works them out (laptop class builds 2026-10-24): Unarmed Strike, and
+        {/* Its attacks as a fight works them out: Unarmed Strike, and
             what its features do to them, such as Martial Arts' Dexterity. */}
         {attacks.length > 0 && (
           <div className="space-y-1">

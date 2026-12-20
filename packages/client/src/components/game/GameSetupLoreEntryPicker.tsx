@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Game setup: pick individual lorebook entries (#9645)
 // A searchable list of lorebooks. A book's entries are read only when that book is opened, so a big
 // library costs one request per book the player looks into, not one per book they own.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { BookOpen, ChevronDown, Search, X } from "lucide-react";
@@ -94,7 +92,7 @@ export function GameSetupLoreEntryPicker({
       )}
 
       <div className="overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5">
+        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
           <Search size={12} className="text-[var(--muted-foreground)]" />
           <input
             value={search}

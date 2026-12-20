@@ -106,7 +106,7 @@ test.beforeAll(async () => {
         const root=createRoot(document.getElementById('root'));
         let state=${JSON.stringify(initialState)};
         const labels=${JSON.stringify(labels)};
-        const theme={mode:'dark',accent:'#c084fc'};
+        const theme={mode:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',accent:'#c084fc'};
         window.proof={actions:[],errors:0,accept:true,holdActions:false,releases:[],setState(next){state=next;render()},labels};
         function render(){root.render(<MultiplayerGuestFrame state={state} labels={labels} theme={theme} title="Shared room" onAction={async action=>{window.proof.actions.push(action);if(window.proof.holdActions)await new Promise(resolve=>window.proof.releases.push(resolve));return window.proof.accept}} onProtocolError={()=>window.proof.errors++}/>)}
         if(location.search==='?manual'){
@@ -180,6 +180,20 @@ async function openGuest(page: Page) {
   return guest;
 }
 
+for (const [mode, color] of [
+  ["dark", "rgb(18, 17, 20)"],
+  ["light", "rgb(250, 248, 255)"],
+] as const) {
+  test(`the isolated guest uses the bundled ${mode} editor background`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: mode });
+    const guest = await openGuest(page);
+    await page.addStyleTag({ content: ":root { --marinara-editor-bg: #263445; }" });
+    const room = guest.locator("[data-multiplayer-guest]");
+    await expect(room).toHaveCSS("background-color", color);
+    await expect(room.locator("header[data-chat-window-top-obstacle]")).toHaveCSS("background-color", color);
+  });
+}
+
 test("production guest renders hostile data as inert text with no capabilities or network", async ({ page }) => {
   const requests: string[] = [];
   let downloads = 0;
@@ -223,7 +237,7 @@ test("production guest renders hostile data as inert text with no capabilities o
 });
 
 test("closing the tab is no fault, so the player keeps their seat", async ({ page }) => {
-  // Room playtest 2026-10-27: the frame's own unload read as a protocol fault, and the guest left the room.
+  // The frame's own unload read as a protocol fault, and the guest left the room.
   await openGuest(page);
   const guestFrame = page.frames().find((frame) => frame.url().endsWith("/api/multiplayer/guest-view"))!;
   await guestFrame.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
@@ -741,4 +755,1130 @@ test("only the real host's messages carry the Host badge, whatever the persona n
   const lookalike = guest.locator("article").filter({ hasText: "Sent by a look-alike." });
   await expect(lookalike).toBeVisible();
   await expect(lookalike.getByText("Host", { exact: true })).toHaveCount(0);
+});
+
+test("party map and local challenges only send a result on explicit submission", async ({ page }, info) => {
+  const guest = await openGuest(page);
+  const state: MultiplayerGuestState = {
+    ...initialState,
+    snapshot: {
+      ...initialState.snapshot!,
+      revision: 2,
+      name: "The lantern keepers",
+      mode: "game",
+      round: {
+        id: "round_123456",
+        number: 3,
+        phase: "collecting",
+        requiredParticipantIds: ["host_123456", "guest_123456"],
+        submittedParticipantIds: [],
+        ownSubmission: null,
+      },
+      messages: [],
+      game: {
+        state: "exploration",
+        location: "Dock",
+        weather: null,
+        time: null,
+        choices: [],
+        rolls: [],
+        ownRolls: [],
+        trackers: [],
+        bag: [],
+        adventure: {
+          date: null,
+          temperature: null,
+          places: ["Dock", "Tower"],
+          quests: [],
+          map: {
+            type: "node",
+            points: [
+              { x: 10, y: 15, label: "Dock", emoji: "⚓" },
+              { x: 90, y: 85, label: "Tower", emoji: "" },
+            ],
+            party: 0,
+            edges: [[0, 1]],
+          },
+          qte: { actions: ["Jump", "Dodge"], timer: 10 },
+        },
+      },
+    },
+  };
+  const push = () => page.evaluate((value) => (window as any).proof.setState(value), state);
+  const actions = () => page.evaluate(() => (window as any).proof.actions);
+  const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  const submit = button("Submit result as my action");
+  await push();
+  const status = guest.locator("summary").filter({ hasText: "Game status" });
+  await status.click();
+  await expect(button("Dock")).toBeDisabled();
+  await expect(button("Tower")).toHaveCSS("width", "40px");
+  await button("Tower").click();
+  await expect(guest.getByRole("textbox")).toHaveValue("Travel to Tower.");
+  await page.screenshot({ path: info.outputPath("guest-map.png") });
+  await status.click();
+  await expect(button("Start timer · 10 s")).toBeDisabled();
+  await guest.getByRole("textbox").fill("");
+  await button("Start timer · 10 s").click();
+  await button("Jump").click();
+  await button("Players").click();
+  await expect(submit).toBeHidden();
+  await button("Close Players").click();
+  await expect(guest.getByText("Player-reported result · Jump · +5")).toBeVisible();
+  expect(await actions()).toHaveLength(0);
+  await submit.click();
+  await expect.poll(actions).toHaveLength(1);
+  expect((await actions())[0]).toMatchObject({
+    type: "submit-action",
+    roundId: "round_123456",
+    submissionRevision: 0,
+    text: 'Player-reported result · Jump · +5 [qte_result: status="success" modifier="+5"]',
+  });
+
+  const snapshot = state.snapshot!;
+  snapshot.round!.id = "round_123457";
+  snapshot.revision++;
+  snapshot.nextSequence++;
+  snapshot.game!.adventure!.qte!.timer = 1;
+  await push();
+  await button("Start timer · 1 s").click();
+  snapshot.revision++;
+  await push();
+  await expect(guest.getByText("Player-reported result · Time ran out · −5")).toBeVisible();
+  expect(await actions()).toHaveLength(1);
+
+  snapshot.round!.id = "round_123458";
+  snapshot.revision++;
+  delete snapshot.game!.adventure!.qte;
+  snapshot.game!.bag.push({
+    name: "Chalk",
+    quantity: 1,
+    equipped: false,
+    control: { version: "c".repeat(43), actions: [], gear: false, on: false, bound: false },
+  });
+  await push();
+  await expect(submit).toHaveCount(0);
+  await guest.locator("summary").filter({ hasText: "Party minigames" }).click();
+  await button("Match the runes").click();
+  await button("Tile 1").click();
+  await button("Tile 2").click();
+  await button("Character").click();
+  await expect(guest.getByText("Attempts · 1")).toBeHidden();
+  await button("Character").click();
+  await expect(guest.getByText("Attempts · 1")).toBeVisible();
+  await expect(guest.getByRole("button", { name: /^Tile 1 ·/ })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: info.outputPath("guest-runes.png") });
+  await button("Pick the lock").click();
+  await button("Start").click();
+  const stop = button("Stop the pin");
+  await stop.click();
+  await button("Players").click();
+  await expect(stop).toBeHidden();
+  await button("Close Players").click();
+  await expect(guest.getByText(/\d\/3 · Attempts · 1/)).toBeVisible();
+  for (let i = 1; i < 5 && (await stop.isVisible()); i++) await stop.click();
+  await expect(guest.getByText(/Player-reported result · Lock/)).toBeVisible();
+  expect(await actions()).toHaveLength(1);
+  await submit.click();
+  await expect.poll(actions).toHaveLength(2);
+  expect((await actions())[1]).toMatchObject({
+    type: "submit-action",
+    roundId: "round_123458",
+    sequence: 1,
+    text: expect.stringMatching(/^Player-reported result · Lock/),
+  });
+  expect(await page.evaluate(() => (window as any).proof.errors)).toBe(0);
+});
+
+test("party progress, inventory and skills follow the room without submitting a turn", async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const guest = await openGuest(page);
+  const state: MultiplayerGuestState = {
+    ...initialState,
+    snapshot: {
+      ...initialState.snapshot!,
+      revision: 2,
+      name: "The lantern keepers",
+      mode: "game",
+      players: initialState.snapshot!.players.map((player) => ({
+        ...player,
+        displayName: player.isHost ? "Mari" : "Alex",
+        personaName: player.isHost ? "Luna" : "Rowan",
+        ready: player.isHost,
+      })),
+      round: {
+        id: "round_123456",
+        number: 3,
+        phase: "collecting",
+        requiredParticipantIds: ["host_123456", "guest_123456"],
+        submittedParticipantIds: ["host_123456"],
+        ownSubmission: null,
+      },
+      messages: [
+        {
+          id: "message_234567",
+          actorId: "host_123456",
+          actorName: "Luna",
+          kind: "user",
+          text: "I raise the lantern and wave to the ferryman.",
+          createdAt: "2026-09-29T10:00:00.000Z",
+        },
+        {
+          id: "message_345678",
+          actorId: null,
+          actorName: "Game Master",
+          kind: "narrator",
+          text: "[Narrator][main]A bell rings across the water. You recognize the crest of the old guard.\n[Ferryman] [side] [smiling]: Welcome aboard.",
+          createdAt: "2026-09-29T10:00:01.000Z",
+        },
+      ],
+      game: {
+        state: "exploration",
+        location: "North dock",
+        weather: "Mist",
+        time: "06:30",
+        choices: ["Signal the boat", "Hide behind the barrels"],
+        rolls: [],
+        ownRolls: [],
+        trackers: [{ ownerId: "guest_123456", name: "Rowan", values: [{ label: "HP", value: "12 / 15" }] }],
+        bag: [{ name: "Brass key", quantity: 2, equipped: false }],
+        adventure: {
+          date: "Monday",
+          temperature: "10°C",
+          places: ["Beacon Hill"],
+          quests: [
+            { name: "Find the ferryman", completed: false, objectives: [{ text: "Reach the docks", completed: true }] },
+          ],
+          sheet: { className: "Scout", level: 3, abilities: ["Eagle Eye"] },
+        },
+      },
+    },
+  };
+  await page.evaluate((value) => (window as any).proof.setState(value), state);
+  const party = guest.getByRole("list", { name: "Party" });
+  await expect(party).toContainText("Luna");
+  await expect(party).toContainText("Rowan");
+  await expect(guest.getByText(/A bell rings across the water/)).toContainText("Ferryman: Welcome aboard.");
+  await expect(guest.getByText(/\[Narrator\]/)).toHaveCount(0);
+  const input = guest.getByRole("textbox");
+  await expect(input).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("party-round.png") });
+  await guest.getByRole("button", { name: "Add to your draft: Signal the boat" }).click();
+  const status = guest.locator("summary").filter({ hasText: "Game status" });
+  await status.click();
+  await expect(guest.getByText("Rowan · Scout · Level 3")).toBeVisible();
+  await expect(guest.getByRole("region", { name: "Party quests" })).toContainText("Reach the docks");
+  for (const action of ["Use Eagle Eye.", "Use Brass key.", "Travel to Beacon Hill."]) {
+    await guest.getByRole("button", { name: "Add to your draft: " + action }).click();
+  }
+  await expect(input).toHaveValue("Signal the boat\nUse Eagle Eye.\nUse Brass key.\nTravel to Beacon Hill.");
+  await page.screenshot({ path: info.outputPath("party-status.png") });
+  await status.click();
+  await guest.getByRole("button", { name: "Roll dice" }).click();
+  const die = guest.getByRole("button", { name: "d20", exact: true });
+  await expect(die).toBeDisabled();
+  await input.fill("");
+  await die.click();
+  await expect(input).toHaveValue("/roll 1d20");
+  expect(await page.evaluate(() => (window as any).proof.actions)).toEqual([]);
+  await guest.getByRole("button", { name: "Submit action" }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).proof.actions))
+    .toMatchObject([{ type: "submit-action", roundId: "round_123456", text: "/roll 1d20", submissionRevision: 0 }]);
+  await page.evaluate(
+    (value) =>
+      (window as any).proof.setState({
+        ...value,
+        snapshot: {
+          ...value.snapshot,
+          revision: 3,
+          mode: "roleplay",
+          game: null,
+          round: null,
+          suggestions: ["Question the guard", "/trigger"],
+        },
+      }),
+    state,
+  );
+  await expect(guest.getByRole("button", { name: "Add to your draft: /trigger" })).toBeDisabled();
+  await guest.getByRole("button", { name: "Add to your draft: Question the guard" }).click();
+  await expect(input).toHaveValue("Question the guard");
+  expect(await page.evaluate(() => (window as any).proof.actions.length)).toBe(1);
+});
+
+test("a guest advances their own build and chooses how to use gear", async ({ page }, info) => {
+  const guest = await openGuest(page);
+  const state = structuredClone(initialState);
+  const snapshot = state.snapshot!;
+  snapshot.mode = "game";
+  snapshot.round = {
+    id: "round_123456",
+    number: 3,
+    phase: "collecting",
+    requiredParticipantIds: ["host_123456", "guest_123456"],
+    submittedParticipantIds: [],
+    ownSubmission: null,
+  };
+  snapshot.game = {
+    state: "exploration",
+    location: null,
+    weather: null,
+    time: null,
+    choices: [],
+    rolls: [],
+    ownRolls: [],
+    trackers: [],
+    adventure: {
+      date: null,
+      temperature: null,
+      places: [],
+      quests: [],
+      progression: {
+        version: "p".repeat(43),
+        level: 10,
+        xp: 3,
+        fields: [
+          { kind: "class", value: 0, choices: ["Tracker", "Huntsmaster"] },
+          { kind: "row", value: 0, choices: ["", "front", "back"] },
+        ],
+      },
+    },
+    bag: [
+      {
+        name: "Torch",
+        quantity: 1,
+        equipped: false,
+        control: {
+          version: "t".repeat(43),
+          actions: ["use"],
+          gear: true,
+          bound: false,
+          on: false,
+          inspect: true,
+          useOptions: [{ label: "" }, { label: "Signal · Long", more: 1, lasts: 2 }],
+        },
+      },
+    ],
+  };
+  const push = async () => {
+    snapshot.revision++;
+    await page.evaluate((value) => (window as any).proof.setState(value), state);
+  };
+  const actions = () => page.evaluate(() => (window as any).proof.actions);
+  const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  await push();
+  await button("Character").click();
+  await guest.locator("summary").filter({ hasText: "Character progression" }).click();
+  await guest.getByRole("button", { name: /^Active class ·/ }).click();
+  await button("Huntsmaster").click();
+  await page.screenshot({ path: info.outputPath("guest-progression.png") });
+  await button("Apply change").click();
+  await expect.poll(actions).toHaveLength(1);
+  expect((await actions())[0]).toMatchObject({
+    type: "game-build",
+    field: 0,
+    value: 1,
+    version: "p".repeat(43),
+    sequence: 0,
+  });
+  snapshot.nextSequence++;
+  snapshot.game.adventure!.progression = {
+    version: "r".repeat(43),
+    fields: [
+      { kind: "ruleset", label: "Level", min: 1, max: 20, value: 1, integer: true },
+      { kind: "ruleset", label: "Backstory", multiline: true, value: "One\nTwo", max: 80 },
+      { kind: "ruleset", label: "Weight", min: 1, max: 20, value: 1 },
+    ],
+  };
+  await push();
+  const level = guest.getByRole("spinbutton", { name: "Level" });
+  await level.fill("21");
+  await expect(button("Apply change")).toBeDisabled();
+  await level.fill("12.5");
+  await expect(button("Apply change")).toBeDisabled();
+  await level.fill("2");
+  await button("Apply change").click();
+  await expect.poll(actions).toHaveLength(2);
+  expect((await actions())[1]).toMatchObject({
+    type: "game-build",
+    field: 0,
+    value: 2,
+    version: "r".repeat(43),
+    sequence: 1,
+  });
+  snapshot.nextSequence++;
+  const progression = snapshot.game.adventure!.progression;
+  progression.version = "s".repeat(43);
+  progression.fields[0]!.value = 2;
+  await push();
+  const chooseField = guest.getByRole("button", { name: /^Choose a field ·/ });
+  await chooseField.click();
+  await button("Weight").click();
+  await guest.getByRole("spinbutton", { name: "Weight" }).fill("12.5");
+  await expect(button("Apply change")).toBeEnabled();
+  await chooseField.click();
+  await button("Backstory").click();
+  const backstory = guest.getByRole("textbox", { name: "Backstory" });
+  await expect(backstory).toHaveValue("One\nTwo");
+  await expect(backstory).toHaveAttribute("maxlength", "80");
+  await backstory.fill("One\nTwo\nThree");
+  await button("Apply change").click();
+  await expect.poll(actions).toHaveLength(3);
+  expect((await actions())[2]).toMatchObject({
+    type: "game-build",
+    field: 1,
+    value: "One\nTwo\nThree",
+    version: progression.version,
+    sequence: 2,
+  });
+  snapshot.nextSequence++;
+  progression.version = "u".repeat(43);
+  progression.fields[1]!.value = "One\nTwo\nThree";
+  await push();
+  await button("Your bag").click();
+  const torch = guest.locator("summary").filter({ hasText: "Torch" });
+  await torch.click();
+  await button("Draft an inspection").click();
+  await expect(guest.getByRole("textbox")).toHaveValue("I inspect my Torch carefully before trusting it.");
+  expect(await actions()).toHaveLength(3);
+  await guest.getByRole("textbox").fill("");
+  await button("Character").click();
+  await torch.click();
+  await guest.getByRole("button", { name: /^Choose a use ·/ }).click();
+  await button("Signal · Long").click();
+  snapshot.usage.generations = snapshot.usage.maxGenerations;
+  await push();
+  await expect(button("Use and submit turn")).toBeDisabled();
+  snapshot.usage.generations = 0;
+  await push();
+  await button("Use and submit turn").click();
+  await expect.poll(actions).toHaveLength(4);
+  expect((await actions())[3]).toMatchObject({
+    type: "game-item",
+    sequence: 3,
+    command: { op: "use", more: 1, lasts: 2 },
+  });
+  await expect(button("Pass")).toBeDisabled();
+  expect(await page.evaluate(() => (window as any).proof.errors)).toBe(0);
+});
+
+test("a guest manages their own sheet and bag and spends a turn only on item use", async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const guest = await openGuest(page);
+  const sheet = {
+    class: "Scout",
+    shortDescription: "Looks after the lighthouse.",
+    abilities: ["Lookout\nNight vision"],
+    strengths: ["Patient"],
+    weaknesses: ["Impulsive"],
+  };
+  const character = { version: "a".repeat(43), sheet };
+  const state: MultiplayerGuestState = {
+    ...initialState,
+    snapshot: {
+      ...initialState.snapshot!,
+      mode: "game",
+      name: "The lantern keepers",
+      players: [
+        ...initialState.snapshot!.players.map((p) => ({ ...p, personaName: p.isHost ? "Luna" : "Rowan" })),
+        { ...initialState.snapshot!.players[1]!, id: "guest_waiting", personaName: "Kai", joinsNextRound: true },
+      ],
+      round: {
+        id: "round_123456",
+        number: 2,
+        phase: "collecting",
+        requiredParticipantIds: ["host_123456", "guest_123456"],
+        submittedParticipantIds: [],
+        ownSubmission: null,
+      },
+      game: {
+        state: "exploration",
+        location: "Harbor",
+        weather: null,
+        time: null,
+        choices: [],
+        rolls: [],
+        ownRolls: [],
+        trackers: [],
+        adventure: { date: null, temperature: null, places: [], quests: [], character },
+        bag: [
+          {
+            name: "Lantern",
+            quantity: 1,
+            equipped: false,
+            control: {
+              version: "g".repeat(43),
+              gear: true,
+              bound: false,
+              on: false,
+              actions: ["wear", "bind", "switch", "use"],
+            },
+          },
+          {
+            name: "Chalk",
+            quantity: 3,
+            equipped: false,
+            control: {
+              version: "c".repeat(43),
+              gear: false,
+              bound: false,
+              on: false,
+              actions: [],
+            },
+          },
+        ],
+      },
+    },
+  };
+  const snapshot = state.snapshot!;
+  const push = async () => {
+    snapshot.revision++;
+    await page.evaluate((value) => (window as any).proof.setState(value), state);
+  };
+  const actions = () => page.evaluate(() => (window as any).proof.actions);
+  const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  await push();
+  const characterButton = button("Character");
+  await expect(characterButton).toBeVisible();
+  await guest.getByRole("textbox").fill("I light the beacon.");
+  await characterButton.click();
+  const sheetBars = guest.getByRole("region", { name: "Character" }).locator(".sticky");
+  await expect(sheetBars).toHaveCount(2);
+  for (const bar of await sheetBars.all()) {
+    await expect(bar).toHaveCSS("background-color", "rgb(18, 17, 20)");
+  }
+  const description = guest.getByLabel("Description");
+  await description.fill("Keeps watch over the harbor.");
+  await button("Add · Strengths").click();
+  await expect(button("Save sheet")).toBeDisabled();
+  await guest.getByLabel("Strengths 2", { exact: true }).fill("Resourceful");
+  await characterButton.click();
+  await expect(guest.getByRole("textbox")).toHaveValue("I light the beacon.");
+  await characterButton.click();
+  state.phase = "reconnecting";
+  await push();
+  await expect(description).toBeDisabled();
+  state.phase = "connected";
+  await push();
+  await expect(description).toBeEnabled();
+  await expect(description).toHaveValue("Keeps watch over the harbor.");
+  await page.screenshot({ path: info.outputPath("guest-sheet.png") });
+  await page.evaluate(() => {
+    (window as any).proof.accept = false;
+  });
+  await button("Save sheet").click();
+  await expect.poll(actions).toHaveLength(1);
+  await expect(description).toHaveValue("Keeps watch over the harbor.");
+  await page.evaluate(() => {
+    (window as any).proof.accept = true;
+  });
+  await button("Save sheet").click();
+  await expect.poll(actions).toHaveLength(2);
+  const [first, retry] = await actions();
+  expect(retry).toEqual(first);
+  expect(first).toEqual({
+    type: "edit-sheet",
+    operationId: expect.any(String),
+    roundId: snapshot.round!.id,
+    version: character.version,
+    sequence: 0,
+    sheet: { ...sheet, shortDescription: "Keeps watch over the harbor.", strengths: ["Patient", "Resourceful"] },
+  });
+  await expect(guest.getByText("Waiting for the room to update…")).toBeVisible();
+  snapshot.nextSequence++;
+  character.version = "b".repeat(43);
+  character.sheet = first.sheet;
+  await push();
+  await description.fill("Unfinished edit");
+  character.version = "d".repeat(43);
+  character.sheet.shortDescription = "Updated on the host";
+  await push();
+  await expect(guest.getByText(/Your sheet changed while you were editing/)).toBeVisible();
+  await expect(button("Save sheet")).toBeDisabled();
+  await expect(description).toHaveValue("Unfinished edit");
+  await button("Discard edits").click();
+  await expect(description).toHaveValue("Updated on the host");
+  await button("Your bag").click();
+  await guest.locator("summary").filter({ hasText: "Lantern" }).click();
+  await expect(button("Give")).toHaveCount(0);
+  await expect(button("Bind")).toBeEnabled();
+  await expect(button("Use and submit turn")).toBeEnabled();
+  await expect(button("Turn on")).toBeEnabled();
+  await button("Equip").click();
+  await expect.poll(actions).toHaveLength(3);
+  expect((await actions())[2]).toEqual({
+    type: "game-item",
+    command: { op: "equip" },
+    roundId: snapshot.round!.id,
+    operationId: expect.any(String),
+    version: "g".repeat(43),
+    sequence: 1,
+  });
+  snapshot.nextSequence++;
+  // An ordinary gift still reaches a seated player who has submitted a move.
+  snapshot.round!.submittedParticipantIds = ["host_123456"];
+  snapshot.game!.bag[0]!.equipped = true;
+  snapshot.game!.bag[0]!.control!.version = "h".repeat(43);
+  await push();
+  await expect(guest.locator("summary").filter({ hasText: "Lantern worn" })).toBeVisible();
+  await guest.locator("summary").filter({ hasText: "Chalk" }).click();
+  const count = guest.getByRole("spinbutton", { name: "Quantity" });
+  await count.fill("3");
+  await expect(button("Split stack")).toBeDisabled();
+  await count.fill("2");
+  await expect(button("Split stack")).toBeEnabled();
+  await button("Choose a player").click();
+  const choose = guest.getByRole("group", { name: "Choose a player" });
+  await expect(choose.getByRole("button")).toHaveText(["Luna"]);
+  await choose.getByRole("button", { name: "Luna" }).click();
+  await page.screenshot({ path: info.outputPath("guest-bag.png") });
+  await button("Give").click();
+  await expect.poll(actions).toHaveLength(4);
+  expect((await actions())[3]).toEqual({
+    type: "game-item",
+    command: { op: "give", recipientId: "host_123456", count: 2 },
+    roundId: snapshot.round!.id,
+    version: "c".repeat(43),
+    operationId: expect.any(String),
+    sequence: 2,
+  });
+  snapshot.nextSequence++;
+  snapshot.round!.ownSubmission = { revision: 0, pass: true, text: "" };
+  await push();
+  await expect(guest.getByText(/before you submit or pass/)).toBeVisible();
+  await expect(count).toBeDisabled();
+  await characterButton.click();
+  await expect(guest.getByRole("textbox")).toHaveValue("I light the beacon.");
+  await expect(guest.getByText("Pass submitted")).toBeVisible();
+  // Using an item spends the turn, even if the room snapshot arrives after the receipt.
+  snapshot.round = { ...snapshot.round!, number: 3, id: "round_123457", ownSubmission: null };
+  await push();
+  await expect(button("Pass")).toBeEnabled();
+  await characterButton.click();
+  await guest.locator("summary").filter({ hasText: "Lantern worn" }).click();
+  await expect(guest.getByText(/spends the item or a charge immediately/)).toBeVisible();
+  await page.evaluate(() => {
+    (window as any).proof.accept = false;
+  });
+  await button("Use and submit turn").click();
+  await expect.poll(actions).toHaveLength(5);
+  await expect(button("Use and submit turn")).toBeEnabled();
+  await page.evaluate(() => {
+    (window as any).proof.accept = true;
+  });
+  await button("Use and submit turn").click();
+  await expect.poll(actions).toHaveLength(6);
+  const uses = (await actions()).slice(4);
+  expect(uses[1]).toEqual(uses[0]);
+  expect(uses[1]).toEqual({
+    type: "game-item",
+    command: { op: "use" },
+    roundId: snapshot.round.id,
+    version: "h".repeat(43),
+    operationId: expect.any(String),
+    sequence: 3,
+  });
+  await expect(button("Pass")).toBeDisabled();
+  await expect(button("Submit action")).toBeDisabled();
+  snapshot.nextSequence++;
+  snapshot.round.ownSubmission = { revision: 0, pass: false, text: "Lit the lantern.", itemUsed: true };
+  await push();
+  await expect(guest.getByText(/Lit the lantern/)).toBeVisible();
+  await expect(button("Edit action")).toHaveCount(0);
+  await expect(guest.getByRole("textbox")).toHaveValue("I light the beacon.");
+  expect(await page.evaluate(() => (window as any).proof.errors)).toBe(0);
+});
+
+test("shared scene previews stay inside the sandbox and require a deliberate send", async ({ page }, info) => {
+  const guest = await openGuest(page);
+  const state = structuredClone(initialState);
+  const snapshot = state.snapshot!;
+  const push = async () => {
+    snapshot.revision++;
+    await page.evaluate((value) => (window as any).proof.setState(value), state);
+  };
+  const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  snapshot.mode = "game";
+  snapshot.game = {
+    state: "exploration",
+    location: null,
+    weather: null,
+    time: null,
+    choices: [],
+    trackers: [],
+    rolls: [],
+    ownRolls: [],
+    bag: [
+      {
+        name: "Chalk",
+        quantity: 1,
+        equipped: false,
+        control: { version: "c".repeat(43), actions: [], gear: false, on: false, bound: false },
+      },
+    ],
+  };
+  snapshot.scene = { guests: false, current: null };
+  await push();
+  await expect(button("Shared scene")).toHaveCount(0);
+  snapshot.scene.guests = true;
+  await push();
+  await button("Shared scene").click();
+  const file = guest.getByLabel("Choose a scene file");
+  const sample = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 224;
+    canvas.height = 126;
+    const context = canvas.getContext("2d")!;
+    const sky = context.createLinearGradient(0, 0, 0, 126);
+    sky.addColorStop(0, "#151840");
+    sky.addColorStop(1, "#e75d57");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, 224, 126);
+    context.fillStyle = "#fde6a8";
+    context.beginPath();
+    context.arc(162, 58, 22, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#101226";
+    context.beginPath();
+    context.moveTo(0, 122);
+    context.lineTo(0, 85);
+    context.lineTo(52, 37);
+    context.lineTo(112, 95);
+    context.lineTo(137, 73);
+    context.lineTo(195, 104);
+    context.lineTo(224, 83);
+    context.lineTo(224, 126);
+    context.lineTo(0, 126);
+    context.fill();
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await file.setInputFiles({
+    name: "private-original.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(sample, "base64"),
+  });
+  const preview = guest.getByRole("img", { name: "Shared scene" });
+  await expect(preview).toBeVisible();
+  const background = guest.getByRole("checkbox", { name: "Use as room background", exact: true });
+  const backdrop = guest.locator("[data-multiplayer-backdrop]");
+  await expect(background).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
+  await button("Character").click();
+  await expect(preview).toBeHidden();
+  await button("Character").click();
+  await expect(preview).toBeVisible();
+  await button("Players").click();
+  await expect(preview).toBeHidden();
+  await button("Close Players").click();
+  await expect(preview).toBeVisible();
+  expect(await page.evaluate(() => (window as any).proof.actions)).toHaveLength(0);
+  await page.screenshot({ path: info.outputPath("guest-scene.png") });
+  await button("Share with everyone").click();
+  const actions = () => page.evaluate(() => (window as any).proof.actions);
+  await expect.poll(actions).toHaveLength(1);
+  const [action] = await actions();
+  expect(action).toMatchObject({ type: "share-scene", replaces: null, media: { kind: "image" } });
+  expect(Buffer.from(action.media.data, "base64")).toHaveLength(224 * 126 * 3);
+  expect(JSON.stringify(action)).not.toContain("private-original");
+  snapshot.nextSequence++;
+  snapshot.scene = { guests: false, current: { id: "scene_photo", sender: snapshot.selfId, media: action.media } };
+  await push();
+  await expect(file).toHaveCount(0);
+  await expect(button("Clear for everyone")).toBeVisible();
+  // Sharing your own photo doesn't also choose it as your background.
+  await expect(background).toBeVisible();
+  await expect(background).not.toBeChecked();
+  await expect(backdrop).toHaveCount(0);
+  await background.check();
+  await expect(backdrop).toBeVisible();
+  await background.uncheck();
+  await expect(backdrop).toHaveCount(0);
+  await background.check();
+  await expect(backdrop).toBeVisible();
+  await button("Character").click();
+  await expect(preview).toBeHidden();
+  await expect(backdrop).toBeVisible();
+  await page.screenshot({ path: info.outputPath("guest-room-background.png") });
+  await button("Character").click();
+  await expect(background).toBeChecked();
+  snapshot.scene.current = {
+    id: "scene_audio",
+    sender: "host_123456",
+    media: { kind: "sound", data: Buffer.alloc(80000, 128).toString("base64") },
+  };
+  await push();
+  await expect(button("Clear for everyone")).toHaveCount(0);
+  await expect(button("Play")).toBeVisible();
+  await expect(background).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
+  // Observe the real Web Audio source. The button alone can say Stop even if a render
+  // closed the newly created context while resume() was pending.
+  const body = guest.locator("body");
+  await body.evaluate((element) => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      const update = () => element.setAttribute("data-preview-audio", this.context.state);
+      this.context.addEventListener("statechange", update);
+      update();
+    };
+  });
+  await button("Play").click();
+  await expect(body).toHaveAttribute("data-preview-audio", "running", { timeout: 4000 });
+  await button("Stop").click();
+  await expect(button("Play")).toBeVisible();
+  await expect(body).toHaveAttribute("data-preview-audio", "closed");
+  await expect(guest.getByRole("alert")).toHaveCount(0);
+  await expect(guest.locator("img,video,audio,object,embed")).toHaveCount(0);
+  expect(await actions()).toHaveLength(1);
+  expect(requests).toEqual([]);
+});
+
+test("a guest chooses a room background locally for one shared picture", async ({ page }) => {
+  const guest = await openGuest(page);
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  const state = structuredClone(initialState);
+  const snapshot = state.snapshot!;
+  const room = guest.locator("[data-multiplayer-guest]");
+  const scene = room.getByRole("button", { name: /^Shared scene\b/u });
+  const background = room.getByRole("checkbox", { name: "Use as room background", exact: true });
+  const backdrop = room.locator("canvas[data-multiplayer-backdrop]");
+  const show = async (current: NonNullable<typeof snapshot.scene>["current"]) => {
+    snapshot.scene = { guests: false, current };
+    // Wait for this snapshot to reach the sandbox before making any absence checks.
+    snapshot.name = `Scene ${++snapshot.revision}`;
+    await page.evaluate((value) => (window as any).proof.setState(value), state);
+    await expect(room.getByRole("heading", { name: snapshot.name, exact: true })).toBeVisible();
+  };
+  const enable = async () => {
+    await expect(backdrop).toHaveCount(0);
+    if ((await scene.getAttribute("aria-expanded")) === "false") await scene.click();
+    await expect(background).toBeVisible();
+    await expect(background).not.toBeChecked();
+    await background.check();
+    await expect(backdrop).toBeVisible();
+  };
+  const photo = {
+    id: "scene_photo",
+    sender: "host_123456",
+    media: { kind: "image" as const, data: Buffer.alloc(224 * 126 * 3, 83).toString("base64") },
+  };
+  await show(photo);
+  await enable();
+  await scene.click();
+  await expect(scene).toHaveAttribute("aria-expanded", "false");
+  await show(photo);
+  await expect(backdrop).toBeVisible();
+  await expect(backdrop).toHaveAttribute("aria-hidden", "true");
+  await expect(backdrop).toHaveCSS("pointer-events", "none");
+  expect(await backdrop.boundingBox()).toEqual(await room.boundingBox());
+  await expect
+    .poll(() =>
+      backdrop.evaluate((canvas: HTMLCanvasElement) =>
+        Array.from(canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data),
+      ),
+    )
+    .toEqual([83, 83, 83, 255]);
+
+  photo.id = "scene_second";
+  await show(photo);
+  await enable();
+  // Even the same sender reusing an id must not replace the picture behind the room without consent.
+  photo.media.data = Buffer.alloc(224 * 126 * 3, 156).toString("base64");
+  await show(photo);
+  await enable();
+  state.phase = "reconnecting";
+  await show(photo);
+  await expect(backdrop).toHaveCount(0);
+  state.phase = "connected";
+  await show(photo);
+  await enable();
+  await show({
+    id: "scene_clip",
+    sender: photo.sender,
+    media: { kind: "clip", data: Buffer.alloc(72 * 40 * 3 * 9).toString("base64") },
+  });
+  await expect(room.getByRole("img", { name: "Shared scene" })).toBeVisible();
+  await expect(background).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
+  await show(photo);
+  await enable();
+  await show(null);
+  await expect(backdrop).toHaveCount(0);
+  await expect(scene).toHaveCount(0);
+  await show(photo);
+  await expect(backdrop).toHaveCount(0);
+  await expect(room.locator("img,video,audio,object,embed")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).proof.actions)).toEqual([]);
+  expect(await page.evaluate(() => (window as any).proof.errors)).toBe(0);
+  expect(requests).toEqual([]);
+});
+
+test("equipment offers ask the recipient before moving gear and can be withdrawn", async ({ page }) => {
+  const guest = await openGuest(page);
+  const state = structuredClone(initialState);
+  const snapshot = state.snapshot!;
+  const hostId = "host_123456";
+  const roundId = "game_turn_123";
+  snapshot.mode = "game";
+  snapshot.game = {
+    state: "exploration",
+    location: null,
+    weather: null,
+    time: null,
+    choices: [],
+    trackers: [],
+    rolls: [],
+    ownRolls: [],
+    bag: [
+      {
+        name: "Ring",
+        quantity: 1,
+        equipped: false,
+        control: { version: "z".repeat(43), actions: [], gear: true, bound: false, on: false },
+      },
+    ],
+  };
+  snapshot.round = {
+    id: roundId,
+    number: 1,
+    phase: "collecting",
+    requiredParticipantIds: [snapshot.selfId, hostId],
+    submittedParticipantIds: [],
+    ownSubmission: null,
+  };
+  const push = async () => {
+    snapshot.revision++;
+    await page.evaluate((value) => (window as any).proof.setState(value), state);
+  };
+  const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  const actions = () => page.evaluate(() => (window as any).proof.actions);
+  snapshot.round.submittedParticipantIds = [hostId];
+  await push();
+  await button("Character").click();
+  await guest.locator("summary").filter({ hasText: "Ring" }).click();
+  await expect(button("Offer")).toHaveCount(0);
+  const secondId = "second_guest";
+  snapshot.players.push({ ...snapshot.players[1]!, id: secondId, displayName: "Kai", personaName: "Kai" });
+  snapshot.round.requiredParticipantIds.push(secondId);
+  snapshot.round.submittedParticipantIds = [];
+  await push();
+  await button("Choose a player").click();
+  await button("Kai").click();
+  await expect(button("Offer")).toBeEnabled();
+  // A poll invalidates the earlier selection without silently substituting someone else.
+  snapshot.round.submittedParticipantIds = [secondId];
+  await push();
+  await expect(button("Offer")).toBeDisabled();
+  await button("Choose a player").click();
+  const choices = guest.getByRole("group", { name: "Choose a player" });
+  await expect(choices.getByRole("button")).toHaveText(["Host persona"]);
+  await button("Host persona").click();
+  await button("Offer").click();
+  await expect.poll(actions).toHaveLength(1);
+  expect((await actions())[0]).toMatchObject({
+    type: "gear-offer",
+    recipientId: hostId,
+    count: 1,
+    version: "z".repeat(43),
+    roundId,
+  });
+  const offer = { id: "give_123456", item: "Ring", count: 1, sender: snapshot.selfId, recipient: hostId };
+  snapshot.round.offer = offer;
+  snapshot.nextSequence++;
+  await push();
+  await expect(button("Accept gear")).toHaveCount(0);
+  await button("Withdraw offer").click();
+  await expect.poll(actions).toHaveLength(2);
+  expect((await actions())[1]).toMatchObject({ type: "gear-response", offerId: offer.id, accept: false });
+  snapshot.round.offer = { ...offer, id: "give_678901", recipient: snapshot.selfId, sender: hostId };
+  snapshot.nextSequence++;
+  await push();
+  await expect(guest.getByText(/damage on contact/u)).toBeVisible();
+  await expect(button("Withdraw offer")).toHaveCount(0);
+  await button("Accept gear").click();
+  await expect.poll(actions).toHaveLength(3);
+  expect((await actions())[2]).toMatchObject({ type: "gear-response", offerId: "give_678901", accept: true });
+});
+
+test("guest fight chooses own Classic and Tactical turns and lays a ruleset wall", async ({ page }, info) => {
+  const guest = await openGuest(page);
+  const state: MultiplayerGuestState = {
+    ...initialState,
+    snapshot: {
+      ...initialState.snapshot!,
+      mode: "game",
+      messages: [],
+      fight: {
+        style: "classic",
+        anchor: "fight_123456",
+        id: "combat_123456",
+        instanceId: "instance_123456",
+        revision: 1,
+        round: 1,
+        over: false,
+        actorId: "player",
+        waitingOn: null,
+        grid: null,
+        deploy: null,
+        log: [],
+        prompt: null,
+        combatants: [
+          {
+            id: "player",
+            name: "Corwin",
+            mine: true,
+            side: "party",
+            controller: null,
+            player: "Guest",
+            health: { value: 8, max: 10 },
+            conditions: [],
+            down: false,
+            defeated: false,
+          },
+          {
+            id: "wolf",
+            name: "Wolf",
+            mine: false,
+            side: "enemy",
+            controller: null,
+            player: null,
+            health: { value: 4, max: 9 },
+            conditions: [],
+            down: false,
+            defeated: false,
+          },
+        ],
+        options: [
+          {
+            id: "1",
+            action: "attack",
+            label: "attack",
+            count: 1,
+            pick: "targets",
+            targetIds: ["wolf"],
+            cells: [],
+            moves: false,
+          },
+        ],
+      },
+    },
+  };
+  const fight = state.snapshot!.fight!;
+  const push = () => {
+    state.snapshot!.revision++;
+    return page.evaluate((value) => (window as any).proof.setState(value), state);
+  };
+  const actions = () => page.evaluate(() => (window as any).proof.actions);
+  const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  await push();
+  await button("Attack").click();
+  await expect(guest.getByRole("button", { name: /Corwin/ })).toBeDisabled();
+  await guest.getByRole("button", { name: /Wolf/ }).click();
+  await expect.poll(actions).toHaveLength(1);
+  expect((await actions())[0]).toMatchObject({
+    type: "fight-command",
+    fight: { revision: 1 },
+    command: { type: "choose", candidateId: "1.0" },
+  });
+  fight.style = "tactical";
+  fight.revision++;
+  state.snapshot!.nextSequence++;
+  fight.grid = {
+    width: 3,
+    height: 2,
+    tiles: [
+      ["plains", "plains", "plains"],
+      ["plains", "plains", "plains"],
+    ],
+  };
+  fight.options = [
+    {
+      id: "2",
+      action: "move",
+      label: "move",
+      count: 0,
+      pick: "cell",
+      targetIds: [],
+      cells: [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+      moves: true,
+    },
+  ];
+  await push();
+  await button("Move").click();
+  await expect(button("Square 3, 1")).toBeDisabled();
+  await button("Square 2, 1").click();
+  await expect.poll(actions).toHaveLength(2);
+  expect((await actions())[1]).toMatchObject({
+    type: "fight-command",
+    fight: { revision: 2 },
+    command: { type: "choose", candidateId: "2.1" },
+  });
+  fight.style = "ruleset";
+  fight.revision++;
+  state.snapshot!.nextSequence++;
+  fight.options = [
+    {
+      id: "wall-fire",
+      label: "Wall of Fire",
+      count: 0,
+      pick: "cell",
+      targetIds: [],
+      cells: [{ x: 0, y: 1 }],
+      moves: false,
+      wall: { sided: true, ring: true, ringOnly: false },
+    },
+  ];
+  await push();
+  await button("Wall of Fire").click();
+  await button("Far side").click();
+  await button("Square 1, 2").click();
+  await expect(guest.getByText(/Pick a second square/)).toBeVisible();
+  expect(await actions()).toHaveLength(2);
+  await page.screenshot({ path: info.outputPath("guest-fight-wall.png") });
+  await button("Square 3, 2").click();
+  await expect.poll(actions).toHaveLength(3);
+  expect((await actions())[2].command).toEqual({
+    type: "ruleset",
+    optionId: "wall-fire",
+    targetIds: [],
+    side: "far",
+    at: { x: 0, y: 1 },
+    toward: { x: 2, y: 1 },
+  });
+  fight.revision++;
+  state.snapshot!.nextSequence++;
+  await push();
+  await button("Wall of Fire").click();
+  await guest.getByRole("checkbox", { name: "Ring" }).check();
+  await button("Square 1, 2").click();
+  await expect.poll(actions).toHaveLength(4);
+  expect((await actions())[3].command).toEqual({
+    type: "ruleset",
+    optionId: "wall-fire",
+    targetIds: [],
+    side: "near",
+    at: { x: 0, y: 1 },
+    ring: true,
+  });
+  fight.revision++;
+  state.snapshot!.nextSequence++;
+  fight.hands = [{ type: "draw", unitId: "player", item: 2, label: "Bow" }];
+  await push();
+  await button("Draw Bow").click();
+  await expect.poll(actions).toHaveLength(5);
+  expect((await actions())[4].command).toEqual({ type: "draw", unitId: "player", item: 2 });
+  fight.revision++;
+  state.snapshot!.nextSequence++;
+  fight.hands = [{ type: "ammo", unitId: "player", weapon: 2, stack: 4, label: "Ice · Bow" }];
+  await push();
+  await button("Load Ice · Bow").click();
+  await expect.poll(actions).toHaveLength(6);
+  expect((await actions())[5].command).toEqual({ type: "ammo", unitId: "player", weapon: 2, stack: 4 });
 });

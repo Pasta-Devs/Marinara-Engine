@@ -280,13 +280,60 @@ assert.equal(
   formatCatalogMechanics(lastEmber.mechanics!, labels, keyed),
   "kind.heal · mechanics.selfOrTouch · targets.ally · 3 · mechanics.cost(count=1,pool=Grit)",
 );
+// A heal that leaves the wounded count alone says so, in the ruleset's own word for it.
+assert.match(
+  formatCatalogMechanics({ kind: "heal", sparesWounded: true } as never, { ...labels, wounded: "Scars" }, t),
+  / · doesn't raise Scars/u,
+);
+// An entry that costs more than one says what of, by its own budget, else the one its list spends (1.856).
+assert.match(
+  formatCatalogMechanics({ kind: "attack", actions: 2 } as never, labels, keyed),
+  /mechanics\.spendsMany\(budget=Action,count=2\)/u,
+);
+assert.doesNotMatch(formatCatalogMechanics({ kind: "attack", actions: 1 } as never, labels, keyed), /spendsMany/u);
+assert.equal(
+  formatCatalogMechanics(
+    { kind: "attack", targetsPerCostStep: 1, targetsPerCostStepsEvery: 2 } as never,
+    labels,
+    keyed,
+  ),
+  "kind.attack · mechanics.targetsPerInterval(count=1,steps=2)",
+);
+assert.equal(
+  formatCatalogMechanics({ kind: "attack", targetsPerCostStep: 2 } as never, labels, keyed),
+  "kind.attack · mechanics.targetsPerStep(count=2)",
+);
+// Lists that spend different budgets name none for an entry that names none; lists that agree name theirs.
+{
+  const budgets = ["Beat", "Answer"].map((label) => ({ id: label.toLowerCase(), label, per: "turn", count: 1 }));
+  const spends = (fed: string[], mechanics: Record<string, unknown> = {}) => {
+    const rules = {
+      ...definition,
+      combat: {
+        ...definition.combat!,
+        economy: { budgets },
+        abilities: fed.map((budget, index) => ({ list: ["knacks", "tricks"][index]!, budget })),
+      },
+    } as typeof definition;
+    return formatCatalogMechanics(
+      { kind: "attack", actions: 2, ...mechanics } as never,
+      catalogMechanicsLabels(rules, { ...catalog, feeds: ["knacks", "tricks"] }),
+      keyed,
+    );
+  };
+  assert.match(spends(["answer", "answer"]), /spendsMany\(budget=Answer,count=2\)/u);
+  assert.match(spends([]), /spendsMany\(budget=Beat,count=2\)/u);
+  assert.match(spends(["answer", "beat"]), /mechanics\.spendsCount\(count=2\)/u);
+  assert.doesNotMatch(spends(["answer", "beat"]), /spendsMany/u);
+  assert.match(spends(["answer", "beat"], { budget: "beat" }), /spendsMany\(budget=Beat,count=2\)/u);
+}
 // One line through the shipped English, to prove the keys render as a sentence at all. Its wording
 // is free to change: only the ruleset's own words are looked for.
 const shipped = formatCatalogMechanics(lastEmber.mechanics!, labels, t);
 assert.ok(shipped.includes("Grit") && !shipped.includes("{{"), shipped);
 
 // In another language every word the ruleset wrote is read in its translation: the unit, the pool and
-// the damage type, not only the UI's own words around them (Spanish re-test 2026-10-27).
+// the damage type, not only the UI's own words around them.
 const spanish: Record<string, string> = { paces: "pasos", Grit: "Temple", coldfire: "fuego frío" };
 const translated = catalogMechanicsLabels(definition, catalog, (english) => spanish[english] ?? english);
 assert.equal(

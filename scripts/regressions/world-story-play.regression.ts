@@ -1,5 +1,5 @@
 /**
- * Playing a story (worldgen W10b): one evaluation a turn, before the Game Master's reply.
+ * Playing a story: one evaluation a turn, before the Game Master's reply.
  *
  *   - The Engine trips what it sees: the start, a turn, a day, an arrival (starting there, a place tag,
  *     a walk), a person named, a deed, a fight's outcome, flags. Once unless an event repeats, at most
@@ -12,10 +12,6 @@
  *   - The player sees the objectives the story shows; a rewrite never changes what the Engine wrote.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   WORLD_GENERATOR_VERSION,
@@ -42,12 +38,12 @@ import {
   type StoryScriptInput,
   type StoryTurnWorld,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-story-play-"));
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("world-story-play");
 // Lite mode: no background download of the local embedding model keeping the process alive after a turn.
 process.env.MARINARA_LITE = "true";
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 process.env.LOG_LEVEL = "silent";
 
 const parsed = parseWorldKit(WORLD_STARTER_KITS.find((each) => each.id === "high_fantasy")!);
@@ -638,10 +634,8 @@ try {
   // ── Through the routes, with a stand-in model ──
   const replies: string[] = [];
   const prompts: string[] = [];
-  const standIn = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    prompts.push(Buffer.concat(chunks).toString());
+  const standIn = await startFakeProvider((_req, res, body) => {
+    prompts.push(body);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
@@ -649,10 +643,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  standIn.unref();
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -663,7 +653,7 @@ try {
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -768,9 +758,9 @@ try {
   } finally {
     await app.close();
     await closeDB();
-    standIn.close();
+    await standIn.close();
   }
   console.log("Story play: the Engine's and the Game Master's trips, told, recorded and shown as written.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

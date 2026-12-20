@@ -1,6 +1,6 @@
-import { setTimeout as delay } from "node:timers/promises";
 import { isTtsLocalUrlsEnabled } from "../../config/runtime-config.js";
-import { safeFetch, validateOutboundUrl } from "../../utils/security.js";
+import { PUBLIC_HTTPS_ONLY, publicHttpsFetch, safeFetch, validateOutboundUrl } from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
 import { generateCompatibleGameAudio } from "../game/compatible-audio.js";
 import { detectTTSAudioMimeType } from "./audio-content-type.js";
 import { sanitizeApiError } from "../llm/base-provider.js";
@@ -27,7 +27,6 @@ export interface GenerateAudioBytesOptions {
 
 const MAX_AUDIO_BYTES = 60 * 1024 * 1024;
 const DEADLINE_MS = 300_000;
-const PUBLIC_HTTPS = { allowLocal: false, allowLoopback: false, allowMdns: false, allowedProtocols: ["https:"] };
 const MAX_ERROR_BYTES = 16 * 1024;
 const PROVIDER_ERROR_CODES = new Set([
   "invalid_api_key",
@@ -129,7 +128,7 @@ export async function validateSunoMusicCallback(callbackUrl?: string | null): Pr
   const callback = new URL(callbackUrl);
   if (callback.username || callback.password)
     throw new Error("Use a SunoAPI callback URL without embedded credentials");
-  await validateOutboundUrl(callbackUrl, PUBLIC_HTTPS);
+  await validateOutboundUrl(callbackUrl, PUBLIC_HTTPS_ONLY);
 }
 
 function providerUrl(config: GenerativeAudioProviderConfig, path: string): URL {
@@ -211,7 +210,7 @@ export async function generateAudioBytes(
       headers,
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal,
-      policy: { ...PUBLIC_HTTPS, allowedOrigins: [url.origin], maxRedirects: 0 },
+      policy: { ...PUBLIC_HTTPS_ONLY, allowedOrigins: [url.origin], maxRedirects: 0 },
       maxResponseBytes: config.source === "elevenlabs" ? MAX_AUDIO_BYTES : 2 * 1024 * 1024,
       decodeCompressedResponse: true,
     });
@@ -288,17 +287,12 @@ export async function generateAudioBytes(
       const downloadUrl = new URL(url);
       if (downloadUrl.username || downloadUrl.password)
         throw new Error("SunoAPI audio download URL contains credentials");
-      const response = await safeFetch(downloadUrl, {
-        signal,
-        policy: PUBLIC_HTTPS,
-        maxResponseBytes: MAX_AUDIO_BYTES,
-        decodeCompressedResponse: true,
-      });
+      const response = await publicHttpsFetch(downloadUrl, { signal }, MAX_AUDIO_BYTES);
       if (!response.ok) throw new Error(`SunoAPI audio download returned HTTP ${response.status}`);
       return mp3(new Uint8Array(await response.arrayBuffer()));
     }
     if (!["PENDING", "TEXT_SUCCESS", "FIRST_SUCCESS"].includes(status ?? ""))
       throw new Error("SunoAPI audio task failed or returned an unsupported status");
-    await delay(1500, undefined, { signal });
+    await sleep(1500, signal);
   }
 }

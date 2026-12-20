@@ -2,11 +2,12 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "@marinara-engine/shared";
+import { openEditorSection } from "./editor-sections.js";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Schedule errors preserve drafts and daily requests assemble one week (${theme})`, async ({
     page,
     request,
@@ -127,7 +128,9 @@ for (const theme of ["dark", "light"] as const) {
       await expect(weekButton).toBeEnabled();
       expect(calls).toHaveLength(1);
       expect(calls[0]?.mode).toBe("week");
-      expect(calls[0]?.connectionId).toBe("default-schedule-fixture");
+      // Without a pick the request names no model and the server picks it: the Schedules job, then the chat's model,
+      // then Main (#10805). The picker below names that default.
+      expect(calls[0]).not.toHaveProperty("connectionId");
       await page.screenshot({ path: info.outputPath(`schedule-error-${theme}.png`), animations: "disabled" });
       const repair = dialog.getByRole("textbox", { name: "Edit generated schedule JSON", exact: true });
       await expect(repair).toHaveValue('{"days":');
@@ -141,7 +144,10 @@ for (const theme of ["dark", "light"] as const) {
       expect((await storedSchedule()).days.Monday?.[0]?.activity).toBe("Original routine");
       // The field opens the shared model picker; only language models that are not quarantined are listed.
       const picker = dialog.getByRole("button", { name: "Generation model", exact: true });
-      await expect(picker).toHaveAttribute("data-connection-value", "default-schedule-fixture");
+      // Holding no pick, it follows the Schedules job and names the Model that job falls back to here (#10805).
+      await expect(picker).toHaveAttribute("data-connection-value", "");
+      await expect(picker).toHaveText("Schedules job (→ Default language)");
+      await expect(dialog.getByText("custom · default-model", { exact: true })).toBeVisible();
       await picker.click();
       const models = page.getByRole("dialog", { name: "Model for Schedule", exact: true });
       // A Model with no account is listed both beside the account panes and in the open pane: use the first shown.
@@ -340,6 +346,7 @@ test("Character card schedules explain missing connections and allow manual edit
     // The editor holds its opening section in place while lazy sections grow, until the user touches it
     // (use-editor-sections.ts). A click's own scroll is no touch, so on WebKit each grown section scrolled the
     // form back to the top before the click landed; touch it first, as a user scrolling down does.
+    await openEditorSection(page, "Conversation");
     await page.locator(".mari-editor-content").filter({ visible: true }).dispatchEvent("pointerdown");
     await page.getByRole("button", { name: "Create schedule", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });

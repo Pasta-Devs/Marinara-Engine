@@ -1,20 +1,9 @@
-import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { sha256Hex } from "../../utils/sha256.js";
 import { z } from "zod";
 import {
   APP_VERSION,
-  communityRulesetId,
-  CUSTOM_AGENT_IMPORT_SOURCE_SETTING,
-  CUSTOM_AGENT_PERMISSIONS_EXPLICIT_SETTING,
-  normalizeCustomAgentCapabilities,
   packagedAgentDefinitionsSchema,
-  parseAgentSettingsRecord,
-  parseRulesetDefinition,
-  RULESET_LOCAL_NAMESPACE,
   RULESET_MAX_BYTES,
-  type CreateAgentConfigInput,
   type CustomAgentRepository,
   type CustomAgentRepositoryApplyResult,
   type CustomAgentRepositoryChange,
@@ -22,12 +11,13 @@ import {
   type CustomAgentRepositoryRulesetChange,
   type CustomAgentRepositoryRulesetResult,
   type PackagedAgentDefinition,
-  type RulesetDefinition,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipEntry } from "../../lib/zip-reader.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { makeFolder, pathExists, readTextFile } from "../../platform/files.js";
 import { safeFetch } from "../../utils/security.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
@@ -41,16 +31,31 @@ import {
   PACKAGE_ARCHIVE_BUDGET,
   validatePackageArchiveEntries,
 } from "../capability-packages/package-manager.service.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
+import {
+  buildRepositoryAgentInput,
+  changedFields,
+  classifyRepositoryRulesets,
+  hasContentChanges,
+  managedAgentsForRepository,
+  withoutSource,
+  type CustomAgentRepositoryContents,
+  type RepositoryIdentity,
+  type RepositoryRulesetCandidate,
+  type RepositoryRulesetFile,
+  type StoredAgent,
+} from "./custom-agent-repository-changes.js";
 
-const REGISTRY_FILE = join(DATA_DIR, "agents", "custom-repositories.json");
+// The logic that needs no Node moved to custom-agent-repository-changes.ts; importers keep this path.
+export { buildRepositoryAgentInput, classifyRepositoryRulesets } from "./custom-agent-repository-changes.js";
+
+const REGISTRY_FILE = dataPath(DATA_DIR, "agents", "custom-repositories.json");
 const MAX_ARCHIVE_BYTES = 10 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 20 * 1024 * 1024;
 const MAX_DEFINITIONS_BYTES = 1024 * 1024;
 const MAX_AGENT_DEFINITIONS = 100;
 const MAX_REPOSITORY_RULESETS = 32;
 const RULESETS_FOLDER = "rulesets";
-const SOURCE_SETTINGS_KEY = "customAgentRepositorySource";
 const ALLOWED_ARCHIVE_HOSTS = ["github.com", "codeload.github.com"];
 /** Rejects a file that is not valid UTF-8 instead of quietly substituting replacement characters,
  *  which would change the bytes a stored ruleset is hashed and pinned by. */
@@ -97,56 +102,11 @@ const registrySchema = z
   })
   .strict();
 
-const sourceSchema = z
-  .object({
-    repositoryId: z.string(),
-    repositoryUrl: z.string().url(),
-    agentId: z.string(),
-  })
-  .strict();
-
-type RepositoryIdentity = Pick<CustomAgentRepository, "id" | "url" | "owner" | "name">;
-type StoredAgent = Awaited<ReturnType<ReturnType<typeof createAgentsStorage>["list"]>>[number];
-
-/** One `<top>/rulesets/*.json` entry as it came out of the archive. `text` is null when the file is
- *  too large or not valid UTF-8, which makes that one file unusable (`issue` says why) rather than
- *  refusing the whole repository. */
-export interface RepositoryRulesetFile {
-  file: string;
-  text: string | null;
-  issue?: string;
-}
-
-export interface CustomAgentRepositoryContents {
-  definitions: PackagedAgentDefinition[];
-  rulesets: RepositoryRulesetFile[];
-}
-
-/** One ruleset file after validation: either a ruleset ready to store, or the reasons it is not one.
- *  An unusable file is a single row the user sees and the confirm skips, never a failed repository:
- *  one author's typo must not take the agents and the other rulesets down with it. */
-export interface RepositoryRulesetCandidate {
-  file: string;
-  ruleset: { rulesetId: string; definition: RulesetDefinition; text: string } | null;
-  issues: string[];
-}
-
 interface RepositorySnapshot {
   repository: RepositoryIdentity;
   digest: string;
   definitions: PackagedAgentDefinition[];
   rulesets: RepositoryRulesetCandidate[];
-}
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value as Record<string, unknown>)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
 }
 
 export function normalizeCustomAgentRepositoryUrl(value: string): RepositoryIdentity {
@@ -175,7 +135,7 @@ export function normalizeCustomAgentRepositoryUrl(value: string): RepositoryIden
 
   const url = `https://github.com/${owner.toLowerCase()}/${name.toLowerCase()}`;
   return {
-    id: createHash("sha256").update(url).digest("hex").slice(0, 16),
+    id: sha256Hex(url).slice(0, 16),
     url,
     owner: owner.toLowerCase(),
     name: name.toLowerCase(),
@@ -266,43 +226,6 @@ export function parseCustomAgentRepositoryArchive(archive: Buffer): PackagedAgen
   return parseCustomAgentRepositoryContents(archive).definitions;
 }
 
-/** Validate each ruleset file and give it the namespaced id it would be installed under. The
- *  document itself always carries the bare id; the repository owner is the namespace, so two authors
- *  can both publish a `v20` and neither can take an official ruleset's id. Pure. */
-export function classifyRepositoryRulesets(
-  owner: string,
-  files: readonly RepositoryRulesetFile[],
-): RepositoryRulesetCandidate[] {
-  const claimedBy = new Map<string, string>();
-  return files.map(({ file, text, issue }): RepositoryRulesetCandidate => {
-    const unusable = (...issues: string[]): RepositoryRulesetCandidate => ({ file, ruleset: null, issues });
-    // `local/` is where rulesets imported from a file live. A GitHub account that happens to be
-    // called "local" must not be able to file its rulesets among the user's own.
-    if (owner === RULESET_LOCAL_NAMESPACE) {
-      return unusable(`Rulesets cannot be installed from an account named "${RULESET_LOCAL_NAMESPACE}"`);
-    }
-    if (text === null) return unusable(issue ?? "The file is not valid UTF-8 text");
-    let json: unknown;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      return unusable("The file is not valid JSON");
-    }
-    // Reserved ids fail here: `parseRulesetDefinition` already refuses the Engine's own ruleset ids.
-    const parsed = parseRulesetDefinition(json);
-    if (!parsed.ok) return unusable(...parsed.issues.slice(0, 5));
-    const claimed = claimedBy.get(parsed.definition.id);
-    if (claimed) return unusable(`${claimed} already publishes the ruleset id "${parsed.definition.id}"`);
-    try {
-      const rulesetId = communityRulesetId(owner, parsed.definition.id);
-      claimedBy.set(parsed.definition.id, file);
-      return { file, ruleset: { rulesetId, definition: parsed.definition, text }, issues: [] };
-    } catch (error) {
-      return unusable(error instanceof Error ? error.message : "The ruleset id cannot be namespaced");
-    }
-  });
-}
-
 async function fetchRepositorySnapshot(value: string): Promise<RepositorySnapshot> {
   const repository = normalizeCustomAgentRepositoryUrl(value);
   try {
@@ -335,7 +258,7 @@ async function fetchRepositorySnapshot(value: string): Promise<RepositorySnapsho
     );
     return {
       repository,
-      digest: createHash("sha256").update(archive).digest("hex"),
+      digest: sha256Hex(archive),
       definitions: contents.definitions,
       rulesets,
     };
@@ -346,95 +269,13 @@ async function fetchRepositorySnapshot(value: string): Promise<RepositorySnapsho
 }
 
 async function readRegistry() {
-  if (!existsSync(REGISTRY_FILE)) return { schemaVersion: 1 as const, repositories: [] };
-  return registrySchema.parse(JSON.parse(await readFile(REGISTRY_FILE, "utf8")));
+  if (!pathExists(REGISTRY_FILE)) return { schemaVersion: 1 as const, repositories: [] };
+  return registrySchema.parse(JSON.parse(await readTextFile(REGISTRY_FILE)));
 }
 
 async function writeRegistry(repositories: CustomAgentRepository[]) {
-  await mkdir(dirname(REGISTRY_FILE), { recursive: true });
+  await makeFolder(dataPath(DATA_DIR, "agents"));
   await writeFileAtomic(REGISTRY_FILE, JSON.stringify({ schemaVersion: 1, repositories }, null, 2), { mode: 0o600 });
-}
-
-function sourceFor(settings: unknown) {
-  return sourceSchema.safeParse(parseAgentSettingsRecord(settings)[SOURCE_SETTINGS_KEY]).data ?? null;
-}
-
-function withoutSource(settings: unknown): Record<string, unknown> {
-  const parsed = parseAgentSettingsRecord(settings);
-  const { [SOURCE_SETTINGS_KEY]: _source, ...rest } = parsed;
-  return rest;
-}
-
-export function buildRepositoryAgentInput(
-  repository: RepositoryIdentity,
-  definition: PackagedAgentDefinition,
-): CreateAgentConfigInput {
-  const requestedSettings: Record<string, unknown> = {
-    ...(definition.defaultSettings ?? {}),
-    ...(definition.author ? { author: definition.author } : {}),
-    ...(definition.defaultTools ? { enabledTools: [...definition.defaultTools] } : {}),
-    ...(definition.promptTemplates
-      ? { promptTemplates: definition.promptTemplates.map((template) => ({ ...template })) }
-      : {}),
-    ...(definition.defaultInjectAsSection !== undefined ? { injectAsSection: definition.defaultInjectAsSection } : {}),
-    ...(definition.runInterval !== undefined ? { runInterval: definition.runInterval } : {}),
-    ...(definition.resultType !== undefined ? { resultType: definition.resultType } : {}),
-    ...(definition.modeAllowlist ? { modeAllowlist: [...definition.modeAllowlist] } : {}),
-    category: definition.category,
-  };
-  const requestedCapabilities = normalizeCustomAgentCapabilities({
-    ...requestedSettings,
-    [CUSTOM_AGENT_PERMISSIONS_EXPLICIT_SETTING]: false,
-  });
-  const settings: Record<string, unknown> = {
-    ...requestedSettings,
-    customCapabilities: requestedCapabilities,
-    [CUSTOM_AGENT_PERMISSIONS_EXPLICIT_SETTING]: true,
-    [CUSTOM_AGENT_IMPORT_SOURCE_SETTING]: "repository",
-    [SOURCE_SETTINGS_KEY]: {
-      repositoryId: repository.id,
-      repositoryUrl: repository.url,
-      agentId: definition.id,
-    },
-  };
-  return {
-    type: `repo-${repository.id}-${definition.id}`,
-    name: definition.name,
-    description: definition.description,
-    phase: definition.phase,
-    connectionId: null,
-    imagePath: null,
-    promptTemplate: definition.defaultPromptTemplate,
-    settings,
-  };
-}
-
-function changedFields(current: StoredAgent, desired: CreateAgentConfigInput): string[] {
-  const fields: string[] = [];
-  if (current.name !== desired.name) fields.push("name");
-  if (current.description !== desired.description) fields.push("description");
-  if (current.phase !== desired.phase) fields.push("phase");
-  if (current.promptTemplate !== desired.promptTemplate) fields.push("prompt");
-  if (stableJson(parseAgentSettingsRecord(current.settings)) !== stableJson(desired.settings))
-    fields.push("settings/tools");
-  return fields;
-}
-
-function managedAgentsForRepository(agents: StoredAgent[], repositoryId: string) {
-  const managed = new Map<string, StoredAgent>();
-  for (const agent of agents) {
-    const source = sourceFor(agent.settings);
-    if (source?.repositoryId !== repositoryId) continue;
-    if (managed.has(source.agentId)) throw new Error(`Repository has duplicate local agent ${source.agentId}`);
-    managed.set(source.agentId, agent);
-  }
-  return managed;
-}
-
-/** The same digest the storage files a version under, so a preview row and the storage agree on
- *  whether the repository is offering the bytes that are already installed. */
-function rulesetDigest(text: string): string {
-  return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 function buildRulesetChanges(
@@ -467,7 +308,9 @@ function buildRulesetChanges(
       rulesetId,
       name: definition.name,
       version: definition.version,
-      status: current ? (current === rulesetDigest(text) ? "unchanged" : "conflict") : versions ? "new-version" : "new",
+      // The same digest the storage files a version under, so a preview row and the storage agree on
+      // whether the repository is offering the bytes that are already installed.
+      status: current ? (current === sha256Hex(text) ? "unchanged" : "conflict") : versions ? "new-version" : "new",
       coverage: definition.coverage.summary,
       issues: [],
     };
@@ -506,14 +349,6 @@ function buildPreview(
     changes,
     rulesets: buildRulesetChanges(snapshot.rulesets, storedRulesets),
   };
-}
-
-function hasContentChanges(preview: CustomAgentRepositoryPreview) {
-  // An unusable or conflicting ruleset changes nothing on confirm, so it does not ask for one.
-  return (
-    preview.changes.some((change) => change.status !== "unchanged") ||
-    preview.rulesets.some((ruleset) => ruleset.status === "new" || ruleset.status === "new-version")
-  );
 }
 
 export function createCustomAgentRepositoriesService(db: DB) {

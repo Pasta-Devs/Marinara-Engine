@@ -102,6 +102,9 @@ The block goes in `items` at the top level of the file. This is Ember Roads', a 
 - `native`: `true` by default. `false` turns off Game Mode's own untyped items in your ruleset's games (see **What reads items**). The Game Master can still invent items, written in your ruleset's words.
 - `freeform`: what an item the player types in becomes. `"plain"` (the default) keeps it as an item with no rules, as today. `"refuse"` allows only items of your ruleset.
 - `lootTables` (Capability API 1.63): optional, up to 24. What a won fight's creatures and the Game Master's `[loot:]` drop (see Loot, below).
+- `gathering` (Capability API 1.870): optional, up to 40. Which loot table a gathering spot on the world map rolls (see Gathering and recipes, below).
+- `recipes` (Capability API 1.870): optional, up to 64. What the party can make at a camp or a workshop (see Gathering and recipes, below).
+- `supplies` (Capability API 1.873): optional, up to 12. What the party carries and uses up out on the land: food and water, light, tents, a vehicle's upkeep (see Supplies, below).
 
 ## An item
 
@@ -486,6 +489,71 @@ A won fight drops loot in every Game Mode game, once, into the party's bags. Wit
 - What drops goes into the shared view as an add does, the player's bag asked first, and what nobody can carry is left behind. The recap the Game Master gets says what dropped and that it is already in the bags, the journal says so, and a notification shows it.
 - The Game Master rolls a table in the story with `[loot: table="grave_goods" who="Ada"]` (`who=` for one character's bag), measured from where the turn began like its inventory tags, so a regenerated reply drops once. Each item that drops is answered as an add, and its instructions list your tables.
 
+## Gathering and recipes
+
+Game Mode's world map is getting gathering spots (herbs, ore, timber, salvage and fishing spots) and a way for the party to make things at a camp out on the land or at a town's workshop, without asking the model for each action. That is planned, separate work: Capability API 1.870 adds the declarations it will read, `gathering` and `recipes` in the `items` block, so your ruleset's games can use your own items there. Until the world map reads them, they are checked on import and nothing else uses them:
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- A gathering line names one of your `lootTables`, the lands it applies to with `habitats` (the world map's land names: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, the same names a creature's `habitats` use), and optionally the kinds of spot with `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Once the world map reads them, a spot takes the first line that fits it and rolls that table, so weights, counts and dice will work as they do for loot, and a spot no line fits will give Game Mode's own plain things.
+- A recipe has an `id`, an optional `label`, a `station` (`camp` or `workshop`), up to six `inputs` and one `output`, each one of your items as `<catalog>/<entry>` with a `count` (1 by default), and optionally the game `minutes` it takes.
+- What a gathered or made thing does is its item's own `use` (see Using items outside a fight). A raw root that sickens whoever eats it and the tonic brewed from it that warms and heals are two items: the root's `use` harms or puts on a condition, the tonic's heals.
+
+The Engine refuses a line whose table you do not declare, a recipe item your catalogs do not have, and two recipes with one id. An item in a catalog that is borrowed from another ruleset or kept in its own file is checked only for its catalog on import, as starting gear is, so whatever makes the recipe must still find the item before it changes the bags. A package that ships either key declares Capability API 1.870.
+
+## Supplies
+
+Some games keep the party counting rations, torches and fodder. Capability API 1.873 adds `supplies` to the `items` block: which of your items the party uses up out on the land, how fast, and what running out does. Like gathering and recipes, they are for Game Mode's world map, which is planned, separate work. Until it reads them, they are checked on import and nothing else uses them:
+
+```json
+"supplies": [
+  {
+    "id": "rations",
+    "label": "Food and water",
+    "items": ["kit/trail-ration", "kit/waterskin"],
+    "use": "day",
+    "harsh": { "habitats": ["desert"] },
+    "out": { "effects": ["no-recovery"], "puts": "exhausted", "after": 2 }
+  },
+  { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
+  { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
+  {
+    "id": "fodder",
+    "items": ["kit/fodder"],
+    "use": "distance",
+    "per": "vehicle",
+    "every": 10,
+    "vehicles": ["horse", "wagon"],
+    "out": { "effects": ["no-travel"] }
+  }
+]
+```
+
+- `items` lists up to eight of your items as `<catalog>/<entry>`; holding any of them counts as holding the supply, one each.
+- `use` says when it goes: `day` (each day the party spends away from a town or a home, walking or camped), `rest` (each rest taken out on the land), `dark` (each `every` hours spent in the dark: a dungeon, a cave, a night road) or `distance` (each `every` map cells a vehicle goes). `every` is 1 when left out and means nothing for `day` and `rest`.
+- `per` says who it is counted for: `member` (the default; every member of the party), `party`, or `vehicle` (every vehicle the party travels in). A vehicle's supply is used by `distance` and names the travel means it feeds with `vehicles`, words their names hold whole (`horse`, `car`, `ship`).
+- `count` is how many go each time, 1 by default.
+- `harsh` makes it go faster on some lands: `times` as many (2 by default) on its `habitats`, the world map's land names. Food and water in a desert, for instance.
+- `kept: true` is for a supply that is held, never used up, such as a tent: a `rest` out needs `count` of it, and a rest without them plays `out`.
+- `out` is what running short does: `effects` from a fixed menu the Engine knows how to play (`no-recovery`: rests out restore nothing; `half-rest`: they restore half; `short-sight`: the party sees less far around it; `more-ambush`: ambushes come more often; `no-travel`: the vehicle cannot be used), and optionally one of your sheet's live conditions it `puts` on once `after` more uses (0 by default) have gone short. Having the supply again takes the effects off; the condition stays until something clears it, a rest for instance.
+
+Your recipes can make supplies: a camp recipe that cooks rations from what the party gathered, a workshop one that makes torches. The Engine refuses a supply item your catalogs do not have, a condition your sheet does not declare, a vehicle's supply without `vehicles` or used other than by `distance`, `vehicles` on any other supply, `kept` on a supply that is not a rest's, an `out` that does nothing, and two supplies with one id. A package that ships `supplies` declares Capability API 1.873.
+
 ## Money
 
 Your `currencies` are the party's money. A coin is an item in the bags, a stack of each coin like any other, named by its `label`:
@@ -532,7 +600,7 @@ Your `currencies` are the party's money. A coin is an item in the bags, a stack 
 - `group`: the gear a character takes once of each group (a class's and a background's). Taking the same group again is a choice the player makes in the dialog, and adds to what is already in the bag. Gear with no group is its own group, never the same as a group of the same name.
 - `fits` reads the sheet without its live state, as carrying does. It only orders the list.
 - Taking is all or nothing: gear too heavy for its bearer is refused whole, and the dialog says what it weighs against what they can still carry. An item a layer takes out of the game is left out and named, and so is a list all of whose items it takes out; coins of a coin a layer takes out are paid in the largest coin left of the same worth, and the dialog shows them that way. Gear of which nothing is left is refused, so it is never marked as taken for nothing. A service is never offered from a list.
-- The import checks every item (in an inline catalog; a catalog in its own file is checked when the gear is taken), coin, plain item and `fits` reference, refuses a service, and refuses a count that would need more stacks than a bag takes at once.
+- The import checks every item (one in a catalog file of its own when the package installs or its package file is imported), coin, plain item and `fits` reference, refuses a service, and refuses a count that would need more stacks than a bag takes at once.
 
 ## Markets
 

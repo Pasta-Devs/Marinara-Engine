@@ -4,6 +4,9 @@ import {
   normalizeThinkingTagPairs,
   resolveManagedGenerationParameters,
   resolveProviderReasoningEffort,
+  type ChatOptions,
+  type GenerationParameters,
+  type ProviderReasoningEffort,
   type GenerationParameterSendMap,
   type ManagedGenerationParameterDefinition,
   type ThinkingTagPair,
@@ -13,16 +16,14 @@ import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { getLocalSidecarProvider } from "../llm/local-sidecar.js";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
-import {
-  mergeCustomParameters,
-  normalizeServiceTier,
-  parseStoredGenerationParameters,
-  resolveProviderTopK,
-} from "../../routes/generate/generate-route-utils.js";
 import { mergeModelContextLimit, resolveStoredModelContextLimit } from "./model-access-policy.js";
 import {
   keepsCodexDefaultEffort,
+  mergeCustomParameters,
   normalizeChatTopP,
+  normalizeServiceTier,
+  parseStoredGenerationParameters,
+  resolveProviderTopK,
   supportsAssistantReasoningPrefill,
 } from "./generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "./output-token-limits.js";
@@ -56,7 +57,7 @@ type GenerationParameterValues = {
   frequencyPenalty: number;
   presencePenalty: number;
   showThoughts: boolean;
-  reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
+  reasoningEffort: GenerationParameters["reasoningEffort"];
   verbosity: "low" | "medium" | "high" | null;
   serviceTier: "flex" | "priority" | null;
   assistantPrefill: string;
@@ -71,7 +72,6 @@ type GenerationParameterValues = {
 export type GenerationParameterArgs = {
   connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters">;
   chatMode: string;
-  isSceneChat: boolean;
   chatParameters: unknown;
   managedParameterDefinitions: ManagedGenerationParameterDefinition[];
   modelAccessPolicy: Parameters<typeof mergeModelContextLimit>[0];
@@ -98,8 +98,8 @@ export type ResolvedGenerationParameters = GenerationParameterArgs["initial"] & 
   parameterSources: Record<string, string>;
   connectionParams: ReturnType<typeof parseStoredGenerationParameters>;
   chatParams: ReturnType<typeof parseStoredGenerationParameters>;
-  resolvedEffort: "low" | "medium" | "high" | "xhigh" | "max" | null;
-  providerReasoningEffort: "none" | "low" | "medium" | "high" | "xhigh" | "max" | undefined;
+  resolvedEffort: ProviderReasoningEffort;
+  providerReasoningEffort: ChatOptions["reasoningEffort"];
   enableThinking: boolean;
   isClaudeNoSampling: boolean;
   providerTopK: number | undefined;
@@ -182,10 +182,6 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
     ),
   );
 
-  if (args.isSceneChat) {
-    forceParameters("scene", { maxTokens: 8192, reasoningEffort: "maximum", verbosity: "high" });
-  }
-
   if (args.chatMode === "game") {
     const capped = clampGenerationMaxOutputTokens({
       provider: args.connection.provider,
@@ -263,14 +259,12 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
 export function resolveReasoningMacroValue(args: {
   connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters">;
   chatMode: string;
-  isSceneChat: boolean;
   chatParameters: unknown;
   baseReasoningEffort: GenerationParameterValues["reasoningEffort"] | undefined;
 }): string {
   const { resolvedEffort } = resolveGenerationParameters({
     connection: args.connection,
     chatMode: args.chatMode,
-    isSceneChat: args.isSceneChat,
     chatParameters: args.chatParameters,
     managedParameterDefinitions: [],
     modelAccessPolicy: { suppressModelParameters: false },

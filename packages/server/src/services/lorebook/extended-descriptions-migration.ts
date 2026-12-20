@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Legacy Extended Descriptions → character/persona lorebooks
-// ──────────────────────────────────────────────
 //
 // Older cards could carry toggleable description blocks at
 // `altDescriptions` (and the alias `descriptionExtensions`). Character cards
@@ -14,7 +12,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 const SOURCE_AGENT_ID = "extended-descriptions-migration";
 const MIGRATION_METADATA_KEY = "extendedDescriptionsLorebook";
@@ -62,10 +60,6 @@ function parseJsonIfString(value: unknown): unknown {
   }
 }
 
-function asString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function readEnabled(entry: Record<string, unknown>): boolean {
   if (typeof entry.active === "boolean") return entry.active;
   if (typeof entry.enabled === "boolean") return entry.enabled;
@@ -90,23 +84,23 @@ function normalizeDescriptionEntry(raw: unknown, sourceKey: string, fallbackLabe
   if (!isRecord(parsed)) return null;
 
   const content =
-    asString(parsed.content) ||
-    asString(parsed.text) ||
-    asString(parsed.value) ||
-    asString(parsed.description) ||
-    asString(parsed.prompt);
+    trimmedStringOrEmpty(parsed.content) ||
+    trimmedStringOrEmpty(parsed.text) ||
+    trimmedStringOrEmpty(parsed.value) ||
+    trimmedStringOrEmpty(parsed.description) ||
+    trimmedStringOrEmpty(parsed.prompt);
   if (!content) return null;
 
   const label =
-    asString(parsed.label) ||
-    asString(parsed.name) ||
-    asString(parsed.title) ||
-    asString(parsed.key) ||
-    asString(parsed.id) ||
+    trimmedStringOrEmpty(parsed.label) ||
+    trimmedStringOrEmpty(parsed.name) ||
+    trimmedStringOrEmpty(parsed.title) ||
+    trimmedStringOrEmpty(parsed.key) ||
+    trimmedStringOrEmpty(parsed.id) ||
     fallbackLabel;
 
   return {
-    legacyId: asString(parsed.id) || null,
+    legacyId: trimmedStringOrEmpty(parsed.id) || null,
     label,
     content,
     enabled: readEnabled(parsed),
@@ -163,7 +157,8 @@ function collectLegacyDescriptions(data: CharacterData): LegacyDescription[] {
 }
 
 function collectPersonaLegacyDescriptions(persona: PersonaRow): LegacyDescription[] {
-  const row = persona as Record<string, unknown>;
+  // Legacy keys survive on the card itself (top level or extensions) since personas became cards.
+  const row = persona.data as unknown as Record<string, unknown>;
   const containers = [row];
   if (isRecord(row.extensions)) containers.push(row.extensions);
   if (isRecord(row.importMetadata)) containers.push(row.importMetadata);
@@ -350,7 +345,7 @@ async function migratePersona(db: DB, persona: PersonaRow, stats: MigrationStats
   let createdLorebook = false;
   if (!lorebook) {
     lorebook = (await lorebooksStore.create({
-      name: `${persona.name || "Persona"} — Extended Descriptions`,
+      name: `${persona.data.name || "Persona"} — Extended Descriptions`,
       description: "Automatically migrated from legacy Extended Descriptions on the persona card.",
       category: "character",
       scanDepth: 2,

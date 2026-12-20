@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 for (const mode of ["roleplay", "conversation"] as const) {
-  test(`${mode} card launch preserves its character when applying saved wizard defaults`, async ({
+  test(`${mode} card launch preserves its character when applying saved wizard defaults @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {
@@ -81,7 +81,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 
-  test(`${mode} wizard waits for saved defaults from another device`, async ({ page, request }) => {
+  test(`${mode} wizard waits for saved defaults from another device @desktop-only`, async ({ page, request }) => {
     await seedUIState(page, {
       hasCompletedOnboarding: true,
       sidebarOpen: false,
@@ -156,7 +156,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
   });
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   for (const mode of ["roleplay", "conversation"] as const) {
     test(`${mode} wizard defaults save, survive reload, and reset without profiles (${theme})`, async ({
       page,
@@ -254,7 +254,7 @@ for (const theme of ["dark", "light"] as const) {
         await expect(page.getByRole("button", { name: "Close chat settings", exact: true })).toBeVisible();
         const nextId = await create("Fresh setup");
         await page.evaluate((id) => localStorage.setItem("marinara-active-chat-id", id), nextId);
-        await page.reload();
+        await page.goto(`/?chat=${nextId}`);
         await open();
         await expect(nameInput).toHaveValue("Fresh setup");
         await lastStep();

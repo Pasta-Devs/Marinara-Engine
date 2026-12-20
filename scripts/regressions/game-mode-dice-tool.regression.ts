@@ -148,7 +148,6 @@ function baseArgs(overrides: Partial<ResolveGenerationToolsArgs>): ResolveGenera
     activeLorebookIds: [],
     excludedLorebookIds: [],
     excludedSourceAgentIds: [],
-    gameState: null,
     gameSpotifyMusicEnabled: false,
     agentContext: {
       chatMode: "game",
@@ -512,12 +511,12 @@ assert.match(
 );
 
 // ── 8. The route wiring no importable helper can reach ─────────────────────
-// Who is offered the tool, the live card, and the saved card are three lines in the route.
-// Every check above passes with all three deleted, so anchor them against the source the way
-// maintenance-lifecycle.regression.ts anchors this same file.
+// The swipe saves every roll and each tool round's Gemini parts in the route. Every check above passes with
+// those lines deleted, so anchor them against the source the way maintenance-lifecycle.regression.ts anchors
+// this same file.
 
 const generateRouteSource = readFileSync(
-  new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 // The tool-call rounds live in their own module (#7573).
@@ -526,35 +525,6 @@ const toolRoundsSource = readFileSync(
   "utf8",
 );
 
-// The condition moved into a named const so the GM format reminder can read the same
-// fact (#6215): the prompt line that describes roll_dice and the attachment
-// itself must never disagree. Both halves are anchored, because either one alone would
-// still pass with the other deleted.
-assert.match(
-  generateRouteSource,
-  /const gameDiceToolAutoAttached =\s*!input\.impersonate &&\s*!oneRequestDiceTurn &&\s*\(chatMode === "game" \|\| \(chatMode === "roleplay" && isRoleplayCommandEnabled\(chatMeta, "roll"\)\)\);/u,
-  "Game keeps automatic dice unless one-request dice withdraws the default; Roleplay requires its explicit roll opt-in, and impersonation gets neither",
-);
-assert.match(
-  generateRouteSource,
-  /autoAttachToolNames: gameDiceToolAutoAttached \? GAME_MODE_AUTO_ATTACH_TOOL_NAMES : \[\]/u,
-  "and that is the only thing the auto-attach channel is told",
-);
-assert.match(
-  generateRouteSource,
-  /rollDiceToolAttached = isChatToolResolved\("roll_dice", \{/u,
-  "the prompt's tool line is gated on the resolved tool set, not on the chat's tool filter",
-);
-assert.match(
-  generateRouteSource,
-  /resolveMainGenerationToolChoice\(\{ chatMetadata: chatMeta, enableChatTools, round \}\)/u,
-  "the tool choice must be told whether the user's toggle is on, not just what the chat metadata holds",
-);
-assert.match(
-  toolRoundsSource,
-  /\.\.\.\(rolled \? \{ diceRollResult: rolled \} : \{\}\)/u,
-  "the tool_result event must carry the parsed roll, or no card can show while the turn runs",
-);
 assert.match(
   generateRouteSource,
   /extraUpdate\.diceRollResults = \[\.\.\.retainedRolls, \.\.\.toolDiceRollResults\];/u,

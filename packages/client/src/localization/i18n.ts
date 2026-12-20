@@ -1,12 +1,13 @@
-import { createInstance, type TOptions } from "i18next";
+import type { TOptions } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { APP_LANGUAGE_OPTIONS, loadLocaleResource, resolveSupportedLocale } from "./locale-loader";
 import { DEFAULT_APP_LANGUAGE, type AppLanguage, type LocaleMetadata } from "./locale-types";
+import { i18n } from "./engine-i18n";
 
 const loadedMetadata = new Map<string, LocaleMetadata>();
 const englishMessageKeys = new Map<string, string[]>();
 
-export const i18n = createInstance();
+export { i18n };
 
 const initialization = i18n.use(initReactI18next).init({
   resources: {},

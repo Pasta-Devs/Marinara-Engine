@@ -1,10 +1,13 @@
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUpdateChatMetadata, chatKeys, conversationStatusKeys } from "../../../hooks/use-chats";
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { useUIStore } from "../../../stores/ui.store";
 import { api } from "../../../lib/api-client";
+import { useCharacters, usePersonaCardRows } from "../../../hooks/use-characters";
+import { getLinkedCharacterNames, readScheduleLinkRoster } from "../../../lib/character-schedule-links";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { Bot, RefreshCw } from "lucide-react";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { cn } from "../../../lib/utils";
@@ -12,6 +15,7 @@ import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { ConversationTimeZoneSelect } from "../../../components/chat/ConversationTimeZoneSelect";
 import { type Chat, type WeekSchedule } from "@marinara-engine/shared";
 import { Select } from "../../../components/ui/Select";
+import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 interface AutonomousMessagingSectionProps {
@@ -39,7 +43,18 @@ export function AutonomousMessagingSection({
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
   const updateMeta = useUpdateChatMetadata();
+  // Who shares time with whom, for the Edit schedules rows (links owned by persona cards count too).
+  const { data: characterRows } = useCharacters(open && isConversation);
+  const { data: personaCardRows } = usePersonaCardRows(open && isConversation);
+  const linkRoster = useMemo(() => {
+    const roster = readScheduleLinkRoster(characterRows);
+    for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
+    return roster;
+  }, [characterRows, personaCardRows]);
   const scheduleControlsRef = useRef<HTMLDivElement | null>(null);
+  // App-wide guidance for every schedule draft; it lives with the schedule controls it steers.
+  const schedulePreferences = useUIStore((s) => s.scheduleGenerationPreferences);
+  const setSchedulePreferences = useUIStore((s) => s.setScheduleGenerationPreferences);
   useEffect(() => {
     if (!open || initialSection !== "autonomous" || !isConversation) return;
     const frame = window.requestAnimationFrame(() => {
@@ -152,9 +167,7 @@ export function AutonomousMessagingSection({
         }
       } catch (error) {
         if (controller.signal.aborted) return;
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToGenerateSchedules"),
-        );
+        toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToGenerateSchedules"));
       } finally {
         scheduleGenerationAbortRef.current = null;
         isRegeneratingSchedulesRef.current = false;
@@ -321,6 +334,45 @@ export function AutonomousMessagingSection({
             <ConversationTimeZoneSelect compact containerQueries />
           </div>
 
+          {/* Schedule generation preferences — free-form authorial guidance */}
+          <label className="flex flex-col gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+              {localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationPreferences")}
+              <HelpTooltip
+                text={localizeUi("ui.chat.chatsettingsdrawer.freeFormGuidanceThatSteersHowCharacterSchedulesAre")}
+              />
+            </span>
+            <textarea
+              value={schedulePreferences}
+              onChange={(e) => setSchedulePreferences(e.target.value)}
+              placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGMakeEveryoneGoToSleepBeforeMidnight")}
+              className="min-h-[5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--muted-foreground)]/40"
+            />
+            <p className="text-[0.59375rem] text-[var(--muted-foreground)]/70">
+              {localizeUi("ui.chat.chatsettingsdrawer.globalSettingAppliesToEveryConversationChatSNext")}
+            </p>
+          </label>
+
+          {/* Active schedule-generation preference indicator */}
+          {schedulePreferences.trim() && (
+            <div
+              className="rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-2.5"
+              title={schedulePreferences.trim()}
+            >
+              <div className="min-w-0 flex-1">
+                <span className="block text-[0.6875rem] font-medium leading-snug text-[var(--foreground)]">
+                  {localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationPreferenceActive")}
+                </span>
+                <p className="mt-0.5 truncate text-[0.625rem] italic text-[var(--muted-foreground)]">
+                  "{schedulePreferences.trim()}"
+                </p>
+                <p className="mt-1 text-[0.59375rem] text-[var(--muted-foreground)]/70">
+                  {localizeUi("ui.chat.chatsettingsdrawer.willBeAppliedTheNextTimeSchedulesAreRegenerated")}
+                </p>
+              </div>
+            </div>
+          )}
+
           {hasGeneratedConversationSchedules && onOpenScheduleEditor && (
             <div className="mt-2 space-y-1.5">
               <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -331,6 +383,7 @@ export function AutonomousMessagingSection({
                 const scheduledDayCount = schedule?.days
                   ? Object.values(schedule.days).filter((blocks) => Array.isArray(blocks) && blocks.length > 0).length
                   : 0;
+                const linkedNames = getLinkedCharacterNames(linkRoster, charId);
                 return (
                   <button
                     key={charId}
@@ -338,8 +391,13 @@ export function AutonomousMessagingSection({
                     onClick={() => onOpenScheduleEditor(charId)}
                     className="flex w-full items-center justify-between gap-3 rounded-lg bg-[var(--secondary)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--accent)]/50"
                   >
-                    <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                      {charNameMap.get(charId) ?? "Unknown"}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-medium">{charNameMap.get(charId) ?? "Unknown"}</span>
+                      {linkedNames.length > 0 && (
+                        <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
+                          {localizeUi("schedule.links.cardSummary", { names: linkedNames.join(", ") })}
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
                       {schedule

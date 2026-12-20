@@ -4,7 +4,9 @@ import { ConversationPackageWindows, ConversationView } from "./ConversationView
 import { ChatCommonOverlays } from "./ChatCommonOverlays";
 import { ChatConnectedChatWindow } from "./ChatControlWindow";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
+import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import { useProvideChatGalleryActions } from "../../hooks/use-chat-gallery-actions";
+import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import type { ChatImage } from "../../hooks/use-gallery";
 import type { CharacterMap, MessageSelectionToggle, PeekPromptData, PersonaInfo } from "./chat-area.types";
 
@@ -54,11 +56,11 @@ type ConversationSurfaceProps = {
   onDelete: (messageId: string) => void;
   onRegenerate: (messageId: string) => void;
   onEdit: (messageId: string, content: string) => void;
-  /** N1: the user message whose reply failed, if any — drives the "Failed · Retry" line. */
+  /** The user message whose reply failed, if any — drives the "Failed · Retry" line. */
   failedReplyMessageId?: string | null;
   failedReplyReason?: string;
   onRetryFailedReply?: () => void;
-  /** R2: the reply that gets the checkup's quiet line, and the line itself. */
+  /** The reply that gets the checkup's quiet line, and the line itself. */
   replyCheckupMessageId?: string | null;
   replyCheckup?: ReactNode;
   onSetActiveSwipe: (messageId: string, index: number) => void;
@@ -74,7 +76,7 @@ type ConversationSurfaceProps = {
   onCloseSettings: (options?: { force?: boolean }) => void;
   onIllustrate?: (prompt?: string, messageRange?: [string, string]) => void;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
-  onGenerateSelfie?: (characterId?: string) => void | Promise<void>;
+  onGenerateSelfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   onGenerateVideo?: (characterId?: string) => void | Promise<void>;
   onAnimateImage?: (image: ChatImage, characterId?: string) => void | Promise<void>;
   onWizardFinish: (discarded?: boolean) => void;
@@ -188,8 +190,13 @@ export function ChatConversationSurface({
     [characterMap, chatCharIds, onAnimateImage, onGenerateSelfie, onGenerateVideo, onIllustrate, onIllustrateWithAgent],
   );
   useProvideChatGalleryActions(activeChatId, galleryActions);
+  const chatContextActions = useChatContextMenuActions();
   return (
-    <div data-component="ChatArea.Conversation" className="flex flex-1 overflow-hidden">
+    <div
+      data-component="ChatArea.Conversation"
+      className="flex flex-1 overflow-hidden"
+      onContextMenu={chatContextActions?.openChatBackgroundMenu}
+    >
       <div className="relative flex flex-1 flex-col overflow-hidden">
         <ConversationView
           chatId={activeChatId}

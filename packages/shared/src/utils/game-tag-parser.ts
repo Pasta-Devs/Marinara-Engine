@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: GM Tag Parser
 //
 // Extracts [music:], [sfx:], [bg:], [ambient:],
@@ -6,7 +5,6 @@
 // [direction:], [widget:], and other command tags
 // from GM narration output.
 // Returns clean content + extracted commands.
-// ──────────────────────────────────────────────
 
 import { parseSkillCheckTagBody, readGmTagAttributes, type SkillCheckTag } from "./skill-check-tag.js";
 import {
@@ -71,7 +69,7 @@ export interface PartyChangeTag {
   copyOf?: string;
   /** A condition of the game's ruleset the copy holds from the start. */
   condition?: string;
-  /** MRPG games (owner 2026-11-06): the level the Game Master has a late joiner come in at. */
+  /** MRPG games: the level the Game Master has a late joiner come in at. */
   level?: number;
   /** MRPG games: their growths and stats off the norm, as written ("strength+30, speed+20"). */
   growths?: string;
@@ -135,8 +133,7 @@ export interface ParsedGmTags {
   inventoryUpdates: InventoryTag[];
   /** Characters joining or leaving the party */
   partyChanges: PartyChangeTag[];
-  /** MRPG games: a room player's newly joined character brought in at the Game Master's level
-   *  (owner 2026-11-06), as [mrpg_join: character="Name" level="N" sister="tree" growths="…" stats="…"]. */
+  /** MRPG games: a room player's newly joined character brought in at the Game Master's level, as [mrpg_join: character="Name" level="N" sister="tree" growths="…" stats="…"]. */
   mrpgJoins: MrpgJoinTag[];
   /** Note or book content for reading display */
   readables: ReadableTag[];
@@ -760,7 +757,7 @@ export function parseGmTags(content: string): ParsedGmTags {
         const v = pair.slice(colonIdx + 1).trim();
         const stripped = v.replace(/^["']|["']$/g, "");
         if (k === "value") {
-          // A number only when that is all it is: "44/44" keeps its maximum (laptop 2026-10-25).
+          // A number only when that is all it is: "44/44" keeps its maximum.
           const parsed = /^[-+]?\d+(?:\.\d+)?%?$/.test(stripped) ? parseFloat(stripped) : NaN;
           changes.value = isNaN(parsed) ? stripped : parsed;
         } else if (k === "stat") changes.statName = stripped;
@@ -987,7 +984,7 @@ const REPUTATION_TAG = /\[reputation:([^[\]]*)\]/gi;
 
 /**
  * Every `[reputation: npc="Name" action="helped"]` tag in a text, its attributes in any order. A
- * world's person may also be named by `id="..."` (worldgen W2), which wins over the name when two
+ * world's person may also be named by `id="..."`, which wins over the name when two
  * tracked people share one. A tag without an action, or with neither a name nor an id, is skipped.
  */
 export function readReputationTags(text: string): Array<{ npcName: string; action: string; id?: string }> {

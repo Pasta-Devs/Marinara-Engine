@@ -10,20 +10,15 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   RULESET_PASS_OPTION,
   rulesetCombatantMind,
   rulesetReachableCells,
   rulesetStatBlockFromCreature,
-  supportedCapabilityApi,
   type CombatAiHints,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -31,21 +26,21 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { rulesetAreaCells } from "../../../../packages/shared/src/features/ruleset-combat/grid.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-combat-minds-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("combat-minds");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 761);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const types = [
     { id: "beast", label: "Beast", mind: "instinct" },
     { id: "construct", label: "Construct", mind: "mindless" },
@@ -68,16 +63,6 @@ try {
     doc.combat.creatureTypes = { types: options.types ?? types };
     if (options.minds !== null) doc.combat.minds = options.minds ?? minds;
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (document: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(document);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const claw = {
     id: "claw",
@@ -229,7 +214,7 @@ try {
     assert.equal(state.enemies[0]!.tactics!.mind, mind, "its profile made with its mind");
   }
 
-  // Whom it goes for by what it is (P6): a genius at whoever has done its side the most harm, an animal
+  // Whom it goes for by what it is: a genius at whoever has done its side the most harm, an animal
   // at the weaker.
   for (const [mind, expected] of [
     ["genius", "striker"],
@@ -737,7 +722,7 @@ try {
         }
   }
 
-  // A tactician keeps the slot its Counterspell needs (P8): with one 3rd-level slot left it casts its
+  // A tactician keeps the slot its Counterspell needs: with one 3rd-level slot left it casts its
   // cantrip, and spends the slot freely with another left or as a creature that thinks less.
   {
     const caster = [
@@ -787,7 +772,7 @@ try {
     assert.equal(cast("cunning", { "3": 1 }), "bolt", "a cunning creature does not plan for it");
   }
 
-  // ── Planning ahead (P8): a help put up while the fight is far, and keeping its distance ──
+  // ── Planning ahead: a help put up while the fight is far, and keeping its distance ──
   {
     const wide = (
       placements: Record<string, { x: number; y: number }>,
@@ -887,8 +872,7 @@ try {
     assert.deepEqual(far?.targetIds, ["mage"]);
     assert.equal(prepares("genius", 20)?.optionId, "veil");
     assert.equal(prepares("cunning", 20)?.optionId, "spark", "a cunning one just shoots");
-    // With the knight a walk away the ward is worth the blows it turns aside before long (class pass
-    // 2026-10-24: Shield of Faith never cast), more than a 1d6 chip shot.
+    // With the knight a walk away the ward is worth the blows it turns aside before long (Shield of Faith never cast), more than a 1d6 chip shot.
     assert.equal(prepares("tactical", 6)?.optionId, "veil", "with the knight a walk away, it wards itself");
 
     // Keeping its distance: a tactician shoots and steps back out of the knight's walk; a cunning one
@@ -1030,8 +1014,43 @@ try {
       );
       assert.notEqual(shot?.mode, "disadvantage", "and not at disadvantage");
     }
+    // A bow better than its claw only by costing three actions is not worth the step (1.856).
+    for (const price of [1, 3]) {
+      const misty = { id: "misty", name: "Misty Step", budget: "bonus", teleport: { distance: 30 } };
+      const longbow = { ...bow, damage: { count: 2, sides: 6, flat: 5 }, ...(price > 1 ? { price } : {}) };
+      const { encounter, state } = wide(
+        { archer: { x: 3, y: 3 }, knight: { x: 2, y: 3 } },
+        {
+          archer: {
+            side: "enemy",
+            block: block({ type: "humanoid", mind: "cunning", actions: [claw, longbow, misty] }),
+          },
+          knight: { side: "party", block: block({ health: 80, actions: [claw] }) },
+        },
+        { archer: { ...master, temperament: "disciplined" } },
+      );
+      rulesetCombatant(encounter, "archer")!.budgets.action = 3;
+      state.rulesetFight = {
+        encounter,
+        events: [],
+        eventSeq: 0,
+        controllers: { knight: "manual" },
+        bosses: [],
+      } as never;
+      assert.ok(commandRulesetCombatDirector(definition, state, { type: "continue" }).ok);
+      const turn = state.rulesetFight!.events.map((entry) => entry.event);
+      assert.ok(
+        turn.some((event) => event.type === "attack" && event.actorId === "archer"),
+        `it attacked: ${JSON.stringify(turn)}`,
+      );
+      assert.equal(
+        turn.some((event) => event.type === "teleported"),
+        price === 1,
+        `a bow of ${price}: ${JSON.stringify(turn)}`,
+      );
+    }
     // Hurt, it steps out of the reach of a glaive that reaches two squares, not just off the cell
-    // beside it (AI pass 2026-10-24: a Misty Step two squares from a young dragon, in its bite).
+    // beside it (a Misty Step two squares from a young dragon, in its bite).
     {
       const misty = { id: "misty", name: "Misty Step", budget: "bonus", teleport: { distance: 10 } };
       const glaive = { ...claw, id: "glaive", name: "Glaive", reach: 10 };
@@ -1104,7 +1123,7 @@ try {
       );
     }
     // Nearly dead and standing in the knight's aura, whose next start-of-turn tick would finish it: it
-    // walks out and shoots from the edge rather than staying to claw and die (playtest 2026-10-23: two
+    // walks out and shoots from the edge rather than staying to claw and die (two
     // cultists that stayed in Spirit Guardians). With health to spare it may stay.
     {
       const stays = (health: number) => {
@@ -1148,7 +1167,7 @@ try {
       assert.equal(stays(4), false, "at 4 health it leaves the aura");
     }
     // With nothing worth doing at all, it does not end its turn inside the aura either: it steps out
-    // (re-test 2026-10-24: a cleric at 8 health stood up in Spirit Guardians and stood there).
+    // (a cleric at 8 health stood up in Spirit Guardians and stood there).
     {
       const { encounter, state } = wide(
         { cultist: { x: 3, y: 3 }, knight: { x: 2, y: 3 } },
@@ -1194,7 +1213,7 @@ try {
       );
     }
     // It does not walk through its own burning oil to reach whoever it goes for when another is as
-    // near on its own side of it (I3 re-test 2026-10-24: a rogue that walked through his own oil to
+    // near on its own side of it (a rogue that walked through his own oil to
     // reach a ghoul).
     {
       const stab = {
@@ -1253,7 +1272,7 @@ try {
         `the one on its own side of the oil: ${JSON.stringify(picked)}`,
       );
     }
-    // Nor steps into it to strike the one beyond it (re-test 2026-10-24: a rogue at 7 health that
+    // Nor steps into it to strike the one beyond it (a rogue at 7 health that
     // stepped into his own burning oil to stab an ogre, and again to scatter caltrops).
     {
       const stab = {
@@ -1306,7 +1325,7 @@ try {
       assert.ok(!picked?.to || picked.to.x < 5, `it stays out of its own oil: ${JSON.stringify(picked)}`);
     }
     // Nor sprints through it, or its caltrops, to close on somebody far off: it stops short of them
-    // (AI pass 2026-10-24: a rogue dashed through his own burning oil and caltrops).
+    // (a rogue dashed through his own burning oil and caltrops).
     {
       const stab = {
         id: "stab",
@@ -1358,7 +1377,7 @@ try {
       );
     }
     // Nor poured beside a friend at grips with somebody, who steps where the fight goes and into it
-    // (re-test 2026-10-24: burning oil a cell from the fighter brawling the ghouls).
+    // (burning oil a cell from the fighter brawling the ghouls).
     {
       const pour = {
         id: "pour",
@@ -1407,8 +1426,7 @@ try {
         `not beside the orc at grips with the knight: ${JSON.stringify(there)}`,
       );
     }
-    // Nor poured on a square one of its own stands on, to catch the foe beside them (re-test
-    // 2026-10-24: burning oil on the fighter's square to reach a wolf).
+    // Nor poured on a square one of its own stands on, to catch the foe beside them (burning oil on the fighter's square to reach a wolf).
     {
       const pour = {
         id: "pour",
@@ -1458,8 +1476,7 @@ try {
         `not on the orc's square: ${JSON.stringify(picked)}`,
       );
     }
-    // A blow worth little against a sturdy target still says why it was struck (re-test 2026-10-24:
-    // a zombie's slam on the fighter with no reason given).
+    // A blow worth little against a sturdy target still says why it was struck (a zombie's slam on the fighter with no reason given).
     {
       const tap = {
         id: "tap",
@@ -1495,7 +1512,7 @@ try {
         `the slam says why: ${JSON.stringify(turn)}`,
       );
     }
-    // A fight in which nothing can change is called off rather than played for ever (K1, K6, K8: a
+    // A fight in which nothing can change is called off rather than played for ever (a
     // board nobody could cross, spare orders that never knock anybody out, a hill both sides stood on).
     {
       const { encounter, state } = wide(
@@ -1549,19 +1566,6 @@ try {
   {
     const gate =
       "A ruleset with how much thought a creature puts into a fight (a creature's or a creature type's mind, or combat.minds) requires schemaVersion 2 and capabilityApi 1.761 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(760) as never, fiveE()), gate);
     assert.equal(
       getCapabilityPackageInstallIssue(manifest(760) as never, fiveE({ types: [{ id: "x", label: "X" }] })),
@@ -1576,5 +1580,5 @@ try {
     "Combat minds: a kraken a genius, an ape by instinct, a golem and a zombie mindless; the mindless go at the nearest, a hurt coward gets away, a guard goes at whoever is on its friend, a genius at whoever does its side most harm, an animal at the weaker; a tactician keeps its last slot for its answer, wards itself while the fight is far and steps back after a shot; gated at 1.761.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

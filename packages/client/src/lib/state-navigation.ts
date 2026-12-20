@@ -4,7 +4,7 @@ import { useChatStore } from "../stores/chat.store";
 import { isMobileShellViewport, useUIStore, type HomeRequest } from "../stores/ui.store";
 import { requestProfessorMariOpen } from "./professor-mari-open";
 import type { ProfessorMariNavigationTarget } from "./professor-mari-navigation";
-import { isOmnibarSettingsTarget } from "./settings-registry";
+import { isOmnibarSettingsTarget, SETTINGS_SEARCHABLE_CONTROLS } from "./settings-registry";
 
 const DISCORD_INVITE_URL = "https://discord.com/invite/KdAkTg94ME";
 const SUPPORT_URL = "https://ko-fi.com/marinara_spaghetti";
@@ -39,10 +39,10 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
     ui.closeRightPanel();
   } else if (target.kind === "chat") {
     // On the phone shell the sidebar is a full-screen sheet, so opening it here
-    // would cover the chat we just navigated to (F3, slice 41); closing it when
+    // would cover the chat we just navigated to; closing it when
     // it was already open before this navigation covers the same case for a
     // sheet the user had open beforehand, not just one this action would have
-    // opened (O4 item 6).
+    // opened.
     if (isMobileShellViewport()) ui.setSidebarOpen(false);
     else ui.setSidebarOpen(true);
     ui.closeRightPanel();
@@ -50,9 +50,16 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
   } else if (target.kind === "panel") {
     ui.openRightPanel(target.panel);
   } else if (target.kind === "settings" && isOmnibarSettingsTarget(target)) {
-    // Q2: these live in the omnibar's settings view, which keeps the omnibar open.
+    // These live in the omnibar's settings view, which keeps the omnibar open.
     ui.openOmnibarSettings(target.controlId ?? null);
     return true;
+  } else if (
+    target.kind === "settings" &&
+    target.controlId &&
+    SETTINGS_SEARCHABLE_CONTROLS.some((control) => control.id === target.controlId && control.home)
+  ) {
+    ui.openRightPanel("connections");
+    ui.openModal("job-settings", { job: "voice" });
   } else if (target.kind === "settings") {
     ui.setSettingsTab(target.tab);
     ui.setSettingsTargetControlId(target.controlId ?? null);

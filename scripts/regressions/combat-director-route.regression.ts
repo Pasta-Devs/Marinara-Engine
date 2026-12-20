@@ -14,8 +14,9 @@ const { createGameRulesetsStorage } =
   await import("../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { createGameEngineStateStorage } =
   await import("../../packages/server/src/services/storage/game-engine-state.storage.js");
-const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE } =
-  await import("../../packages/server/src/routes/combat-director.routes.js");
+const { combatDirectorRoutes } = await import("../../packages/server/src/routes/combat-director.routes.js");
+const { COMBAT_DIRECTOR_NAMESPACE } =
+  await import("../../packages/server/src/services/game/combat-director-session.js");
 const db = await getDB(),
   app = Fastify(),
   chats = createChatsStorage(db),
@@ -407,7 +408,7 @@ try {
     assert.equal((await post("/combat/start", input)).json().error, "Unsupported combat save.");
   }
   // A potion that lasts an hour (600 rounds) carried in from the story lasts the rest of the fight,
-  // and never refuses the fight (laptop 2026-10-25: a Potion of Climbing in a bag kept a party out of
+  // and never refuses the fight (a Potion of Climbing in a bag kept a party out of
   // every tactical fight). So does a status or a cooldown left long.
   {
     const longChat = await chats.create({ name: "Director long effect proof", mode: "game", characterIds: [] });
@@ -737,7 +738,7 @@ try {
     assert.equal(refusedPotion.statusCode, 400, refusedPotion.body);
     assert.deepEqual(JSON.parse((await chats.getById(noItemsChat.id))!.metadata).gameInventory, potions);
   }
-  // A game set to take turns by initiative (combat C6c) starts its tactical fight with an order; a per-chat
+  // A game set to take turns by initiative starts its tactical fight with an order; a per-chat
   // choice outweighs the setup's, and a game that says nothing starts by side.
   for (const [setupOrder, chatOrder, expected] of [
     ["initiative", undefined, true],

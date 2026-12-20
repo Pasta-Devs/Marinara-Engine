@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Agent Configs, Runs & Memory
-// ──────────────────────────────────────────────
 import { eq, ne, and, desc, lte, notInArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { agentConfigs, agentRuns, agentMemory, messages, appSettings } from "../../db/schema/index.js";
@@ -46,11 +43,28 @@ function keepLatestConfigPerType<T extends { type: string }>(rows: T[]): T[] {
   return latestRows;
 }
 
+/**
+ * A built-in Agent's description and author belong to its package manifest, not to the saved row (#10500).
+ * Reads show the manifest's values, so a package update reaches installs that already saved the Agent.
+ */
 function normalizeAgentConfigRow<T extends AgentConfigRow | null>(row: T): T {
   if (!row) return row;
   const phase = normalizeAgentPhaseForType(row.type, row.phase);
-  if (phase === row.phase) return row;
-  return { ...row, phase } as T;
+  const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === row.type);
+  const description = builtIn?.description ?? row.description;
+  let settings = row.settings;
+  if (builtIn) {
+    const parsed = parseAgentSettingsRecord(row.settings);
+    if (parsed.author !== builtIn.author) settings = JSON.stringify({ ...parsed, author: builtIn.author });
+  }
+  if (phase === row.phase && description === row.description && settings === row.settings) return row;
+  return { ...row, phase, description, settings } as T;
+}
+
+/** A built-in's saved author is always its manifest's. */
+function withManifestAuthor(type: string, settings: Record<string, unknown>): Record<string, unknown> {
+  const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === type);
+  return builtIn ? { ...settings, author: builtIn.author } : settings;
 }
 
 function isRemovedBuiltInAgentType(type: string): boolean {
@@ -198,7 +212,7 @@ export function createAgentsStorage(db: DB) {
   }
 
   return {
-    // ── Config CRUD ──
+    // Config CRUD
 
     async list() {
       return listLatest();
@@ -257,13 +271,13 @@ export function createAgentsStorage(db: DB) {
       const timestamp = now();
       const requestedCustomType = isRemovedBuiltInAgentType(input.type) ? `${input.type}-custom` : input.type;
       const type = builtInType ? input.type : await getUniqueCustomType(requestedCustomType, id);
-      const settings = { ...(input.settings ?? {}) };
+      const settings = withManifestAuthor(type, { ...(input.settings ?? {}) });
       if (input.resultType) settings.resultType = input.resultType;
       await db.insert(agentConfigs).values({
         id,
         type,
         name: input.name,
-        description: input.description ?? "",
+        description: BUILT_IN_AGENTS.find((agent) => agent.id === type)?.description ?? input.description ?? "",
         phase: normalizeAgentPhaseForType(type, input.phase),
         enabled: "true",
         connectionId: input.connectionId ?? null,
@@ -278,11 +292,12 @@ export function createAgentsStorage(db: DB) {
 
     async update(id: string, data: Partial<CreateAgentConfigInput>) {
       const updateFields: Record<string, unknown> = { updatedAt: now() };
-      const previous = data.settings !== undefined ? await getById(id) : null;
+      const current = await getById(id);
+      const builtIn = current ? isBuiltInAgentType(current.type) : false;
+      const previous = data.settings !== undefined ? current : null;
       if (data.name !== undefined) updateFields.name = data.name;
-      if (data.description !== undefined) updateFields.description = data.description;
+      if (data.description !== undefined && !builtIn) updateFields.description = data.description;
       if (data.phase !== undefined) {
-        const current = await getById(id);
         updateFields.phase = normalizeAgentPhaseForType(current?.type ?? "", data.phase);
       }
       if (data.connectionId !== undefined) updateFields.connectionId = data.connectionId;
@@ -290,11 +305,10 @@ export function createAgentsStorage(db: DB) {
       if (data.promptTemplate !== undefined) updateFields.promptTemplate = data.promptTemplate;
       if (data.settings !== undefined || data.resultType !== undefined) {
         if (data.settings !== undefined) {
-          const settings = { ...data.settings };
+          const settings = withManifestAuthor(current?.type ?? "", { ...data.settings });
           if (data.resultType !== undefined) settings.resultType = data.resultType;
           updateFields.settings = JSON.stringify(settings);
         } else {
-          const current = await getById(id);
           const currentSettings = parseAgentSettingsRecord(current?.settings);
           updateFields.settings = JSON.stringify({ ...currentSettings, resultType: data.resultType });
         }
@@ -353,7 +367,7 @@ export function createAgentsStorage(db: DB) {
       });
     },
 
-    // ── Agent Runs ──
+    // Agent Runs
 
     async saveRun(input: {
       agentConfigId: string;
@@ -466,18 +480,6 @@ export function createAgentsStorage(db: DB) {
             options.excludeMessageId ? ne(agentRuns.messageId, options.excludeMessageId) : undefined,
           ),
         )
-        .orderBy(desc(agentRuns.createdAt))
-        .limit(1);
-      return rows[0]?.agent_runs ?? null;
-    },
-
-    /** Get the most recent run of an agent type in a given chat, regardless of success. */
-    async getLastRunByType(agentType: string, chatId: string) {
-      const rows = await db
-        .select()
-        .from(agentRuns)
-        .innerJoin(agentConfigs, eq(agentRuns.agentConfigId, agentConfigs.id))
-        .where(and(eq(agentConfigs.type, agentType), eq(agentRuns.chatId, chatId)))
         .orderBy(desc(agentRuns.createdAt))
         .limit(1);
       return rows[0]?.agent_runs ?? null;
@@ -604,7 +606,7 @@ export function createAgentsStorage(db: DB) {
       return this.getRunWithConfig(id, chatId);
     },
 
-    // ── Agent Memory (persistent KV per agent per chat) ──
+    // Agent Memory (persistent KV per agent per chat)
 
     async getMemory(agentConfigId: string, chatId: string): Promise<Record<string, unknown>> {
       const resolvedAgentConfigId = await resolveAgentConfigId(agentConfigId);
@@ -703,31 +705,14 @@ export function createAgentsStorage(db: DB) {
       await db.delete(agentRuns).where(and(eq(agentRuns.chatId, chatId), eq(agentRuns.resultType, "echo_message")));
     },
 
-    /** Delete all agent runs for a specific chat. */
     async clearRunsForChat(chatId: string) {
       await db.delete(agentRuns).where(eq(agentRuns.chatId, chatId));
     },
 
-    /** Delete all agent memory entries for a specific chat. */
     async clearMemoryForChat(chatId: string) {
       await db.delete(agentMemory).where(eq(agentMemory.chatId, chatId));
     },
 
-    /** Delete a specific memory key for an agent in a chat. */
-    async deleteMemoryKey(agentConfigId: string, chatId: string, key: string) {
-      const resolvedAgentConfigId = await resolveAgentConfigId(agentConfigId);
-      await db
-        .delete(agentMemory)
-        .where(
-          and(
-            eq(agentMemory.agentConfigId, resolvedAgentConfigId),
-            eq(agentMemory.chatId, chatId),
-            eq(agentMemory.key, key),
-          ),
-        );
-    },
-
-    /** Delete all memory for a specific agent in a specific chat. */
     async clearMemoryForAgentInChat(agentConfigId: string, chatId: string) {
       const resolvedAgentConfigId = await resolveAgentConfigId(agentConfigId);
       await db

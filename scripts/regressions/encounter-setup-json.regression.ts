@@ -1,11 +1,11 @@
 /**
- * A fight's setup is JSON a model wrote. One that broke a line inside a string (laptop playtest
- * 2026-10-30: "Shape Dru" / "id", and the first Start combat failed) is read with the break escaped,
+ * A fight's setup is JSON a model wrote. One that broke a line inside a string ("Shape Dru" / "id", and the first Start combat failed) is read with the break escaped,
  * and nothing else about the reading changes.
  */
 import assert from "node:assert/strict";
 
-const { parseJSON, escapeRawStringBreaks } = await import("../../packages/server/src/routes/encounter.routes.js");
+const { parseJSON, escapeRawStringBreaks } =
+  await import("../../packages/server/src/services/game/combat-encounter-blueprint.js");
 
 const broken = '```json\n{"party":[{"name":"Shape Dru\nid","note":"a\ttab"}],"enemies":[]}\n```';
 assert.deepEqual(parseJSON(broken), { party: [{ name: "Shape Dru\nid", note: "a\ttab" }], enemies: [] });

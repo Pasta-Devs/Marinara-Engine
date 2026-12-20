@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: the built-in voice models (Kokoro-82M, Supertonic 3), run inside the Engine for the Voice job
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   BuiltinTtsModelId,
@@ -9,17 +7,18 @@ import type {
   BuiltinTtsSupertonicLanguage,
 } from "@marinara-engine/shared";
 import { api, ApiError, getApiErrorMessage } from "../lib/api-client";
+import { IS_LITE_BUILD } from "../lib/build-flags";
+import { ttsKeys } from "../lib/query-keys";
 
 export const builtinTtsKey = ["builtin-tts", "status"] as const;
 const BASE = "/builtin-tts";
-const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
 
 /** Status; polled every second while a model downloads or loads. */
 export function useBuiltinTts(enabled = true) {
   return useQuery({
     queryKey: builtinTtsKey,
     queryFn: () => api.get<BuiltinTtsStatus>(`${BASE}/status`),
-    enabled: enabled && !isLite,
+    enabled: enabled && !IS_LITE_BUILD,
     staleTime: 5_000,
     refetchInterval: (query) => {
       const data = query.state.data;
@@ -33,7 +32,9 @@ export function useBuiltinTts(enabled = true) {
 function settle(qc: ReturnType<typeof useQueryClient>, status?: BuiltinTtsStatus) {
   if (status) qc.setQueryData(builtinTtsKey, status);
   void qc.invalidateQueries({ queryKey: builtinTtsKey });
-  void qc.invalidateQueries({ queryKey: ["tts", "voices"] });
+  void qc.invalidateQueries({ queryKey: ttsKeys.voicesRoot });
+  // The TTS settings say whether the narrator's own source can still read (#9970), and it can be this model.
+  void qc.invalidateQueries({ queryKey: ttsKeys.config });
 }
 
 function useBuiltinTtsAction<TInput>(run: (input: TInput) => Promise<BuiltinTtsStatus>) {

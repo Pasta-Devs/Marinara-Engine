@@ -517,7 +517,7 @@ assert.equal(streamedDirectiveSplitAfterPrefix.push("]Arrival text."), "Arrival 
 assert.equal(streamedDirectiveSplitAfterPrefix.flush(), "");
 
 const generateRouteSource = readFileSync(
-  new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 const inlineThinkingStart = generateRouteSource.indexOf(

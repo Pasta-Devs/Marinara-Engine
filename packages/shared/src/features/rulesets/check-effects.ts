@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: what changes a check outside a fight
 //
 // A character's active conditions, the levels their tracks have reached, and what their items do while
 // worn or while only carried, read for one check or save. Each says it in the condition vocabulary:
 // advantage or disadvantage, numbers added or taken, saves failed without a roll, narrowed to some
 // skills or saves. The check resolver rolls what comes out of here; a fight reads its own conditions.
-// ──────────────────────────────────────────────
 import type {
   RulesetConditionImmunityFrom,
   RulesetCatalogEntriesById,
@@ -22,7 +20,8 @@ import type {
   RulesetValueRef,
 } from "../../schemas/ruleset.schema.js";
 import { parseRulesetCombatDice } from "../ruleset-combat/dice.js";
-import { evaluateRulesetSheetLive, readRulesetLive, rulesetEntryNamed } from "./live-state.js";
+import { evaluateRulesetSheetLive, readRulesetLive, rulesetConditionSaid, rulesetEntryNamed } from "./live-state.js";
+import { rulesetKindsCounted } from "./modifier-kinds.js";
 import {
   resolveRulesetValueRef,
   rulesetHeldItemDoes,
@@ -99,6 +98,9 @@ export function rulesetSaveAgainstMatches(
  *  reached, or one item's worn or carried effect. `name` is what a record calls it. */
 export interface RulesetCheckSource {
   name: string;
+  /** A level can defeat its holder unless the holder is immune to its track. */
+  track?: string;
+  defeats?: true;
   effects?: readonly string[];
   modifiers?: readonly RulesetEffectModifier[];
   failsSaves?: readonly string[];
@@ -139,6 +141,22 @@ export interface RulesetCheckSource {
   checkFloor?: RulesetCheckFloor;
 }
 
+/** A condition as it stands at the number it is held at (1.860): what is written for each point of it is
+ *  a plain change here, so whatever reads a modifier or a budget reads the one number. */
+export function rulesetConditionAt(
+  entry: RulesetCombatCondition,
+  points: number,
+): RulesetCombatCondition & { points: number } {
+  const times = <T extends { perValue?: number; flat?: number }>({ perValue, ...change }: T) =>
+    perValue === undefined ? change : { ...change, flat: perValue * points };
+  return {
+    ...entry,
+    points,
+    ...(entry.modifiers ? { modifiers: entry.modifiers.map(times) } : {}),
+    ...(entry.budgets ? { budgets: entry.budgets.map(times) } : {}),
+  };
+}
+
 /**
  * Everything that changes this character's checks outside a fight. A condition counts while it is
  * active on the sheet (a gate on who applied it has nobody to measure outside a fight, so it counts),
@@ -160,13 +178,15 @@ export function rulesetCheckSources(
   const sheet = () => (evaluated ??= evaluateRulesetSheetLive(definition, build, stored, items));
   if (combat?.conditions?.length || combat?.levels?.length) {
     const live = readRulesetLive(definition, build, stored);
-    const active = new Map(live.conditions.filter((entry) => entry.active).map((entry) => [entry.id, entry.label]));
+    const active = new Map(live.conditions.filter((entry) => entry.active).map((entry) => [entry.id, entry]));
     for (const entry of combat.conditions ?? []) {
-      const label = active.get(entry.condition);
-      if (label !== undefined) sources.push({ ...entry, name: label });
+      const held = active.get(entry.condition);
+      if (!held) continue;
+      const at = held.points === undefined ? entry : rulesetConditionAt(entry, held.points);
+      sources.push({ ...at, name: rulesetConditionSaid(held) });
     }
     // Levels of one value that each add the same weapon dice on a critical are one line, their dice
-    // summed (ship readiness 2026-10-25: Brutal Critical read four "one more weapon die" lines).
+    // summed (Brutal Critical read four "one more weapon die" lines).
     const folded = new Map<string, RulesetCheckSource>();
     for (const level of combat.levels ?? []) {
       const value =
@@ -416,6 +436,8 @@ export function rulesetCheckEffects(
       }
     }
   }
+  // Of one kind only the best and the worst count (1.860), over every source at once.
+  found.modifiers = rulesetKindsCounted(found.modifiers, (one) => one.modifier);
   return found;
 }
 
@@ -669,8 +691,7 @@ export function rulesetHideLines(
   return (["resist", "vulnerable", "immune", "conditionImmunities"] as const).flatMap((kind) => {
     const names = sources.flatMap((source) =>
       (source[kind] ?? []).map((entry) => {
-        // The tags a blow is let through by, by the ruleset's own words for them (ship readiness
-        // 2026-10-25: "fire except magic_weapon silvered").
+        // The tags a blow is let through by, by the ruleset's own words for them ("fire except magic_weapon silvered").
         if (typeof entry !== "string")
           return text("game.ruleset.hides.except", {
             type: entry.type,

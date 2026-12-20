@@ -7,8 +7,87 @@ import { usePersonas } from "../../hooks/use-characters";
 
 export const MULTIPLAYER_INPUT_CLASS =
   "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base text-[var(--foreground)] outline-none focus:ring-2 focus:ring-[var(--ring)] sm:text-sm";
-export const MULTIPLAYER_BUTTON_CLASS =
-  "mari-chrome-control !min-h-10 rounded-lg px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50";
+/** MULTIPLAYER_BUTTON_CLASS after its chrome class, for a `Button`, which adds that class itself. */
+export const MULTIPLAYER_BUTTON_LAYOUT_CLASS =
+  "!min-h-10 rounded-lg px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50";
+export const MULTIPLAYER_BUTTON_CLASS = `mari-chrome-control ${MULTIPLAYER_BUTTON_LAYOUT_CLASS}`;
+
+export function MultiplayerHostingHelp({ tlsAvailable }: { tlsAvailable?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-1 break-words text-xs leading-relaxed">
+      {tlsAvailable === false && (
+        <p role="alert" className="text-[var(--destructive)]">
+          {t("multiplayer.host.tlsRequired")}
+        </p>
+      )}
+      <details>
+        <summary className="cursor-pointer py-2 font-semibold">{t("multiplayer.host.setupHelp")}</summary>
+        <ol className="list-decimal space-y-3 pl-5">
+          <li className="space-y-1">
+            <p>{t("multiplayer.host.certificateHelp")}</p>
+            <p>{t("multiplayer.host.tailscaleHelp")}</p>
+            <code
+              dir="ltr"
+              className="block select-all whitespace-pre-wrap rounded-lg bg-[var(--secondary)] p-2 [overflow-wrap:anywhere]"
+            >
+              {t("multiplayer.host.tailscaleCommand")}
+            </code>
+          </li>
+          <li className="space-y-1">
+            <p>{t("multiplayer.host.tlsHelp")}</p>
+            <code
+              dir="ltr"
+              className="block select-all whitespace-pre-wrap rounded-lg bg-[var(--secondary)] p-2 [overflow-wrap:anywhere]"
+            >
+              {t("multiplayer.host.tlsPaths")}
+            </code>
+          </li>
+          <li>{t("multiplayer.host.roomHelp")}</li>
+          <li>{t("multiplayer.host.partyHelp")}</li>
+        </ol>
+      </details>
+    </div>
+  );
+}
+
+export function MultiplayerPasswordField({
+  value,
+  onChange,
+  creating = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  creating?: boolean;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const spaces = value.length >= 12 && value.trim().length < 12;
+  return (
+    <div className="space-y-1 text-xs">
+      <label htmlFor={id} className="block font-medium">
+        {t("multiplayer.password")}
+      </label>
+      <input
+        id={id}
+        type="password"
+        autoComplete={creating ? "new-password" : "off"}
+        minLength={12}
+        maxLength={128}
+        value={value}
+        aria-invalid={spaces}
+        aria-describedby={spaces || creating ? `${id}-help` : undefined}
+        onChange={(event) => onChange(event.target.value)}
+        className={MULTIPLAYER_INPUT_CLASS}
+      />
+      {(spaces || creating) && (
+        <p id={`${id}-help`} className={spaces ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]"}>
+          {t(spaces ? "multiplayer.passwordSpaces" : "multiplayer.host.passwordHelp")}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /** A library persona's MRPG picks (its Game Mode section), kept in personaStats.classic. */
 function personaClassic(stats: unknown): MultiplayerPersona["classic"] {
@@ -31,7 +110,7 @@ export function MultiplayerPersonaFields({
   value: MultiplayerPersona;
   onChange: (value: MultiplayerPersona) => void;
   /** A Game Mode room: the player builds their character's MRPG picks and writes their concept for the
-   *  Game Master too (owner 2026-11-06), as a host does on their own persona. */
+   *  Game Master too, as a host does on their own persona. */
   game?: boolean;
 }) {
   const { t } = useTranslation();
@@ -115,7 +194,9 @@ export function MultiplayerPersonaFields({
           <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("multiplayer.persona.gmDecides")}</p>
         </>
       )}
-      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("multiplayer.persona.disclosure")}</p>
+      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+        {t(game ? "multiplayer.persona.disclosureGame" : "multiplayer.persona.disclosure")}
+      </p>
     </div>
   );
 }

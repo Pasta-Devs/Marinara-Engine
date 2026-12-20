@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Message marks: bookmark, pin to context, private note
-// ──────────────────────────────────────────────
 import {
   MAX_BOOKMARK_LABEL_LENGTH,
   MAX_PINNED_CONTEXT_MESSAGES,
@@ -22,6 +19,7 @@ import { cn } from "../../lib/utils";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { Select } from "../ui/Select";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, useMessageActionMenu } from "./MessageActionButton";
+import { chatMessageSearchKeys } from "../../lib/chat-keys";
 
 type MarkableMessage = { id: string; chatId: string; extra?: unknown };
 
@@ -35,7 +33,7 @@ export type MessageNoteSharing = {
 };
 
 const POPOVER_CLASS =
-  "marinara-chat-popover mari-chat-style-surface mari-chat-action-panel fixed z-[9999] max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-2 text-[var(--marinara-chat-chrome-panel-text)] shadow-xl";
+  "mari-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel [--foreground:var(--marinara-chat-chrome-panel-text)] fixed z-(--mari-layer-popup) max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-2";
 const MENU_ROW_CLASS =
   "mari-chat-style-control flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:pointer-events-none disabled:opacity-50";
 const FIELD_CLASS =
@@ -61,7 +59,7 @@ function useSaveMessageMarks(message: MarkableMessage) {
     updateExtra.mutate(
       { messageId: message.id, extra },
       {
-        onSuccess: () => qc.invalidateQueries({ queryKey: ["chat-message-search", message.chatId] }),
+        onSuccess: () => qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(message.chatId) }),
         onError: (error) =>
           toast.error(
             error instanceof ApiError && error.status === 409
@@ -120,6 +118,7 @@ export function MessageMarksAction({
         className={cn(marks.any && ACTIVE_ICON_CLASS)}
         ariaPressed={open}
         stopPropagation={stopPropagation}
+        hasPopup
       />
       {open &&
         createPortal(

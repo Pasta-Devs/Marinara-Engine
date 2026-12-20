@@ -1,93 +1,27 @@
-// ──────────────────────────────────────────────
-// Layout: Right Panel (polished with panel transitions)
-// ──────────────────────────────────────────────
-import { Activity, Suspense, useRef, useState, type ReactNode } from "react";
-import { X, Users, BookOpen, FileText, Link, Sparkles, Settings, VenetianMask, Bot, Puzzle } from "lucide-react";
-import { useUIStore } from "../../stores/ui.store";
+import { Activity, Suspense, useLayoutEffect, useRef, useState } from "react";
+import { X, PictureInPicture2 } from "lucide-react";
+import { isFloatPanel, useUIStore } from "../../stores/ui.store";
+import { floatFromSidebar, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
+import {
+  FALLBACK_PANEL_CONFIG,
+  PANEL_CONFIG,
+  PANEL_CONTRIBUTION_SURFACES,
+  PanelHeaderIdentity,
+  type PanelConfig,
+} from "./panel-config";
 import { cn } from "../../lib/utils";
 import { usePersonalExtensionContributions } from "../../lib/personal-extension-contributions";
 import { PersonalExtensionContributionIcon } from "../extensions/PersonalExtensionContributionIcon";
 import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensionContributionSlot";
-import { HelpTooltip } from "../ui/HelpTooltip";
 import { RIGHT_PANELS } from "./right-panel-panels";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
-import type { PersonalExtensionContributionSurface } from "@marinara-engine/shared";
+import { PanelSlot } from "./PanelHome";
+import { PanelFallback } from "./panel-fallback";
+import { IconButton, Button } from "../ui/Button";
 
 // Panels load through right-panel-panels so the top bar can preload them on hover.
-
-type PanelConfig = { title: string; icon: ReactNode; gradient?: string; gradientClass?: string; helpKey?: string };
-
-const PANEL_CONFIG: Record<string, PanelConfig> = {
-  "bot-browser": {
-    title: "Browser",
-    icon: <Bot size="0.875rem" />,
-    gradient: "from-lime-400 via-green-500 to-cyan-500",
-  },
-  characters: {
-    title: "Characters",
-    icon: <Users size="0.875rem" />,
-    gradientClass: "mari-panel-gradient-surface mari-panel-gradient--characters",
-    helpKey: "navigation.sidebarHelp.characters",
-  },
-  lorebooks: {
-    title: "Lorebooks",
-    icon: <BookOpen size="0.875rem" />,
-    gradient: "from-amber-400 to-orange-500",
-    helpKey: "navigation.sidebarHelp.lorebooks",
-  },
-  presets: {
-    title: "Presets",
-    icon: <FileText size="0.875rem" />,
-    gradientClass: "mari-panel-gradient-surface mari-panel-gradient--presets",
-    helpKey: "navigation.sidebarHelp.presets",
-  },
-  connections: {
-    title: "Connections",
-    icon: <Link size="0.875rem" />,
-    gradient: "from-sky-400 to-blue-500",
-  },
-  agents: {
-    title: "Agents",
-    icon: <Sparkles size="0.875rem" />,
-    gradient: "from-violet-400 to-purple-500",
-    helpKey: "navigation.sidebarHelp.agents",
-  },
-  personas: {
-    title: "Personas",
-    icon: <VenetianMask size="0.875rem" />,
-    gradient: "from-emerald-400 to-teal-500",
-    helpKey: "navigation.sidebarHelp.personas",
-  },
-  settings: {
-    title: "Settings",
-    icon: <Settings size="0.875rem" />,
-    gradient: "from-gray-400 to-gray-500",
-    helpKey: "navigation.sidebarHelp.settings",
-  },
-  extensions: { title: "Extensions", icon: <Puzzle size="0.875rem" /> },
-};
-
-const PANEL_CONTRIBUTION_SURFACES: Partial<Record<string, Exclude<PersonalExtensionContributionSurface, "top-bar">>> = {
-  "bot-browser": "bots",
-  characters: "characters",
-  personas: "personas",
-  lorebooks: "lorebooks",
-  presets: "presets",
-  connections: "connections",
-  agents: "agents",
-  settings: "settings",
-};
-
-function PanelFallback() {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <div className="mari-chrome-text-muted flex h-full items-center justify-center text-sm">
-      {localizeUi("ui.characters.characterlibraryview.loading")}
-    </div>
-  );
-}
 
 export function RightPanel() {
   const { t: localizeUi } = useUiTranslation();
@@ -95,14 +29,42 @@ export function RightPanel() {
   const panel = useUIStore((s) => s.rightPanel);
   const panelOpen = useUIStore((s) => s.rightPanelOpen);
   const [mountedPanels] = useState(() => new Set<string>());
-  const close = useUIStore((s) => s.closeRightPanel);
+  const closeRightPanel = useUIStore((s) => s.closeRightPanel);
+  // #10004: on a computer a panel can float instead; while it does, it renders there and not here.
+  const floatAvailable = usePanelFloatAvailable();
+  const panelFloats = useUIStore((s) => s.panelFloats);
+  const floating = (key: string) => floatAvailable && isFloatPanel(key) && panelFloats[key]?.presentation === "float";
   const sectionRef = useRef<HTMLElement>(null);
+  // The slot becomes inert immediately. Keep its contents drawn through the slide, even if it reverses.
+  const [drawnPanel, setDrawnPanel] = useState(panelOpen ? panel : null);
+  useLayoutEffect(() => {
+    if (panelOpen) {
+      setDrawnPanel(panel);
+      return;
+    }
+    const slot = sectionRef.current?.closest('[data-component="SidebarSlotPanel"]');
+    const slide = slot
+      ?.getAnimations()
+      .find((animation) => animation instanceof CSSTransition && animation.transitionProperty === "transform");
+    if (!slide) {
+      setDrawnPanel(null);
+      return;
+    }
+    let cancelled = false;
+    const finish = () => {
+      if (!cancelled) setDrawnPanel(null);
+    };
+    void slide.finished.then(finish, finish);
+    return () => {
+      cancelled = true;
+    };
+  }, [panel, panelOpen]);
   const { onKeyDown } = usePanelKeyboardFocus({
     open: panelOpen,
     panelKey: panel,
     containerRef: sectionRef,
     toggleSelector: `[data-component="TopBar"] [data-tour="panel-${panel}"]`,
-    onClose: close,
+    onClose: closeRightPanel,
   });
   const { contributions, activePanelKey } = usePersonalExtensionContributions();
 
@@ -119,7 +81,7 @@ export function RightPanel() {
           title: activeExtensionPanel.label,
           icon: <PersonalExtensionContributionIcon icon={activeExtensionPanel.icon} />,
         }
-      : (PANEL_CONFIG[panel] ?? { title: "Panel", icon: null, gradient: "from-slate-400 to-slate-500" });
+      : (PANEL_CONFIG[panel] ?? FALLBACK_PANEL_CONFIG);
 
   return (
     <section
@@ -131,43 +93,39 @@ export function RightPanel() {
       className="mari-right-panel-content mari-chrome-token-scope flex h-full min-h-0 flex-col outline-none"
     >
       {/* Header - OS window style */}
-      <div className="mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4">
+      {/* A panel that can float is pulled out by its header (#10021); the Float button does the same. */}
+      <div
+        className={cn(
+          "mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4",
+          isFloatPanel(panel) && floatAvailable && "cursor-grab select-none",
+        )}
+        onPointerDown={isFloatPanel(panel) && floatAvailable ? (event) => sidebarPullFor(panel)?.(event) : undefined}
+      >
         <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            data-component="RightPanelHeaderIcon"
-            className={cn(
-              "flex h-6 w-6 items-center justify-center rounded-md shadow-sm",
-              config.gradientClass ??
-                `bg-gradient-to-br ${config.gradient ?? "from-slate-400 to-slate-500"} text-white`,
-            )}
-          >
-            {config.icon}
-          </div>
-          <h2 className="mari-chrome-text-strong truncate text-sm font-semibold">{localize(config.title)}</h2>
-          {config.helpKey && (
-            <HelpTooltip
-              key={panel}
-              text={localizeUi(config.helpKey)}
-              ariaLabel={localizeUi("navigation.sidebarHelp.button", { sidebar: localize(config.title) })}
-              side="bottom"
-              wide
-              className="shrink-0 [@media(pointer:coarse)]:-ml-3"
-              buttonClassName="justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
-            />
-          )}
-        </div>
+        <PanelHeaderIdentity panel={panel} config={config} />
         <div className="flex min-w-0 shrink-0 items-center gap-1">
           {contributionSurface && (
             <PersonalExtensionContributionSlot surface={contributionSurface} position="header" className="max-w-28" />
           )}
-          <button
-            onClick={close}
+          {isFloatPanel(panel) && floatAvailable && (
+            <IconButton
+              onClick={() => floatFromSidebar(panel)}
+              aria-pressed="false"
+              label={localizeUi("ui.layout.panelFloat.float", { panel: localize(config.title) })}
+              size="small"
+              className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
+            >
+              <PictureInPicture2 size="0.875rem" />
+            </IconButton>
+          )}
+          <Button
+            onClick={closeRightPanel}
             aria-label={localizeUi("ui.layout.rightpanel.closePanel")}
-            className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+            size="small"
+            className="mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
           >
             <X size="0.875rem" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -175,8 +133,13 @@ export function RightPanel() {
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {Object.entries(RIGHT_PANELS).map(([key, PanelComp]) => {
           if (!mountedPanels.has(key)) return null;
-          const active = key === panel && panelOpen;
-          const panelContent = (
+          if (floating(key)) return null;
+          const active = key === panel && (panelOpen || drawnPanel === panel);
+          // #10004, #10024: a panel that can float renders once (PanelHome) and only moves into this slot, so
+          // floating it keeps its drafts, search and scroll.
+          const panelContent = isFloatPanel(key) ? (
+            <PanelSlot id={key} layout="narrow" onKeyDown={onKeyDown} />
+          ) : (
             <Suspense fallback={active ? <PanelFallback /> : null}>
               <PanelComp />
             </Suspense>

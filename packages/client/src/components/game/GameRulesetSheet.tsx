@@ -14,7 +14,7 @@ import { useQueries } from "@tanstack/react-query";
 import { Check, Minus, Pencil, Plus, X } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   rulesetConditionIcons,
   rulesetItemEffectFacts,
@@ -60,8 +60,10 @@ import {
 import { ArtIcon } from "./ArtIcon";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { RulesetSheetEditor } from "../rulesets/RulesetSheetEditor";
+import type { HostSheetBase } from "../../features/multiplayer/host-game-turn";
 import { stalePartySheet, useSavePartySheet } from "../../hooks/use-party-sheet";
 import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
+import { rulesetConditionName } from "../../lib/ruleset-condition-name";
 import {
   rulesetListRowsShown,
   rulesetPoolLevels,
@@ -242,12 +244,15 @@ function RulesetSheetConditions({
   editable,
   cardName,
   onToggle,
+  onSet,
 }: {
   definition: RulesetDefinition;
   conditions: ResolvedRulesetLive["conditions"];
   editable: boolean;
   cardName: string;
   onToggle: (condition: string, active: boolean) => void;
+  /** Sets the number of one that holds a number (1.860); 0 takes it off. */
+  onSet: (condition: string, value: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const text = useRulesetText();
@@ -271,28 +276,55 @@ function RulesetSheetConditions({
       <p className={`mari-ruleset-sheet__heading ${labelClass}`}>{localizeUi("game.ruleset.sheet.conditions")}</p>
       {active.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
-          {active.map((condition) => (
-            <span
-              key={condition.id}
-              className={`${chipClass} inline-flex items-center gap-1 border-[var(--primary)] bg-[var(--accent)] text-[var(--foreground)]`}
-            >
-              <ArtIcon ids={rulesetConditionIcons(definition, condition.id)} className="h-4 w-4" />
-              {text(condition.label)}
-              {editable && (
+          {active.map((condition) => {
+            const name = rulesetConditionName({ label: text(condition.label), points: condition.points }, localizeUi);
+            const { points, max } = condition;
+            const step = (by: 1 | -1) =>
+              editable &&
+              max !== undefined &&
+              points !== undefined && (
                 <button
                   type="button"
-                  onClick={() => onToggle(condition.id, false)}
-                  aria-label={localizeUi("game.ruleset.sheet.removeConditionAria", {
-                    name: text(condition.label),
-                    who: cardName,
-                  })}
-                  className="-mr-1 rounded-full p-0.5 text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]"
+                  onClick={() => onSet(condition.id, points + by)}
+                  disabled={points + by > max}
+                  aria-label={localizeUi(
+                    by < 0 ? "game.ruleset.sheet.trackDownAria" : "game.ruleset.sheet.trackUpAria",
+                    {
+                      name,
+                      who: cardName,
+                    },
+                  )}
+                  className={stepButtonClass}
                 >
-                  <X size={10} aria-hidden="true" />
+                  {by < 0 ? <Minus size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
                 </button>
-              )}
-            </span>
-          ))}
+              );
+            return (
+              <span
+                key={condition.id}
+                className={`${chipClass} inline-flex items-center gap-1 border-[var(--primary)] bg-[var(--accent)] text-[var(--foreground)]`}
+              >
+                <ArtIcon ids={rulesetConditionIcons(definition, condition.id)} className="h-4 w-4" />
+                {/* A number is read out again as it changes, where its buttons can change it. */}
+                {max !== undefined && editable ? <span aria-live="polite">{name}</span> : name}
+                {step(-1)}
+                {step(1)}
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={() => onToggle(condition.id, false)}
+                    aria-label={localizeUi("game.ruleset.sheet.removeConditionAria", {
+                      name: text(condition.label),
+                      who: cardName,
+                    })}
+                    className="-mr-1 rounded-full p-0.5 text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]"
+                  >
+                    <X size={10} aria-hidden="true" />
+                  </button>
+                )}
+              </span>
+            );
+          })}
         </div>
       ) : (
         <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -599,8 +631,9 @@ export interface GameRulesetSheetProps {
   cardName: string;
   envelope: RulesetSheetEnvelope | undefined;
   live: RulesetLiveState | undefined;
-  onLiveChange: (next: RulesetLiveState) => void;
-  onEnvelopeSave: (next: RulesetSheetEnvelope) => Promise<void> | void;
+  onLiveChange: (next: RulesetLiveState) => Promise<void> | void;
+  sheetBase?: HostSheetBase;
+  onEnvelopeSave: (next: RulesetSheetEnvelope, base?: HostSheetBase) => Promise<void> | void;
   readOnly?: boolean;
   /** The sheet can be edited, but its live state is played elsewhere (the party's shared sheet). */
   buildOnly?: boolean;
@@ -634,6 +667,7 @@ export function GameRulesetSheet({
   live,
   onLiveChange,
   onEnvelopeSave,
+  sheetBase,
   readOnly: locked = false,
   buildOnly = false,
   draftNotice,
@@ -644,7 +678,8 @@ export function GameRulesetSheet({
   onRestOffers,
   startEditing: openEditing = false,
 }: GameRulesetSheetProps) {
-  const readOnly = locked || buildOnly;
+  const [savingLive, setSavingLive] = useState(false);
+  const readOnly = locked || buildOnly || savingLive;
   // In a fight on screen the sheet is read as it stands: only what play spends (points, slots,
   // wounds) is still moved here, and the rest waits for the fight to end.
   const inFight = useCombatScreenStore((state) => state.round !== null || state.tacticalShowing);
@@ -652,11 +687,9 @@ export function GameRulesetSheet({
   const { t: localizeUi } = useUiTranslation();
   const text = useSheetRulesetText(definition);
   const [tab, setTab] = useState<string | null>(null);
-  const [draft, setDraft] = useState<RulesetSheetEnvelope | null>(null);
+  const [draft, setDraft] = useState<{ envelope: RulesetSheetEnvelope; sheetBase?: HostSheetBase } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [restNotice, setRestNotice] = useState<string | null>(null);
-  // A rest the Engine takes is one at a time: a second click would rest (and roll recharges) again.
-  const [resting, setResting] = useState(false);
   // The dice a rest spends to heal first (a Short rest's hit dice), picked pool by pool before it.
   const [restDice, setRestDice] = useState<Record<string, number>>({});
   // What each rest offers to use as it ends (1.789), by rest, and what the player picked of it: on or
@@ -714,8 +747,7 @@ export function GameRulesetSheet({
     return !declared || !isRulesetTextHidden(declared, build, definition, evaluated.derived);
   });
   // The catalogs this sheet's rows point at, so its attacks are read with what its features do to
-  // them, as a fight reads them: Martial Arts's Dexterity on a quarterstaff (laptop class builds
-  // 2026-10-24). The same queries the editor and the battle prefetch share.
+  // them, as a fight reads them: Martial Arts's Dexterity on a quarterstaff. The same queries the editor and the battle prefetch share.
   const catalogIds = useMemo(() => rulesetCatalogIdsForBuild(definition, build), [definition, build]);
   const combineCatalogs = useCallback(
     (results: readonly { data: RulesetCatalogPayload | undefined }[]): RulesetCatalogEntriesById => {
@@ -743,14 +775,24 @@ export function GameRulesetSheet({
     }),
   );
 
+  // Both kinds of rest can change the pools. Keep the controls locked until the new values
+  // arrive, and only announce recovery the server saved. The caller reports a failed write.
+  const waitForLive = (write: Promise<string | null>) => {
+    setRestNotice(null);
+    setSavingLive(true);
+    void write.then(setRestNotice, () => undefined).finally(() => setSavingLive(false));
+  };
+
   /** Every change a player makes takes the same route a Game Master command does. */
   const apply = (op: RulesetSheetOp) => {
     if (readOnly) return;
     // What they hold counts, as a Game Master's command's does: an Amulet of Health's hit points.
     const result = applyRulesetSheetOp(definition, build, live, op, undefined, items);
     if (!result.ok) return;
-    setRestNotice(op.op === "rest" ? result.now : null);
-    onLiveChange(result.live);
+    const notice = op.op === "rest" ? result.now : null;
+    const pending = onLiveChange(result.live);
+    if (pending) waitForLive(pending.then(() => notice));
+    else setRestNotice(notice);
   };
 
   /** Typing a pool value straight in is the same move as spending or restoring the difference, so
@@ -893,7 +935,7 @@ export function GameRulesetSheet({
   const startEditing = () => {
     // Labelled with this layout, and never older than the sheet already was. Everything else the
     // envelope carries (the guided builder's choices) goes along, or re-picking would grant twice.
-    setDraft({ ...envelope, v: rulesetSheetStamp(definition, envelope), build });
+    setDraft({ envelope: { ...envelope, v: rulesetSheetStamp(definition, envelope), build }, sheetBase });
     setRestNotice(null);
     onDraftStart?.();
   };
@@ -910,7 +952,7 @@ export function GameRulesetSheet({
     if (!draft || isSaving) return;
     setIsSaving(true);
     try {
-      await onEnvelopeSave(draft);
+      await onEnvelopeSave(draft.envelope, draft.sheetBase);
       setDraft(null);
     } catch {
       // The host reports the failure; the draft stays open so nothing typed is lost.
@@ -978,8 +1020,8 @@ export function GameRulesetSheet({
           <RulesetSheetEditor
             definition={definition}
             layerOptions={layerOptions}
-            envelope={draft}
-            onChange={setDraft}
+            envelope={draft.envelope}
+            onChange={(next) => setDraft({ ...draft, envelope: next })}
             live={live}
             items={items}
           />
@@ -1128,8 +1170,7 @@ export function GameRulesetSheet({
                         title={text(pool.label)}
                       >
                         {text(pool.label)}
-                        {/* What its slots are cast at, where the pool says (laptop builder 2026-10-24:
-                            a warlock's pact slots read no level). */}
+                        {/* What its slots are cast at, where the pool says (a warlock's pact slots read no level). */}
                         {poolLevels[pool.key] !== undefined && (
                           <span className="ml-1 text-[0.6875rem] text-[var(--muted-foreground)]">
                             {localizeUi("game.ruleset.sheet.poolLevel", { level: poolLevels[pool.key]! })}
@@ -1326,6 +1367,7 @@ export function GameRulesetSheet({
                 editable={!settled}
                 cardName={cardName}
                 onToggle={(condition, active) => apply({ op: "condition", condition, active })}
+                onSet={(condition, value) => apply({ op: "condition", condition, active: true, value })}
               />
 
               {keptCalls.length > 0 && (
@@ -1400,7 +1442,7 @@ export function GameRulesetSheet({
               {checkSources.flatMap((source, index) => {
                 const modifiers = source.modifiers?.filter((one) => one.to === "damage");
                 // One with nothing it can say (a critical's extra dice, which only a fight reads) is
-                // left out rather than shown as its name alone (class pass 2026-10-25).
+                // left out rather than shown as its name alone.
                 const said = modifiers?.length
                   ? rulesetItemEffectFacts(definition, { modifiers })
                       .map((fact) => rulesetEffectPhrase(fact, localizeUi))
@@ -1468,9 +1510,9 @@ export function GameRulesetSheet({
                       <button
                         key={rest.id}
                         type="button"
-                        disabled={settled || resting}
+                        disabled={settled}
                         onClick={() => {
-                          if (settled || resting) return;
+                          if (settled) return;
                           const owns = new Set(rulesetRestDiceEntries(rest.dice).map((entry) => entry.pool));
                           const picked = Object.fromEntries(
                             Object.entries(restDice).filter(([pool, count]) => owns.has(pool) && count > 0),
@@ -1486,13 +1528,7 @@ export function GameRulesetSheet({
                               .map(([pool, count]) => ({ pool, count }));
                             return chosen?.on && pools.length > 0 ? [{ name: offer.name, recover: pools }] : [];
                           });
-                          setResting(true);
-                          void onRest(rest.id, diceFrom, recover.length > 0 ? recover : undefined)
-                            .then((now) => {
-                              if (now !== null) setRestNotice(now);
-                            })
-                            .catch(() => undefined)
-                            .finally(() => setResting(false));
+                          waitForLive(onRest(rest.id, diceFrom, recover.length > 0 ? recover : undefined));
                         }}
                         aria-label={localizeUi("game.ruleset.sheet.restAria", {
                           name: text(rest.label),
@@ -1510,19 +1546,14 @@ export function GameRulesetSheet({
                       {restDicePools.map((pool) => (
                         <label key={pool.key} className="flex items-center gap-1 text-[0.6875rem]">
                           <span>{text(pool.label)}</span>
-                          <input
-                            type="number"
+                          <DraftNumberInput
                             min={0}
                             max={pool.value}
                             value={restDice[pool.key] ?? 0}
-                            onChange={(event) => {
-                              const count = Math.min(
-                                Math.max(Math.trunc(Number(event.target.value) || 0), 0),
-                                pool.value,
-                              );
-                              setRestDice((current) => ({ ...current, [pool.key]: count }));
-                            }}
-                            aria-label={localizeUi("game.ruleset.sheet.restDiceAria", {
+                            allowEmpty
+                            commitOnValidChange
+                            onCommit={(count) => setRestDice((current) => ({ ...current, [pool.key]: count ?? 0 }))}
+                            ariaLabel={localizeUi("game.ruleset.sheet.restDiceAria", {
                               name: text(pool.label),
                               who: cardName,
                             })}
@@ -1557,19 +1588,16 @@ export function GameRulesetSheet({
                                 {offer.pools.map((pool) => (
                                   <label key={pool.key} className="flex items-center gap-1">
                                     <span>{text(pool.label)}</span>
-                                    <input
-                                      type="number"
+                                    <DraftNumberInput
                                       min={0}
                                       max={pool.spent}
                                       value={chosen.counts[pool.key] ?? 0}
-                                      onChange={(event) => {
-                                        const count = Math.min(
-                                          Math.max(Math.trunc(Number(event.target.value) || 0), 0),
-                                          pool.spent,
-                                        );
-                                        set({ counts: { ...chosen.counts, [pool.key]: count } });
-                                      }}
-                                      aria-label={localizeUi("game.ruleset.sheet.restRecoverAria", {
+                                      allowEmpty
+                                      commitOnValidChange
+                                      onCommit={(count) =>
+                                        set({ counts: { ...chosen.counts, [pool.key]: count ?? 0 } })
+                                      }
+                                      ariaLabel={localizeUi("game.ruleset.sheet.restRecoverAria", {
                                         name: text(pool.label),
                                         feature: text(offer.name),
                                         who: cardName,
@@ -1728,7 +1756,7 @@ export function GameRulesetPartySheet({
     } catch (error) {
       // Theirs is shown as saved; this draft stays open, and saving it again replaces theirs.
       if (stalePartySheet(error)) setConflict(true);
-      else toast.error(error instanceof Error ? error.message : localizeUi("game.ruleset.party.saveFailed"));
+      else toastError(error, localizeUi("game.ruleset.party.saveFailed"));
       throw error;
     }
   };

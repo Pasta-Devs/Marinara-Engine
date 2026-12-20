@@ -1,5 +1,5 @@
-import { lstatSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, sep, win32 } from "node:path";
+import { dirname, isAbsolute, join, relative, sep, win32 } from "../platform/host-path.js";
+import { linkInfoSync, realPathSync } from "../platform/files.js";
 import { DATA_DIR } from "./data-dir.js";
 import { assertInsideDir } from "./security.js";
 
@@ -8,14 +8,14 @@ import { assertInsideDir } from "./security.js";
 // Windows drive or share has no existing part at all, and its root is its own dirname.
 function realPathOf(path: string): string {
   let existing = path;
-  while (!lstatSync(existing, { throwIfNoEntry: false })) {
+  while (!linkInfoSync(existing)) {
     const parent = dirname(existing);
     if (parent === existing) {
       throw Object.assign(new Error(`No existing folder above ${path}`), { code: "ENOENT" });
     }
     existing = parent;
   }
-  return join(realpathSync(existing), relative(existing, path));
+  return join(realPathSync(existing), relative(existing, path));
 }
 
 // The app folders (backgrounds, avatars, gallery, sprites, lorebook images, the preview folder) are reachable by
@@ -30,7 +30,7 @@ function realPathOf(path: string): string {
 export function realPathInAppFolder(folder: string, path: string): string {
   const place = relative(DATA_DIR, folder);
   if (place === ".." || place.startsWith(`..${sep}`) || isAbsolute(place)) return realPathInRealFolder(folder, path);
-  const realFolder = join(realpathSync(DATA_DIR), place);
+  const realFolder = join(realPathSync(DATA_DIR), place);
   namedInside(path, folder, realFolder);
   return insideByAsciiCase(realFolder, realPathOf(path));
 }
@@ -38,7 +38,7 @@ export function realPathInAppFolder(folder: string, path: string): string {
 // The same rule for a folder the user may move behind a link of its own (game-assets on another disk): `path` is held to
 // the folder's own real path, so the folder's link is followed but a link inside it that leads out is refused.
 export function realPathInRealFolder(folder: string, path: string): string {
-  const realFolder = realpathSync(folder);
+  const realFolder = realPathSync(folder);
   namedInside(path, folder, realFolder);
   return insideByAsciiCase(realFolder, realPathOf(path));
 }

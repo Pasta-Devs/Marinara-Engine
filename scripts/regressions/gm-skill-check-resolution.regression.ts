@@ -466,7 +466,10 @@ assert.equal(clientAudited.resolvedResult, undefined, "the client audit rejects 
 
 // ── 7. The endpoint's rewrite no longer skips a tag for carrying result= ──
 
-const gameRoutes = readFileSync(join(root, "packages/server/src/routes/game.routes.ts"), "utf8");
+// The endpoint's work lives in the game state actions service; the tag rewrite it calls in the skill-check service.
+const gameRoutes = ["services/game/game-state-actions.service.ts", "services/game/skill-check-resolution.service.ts"]
+  .map((path) => readFileSync(join(root, "packages/server/src", path), "utf8"))
+  .join("\n");
 assert.ok(
   !gameRoutes.includes(String.raw`replaced || /\bresult\s*=/i.test(body)`),
   "the result= skip is the bug: a full tag that failed its audit was never rewritten",
@@ -476,7 +479,7 @@ assert.match(
   /const tag = parseSkillCheckTagBody\(body\);\s*\n\s*if \(!tag \|\| tag\.resolvedResult\) return fullTag;/u,
   "the endpoint must decide replaceability with the shared audit, not an attribute grep",
 );
-assert.match(gameRoutes, /resolveChatSkillCheck\(app\.db, input\.chatId, \{/u, "the endpoint is a thin caller now");
+assert.match(gameRoutes, /resolveChatSkillCheck\(db, input\.chatId, \{/u, "the endpoint is a thin caller now");
 assert.match(
   gameRoutes,
   /if \(!tag \|\| tag\.resolvedResult\) return fullTag;\s*\n\s*if \(!isEngineRollableSkillCheckTag\(tag\)\) return fullTag;/u,
@@ -509,7 +512,7 @@ assert.match(
 
 // ── 8. Resolution runs before the client is told what the turn says ──
 
-const generateRoutes = readFileSync(join(root, "packages/server/src/routes/generate.routes.ts"), "utf8");
+const generateRoutes = readFileSync(join(root, "packages/server/src/services/generation/run-generation.ts"), "utf8");
 const resolutionAt = generateRoutes.indexOf("resolveSkillCheckTagsInContent(fullResponse");
 // The frame post-processing sends with the finished turn. A tool round may clear text it
 // streamed before that (#6951), but post-processing has not started then and sends its own frame.
@@ -736,7 +739,7 @@ assert.match(
 // whenever those differ, which is what a regenerate and a swipe are. One reader, used twice.
 assert.match(
   generateRoutes,
-  /loadSkillCheckModifierContext\(\s*app\.db,\s*input\.chatId,\s*await turnStartRulesetLive\(\),\s*input\.regenerateMessageId,\s*\)/u,
+  /loadSkillCheckModifierContext\(\s*db,\s*input\.chatId,\s*await turnStartRulesetLive\(\),\s*input\.regenerateMessageId,\s*\)/u,
   "the check pass reads the turn's own starting state, not the newest stored one",
 );
 assert.match(
@@ -800,7 +803,9 @@ try {
   const chats = createChatsStorage(db);
   const characters = createCharactersStorage(db);
 
-  const persona = await characters.createPersona("Bex Marrow", "The player character.");
+  const persona = await characters.createPersona({
+    persona: { name: "Bex Marrow", description: "The player character." },
+  });
   assert.ok(persona?.id, "precondition — the chat needs a persona to be identified by");
 
   const partyOf = (cards: Array<[string, number]>) =>

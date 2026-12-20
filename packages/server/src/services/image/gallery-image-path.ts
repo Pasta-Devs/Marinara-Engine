@@ -1,22 +1,31 @@
-import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { resolveInside } from "../../utils/security.js";
+import { basename } from "../../utils/posix-path.js";
+import { openMediaStore } from "../../platform/media-store.js";
 
-const CHAT_GALLERY_ROOT = join(DATA_DIR, "gallery");
+const gallery = openMediaStore("gallery");
 
-export function resolveGalleryImagePath(image: { chatId: string; filePath: string }): string | null {
+/** The image's file relative to the gallery folder: its stored path, else the legacy chat-relative one. */
+export function findGalleryImageFile(image: { chatId: string; filePath: string }): string | null {
   const normalizedPath = image.filePath.replace(/\\/g, "/");
   const filename = basename(normalizedPath);
   const candidates = new Set([normalizedPath, `${image.chatId}/${filename}`]);
   for (const candidate of candidates) {
     if (!candidate || candidate.includes("..") || candidate.includes("\0")) continue;
     try {
-      const resolved = resolveInside(CHAT_GALLERY_ROOT, candidate);
-      if (existsSync(resolved)) return resolved;
+      if (gallery.existsSync(candidate)) return candidate;
     } catch {
       // Try the legacy chat-relative path before treating the image as missing.
     }
   }
   return null;
+}
+
+export function resolveGalleryImagePath(image: { chatId: string; filePath: string }): string | null {
+  const file = findGalleryImageFile(image);
+  return file ? gallery.pathOf(file) : null;
+}
+
+/** The image's bytes, or null when its file is missing. */
+export async function readGalleryImage(image: { chatId: string; filePath: string }): Promise<Uint8Array | null> {
+  const file = findGalleryImageFile(image);
+  return file ? gallery.read(file) : null;
 }

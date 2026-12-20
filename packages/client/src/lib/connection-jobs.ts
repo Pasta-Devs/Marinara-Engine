@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
 // Connection jobs — every job a Model can do, in display order. The Defaults box, the Add
 // window's "For a job" list, the pickers and the model-row role badges all read this one table,
 // so a new job or a changed rule is one edit here.
-// ──────────────────────────────────────────────
 import {
   BrainCircuit,
+  CalendarClock,
   Database,
   Eye,
   Film,
@@ -24,6 +23,7 @@ import {
   type FeatureModelConnections,
   TTS_SOURCE_DEFAULTS,
   TTS_SOURCES,
+  ttsSourceSpeaksOnItsOwn,
   type TTSConfig,
   type TTSSource,
 } from "@marinara-engine/shared";
@@ -95,8 +95,7 @@ const JOB_LIST = [
     group: "omnibar",
     kind: "chat",
     feature: "mariConnectionId",
-    fallbackFeature: "mariFallbackConnectionId",
-    follows: "agents",
+    follows: "off",
   },
   {
     key: "quick",
@@ -139,6 +138,16 @@ const JOB_LIST = [
     feature: "visionConnectionId",
     fallbackFeature: "visionFallbackConnectionId",
     follows: "off",
+  },
+  {
+    key: "schedules",
+    icon: CalendarClock,
+    group: "background",
+    kind: "chat",
+    feature: "scheduleConnectionId",
+    fallbackFeature: "scheduleFallbackConnectionId",
+    follows: "main",
+    add: false,
   },
 ] as const satisfies readonly Job[];
 
@@ -270,13 +279,7 @@ export function voiceJobMigration(
 
 /** Built-in sources the Voice job offers: Local PocketTTS, and each direct source with its own key or server. */
 export function voiceSources(config: TTSConfig, builtinInstalled = false): TTSSource[] {
-  return TTS_SOURCES.filter((source) => {
-    if (source === "pockettts") return true;
-    // The built-in voice model is offered once one of its models is downloaded.
-    if (source === "builtin") return builtinInstalled;
-    const profile = source === config.source && !config.connectionId.trim() ? config : config.sourceProfiles?.[source];
-    return !!profile?.apiKey || (!!profile?.baseUrl && profile.baseUrl !== TTS_SOURCE_DEFAULTS[source].baseUrl);
-  });
+  return TTS_SOURCES.filter((source) => ttsSourceSpeaksOnItsOwn(config, source, builtinInstalled));
 }
 
 type Catalog = { name: string; provider: string; models: readonly RemoteConnectionModel[] };

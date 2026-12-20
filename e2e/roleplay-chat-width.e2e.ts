@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const settingsPath = "/api/app-settings/ui";
@@ -56,10 +56,8 @@ async function fixture(request: APIRequestContext) {
 async function appearance(page: Page) {
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page
-    .getByRole("group", { name: "Appearance by chat mode", exact: true })
-    .getByRole("button", { name: "Roleplay", exact: true })
-    .click();
+  // The Roleplay settings are a topic of their own (#10553).
+  await page.locator("#settings-topic-roleplay-messages").click();
   await page.getByText("Custom chat width", { exact: true }).scrollIntoViewIfNeeded();
 }
 
@@ -89,6 +87,7 @@ async function layout(page: Page) {
 async function withinPane(page: Page, desktop: boolean) {
   await expect(async () => {
     const geometry = await layout(page);
+    // Unchanged over a fixed 150 ms: the layout has stopped moving.
     await page.waitForTimeout(150);
     expect(await layout(page)).toEqual(geometry);
     expect(geometry.overflow).toBeLessThanOrEqual(geometry.scrollbar);
@@ -115,11 +114,12 @@ async function ui(page: Page, values: Record<string, unknown>) {
   }, values);
 }
 
-for (const theme of ["dark", "light"] as const)
+for (const theme of ONE_THEME)
   test(`Roleplay custom width keeps text, avatars and composer usable · ${theme}`, async ({
     page,
     request,
   }, testInfo) => {
+    await syncUISettingsWithServer(page);
     const desktop = testInfo.project.name.includes("desktop");
     if (desktop) await page.setViewportSize({ width: 1920, height: 1080 });
     const original = await (await request.get(settingsPath)).json();

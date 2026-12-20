@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Saving what the gallery's "Create with AI" made: a character sheet goes
+// Saving what the gallery's "Generate with AI" made: a character sheet goes
 // through the editor's own sheet save; a background and every sticker or emoji
 // land in the gallery as their own pictures, already labelled for their use.
-// ──────────────────────────────────────────────
 import { toast } from "sonner";
 import type { TFunction } from "i18next";
 import type { GalleryCreateKind, GalleryCreateResult } from "../components/ui/AvatarGenerationModal";

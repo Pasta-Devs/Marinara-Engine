@@ -219,7 +219,13 @@ try {
       assert.equal(isToAPIsMediaUrl(url), false);
   });
   await check("image async creation, exact parameters and pixels", async () => {
-    assert.deepEqual(await image({ negativePrompt: "people" }), { base64: png, mimeType: "image/png", ext: "png" });
+    assert.deepEqual(await image({ negativePrompt: "people" }), {
+      base64: png,
+      mimeType: "image/png",
+      ext: "png",
+      width: 1,
+      height: 1,
+    });
     assert.deepEqual(submissions()[0]!.body, {
       model: "gpt-image-2",
       prompt: "library\n\nDo not include: people.",

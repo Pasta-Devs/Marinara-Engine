@@ -80,6 +80,8 @@ Open **Chat Settings → Agents** and find the **Expression Engine** card:
 
 In Game Mode a full-body sprite shows automatically for whoever is speaking or fighting. You do not need the Expression Engine, only full-body sprites for that character. See [Game Mode: Getting Started](../game/getting-started.md).
 
+An NPC named exactly like one of your character cards shows that card's sprites too, without joining your party. This works only when one card has that name. An NPC in your party as the game's own character shows none. See [Recruit and remove party members](../game/party-and-npcs.md#recruit-and-remove-party-members).
+
 ### Move and resize sprites
 
 Once a sprite owner is on, the **Expression Engine** card shows **Sprite Layout**.

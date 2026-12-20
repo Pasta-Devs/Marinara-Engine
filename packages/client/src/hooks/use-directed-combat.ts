@@ -39,6 +39,16 @@ export function isRulesetRefusal(error: unknown): boolean {
   return rulesetRefusalCode(error) !== undefined;
 }
 
+/** The server already wrote the party's sheets inside the step it accepted, so this is the store
+ *  catching up with what is on disk, never a second write: the in-game sheet is right the moment the
+ *  blow lands, with no refetch behind it. */
+function takeRulesetLive(chatId: string, rulesetLive: RulesetLiveStates | undefined) {
+  if (!rulesetLive) return;
+  const store = useGameStateStore.getState();
+  const current = store.current;
+  if (current?.chatId === chatId) store.setGameState({ ...current, rulesetLive });
+}
+
 export function useDirectedCombat(input: {
   chatId: string;
   anchor: string;
@@ -63,14 +73,19 @@ export function useDirectedCombat(input: {
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const result = await api.post<{ session: DirectedCombatView }>("/game/combat/director/start", initial.current);
+      const { chatId } = initial.current;
+      const result = await api.post<{ session: DirectedCombatView; rulesetLive?: RulesetLiveStates }>(
+        "/game/combat/director/start",
+        initial.current,
+      );
+      takeRulesetLive(chatId, result.rulesetLive);
       return result.session;
     },
     staleTime: 0,
     retry: false,
   });
   /** The fight as the server has it now, taken when it is further on than the one on screen. True
-   *  when it was (laptop playtest 2026-10-25: a player's reaction prompt that only showed after a
+   *  when it was (a player's reaction prompt that only showed after a
    *  reload, the fight sitting on "is taking their turn" meanwhile). */
   const catchUp = useCallback(async () => {
     const params = new URLSearchParams({ chatId: input.chatId, anchor: input.anchor });
@@ -84,7 +99,11 @@ export function useDirectedCombat(input: {
       !current ||
       session.id !== current.id ||
       session.instanceId !== current.instanceId ||
-      session.revision <= current.revision
+      session.revision < current.revision ||
+      // Reconnecting hands a character back at the existing turn and revision.
+      (session.revision === current.revision &&
+        JSON.stringify(session.roomControls?.yours) === JSON.stringify(current.roomControls?.yours) &&
+        session.ruleset?.controller === current.ruleset?.controller)
     )
       return false;
     qc.setQueryData<DirectedCombatView>(key, session);
@@ -120,14 +139,7 @@ export function useDirectedCombat(input: {
     },
     onSuccess: ({ session, rulesetLive, stale }) => {
       void qc.invalidateQueries({ queryKey: chatKeys.detail(input.chatId) });
-      // The server already wrote the party's sheets inside the step it accepted, so this is the
-      // store catching up with what is on disk, never a second write: the in-game sheet is right
-      // the moment the blow lands, with no refetch behind it.
-      if (rulesetLive) {
-        const store = useGameStateStore.getState();
-        const current = store.current;
-        if (current?.chatId === input.chatId) store.setGameState({ ...current, rulesetLive });
-      }
+      takeRulesetLive(input.chatId, rulesetLive);
       // The fight had moved on without this screen (a restart, another tab): what was sent did
       // nothing, so it is said, and the fight is shown as the server has it, older or not.
       if (stale) {
@@ -156,7 +168,7 @@ export function useDirectedCombat(input: {
         // moved on is picked up from there instead of waiting for a reload.
         // One that did not is driven again after a pause all the same: an error left standing stops
         // every turn the screen plays by itself, and the fight would stand on "is taking their turn"
-        // until a reload (laptop playtest 2026-10-25, a boss's turn).
+        // until a reload (a boss's turn).
         void catchUp().then((moved) => {
           if (moved) clear();
           else setTimeout(clear, RULESET_CATCH_UP_MS);
@@ -178,7 +190,7 @@ export function useDirectedCombat(input: {
   // needed a second click).
   const polling = mutate.isPending && mutate.variables?.type === "continue";
   // Every choice waiting, in order: switching several companions to AI while a turn plays keeps each
-  // switch (re-test 2026-10-23: all but the last were lost). A switch or an order sent while
+  // switch (all but the last were lost). A switch or an order sent while
   // anything is in flight waits too, so it goes out at the fight's newest revision.
   const queued = useRef<Array<Parameters<typeof send>>>([]);
   const [waiting, setWaiting] = useState(0);
@@ -207,14 +219,14 @@ export function useDirectedCombat(input: {
     const timer = setInterval(() => void catchUp(), RULESET_CATCH_UP_MS);
     return () => clearInterval(timer);
   }, [polling, catchUp]);
-  // A shared room's fight is moved from the other players' screens too (2026-10-27), so it is looked in
+  // A shared room's fight is moved from the other players' screens too, so it is looked in
   // on while nothing is on its way from this one.
-  const roomFight = !!query.data?.ruleset?.players && !query.data.outcome;
+  const roomFight = !!query.data?.ruleset?.players || !!query.data?.roomControls;
   useEffect(() => {
-    if (!roomFight || mutate.isPending) return;
+    if (!roomFight || query.data?.outcome || mutate.isPending) return;
     const timer = setInterval(() => void catchUp(), ROOM_FIGHT_CATCH_UP_MS);
     return () => clearInterval(timer);
-  }, [roomFight, mutate.isPending, catchUp]);
+  }, [roomFight, query.data?.outcome, mutate.isPending, catchUp]);
   useEffect(() => {
     if (queued.current.length) return;
     if (!query.data?.window || query.data.window.controller !== "gm" || mutate.isPending || mutate.isError) return;
@@ -226,7 +238,7 @@ export function useDirectedCombat(input: {
   // reaches a player, and it hands a boss over by opening its window, which the effect above then
   // drives exactly as it drives the other two styles.
   const ruleset = query.data?.style === "ruleset" ? query.data.ruleset : undefined;
-  // Nobody takes a turn while the player sets the party down (2026-10-24).
+  // Nobody takes a turn while the player sets the party down.
   const autoplay =
     !!ruleset && !ruleset.deploy && !query.data?.window && !query.data?.outcome && ruleset.controller !== "manual";
   useEffect(() => {
@@ -236,8 +248,7 @@ export function useDirectedCombat(input: {
     const timer = setTimeout(() => send({ type: "continue" }), RULESET_TURN_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [autoplay, query.data?.revision, mutate.isPending, mutate.isError, send]);
-  // A switch or an order shows the moment it is made, while it waits its turn to be sent (re-test
-  // 2026-10-23: "Heal first" took five seconds to tick).
+  // A switch or an order shows the moment it is made, while it waits its turn to be sent ("Heal first" took five seconds to tick).
   const pending = [
     ...(mutate.isPending && mutate.variables ? [mutate.variables] : []),
     ...queued.current.map(([command]) => command),

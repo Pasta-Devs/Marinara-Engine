@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
-// Hover peek — read the tail of a chat without switching to it
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useChatMessagePeek } from "../../hooks/use-chats";
 import { CHAT_FLOATING_UI_DISMISS_EVENT } from "../../lib/chat-floating-ui-events";
+import { placePopover, type PopoverPlacement } from "../../lib/popover-placement";
 import { cn } from "../../lib/utils";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
 
 /** Dwell before opening, so sweeping the pointer down the list fires no requests. */
 const HOVER_DELAY_MS = 500;
@@ -32,7 +31,7 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; ready: boolean }>({ top: 0, left: 0, ready: false });
+  const [pos, setPos] = useState<PopoverPlacement | null>(null);
 
   const close = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -42,10 +41,7 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
   }, []);
 
   // Touch devices have no hover; never arm the listeners there.
-  const hoverCapable =
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia("(hover: hover)").matches
-      : false;
+  const hoverCapable = matchesMediaQuery("(hover: hover)");
 
   useEffect(() => {
     const container = containerRef.current;
@@ -95,18 +91,29 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
 
   const { data: messages, isLoading } = useChatMessagePeek(chatId, PEEK_MESSAGE_COUNT, Boolean(chatId));
 
-  // Anchor to the right of the row, clamped into the viewport.
+  // Chats can dock on either edge. Clamping a right-hand preview to the window can cover the row's buttons.
   useLayoutEffect(() => {
     if (!chatId || !anchor || !panelRef.current) {
-      setPos({ top: 0, left: 0, ready: false });
+      setPos(null);
       return;
     }
-    const panel = panelRef.current.getBoundingClientRect();
-    const pad = 8;
-    const left = Math.min(anchor.right + pad, window.innerWidth - panel.width - pad);
-    const top = Math.max(pad, Math.min(anchor.top, window.innerHeight - panel.height - pad));
-    setPos({ top, left, ready: true });
-  }, [chatId, anchor, messages, isLoading]);
+    const panel = panelRef.current;
+    const { innerWidth, innerHeight } = window;
+    setPos(
+      placePopover({
+        anchor,
+        width: panel.offsetWidth,
+        height: panel.scrollHeight + panel.offsetHeight - panel.clientHeight,
+        view: { top: 0, left: 0, right: innerWidth, bottom: innerHeight },
+        pageWidth: innerWidth,
+        side: anchor.left > innerWidth - anchor.right ? "left" : "right",
+        align: "start",
+        gap: 8,
+      }),
+    );
+    window.addEventListener("resize", close);
+    return () => window.removeEventListener("resize", close);
+  }, [chatId, anchor, messages, isLoading, close]);
 
   if (!chatId || !anchor) return null;
 
@@ -116,10 +123,10 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
       data-chat-floating-panel
       role="tooltip"
       className={cn(
-        "pointer-events-none fixed z-50 w-72 rounded-xl border border-[var(--border)] bg-[var(--popover)]/95 p-3 shadow-xl backdrop-blur-sm",
-        pos.ready ? "animate-fade-in-up opacity-100" : "opacity-0",
+        "mari-menu pointer-events-none fixed z-50 w-72 overflow-hidden p-3",
+        pos ? "animate-fade-in-up opacity-100" : "opacity-0",
       )}
-      style={{ top: pos.top, left: pos.left }}
+      style={pos ?? undefined}
     >
       {isLoading ? (
         <p className="mari-chrome-accent-text-muted mari-accent-animated text-[0.6875rem]">

@@ -11,10 +11,7 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -25,32 +22,24 @@ import {
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   RULESET_PASS_OPTION,
   type RulesetCatalogEntry,
   type RulesetCombatStep,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
   defaultRulesetSheetBuild,
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-legendary-cast-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("legendary-cast");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 279);
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const spell = (id: string, level: number, mechanics: Record<string, unknown>) =>
     ({
       id,
@@ -96,11 +85,6 @@ try {
     doc.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: structuredClone(spells) });
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refusedDoc = (edit: (doc: Record<string, any>) => void, message: RegExp) => {
     const result = parseRulesetDefinition(fiveE(edit));
@@ -229,8 +213,7 @@ try {
     assert.ok(menu(state).find((one) => one.id === "cantrip>spells/spark")!.area, "a shape to aim");
   }
 
-  // ── Aimed by the spell's own rules: nobody it cannot see for a spell that needs sight (cloud
-  //    re-test 2026-10-26: a Hold Person bought with points picked an invisible halfling four times) ──
+  // ── Aimed by the spell's own rules: nobody it cannot see for a spell that needs sight (a Hold Person bought with points picked an invisible halfling four times) ──
   {
     const state = between(fight());
     who(state, "fighter").hiding = { from: ["lich"] } as never;
@@ -335,8 +318,7 @@ try {
     assert.equal(landed.state.order[landed.state.turn], "mage", "the next turn begins");
   }
 
-  // ── A cast that drops the last of the party says nothing of an end while they roll to live (laptop
-  //    pass 8 2026-10-26), and never says it twice ──
+  // ── A cast that drops the last of the party says nothing of an end while they roll to live, and never says it twice ──
   {
     const state = fight({ frail: true });
     who(state, "mage").defeated = true;
@@ -433,8 +415,7 @@ try {
     );
   }
 
-  // ── Nor a cantrip that only helps ability checks, again and again on itself (cloud caster bosses
-  // 2026-10-26: a priest's legendary Cantrip started Guidance 27 times in one fight) ──
+  // ── Nor a cantrip that only helps ability checks, again and again on itself (a priest's legendary Cantrip started Guidance 27 times in one fight) ──
   {
     const withGuide = parsed(
       fiveE((doc) => {
@@ -548,19 +529,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate = "A ruleset with a legendary cast requires schemaVersion 2 and capabilityApi 1.284 or newer";
     const doc = fiveE((doc) =>
       doc.catalogs.push({ id: "x", label: "X", entries: [{ id: "a", label: "A", creature: { actions: [cantrip] } }] }),
@@ -577,5 +545,5 @@ try {
     "Ruleset legendary casts: a lich casts a cantrip between turns and a sphinx any spell, aimed and paid as on its own turn; a Counterspell answers it and the next turn still begins.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

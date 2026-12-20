@@ -28,6 +28,7 @@ export function clampGenerationMaxOutputTokens(args: {
 }
 
 const THINKING_HEADROOM_BY_EFFORT: Record<string, number> = {
+  minimal: 1024,
   low: 1024,
   medium: 4096,
   high: 8192,

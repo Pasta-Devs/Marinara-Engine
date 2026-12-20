@@ -22,7 +22,7 @@ import {
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
 
-export type { SettingsTabId, SettingsSectionId, SettingsSectionMeta } from "@marinara-engine/shared";
+export type { SettingsTabId, SettingsSectionId } from "@marinara-engine/shared";
 export { SETTINGS_TABS, SETTINGS_SECTIONS, SETTINGS_SECTION_BY_ID } from "@marinara-engine/shared";
 
 /**
@@ -33,7 +33,7 @@ export { SETTINGS_TABS, SETTINGS_SECTIONS, SETTINGS_SECTION_BY_ID } from "@marin
 export const QUICK_REPLIES_SETTINGS_CONTROL_ID = "quick-replies" as const;
 
 /**
- * Q2: the settings that live in the omnibar's own view rather than in the Settings panel. A
+ * The settings that live in the omnibar's own view rather than in the Settings panel. A
  * jump to this section, or to one of its controls, opens that view instead of the panel.
  */
 export const OMNIBAR_SETTINGS_SECTION_ID = "omnibar" satisfies SettingsSectionId;
@@ -54,7 +54,10 @@ export function isOmnibarSettingsTarget(target: { sectionId?: string | null; con
 export function settingsLocationPath(
   sectionId: SettingsSectionId,
   localize: (englishText: string) => string,
+  controlId?: string,
 ): string | null {
+  if (SETTINGS_SEARCHABLE_CONTROLS.some((control) => control.id === controlId && control.home))
+    return localize("Connections");
   const section = SETTINGS_SECTION_BY_ID.get(sectionId);
   if (!section) return null;
   const tab = SETTINGS_TABS.find((entry) => entry.id === section.tab);
@@ -64,6 +67,14 @@ export function settingsLocationPath(
 
 /** The shape of i18next's `t` that the registry needs: a key plus the English text to fall back on. */
 export type SettingsTranslate = (key: string, defaultValue: string) => string;
+
+export function settingsSectionDescription(
+  section: SettingsSectionMeta,
+  localize: (englishText: string) => string,
+  t: SettingsTranslate,
+): string {
+  return section.descriptionKey ? t(section.descriptionKey, section.description) : localize(section.description);
+}
 
 export function settingsControlLabel(control: SettingsSearchableControlMeta, t: SettingsTranslate): string {
   return t(control.labelKey, control.label);
@@ -96,6 +107,8 @@ export type SettingsSearchableControlMeta = {
    */
   keywords?: string[];
   kind: SettingsControlKind;
+  /** Opens the existing control in Connections instead of duplicating it in Settings. */
+  home?: "connections";
 };
 
 export type SettingsSearchResult =
@@ -103,6 +116,95 @@ export type SettingsSearchResult =
   | { type: "control"; control: SettingsSearchableControlMeta; section: SettingsSectionMeta };
 
 export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMeta[] = [
+  {
+    id: "google-fonts",
+    sectionId: "text-scale",
+    labelKey: "ui.panels.appearancesettings.googleFonts",
+    label: "Google Fonts",
+    description: "Downloads a font from Google Fonts for use in Marinara. Enter its exact name from fonts.google.com.",
+    descriptionKey: "ui.panels.appearancesettings.downloadAFontDirectlyFromGoogleFontsByName",
+    aliases: ["download font", "install font", "font family"],
+    kind: "Input",
+  },
+  {
+    id: "background-blur",
+    sectionId: "chat-backgrounds",
+    labelKey: "ui.panels.appearancesettings.backgroundBlur",
+    label: "Background Blur",
+    description: "Blurs the background image behind Conversation, Roleplay and Game chats.",
+    descriptionKey: "ui.panels.appearancesettings.softensSelectedRoleplayAndGameModeBackgroundImagesBehind",
+    aliases: ["blur background", "soften background"],
+    kind: "Slider",
+  },
+  {
+    id: "conversation-background-image-opacity",
+    sectionId: "chat-display",
+    labelKey: "settings.controls.conversationBackgroundImageOpacity.label",
+    label: "Conversation background image opacity",
+    description: "Changes how strongly the image shows in Conversation chats. The gradient still tints the image.",
+    descriptionKey: "settings.controls.conversationBackgroundImageOpacity.help",
+    aliases: ["background opacity", "background transparency"],
+    kind: "Slider",
+  },
+  {
+    id: "conversation-gradient",
+    sectionId: "chat-display",
+    labelKey: "settings.controls.conversationGradient.label",
+    label: "Conversation gradient",
+    description: "Sets the two background colors for Conversation chats. Dark and light mode have separate gradients.",
+    descriptionKey: "settings.controls.conversationGradient.help",
+    aliases: [
+      "Conversation Theme",
+      "conversation background gradient",
+      "background color",
+      "gradient",
+      "dark",
+      "light",
+    ],
+    kind: "Picker",
+  },
+  {
+    id: "chat-background-picker",
+    sectionId: "chat-backgrounds",
+    labelKey: "settings.search.chatBackgroundPicker.label",
+    label: "Background library",
+    description: "Choose or upload a chat background.",
+    descriptionKey: "settings.search.chatBackgroundPicker.description",
+    aliases: ["wallpaper", "background library", "browse backgrounds", "choose background", "upload background"],
+    kind: "Picker",
+  },
+  {
+    id: "video-call-clips",
+    sectionId: "video-generation",
+    labelKey: "ui.panels.videogenerationsettings.conversationCallClips",
+    label: "Conversation call clips",
+    description: "Set clip lengths for character video calls.",
+    descriptionKey: "settings.search.videoCallClips.description",
+    aliases: ["video calls", "call clip", "idle", "talking", "greeting", "custom request"],
+    kind: "Input",
+  },
+  {
+    id: "text-to-speech",
+    sectionId: "input-editing",
+    labelKey: "ui.panels.ttsconfigcard.textToSpeech",
+    label: "Text to Speech",
+    description: "Read replies aloud. Set up in Connections.",
+    descriptionKey: "settings.search.textToSpeech.description",
+    aliases: [
+      "tts",
+      "text to speech",
+      "read aloud",
+      "voice",
+      "narrator",
+      "speech",
+      "voice settings",
+      "elevenlabs",
+      "pockettts",
+    ],
+    keywords: ["speak replies", "read replies"],
+    kind: "Select",
+    home: "connections",
+  },
   {
     id: "hide-chat-help-button",
     sectionId: "application",
@@ -159,6 +261,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
       "中文",
       "hindi",
       "हिन्दी",
+      "help pages",
+      "guides",
     ],
     kind: "Select",
   },
@@ -167,7 +271,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "application",
     labelKey: "settings.controls.confirmBeforeDelete.label",
     label: "Confirm before deleting",
-    description: "Ask before permanently deleting chats, characters, or other items.",
+    description: "Saves your preference for deletion prompts. Deletion dialogs don’t use it yet.",
     descriptionKey: "settings.search.confirmBeforeDelete.description",
     aliases: ["delete", "confirmation", "safety"],
     keywords: ["are you sure", "delete warning"],
@@ -195,12 +299,12 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "disable-seasonal-themes",
-    sectionId: "application",
+    sectionId: "app-style",
     labelKey: "settings.controls.disableSeasonalThemes.label",
-    label: "Disable seasonal ME themes",
-    description: "Holiday themes won't turn on by themselves.",
+    label: "Disable seasonal Engine themes",
+    description: "Turn off decorations and automatic Mari switches without changing when holiday Maris unlock.",
     descriptionKey: "settings.controls.disableSeasonalThemes.help",
-    aliases: ["seasonal themes", "holiday", "halloween", "christmas", "easter"],
+    aliases: ["seasonal themes", "holiday", "halloween", "christmas", "easter", "new year", "holiday Mari"],
     kind: "Toggle",
   },
   {
@@ -213,14 +317,14 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     aliases: ["spotify", "youtube", "music dj"],
     kind: "Toggle",
   },
-  // Q2: everything below up to "notification-position" lives in the omnibar's settings view
+  // Everything below up to "notification-position" lives in the omnibar's settings view
   // (`OmnibarSettingsMenu.tsx`), in its order: Search, Quick answers, Professor Mari, Around the app, Appearance.
   {
     id: "omnibar-suggestions",
     sectionId: "omnibar",
     labelKey: "omnibar.settings.suggestions.label",
     label: "Offer to improve a field",
-    description: "While you edit a field, Search offers to have Professor Mari improve it.",
+    description: "Offers Professor Mari's help while you edit a field.",
     descriptionKey: "omnibar.settings.suggestions.description",
     aliases: ["context suggestions", "omnibar suggestions", "proactive suggestions", "search"],
     kind: "Toggle",
@@ -230,7 +334,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "omnibar",
     labelKey: "omnibar.settings.history.clear.label",
     label: "Search history",
-    description: "Search lists the results you pick most first. Kept on this device only.",
+    description: "This device remembers which results you choose and shows frequent picks first.",
     descriptionKey: "omnibar.settings.history.clear.description",
     aliases: ["clear search history", "recent", "forget", "frecency"],
     kind: "Button group",
@@ -240,8 +344,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "omnibar",
     labelKey: "omnibar.settings.aside.label",
     label: "Quick answers in Search",
-    description:
-      "When you type a question, Professor Mari answers in up to three sentences from the docs. She sees only what you typed and changes nothing.",
+    description: "Answers search questions from the docs in up to three sentences.",
     descriptionKey: "omnibar.settings.aside.description",
     aliases: ["quick answers", "aside", "dead end", "ask mari", "answer when search finds nothing"],
     kind: "Toggle",
@@ -251,7 +354,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "omnibar",
     labelKey: "omnibar.settings.aside.connection.label",
     label: "Answer with",
-    description: "Gets only your search text, never your chats, memories or the field you edit.",
+    description: "Receives your search text only.",
     descriptionKey: "omnibar.settings.aside.connection.description",
     aliases: ["quick answer model", "quick answer connection", "local model"],
     kind: "Select",
@@ -261,7 +364,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "omnibar",
     labelKey: "omnibar.settings.aside.delay.label",
     label: "Wait after typing",
-    description: "How long Search waits before Professor Mari writes a quick answer.",
+    description: "Wait before requesting a quick answer.",
     descriptionKey: "omnibar.settings.aside.delay.description",
     aliases: ["quick answer delay", "delay", "seconds"],
     kind: "Button group",
@@ -301,11 +404,20 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "mari-context-depth",
     sectionId: "omnibar",
     labelKey: "omnibar.settings.mariContextDepth.label",
-    label: "Turn context placement",
+    label: "Context placement in Mari’s prompt",
     description:
-      "Where she reads this turn's context: the time, attached chats, @ links and notes from earlier turns. Above her last reply keeps her on your task instead of a story she was shown. Further back keeps less of the chat cached.",
+      "Sets where Mari inserts the time, attached chats, links, and notes in her prompt. Place them above her last reply to help her focus on your request. Moving them earlier can reduce how much of the prompt the model reuses from cache.",
     descriptionKey: "omnibar.settings.mariContextDepth.help",
-    aliases: ["mari", "depth", "context depth", "injection", "workspace context", "prompt cache", "roleplay"],
+    aliases: [
+      "Turn context placement",
+      "mari",
+      "depth",
+      "context depth",
+      "injection",
+      "workspace context",
+      "prompt cache",
+      "roleplay",
+    ],
     kind: "Select",
   },
   {
@@ -343,7 +455,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "omnibar",
     labelKey: "omnibar.settings.sendOnEnter.label",
     label: "Enter sends to Professor Mari",
-    description: "When off, Enter adds a new line and Ctrl/Command+Enter sends. Saved on this device only.",
+    description:
+      "Turn off to add a new line with Enter and send with Ctrl/Command+Enter. Each device remembers its own choice.",
     descriptionKey: "omnibar.settings.sendOnEnter.description",
     aliases: ["mari", "send on enter", "enter to send", "enter key"],
     kind: "Toggle",
@@ -362,10 +475,20 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "mari-appearance-pack",
     sectionId: "omnibar",
     labelKey: "settings.search.mariAppearancePack.label",
-    label: "Professor Mari appearance",
-    description: "How Professor Mari looks in her chat, Search, Home and the top bar.",
+    label: "Professor Mari presets",
+    description: "Pick how Mari looks and talks in her chat, Search, Home and the top bar.",
     descriptionKey: "omnibar.settings.appearance.description",
-    aliases: ["appearance pack", "mari look", "pack", "basic", "dottore", "golden", "safari"],
+    aliases: [
+      "appearance pack",
+      "mari look",
+      "personality",
+      "office mari",
+      "basic",
+      "dottore",
+      "golden",
+      "safari",
+      "raccoon",
+    ],
     kind: "Picker",
   },
   {
@@ -378,6 +501,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     aliases: ["error", "toast", "top", "bottom", "position"],
     keywords: ["toast position", "alert location"],
     kind: "Select",
+  },
+  {
+    id: "illustrator-reason-toasts",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.illustratorReasonToasts.label",
+    label: "Illustrator reason toasts",
+    description: "Show a brief notification with the Illustrator’s reason when it starts generating an image.",
+    descriptionKey: "settings.notifications.illustratorReasonToasts.help",
+    aliases: ["illustration", "image generation", "popup"],
+    kind: "Toggle",
   },
   {
     id: "notification-conversation-sound",
@@ -413,21 +546,31 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   {
     id: "notification-unfocused-only",
     sectionId: "notifications",
-    labelKey: "settings.notifications.unfocusedOnly",
-    label: "Only when Marinara is unfocused",
-    description: "Play notification sounds only while Marinara is not focused.",
-    descriptionKey: "settings.search.notificationUnfocusedOnly.description",
-    aliases: ["sound", "background", "unfocused"],
+    labelKey: "settings.notifications.whenFocused",
+    label: "Play sounds when Marinara is focused",
+    description: "Allows notification sounds when Marinara is your active window.",
+    descriptionKey: "settings.notifications.whenFocused.help",
+    aliases: ["sound", "background", "unfocused", "sounds only when unfocused"],
+    kind: "Toggle",
+  },
+  {
+    id: "notifications-when-focused",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.showWhenFocused",
+    label: "Show notifications when Marinara is focused",
+    description: "Allows automatic reply and generation completion notifications when Marinara is your active window.",
+    descriptionKey: "settings.notifications.showWhenFocused.help",
+    aliases: ["foreground", "active window", "browser", "android", "system notifications"],
     kind: "Toggle",
   },
   {
     id: "browser-background-notifications",
     sectionId: "notifications",
     labelKey: "settings.search.browserBackgroundNotifications.label",
-    label: "Background replies browser notifications",
-    description: "Show browser notifications for background Conversation replies.",
+    label: "Automatic reply browser notifications",
+    description: "Shows a browser notification when an automatic Conversation reply arrives.",
     descriptionKey: "settings.search.browserBackgroundNotifications.description",
-    aliases: ["browser", "notifications", "conversation"],
+    aliases: ["browser", "notifications", "conversation", "background", "autonomous"],
     keywords: ["desktop notification", "push notification"],
     kind: "Toggle",
   },
@@ -435,10 +578,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "mobile-background-notifications",
     sectionId: "notifications",
     labelKey: "settings.search.mobileBackgroundNotifications.label",
-    label: "Background replies mobile notifications",
-    description: "Show native Android notifications for background Conversation replies.",
+    label: "Automatic reply Android notifications",
+    description: "Shows an Android notification when an automatic Conversation reply arrives.",
     descriptionKey: "settings.search.mobileBackgroundNotifications.description",
-    aliases: ["mobile", "android", "notifications", "conversation"],
+    aliases: ["mobile", "android", "notifications", "conversation", "background", "autonomous"],
     keywords: ["push notification", "phone alert"],
     kind: "Toggle",
   },
@@ -451,6 +594,26 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     descriptionKey: "settings.search.pushNotifications.description",
     aliases: ["ntfy", "push", "phone", "android", "closed", "unifiedpush"],
     keywords: ["push notification", "phone alert", "notify when closed"],
+    kind: "Toggle",
+  },
+  {
+    id: "browser-generation-notifications",
+    sectionId: "notifications",
+    labelKey: "settings.search.browserGenerationNotifications.label",
+    label: "Generation completion browser notifications",
+    description: "Shows a browser notification when a generation you requested finishes.",
+    descriptionKey: "settings.notifications.browser.generationHelp",
+    aliases: ["browser", "notifications", "manual reply", "requested reply", "completion"],
+    kind: "Toggle",
+  },
+  {
+    id: "mobile-generation-notifications",
+    sectionId: "notifications",
+    labelKey: "settings.search.mobileGenerationNotifications.label",
+    label: "Generation completion Android notifications",
+    description: "Shows an Android notification when a generation you requested finishes.",
+    descriptionKey: "settings.notifications.mobileApp.generationHelp",
+    aliases: ["mobile", "android", "notifications", "manual reply", "requested reply", "completion"],
     kind: "Toggle",
   },
   {
@@ -503,7 +666,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     description: "Control how many messages load at once.",
     descriptionKey: "settings.search.messagesPerPage.description",
     aliases: ["pagination", "load more", "history"],
-    // F6 (O5): "context"/"history length" sent a user trying to raise the model's
+    // "context"/"history length" sent a user trying to raise the model's
     // context size here instead - there is no context-SIZE control in this
     // registry (that lives in connection/preset parameters), so those two keywords
     // only misdirected the search.
@@ -522,11 +685,21 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Button group",
   },
   {
+    id: "guide-generations",
+    sectionId: "input-editing",
+    labelKey: "settings.controls.guideGenerations.label",
+    label: "Use drafts to guide replies",
+    description: "Uses your unsent draft when you regenerate or request a character reply.",
+    descriptionKey: "settings.search.guideGenerations.description",
+    aliases: ["Guide swipes/regens with chat input", "guided", "regenerate", "swipes"],
+    kind: "Toggle",
+  },
+  {
     id: "keep-guidance-after-regenerating",
     sectionId: "input-editing",
     labelKey: "settings.controls.keepGuidanceAfterRegenerate.label",
     label: "Keep guidance after regenerating",
-    description: "Leave your direction in the chat box after a guided regenerate, so you can adjust it and try again.",
+    description: "Keeps your guidance draft after regeneration so you can edit and reuse it.",
     descriptionKey: "settings.controls.keepGuidanceAfterRegenerate.help",
     aliases: ["guided", "regenerate", "draft", "clear"],
     kind: "Toggle",
@@ -535,17 +708,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "add-cyoa-choices-to-message",
     sectionId: "input-editing",
     labelKey: "settings.search.addCyoaChoicesToMessage.label",
-    label: "Add CYOA choices to the message box",
-    description: "Clicking a CYOA choice adds it to the message box instead of sending it.",
+    label: "Add CYOA choices to draft",
+    description: "Adds selected CYOA choices to your draft so you can edit or combine them before sending.",
     descriptionKey: "settings.search.addCyoaChoicesToMessage.description",
-    aliases: ["cyoa", "choices", "draft", "combine"],
+    aliases: ["cyoa", "choices", "draft", "combine", "message box"],
     kind: "Toggle",
   },
   {
     id: "speech-to-text",
     sectionId: "input-editing",
     labelKey: "settings.controls.speechToText.label",
-    label: "Speech-to-text microphone",
+    label: "Speech-to-text",
     description: "Show a microphone button in chat inputs.",
     descriptionKey: "settings.search.speechToText.description",
     aliases: ["microphone", "dictation", "speech"],
@@ -577,8 +750,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "up-arrow-edits-last-message",
     sectionId: "input-editing",
     labelKey: "settings.controls.upArrowEdit.label",
-    label: "Up Arrow edits last message",
-    description: "Open the most recent message for editing with Up Arrow.",
+    label: "Up arrow edits last message",
+    description: "Press the up arrow in an empty message box to edit the latest message.",
     descriptionKey: "settings.search.upArrowEditsLastMessage.description",
     aliases: ["keyboard", "edit", "shortcut"],
     kind: "Toggle",
@@ -587,15 +760,25 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "double-click-edits-messages",
     sectionId: "input-editing",
     labelKey: "settings.controls.doubleClickEdit.label",
-    label: "Double-click edits messages",
+    label: "Double-click edits messages in Roleplay",
     description: "Edit Roleplay messages with double-click or double-tap.",
     descriptionKey: "settings.search.doubleClickEditsMessages.description",
     aliases: ["double tap", "edit", "roleplay"],
     kind: "Toggle",
   },
   {
+    id: "context-menus",
+    sectionId: "input-editing",
+    labelKey: "settings.controls.contextMenus.label",
+    label: "Right-click context menus",
+    description: "Enable or disable desktop right-click context menus by area.",
+    descriptionKey: "settings.search.contextMenus.description",
+    aliases: ["right click", "context menu", "shortcut menu", "library", "chat background"],
+    kind: "Toggle",
+  },
+  {
     id: "bold-dialogue",
-    sectionId: "text-rules",
+    sectionId: "text-scale",
     labelKey: "settings.controls.boldDialogue.label",
     label: "Bold dialogue in quotes",
     description: "Bold quoted dialogue text in chat display.",
@@ -605,7 +788,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "convert-latex-symbols",
-    sectionId: "text-rules",
+    sectionId: "text-scale",
     labelKey: "settings.controls.convertLatex.label",
     label: "Convert LaTeX symbols",
     description: "Display common LaTeX commands as regular symbols.",
@@ -615,10 +798,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "load-remote-message-images",
-    sectionId: "text-rules",
+    sectionId: "application",
     labelKey: "settings.controls.loadRemoteMessageImages.label",
-    label: "Load images from other websites in messages",
-    description: "Show images from other websites in messages without clicking Load image first.",
+    label: "Automatically load external images",
+    description: "Automatically loads external images in chat messages.",
     descriptionKey: "settings.search.loadRemoteMessageImages.description",
     aliases: ["images", "pictures", "remote images", "external images", "html cards", "privacy"],
     keywords: ["load image", "click to load", "blocked images", "missing images"],
@@ -626,27 +809,27 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "quote-style",
-    sectionId: "text-rules",
+    sectionId: "text-scale",
     labelKey: "settings.controls.quoteStyle.label",
     label: "Quote style",
-    description: "Choose how quotation marks are unified.",
+    description: "Sets the quotation marks for chat text.",
     descriptionKey: "settings.search.quoteStyle.description",
     aliases: ["quotes", "dialogue", "punctuation"],
     kind: "Button group",
   },
   {
     id: "disable-inline-name-gradients",
-    sectionId: "text-rules",
+    sectionId: "text-scale",
     labelKey: "settings.controls.disableInlineNameGradients.label",
-    label: "Force Solid Colors for Inline Names",
+    label: "Use solid colors for inline names",
     description: "Replace gradient name colors with the brightest solid color inline.",
     descriptionKey: "settings.search.disableInlineNameGradients.description",
-    aliases: ["gradient", "solid", "names", "readability"],
+    aliases: ["Force Solid Colors for Inline Names", "gradient", "solid", "names", "readability"],
     kind: "Toggle",
   },
   {
     id: "game-instant-text-reveal",
-    sectionId: "game-playback",
+    sectionId: "game-presentation",
     labelKey: "settings.controls.gameInstantText.label",
     label: "Instantly reveal game text",
     description: "Skip the Game mode narration typewriter effect.",
@@ -657,17 +840,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "game-middle-mouse-navigation",
-    sectionId: "game-playback",
+    sectionId: "input-editing",
     labelKey: "settings.controls.gameMouseNavigation.label",
-    label: "Mouse-wheel + click navigation",
+    label: "Mouse navigation in Game mode",
     description: "Navigate Game mode with mouse wheel and background clicks.",
     descriptionKey: "settings.search.gameMiddleMouseNavigation.description",
-    aliases: ["middle mouse", "scroll", "game navigation"],
+    aliases: ["middle mouse", "scroll", "game navigation", "mouse-wheel + click navigation"],
     kind: "Toggle",
   },
   {
     id: "game-narration-speed",
-    sectionId: "game-playback",
+    sectionId: "game-presentation",
     labelKey: "settings.search.gameNarrationSpeed.label",
     label: "Game narration speed",
     description: "Tune the Game mode narration typewriter speed.",
@@ -678,7 +861,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "game-auto-play-delay",
-    sectionId: "game-playback",
+    sectionId: "game-presentation",
     labelKey: "settings.search.gameAutoPlayDelay.label",
     label: "Game auto-play segment delay",
     description: "Pause between Game mode auto-play narration segments.",
@@ -687,12 +870,24 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Slider",
   },
   {
+    id: "game-assets-meaning-match",
+    sectionId: "game-assets",
+    labelKey: "settings.gameAssets.meaningMatch.label",
+    label: "Match assets by meaning",
+    description:
+      "Finds Game assets and Roleplay sound cues by meaning as well as name. Uses your Embeddings model from Connections or Marinara’s built-in search. The first search indexes the library and takes longer for large libraries.",
+    descriptionKey: "settings.gameAssets.meaningMatch.description",
+    aliases: ["semantic", "embeddings", "game assets", "sound cues"],
+    keywords: ["match by meaning", "semantic search", "vectorize"],
+    kind: "Toggle",
+  },
+  {
     id: "queue-media-generation",
     sectionId: "overall-generations",
     labelKey: "settings.controls.queueMedia.label",
-    label: "Queue media generation requests",
+    label: "Queue image and video requests",
     description:
-      "Sends image and video generation jobs to each provider account one at a time, from every feature. Keep this on for providers that reject simultaneous requests.",
+      "Sends one request at a time per provider account. Use when your provider rejects simultaneous requests.",
     descriptionKey: "settings.controls.queueMedia.help",
     aliases: ["media", "image", "video", "queue", "generation"],
     kind: "Toggle",
@@ -701,10 +896,11 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "image-prompt-review",
     sectionId: "overall-generations",
     labelKey: "settings.controls.reviewMediaPrompts.label",
-    label: "Expose media prompts before sending",
+    label: "Review image and video prompts",
     description: "Review generated image and Gallery video prompts before sending.",
     descriptionKey: "settings.search.imagePromptReview.description",
     aliases: [
+      "Expose media prompts before sending",
       "image",
       "video",
       "media",
@@ -721,12 +917,22 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "auto-save-generated-images",
+    sectionId: "overall-generations",
+    labelKey: "settings.controls.autoSaveGeneratedImagesToGalleries.label",
+    label: "Save generated images to character galleries",
+    description:
+      "Adds chat illustrations and selfies to galleries of the characters and personas shown. Turn off to keep them in the chat gallery only.",
+    descriptionKey: "settings.controls.autoSaveGeneratedImagesToGalleries.help",
+    aliases: ["image", "gallery", "galleries", "save", "character"],
+    kind: "Toggle",
+  },
+  {
     id: "generated-image-webp",
     sectionId: "overall-generations",
     labelKey: "settings.controls.generatedImageWebp.label",
     label: "Save generated images as WebP",
-    description:
-      "Store new generated images as WebP. This can reduce storage, depending on the image and quality. Existing images stay unchanged. When conversion is unavailable, keep the original image.",
+    description: "Converts generated images to WebP to save space. If conversion fails, Marinara keeps the original.",
     descriptionKey: "settings.controls.generatedImageWebp.help",
     aliases: ["webp", "png", "image", "format", "storage"],
     kind: "Toggle",
@@ -736,24 +942,24 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "overall-generations",
     labelKey: "settings.controls.generatedImageWebpQuality.label",
     label: "WebP quality",
-    description: "Higher values preserve more detail and use more disk space. Transparency is preserved.",
+    description: "Higher quality keeps more detail and uses more space.",
     descriptionKey: "settings.controls.generatedImageWebpQuality.help",
     aliases: ["webp", "image", "quality", "compression"],
     kind: "Slider",
   },
   {
     id: "image-background-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageBackgroundSize.label",
     label: "Background image size",
     description: "Set default generated background dimensions.",
     descriptionKey: "settings.search.imageBackgroundSize.description",
-    aliases: ["image", "resolution", "canvas"],
+    aliases: ["image", "resolution", "canvas", "picture", "photo", "pic"],
     kind: "Input",
   },
   {
     id: "image-illustration-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageIllustrationSize.label",
     label: "Illustration image size",
     description: "Set default generated illustration dimensions.",
@@ -763,7 +969,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-game-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageGameSize.label",
     label: "Game scene image size",
     description: "Set the default dimensions for generated Game scene illustrations.",
@@ -773,7 +979,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-portrait-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imagePortraitSize.label",
     label: "Portrait image size",
     description: "Set default generated portrait dimensions.",
@@ -783,17 +989,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-character-sheet-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.controls.characterSheets.label",
     label: "Character sheets",
-    description: "Set character reference sheet dimensions independently of backgrounds.",
+    description: "Image dimensions for character reference sheets, separate from backgrounds.",
     descriptionKey: "settings.controls.characterSheets.help",
     aliases: ["image", "resolution", "canvas", "character", "reference", "sheet"],
     kind: "Input",
   },
   {
     id: "image-selfie-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageSelfieSize.label",
     label: "Selfie image size",
     description: "Set default generated selfie dimensions.",
@@ -803,12 +1009,12 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-style-profiles",
-    sectionId: "image-generation",
+    sectionId: "style-profiles",
     labelKey: "ui.panels.imagegenerationsettings.styleProfiles",
-    label: "Style Profiles",
+    label: "Style profiles",
     description: "Tune reusable image prompt style profiles.",
     descriptionKey: "settings.search.imageStyleProfiles.description",
-    aliases: ["image", "style", "danbooru", "anime", "realistic"],
+    aliases: ["image", "style", "danbooru", "anime", "realistic", "picture", "photo", "pic", "art style"],
     keywords: ["art style", "image style"],
     kind: "Select",
   },
@@ -816,7 +1022,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "video-scene-duration",
     sectionId: "video-generation",
     labelKey: "ui.panels.videogenerationsettings.sceneVideoFallbackLength",
-    label: "Scene video fallback length",
+    label: "Default scene video length",
     description: "Set fallback duration for generated scene videos.",
     descriptionKey: "settings.search.videoSceneDuration.description",
     aliases: ["video", "duration", "length"],
@@ -836,8 +1042,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "video-per-reply",
     sectionId: "video-generation",
     labelKey: "ui.panels.videogenerationsettings.videosPerReply",
-    label: "Videos per reply",
-    description: "Set how many video messages characters can send in one reply.",
+    label: "Max videos per reply",
+    description: "Limits automatic videos per character in Conversation or per reply in Roleplay.",
     descriptionKey: "settings.search.videoPerReply.description",
     aliases: ["video", "group", "limit", "clips", "conversation"],
     kind: "Input",
@@ -869,28 +1075,72 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "app-style",
     labelKey: "settings.appearance.sidebarWidth",
     label: "Desktop sidebar width",
-    description:
-      "Sets the width of the desktop sidebar that holds Chats and the panels. Its contents adapt to the available space; phones and tablets keep their full-screen panels.",
+    description: "Resizes the sidebar that Chats and the panels share.",
     descriptionKey: "settings.appearance.oneSidebarWidthHelp",
     aliases: ["sidebar", "width", "resize", "panel", "chats"],
     kind: "Slider",
   },
   {
+    id: "compact-app-header",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.compactAppHeader",
+    label: "Compact app header",
+    description: "Puts the top bar and Home tabs on one row. Pinned apps take priority when space is tight.",
+    descriptionKey: "settings.appearance.compactAppHeaderHelp",
+    aliases: ["header", "top bar", "logo", "home", "compact", "navigation"],
+    kind: "Toggle",
+  },
+  {
+    id: "chat-settings-in-top-bar",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.chatSettingsInTopBar",
+    label: "Chat Settings in the top bar",
+    description: "Moves Chat Settings from the chat to the top bar beside the phone menu.",
+    descriptionKey: "settings.appearance.chatSettingsInTopBarHelp",
+    aliases: ["header", "top bar", "chat settings", "dock", "phone", "mobile", "button"],
+    kind: "Toggle",
+  },
+  {
+    id: "full-width-top-bar",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.fullWidthTopBar",
+    label: "Full-width top bar",
+    description: "Places the desktop sidebar and docked windows below the top bar so its buttons stay in place.",
+    descriptionKey: "settings.appearance.fullWidthTopBarHelp",
+    aliases: ["header", "top bar", "full width", "wide", "dock", "navigation"],
+    kind: "Toggle",
+  },
+  {
     id: "desktop-sidebar-side",
     sectionId: "app-style",
     labelKey: "settings.appearance.sidebarSide",
-    label: "Desktop sidebar side",
-    description:
-      "Docks Chats and the panels on the right or left of the window. On the left, the top bar mirrors: the panel buttons move to the left and Home to the right. Phones and tablets keep their layout.",
+    label: "Sidebar side",
+    description: "Docks Chats and panels on the chosen side.",
     descriptionKey: "settings.appearance.sidebarSideHelp",
-    aliases: ["sidebar", "side", "left", "right", "dock", "panel", "chats", "top bar", "mirror", "flip"],
+    aliases: [
+      "Desktop sidebar side",
+      "sidebar",
+      "side",
+      "left",
+      "right",
+      "dock",
+      "panel",
+      "chats",
+      "top bar",
+      "mirror",
+      "flip",
+      "phone",
+      "mobile",
+      "menu",
+      "home",
+    ],
     kind: "Button group",
   },
   {
     id: "custom-cursor",
     sectionId: "app-style",
     labelKey: "settings.controls.customPointer.label",
-    label: "Custom Mouse Pointer",
+    label: "Marinara mouse pointer",
     description: "Use Marinara's accent-colored cursor.",
     descriptionKey: "settings.search.customCursor.description",
     aliases: ["cursor", "mouse", "pointer"],
@@ -901,10 +1151,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "reduce-ambient-effects",
     sectionId: "app-style",
     labelKey: "settings.controls.reduceAmbientEffects.label",
-    label: "Reduce Ambient Animations & Effects",
+    label: "Reduce motion and effects",
     description: "Stop decorative animation, particles, and text reveal.",
     descriptionKey: "settings.search.reduceAmbientEffects.description",
-    aliases: ["reduced motion", "animation", "particles", "effects"],
+    aliases: [
+      "Reduce Ambient Animations & Effects",
+      "reduced motion",
+      "reduced effects",
+      "animation",
+      "particles",
+      "effects",
+    ],
     keywords: ["reduced ambient effects", "less motion"],
     kind: "Toggle",
   },
@@ -918,6 +1175,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     aliases: ["dice", "roll", "dice card", "hide dice"],
     keywords: ["dice text", "compact rolls"],
     kind: "Toggle",
+  },
+  {
+    id: "extension-revision-limit",
+    sectionId: "extension-history",
+    labelKey: "settings.extensions.revisionHistory.limit",
+    label: "Previous revisions to keep",
+    description:
+      "Sets how many older versions each Personal or External Extension keeps. Use 0 to keep only the current code. Marinara keeps your extension data even when it removes old versions.",
+    descriptionKey: "settings.extensions.revisionHistory.description",
+    aliases: ["extension", "retention", "history", "prune", "revisions"],
+    kind: "Select",
   },
   {
     id: "ui-element-styles",
@@ -946,7 +1214,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "app-accent-color",
     sectionId: "app-style",
     labelKey: "settings.controls.accentColor.label",
-    label: "Accent Color",
+    label: "Accent color",
     description: "Set the shared app accent color.",
     descriptionKey: "settings.search.appAccentColor.description",
     aliases: ["primary", "theme", "highlight"],
@@ -957,7 +1225,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "accent-pulse",
     sectionId: "app-style",
     labelKey: "settings.controls.accentPulse.label",
-    label: "Accent Pulse",
+    label: "Pulse accent colors",
     description: "Animate the selected accent color.",
     descriptionKey: "settings.search.accentPulse.description",
     aliases: ["accent", "animation", "motion"],
@@ -976,12 +1244,22 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "menu-tint",
+    sectionId: "app-style",
+    labelKey: "settings.controls.menuTint.label",
+    label: "Tint menus with the accent color",
+    description: "Lay a see-through wash of the accent color over menus and lists.",
+    descriptionKey: "settings.search.menuTint.description",
+    aliases: ["menu color", "accent", "tint"],
+    keywords: ["colored menus", "popup color", "picker background", "glass"],
+    kind: "Toggle",
+  },
+  {
     id: "chat-widget-style",
     sectionId: "app-style",
     labelKey: "settings.controls.chatWidgetStyle.label",
     label: "Chat widget style",
-    description:
-      "Choose a look for movable chat buttons, windows and sections. Picking a preset resets Font, Shape and Colors. Professor Mari can create custom themes for you.",
+    description: "Selecting a preset resets the widget font, shape and colors.",
     descriptionKey: "settings.controls.chatWidgetStyle.help",
     aliases: ["dottore", "mari", "preset", "window", "drawer", "button", "sci-fi", "fantasy"],
     kind: "Button group",
@@ -990,17 +1268,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "chat-widget-border-color",
     sectionId: "app-style",
     labelKey: "settings.controls.chatWidgetBorderColor.label",
-    label: "Border & Buttons Color",
+    label: "Border and button color",
     description: "Set chat widget outlines and button icon colors.",
     descriptionKey: "settings.search.chatWidgetBorderColor.description",
-    aliases: ["widget", "window", "drawer", "color", "gradient"],
+    aliases: ["Border & Buttons Color", "widget", "window", "drawer", "color", "gradient"],
     kind: "Picker",
   },
   {
     id: "chat-widget-background-color",
     sectionId: "app-style",
     labelKey: "settings.search.chatWidgetBackgroundColor.label",
-    label: "Widget Background Color",
+    label: "Widget background color",
     description: "Set backgrounds for chat windows, sections and buttons.",
     descriptionKey: "settings.search.chatWidgetBackgroundColor.description",
     aliases: ["widget", "window", "drawer", "color", "gradient"],
@@ -1010,7 +1288,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "chat-widget-text-color",
     sectionId: "app-style",
     labelKey: "settings.search.chatWidgetTextColor.label",
-    label: "Widget Text Color",
+    label: "Widget text color",
     description: "Set chat widget text colors and gradients.",
     descriptionKey: "settings.search.chatWidgetTextColor.description",
     aliases: ["widget", "window", "drawer", "color", "gradient"],
@@ -1062,30 +1340,30 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "chat-widget-apply-font",
     sectionId: "app-style",
     labelKey: "settings.controls.chatWidgetApplyFont.label",
-    label: "Apply preset font",
+    label: "Use widget font in chat",
     description: "Use the selected widget font for chat messages, input boxes and controls.",
     descriptionKey: "settings.search.chatWidgetApplyFont.description",
-    aliases: ["widget", "message", "composer", "typography", "dottore", "mari"],
+    aliases: ["Apply preset font", "widget", "message", "composer", "typography", "dottore", "mari"],
     kind: "Toggle",
   },
   {
     id: "chat-widget-apply-shape",
     sectionId: "app-style",
     labelKey: "settings.controls.chatWidgetApplyShape.label",
-    label: "Apply preset shape",
+    label: "Use widget shape in chat",
     description: "Use widget shapes for chat boxes and controls. Conversation messages keep their own shape.",
     descriptionKey: "settings.search.chatWidgetApplyShape.description",
-    aliases: ["widget", "message", "composer", "rounded", "cut corner", "arched"],
+    aliases: ["Apply preset shape", "widget", "message", "composer", "rounded", "cut corner", "arched"],
     kind: "Toggle",
   },
   {
     id: "chat-widget-apply-colors",
     sectionId: "app-style",
     labelKey: "settings.controls.chatWidgetApplyColors.label",
-    label: "Apply preset colors",
+    label: "Use widget colors in chat",
     description: "Use widget colors and custom gradients for chat messages, input boxes and controls.",
     descriptionKey: "settings.search.chatWidgetApplyColors.description",
-    aliases: ["widget", "message", "composer", "gradient", "dottore", "mari"],
+    aliases: ["Apply preset colors", "widget", "message", "composer", "gradient", "dottore", "mari"],
     kind: "Toggle",
   },
   {
@@ -1135,10 +1413,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "chat-chrome-text-color",
     sectionId: "text-scale",
     labelKey: "settings.colors.chatChrome",
-    label: "Chat Chrome Text Color",
-    description: "Control ordinary chrome copy color in chat-adjacent UI.",
+    label: "Chat interface text color",
+    description: "Interface text in chat windows and tracker widgets.",
     descriptionKey: "settings.search.chatChromeTextColor.description",
-    aliases: ["chrome", "text color", "tracker"],
+    aliases: ["Chat Chrome Text Color", "chrome", "text color", "tracker"],
     kind: "Picker",
   },
   {
@@ -1164,25 +1442,47 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Button group",
   },
   {
+    id: "conversation-bubble-width",
+    sectionId: "chat-display",
+    labelKey: "settings.controls.conversationBubbleWidth.enabled",
+    label: "Custom bubble width",
+    description: "Sets how wide bubbles can get in the Bubbles layout on wide screens.",
+    descriptionKey: "settings.controls.conversationBubbleWidth.help",
+    aliases: ["conversation", "bubbles", "width", "wide", "resize", "percentage"],
+    keywords: ["bubble width", "message width"],
+    kind: "Slider",
+  },
+  {
+    id: "conversation-message-box-width",
+    sectionId: "chat-display",
+    labelKey: "settings.controls.conversationMessageBoxWidth.enabled",
+    label: "Custom message box width",
+    description: "Narrows and centers the message box on wide screens.",
+    descriptionKey: "settings.controls.conversationMessageBoxWidth.help",
+    aliases: ["conversation", "composer", "input", "width", "resize", "percentage"],
+    keywords: ["message box width", "input width", "composer width"],
+    kind: "Slider",
+  },
+  {
     id: "conversation-always-display-swipe-menu",
     sectionId: "chat-display",
     labelKey: "settings.controls.alwaysDisplaySwipeMenu.label",
-    label: "Always display swipe menu",
+    label: "Always show swipe controls",
     description:
-      "Show swipe arrows and the counter from the first response. Turn off to show them only after regeneration.",
+      "Keeps controls for alternate AI replies visible. Turn off to show them only after a reply is regenerated.",
     descriptionKey: "settings.controls.alwaysDisplaySwipeMenu.help",
-    aliases: ["conversation", "swipe", "regenerate", "arrows"],
+    aliases: ["Always display swipe menu", "conversation", "swipe", "regenerate", "arrows"],
     kind: "Toggle",
   },
   {
     id: "roleplay-always-display-swipe-menu",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.alwaysDisplaySwipeMenu.label",
-    label: "Always display swipe menu",
+    label: "Always show swipe controls",
     description:
-      "Show swipe arrows and the counter from the first response. Turn off to show them only after regeneration.",
+      "Keeps controls for alternate AI replies visible. Turn off to show them only after a reply is regenerated.",
     descriptionKey: "settings.controls.alwaysDisplaySwipeMenu.help",
-    aliases: ["roleplay", "swipe", "regenerate", "arrows"],
+    aliases: ["Always display swipe menu", "roleplay", "swipe", "regenerate", "arrows"],
     kind: "Toggle",
   },
   {
@@ -1200,9 +1500,19 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "message-tools",
     labelKey: "settings.search.showCharactersInPersonaPickers.label",
     label: "Show Characters in Persona Pickers",
-    description: "Allow character cards to appear as user identities in chat.",
+    description: "Lets you use a character card as your chat identity.",
     descriptionKey: "settings.controls.showCharactersInPersonaPickers.description",
     aliases: ["persona", "character", "play as", "identity"],
+    kind: "Toggle",
+  },
+  {
+    id: "world-state-in-top-bar",
+    sectionId: "roleplay-tracker",
+    labelKey: "settings.appearance.worldStateInTopBar",
+    label: "World State in the top bar",
+    description: "Moves the World State button from the chat to the center of the top bar on phones.",
+    descriptionKey: "settings.appearance.worldStateInTopBarHelp",
+    aliases: ["header", "top bar", "world state", "weather", "time", "location", "hud", "phone", "mobile"],
     kind: "Toggle",
   },
   {
@@ -1219,11 +1529,11 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   {
     id: "tracker-replace-hud-icons",
     sectionId: "roleplay-tracker",
-    labelKey: "settings.search.trackerReplaceHudIcons.label",
-    label: "Replace tracker HUD icons",
-    description: "Hide the old world/player tracker icon strip.",
+    labelKey: "settings.controls.replaceTrackerIcons.label",
+    label: "Dock Tracker Panel to edge",
+    description: "Dock the Tracker Panel at the screen edge.",
     descriptionKey: "settings.search.trackerReplaceHudIcons.description",
-    aliases: ["tracker", "hud", "icons"],
+    aliases: ["tracker", "hud", "icons", "Replace tracker HUD icons"],
     kind: "Toggle",
   },
   {
@@ -1271,7 +1581,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-tracker",
     labelKey: "ui.panels.trackerpanelappearancedrawer.statDisplayMode",
     label: "Stat display mode",
-    description: "Choose whether persona and character stats use compact bars or circular gauges.",
+    description: "Persona and character stat indicators.",
     descriptionKey: "ui.panels.trackerpanelappearancedrawer.chooseBarsOrGaugesForTrackerStats",
     aliases: ["tracker", "stats", "bars", "gauges", "circular"],
     kind: "Button group",
@@ -1310,7 +1620,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "roleplay-vn-autoplay",
     sectionId: "roleplay-messages",
     labelKey: "settings.roleplayVn.autoPlay",
-    label: "Auto-play VN paragraphs",
+    label: "Auto-play paragraphs",
     description: "Advance Roleplay Visual Novel paragraphs automatically, waiting for speech when it is playing.",
     descriptionKey: "settings.roleplayVn.autoPlaySearch",
     aliases: ["roleplay", "vn", "autoplay", "tts", "speech", "reading"],
@@ -1351,8 +1661,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.roleplayChatWidth.label",
     label: "Chat area width",
-    description:
-      "Set text width while leaving room for avatars and Tracker Panel, or turn this off to restore the default.",
+    description: "Sets the width of Roleplay text and leaves room for avatars and the Tracker Panel.",
     descriptionKey: "settings.controls.roleplayChatWidth.help",
     aliases: ["roleplay", "text", "width", "resize", "reading", "column", "percentage"],
     kind: "Slider",
@@ -1362,7 +1671,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.roleplayChatPosition.label",
     label: "Chat position",
-    description: "Where the chat sits on wide screens. Has no effect on phones.",
+    description: "Aligns the Roleplay chat area left, center or right on wide screens.",
     descriptionKey: "settings.controls.roleplayChatPosition.help",
     aliases: ["roleplay", "layout", "left", "right", "center", "centre", "align", "side", "column", "desktop"],
     kind: "Button group",
@@ -1382,10 +1691,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "roleplay-reduced-paint-effects",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.reducedPaintEffects.label",
-    label: "Reduced paint effects",
+    label: "Simplify Roleplay effects",
     description: "Flatten costly Roleplay transparency, shadows, and scene overlays.",
     descriptionKey: "settings.search.roleplayReducedPaintEffects.description",
-    aliases: ["roleplay", "performance", "firefox", "slow", "paint", "effects"],
+    aliases: ["Reduced paint effects", "roleplay", "performance", "firefox", "slow", "paint", "effects"],
     keywords: ["performance mode", "low end gpu"],
     kind: "Toggle",
   },
@@ -1393,7 +1702,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "show-roleplay-thinking-in-messages",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.showRoleplayThinkingInMessages.label",
-    label: "Show Thinking In Messages",
+    label: "Show reasoning in messages",
     description: "Show model reasoning above the response inside Roleplay message bubbles.",
     descriptionKey: "settings.search.showRoleplayThinkingInMessages.description",
     aliases: ["roleplay", "reasoning", "thinking", "thoughts", "messages"],
@@ -1404,40 +1713,40 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "keep-roleplay-thinking-expanded",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.keepRoleplayThinkingExpanded.label",
-    label: "Don't Collapse Thinking",
+    label: "Keep reasoning expanded",
     description: "Keep inline model reasoning expanded when the response starts.",
     descriptionKey: "settings.search.keepRoleplayThinkingExpanded.description",
-    aliases: ["roleplay", "reasoning", "thinking", "collapse", "expanded"],
+    aliases: ["Don't Collapse Thinking", "roleplay", "reasoning", "thinking", "collapse", "expanded"],
     kind: "Toggle",
   },
   {
     id: "scrollable-avatars",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.scrollableAvatars.label",
-    label: "Scrollable Avatars",
+    label: "Keep avatars in view",
     description: "Keep roleplay avatars visible while scrolling long messages.",
     descriptionKey: "settings.search.scrollableAvatars.description",
-    aliases: ["roleplay", "avatars", "sticky"],
+    aliases: ["Scrollable Avatars", "roleplay", "avatars", "sticky"],
     kind: "Toggle",
   },
   {
     id: "narrator-cycling-avatars",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.narratorCyclingAvatars.label",
-    label: "Narrator's Cycling Avatars",
+    label: "Cycle Narrator avatars",
     description: "Cycle Narrator avatars or show active characters together.",
     descriptionKey: "settings.search.narratorCyclingAvatars.description",
-    aliases: ["roleplay", "narrator", "avatars", "cycle", "group"],
+    aliases: ["Narrator's Cycling Avatars", "roleplay", "narrator", "avatars", "cycle", "group"],
     kind: "Toggle",
   },
   {
     id: "narrator-avatar-borders",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.narratorAvatarBorders.label",
-    label: "Narrator's Avatar Borders",
+    label: "Color Narrator avatar borders",
     description: "Outline Narrator avatars in each character's name color.",
     descriptionKey: "settings.search.narratorAvatarBorders.description",
-    aliases: ["roleplay", "narrator", "avatars", "border", "outline", "group"],
+    aliases: ["Narrator's Avatar Borders", "roleplay", "narrator", "avatars", "border", "outline", "group"],
     keywords: ["name color", "portrait border", "glued side panel"],
     kind: "Toggle",
   },
@@ -1446,7 +1755,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "ui.panels.appearancesettings.roleplayAvatars",
     label: "Roleplay Avatars",
-    description: "Choose how avatars sit next to roleplay messages.",
+    description: "Sets the Roleplay avatar style on this device.",
     descriptionKey: "settings.search.roleplayAvatarStyle.description",
     aliases: ["avatar", "portrait", "circles", "rectangles"],
     kind: "Button group",
@@ -1456,7 +1765,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "ui.panels.appearancesettings.messageAvatarScale",
     label: "Message avatar scale",
-    description: "Adjust the default roleplay message avatar scale.",
+    description: "Resizes Roleplay message avatars on this device.",
     descriptionKey: "settings.search.roleplayAvatarScale.description",
     aliases: ["avatar", "portrait", "scale"],
     kind: "Slider",
@@ -1505,7 +1814,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "game-dialogue-display",
     sectionId: "game-presentation",
     labelKey: "ui.panels.appearancesettings.gameDialogueDisplay",
-    label: "Game Dialogue Display",
+    label: "Dialogue display",
     description: "Choose a classic dialogue box or segment history display.",
     descriptionKey: "settings.search.gameDialogueDisplay.description",
     aliases: ["game", "vn", "history"],
@@ -1526,10 +1835,11 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "weather-effects",
     sectionId: "motion-backgrounds",
     labelKey: "settings.search.weatherEffects.label",
-    label: "Dynamic weather effects",
-    description: "Show animated weather particles from story context.",
+    label: "Weather effects",
+    description:
+      "Show the story’s weather in Roleplay and Game. The World State agent sets it, or you can set it in Chat Settings.",
     descriptionKey: "settings.search.weatherEffects.description",
-    aliases: ["weather", "rain", "snow", "fog"],
+    aliases: ["Dynamic weather effects", "weather", "rain", "snow", "fog"],
     keywords: ["rain effect", "snow effect", "weather animation"],
     kind: "Toggle",
   },
@@ -1546,10 +1856,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "restart-server",
-    sectionId: "admin-access",
+    sectionId: "updates",
     labelKey: "settings.serverRestart.action",
     label: "Restart Server",
-    description: "Gracefully restart the Marinara server from this browser.",
+    description: "Restarts the server and stops active generations.",
     descriptionKey: "settings.search.restartServer.description",
     aliases: ["server", "restart", "maintenance", "remote"],
     keywords: ["reboot server", "restart app"],
@@ -1559,8 +1869,9 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "copy-support-diagnostics",
     sectionId: "support-diagnostics",
     labelKey: "settings.search.copySupportDiagnostics.label",
-    label: "Copy Diagnostics",
-    description: "Copy version, build, system, GPU, and active model details for support.",
+    label: "Copy Support Diagnostics",
+    description:
+      "Copies app version, system, GPU, active model, recovery events and your last recorded Professor Mari request.",
     descriptionKey: "settings.search.copySupportDiagnostics.description",
     aliases: ["support", "diagnostics", "system info", "gpu", "model", "clipboard"],
     kind: "Button group",
@@ -1590,7 +1901,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "message-tools",
     labelKey: "settings.controls.showTimestamps.label",
     label: "Show message timestamps",
-    description: "Display date and time on chat messages.",
+    description: "Shows message times in Conversation and Classic Roleplay. Grouped messages share a time.",
     descriptionKey: "settings.search.showMessageTimestamps.description",
     aliases: ["time", "date", "metadata"],
     kind: "Toggle",
@@ -1613,7 +1924,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     description: "Display prompt and completion token counts.",
     descriptionKey: "settings.search.showTokenUsage.description",
     aliases: ["tokens", "context", "cost"],
-    // F6 (O5): "context length"/"context size" sent a user trying to raise the
+    // "context length"/"context size" sent a user trying to raise the
     // model's context window here instead and Enter silently flipped this
     // toggle - removed; there is no context-size control in this registry.
     kind: "Toggle",
@@ -1642,20 +1953,18 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "show-history-trim-notice",
     sectionId: "message-tools",
     labelKey: "settings.controls.showHistoryTrimNotice.label",
-    label: 'Show "older messages not sent" note',
+    label: "Show when older messages were left out",
     description: "Warn under a reply when the prompt budget left older messages out.",
     descriptionKey: "settings.search.showHistoryTrimNotice.description",
-    aliases: ["not sent", "trimmed", "dropped", "context", "long chat", "warning"],
-    kind: "Toggle",
-  },
-  {
-    id: "guide-generations",
-    sectionId: "message-tools",
-    labelKey: "settings.controls.guideGenerations.label",
-    label: "Guide swipes/regens with chat input",
-    description: "Use the current draft as regeneration direction.",
-    descriptionKey: "settings.search.guideGenerations.description",
-    aliases: ["guided", "regenerate", "swipes"],
+    aliases: [
+      'Show "older messages not sent" note',
+      "not sent",
+      "trimmed",
+      "dropped",
+      "context",
+      "long chat",
+      "warning",
+    ],
     kind: "Toggle",
   },
   {
@@ -1680,7 +1989,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "debug-mode",
-    sectionId: "message-tools",
+    sectionId: "support-diagnostics",
     labelKey: "settings.controls.debugMode.label",
     label: "Debug mode",
     description: "Log model payloads in the server console.",
@@ -1690,7 +1999,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "tap-timings",
-    sectionId: "message-tools",
+    sectionId: "support-diagnostics",
     labelKey: "settings.controls.tapTimings.label",
     label: "Show tap timings",
     description: "Show how long each tap or click takes on this device, to find what feels slow.",
@@ -1714,7 +2023,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "backup-export",
     labelKey: "ui.panels.advancedsettings.automaticBackupsKept",
     label: "Automatic backups kept",
-    description: "Retain between 1 and 9999 automatic backup archives without affecting manual backups.",
+    description: "Keeps the most recent 1–9999 automatic backups. Marinara keeps all manual backups.",
     descriptionKey: "settings.search.automaticBackupsKept.description",
     aliases: ["backup", "retention", "history", "rotate", "automatic"],
     keywords: ["backup retention", "how many backups"],
@@ -1741,41 +2050,57 @@ export function searchSettings(
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [];
   const parts = normalized.split(/\s+/u).filter(Boolean);
-
-  const controlResults = SETTINGS_SEARCHABLE_CONTROLS.flatMap((control) => {
+  const score = (labels: string[], aliases: readonly string[], descriptions: string[], context: string[]) => {
+    const lower = (values: readonly string[]) => values.map((value) => value.toLowerCase());
+    const label = lower(labels);
+    const alias = lower(aliases);
+    const description = lower(descriptions);
+    const fields = [label, alias, description, lower(context)];
+    if (!parts.every((part) => fields.some((group) => group.some((value) => value.includes(part))))) return 0;
+    if (label.some((value) => value === normalized)) return 1000;
+    if (label.some((value) => value.startsWith(normalized))) return 900;
+    if (label.some((value) => value.includes(normalized))) return 800;
+    if (alias.includes(normalized)) return 750;
+    return parts.reduce(
+      (total, part) =>
+        total +
+        (label.some((value) => value.includes(part))
+          ? 100
+          : alias.some((value) => value.includes(part))
+            ? 70
+            : description.some((value) => value.includes(part))
+              ? 30
+              : 5),
+      0,
+    );
+  };
+  const ranked: { result: SettingsSearchResult; score: number }[] = [];
+  for (const control of SETTINGS_SEARCHABLE_CONTROLS) {
     const section = SETTINGS_SECTION_BY_ID.get(control.sectionId);
-    if (!section) return [];
-    // Both the English and the translated copy match, so a query works in either language.
-    const haystack = [
-      control.label,
-      settingsControlLabel(control, t),
-      control.description,
-      settingsControlDescription(control, t),
-      control.kind,
-      localize(control.kind),
-      section.label,
-      localize(section.label),
-      section.description,
-      localize(section.description),
-      ...control.aliases,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return parts.every((part) => haystack.includes(part)) ? [{ type: "control" as const, control, section }] : [];
-  });
-
-  const sectionResults = SETTINGS_SECTIONS.filter((section) => {
-    const haystack = [
-      section.label,
-      localize(section.label),
-      section.description,
-      localize(section.description),
-      ...section.aliases,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return parts.every((part) => haystack.includes(part));
-  }).map((section) => ({ type: "section" as const, section }));
-
-  return [...controlResults, ...sectionResults];
+    if (!section) continue;
+    const value = score(
+      [control.label, settingsControlLabel(control, t)],
+      [...control.aliases, ...(control.keywords ?? [])],
+      [control.description, settingsControlDescription(control, t)],
+      [
+        control.kind,
+        localize(control.kind),
+        section.label,
+        localize(section.label),
+        section.description,
+        settingsSectionDescription(section, localize, t),
+      ],
+    );
+    if (value) ranked.push({ result: { type: "control", control, section }, score: value });
+  }
+  for (const section of SETTINGS_SECTIONS) {
+    const value = score(
+      [section.label, localize(section.label)],
+      section.aliases,
+      [section.description, settingsSectionDescription(section, localize, t)],
+      [],
+    );
+    if (value) ranked.push({ result: { type: "section", section }, score: value - 1 });
+  }
+  return ranked.sort((a, b) => b.score - a.score).map(({ result }) => result);
 }

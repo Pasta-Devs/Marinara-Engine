@@ -1,9 +1,7 @@
 import type { CombatWeather, CombatAttackTraits, GameDifficulty } from "../combat-conditions.js";
 import type { CombatController, CombatOrders, CombatTactics } from "../combat-ai.js";
 import type { WorldElementSet } from "../world/elements.js";
-// ──────────────────────────────────────────────
 // Tactical Combat — shared types
-// ──────────────────────────────────────────────
 // A Fire Emblem / Final Fantasy Tactics style grid battle that runs entirely
 // off the existing `Combatant` model (stats + skills). The engine (engine.ts)
 // is a set of pure functions; the client renders and animates, the LLM only
@@ -14,14 +12,14 @@ import type { CombatSkill, CombatStatusEffect } from "../../types/game.js";
 // Re-export the style union so consumers can `import { GameCombatStyle } from ".../tactical-combat"`.
 export type { GameCombatStyle } from "../../types/game.js";
 
-// ── Terrain ──
+// Terrain
 
 export type { TacticalTerrain } from "./environments.js";
 import type { TacticalTerrain, TacticalEnvironment } from "./environments.js";
 import type { TacticalBoardOutline } from "./board-outline.js";
 
 /** Fixed board sizes for procedural tactical encounters, smallest first: 12x8, 13x9, 14x10, and
- *  (2026-10-24) 24x16 for a great hall, 40x26 for a lair, 64x40 for a war's battlefield. */
+ *  24x16 for a great hall, 40x26 for a lair, 64x40 for a war's battlefield. */
 export const TACTICAL_BATTLEFIELD_SIZES = ["small", "medium", "large", "huge", "vast", "colossal"] as const;
 export type TacticalBattlefieldSize = (typeof TACTICAL_BATTLEFIELD_SIZES)[number];
 
@@ -50,21 +48,19 @@ export interface TacticalBattlefieldFeature {
 export interface TacticalBattlefieldBrief {
   exposure?: CombatWeather["exposure"];
   size?: TacticalBattlefieldSize;
-  /** The outline it is cut to (2026-10-24); its place's when none is named. */
+  /** The outline it is cut to; its place's when none is named. */
   outline?: TacticalBoardOutline;
   features?: TacticalBattlefieldFeature[];
   /** A share of the open ground (0.05 to 0.6) turned into one terrain, scattered over the board
-   *  (laptop playtest 2026-10-30: a brief of "every other cell deep water" came out mostly plains). */
+   *  (a brief of "every other cell deep water" came out mostly plains). */
   scatter?: { terrain: Exclude<TacticalTerrain, "plains">; share: number };
 }
 
-/** Saved provenance for a grid: generated from a brief, or painted by hand for a world's place (worldgen
- *  W9g). `grid` remains the resolved authority. */
+/** Saved provenance for a grid: generated from a brief, or painted by hand for a world's place. `grid` remains the resolved authority. */
 export type TacticalBattlefieldProvenance =
   | {
       kind: "generated";
-      /** 1: flat; 2: with foothills (combat C6b); 3: cut to an outline and sized past large
-       *  (2026-10-24). A saved fight keeps the board it was fought on. */
+      /** 1: flat; 2: with foothills; 3: cut to an outline and sized past large. A saved fight keeps the board it was fought on. */
       generatorVersion: 1 | 2 | 3;
       size: TacticalBattlefieldSize;
       /** The outline it was cut to, when it is not a box. */
@@ -73,7 +69,7 @@ export type TacticalBattlefieldProvenance =
     }
   | { kind: "hand-made"; size: TacticalBattlefieldSize; id: string; name: string; scene: TacticalEnvironment };
 
-/** A board painted by hand (worldgen W9g), already checked: one of the standard sizes, its deployment
+/** A board painted by hand, already checked: one of the standard sizes, its deployment
  *  strips plains and every tile a fighter can stand on connected. Used exactly as painted. */
 export interface TacticalMadeBattlefield {
   id: string;
@@ -156,7 +152,7 @@ export interface TerrainInfo {
   avoidBonus: number;
   /** Units may never enter or stop on this tile. */
   impassable?: boolean;
-  /** Nothing is seen through it (combat C6): a wall, a mountain. Water and woods are seen across. */
+  /** Nothing is seen through it: a wall, a mountain. Water and woods are seen across. */
   blocksSight?: true;
   label: string;
 }
@@ -170,8 +166,8 @@ export const TERRAIN_DATA: Record<TacticalTerrain, TerrainInfo> = {
   wall: { moveCost: 99, defenseBonus: 0, avoidBonus: 0, impassable: true, blocksSight: true, label: "Wall" },
 };
 
-// ── Environment & formation ──
-// Round 2: the scene leading into combat themes the battlefield. `environment`
+// Environment & formation
+// The scene leading into combat themes the battlefield. `environment`
 // steers terrain-blob weights (grid-gen) + client palette; `formation` steers
 // spawn placement (grid-gen placeSpawns). Both are optional on state so old
 // snapshots (schemaVersion 1) keep working; unknown strings normalize away.
@@ -180,8 +176,8 @@ export type { TacticalEnvironment } from "./environments.js";
 
 export type TacticalFormation = "line" | "ambush" | "surrounded" | "skirmish" | "defense";
 
-// ── Classes ──
-// Round 3: each unit resolves to a tactical class (fighter/knight/rogue/archer/
+// Classes
+// Each unit resolves to a tactical class (fighter/knight/rogue/archer/
 // mage/healer) that fixes its basic-attack reach, a movement bonus, and a crit
 // bonus. Derivation + the profile table live in `classes.ts`; this union is the
 // only class symbol in types.ts so both the engine and the client can reference
@@ -189,14 +185,14 @@ export type TacticalFormation = "line" | "ambush" | "surrounded" | "skirmish" | 
 
 export type TacticalClass = "fighter" | "knight" | "rogue" | "archer" | "mage" | "healer";
 
-// ── Grid ──
+// Grid
 
 export interface TacticalGrid {
   width: number;
   height: number;
   /** tiles[y][x] — row-major. */
   tiles: TacticalTerrain[][];
-  /** How high each cell stands (combat C6b), elevation[y][x] from 0 to 3. Absent on a flat board, which
+  /** How high each cell stands, elevation[y][x] from 0 to 3. Absent on a flat board, which
    *  every board before it was. */
   elevation?: number[][];
   /** Cells a standing wall closes (Capability API 1.177), by "x,y": 1 nobody moves into, 2 nobody
@@ -205,7 +201,7 @@ export interface TacticalGrid {
   /** What lies on each cell over its terrain (Capability API 1.318), by "x,y": growth (hard going,
    *  lightly obscuring), its own light, a fog, a season. Only a ruleset fight sets it. */
   ground?: Record<string, TacticalGroundCell>;
-  /** Cells off the map (2026-10-24), outside[y][x]: beyond the outline a generated board is cut to (a
+  /** Cells off the map, outside[y][x]: beyond the outline a generated board is cut to (a
    *  cavern, a round tower, a ruin). Their tile is a wall, so nothing moves into or sees through them,
    *  as off the board's edge; they are drawn as nothing and never change. Absent on a box. */
   outside?: boolean[][];
@@ -224,7 +220,7 @@ export interface TacticalCoord {
   y: number;
 }
 
-// ── Units ──
+// Units
 
 export type TacticalSide = "party" | "enemy";
 
@@ -244,7 +240,7 @@ export interface TacticalUnit extends CombatAttackTraits {
   controller?: CombatController;
   /** Its player's standing orders, while the Engine plays it. */
   orders?: CombatOrders;
-  // ── carried from Combatant ──
+  // carried from Combatant
   id: string;
   name: string;
   side: TacticalSide;
@@ -265,11 +261,11 @@ export interface TacticalUnit extends CombatAttackTraits {
   isPlayer?: boolean;
   isBoss?: boolean;
 
-  // ── tactical fields ──
+  // tactical fields
   x: number;
   y: number;
   /**
-   * Tactical class (Round 3). Fixes the stored attackRange + movement bonus at
+   * Tactical class. Fixes the stored attackRange + movement bonus at
    * creation and feeds the crit bonus at resolve time. Optional so legacy
    * snapshots (created before classes existed) still parse — every read site
    * treats an absent value as "fighter".
@@ -289,7 +285,7 @@ export interface TacticalUnit extends CombatAttackTraits {
   skillCooldowns: Record<string, number>;
 }
 
-// ── Actions ──
+// Actions
 
 export type TacticalAction =
   | { type: "control"; unitId: string; controller: CombatController }
@@ -304,7 +300,7 @@ export type TacticalAction =
   | { type: "endTurn" }
   | { type: "flee" };
 
-// ── Events (animatable + narratable) ──
+// Events (animatable + narratable)
 
 export type TacticalEventKind =
   | "move"
@@ -344,10 +340,10 @@ export interface TacticalEvent {
   phase?: TacticalPhase;
 }
 
-// ── State ──
+// State
 
 export type TacticalPhase = "player" | "enemy";
-/** Who acts when in a tactical fight (combat C6c): the party's phase then the enemies', or one unit at a
+/** Who acts when in a tactical fight: the party's phase then the enemies', or one unit at a
  *  time in an order rolled at the start. */
 export type TacticalTurnOrder = "side" | "initiative";
 export type TacticalOutcome = "victory" | "defeat" | "fled";
@@ -355,7 +351,7 @@ export type TacticalDifficulty = GameDifficulty;
 
 export interface TacticalCombatState {
   weather?: CombatWeather;
-  /** The game's elements (worldgen W6c); the classic six when absent. */
+  /** The game's elements; the classic six when absent. */
   elements?: WorldElementSet;
   schemaVersion: 1;
   grid: TacticalGrid;
@@ -368,19 +364,19 @@ export interface TacticalCombatState {
   log: TacticalEvent[];
   outcome?: TacticalOutcome;
   difficulty: TacticalDifficulty;
-  /** Scene-derived battlefield theme (Round 2). Optional — absent on legacy snapshots. */
+  /** Scene-derived battlefield theme. Optional — absent on legacy snapshots. */
   environment?: TacticalEnvironment;
-  /** Scene-derived spawn arrangement (Round 2). Optional — defaults to "line" behavior when absent. */
+  /** Scene-derived spawn arrangement. Optional — defaults to "line" behavior when absent. */
   formation?: TacticalFormation;
   /** Provenance for a generated grid. Optional so legacy snapshots remain valid. */
   battlefield?: TacticalBattlefieldProvenance;
-  /** Individual initiative (combat C6c): the order units take their turns in every round, rolled once
+  /** Individual initiative: the order units take their turns in every round, rolled once
    *  at the start. The unit whose turn it is is the first standing one in it that has not acted. Absent
    *  on fights by side, which every fight before this was. */
   initiative?: { order: string[] };
 }
 
-// ── Forecast (shown FE-style before confirming an attack) ──
+// Forecast (shown FE-style before confirming an attack)
 
 export interface TacticalForecast {
   /** Expected non-crit damage on a hit (roll = 1.0). */
@@ -399,7 +395,7 @@ export interface TacticalForecast {
   };
 }
 
-// ── Results ──
+// Results
 
 export type ApplyActionResult =
   { ok: true; state: TacticalCombatState; events: TacticalEvent[] } | { ok: false; error: string };

@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Updating continuity (#8820): a constant summary over the share is cut in half, in requests that hold only the
 // combine prompt and the text to shorten. Private sections are shortened one set of readers at a time.
-const directory = mkdtempSync(join(tmpdir(), "marinara-compaction-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("compaction");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -22,10 +18,8 @@ const requests: Request[] = [];
 const shorten = (text: string) => [...new Set(text.split(/\s+/u).filter(Boolean))].join(" ");
 const shortening = (text: string) => ({ content: shorten(text) });
 let answer: (text: string) => { content: string; finishReason?: string } = shortening;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
   const messages: Request["messages"] = body.messages ?? [];
   let reply = { content: JSON.stringify({ ends: [], starts: [] }), finishReason: "stop" };
   if (messages.some((message) => message.content.includes(COMBINE_PROMPT))) {
@@ -63,9 +57,6 @@ const cap = (text: string) => Math.min(8196, 2 * half(text) + 1024);
 const conditions = (texts: string[]) => [...new Set(texts.flatMap((text) => text.match(/\{\{#if [^{}]*\}\}/gu) ?? []))];
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   await createAppSettingsStorage(db).set(
     CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
     JSON.stringify({ combinePrompt: COMBINE_PROMPT }),
@@ -75,7 +66,7 @@ try {
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 65000,
   });
   const [maukie, pantalone] = await Promise.all(
@@ -124,7 +115,7 @@ try {
     });
     return { chat, messages, entries };
   };
-  const saved = async (chatId: string) => JSON.parse((await chats.getById(chatId))!.metadata).summaryEntries as Entry[];
+  const saved = async (chatId: string) => (await chats.getSummaryEntries(chatId)) as Entry[];
   const update = (chatId: string) => memory.checkScenesAfterGeneration(chatId, { blocking: false });
   const view = async (chatId: string, characterId: string) =>
     (
@@ -358,8 +349,7 @@ try {
     "Advanced Memory halves continuity summaries with only the combine prompt, one set of readers at a time.",
   );
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
-  rmSync(directory, { recursive: true, force: true });
+  await store.remove();
 }

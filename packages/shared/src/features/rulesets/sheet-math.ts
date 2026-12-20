@@ -31,6 +31,7 @@ import {
   rulesetOverriddenResolution,
   type RulesetResolutionOverride,
 } from "../../schemas/ruleset.schema.js";
+import { finiteNumberOrNull as finite } from "../../utils/value-readers.js";
 
 type StepTable = ReadonlyArray<readonly [number, number]>;
 type Rounding = "down" | "up" | "nearest";
@@ -48,10 +49,6 @@ export function roundRulesetNumber(value: number, mode: Rounding): number {
   if (mode === "up") return Math.ceil(value);
   if (mode === "nearest") return Math.round(value);
   return Math.floor(value);
-}
-
-function finite(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /** A complete, blank starting build: every ability, field and tier at its declared default. */
@@ -99,7 +96,7 @@ export function copyRulesetSheetForGame(definition: RulesetDefinition, stored: u
   };
 }
 
-// ── Migrations (Capability API 1.77) ──
+// Migrations (Capability API 1.77)
 //
 // A ruleset that moves a sheet's values to new ids says how in `sheet.migrations`, and every read of a
 // stored sheet applies them here: a pure function, so nothing is written by reading and a rewind, a
@@ -1020,7 +1017,7 @@ export function isRulesetTextHidden(
   return value === hide.equals;
 }
 
-// ── Checks ──
+// Checks
 
 /** A skill or save also carries the ability it normally rolls with, and the one a `with=` asked
  *  for instead, so the modifier can swap the first for the second without re-reading the sheet. */
@@ -1196,7 +1193,7 @@ export function matchRulesetCheckTarget(
   }
   const ability = sheet.abilities.find((entry) => names(entry).includes(base));
   // Nothing on the sheet by that name, but rolled with an ability: a tool or a kit, "Leatherworker's
-  // tools" with Dexterity, is that ability's check (laptop room playtest 2026-10-30: it rolled +0).
+  // tools" with Dexterity, is that ability's check (it rolled +0).
   if (!ability) return override ? { type: "ability", id: override, label: requested.trim().slice(0, 100) } : null;
   const resolution = definition.resolution;
   const pairs = resolution.kind === "dice-pool" && resolution.pool.abilityPlusAbility === true;
@@ -1377,17 +1374,40 @@ function noRoll(): RulesetCheckRoll {
 export function applyRulesetCheckOutcome<T extends RulesetCheckRoll>(
   outcomes: RulesetResolution["outcomes"],
   roll: T,
-  input: {
-    margin: number;
-    total: number;
-    fraction?: number;
-    natural?: -1 | 0 | 1;
-    forced?: "best" | "worst";
-    /** Bands better (+) or worse (-) the Game Master moved this check (1.823). */
-    shift?: number;
-  },
+  input: RulesetOutcomeInput,
 ): T {
   if (!outcomes) return roll;
+  const { tier, moved } = outcomeTier(outcomes, input);
+  // A forced end keeps the critical it came from: a botch is still a botch in a worst band that is not
+  // marked critical, and an automatic success still a critical one.
+  return {
+    ...roll,
+    success: tier.success,
+    criticalSuccess: tier.success && (tier.critical || !!tier.on || input.forced === "best"),
+    criticalFailure: !tier.success && (tier.critical || !!tier.on || input.forced === "worst"),
+    outcome: tier.label,
+    ...(moved ? { shift: moved } : {}),
+  };
+}
+
+/** What a band is read from: see `applyRulesetCheckOutcome`. */
+interface RulesetOutcomeInput {
+  margin: number;
+  total: number;
+  fraction?: number;
+  natural?: -1 | 0 | 1;
+  forced?: "best" | "worst";
+  /** Bands better (+) or worse (-) the Game Master moved this check (1.823). */
+  shift?: number;
+}
+
+type RulesetOutcomeTier = NonNullable<RulesetResolution["outcomes"]>["tiers"][number];
+
+/** The band the measure lands in, and how many bands the Game Master's shift really moved it. */
+function outcomeTier(
+  outcomes: NonNullable<RulesetResolution["outcomes"]>,
+  input: RulesetOutcomeInput,
+): { tier: RulesetOutcomeTier; moved: number } {
   // The bands the measure reads; a band `on` a critical is reached by that critical alone.
   const read = outcomes.tiers.filter((tier) => !tier.on);
   const measure =
@@ -1408,18 +1428,77 @@ export function applyRulesetCheckOutcome<T extends RulesetCheckRoll>(
       : input.forced === "worst"
         ? outcomes.tiers.find((tier) => tier.on === "critical-failure")
         : undefined;
-  const tier = onCritical ?? read[held(index)]!;
-  const moved = input.forced ? 0 : unshifted - held(index);
-  // A forced end keeps the critical it came from: a botch is still a botch in a worst band that is not
-  // marked critical, and an automatic success still a critical one.
-  return {
-    ...roll,
-    success: tier.success,
-    criticalSuccess: tier.success && (tier.critical || !!tier.on || input.forced === "best"),
-    criticalFailure: !tier.success && (tier.critical || !!tier.on || input.forced === "worst"),
-    outcome: tier.label,
-    ...(moved ? { shift: moved } : {}),
-  };
+  return { tier: onCritical ?? read[held(index)]!, moved: input.forced ? 0 : unshifted - held(index) };
+}
+
+/** An outcome band as a fight reads it (Capability API 1.855): which band, and whether it is a success
+ *  and a critical one. */
+export interface RulesetOutcomeBand {
+  id: string;
+  label: string;
+  success: boolean;
+  critical: boolean;
+}
+
+function bandOf(tier: RulesetOutcomeTier): RulesetOutcomeBand {
+  return { id: tier.id, label: tier.label, success: tier.success, critical: tier.critical || !!tier.on };
+}
+
+/**
+ * The band one die's roll lands in against the number it has to beat (Capability API 1.855), read
+ * exactly as a check's is: the margin is `total - against`, and where the bands shift on a natural,
+ * the die's highest face moves it one band better and a 1 one band worse. `face` is the die that was
+ * kept, so a roll made twice shifts on the one it kept. An attack in a fight that reads the bands
+ * (`combat.attackRoll.outcomes: "resolution"`) lands where this says.
+ */
+export function rulesetOutcomeBand(
+  outcomes: NonNullable<RulesetResolution["outcomes"]>,
+  roll: { face: number; sides: number; total: number; against: number },
+): RulesetOutcomeBand {
+  const natural = roll.face === roll.sides ? 1 : roll.face === 1 ? -1 : 0;
+  return bandOf(outcomeTier(outcomes, { margin: roll.total - roll.against, total: roll.total, natural }).tier);
+}
+
+/** What a basic save (`onSuccess: "basic"`, Capability API 1.855) leaves of the damage: nothing on a
+ *  critical success, half on a success, all of it on a failure, twice on a critical failure. `critical`
+ *  is whether the save's band was a critical one of the result it settled on. */
+export function rulesetBasicSaveShare(saved: boolean, critical: boolean): number {
+  return saved ? (critical ? 0 : 0.5) : critical ? 2 : 1;
+}
+
+/**
+ * What a save puts on (Capability API 1.860): an entry with `on` where the band the save landed in is one it
+ * names, a success too, and an entry without one where the save failed. A save made or failed some other way
+ * than its band says (a Legendary Resistance, a friend who lets it in), or with no roll, is a plain success
+ * or failure, as it is for the damage of a basic save.
+ */
+export function rulesetAppliesOn<T extends { on?: readonly string[] }>(
+  outcomes: RulesetResolution["outcomes"],
+  applies: readonly T[] | undefined,
+  saved: boolean,
+  band?: RulesetOutcomeBand,
+): readonly T[] {
+  if (!applies?.some((one) => one.on)) return saved ? [] : (applies ?? []);
+  const settled =
+    band?.success === saved
+      ? band
+      : outcomes &&
+        (rulesetOutcomeBandFor(outcomes, { success: saved, critical: false }) ??
+          // Every band of that result is a critical one.
+          outcomes.tiers.find((tier) => !tier.on && tier.success === saved));
+  return applies.filter((one) => (one.on ? !!settled && one.on.includes(settled.id) : !saved));
+}
+
+/** The first band, best first, that is the result a fight settled on after the roll (1.855): what
+ *  Adamantine leaves of a critical hit is the ruleset's own band for a plain hit. */
+export function rulesetOutcomeBandFor(
+  outcomes: NonNullable<RulesetResolution["outcomes"]>,
+  result: { success: boolean; critical: boolean },
+): RulesetOutcomeBand | undefined {
+  const tier = outcomes.tiers.find(
+    (one) => !one.on && one.success === result.success && one.critical === result.critical,
+  );
+  return tier ? bandOf(tier) : undefined;
 }
 
 /** The most dice one open-ended roll throws, the first included: an Engine bound, so a chain ends. */
@@ -1431,7 +1510,14 @@ export const RULESET_OPEN_ENDED_MAX_ROLLS = 20;
  *
  *  A ruleset of another kind has no dice to sum, so it comes back as a failure with no roll rather
  *  than borrowing a die this system does not have. Callers dispatch on `resolution.kind`. */
-export function rollDiceSumCheck(
+export function rollDiceSumCheck(...args: Parameters<typeof rollDiceSumCheckKept>): RulesetCheckRoll {
+  return rollDiceSumCheckKept(...args).roll;
+}
+
+/** `rollDiceSumCheck`, with the single die's natural too: the first face of the set it kept, before
+ *  anything was added or rolled again (an open-ended chain included). A basic save (1.855) reads
+ *  its band by it. Kept off the roll itself, so a check's record is as it was. */
+export function rollDiceSumCheckKept(
   definition: RulesetDefinition,
   input: {
     modifier: number;
@@ -1451,9 +1537,9 @@ export function rollDiceSumCheck(
   },
   /** `beside` marks a die thrown beside the check, which is never one of its own dice. */
   rollDie: (sides: number, beside?: "plot") => number,
-): RulesetCheckRoll {
+): { roll: RulesetCheckRoll; natural?: number } {
   const resolution = definition.resolution;
-  if (resolution.kind !== "dice-sum") return noRoll();
+  if (resolution.kind !== "dice-sum") return { roll: noRoll() };
   const { dice, naturals, advantage: allowsAdvantage } = resolution;
   // A check with no dice (1.825): the sheet's own numbers are the total, read against the difficulty
   // exactly as a summed check is. Nothing is thrown, so nothing claims a face, a natural or a mode.
@@ -1476,7 +1562,9 @@ export function rollDiceSumCheck(
       // it back as the comparison it was instead of as a check nobody rolled.
       dice: `0d${dice.sides}`,
     };
-    return applyRulesetCheckOutcome(resolution.outcomes, roll, { margin: total - input.dc, total, natural: 0, shift });
+    return {
+      roll: applyRulesetCheckOutcome(resolution.outcomes, roll, { margin: total - input.dc, total, natural: 0, shift }),
+    };
   }
   const single = dice.count === 1;
   const preRolled =
@@ -1593,13 +1681,16 @@ export function rollDiceSumCheck(
   };
   // Bands, where the ruleset declares them: a natural the policy makes automatic pins the best or the
   // worst band, and a natural the bands shift on moves one band either way.
-  return applyRulesetCheckOutcome(resolution.outcomes, roll, {
-    margin: total - input.dc,
-    total,
-    natural: single ? (natural === dice.sides ? 1 : natural === 1 ? -1 : 0) : 0,
-    shift,
-    ...(criticalSuccess ? { forced: "best" as const } : criticalFailure ? { forced: "worst" as const } : {}),
-  });
+  return {
+    roll: applyRulesetCheckOutcome(resolution.outcomes, roll, {
+      margin: total - input.dc,
+      total,
+      natural: single ? (natural === dice.sides ? 1 : natural === 1 ? -1 : 0) : 0,
+      shift,
+      ...(criticalSuccess ? { forced: "best" as const } : criticalFailure ? { forced: "worst" as const } : {}),
+    }),
+    ...(single ? { natural } : {}),
+  };
 }
 
 export interface RulesetPoolRoll extends RulesetCheckRoll {

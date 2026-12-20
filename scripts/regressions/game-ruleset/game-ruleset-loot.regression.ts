@@ -1,5 +1,6 @@
 /**
- * Loot (#6894, #6758, Capability API 1.63).
+ * Loot (#6894, #6758, Capability API 1.63), gathering lines and recipes on loot tables (#11108, 1.870), and
+ * supplies the party uses up on the land (#11130, 1.873).
  *
  *   - A won fight drops loot in every Game Mode game, once, into the party's bags: the native tables
  *     without a ruleset (or with one that leaves native items on and declares no tables), the table
@@ -11,9 +12,7 @@
  *   - Checked at import, gated at 1.63.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -23,7 +22,15 @@ import {
   refuseGameInventoryTags,
   resolveRulesetLayers,
   rollRulesetLootTable,
+  rulesetGatherTable,
   rulesetItemBook,
+  rulesetRecipeReady,
+  rulesetRecipesAt,
+  rulesetSupplies,
+  rulesetSupplyFeeds,
+  rulesetSupplyHeld,
+  rulesetSupplyNeed,
+  rulesetSupplyShort,
   stripGmTags,
   type DirectedCombatView,
   type GameInventoryStack,
@@ -32,10 +39,10 @@ import {
   dropGameLootRepeats,
   GAME_LOOT_GIVEN_LINE,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-loot-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-loot");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -45,8 +52,6 @@ const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
 const { combatDirectorRoutes } = await import("../../../packages/server/src/routes/combat-director.routes.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { generateCombatLoot } = await import("../../../packages/server/src/services/game/loot.service.js");
 const { addGameLoot, planGameVictoryLoot, gameLootTagRoller } =
   await import("../../../packages/server/src/services/game/game-loot.service.js");
@@ -262,6 +267,35 @@ try {
       ["catalogs/night.json", { entries: catalogOf(variant(lootText), "night").entries }],
     ]);
     assert.match(issue(62, inFile, paths, files) ?? "", gateIssue, "a creature in a catalog file");
+    // Gathering lines and recipes are 1.870's (#11108).
+    for (const [what, edit] of [
+      [
+        "gathering lines",
+        (doc: Record<string, any>) => void (doc.items.gathering = [{ table: "grave_goods", habitats: ["ruins"] }]),
+      ],
+      [
+        "recipes",
+        (doc: Record<string, any>) =>
+          void (doc.items.recipes = [
+            {
+              id: "tonic",
+              station: "camp",
+              inputs: [{ item: "kit/litany-page" }],
+              output: { item: "kit/warming-tonic" },
+            },
+          ]),
+      ],
+    ] as const) {
+      assert.match(issue(869, variant(lootText, edit)) ?? "", /capabilityApi 1\.870/, `${what} are gated`);
+      assert.equal(issue(870, variant(lootText, edit)), null, `${what} install at 1.870`);
+    }
+    // Supplies are 1.873's (#11130).
+    const supplied = (doc: Record<string, any>) =>
+      void (doc.items.supplies = [
+        { id: "rations", items: ["kit/warming-tonic"], use: "day", out: { effects: ["no-recovery"] } },
+      ]);
+    assert.match(issue(872, variant(lootText, supplied)) ?? "", /capabilityApi 1\.873/, "supplies are gated");
+    assert.equal(issue(873, variant(lootText, supplied)), null, "supplies install at 1.873");
     assert.equal(issue(63, inFile, paths, files), null);
   }
 
@@ -656,8 +690,212 @@ try {
     assert.doesNotMatch(reminder(plain), /\[loot:/);
   }
 
-  // ── What a won fight dropped is not added again by the reply to its recap (laptop playtest
-  //    2026-10-25: "Found: Staff, gold pieces ×15", then the gold earned again and a second Staff) ──
+  // ── Gathering lines and recipes (#11108, Capability API 1.870) ──
+  {
+    const crafted = (doc: Record<string, any>) => {
+      doc.items.gathering = [
+        { table: "smiths_odd_lot", habitats: ["ruins"], kinds: ["salvage"] },
+        { table: "grave_goods", habitats: ["ruins", "underground"] },
+      ];
+      doc.items.recipes = [
+        {
+          id: "tonic",
+          label: "Brew a warming tonic",
+          station: "camp",
+          inputs: [{ item: "kit/litany-page", count: 2 }],
+          output: { item: "kit/warming-tonic" },
+          minutes: 30,
+        },
+        {
+          id: "nails",
+          station: "workshop",
+          inputs: [{ item: "kit/grave-spade" }],
+          output: { item: "kit/silver-nail", count: 3 },
+        },
+      ];
+    };
+    const definition = parsedOrThrow(variant(gravewatchText, crafted), "gathering lines and recipes");
+    assert.equal(rulesetGatherTable(definition, "ruins", "salvage"), "smiths_odd_lot", "the first line that fits");
+    assert.equal(rulesetGatherTable(definition, "ruins", "herb"), "grave_goods", "a line without kinds fits any");
+    assert.equal(rulesetGatherTable(definition, "forest", "herb"), undefined, "no line: Game Mode's own");
+    assert.deepEqual(
+      rulesetRecipesAt(definition, "camp").map((recipe) => recipe.id),
+      ["tonic"],
+    );
+    const tonic = rulesetRecipesAt(definition, "camp")[0]!;
+    assert.equal(tonic.output.count, 1, "a count left out is one");
+    assert.equal(
+      rulesetRecipeReady(tonic, (item) => (item === "kit/litany-page" ? 1 : 0)),
+      false,
+    );
+    assert.equal(
+      rulesetRecipeReady(tonic, (item) => (item === "kit/litany-page" ? 2 : 0)),
+      true,
+    );
+    assert.equal(
+      rulesetRecipeReady({ ...tonic, inputs: [...tonic.inputs, ...tonic.inputs] }, (item) =>
+        item === "kit/litany-page" ? 2 : 0,
+      ),
+      false,
+      "an item on two input lines needs both counts",
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.gathering[0].table = "nowhere";
+      },
+      /No loot table "nowhere"/,
+      "a line's unknown table",
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.recipes[0].output.item = "kit/moon-dust";
+      },
+      /No item "moon-dust"/,
+      "a recipe's unknown item",
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.recipes[1].id = "tonic";
+      },
+      /tonic/,
+      "two recipes with one id",
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.gathering[0].habitats = ["moon"];
+      },
+      /habitats/,
+      "an unknown land",
+    );
+  }
+
+  // ── Supplies (#11130, Capability API 1.873) ──
+  {
+    const supplied = (doc: Record<string, any>) => {
+      doc.items.supplies = [
+        {
+          id: "rations",
+          label: "Food and water",
+          items: ["kit/warming-tonic", "kit/litany-page"],
+          use: "day",
+          harsh: { habitats: ["desert"] },
+          out: { effects: ["no-recovery"], puts: "rattled", after: 2 },
+        },
+        {
+          id: "tent",
+          items: ["kit/lantern-coat"],
+          use: "rest",
+          per: "party",
+          kept: true,
+          out: { effects: ["half-rest"] },
+        },
+        {
+          id: "oil",
+          items: ["kit/dawn-bell"],
+          use: "dark",
+          per: "party",
+          every: 4,
+          out: { effects: ["short-sight", "more-ambush"] },
+        },
+        {
+          id: "fodder",
+          items: ["kit/grave-spade"],
+          use: "distance",
+          per: "vehicle",
+          every: 10,
+          vehicles: ["horse", "wagon"],
+          out: { effects: ["no-travel"] },
+        },
+      ];
+    };
+    const definition = parsedOrThrow(variant(gravewatchText, supplied), "supplies");
+    assert.deepEqual(
+      rulesetSupplies(definition).map((supply) => supply.id),
+      ["rations", "tent", "oil", "fodder"],
+    );
+    assert.deepEqual(
+      rulesetSupplies(definition, "dark").map((supply) => supply.id),
+      ["oil"],
+    );
+    const [rations, tent, oil, fodder] = rulesetSupplies(definition) as [any, any, any, any];
+    assert.equal(rations.per, "member", "counted per member when left out");
+    assert.equal(rulesetSupplyNeed(rations, { units: 2, members: 3 }), 6, "a day each, each member");
+    assert.equal(rulesetSupplyNeed(rations, { units: 1, members: 3, habitat: "desert" }), 6, "deserts take twice");
+    assert.equal(rulesetSupplyNeed(tent, { units: 5, members: 4 }), 1, "a kept tent is held once, for the party");
+    assert.equal(rulesetSupplyNeed(oil, { units: 5, members: 4 }), 2, "every 4 hours of dark, rounded up");
+    assert.equal(rulesetSupplyNeed(fodder, { units: 25, members: 4, vehicles: 2 }), 6, "per 10 cells, each vehicle");
+    assert.equal(rulesetSupplyNeed(rations, { units: 0, members: 3 }), 0);
+    assert.equal(rulesetSupplyNeed({ ...rations, every: 2 }, { units: 2, members: 3 }), 6, "every is no day's");
+    assert.equal(
+      rulesetSupplyHeld({ ...rations, items: ["kit/litany-page", "kit/litany-page"] }, () => 2),
+      2,
+      "listed twice, held once",
+    );
+    assert.equal(rulesetSupplyFeeds(fodder, "Hired wagon"), true);
+    assert.equal(rulesetSupplyFeeds(fodder, "Horseshoe charm"), false, "whole words only");
+    assert.equal(
+      rulesetSupplyHeld(rations, (item) => (item === "kit/warming-tonic" ? 2 : item === "kit/litany-page" ? 3 : 0)),
+      5,
+      "any of its items counts",
+    );
+    assert.deepEqual(rulesetSupplyShort(rations, 0), { effects: [] });
+    assert.deepEqual(rulesetSupplyShort(rations, 2), { effects: ["no-recovery"] }, "the condition waits");
+    assert.deepEqual(rulesetSupplyShort(rations, 3), { effects: ["no-recovery"], condition: "rattled" });
+    refused(
+      (doc) => {
+        supplied(doc);
+        doc.items.supplies[0].items[0] = "kit/moon-dust";
+      },
+      /No item "moon-dust"/,
+      "a supply's unknown item",
+    );
+    refused(
+      (doc) => {
+        supplied(doc);
+        doc.items.supplies[0].out.puts = "starving";
+      },
+      /Unknown condition "starving"/,
+      "an unknown condition",
+    );
+    refused(
+      (doc) => {
+        supplied(doc);
+        delete doc.items.supplies[3].vehicles;
+      },
+      /names vehicles/,
+      "a vehicle's supply without vehicles",
+    );
+    refused(
+      (doc) => {
+        supplied(doc);
+        doc.items.supplies[2].kept = true;
+      },
+      /kept/,
+      "a kept supply that is not a rest's",
+    );
+    refused(
+      (doc) => {
+        supplied(doc);
+        doc.items.supplies[1].out = {};
+      },
+      /Running out must do something/,
+      "running out that does nothing",
+    );
+    refused(
+      (doc) => {
+        supplied(doc);
+        doc.items.supplies[0].out.effects = ["starve"];
+      },
+      /effects/,
+      "an effect off the menu",
+    );
+  }
+
+  // ── What a won fight dropped is not added again by the reply to its recap ("Found: Staff, gold pieces ×15", then the gold earned again and a second Staff) ──
   {
     const recap = `OUTCOME: VICTORY (after 3 rounds)\n${GAME_LOOT_GIVEN_LINE}Staff, Crossbow, heavy, gold pieces ×15\nParty: ...`;
     const reply =
@@ -681,5 +919,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

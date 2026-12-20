@@ -75,14 +75,14 @@ try {
   assert.equal((await storage.listVersions(unversioned.characterId)).filter((v) => !v.isCurrent).length, 0);
 
   // 4. The persona split (saved by the Bot Browser after creating the persona) snapshots the unsplit persona.
-  const persona = await storage.createPersona("Arya", description);
+  const persona = await storage.createPersona({ persona: { name: "Arya", description: description } });
   assert.ok(persona);
   const updated = await storage.updatePersona(
     persona.id,
-    { description: "Arya Vale is a courier.", personality: "Personality: stubborn." },
+    { persona: { description: "Arya Vale is a courier.", personality: "Personality: stubborn." } },
     { versionSource: DESCRIPTION_SPLIT_VERSION.source, versionReason: DESCRIPTION_SPLIT_VERSION.reason },
   );
-  assert.equal(updated?.description, "Arya Vale is a courier.");
+  assert.equal(updated?.data.description, "Arya Vale is a courier.");
   const personaSnapshots = (await storage.listPersonaVersions(persona.id)).filter((v) => !v.isCurrent);
   assert.equal(personaSnapshots.length, 1);
   assert.equal(personaSnapshots[0]!.source, DESCRIPTION_SPLIT_VERSION.source);

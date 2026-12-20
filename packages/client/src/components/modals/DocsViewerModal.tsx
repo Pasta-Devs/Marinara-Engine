@@ -1,7 +1,5 @@
 import { useCodeBlockCopy } from "../../hooks/use-code-block-copy";
-// ──────────────────────────────────────────────
 // DocsViewerModal: Browse the guides shipped in docs/
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, BookOpen, ExternalLink, FileText } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
@@ -9,6 +7,7 @@ import { Modal } from "../ui/Modal";
 import { cn } from "../../lib/utils";
 import { renderMarkdownBlocks, applyInlineMarkdown } from "../../lib/markdown";
 import {
+  docHeadingSlug,
   useDocContent,
   useDocsIndex,
   useDocsSearch,
@@ -351,11 +350,6 @@ function prepareDocMarkdown(raw: string, docPath: string, sourceUrl?: string): s
   return out.join("\n");
 }
 
-const headingSlug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
-    .replace(/\s/gu, "-");
 function guideUrlIdentity(value: string): string {
   const url = new URL(value);
   if (url.hostname === "github.com" && /^\/[^/]+\/[^/]+\/blob\//u.test(url.pathname)) {
@@ -405,6 +399,7 @@ function highlightTermNodes(text: string, term: string): ReactNode[] {
 // Session memory so reopening the viewer resumes where the user left off
 // (people bounce in and out while referencing macros, CSS, etc.).
 const PLACE_KEY = "marinara-docs-viewer-place";
+const PACKAGE_GUIDE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 
 interface SavedPlace {
   doc: string | null;
@@ -439,6 +434,7 @@ export function DocsViewerModal({
   open,
   onClose,
   initialDoc = null,
+  initialHeading = null,
   initialSearchTerm = "",
   packageId,
   packageName,
@@ -446,6 +442,7 @@ export function DocsViewerModal({
   open: boolean;
   onClose: () => void;
   initialDoc?: string | null;
+  initialHeading?: string | null;
   initialSearchTerm?: string;
   packageId?: string;
   packageName?: string;
@@ -453,17 +450,24 @@ export function DocsViewerModal({
   const { t: localizeUi, i18n: uiI18n } = useUiTranslation();
   const savedPlaceRef = useRef(readSavedPlace());
   const [selected, setSelectedState] = useState<string | null>(
-    packageId ? "overview" : (initialDoc ?? savedPlaceRef.current.doc),
+    packageId
+      ? initialDoc && PACKAGE_GUIDE_ID_RE.test(initialDoc)
+        ? initialDoc
+        : "overview"
+      : (initialDoc ?? (initialSearchTerm ? null : savedPlaceRef.current.doc)),
   );
   const [searchQuery, setSearchQuery] = useState(initialSearchTerm);
   const [debouncedQuery, setDebouncedQuery] = useState(initialSearchTerm);
   const [pendingScrollTerm, setPendingScrollTerm] = useState<string | null>(initialSearchTerm.trim() || null);
-  const [pendingHeading, setPendingHeading] = useState<string | null>(null);
+  const [pendingHeading, setPendingHeading] = useState(initialHeading);
+  const [useEnglishGuide, setUseEnglishGuide] = useState(false);
   // State (not a plain ref) so effects re-run when the reader actually mounts:
   // the Modal shell renders null on its first frame while its enter animation
   // arms, and a cached doc means no later dep change would re-fire them.
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
-  const restoreScrollRef = useRef(!packageId && initialDoc === null && savedPlaceRef.current.doc !== null);
+  const restoreScrollRef = useRef(
+    !packageId && !initialSearchTerm && initialDoc === null && savedPlaceRef.current.doc !== null,
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(searchQuery), 250);
@@ -471,7 +475,7 @@ export function DocsViewerModal({
   }, [searchQuery]);
 
   const localIndex = useDocsIndex(open && !packageId);
-  const localDoc = useDocContent(packageId ? null : selected);
+  const localDoc = useDocContent(packageId ? null : selected, useEnglishGuide ? "en" : undefined);
   const packageOverview = usePackageDocumentation(packageId, "overview", open);
   const packageDoc = usePackageDocumentation(packageId, selected ?? "overview", open);
   const index: DocsIndex | undefined = packageId
@@ -538,11 +542,13 @@ export function DocsViewerModal({
   );
 
   const selectDoc = (path: string, scrollTerm: string | null = null, heading: string | null = null) => {
-    // Re-selecting the open doc must not reset the saved reading place.
-    if (path !== selected) {
+    const changingGuide = path !== selected;
+    if (changingGuide) {
       if (!packageId) writeSavedPlace({ doc: path, scrollTop: 0 });
       setSelectedState(path);
     }
+    // Search results use the configured language, including results for the guide already open.
+    if (changingGuide || scrollTerm !== null) setUseEnglishGuide(false);
     restoreScrollRef.current = false;
     setPendingScrollTerm(scrollTerm);
     setPendingHeading(heading);
@@ -651,8 +657,13 @@ export function DocsViewerModal({
     if (!scrollEl || !rendered) return;
     if (pendingHeading && doc?.path === selected) {
       const heading = Array.from(scrollEl.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6")).find(
-        (node) => headingSlug(node.textContent ?? "") === pendingHeading,
+        (node) => docHeadingSlug(node.textContent ?? "") === pendingHeading,
       );
+      // Localized guides may translate the heading. Keep the exact destination using the bundled guide.
+      if (!heading && !packageId && doc.language !== "en" && !useEnglishGuide) {
+        setUseEnglishGuide(true);
+        return;
+      }
       heading?.scrollIntoView({ block: "start" });
       setPendingHeading(null);
       return;
@@ -681,7 +692,17 @@ export function DocsViewerModal({
       }
     }
     setPendingScrollTerm(null);
-  }, [scrollEl, rendered, selected, pendingScrollTerm, pendingHeading, doc?.path]);
+  }, [
+    scrollEl,
+    rendered,
+    selected,
+    pendingScrollTerm,
+    pendingHeading,
+    doc?.path,
+    doc?.language,
+    packageId,
+    useEnglishGuide,
+  ]);
 
   useCodeBlockCopy(scrollEl, rendered);
 

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -30,6 +31,7 @@ test("shared entry duplication keeps a pending enabled change", async ({ page, r
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openLorebookDetail(id);
     }, book.id);
+    await openEditorSection(page, "Entries");
     const row = page.locator(`[data-lorebook-entry-row-id="${entry.id}"]`);
     await expect(row).toBeVisible();
     await row.getByRole("switch", { name: "Disable entry", exact: true }).click();

@@ -3,9 +3,10 @@
 // inventory and the journal together, then answers with what the inventory now is.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "../platform/deep-equal.js";
 import { applyGameInventoryOps, gameInventoryOpsRequestSchema, rulesetLiveStateSchema } from "@marinara-engine/shared";
 import { commitGameInventoryChange, loadGameInventoryItemBook } from "../services/game/game-inventory.service.js";
+import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import {
   gameRulesetRestOffers,
   restGameRulesetCharacter,
@@ -57,6 +58,10 @@ const liveRequestSchema = z
     chatId: z.string().min(1).max(200),
     character: z.string().min(1).max(200),
     live: rulesetLiveStateSchema.nullable(),
+    room: z
+      .object({ roomId: z.string().min(1).max(200), expected: rulesetLiveStateSchema.nullable() })
+      .strict()
+      .optional(),
   })
   .strict();
 const lootRequestSchema = z
@@ -97,6 +102,7 @@ const startingGearRequestSchema = z
 const plainValue = (value: unknown) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
 
 export async function gameInventoryRoutes(app: FastifyInstance) {
+  app.addHook("preHandler", guardSoloGameWrite);
   app.post("/", async (req, reply) => {
     const input = parseBody(gameInventoryOpsRequestSchema, req.body, reply, "Invalid inventory change");
     if (!input) return reply;
@@ -118,8 +124,9 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
         }
       }
       // The Engine's own dice, for an item that may break as a fight spends its last charge.
-      const outcome = applyGameInventoryOps(stacks, ops, undefined, rules, rollDieSecurely);
-      return { stacks: outcome.stacks, journal: outcome.journal, value: outcome.results };
+      const acquired = new Set<string>();
+      const outcome = applyGameInventoryOps(stacks, ops, undefined, rules, rollDieSecurely, acquired);
+      return { acquired, stacks: outcome.stacks, journal: outcome.journal, value: outcome.results };
     });
     if (!committed) return notFound(reply, "Chat not found");
     // Read through a typed local: assigned only inside the change, so TS would narrow it to null here.
@@ -217,7 +224,7 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
   app.post("/live", async (req, reply) => {
     const input = parseBody(liveRequestSchema, req.body, reply, "Invalid sheet state");
     if (!input) return reply;
-    const set = await setGameRulesetLive(app.db, input.chatId, input.character, input.live);
+    const set = await setGameRulesetLive(app.db, input.chatId, input.character, input.live, input.room);
     if (!set.ok) return reply.status(set.status).send({ error: set.error });
     return { rulesetLive: set.rulesetLive };
   });

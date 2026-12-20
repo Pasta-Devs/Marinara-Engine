@@ -1,4 +1,4 @@
-// A library card's Game Mode sheets survive export and import (owner 2026-11-06): the MRPG picks
+// A library card's Game Mode sheets survive export and import: the MRPG picks
 // (character extensions.classic, persona personaStats.classic) and the Legacy story sheet (rpgStats),
 // through every format a card leaves the library in and comes back from: native JSON, the compatible
 // (V2) JSON, the PNG card, the bulk ZIPs, and the plain persona JSON.
@@ -13,7 +13,8 @@ process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 const { default: AdmZip } = await import("../../packages/server/node_modules/adm-zip/adm-zip.js");
 const { buildApp } = await import("../../packages/server/src/app.js");
 const { closeDB, getDB } = await import("../../packages/server/src/db/connection.js");
-const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
+const { createCharactersStorage, flatPersonaRow } =
+  await import("../../packages/server/src/services/storage/characters.storage.js");
 const { marinaraCardClassicByName } =
   await import("../../packages/server/src/services/game/marinara-card-classic.service.js");
 
@@ -128,11 +129,16 @@ try {
   }
 
   // ── A persona with both sheets ──
-  const persona = (await storage.createPersona("Lio Vance", "A cautious scout.", undefined, {
-    personaStats: { enabled: true, bars: [], rpgStats, classic },
+  const persona = (await storage.createPersona({
+    persona: {
+      name: "Lio Vance",
+      description: "A cautious scout.",
+      personaStats: { enabled: true, bars: [], rpgStats, classic },
+    },
   } as never))!;
   const personaSheets = async (id: string, label: string) => {
-    const row = (await storage.getPersona(id)) as { personaStats?: unknown } | null;
+    const stored = await storage.getPersona(id);
+    const row = stored && (flatPersonaRow(stored) as { personaStats?: unknown });
     assert.ok(row, `${label}: the imported persona exists`);
     const stats = (typeof row!.personaStats === "string" ? JSON.parse(row!.personaStats) : row!.personaStats) as Record<
       string,

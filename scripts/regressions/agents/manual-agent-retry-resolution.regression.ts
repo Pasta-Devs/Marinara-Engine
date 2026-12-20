@@ -4,7 +4,12 @@ import { getDefaultAgentPrompt, replaceBuiltInAgentDefinitions } from "../../../
 import type { AgentContext, AgentResult } from "../../../packages/shared/src/types/agent.js";
 import type { BuiltInAgentManifest } from "../../../packages/shared/src/features/agents/agent-manifest.types.js";
 import type { ResolvedAgent } from "../../../packages/server/src/services/agents/agent-pipeline.js";
-import { normalizeAgentContextSize } from "../../../packages/server/src/services/agents/agent-executor.js";
+import {
+  appendAgentHistoryMessages,
+  normalizeAgentContextSize,
+} from "../../../packages/server/src/services/agents/agent-executor.js";
+import { trackerSectionsForAgentTypes } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
+import { fitMessagesToContext, type ChatMessage } from "../../../packages/server/src/services/llm/base-provider.js";
 import {
   getAgentFallbackPrompt,
   resolveEffectiveAgentSettings,
@@ -15,8 +20,8 @@ import {
   resolveLorebookKeeperRetryAnchor,
   resolveRetryAgentContextPolicy,
   resolveRetryAgentPhaseToolInputs,
-  validateSpotifyRetryPlayback,
-} from "../../../packages/server/src/routes/generate/retry-agents-route.js";
+} from "../../../packages/server/src/services/generation/agent-retry/retry-agent-context.js";
+import { validateSpotifyRetryPlayback } from "../../../packages/server/src/services/generation/agent-retry/retry-agent-execution.js";
 
 assert.deepEqual(
   [
@@ -73,17 +78,22 @@ const manifests = [
 ] satisfies BuiltInAgentManifest[];
 replaceBuiltInAgentDefinitions(manifests);
 
-const retryRouteSource = readFileSync(
-  new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-  "utf8",
-);
+// Retry Agents' work: the run, the agents it runs and the effects of their results.
+const retrySource = ["run-agent-retry", "retry-agent-execution", "retry-agent-effects"]
+  .map((name) =>
+    readFileSync(
+      new URL(`../../../packages/server/src/services/generation/agent-retry/${name}.ts`, import.meta.url),
+      "utf8",
+    ),
+  )
+  .join("\n");
 assert.match(
-  retryRouteSource,
+  retrySource,
   /`read-behind:\$\{entry\.resolved\.batchContextKey \?\? entry\.resolved\.id\}`/u,
   "custom lorebook retries targeting the same historical message remain batchable",
 );
 assert.match(
-  retryRouteSource,
+  retrySource,
   /messageId:\s*historicalTarget\?\.messageId[\s\S]*swipeIndex:\s*historicalTarget\?\.swipeIndex/u,
   "custom lorebook retry events must identify their historical message and swipe",
 );
@@ -100,16 +110,13 @@ assert.equal(
   false,
   "Agent retry options must not expose arbitrary post-allowlist tool execution authority",
 );
-assert.equal(toolRuntimeSource.includes("SpotifyAgentToolExecutionAdapter"), false);
 assert.equal(toolRuntimeSource.includes("enabledConfigs?:"), false, "configuration identity input must be required");
-assert.equal(retryRouteSource.includes("attachRetrySpotifyToolContexts"), false);
-assert.equal(retryRouteSource.includes("applyDefaultBuiltInAgentTools"), false);
 
 // The pure fixtures below cannot observe whether the Fastify route still wires these
 // seams, so keep one narrow caller-contract guard without pinning call counts or order.
-const retryToolWiringStart = retryRouteSource.indexOf("const phaseToolInputs = resolveRetryAgentPhaseToolInputs({");
-const retryToolWiringEnd = retryRouteSource.indexOf("const retryIllustratorPromptAgent", retryToolWiringStart);
-const retryToolWiringSource = retryRouteSource.slice(retryToolWiringStart, retryToolWiringEnd);
+const retryToolWiringStart = retrySource.indexOf("const phaseToolInputs = resolveRetryAgentPhaseToolInputs({");
+const retryToolWiringEnd = retrySource.indexOf("const retryIllustratorPromptAgent", retryToolWiringStart);
+const retryToolWiringSource = retrySource.slice(retryToolWiringStart, retryToolWiringEnd);
 assert.ok(retryToolWiringStart >= 0 && retryToolWiringEnd > retryToolWiringStart);
 assert.match(retryToolWiringSource, /selectedTargetMessage:\s*rangeTarget \?\? lastAssistant/);
 assert.match(retryToolWiringSource, /await resolveAgentGenerationTools\(\{/);
@@ -329,6 +336,17 @@ assert.equal(
   normalizeAgentContextSize(undefined),
   "an empty retry Agent set must use the canonical context-size default",
 );
+// #10452: an agent's context size has no upper limit, so an agent can read a whole long chat.
+assert.equal(normalizeAgentContextSize(5000), 5000, "a context size above the old 200 cap is kept");
+assert.equal(normalizeAgentContextSize("1200"), 1200, "a stored string size above the old cap is kept");
+assert.equal(normalizeAgentContextSize(1e21), Number.MAX_SAFE_INTEGER, "an absurd size stays an exact integer");
+assert.equal(normalizeAgentContextSize(0), normalizeAgentContextSize(undefined), "a size below 1 falls back");
+const hungryAgent = makeAgent("hungry", "custom", { contextSize: 5000 });
+assert.equal(
+  resolveRetryAgentContextPolicy([resolvedMalformedBuiltIn, hungryAgent]).contextSize,
+  5000,
+  "the shared retry history is sized for the hungriest agent, past the old cap",
+);
 
 const historicalContext: AgentContext = {
   chatId: "retry-chat",
@@ -349,6 +367,38 @@ const historicalContext: AgentContext = {
   chatSummary: "Prior summary",
   streaming: false,
 };
+
+// #10452: an agent asked to read more history than the model's window holds keeps its reply budget and loses its
+// oldest turns. Its history used to be unmarked, so the fit cut the reply to the 128-token floor first.
+const wholeChatPrompt: ChatMessage[] = [{ role: "system", content: "Agent instructions." }];
+appendAgentHistoryMessages(
+  wholeChatPrompt,
+  {
+    ...historicalContext,
+    recentMessages: Array.from({ length: 60 }, (_, index) => ({
+      id: `turn-${index}`,
+      role: index % 2 === 0 ? "user" : "assistant",
+      content: `turn ${index} ${"word ".repeat(300)}`,
+    })),
+  },
+  {
+    contextSize: normalizeAgentContextSize(5000),
+    includeTrackerData: false,
+    trackerSections: trackerSectionsForAgentTypes(["custom"]),
+  },
+);
+wholeChatPrompt.push({ role: "user", content: "Now return the requested format(s)." });
+assert.equal(wholeChatPrompt.length, 62, "the agent's history holds every turn it asked for");
+const fittedWholeChat = fitMessagesToContext(wholeChatPrompt, { maxTokens: 2000, maxContext: 8000 });
+assert.equal(fittedWholeChat.maxTokens, 2000, "an agent prompt over the window keeps its reply budget");
+assert.equal(fittedWholeChat.trimmed, true);
+assert.equal(fittedWholeChat.messages[0]?.content, "Agent instructions.", "the instructions stay");
+assert.equal(fittedWholeChat.messages.at(-1)?.content, "Now return the requested format(s).");
+assert.ok(fittedWholeChat.messages.at(-2)?.content.startsWith("turn 59 "), "the newest turn stays");
+assert.ok(
+  !fittedWholeChat.messages.some((message) => message.content.startsWith("turn 0 ")),
+  "the oldest turns are the ones dropped",
+);
 
 const composedAgent = makeAgent("composed", "custom-composed", {
   enabledTools: [
@@ -452,6 +502,8 @@ const runtime = await resolveAgentGenerationTools({
     }),
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: createSpotifyAgentsStore(["user-modify-playback-state"]),
   customToolsStore: { listEnabled: async () => customTools },
@@ -461,6 +513,8 @@ const runtime = await resolveAgentGenerationTools({
       return [{ name: "Archive", content: "Historical archive", tag: "history", keys: ["archive"] }];
     },
     getById: async () => ({ id: "book-write", name: "Writable" }),
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => {
       writes += 1;
@@ -478,7 +532,6 @@ const runtime = await resolveAgentGenerationTools({
   activeLorebookIds: ["book-active"],
   excludedLorebookIds: ["book-hidden"],
   excludedSourceAgentIds: ["hidden-source"],
-  gameState: historicalContext.gameState,
   gameSpotifyMusicEnabled: true,
   agentContext: historicalContext,
   emitMetadataPatch: () => {},
@@ -535,12 +588,16 @@ await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: createSpotifyAgentsStore([]),
   customToolsStore: { listEnabled: async () => [] },
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => ({ id: "book-write", name: "Writable" }),
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => (storedWriterEntry ? [storedWriterEntry] : []),
     createEntry: async (entry) => {
       writerPersistenceCount += 1;
@@ -560,7 +617,6 @@ await resolveAgentGenerationTools({
   activeLorebookIds: [],
   excludedLorebookIds: [],
   excludedSourceAgentIds: [],
-  gameState: null,
   gameSpotifyMusicEnabled: false,
   agentContext: historicalContext,
   emitMetadataPatch: () => {},
@@ -571,18 +627,40 @@ assert.equal((await callTool(idempotentWriter, "save_lorebook_entry", createWrit
 assert.equal(writerCreateCount, 1, "Retrying a create-mode lorebook write must not duplicate the entry");
 assert.equal(writerPersistenceCount, 1, "Retrying a create-mode lorebook write must persist only once");
 
+// Retry's lorebook save moved into the shared effect (#10140); its behaviour is also tested in agent-result-effects.
+const lorebookEffectSource = readFileSync(
+  new URL("../../../packages/server/src/services/generation/agent-result-effects/lorebook.ts", import.meta.url),
+  "utf8",
+);
 assert.match(
-  retryRouteSource,
-  /isAgentWriteApprovalEnvelope\(result\.data\)[\s\S]*onLorebookEffectStatus\?\.\(result\.agentId, "pending_approval"\)/u,
+  lorebookEffectSource,
+  /isAgentWriteApprovalEnvelope\(result\.data\)[\s\S]*report\("pending_approval"\)/u,
   "Approval-required lorebook backfill must remain pending without advancing its cursor",
 );
 assert.match(
-  retryRouteSource,
-  /catch \(err\) \{[\s\S]*onLorebookEffectStatus\?\.\(result\.agentId, "failed"\)[\s\S]*Failed to apply lorebook update/u,
+  lorebookEffectSource,
+  /catch \(err\) \{[\s\S]*report\("failed"\)[\s\S]*Could not save the lorebook entries/u,
   "Failed lorebook persistence must report failure without advancing its cursor",
 );
+// Retry must hand the shared effect the status callback that holds the backfill cursor.
 assert.match(
-  retryRouteSource,
+  retrySource,
+  /onStatus: onLorebookEffectStatus/u,
+  "Approval-required or failed lorebook backfill must report its status without advancing its cursor",
+);
+// The built-in keeper runs only in the range pass on retry (#10140), so its save must re-embed updated entries too.
+assert.match(
+  retrySource,
+  /updates,\s*revectorizeEntry,\s*\}\);/u,
+  "The keeper's retry range pass must embed updated lorebook entries again",
+);
+assert.match(
+  retrySource,
+  /requireApproval: requireAgentWriteApproval,\s*revectorizeEntry: createRetryLorebookReembedder\(/u,
+  "Retry must hand the keeper's range pass its re-embedder",
+);
+assert.match(
+  retrySource,
   /customLorebookBackfillEffectStatus === "applied"[\s\S]*CUSTOM_LOREBOOK_BACKFILL_CURSOR_KEY/u,
   "Custom lorebook backfill cursor advances only after durable application",
 );
@@ -613,24 +691,26 @@ assert.equal(customResult.result, "historical-ok");
 const deniedResult = await callTool(composedAgent, "invalid_probe", {});
 assert.match(String(deniedResult.error), /not allowed/i, "invalid custom schemas must not enter the allowlist");
 
-const editAgent = makeAgent("editor", "custom-editor", {
-  enabledTools: ["edit_chat_message"],
-  customCapabilities: { edit_messages: true },
-});
-await resolveAgentGenerationTools({
+const editorSettings = { enabledTools: ["edit_chat_message"], customCapabilities: { edit_messages: true } };
+const editAgent = makeAgent("editor", "custom-editor", editorSettings);
+const editToolArgs: Parameters<typeof resolveAgentGenerationTools>[0] = {
   requestBody: {},
   chatId: "retry-chat",
   chatMetadata: metadata,
   chats: {
-    getMessage: async (id) => ({ id, chatId: "another-chat", role: "assistant" }),
+    getMessage: async (id: string) => ({ id, chatId: "another-chat", role: "assistant" }),
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: {},
   customToolsStore: { listEnabled: async () => [] },
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -642,16 +722,51 @@ await resolveAgentGenerationTools({
   activeLorebookIds: [],
   excludedLorebookIds: [],
   excludedSourceAgentIds: [],
-  gameState: null,
   gameSpotifyMusicEnabled: false,
   agentContext: historicalContext,
   emitMetadataPatch: () => {},
-});
+};
+await resolveAgentGenerationTools(editToolArgs);
 assert.match(
   String((await callTool(editAgent, "edit_chat_message", { messageId: "other-chat-message", content: "no" })).error),
   /not found in this chat/i,
   "message editing must retain same-chat ownership enforcement",
 );
+
+// #10885: Conversation agents read each message after its [DD.MM HH:MM] send time. An edit that copies the stamp
+// saves the text alone, or the next read would show it twice; brackets anywhere else stay, code blocks included.
+const savedEdits: string[] = [];
+const conversationEditor = makeAgent("conversation-editor", "custom-editor", editorSettings);
+await resolveAgentGenerationTools({
+  ...editToolArgs,
+  chats: {
+    ...editToolArgs.chats,
+    getMessage: async (id: string) => ({ id, chatId: "retry-chat", role: "assistant" }),
+    updateMessageContent: async (_id: string, content: string) => {
+      savedEdits.push(content);
+      return {};
+    },
+  },
+  resolvedAgents: [conversationEditor],
+  agentContext: { ...historicalContext, chatMode: "conversation" },
+});
+const bracketsElsewhere = "Wait, [16.12 09:30] was yesterday? [laughs]";
+const clockInCode = "Saved the times:\n```json\n[12.30]\n```";
+for (const content of ["[16.12 09:30] see you tonight", bracketsElsewhere, `[16.12 09:31] ${clockInCode}`]) {
+  const edit = await callTool(conversationEditor, "edit_chat_message", { messageId: "retry-target", content });
+  assert.equal(edit.applied, true, JSON.stringify(edit));
+}
+assert.deepEqual(
+  savedEdits,
+  ["see you tonight", bracketsElsewhere, clockInCode],
+  "an edit saves without the copied send time",
+);
+const stampOnly = await callTool(conversationEditor, "edit_chat_message", {
+  messageId: "retry-target",
+  content: "[16.12 09:30]",
+});
+assert.match(String(stampOnly.error), /non-empty content/, "an edit that is only a send time never blanks a message");
+assert.equal(savedEdits.length, 3);
 
 const unavailableSpotifyAgent = makeAgent("no-spotify", "custom-no-spotify", {
   enabledTools: ["roll_dice", "spotify_search"],
@@ -664,12 +779,16 @@ await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: createSpotifyAgentsStore([]),
   customToolsStore: { listEnabled: async () => [] },
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -681,7 +800,6 @@ await resolveAgentGenerationTools({
   activeLorebookIds: [],
   excludedLorebookIds: [],
   excludedSourceAgentIds: [],
-  gameState: null,
   gameSpotifyMusicEnabled: false,
   agentContext: historicalContext,
   emitMetadataPatch: () => {},
@@ -710,6 +828,8 @@ const youtubeToolFreeRuntime = await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher({}) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: {},
   customToolsStore: {
@@ -721,6 +841,8 @@ const youtubeToolFreeRuntime = await resolveAgentGenerationTools({
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -732,7 +854,6 @@ const youtubeToolFreeRuntime = await resolveAgentGenerationTools({
   activeLorebookIds: [],
   excludedLorebookIds: [],
   excludedSourceAgentIds: [],
-  gameState: null,
   gameSpotifyMusicEnabled: true,
   agentContext: historicalContext,
   emitMetadataPatch: () => {},
@@ -760,6 +881,8 @@ await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher({}) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: {
     getById: async () => {
@@ -780,6 +903,8 @@ await resolveAgentGenerationTools({
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -791,7 +916,6 @@ await resolveAgentGenerationTools({
   activeLorebookIds: [],
   excludedLorebookIds: [],
   excludedSourceAgentIds: [],
-  gameState: null,
   gameSpotifyMusicEnabled: false,
   agentContext: historicalContext,
   emitMetadataPatch: () => {},
@@ -850,6 +974,8 @@ try {
       getMessage: async () => null,
       updateMessageContent: async () => ({}),
       patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+      // Summary entries live in their own table (#10629); these chats have none.
+      getSummaryEntries: async () => [],
     },
     agentsStore: createSpotifyAgentsStore(["user-read-playback-state", "user-modify-playback-state"]),
     customToolsStore: {
@@ -861,6 +987,8 @@ try {
     lorebooksStore: {
       listActiveEntries: async () => [],
       getById: async () => null,
+      withActiveSwipes: async <T>(entries: T[]) => entries,
+      readAgentLoreSwipeStates: async () => new Map(),
       listEntries: async () => [],
       createEntry: async () => null,
       updateEntry: async () => null,
@@ -872,7 +1000,6 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     excludedSourceAgentIds: [],
-    gameState: null,
     gameSpotifyMusicEnabled: true,
     agentContext: historicalContext,
     emitMetadataPatch: () => {},

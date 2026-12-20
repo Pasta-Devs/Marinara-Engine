@@ -1,5 +1,5 @@
 /**
- * Sonnet panel round 5 (2026-11-03): runes turn weapon hits to their element and wait for a channel
+ * Sonnet panel round 5: runes turn weapon hits to their element and wait for a channel
  * when cast by hand; more passives speak up in the log.
  */
 import assert from "node:assert/strict";

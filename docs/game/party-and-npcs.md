@@ -18,7 +18,7 @@ Details for both follow.
 
 To remove a companion, hover over their portrait on a computer and click the **X**. This works for any companion the GM recruited, in setup or later. Your own persona (the character you play) has no **X**.
 
-You can drag the button around the chat on a computer or phone. Open it and use **Lock window** to keep it in place. On a computer you can also move and resize the window, and **Close** returns it to its button. Its position is saved with the chat, and it follows your chat widget style from **Settings → Appearance → App**. On phones it stays separate from the three-dot **Chat tools** menu.
+You can drag the button around the chat on a computer or phone. Open it and use **Lock window** to keep it in place. On a computer you can also move and resize the window, and **Close** returns it to its button. Its position is saved with the chat, and it follows your chat widget style from **Settings → Appearance → App Style**. On phones it stays separate from the three-dot **Chat tools** menu.
 
 ## Character sheets
 
@@ -26,15 +26,15 @@ A character sheet is a game summary of one party member, separate from the chara
 
 Under it, the GM writes the story side of the sheet from your character and the current story. It shows the sections that have content:
 
-| Section | What it holds |
-| --- | --- |
-| **Attributes** | Legacy games only: scores such as STR, DEX and CON with a modifier, and resource bars such as HP or MP. |
-| **Stats** | Other stat bars. |
-| **Abilities** | Things the character can do. |
-| **Strengths**, **Weaknesses** | Short lists. |
-| **Details** | Extra facts such as Skills, Weapon or Faction. |
-| **Inventory** | Items the character carries. |
-| **Traits** | Other custom fields. |
+| Section                       | What it holds                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Attributes**                | Legacy games only: scores such as STR, DEX and CON with a modifier, and resource bars such as HP or MP. |
+| **Stats**                     | Other stat bars.                                                                                        |
+| **Abilities**                 | Things the character can do.                                                                            |
+| **Strengths**, **Weaknesses** | Short lists.                                                                                            |
+| **Details**                   | Extra facts such as Skills, Weapon or Faction.                                                          |
+| **Inventory**                 | Items the character carries.                                                                            |
+| **Traits**                    | Other custom fields.                                                                                    |
 
 A new character may show "Character data will populate as the story progresses." The sheet fills in as you play.
 
@@ -100,14 +100,14 @@ The Adventure Journal is a running record of your campaign. It is built from sav
 1. Open **Session** (see [Opening Session](sessions-and-saves.md#opening-session)).
 2. Choose the **Journal** tab.
 
-| Tab | What it shows |
-| --- | --- |
+| Tab          | What it shows                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------- |
 | **Timeline** | What has happened: locations found, NPC meetings, combat results, quests and item events. |
-| **NPCs** | NPCs you have met, with portraits and reputation labels. |
-| **Map** | A plain list of the location names you have discovered. |
-| **Items** | A log of items you acquired, used, lost or removed. |
-| **Library** | In-world notes and books the GM has shown you, saved for rereading. |
-| **Notes** | Your own notepad. |
+| **NPCs**     | NPCs you have met, with portraits and reputation labels.                                  |
+| **Map**      | A plain list of the location names you have discovered.                                   |
+| **Items**    | A log of items you acquired, used, lost or removed.                                       |
+| **Library**  | In-world notes and books the GM has shown you, saved for rereading.                       |
+| **Notes**    | Your own notepad.                                                                         |
 
 ### Player notes
 
@@ -117,26 +117,60 @@ On the **Notes** tab, type on the left and a formatted preview shows on the righ
 
 Each NPC in the **NPCs** tab shows a portrait, a name and a reputation label that changes as you act. An NPC appears once the GM has described it, given it a reputation or recorded a relationship note. A label appears only after the reputation has moved from its starting point, so a brand-new NPC shows none.
 
-| Label | Meaning |
-| --- | --- |
-| **Devoted** | Deeply loyal to you |
-| **Allied** | Strong ally |
-| **Friendly** | Positive |
-| **Neutral** | No strong feeling |
-| **Unfriendly** | Negative |
-| **Hostile** | Turned against you |
-| **Enemy** | Actively opposed |
+| Label          | Meaning             |
+| -------------- | ------------------- |
+| **Devoted**    | Deeply loyal to you |
+| **Allied**     | Strong ally         |
+| **Friendly**   | Positive            |
+| **Neutral**    | No strong feeling   |
+| **Unfriendly** | Negative            |
+| **Hostile**    | Turned against you  |
+| **Enemy**      | Actively opposed    |
 
-Each NPC row also lets you upload or replace the portrait, generate a portrait with AI (if image generation is on) and remove the NPC from the journal.
+Each NPC row also lets you upload or replace the portrait, generate a portrait with AI (if image generation is on), set the NPC's look for pictures and remove the NPC from the journal.
+
+### Set how an NPC looks in pictures
+
+Portraits and scene illustrations draw an NPC from what the story has said about them, so a recurring NPC can look different from one picture to the next. Write their look yourself to keep it the same.
+
+1. On the **NPCs** tab, click or tap **Edit image appearance** (the palette button) on the NPC's row.
+2. Under **Image appearance**, describe how they look: hair, eyes, face, build, usual clothes.
+3. Click or tap **Save**.
+
+The look shows on the NPC's row. New portraits and scene illustrations with that NPC use it instead of their description, and the story never changes it. A portrait you already have stays until you generate a new one. To go back to the description, clear the text and save.
+
+When an NPC has the same name as one of your character cards, scene illustrations use the card's appearance until you write a look here.
+
+### NPC voices
+
+When text to speech is on, each NPC row shows **Voice:** and the voice that NPC speaks with. **Automatic** is the voice Game Mode gives it: the voice of a character with the same name, a pick from **Random NPC voices** or your default voice. See [Text to Speech (TTS) Setup](../media/tts-setup.md#random-npc-voices-game-mode-only).
+
+1. Select **Voice:** under the NPC.
+2. Pick a voice in the list. It saves at once and reads the NPC's lines in narration and combat, in this game only.
+3. Select **Preview** to hear it.
+
+To go back, select **Use automatic voice**.
+
+A picked voice belongs to the voice model it was picked on. If you pick another model for the **Voice** job, the NPC speaks with the automatic voice and the row says **The picked voice belongs to another voice model, so the automatic voice plays.** Pick a voice again, or go back to the earlier model.
 
 ## Game Master modes
 
 You pick who runs the game in the setup wizard, on the **Party** step, under **Game Master Mode**. The mode is set when you create the game.
 
 - **Standalone GM** (default): Marinara builds a GM for you. The wizard describes it as "A snarky narrator running the show". You need no character card.
-- **Character GM**: one of your own character cards is the GM. The model acts as that character while still running the game. Pick this for a specific narrator voice.
+- **Character GM**: one of your own character cards is the GM. The model acts as that character while still running the game. Pick this for that character’s storytelling style.
 
 If this is your first game, use **Standalone GM**.
+
+### GM voice
+
+With [text to speech](../media/tts-setup.md) on, you can choose a narrator for either GM mode. The voice applies to automatic narration and **Play voice-over** in this campaign, including later sessions. NPCs keep their own voices.
+
+1. Select **GM voice** on the **Party** step of setup. In an existing game, open **Session → Journal → Timeline** and select **GM voice**.
+2. Pick a voice from the narrator's voice list.
+3. Select **Preview** to hear it.
+
+Select **Use global narrator** to follow your voice settings again. If you switch the narrator to another voice source, the game uses the global narrator until you switch back or pick a new voice.
 
 ## Reference: ruleset inventory
 

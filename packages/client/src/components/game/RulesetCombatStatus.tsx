@@ -15,12 +15,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { rulesetCombatLogLines, rulesetCombatNames, rulesetFightNoteText } from "../../lib/ruleset-combat-log";
+import { rulesetConditionName } from "../../lib/ruleset-condition-name";
 import { rulesetDistanceText } from "../../lib/ruleset-combat-board";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { rulesetKindLine } from "./RulesetTurnOrder";
+import { RulesetDyingValue } from "./RulesetDyingValue";
 import { useRulesetLineNarration } from "../../lib/ruleset-combat-narration";
+import { SM_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 export function RulesetCombatStatus({
   definition,
@@ -37,7 +40,7 @@ export function RulesetCombatStatus({
   // re-render adds only the lines that are new and a reader is told only about those.
   const debugMode = useUIStore((state) => state.debugMode);
   // With Debug on, how the opponents were built goes first: a number held to its tier is why a save
-  // in play is not the one its proposed sheet says (laptop party A 2026-10-25: DC 11, not 15).
+  // in play is not the one its proposed sheet says (DC 11, not 15).
   const lines = [
     ...(debugMode
       ? view.adjustments.map((line, index) => ({
@@ -47,14 +50,12 @@ export function RulesetCombatStatus({
       : []),
     ...rulesetCombatLogLines(view.events, names, t, -1, debugMode),
   ];
-  const [orderOpen, setOrderOpen] = useState(
-    () => typeof window === "undefined" || window.matchMedia("(min-width: 640px)").matches,
-  );
+  const [orderOpen, setOrderOpen] = useState(() => typeof window === "undefined" || matchesMediaQuery(SM_UP_QUERY));
   // Open by default wherever there is room. A window that GROWS past the breakpoint opens it too,
   // because the summary that would open it by hand is visually hidden there.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const wide = window.matchMedia("(min-width: 640px)");
+    const wide = window.matchMedia(SM_UP_QUERY);
     const follow = (event: MediaQueryListEvent) => {
       if (event.matches) setOrderOpen(true);
     };
@@ -76,6 +77,8 @@ export function RulesetCombatStatus({
     const combatant = byId.get(id);
     return combatant ? [combatant] : [];
   });
+  const dyingRule = definition.combat?.dying;
+  const dyingSaves = dyingRule?.kind === "saves" ? dyingRule : undefined;
   const budgets = definition.combat?.economy.budgets ?? [];
   const actor = view.actorId ? byId.get(view.actorId) : undefined;
   // Where attacks move initiative, the number is something a player spends, so it is shown.
@@ -94,7 +97,7 @@ export function RulesetCombatStatus({
           </span>
           {actor &&
             budgets
-              // A budget of no count (combat C6d) is shown only while a condition gives the actor some.
+              // A budget of no count is shown only while a condition gives the actor some.
               .filter((budget) => budget.count > 0 || (actor.budgets[budget.id] ?? 0) > 0)
               .map((budget) => (
                 <span key={budget.id}>
@@ -144,14 +147,7 @@ export function RulesetCombatStatus({
                 ...(combatant.stances ?? []).map((stance) => t(`game.combat.ruleset.stance.${stance}`)),
                 ...combatant.conditions
                   .filter((condition) => !condition.trait)
-                  .map((condition) =>
-                    typeof condition.rounds === "number"
-                      ? t("game.combat.ruleset.status.conditionRounds", {
-                          label: condition.label,
-                          rounds: condition.rounds,
-                        })
-                      : condition.label,
-                  ),
+                  .map((condition) => rulesetConditionName(condition, t)),
               ];
               const state = combatant.left
                 ? t("game.combat.ruleset.status.left")
@@ -212,7 +208,8 @@ export function RulesetCombatStatus({
                       key={`damage-${index}`}
                       className="mt-0.5 block text-[0.65rem] text-[var(--muted-foreground)]"
                     >
-                      {source.name}: {source.facts.map((fact) => rulesetEffectPhrase(fact, t)).join("; ")}
+                      {rulesetConditionName({ label: source.name, points: source.points }, t)}:{" "}
+                      {source.facts.map((fact) => rulesetEffectPhrase(fact, t)).join("; ")}
                     </span>
                   ))}
                   {combatant.conditions.length > 0 && (
@@ -242,7 +239,7 @@ export function RulesetCombatStatus({
                   {traits.length > 0 && (
                     <span className="mt-0.5 block text-[0.65rem] italic text-[var(--muted-foreground)]">
                       {t("game.combat.ruleset.status.traits", {
-                        list: traits.map((condition) => condition.label).join(", "),
+                        list: traits.map((condition) => rulesetConditionName(condition, t)).join(", "),
                       })}
                     </span>
                   )}
@@ -260,13 +257,21 @@ export function RulesetCombatStatus({
                         {line}
                       </span>
                     ))}
-                  {deathTrack && (
+                  {deathTrack && "dying" in deathTrack && (
+                    <RulesetDyingValue
+                      track={deathTrack}
+                      names={names}
+                      t={t}
+                      className="mt-0.5 text-[0.65rem] text-[var(--muted-foreground)]"
+                    />
+                  )}
+                  {deathTrack && "successes" in deathTrack && (
                     <span className="mt-0.5 block text-[0.65rem] tabular-nums text-[var(--muted-foreground)]">
                       {t("game.combat.ruleset.status.deathTrack", {
-                        successes: names.track(definition.combat?.dying?.successes ?? ""),
+                        successes: names.track(dyingSaves?.successes ?? ""),
                         successesValue: deathTrack.successes,
                         successesMax: deathTrack.successesMax,
-                        failures: names.track(definition.combat?.dying?.failures ?? ""),
+                        failures: names.track(dyingSaves?.failures ?? ""),
                         failuresValue: deathTrack.failures,
                         failuresMax: deathTrack.failuresMax,
                       })}

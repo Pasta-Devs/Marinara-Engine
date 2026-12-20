@@ -7,19 +7,24 @@ process.env.MARINARA_LITE = "true";
 const [
   { buildApp },
   { getDB },
-  { characters, characterGroups, personas },
+  { characters, characterGroups },
   { completePersonaRow, storedPersonaFromRow },
+  { insertPersonaRows },
 ] = await Promise.all([
   import("../../../packages/server/src/app.js"),
   import("../../../packages/server/src/db/connection.js"),
   import("../../../packages/server/src/db/schema/index.js"),
   import("../../../packages/server/src/services/personas/persona-card-storage.js"),
+  import("../fixtures/persona-card-rows.js"),
 ]);
 const app = await buildApp();
 try {
   await app.ready();
   const db = await getDB();
   const timestamp = "2020-01-01T00:00:00.000Z";
+  // Cards and personas share `characters`, so a persona fixture cannot reuse its card twin's id.
+  const PERSONA_PREFIX = "persona-";
+  const personaId = (id: string) => `${PERSONA_PREFIX}${id}`;
   const fixtures = [
     ...Array.from({ length: 110 }, (_, index) => ({
       id: `tag-search-noise-${String(index).padStart(3, "0")}`,
@@ -38,11 +43,12 @@ try {
       updatedAt: timestamp,
     })),
   );
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     fixtures.map((row) =>
       storedPersonaFromRow(
         completePersonaRow({
-          id: row.id,
+          id: personaId(row.id),
           name: row.name,
           tags: JSON.stringify(row.tags),
           createdAt: timestamp,
@@ -62,11 +68,12 @@ try {
       updatedAt: timestamp,
     })),
   );
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     invalidTags.map((tags, index) =>
       storedPersonaFromRow(
         completePersonaRow({
-          id: `tag-search-invalid-${index}`,
+          id: personaId(`tag-search-invalid-${index}`),
           name: "Malformed tag fixture",
           tags: JSON.stringify(tags),
           createdAt: "2022-01-01T00:00:00.000Z",
@@ -78,10 +85,11 @@ try {
   await db
     .insert(characters)
     .values({ id: "tag-search-invalid-json", data: "{", createdAt: timestamp, updatedAt: timestamp });
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     storedPersonaFromRow(
       completePersonaRow({
-        id: "tag-search-invalid-json",
+        id: personaId("tag-search-invalid-json"),
         name: "Malformed JSON fixture",
         tags: "{",
         createdAt: timestamp,
@@ -96,7 +104,12 @@ try {
       url: `${endpoint}?search=${encodeURIComponent(search)}&sort=oldest&limit=${limit}&offset=${offset}${extra}`,
     });
     assert.equal(response.statusCode, 200, response.body);
-    return response.json() as { items: { id: string }[]; hasMore: boolean; offset: number; limit: number };
+    const body = response.json() as { items: { id: string }[]; hasMore: boolean; offset: number; limit: number };
+    // Read persona ids under their card twin's name so one set of assertions covers every endpoint.
+    if (endpoint.endsWith("personas/list")) {
+      for (const item of body.items) item.id = item.id.replace(PERSONA_PREFIX, "");
+    }
+    return body;
   };
   for (const endpoint of ["/api/characters/catalog", "/api/characters", "/api/characters/personas/list"]) {
     const first = await getPage(endpoint, "");
@@ -158,6 +171,14 @@ try {
   assert.deepEqual(ids(modernAu).sort(), ["tag-search-target-a", "tag-search-target-b"]);
   assert.equal(modernAu.total, 2);
   assert.equal(ids(await catalog("", "&tag=Genshin&tag=FATUI%2C%20HARBINGER"))[0], "tag-search-target-a");
+  const allMatch = await catalog("", "&tag=Genshin&tag=Modern%20AU&tagMode=all");
+  assert.deepEqual(ids(allMatch).sort(), ["tag-search-target-a", "tag-search-target-b"]);
+  assert.equal(allMatch.total, 2);
+  const anyMatch = await catalog("", "&tag=Genshin&tag=Modern%20AU&tagMode=any");
+  assert.ok(anyMatch.total > 2, "tagMode=any should also include cards with only one of the tags");
+  assert.deepEqual(ids(await catalog("", "&tag=Genshin&tag=Modern%20AU&tagMode=all&excludeTag=Fatui%2C%20Harbinger")), [
+    "tag-search-target-b",
+  ]);
   assert.deepEqual(ids(await catalog("Target", "&excludeTag=Fatui%2C%20Harbinger")), ["tag-search-target-b"]);
   await db.insert(characterGroups).values({
     id: "tag-search-folder",

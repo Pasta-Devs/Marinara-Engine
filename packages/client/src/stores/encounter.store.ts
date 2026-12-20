@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Zustand Store: Combat Encounter
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import type {
   CombatInitState,
@@ -15,14 +12,14 @@ import type {
 } from "@marinara-engine/shared";
 
 interface EncounterState {
-  // ── State ──
+  // State
   active: boolean;
   initialized: boolean;
   isLoading: boolean;
   isProcessing: boolean;
   error: string | null;
 
-  // ── Combat data ──
+  // Combat data
   party: CombatPartyMember[];
   enemies: CombatEnemy[];
   environment: string;
@@ -30,23 +27,20 @@ interface EncounterState {
   playerActions: CombatPlayerActions | null;
   encounterLog: EncounterLogEntry[];
 
-  // ── Pending log entries for sequential animation ──
+  // Pending log entries for sequential animation
   pendingLogs: Array<{ message: string; type: string }>;
 
-  // ── Settings ──
   settings: EncounterSettings;
 
-  // ── Config modal ──
   showConfigModal: boolean;
 
-  // ── Selected spellbook ──
+  // Selected spellbook
   spellbookId: string | null;
 
-  // ── Combat result ──
   combatResult: "victory" | "defeat" | "fled" | "interrupted" | null;
   summaryStatus: "idle" | "generating" | "done" | "error";
 
-  // ── Actions ──
+  // Actions
   openConfigModal: () => void;
   closeConfigModal: () => void;
   updateSettings: (settings: Partial<EncounterSettings>) => void;

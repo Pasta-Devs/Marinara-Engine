@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────
 // Character description split
-// ─────────────────────────────────────────────────────────────
 // Splits an imported card's description into Marinara's fields (description, personality,
 // appearance, backstory, scenario, system_prompt, mes_example) using pattern rules only: no AI.
 //
@@ -20,6 +18,8 @@
 //   - Fields that already have text are appended to. Text already present in the field is not added
 //     twice; old field text repeated inside the moved text is replaced by it.
 //   - Multi-character, narrator/game-master and world cards are skipped unless `force` is set.
+
+import { stringOrEmpty as text } from "./value-readers.js";
 
 export const DESCRIPTION_SPLIT_FIELDS = [
   "description",
@@ -76,7 +76,7 @@ export interface DescriptionSplitResult {
   notes: string[];
 }
 
-// ───────────────────────────── label vocabulary ─────────────────────────────
+// label vocabulary
 // Labels are compared after normalisation: lower case, {{char}} and the character's own name
 // removed, punctuation turned into spaces ("Sex/Gender" -> "sex gender", "{{char}}'s Likes" -> "likes").
 const EXACT_SOURCE: Record<DescriptionSplitField, string> = {
@@ -270,7 +270,7 @@ const MOVED_FIELDS = DESCRIPTION_SPLIT_FIELDS.slice(1);
 // Labels for these fields leave any section they appear in.
 const LOOSE_FIELDS = new Set<DescriptionSplitField>(["system_prompt", "mes_example"]);
 
-// ───────────────────────────── content detectors ─────────────────────────────
+// content detectors
 // Unlabelled lines that are clearly instructions to the model rather than character facts.
 const INSTRUCTION_PATTERNS = [
   /\b(speak|speaks|speaking|talk|act|acting|respond|reply|replies|decide|decides|write|narrate|control|impersonate|assume)\b[^.]{0,40}\b(for|as|on behalf of)\s+(\{\{user\}\}|the user)/i,
@@ -371,7 +371,7 @@ function classifyProse(text: string, ctx: Ctx): DescriptionSplitField | null {
   return top >= 2 && top >= second * 2 ? best : null;
 }
 
-// ───────────────────────────── label helpers ─────────────────────────────
+// label helpers
 type Resolved = { field?: DescriptionSplitField; how?: "exact" | "rule" | "fuzzy" | "keywords"; kind?: "title" };
 interface Ctx {
   names: Set<string>;
@@ -511,7 +511,7 @@ function collectNames(cardName: string, text: string): Set<string> {
   return names;
 }
 
-// ───────────────────────────── line splitting ─────────────────────────────
+// line splitting
 // Lines holding several entries are split so each entry can go to its own field:
 //   "<Mia's Persona>Name: Mia"            -> "<Mia's Persona>" + "Name: Mia"
 //   "[Arya : {{char}}] [Arya's Likes: ...]" -> one piece per bracket group
@@ -656,7 +656,7 @@ function splitWpp(s: string, ctx: Ctx): string[] {
   return cuts.map((start, k) => s.slice(k === 0 ? 0 : start, k + 1 < cuts.length ? cuts[k + 1] : s.length));
 }
 
-// ───────────────────────────── line tokenizer ─────────────────────────────
+// line tokenizer
 type Tok =
   | { type: "blank" | "structural" | "start" | "end-section" }
   | { type: "xml-open" | "xml-close"; tag: string }
@@ -1097,7 +1097,7 @@ function isProseHeading(items: Item[], index: number, ctx: Ctx): boolean {
   return prev.length >= 60 && next.length >= 40;
 }
 
-// ───────────────────────────── field assignment ─────────────────────────────
+// field assignment
 interface Frame {
   kind: "xml" | "h";
   level?: number;
@@ -1355,7 +1355,7 @@ function assignFields(items: Item[], ctx: Ctx, opts: AssignOptions): LineRecord[
   return records;
 }
 
-// ───────────────────────────── card processing ─────────────────────────────
+// card processing
 const GAME_NAME =
   /\b(game ?master|dungeon master|narrator|storyteller|text adventure|RPG|simulator|simulation|generator|CYOA)\b/i;
 const GAME_TEXT = [
@@ -1450,8 +1450,6 @@ function tidy(lines: string[]): string {
   const indent = Math.min(...out.filter((l) => l.trim()).map((l) => l.match(/^[ \t]*/)![0].length));
   return (Number.isFinite(indent) && indent > 0 ? out.map((l) => l.slice(indent)) : out).join("\n");
 }
-
-const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 /** The seven split fields of a card, with the Marinara extension fields read from `extensions`. */
 export function readDescriptionSplitFields(data: DescriptionSplitSource): DescriptionSplitFields {

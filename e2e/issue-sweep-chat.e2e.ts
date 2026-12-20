@@ -29,7 +29,9 @@ test.beforeEach(async ({ page }) => {
   }, appVersion);
 });
 
-test("chat page-size changes while disabled restart from the newest cursor when re-enabled", async ({ page }) => {
+test("chat page-size changes while disabled restart from the newest cursor when re-enabled @desktop-only", async ({
+  page,
+}) => {
   const fixtureMessages = Array.from({ length: 12 }, (_, index) => ({
     id: `paused-message-${index}`,
     createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
@@ -234,13 +236,19 @@ for (const mode of ["conversation", "roleplay"] as const) {
         await expect(composer).toHaveValue("");
         const targetMessage = page.getByText(new RegExp(`^Sweep transcript message ${target}\\.`));
         await expect(targetMessage).toBeInViewport();
-        // Let native smooth scrolling settle so a transient pass cannot hide a snap-back.
+        // Let native smooth scrolling settle so a transient pass cannot hide a snap-back: a fixed wait, since the
+        // snap-back would come in this time.
         await page.waitForTimeout(500);
         await expect(targetMessage).toBeInViewport();
       }
       await testInfo.attach(`${mode}-goto-history`, { body: await page.screenshot(), contentType: "image/png" });
 
       await clickTopbarPanel(page, "settings");
+      // Settings opens on its topics (#10553); the page size is under Responses.
+      await page.locator("#settings-topic-responses").click();
+      // The topic focuses its section two animation frames later. A field focused before then loses focus and puts
+      // back the old size, and the typing that follows lands in front of it ("10020").
+      await expect(page.locator("#settings-section-responses")).toBeFocused();
       const pageSize = page.locator("#settings-control-messages-per-page input");
       const refetched = page.waitForResponse(
         (response) => response.url().includes(`/chats/${chatId}/messages?limit=100`) && response.ok(),

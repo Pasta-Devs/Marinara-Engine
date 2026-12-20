@@ -20,8 +20,11 @@ export function scrollProfessorMariTranscriptToBottom(container: ProfessorMariTr
  * their real height a frame or more later, pushing the newest line down again, and her window animates its
  * height for a few hundred milliseconds as it opens - so both the content height and the viewport height
  * move after the first pin, and only a geometry that holds still ends the loop. It stops as soon as the
- * transcript moves without it (the reader scrolling), so it never pulls a reader back. A hidden transcript
- * (no height yet) waits for one. Returns the cancel.
+ * transcript moves without it (the reader scrolling), so it never pulls a reader back. #9991: it also stops
+ * when the reader opens a disclosure in her reply (her steps, her reasoning, "Why", "Show all"): that grows
+ * the transcript without moving it, so only the click shows it was the reader, and the opened panel stays
+ * where they opened it, as followTranscriptGrowth keeps it after the landing. A hidden transcript (no height
+ * yet) waits for one. Returns the cancel.
  */
 export function landProfessorMariTranscript(
   node: HTMLElement,
@@ -39,9 +42,14 @@ export function landProfessorMariTranscript(
   let pinnedTop = node.scrollTop;
   let moved = false;
   let used = 0;
+  const noteReaderClick = (event: Event) => {
+    if (node.contains((event.target as Element).closest("summary, [aria-expanded]"))) moved = true;
+  };
+  node.addEventListener("click", noteReaderClick, true);
+  const end = () => node.removeEventListener("click", noteReaderClick, true);
   const land = () => {
     handle = null;
-    if (moved || used++ > frames) return;
+    if (moved || used++ > frames) return end();
     if (node.clientHeight > 0) {
       // A transcript the reader has scrolled up from leaves its newest line below the fold. Growth below
       // that line leaves the position alone (the pin moves it back itself), and a viewport that grows lets
@@ -50,9 +58,9 @@ export function landProfessorMariTranscript(
       // Where the last pin left the transcript, or the bottom it clamped to when the viewport grew - any
       // other position is the reader.
       if (pinned) moved = node.scrollTop !== pinnedTop && node.scrollTop !== node.scrollHeight - node.clientHeight;
-      if (moved) return;
+      if (moved) return end();
       const next = `${node.scrollHeight}:${node.clientHeight}`;
-      if (next === geometry && ++stable >= stableFrames) return;
+      if (next === geometry && ++stable >= stableFrames) return end();
       if (next !== geometry) stable = 0;
       geometry = next;
       scrollProfessorMariTranscriptToBottom(node);
@@ -67,6 +75,7 @@ export function landProfessorMariTranscript(
     if (handle !== null) cancel(handle);
     handle = null;
     moved = true;
+    end();
   };
 }
 
@@ -87,16 +96,20 @@ export function followTranscriptGrowth(
   // pins to the newest line for a reader who was following, whatever position the hidden scroll left.
   let shown = scroller.clientHeight > 0;
   let height = scroller.scrollHeight;
-  // Growth the reader causes - a disclosure in her reply they open (her steps, her reasoning, "Why", "Show
-  // all") - lands in the frame after their click, and they read it from where they opened it. The
-  // before-the-growth test below skips that frame, so a long one does not scroll its start away. A frame
-  // runs its animation callbacks before its ResizeObserver, so the flag clears in the frame after. Only a
-  // disclosure counts: a click on her reply text just before a picture loads must not stop the follow.
-  let readerClicked = false;
+  // The reasoning and steps mount their bodies on toggle, sometimes several frames after the click.
+  // Wait for that panel to grow so a picture loading elsewhere in the meantime still follows.
+  let disclosure: { control: Element; panel: HTMLElement; height: number } | null = null;
+  const clearDisclosure = () => {
+    if (disclosure) observer.unobserve(disclosure.panel);
+    disclosure = null;
+  };
   const noteReaderClick = (event: Event) => {
-    if (!stack.contains((event.target as Element).closest("summary, [aria-expanded]"))) return;
-    readerClicked = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => (readerClicked = false)));
+    const control = (event.target as Element).closest("summary, [aria-expanded]");
+    const panel = control?.parentElement;
+    if (!control || !panel || panel === stack || !stack.contains(control)) return;
+    clearDisclosure();
+    disclosure = { control, panel, height: panel.offsetHeight };
+    observer.observe(panel);
   };
   stack.addEventListener("click", noteReaderClick, true);
   // The scroll event of a pin arrives a frame later. When a second picture grew in between, the scroll handler
@@ -117,7 +130,20 @@ export function followTranscriptGrowth(
     if (!atPin()) pin = null;
   };
   scroller.addEventListener("scroll", notePinLeft, { passive: true });
-  const observer = new ResizeObserver(() => {
+  const observer = new ResizeObserver((entries) => {
+    let readerOpened = false;
+    if (disclosure) {
+      const { control, panel, height: before } = disclosure;
+      if (!stack.contains(control) || !control.matches('details[open] > summary, [aria-expanded="true"]')) {
+        clearDisclosure();
+      } else if (panel.offsetHeight > before) {
+        readerOpened = true;
+        clearDisclosure();
+      }
+      // The newest turn can absorb the expansion in its reserved height. Consume the click now
+      // but leave the pin alone until the stack itself changes size.
+      if (!entries.some((entry) => entry.target === stack)) return;
+    }
     const revealed = !shown && scroller.clientHeight > 0;
     shown = scroller.clientHeight > 0;
     const stillPinned = atPin();
@@ -136,18 +162,18 @@ export function followTranscriptGrowth(
     height = scroller.scrollHeight;
     const { scrollTo } = transcriptScrollAction({
       event: "grow",
-      nearBottom: revealed || (wasNearBottom && !readerClicked) || isProfessorMariTranscriptNearBottom(scroller),
+      nearBottom: revealed || (wasNearBottom && !readerOpened) || isProfessorMariTranscriptNearBottom(scroller),
       following,
     });
     if (scrollTo === "bottom") {
       scrollProfessorMariTranscriptToBottom(scroller);
       pin = { top: scroller.scrollTop, newest: newestInView() };
-    } else if (readerClicked && wasNearBottom) {
+    } else if (readerOpened && wasNearBottom) {
       // The growth below fires no scroll event, so the pin would still match the position and the next picture
       // would scroll the disclosure they opened away. They read it from here: the pin no longer marks the bottom.
       pin = null;
     }
-    // Slice 67: output that grew past the fold while the reader is not following gets the jump arrow,
+    // Output that grew past the fold while the reader is not following gets the jump arrow,
     // not only after they scroll by hand - otherwise her answer can end hidden under the composer.
     onGrown?.(!following && !isProfessorMariTranscriptNearBottom(scroller));
   });
@@ -184,7 +210,7 @@ export interface ProfessorMariTranscriptScrollDecision {
 }
 
 /**
- * M4: on send, the question goes to the top once; afterwards the transcript follows new output only
+ * On send, the question goes to the top once; afterwards the transcript follows new output only
  * while the reader is at the bottom; completion never moves the scroll position on its own (the
  * reload that lands the reply must apply in the same frame the live timeline clears, see
  * `HomeProfessorMariChat`'s `refreshAfterWorkspaceRun`, so there is nothing left for "complete" to fix).

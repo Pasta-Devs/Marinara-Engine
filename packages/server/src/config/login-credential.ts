@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Config: remote login, browser sessions and admin secret
-// ──────────────────────────────────────────────
 // One answer to "which login protects remote access", shared by the Basic Auth
 // gate, the access policy and the access status. BASIC_AUTH_USER and
 // BASIC_AUTH_PASS in .env win when both are set; otherwise the login saved in
@@ -11,12 +9,12 @@
 // an .env edit.
 
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
+import { join } from "../platform/host-path.js";
 import { logger } from "../lib/logger.js";
+import { fileInfoSync, makeFolderSync, readTextFileSync, removeFileSync } from "../platform/files.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { getAdminSecret, getBasicAuthConfig } from "./runtime-config.js";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../platform/atomic-write.js";
 
 export type StoredLogin = { user: string; salt: string; hash: string; N: number; r: number; p: number };
 export type LoginConfig = { source: "env"; user: string; pass: string } | ({ source: "app" } & StoredLogin);
@@ -55,7 +53,7 @@ function watchedFile<T>(file: string, read: () => T, missing: T) {
       if (state && Math.abs(now - state.checkedAt) < RECHECK_MS) return state.value;
       let stamp = "";
       try {
-        const stats = statSync(file);
+        const stats = fileInfoSync(file);
         stamp = `${stats.ino}:${stats.size}:${stats.mtimeMs}`;
       } catch {
         // Missing.
@@ -84,19 +82,19 @@ function watchedFile<T>(file: string, read: () => T, missing: T) {
 
 /** Owner-only (0600) and atomic: a crash leaves the old file or the new one, never half of it. */
 function writePrivateFile(file: string, value: unknown) {
-  mkdirSync(DATA_DIR, { recursive: true });
+  makeFolderSync(DATA_DIR);
   writeFileAtomicSync(file, `${JSON.stringify(value)}\n`, { mode: 0o600 });
 }
 
 function removeFile(file: string) {
   try {
-    unlinkSync(file);
+    removeFileSync(file);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }
 }
 
-// ── Login ──
+// Login
 
 let envLogin: Extract<LoginConfig, { source: "env" }> | null = null;
 let lastLogin: LoginConfig | null = null;
@@ -141,7 +139,7 @@ function isStoredLogin(value: unknown): value is StoredLogin {
 }
 
 function readLoginFile(): LoginConfig | null {
-  const text = readFileSync(LOGIN_FILE, "utf8");
+  const text = readTextFileSync(LOGIN_FILE);
   try {
     const { user, salt, hash, N, r, p } = JSON.parse(text) as StoredLogin;
     const login = { user, salt, hash, N, r, p };
@@ -188,7 +186,7 @@ export function clearStoredLogin(): void {
   deleteAllSessions();
 }
 
-// ── One-time setup code ──
+// One-time setup code
 
 /**
  * A browser on the Docker host reaches the server through the Docker gateway, not
@@ -253,7 +251,7 @@ export function consumeLoginSetupCode(): void {
   setupCode = null;
 }
 
-// ── Browser sessions ──
+// Browser sessions
 
 const sessionsFile = watchedFile<SessionsFile | null>(SESSIONS_FILE, readSessionsFile, null);
 
@@ -271,7 +269,7 @@ function isSession(value: unknown): value is RemoteSession {
 }
 
 function readSessionsFile(): SessionsFile | null {
-  const text = readFileSync(SESSIONS_FILE, "utf8");
+  const text = readTextFileSync(SESSIONS_FILE);
   try {
     const { login, sessions } = JSON.parse(text) as Partial<SessionsFile>;
     if (typeof login === "string" && Array.isArray(sessions) && sessions.every(isSession)) return { login, sessions };
@@ -391,14 +389,14 @@ export function deleteAllSessions(): void {
   sessionsFile.forget();
 }
 
-// ── Admin secret made in the app ──
+// Admin secret made in the app
 
 const ADMIN_SECRET_FILE = join(DATA_DIR, ".admin-secret.json");
 const ADMIN_SECRET_LENGTH = 24; // 24 symbols of 31 ≈ 119 bits
 
 function readAdminSecretFile(): Buffer | null {
   try {
-    const { hash } = JSON.parse(readFileSync(ADMIN_SECRET_FILE, "utf8")) as { hash?: unknown };
+    const { hash } = JSON.parse(readTextFileSync(ADMIN_SECRET_FILE)) as { hash?: unknown };
     if (typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash)) return Buffer.from(hash, "hex");
   } catch {
     // Reported below.
@@ -421,6 +419,12 @@ export function getAdminSecretSource(): "env" | "app" | null {
 /** An app secret kept on disk, even while .env wins over it. */
 export function hasStoredAdminSecret(): boolean {
   return adminSecretFile.get() !== null;
+}
+
+/** A browser grant expires when the active admin secret changes. */
+export function getAdminSecretFingerprint(): Buffer | null {
+  const env = getAdminSecret();
+  return env ? hashToken(`env:${env}`) : adminSecretFile.get();
 }
 
 /** Case, spaces and dashes do not matter for the app secret: it is typed off another screen. */

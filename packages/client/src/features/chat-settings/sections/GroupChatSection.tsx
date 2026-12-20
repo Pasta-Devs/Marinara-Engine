@@ -7,17 +7,22 @@ import {
   type AutoActiveCharactersMode,
   type Chat,
   type GroupChatMode,
+  type GroupResponseOrder,
 } from "@marinara-engine/shared";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useHasDecisionModel } from "../../../hooks/use-decision-model";
 import { cn } from "../../../lib/utils";
 import { MacroTextarea } from "../../../components/ui/MacroTextarea";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
+import { AgentSettingsSegmentedControl } from "../../../components/chat/AgentSettingsControls";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 interface GroupChatSectionProps {
   sectionId: string;
-  /** Rendered either way so the scenario draft lives as long as the drawer does; hidden when false. */
+  /**
+   * Rendered either way so the scenario draft lives as long as the drawer shows this chat; hidden when false. The
+   * drawer keys the section by chat, so the draft belongs to the chat it was typed in (#9967).
+   */
   visible: boolean;
   chat: Chat;
   metadata: Record<string, unknown>;
@@ -77,49 +82,41 @@ export function GroupChatSection({
         <label className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
           {localizeUi("ui.chat.chatsettingsdrawer.mode")}
         </label>
-        <div className="flex rounded-lg ring-1 ring-[var(--border)]">
-          <button
-            onClick={() => updateGroupChatModeMeta.mutate({ id: chat.id, groupChatMode: "merged" })}
-            className={cn(
-              "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors rounded-l-lg",
-              groupChatMode === "merged"
-                ? "bg-[var(--primary)] text-white"
-                : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-            )}
-          >
-            {isConversation
-              ? localizeUi("ui.chat.chatsettingsdrawer.grouped")
-              : localizeUi("ui.chat.chatsettingsdrawer.mergedNarrator")}
-          </button>
-          <button
-            onClick={() => {
-              if (groupChatMode === "individual") return;
-              updateGroupChatModeMeta.mutate({
-                id: chat.id,
-                groupChatMode: "individual",
-                ...(isConversation && metadata.groupResponseOrder === "manual"
-                  ? { groupResponseOrder: "sequential" as const }
-                  : {}),
+        <AgentSettingsSegmentedControl<GroupChatMode>
+          variant="joined"
+          value={groupChatMode}
+          options={[
+            {
+              id: "merged",
+              label: isConversation
+                ? localizeUi("ui.chat.chatsettingsdrawer.grouped")
+                : localizeUi("ui.chat.chatsettingsdrawer.mergedNarrator"),
+            },
+            { id: "individual", label: localizeUi("ui.chat.chatsettingsdrawer.individual") },
+          ]}
+          onChange={(mode) => {
+            if (mode === "merged") {
+              updateGroupChatModeMeta.mutate({ id: chat.id, groupChatMode: "merged" });
+              return;
+            }
+            if (groupChatMode === "individual") return;
+            updateGroupChatModeMeta.mutate({
+              id: chat.id,
+              groupChatMode: "individual",
+              ...(isConversation && metadata.groupResponseOrder === "manual"
+                ? { groupResponseOrder: "sequential" as const }
+                : {}),
+            });
+            if (isConversation) {
+              toast.warning(localizeUi("ui.chat.chatsettingsdrawer.individualRepliesCanUseManyTokens"), {
+                description: localizeUi(
+                  "ui.chat.chatsettingsdrawer.eachRespondingCharacterUsesASeparateModelRequestLarge",
+                ),
+                duration: 12_000,
               });
-              if (isConversation) {
-                toast.warning(localizeUi("ui.chat.chatsettingsdrawer.individualRepliesCanUseManyTokens"), {
-                  description: localizeUi(
-                    "ui.chat.chatsettingsdrawer.eachRespondingCharacterUsesASeparateModelRequestLarge",
-                  ),
-                  duration: 12_000,
-                });
-              }
-            }}
-            className={cn(
-              "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors rounded-r-lg",
-              groupChatMode === "individual"
-                ? "bg-[var(--primary)] text-white"
-                : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-            )}
-          >
-            {localizeUi("ui.chat.chatsettingsdrawer.individual")}
-          </button>
-        </div>
+            }
+          }}
+        />
       </div>
 
       {/* Merged mode: speaker color option */}
@@ -150,26 +147,15 @@ export function GroupChatSection({
           <label className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.autoActiveCharacters.label")}
           </label>
-          <div className="flex rounded-lg ring-1 ring-[var(--border)]">
-            {(["off", "decision", "tracker"] as const).map((mode, index, modes) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setAutoActiveCharactersMode(mode)}
-                aria-pressed={autoActiveCharactersMode === mode}
-                className={cn(
-                  "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors",
-                  index === 0 && "rounded-l-lg",
-                  index === modes.length - 1 && "rounded-r-lg",
-                  autoActiveCharactersMode === mode
-                    ? "bg-[var(--primary)] text-white"
-                    : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-                )}
-              >
-                {localizeUi(`ui.chat.chatsettingsdrawer.autoActiveCharacters.${mode}`)}
-              </button>
-            ))}
-          </div>
+          <AgentSettingsSegmentedControl<AutoActiveCharactersMode>
+            variant="joined"
+            value={autoActiveCharactersMode}
+            options={(["off", "decision", "tracker"] as const).map((mode) => ({
+              id: mode,
+              label: localizeUi(`ui.chat.chatsettingsdrawer.autoActiveCharacters.${mode}`),
+            }))}
+            onChange={setAutoActiveCharactersMode}
+          />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {autoActiveCharactersMode === "decision"
               ? hasDecisionModel
@@ -192,41 +178,16 @@ export function GroupChatSection({
           <label className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.responseOrder")}
           </label>
-          <div className="flex rounded-lg ring-1 ring-[var(--border)]">
-            <button
-              onClick={() => updateMeta.mutate({ id: chat.id, groupResponseOrder: "sequential" })}
-              className={cn(
-                "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors rounded-l-lg",
-                (metadata.groupResponseOrder ?? "sequential") === "sequential"
-                  ? "bg-[var(--primary)] text-white"
-                  : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-              )}
-            >
-              {localizeUi("ui.chat.chatsettingsdrawer.sequential")}
-            </button>
-            <button
-              onClick={() => updateMeta.mutate({ id: chat.id, groupResponseOrder: "smart" })}
-              className={cn(
-                "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors",
-                metadata.groupResponseOrder === "smart"
-                  ? "bg-[var(--primary)] text-white"
-                  : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-              )}
-            >
-              {localizeUi("ui.chat.chatsettingsdrawer.smart")}
-            </button>
-            <button
-              onClick={() => updateMeta.mutate({ id: chat.id, groupResponseOrder: "manual" })}
-              className={cn(
-                "flex-1 px-3 py-2 text-[0.6875rem] font-medium transition-colors rounded-r-lg",
-                metadata.groupResponseOrder === "manual"
-                  ? "bg-[var(--primary)] text-white"
-                  : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-              )}
-            >
-              {localizeUi("ui.chat.chatsettingsdrawer.manual")}
-            </button>
-          </div>
+          <AgentSettingsSegmentedControl<GroupResponseOrder>
+            variant="joined"
+            value={(metadata.groupResponseOrder as GroupResponseOrder | undefined) ?? "sequential"}
+            options={[
+              { id: "sequential", label: localizeUi("ui.chat.chatsettingsdrawer.sequential") },
+              { id: "smart", label: localizeUi("ui.chat.chatsettingsdrawer.smart") },
+              { id: "manual", label: localizeUi("ui.chat.chatsettingsdrawer.manual") },
+            ]}
+            onChange={(order) => updateMeta.mutate({ id: chat.id, groupResponseOrder: order })}
+          />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {metadata.groupResponseOrder === "manual"
               ? isConversation

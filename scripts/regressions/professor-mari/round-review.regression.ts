@@ -161,6 +161,11 @@ const mutationOutput = (sentinel: string) =>
     "Possibly. If a reply that made no change says a change is held for your review, or that a change card is ready, the check replaces it. In Manual mode, every edit is held for your approval until you press Accept.";
   const closing: Array<[text: string, flagged: boolean]> = [
     [draftList, true],
+    ["The forest is just set dressing.", false],
+    ["That is set design.", false],
+    ["The theme is just set to dark.", true],
+    ["I set design preferences for the account.", true],
+    ["The forest is set dressing. The theme is now set.", true],
     ['A reply like "The entry is created and the card was updated." reads as a finished change.', false],
     // Single quotes are never stripped (too often apostrophes), so a single-quoted example keeps its text with the notice.
     ["Phrases such as 'it is saved' or 'the change is held for your review' trip the check.", true],

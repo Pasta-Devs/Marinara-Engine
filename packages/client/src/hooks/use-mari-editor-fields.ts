@@ -73,8 +73,8 @@ export function useMariEditorFields(
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
-        const rootTop = entry.rootBounds?.top ?? 0;
-        setOffscreen(entry.isIntersecting ? null : entry.boundingClientRect.top < rootTop ? "above" : "below");
+        if (entry.isIntersecting) return setOffscreen(null);
+        setOffscreen(entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) ? "above" : "below");
       },
       { root },
     );

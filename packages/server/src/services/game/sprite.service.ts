@@ -1,7 +1,15 @@
-import { existsSync, readFileSync } from "fs";
-import { join, extname } from "path";
-import { isSpriteTalkOrBlinkFrame, spriteExpressionFacetKey } from "@marinara-engine/shared";
+import {
+  isSpriteTalkOrBlinkFrame,
+  heldBackSpriteFolderIds,
+  narrowSpritesToFolder,
+  spriteExpressionFacetKey,
+  type WardrobeSpriteLink,
+  bytesToBase64,
+} from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { pathExists, readFileBytesSync } from "../../platform/files.js";
+import { extname } from "../../utils/posix-path.js";
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 
 const SPRITE_REFERENCE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"]);
@@ -102,15 +110,27 @@ export function buildSpriteExpressionChoices(expressions: string[]): string[] {
 /**
  * List available sprite expressions for a character by reading their sprites directory.
  * Returns expression names (without extension) split into portrait and full-body.
+ * `link`: the sprite folder of what the chat has them wear (#10076), see `narrowSpritesToFolder`.
+ * `linkedFolderIds`: every folder their wardrobe links (#10095). `heldBack` lists the sprites in those the chat
+ * doesn't wear, so a plain roll passes over them (see `heldBackSpriteFolderIds`).
  */
-export function listCharacterSprites(characterId: string): {
+export function listCharacterSprites(
+  characterId: string,
+  options: { link?: WardrobeSpriteLink | null; linkedFolderIds?: readonly string[] | null } = {},
+): {
   expressions: string[];
   fullBody: string[];
   automaticFullBody: string[];
   expressionAliases: Record<string, string>;
   fullBodyAliases: Record<string, string>;
+  heldBack: string[];
 } | null {
-  const files = listSpriteCatalog(characterId).sprites;
+  const catalog = listSpriteCatalog(characterId);
+  const files = narrowSpritesToFolder(catalog, options.link);
+  const heldFolders = heldBackSpriteFolderIds(catalog.folders, options.linkedFolderIds, options.link);
+  const heldBack = files
+    .filter((file) => file.folderId && heldFolders.has(file.folderId))
+    .map((file) => file.expression);
   const expressions: string[] = [];
   const fullBody: string[] = [];
   const automaticFullBody: string[] = [];
@@ -142,6 +162,7 @@ export function listCharacterSprites(characterId: string): {
     automaticFullBody,
     expressionAliases,
     fullBodyAliases,
+    heldBack,
   };
 }
 
@@ -158,8 +179,8 @@ export function readPreferredFullBodySpriteBase64(
 ): FullBodySpriteReference | null {
   if (!characterId || !isSafeSpriteOwnerId(characterId)) return null;
 
-  const dir = join(DATA_DIR, "sprites", characterId);
-  if (!existsSync(dir)) return null;
+  const dir = dataPath(DATA_DIR, "sprites", characterId);
+  if (!pathExists(dir)) return null;
 
   try {
     const fullBodyFiles = listSpriteCatalog(characterId)
@@ -178,7 +199,7 @@ export function readPreferredFullBodySpriteBase64(
 
     return {
       ...preferred,
-      base64: readFileSync(join(dir, preferred.filename)).toString("base64"),
+      base64: bytesToBase64(readFileBytesSync(dataPath(DATA_DIR, "sprites", characterId, preferred.filename))),
     };
   } catch {
     return null;

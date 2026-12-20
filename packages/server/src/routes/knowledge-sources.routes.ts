@@ -1,19 +1,22 @@
-// ──────────────────────────────────────────────
 // Routes: Knowledge Sources (file uploads for Knowledge Retrieval agent)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
-import { join, extname, basename } from "path";
-import { mkdir, readFile, unlink, stat } from "fs/promises";
-import { createWriteStream, existsSync, mkdirSync, readFileSync } from "fs";
-import { pipeline } from "stream/promises";
+import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
+import { basename, extname, relative, resolve, sep } from "../platform/host-path.js";
 import { nanoid } from "nanoid";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { resolveInside } from "../utils/security.js";
+import { makeFolder, makeFolderSync } from "../platform/files.js";
+import { openMediaStore } from "../platform/media-store.js";
 import { notFound } from "../utils/not-found.js";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import {
+  filePageStatus,
+  indexFilePages,
+  removeFilePages,
+  resolveFilePageEmbedder,
+  type FilePageSource,
+} from "../services/knowledge/file-pages.js";
 
-const SOURCES_DIR = join(DATA_DIR, "knowledge-sources");
-const META_FILE = join(SOURCES_DIR, "meta.json");
+// The uploaded files and meta.json, by their names in the knowledge-sources folder.
+const sources = openMediaStore("knowledgeSources");
+const META_FILE = "meta.json";
 
 // Supported text-based formats (read as UTF-8)
 const TEXT_EXTS = new Set([".txt", ".md", ".csv", ".json", ".xml", ".html", ".htm", ".log", ".yaml", ".yml", ".tsv"]);
@@ -65,27 +68,23 @@ function setCachedText(fileId: string, entry: CacheEntry) {
   }
 }
 
-function ensureDir() {
-  if (!existsSync(SOURCES_DIR)) {
-    mkdirSync(SOURCES_DIR, { recursive: true });
-  }
-}
-
 function readMeta(): MetaStore {
-  if (!existsSync(META_FILE)) return {};
   try {
-    return JSON.parse(readFileSync(META_FILE, "utf-8"));
+    // A missing meta.json throws too. ignoreBOM keeps a leading byte-order mark, as Node's UTF-8 reading did.
+    return JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(sources.readSync(META_FILE)));
   } catch {
     return {};
   }
 }
 
-function resolveSourcePath(filename: unknown): string | null {
+/** A stored file name meta.json may give: one plain name of a supported type in the knowledge-sources folder. */
+function sourceFileName(filename: unknown): string | null {
   if (typeof filename !== "string" || !filename || filename.includes("\0")) return null;
   if (basename(filename) !== filename || filename.includes("/") || filename.includes("\\")) return null;
   if (!ALLOWED_EXTS.has(extname(filename).toLowerCase())) return null;
   try {
-    return resolveInside(SOURCES_DIR, filename);
+    sources.pathOf(filename);
+    return filename;
   } catch {
     return null;
   }
@@ -104,7 +103,7 @@ async function writeMeta(mutator: MetaStoreUpdater) {
   const apply = async () => {
     const next = await mutator(readMeta());
     // Atomic write: a crash mid-write must not leave a truncated meta.json.
-    await writeFileAtomic(META_FILE, JSON.stringify(next, null, 2));
+    await sources.write(META_FILE, JSON.stringify(next, null, 2));
   };
   // Run the mutation whether the previous link resolved or rejected, but keep
   // propagating failures to this call's awaiter.
@@ -124,11 +123,25 @@ export function getSourceFilePath(
   const meta = readMeta();
   const entry = meta[id];
   if (!entry) return null;
-  const filePath = resolveSourcePath(entry.filename);
-  if (!filePath) return null;
+  const filename = sourceFileName(entry.filename);
+  if (!filename) return null;
   return {
-    filePath,
+    filePath: sources.pathOf(filename),
     originalName: entry.originalName,
+    size: entry.size,
+    uploadedAt: entry.uploadedAt,
+  };
+}
+
+/** A source as the page search reads it, or null when it is not here. */
+export function getFilePageSource(id: string): FilePageSource | null {
+  const entry = readMeta()[id];
+  const filename = entry ? sourceFileName(entry.filename) : null;
+  if (!entry || !filename || !sources.existsSync(filename)) return null;
+  return {
+    id,
+    name: entry.originalName,
+    filename,
     size: entry.size,
     uploadedAt: entry.uploadedAt,
   };
@@ -146,13 +159,14 @@ export async function extractFileText(
   fileId?: string,
   metadata?: { size: number; uploadedAt: string },
 ): Promise<string> {
-  // Ensure the resolved path is within SOURCES_DIR (defense-in-depth)
-  const { resolve, sep } = await import("path");
+  // Ensure the resolved path is within the knowledge-sources folder (defense-in-depth)
   const resolved = resolve(filePath);
-  const root = resolve(SOURCES_DIR);
+  const root = resolve(sources.root);
   if (resolved !== root && !resolved.startsWith(root + sep)) {
     return "";
   }
+  // The file's path in the folder, read through the store.
+  const name = relative(root, resolved);
 
   if (fileId && metadata) {
     const cached = textCache.get(fileId);
@@ -170,13 +184,17 @@ export async function extractFileText(
   let extractionFailed = false;
 
   if (TEXT_EXTS.has(ext)) {
-    text = await readFile(filePath, "utf-8");
+    const bytes = await sources.read(name);
+    if (!bytes) throw new Error(`Knowledge source ${name} is missing`);
+    // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
+    text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
   } else if (PDF_EXTS.has(ext)) {
     let pdf: { getText: () => Promise<{ text: string }>; destroy: () => Promise<void> | void } | undefined;
     try {
       const { PDFParse } = await import("pdf-parse");
-      const buf = await readFile(filePath);
-      pdf = new PDFParse({ data: new Uint8Array(buf) });
+      const bytes = await sources.read(name);
+      if (!bytes) throw new Error(`Knowledge source ${name} is missing`);
+      pdf = new PDFParse({ data: bytes });
       const result = await pdf.getText();
       text = result.text;
     } catch {
@@ -205,16 +223,15 @@ export async function extractFileText(
 }
 
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
-  // ── List all uploaded sources ──
-  app.get("/", async () => {
-    ensureDir();
+  app.get("/", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
+    makeFolderSync(sources.root);
     const meta = readMeta();
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   });
 
-  // ── Upload a new source file ──
+  // Upload a new source file
   app.post("/upload", async (req, reply) => {
-    await mkdir(SOURCES_DIR, { recursive: true });
+    await makeFolder(sources.root);
     const data = await req.file();
     if (!data) {
       return reply.status(400).send({ error: "No file uploaded" });
@@ -229,11 +246,12 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
 
     const id = nanoid();
     const filename = `${id}${ext}`;
-    const filePath = join(SOURCES_DIR, filename);
 
-    await pipeline(data.file, createWriteStream(filePath));
+    // Streamed to a temporary name as it arrives, then renamed into place.
+    await sources.write(filename, data.file);
 
-    const fileInfo = await stat(filePath);
+    const fileInfo = await sources.stat(filename);
+    if (!fileInfo) throw new Error(`Knowledge source ${filename} is missing after its upload`);
     const entry: SourceMeta = {
       id,
       originalName: basename(data.filename),
@@ -251,7 +269,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return entry;
   });
 
-  // ── Delete a source file ──
+  // Delete a source file
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     const meta = readMeta();
@@ -260,29 +278,65 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
       return notFound(reply, "Source not found");
     }
 
-    const filePath = resolveSourcePath(entry.filename);
-    if (!filePath) {
+    const filename = sourceFileName(entry.filename);
+    if (!filename) {
       await writeMeta((current) => {
         delete current[id];
         return current;
       });
       deleteCachedText(id);
+      await removeFilePages(id);
       return { success: true };
     }
     try {
-      await unlink(filePath);
+      sources.removeSync(filename);
     } catch {
-      /* file may already be gone */
+      /* not a file that can be removed */
     }
     await writeMeta((current) => {
       delete current[id];
       return current;
     });
     deleteCachedText(id);
+    await removeFilePages(id);
     return { success: true };
   });
 
-  // ── Get text content of a source (for preview / debugging) ──
+  // Search by page: how far each file is, and getting files ready ahead of the chat
+  app.get<{ Querystring: { ids?: string } }>("/pages", async (req) => {
+    const ids = String(req.query.ids ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .slice(0, 100);
+    const embedder = await resolveFilePageEmbedder(app.db);
+    const readsPictures = !!embedder.source?.embedPictures;
+    return {
+      readsPictures,
+      // The embedding space, so the page's retry count starts again after a change of Embeddings model.
+      space: embedder.space,
+      files: Object.fromEntries(
+        ids.flatMap((id) => {
+          const file = getFilePageSource(id);
+          return file ? [[id, filePageStatus(file, embedder)]] : [];
+        }),
+      ),
+    };
+  });
+
+  app.post<{ Body: { ids?: unknown } }>("/pages/prepare", async (req) => {
+    const ids = Array.isArray(req.body?.ids)
+      ? req.body.ids.filter((id): id is string => typeof id === "string").slice(0, 100)
+      : [];
+    const embedder = await resolveFilePageEmbedder(app.db);
+    for (const id of ids) {
+      const file = getFilePageSource(id);
+      if (file) void indexFilePages(file, embedder);
+    }
+    return { started: ids.length };
+  });
+
+  // Get text content of a source (for preview / debugging)
   app.get<{ Params: { id: string } }>("/:id/text", async (req, reply) => {
     const { id } = req.params;
     const meta = readMeta();
@@ -291,12 +345,15 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
       return notFound(reply, "Source not found");
     }
 
-    const filePath = resolveSourcePath(entry.filename);
-    if (!filePath || !existsSync(filePath)) {
+    const filename = sourceFileName(entry.filename);
+    if (!filename || !sources.existsSync(filename)) {
       return notFound(reply, "File not found on disk");
     }
 
-    const text = await extractFileText(filePath, id, { size: entry.size, uploadedAt: entry.uploadedAt });
+    const text = await extractFileText(sources.pathOf(filename), id, {
+      size: entry.size,
+      uploadedAt: entry.uploadedAt,
+    });
     return { id, originalName: entry.originalName, text };
   });
 }

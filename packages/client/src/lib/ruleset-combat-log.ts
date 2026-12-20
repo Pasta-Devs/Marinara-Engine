@@ -25,6 +25,7 @@ import type {
 import { readRulesetFightNote } from "@marinara-engine/shared";
 import type { TFunction } from "i18next";
 import { rulesetDistanceText } from "./ruleset-combat-board";
+import { rulesetConditionName } from "./ruleset-condition-name";
 
 /** Everything a line needs to name something the ruleset named. Built once per render. */
 export interface RulesetCombatNames {
@@ -38,9 +39,15 @@ export interface RulesetCombatNames {
   check: (id: string) => string;
   /** The label of a live track: one of the two the ruleset's dying rule counts on, or one a level reads. */
   track: (id: string) => string;
+  /** The labels of the tracks a dying rule kept as a value counts on. Absent under any other dying rule. */
+  dyingValue?: { track: string; dying: string; wounded?: string; doomed?: string };
+  /** One of the sheet's live pools, by id. */
+  pool: (id: string) => string;
   /** The label of a derived value a level reads. */
   derived: (id: string) => string;
   tier: (id: string) => string;
+  /** One of the result bands the ruleset's outcomes name, by id. */
+  band: (id: string) => string;
   /** One of the ways an attack may be made where initiative is a number attacks move. */
   style: (id: string) => string;
   /** What this ruleset calls the number an attack is rolled against: "AC", "Guard", whatever the
@@ -49,7 +56,7 @@ export interface RulesetCombatNames {
   /** A count of cells in the ruleset's own distance: "20 ft", "8 paces". A fight with no board has
    *  no unit to say it in, so the count is printed as it stands. */
   distance: (cells: number) => string;
-  /** A drop of so many levels of the board in the ruleset's own distance (combat C6b): "10 ft". */
+  /** A drop of so many levels of the board in the ruleset's own distance: "10 ft". */
   height: (levels: number) => string;
   /** One of a symbol pool's symbols (1.382), by id. */
   symbol?: (id: string) => string;
@@ -95,6 +102,8 @@ export function rulesetCombatNames(
     const plain = lookupLabel(entries);
     return (id: string) => text(plain(id));
   };
+  const valued = definition.combat?.dying?.kind === "value" ? definition.combat.dying : undefined;
+  const trackLabel = lookup(definition.sheet.live.tracks);
   return {
     distance: (cells) => rulesetDistanceText(cells, distance, t),
     height: (levels) => {
@@ -111,9 +120,21 @@ export function rulesetCombatNames(
     budget: lookup(definition.combat?.economy.budgets),
     save: lookup(definition.sheet.saves),
     check: lookup(definition.combat?.checks),
-    track: lookup(definition.sheet.live.tracks),
+    track: trackLabel,
+    ...(valued
+      ? {
+          dyingValue: {
+            track: valued.track,
+            dying: trackLabel(valued.track),
+            ...(valued.wounded ? { wounded: trackLabel(valued.wounded) } : {}),
+            ...(valued.doomed ? { doomed: trackLabel(valued.doomed) } : {}),
+          },
+        }
+      : {}),
+    pool: lookup(definition.sheet.live.pools),
     derived: lookup(definition.sheet.derived),
     tier: lookup(definition.combat?.threat?.tiers),
+    band: lookup(definition.resolution.outcomes?.tiers),
     style: lookup(definition.combat?.initiative.resource?.styles),
     defense: text(rulesetValueLabel(definition, definition.combat?.defense)),
     symbol: lookup(definition.resolution.kind === "symbol-pool" ? definition.resolution.symbols : []),
@@ -131,6 +152,19 @@ export function rulesetCombatNames(
 function keySegment(word: string): string {
   return word.replace(/-([a-z])/gu, (_, letter: string) => letter.toUpperCase());
 }
+
+/** The ruleset's own word for a track, opening a sentence. */
+function sentenceCase(word: string): string {
+  return word.charAt(0).toLocaleUpperCase() + word.slice(1);
+}
+
+/** The line each band of a recovery check is told by. */
+const DYING_VALUE_BANDS = {
+  "critical-success": "dyingValueBandCriticalSuccess",
+  success: "dyingValueBandSuccess",
+  failure: "dyingValueBandFailure",
+  "critical-failure": "dyingValueBandCriticalFailure",
+} as const;
 
 function signed(modifier: number): string {
   return modifier < 0 ? `- ${Math.abs(modifier)}` : `+ ${modifier}`;
@@ -282,6 +316,9 @@ function guardedText(
     guards: guards
       .map((guard) => {
         const name = named(guard);
+        // A name that ends in its own number (1.860) is not followed by another.
+        if (guard.points !== undefined)
+          return t("game.combat.ruleset.roll.bonus", { value: signed(guard.value), name });
         const own = new RegExp(`\\(\\s*${guard.value < 0 ? "-" : "\\+"}\\s*${Math.abs(guard.value)}\\s*\\)`);
         return own.test(name) ? name : t("game.combat.ruleset.roll.guard", { name, value: signed(guard.value) });
       })
@@ -289,18 +326,30 @@ function guardedText(
   });
 }
 
+/** What the penalty of a later attack is called by its place in the turn (1.856). It has no condition
+ *  to name. */
+function attackPlaceName(place: number, t: TFunction): string {
+  return place === 2
+    ? t("game.combat.ruleset.roll.attackSecond")
+    : place === 3
+      ? t("game.combat.ruleset.roll.attackThird")
+      : t("game.combat.ruleset.roll.attackNth", { place });
+}
+
 /** What a condition, or a level of a track or a derived value, that changed a number is called in the
- *  log. A level is named by what it reads. */
+ *  log. A level is named by what it reads, and a later attack's penalty by its place in the turn. */
 function bonusNamer(names: RulesetCombatNames, t: TFunction): (bonus: RulesetConditionBonus) => string {
   return (bonus) =>
-    bonus.level === undefined
-      ? bonus.item || bonus.entry
-        ? bonus.condition
-        : names.condition(bonus.condition)
-      : t("game.combat.ruleset.roll.level", {
-          track: (bonus.derived ? names.derived : names.track)(bonus.condition),
-          level: bonus.level,
-        });
+    bonus.multipleAttack !== undefined
+      ? attackPlaceName(bonus.multipleAttack, t)
+      : bonus.level === undefined
+        ? bonus.item || bonus.entry
+          ? bonus.condition
+          : rulesetConditionName({ label: names.condition(bonus.condition), points: bonus.points }, t)
+        : t("game.combat.ruleset.roll.level", {
+            track: (bonus.derived ? names.derived : names.track)(bonus.condition),
+            level: bonus.level,
+          });
 }
 
 /** The reason a step was refused, as a sentence. The server sends the same words back as the second
@@ -323,7 +372,7 @@ export function rulesetRefusalText(code: string | undefined, serverText: string,
   return translated || serverText;
 }
 
-/** A line of how the fight was built, in the reader's language (2026-10-26): read back into its
+/** A line of how the fight was built, in the reader's language: read back into its
  *  template and shown as that template's translation, the values as they were (each through
  *  `named`, a ruleset's own words in the reader's language). A line that is no template, or one no
  *  translation is given for, is shown as written. */
@@ -449,17 +498,25 @@ export function rulesetCombatEventLine(
       ]
         .filter(Boolean)
         .join(" ");
+      // Read off the ruleset's outcome bands (1.855): the band's own label in place of hit, miss or
+      // critical. The band the event names is already the one its outcome settled in.
+      const banded = !pool && event.band !== undefined;
       const line = key(
         pool
           ? event.outcome === "miss"
             ? "attackPoolMiss"
             : "attackPoolHit"
-          : event.outcome === "critical"
-            ? "attackCritical"
-            : event.outcome === "hit"
-              ? "attackHit"
-              : "attackMiss",
+          : banded
+            ? event.outcome === "miss"
+              ? "attackBandMiss"
+              : "attackBandHit"
+            : event.outcome === "critical"
+              ? "attackCritical"
+              : event.outcome === "hit"
+                ? "attackHit"
+                : "attackMiss",
         {
+          ...(banded ? { band: event.band } : {}),
           actor: names.combatant(event.actorId),
           target: names.combatant(event.targetId),
           label: event.style
@@ -505,12 +562,24 @@ export function rulesetCombatEventLine(
           needed: t("game.combat.ruleset.roll.needed", { count: event.difficulty }),
         });
       }
-      return key(event.success ? "saveSuccess" : "saveFailure", {
-        actor: names.combatant(event.actorId),
-        save: saveName,
-        roll: rulesetRollText(event, t, bonusNamer(names, t)),
-        difficulty: event.difficulty,
-      });
+      // Where the save read the outcome bands (1.855), the band's own label says how it went.
+      const bandedSave = event.band !== undefined;
+      return key(
+        bandedSave
+          ? event.success
+            ? "saveBandSuccess"
+            : "saveBandFailure"
+          : event.success
+            ? "saveSuccess"
+            : "saveFailure",
+        {
+          ...(event.band !== undefined ? { band: event.band } : {}),
+          actor: names.combatant(event.actorId),
+          save: saveName,
+          roll: rulesetRollText(event, t, bonusNamer(names, t)),
+          difficulty: event.difficulty,
+        },
+      );
     }
     case "damage": {
       // A pool fight's damage is its own throw: what the dice counted (and the automatic successes
@@ -593,12 +662,27 @@ export function rulesetCombatEventLine(
         value: event.value,
         max: event.max,
       });
-    case "condition":
+    case "condition": {
+      const target = names.combatant(event.targetId);
+      const label = names.condition(event.condition);
+      const at = (points: number | undefined) => rulesetConditionName({ label, points }, t);
+      // With a number (1.860): lowered, already held as high, or waiting beneath a higher one.
+      if (event.reason === "lowered")
+        return key("conditionLowered", { target, condition: label, points: event.points });
+      if (event.reason === "already" && event.points !== undefined)
+        return key("conditionNotRaised", { target, condition: at(event.points) });
+      if (event.under !== undefined)
+        return key(event.under === event.points ? "conditionBeside" : "conditionBeneath", {
+          target,
+          condition: at(event.points),
+          over: at(event.under),
+        });
       return key(`condition${event.reason[0]!.toUpperCase()}${event.reason.slice(1)}`, {
-        target: names.combatant(event.targetId),
-        condition: names.condition(event.condition),
+        target,
+        condition: at(event.points),
         ...(event.stacks !== undefined ? { stacks: event.stacks } : {}),
       });
+    }
     // Readying (1.288).
     case "ready":
       return key(
@@ -670,16 +754,58 @@ export function rulesetCombatEventLine(
           dc: event.escapeDc,
         });
       }
-      // A treatment against its own number (1.193): nobody else rolled.
+      // Rolled against the target's own save or check (1.862): what it was, with its number, and the
+      // ruleset's own label for the result band where the fight reads four.
+      if (event.difficulty !== undefined && event.against) {
+        const against =
+          event.against.kind === "recovery"
+            ? (t("game.combat.ruleset.event.contestAgainstRecovery") as string)
+            : event.against.kind === "save"
+              ? names.save(event.against.id)
+              : names.check(event.against.id);
+        const won = event.winner === "actor";
+        return key(
+          event.band === undefined
+            ? won
+              ? "contestAgainstWon"
+              : "contestAgainstLost"
+            : won
+              ? "contestAgainstBandWon"
+              : "contestAgainstBandLost",
+          {
+            actor: names.combatant(event.actorId),
+            target: names.combatant(event.targetId),
+            label: event.label,
+            roll: attacker.roll,
+            check: attacker.check,
+            against,
+            dc: event.difficulty,
+            ...(event.band === undefined ? {} : { band: names.band(event.band) }),
+          },
+        );
+      }
+      // A treatment against its own number (1.193): nobody else rolled. Where the contest says what a
+      // critical does in a fight that reads four results (1.862), the result band it came to.
       if (event.difficulty !== undefined) {
-        return key(event.winner === "actor" ? "contestDifficultyWon" : "contestDifficultyLost", {
-          actor: names.combatant(event.actorId),
-          target: names.combatant(event.targetId),
-          label: event.label,
-          roll: attacker.roll,
-          check: attacker.check,
-          dc: event.difficulty,
-        });
+        const won = event.winner === "actor";
+        return key(
+          event.band === undefined
+            ? won
+              ? "contestDifficultyWon"
+              : "contestDifficultyLost"
+            : won
+              ? "contestDifficultyBandWon"
+              : "contestDifficultyBandLost",
+          {
+            actor: names.combatant(event.actorId),
+            target: names.combatant(event.targetId),
+            label: event.label,
+            roll: attacker.roll,
+            check: attacker.check,
+            dc: event.difficulty,
+            ...(event.band === undefined ? {} : { band: names.band(event.band) }),
+          },
+        );
       }
       const defender = side(event.defender);
       return key(event.winner === "actor" ? "contestWon" : "contestLost", {
@@ -1074,7 +1200,7 @@ export function rulesetCombatEventLine(
         label: event.label,
         names: event.ids.map((id) => names.combatant(id)).join(", "),
       });
-      // Those that did not come, and why (cloud summons check 2026-10-25).
+      // Those that did not come, and why.
       if (!event.short) return said;
       const why =
         event.short.why === "seen" && event.short.cells !== undefined
@@ -1242,7 +1368,7 @@ export function rulesetCombatEventLine(
     // Losing heart (1.762), and getting away once broken: what set it off first (re-test 14).
     case "moraleCheck":
       return key(`moraleCheck.${keySegment(event.trigger)}`, { actor: names.combatant(event.actorId) });
-    // A temperament turning (combat AI T7), and a territorial one keeping its ground (T4).
+    // A temperament turning, and a territorial one keeping its ground.
     case "temperamentShift":
       return key("temperamentShift", {
         actor: names.combatant(event.actorId),
@@ -1296,7 +1422,7 @@ export function rulesetCombatEventLine(
             y: event.to.y,
           });
     case "spend": {
-      // "1 1st-level slot", not "1 1st-level slots" (laptop level-4 pass 2026-10-26).
+      // "1 1st-level slot", not "1 1st-level slots".
       const pool = names.poolUnits?.(event.pool, event.amount) ?? event.label;
       return event.on
         ? key("spendOn", { actor: names.combatant(event.actorId), amount: event.amount, pool, on: event.on })
@@ -1526,7 +1652,7 @@ export function rulesetCombatEventLine(
     case "lair":
       return key("lair", { actor: names.combatant(event.actorId), label: event.label });
     case "signature":
-      // Named for what it is (Alyssa 2026-10-26: "is it clear that what they are doing is a legendary
+      // Named for what it is ("is it clear that what they are doing is a legendary
       // action?").
       return key("signature", {
         actor: names.combatant(event.actorId),
@@ -1628,10 +1754,10 @@ export function rulesetCombatEventLine(
       });
     case "move":
       // Movement spent and nowhere gone is getting back up, which the condition's own line already
-      // says: this one only has to say what it cost.
+      // says: this one only has to say what it cost. A walk stopped before its first step is a stop.
       // What a walk cost and what is left of the allowance are said in the ruleset's own distance,
       // because "3" is a count of cells and nobody at the table measures in those.
-      if (event.path.length === 0) {
+      if (event.path.length === 0 && !event.stopped) {
         return key("moveStood", { actor: names.combatant(event.actorId), cost: names.distance(event.cost) });
       }
       return [
@@ -1641,7 +1767,9 @@ export function rulesetCombatEventLine(
           y: event.to.y,
           cost: names.distance(event.cost),
           left: names.distance(event.left),
-        }),
+        }) +
+          // A walk past the free allowance: how many actions it bought.
+          (event.bought ? ` ${t("game.combat.ruleset.log.moveBought", { count: event.bought })}` : ""),
         // Whoever came along (re-test 14): a crocodile's prey, so their token does not jump unsaid.
         ...(event.dragged?.length
           ? [key("moveDragged", { names: event.dragged.map((id) => names.combatant(id)).join(", ") })]
@@ -1689,13 +1817,26 @@ export function rulesetCombatEventLine(
       // reader saw it called a hit a moment ago.
       const named = bonusNamer(names, t);
       const defense = defenseText(names, event.defense);
-      return key(event.outcome === "miss" ? "recheckMiss" : "recheckHit", {
-        actor: names.combatant(event.actorId),
-        target: names.combatant(event.targetId),
-        label: event.label,
-        total: event.total,
-        defense: event.guards?.length ? guardedText(t, named, defense, event.guards, event.unguarded) : defense,
-      });
+      // Where the ruleset reads outcome bands (1.855), the band it landed in is said: a critical a Parry
+      // took away is a plain hit, not one that "still hits".
+      const banded = event.band !== undefined;
+      return key(
+        event.outcome === "miss"
+          ? banded
+            ? "recheckBandMiss"
+            : "recheckMiss"
+          : banded
+            ? "recheckBandHit"
+            : "recheckHit",
+        {
+          ...(banded ? { band: event.band } : {}),
+          actor: names.combatant(event.actorId),
+          target: names.combatant(event.targetId),
+          label: event.label,
+          total: event.total,
+          defense: event.guards?.length ? guardedText(t, named, defense, event.guards, event.unguarded) : defense,
+        },
+      );
     }
     case "pass":
       return key("pass", { actor: names.combatant(event.actorId) });
@@ -1838,11 +1979,73 @@ export function rulesetCombatEventLine(
         failures: event.failures,
       });
     }
+    case "dyingValue": {
+      const actor = names.combatant(event.actorId);
+      const label = names.dyingValue?.dying ?? (t("game.combat.ruleset.status.dying") as string);
+      const dying = label.toLocaleLowerCase();
+      const woundedLabel = names.dyingValue?.wounded;
+      // Wounded, told only where this moved it.
+      const wounded =
+        event.wounded && woundedLabel
+          ? ` ${key("dyingValueWounded", { label: sentenceCase(woundedLabel), value: event.wounded.to })}`
+          : "";
+      const roll = event.roll && {
+        kept: event.roll.kept,
+        difficulty: event.roll.difficulty,
+        band: key(DYING_VALUE_BANDS[event.roll.band]),
+      };
+      // A death bought off with what the ruleset spends for it: stable, whatever moved dying and who.
+      if (event.result === "rescued" && event.spent) {
+        const paid = { pool: names.pool(event.spent.pool), amount: event.spent.amount };
+        return event.cause === "recovery" && roll
+          ? key("dyingValueRecoveryRescued", { actor, ...roll, ...paid })
+          : key("dyingValueRescued", { actor, ...paid });
+      }
+      if (event.result === "dead") {
+        if (event.cause === "recovery" && roll) return key("dyingValueRecoveryDead", { actor, ...roll });
+        // Doomed brought the limit down to where they stand; any other death is at the number it reached.
+        const died = { actor, dying, at: event.cause === "doomed" ? event.diesAt : event.to };
+        return event.cause === "worsened" && event.sourceId
+          ? key("dyingValueWorsenedDead", { ...died, source: names.combatant(event.sourceId) })
+          : key("dyingValueDead", died);
+      }
+      if (event.result === "dying") {
+        if (event.cause === "down") return key("dyingValueDown", { actor, dying, to: event.to, diesAt: event.diesAt });
+        if (event.cause === "recovery" && roll)
+          return key("dyingValueRecovery", {
+            actor,
+            ...roll,
+            dying: sentenceCase(label),
+            from: event.from,
+            to: event.to,
+          });
+        // Made worse by the one trying to help.
+        if (event.cause === "worsened" && event.sourceId)
+          return key("dyingValueWorsened", {
+            actor,
+            source: names.combatant(event.sourceId),
+            dying,
+            from: event.from,
+            to: event.to,
+          });
+        return key("dyingValueHarmed", { actor, dying, from: event.from, to: event.to });
+      }
+      if (event.cause === "recovery" && roll)
+        return key("dyingValueRecoveryStable", { actor, ...roll, dying }) + wounded;
+      // Steadied by somebody: who, and what it did, in the one line.
+      if (event.sourceId)
+        return key("dyingValueSteadied", { actor, source: names.combatant(event.sourceId), dying }) + wounded;
+      return key("dyingValueEnded", { actor, dying }) + wounded;
+    }
     case "down":
+      // Where dying is a value, its own line says they went down, and at what.
+      if (event.dying && names.dyingValue) return null;
       return key(event.dying ? "downDying" : "down", { actor: names.combatant(event.actorId) });
     case "defeated":
       return key("defeated", { target: names.combatant(event.actorId) });
     case "stabilized":
+      // Where dying is a value, the line for the change says who steadied them.
+      if (names.dyingValue) return null;
       return key("stabilized", { actor: names.combatant(event.sourceId), target: names.combatant(event.targetId) });
     case "track":
       return key(event.to < event.from ? "trackDown" : "trackUp", {
@@ -1919,7 +2122,7 @@ function rulesetReasonText(
     case "healing":
     case "support":
       // Untargeted, it is its own (healing) or its side's (support): never "its target". On itself it
-      // is said as its own, not as helping itself by name (laptop playtest 2026-10-25: a Rage read
+      // is said as its own, not as helping itself by name (a Rage read
       // "helps Ulfgar").
       if (reason.targetId && reason.targetId === actorId)
         return say(reason.why === "healing" ? "healingSelf" : "supportSelf");
@@ -2020,16 +2223,31 @@ function poolHarmLines(
  * What no log says. A moment everybody let go by is no moment at all: neither the offer nor the
  * passing is said, so a fight with a dozen unanswered openings does not read as a dozen of each. A
  * pass on its own is said nowhere, since what somebody did not do is the absence of a line, and nor is
- * why a moment was let go (laptop playtest 2026-10-25: "let the moment go by" over and over).
+ * why a moment was let go ("let the moment go by" over and over). A dying track (`dyingTrack`) eased to
+ * nothing by somebody is told once, by the line after it that says they are no longer dying.
  */
 export function rulesetQuietEvents(
   events: DirectedRulesetView["events"],
+  dyingTrack?: string,
 ): (entry: DirectedRulesetView["events"][number]) => boolean {
   const passed = new Map<string, Set<string>>();
   for (const { event } of events)
     if (event.type === "pass") passed.set(event.window, (passed.get(event.window) ?? new Set()).add(event.actorId));
+  const eased = new Set(
+    events.flatMap(({ event }, at) => {
+      const next = events[at + 1]?.event;
+      return event.type === "track" &&
+        event.track === dyingTrack &&
+        next?.type === "dyingValue" &&
+        next.sourceId &&
+        next.actorId === event.targetId
+        ? [event]
+        : [];
+    }),
+  );
   return ({ event }) => {
     if (event.type === "pass") return true;
+    if (event.type === "track" && eased.has(event)) return true;
     if (event.type === "window" && !event.readied && event.waiting.every((id) => passed.get(event.window)?.has(id)))
       return true;
     return (
@@ -2047,7 +2265,7 @@ export function rulesetCombatLogLines(
   reasons = false,
 ): Array<{ seq: number; text: string }> {
   const lines: Array<{ seq: number; text: string }> = [];
-  const quiet = rulesetQuietEvents(events);
+  const quiet = rulesetQuietEvents(events, names.dyingValue?.track);
   for (const entry of events) {
     if (entry.seq <= afterSeq) continue;
     if (quiet(entry)) continue;
@@ -2064,8 +2282,7 @@ export function rulesetCombatLogLines(
 /** Each foe's one fate when a fight ends, which the end card's count and its names both read: gave
  *  itself up (a prisoner, beaten alive), gone from the fight (fled, sent away), felled (down when it
  *  ended counts, since the fight is over for it), or still on its feet. `beaten` is exactly the felled
- *  and surrendered lists, so the tally names nobody the lines file elsewhere (laptop level-4 pass
- *  2026-10-26: a Big Grakka that surrendered was listed as having left the fight). */
+ *  and surrendered lists, so the tally names nobody the lines file elsewhere (a Big Grakka that surrendered was listed as having left the fight). */
 export type RulesetFoeFate = "endDefeated" | "endSurrendered" | "endGone" | "endStanding";
 export function rulesetFoeFates(view: DirectedRulesetView): {
   fates: Array<[RulesetFoeFate, DirectedRulesetView["combatants"]]>;

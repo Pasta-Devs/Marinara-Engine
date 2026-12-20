@@ -1,22 +1,18 @@
-// ──────────────────────────────────────────────
 // Service: Elemental Reaction System
 //
 // Implements element-based combat chains: the
 // "default" preset defines elements, auras, and
 // reaction rules.
-// ──────────────────────────────────────────────
 
-import { WORLD_DEFAULT_ELEMENTS, worldElementId, type WorldElementSet } from "@marinara-engine/shared";
-import type { StatusEffect } from "./combat.service.js";
+import {
+  WORLD_DEFAULT_ELEMENTS,
+  worldElementId,
+  type CombatStatusEffect,
+  type ElementInfo,
+  type WorldElementSet,
+} from "@marinara-engine/shared";
 
-// ── Core types ──
-
-export interface ElementDefinition {
-  id: string;
-  name: string;
-  emoji: string;
-  color: string;
-}
+// Core types
 
 export interface ReactionRule {
   /** Element already applied (aura) */
@@ -28,14 +24,14 @@ export interface ReactionRule {
   /** Damage multiplier applied to the triggering hit */
   damageMultiplier: number;
   /** Status effects inflicted on the target */
-  effects: StatusEffect[];
+  effects: CombatStatusEffect[];
   /** Short description for narration */
   description: string;
 }
 
 export interface ElementPreset {
   name: string;
-  elements: ElementDefinition[];
+  elements: ElementInfo[];
   reactions: ReactionRule[];
 }
 
@@ -52,11 +48,11 @@ export interface ReactionResult {
   reaction: string;
   description: string;
   damageMultiplier: number;
-  appliedEffects: StatusEffect[];
+  appliedEffects: CombatStatusEffect[];
   consumedAura: boolean;
 }
 
-// ── The game's elements (worldgen W6c) ──
+// The game's elements
 // The classic six and their reactions live in shared (`WORLD_DEFAULT_ELEMENTS`), beside a setting
 // kit's own (`worldElementSet`), so the fight, the weather, the tactical wheel and the screen read one set.
 
@@ -76,7 +72,7 @@ export function getElementPreset(preset?: string | WorldElementSet | null): Elem
   };
 }
 
-// ── Reaction resolution ──
+// Reaction resolution
 
 /**
  * Apply an element to a target that may already have an aura.
@@ -109,7 +105,6 @@ export function resolveElementApplication(
     };
   }
 
-  // Look for a reaction
   const rule = reactions.find(
     (r) => r.trigger === idOf(existingAura.element) && r.appliedWith === idOf(incomingElement),
   );

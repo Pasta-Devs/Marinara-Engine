@@ -1,5 +1,5 @@
 /**
- * A setting's battlefields (worldgen W6d).
+ * A setting's battlefields.
  *
  *   - A game without a kit (or a kit that names none) is asked for exactly the engine's sixteen scenes,
  *     as before; a kit's scenes are asked for by its own words and laid out like the battlefield each
@@ -8,10 +8,6 @@
  *     setting; no game hears war drums it does not have.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   WORLD_DEFAULT_BATTLEFIELDS,
@@ -25,9 +21,10 @@ import {
 } from "../../packages/shared/src/index.js";
 import type { DirectedCombatView } from "../../packages/shared/src/features/combat-director.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-battlefields-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { fiveEText } from "./fixtures/ruleset-harness.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
+const store = makeTempStore("world-battlefields");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
@@ -35,7 +32,8 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createGameRulesetsStorage } =
   await import("../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameRoutes } = await import("../../packages/server/src/routes/game.routes.js");
-const { buildInitPrompt, encounterRoutes } = await import("../../packages/server/src/routes/encounter.routes.js");
+const { buildInitPrompt } = await import("../../packages/server/src/services/game/combat-encounter-prompts.js");
+const { encounterRoutes } = await import("../../packages/server/src/routes/encounter.routes.js");
 const { combatDirectorRoutes } = await import("../../packages/server/src/routes/combat-director.routes.js");
 const { injectGameGmPromptRuntime } =
   await import("../../packages/server/src/services/generation/game-gm-prompt-runtime.js");
@@ -51,9 +49,7 @@ const kits = WORLD_STARTER_KITS.map((input) => {
 });
 const kitById = (id: string) => kits.find((kit) => kit.id === id)!;
 const cyber = worldBattlefields(kitById("cyberpunk"));
-const fiveE = JSON.parse(
-  readFileSync(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-) as Record<string, unknown>;
+const fiveE = JSON.parse(fiveEText) as Record<string, unknown>;
 const fighterBuild = rulesetSheetBuildSchema.parse({
   abilities: { str: 18, dex: 14, con: 16, int: 10, wis: 10, cha: 10 },
   fields: { level: 3, ac: 14, speed: 30, hp_max: 30 },
@@ -151,10 +147,8 @@ try {
   // ── Through the routes: the model's blueprint and map, a fight's board, a directed fight, a turn ──
   const replies: string[] = [];
   const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
-  const standIn = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    const body = JSON.parse(Buffer.concat(chunks).toString());
+  const standIn = await startFakeProvider((_req, res, raw) => {
+    const body = JSON.parse(raw);
     requests.push(body);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
@@ -167,9 +161,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -181,7 +172,7 @@ try {
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -338,7 +329,7 @@ try {
   } finally {
     await app.close();
     await closeDB();
-    await new Promise<void>((resolve) => standIn.close(() => resolve()));
+    await standIn.close();
   }
 
   // ── A kit's battlefields are checked; the model is asked for them ──
@@ -375,5 +366,5 @@ try {
     "World kit battlefields: the setting's scenes, tile words, map examples and perception, the engine's own by default.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

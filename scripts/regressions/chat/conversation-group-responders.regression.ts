@@ -3,29 +3,28 @@
 // - each character waits only for their own presence delay, counted from when the user sent, so a slow earlier reply
 //   uses up a later character's wait;
 // - a delayed character reads messages the user sent while they waited, but not old ones outside the context limit;
+// - an @mentioned character waits for the delay set in its schedule's Advanced timing, alone or in a group (#10808);
 // - each character's prompt gets their own lorebooks plus the user's character-backed identity, not the others';
 // - a Persona's legacy Convo Behavior never steers the prompt, while a character's does.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-conversation-group-responders-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("conversation-group-responders");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const { characterDataSchema, createLorebookEntrySchema, createLorebookSchema } =
   await import("../../../packages/shared/dist/index.js");
@@ -33,16 +32,14 @@ const { characterDataSchema, createLorebookEntrySchema, createLorebookSchema } =
 // Every model request, in order. `beforeReply` lets a case act while a reply is being written.
 const requests: string[] = [];
 let beforeReply: (requestIndex: number) => Promise<void> = async () => {};
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+const provider = await startFakeProvider(async (_request, response, raw) => {
+  const body = JSON.parse(raw || "{}");
   const index = requests.push(JSON.stringify(body.messages)) - 1;
   await beforeReply(index);
-  response.writeHead(200, { "content-type": "text/event-stream" });
-  response.end(
-    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: `Reply ${index}.` }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-  );
+  writeEventStream(response, [
+    { choices: [{ index: 0, delta: { content: `Reply ${index}.` }, finish_reason: "stop" }] },
+    "[DONE]",
+  ]);
 });
 const db = await getDB();
 const chats = createChatsStorage(db);
@@ -50,13 +47,10 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Conversation fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 8192,
@@ -65,13 +59,18 @@ try {
 
   const characters = createCharactersStorage(db);
   const RESPONSE_DELAY_MS = 2_000;
-  const character = (name: string, status: "online" | "idle", extensions: Record<string, unknown> = {}) =>
+  const character = (
+    name: string,
+    status: "online" | "idle" | "dnd",
+    extensions: Record<string, unknown> = {},
+    delayMinutes = RESPONSE_DELAY_MS / 60_000,
+  ) =>
     characters.create(
       characterDataSchema.parse({
         name,
         extensions: {
           conversationStatusOverride: { status, createdAt: new Date().toISOString() },
-          // The card's schedule sets how long an idle character takes to answer.
+          // The card's schedule sets how long an idle or busy character takes to answer.
           conversationSchedule: {
             weekStart: "2026-11-16T00:00:00.000Z",
             days: Object.fromEntries(
@@ -79,7 +78,8 @@ try {
             ),
             inactivityThresholdMinutes: 90,
             talkativeness: 50,
-            idleResponseDelayMinutes: RESPONSE_DELAY_MS / 60_000,
+            idleResponseDelayMinutes: delayMinutes,
+            dndResponseDelayMinutes: delayMinutes,
           },
           ...extensions,
         },
@@ -111,12 +111,12 @@ try {
     });
     return chat.id;
   };
-  const turn = async (chatId: string, userMessage: string) => {
+  const turn = async (chatId: string, userMessage: string, mentionedCharacterNames?: string[]) => {
     requests.length = 0;
     const result = await app.inject({
       method: "POST",
       url: "/api/generate/",
-      payload: { chatId, userMessage, streaming: true },
+      payload: { chatId, userMessage, streaming: true, mentionedCharacterNames },
     });
     assert.equal(result.statusCode, 200, result.body);
     assert(!result.body.includes('"type":"error"'), result.body);
@@ -172,6 +172,21 @@ try {
   assert.deepEqual(slow.delayed, [], "a wait already used up is not waited again");
   assert.match(slow.requests[1]!, /bring snacks/u, "the delayed character reads what the user sent meanwhile");
 
+  // An @mention follows the busy delay set in Advanced timing, instead of the 30 to 90 seconds used when it is blank.
+  const zed = await character("Zed", "dnd", {}, 0);
+  const dana = await character("Dana", "dnd");
+  assert(zed && dana);
+  const pinged = await turn(await conversation([zed.id]), "@Zed are you free?", ["Zed"]);
+  assert.deepEqual(pinged.delayed, [], "a busy character set to 0 minutes answers an @mention at once");
+  assert.equal(pinged.requests.length, 1);
+  const pingedInGroup = await turn(await conversation([aya.id, dana.id]), "@Dana got a minute?", ["Dana"]);
+  assert.deepEqual(pingedInGroup.speakers, [dana.id], "only the @mentioned character answers");
+  assert.equal(pingedInGroup.delayed.length, 1, JSON.stringify(pingedInGroup.delayed));
+  assert.ok(
+    pingedInGroup.delayed[0].delayMs > 0 && pingedInGroup.delayed[0].delayMs <= RESPONSE_DELAY_MS,
+    `an @mentioned busy character waits its own delay: ${JSON.stringify(pingedInGroup.delayed)}`,
+  );
+
   // ── Lorebooks per character ──────────────────────────────────────────────────
   const lorebooks = createLorebooksStorage(db);
   for (const [owner, content] of [
@@ -200,9 +215,13 @@ try {
   assert.doesNotMatch(dovPrompt!, /CARA_LORE/u);
 
   // ── Persona Convo Behavior ───────────────────────────────────────────────────
-  const persona = await characters.createPersona("Pat", "The user.", undefined, {
-    convoBehavior: JSON.stringify({ instruction: "PERSONA_BEHAVIOR_RULE", insertionStrategy: "constant_after" }),
-  });
+  const persona = await characters.createPersona(
+    personaWriteFromEncoded({
+      name: "Pat",
+      description: "The user.",
+      convoBehavior: JSON.stringify({ instruction: "PERSONA_BEHAVIOR_RULE", insertionStrategy: "constant_after" }),
+    }),
+  );
   assert(persona);
   const personaChat = await conversation([aya.id, cara.id], { personaId: persona.id });
   const personaTurn = await turn(personaChat, "Hello there.");
@@ -213,7 +232,6 @@ try {
   console.log("Conversation group responders regression passed.");
 } finally {
   await app.close();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

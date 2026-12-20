@@ -198,7 +198,7 @@ try {
 
   const chars = createCharactersStorage(db);
   const character = await chars.create(characterDataSchema.parse({ name: "Harbor captain" }));
-  const persona = await chars.createPersona("Traveler", "Visits the harbor");
+  const persona = await chars.createPersona({ persona: { name: "Traveler", description: "Visits the harbor" } });
   assert.ok(character && persona);
   await chats.update(a.id, { characterIds: [character.id], personaId: persona.id });
   for (const [label, options, expected] of [

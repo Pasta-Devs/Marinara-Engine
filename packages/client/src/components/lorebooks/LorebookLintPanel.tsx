@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor: "Check lorebook" panel
 // Runs the shared lint analyzer over the entries already loaded in the
 // editor. Collapsed by default; the analysis only runs while it is open.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ListChecks } from "lucide-react";
@@ -14,6 +12,7 @@ import {
   type LorebookLintSeverity,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { formatNumber } from "../../lib/format";
 
 const PAGE_SIZE = 150;
 const SEVERITIES: LorebookLintSeverity[] = ["error", "warning", "info"];
@@ -63,8 +62,8 @@ export function LorebookLintPanel({ entries, onJumpToEntry }: Props) {
     return t(`lorebook.editor.lint.code.${issue.code}`, {
       key: issue.key ?? "",
       names,
-      tokens: issue.tokens?.toLocaleString() ?? "",
-      limit: maxTokens.toLocaleString(),
+      tokens: issue.tokens == null ? "" : formatNumber(issue.tokens),
+      limit: formatNumber(maxTokens),
     });
   };
 

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Audio Manager
 //
 // Handles music playback with crossfade, SFX,
 // and ambient sound layers. Uses Web Audio API
 // for smooth transitions.
-// ──────────────────────────────────────────────
 
 import { worldFamilySound } from "@marinara-engine/shared";
 import { gameAssetFileUrl } from "./game-asset-urls";
@@ -41,21 +39,6 @@ interface LoopingAudioLayer {
   getVolume: () => number;
   setMuted: (muted: boolean) => void;
   stop: () => void;
-}
-
-export interface OneShotAudioLayer {
-  ready: Promise<void>;
-  setVolume: (volume: number) => void;
-  setMuted: (muted: boolean) => void;
-  stop: () => void;
-}
-
-interface OneShotAudioOptions {
-  volume: number;
-  muted?: boolean;
-  onStarted?: () => void;
-  onEnded?: () => void;
-  onError?: () => void;
 }
 
 /** Release an audio element without triggering an "Invalid URI" console error. */
@@ -117,7 +100,7 @@ class GameAudioManager {
   private experienceMusic: { tag: string; url: string } | null = null;
   private asideMusic: { tag: string; manifest?: AssetMap | null } | null = null;
   private currentAmbientTag: string | null = null;
-  /** The open game's art family (worldgen W6f), so its sounds are its setting's. */
+  /** The open game's art family, so its sounds are its setting's. */
   private artFamily: string | undefined;
   private fadeInterval: ReturnType<typeof setInterval> | null = null;
   /** Tracks tags whose play() was rejected by autoplay policy. */
@@ -233,7 +216,9 @@ class GameAudioManager {
       }
     }
     if (this.sfxAudioContext.state === "suspended") {
-      void this.sfxAudioContext.resume().catch(() => {});
+      void this.sfxAudioContext.resume().catch(() => {
+        // Autoplay rules: the next gesture unlocks audio.
+      });
     }
     return this.sfxAudioContext;
   }
@@ -275,7 +260,9 @@ class GameAudioManager {
           // Ignore unlock cleanup failures.
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Autoplay rules: the next gesture tries again.
+      });
   }
 
   /** Unlock Web Audio from a user gesture, especially for mobile Safari. */
@@ -433,134 +420,6 @@ class GameAudioManager {
           releaseAudio(fallbackAudio);
           fallbackAudio = null;
         }
-      },
-    };
-  }
-
-  playOneShot(url: string, options: OneShotAudioOptions): OneShotAudioLayer {
-    let currentVolume = clampUnit(options.volume);
-    let currentMuted = options.muted ?? false;
-    let stopped = false;
-    let started = false;
-    let source: AudioBufferSourceNode | null = null;
-    let gain: GainNode | null = null;
-    let fallbackAudio: HTMLAudioElement | null = null;
-
-    const applyVolume = () => {
-      const effectiveVolume = currentMuted ? 0 : currentVolume;
-      if (gain) {
-        gain.gain.setValueAtTime(effectiveVolume, gain.context.currentTime);
-      }
-      if (fallbackAudio) {
-        this.setMediaElementVolume(fallbackAudio, effectiveVolume);
-        fallbackAudio.muted = currentMuted;
-      }
-    };
-
-    const cleanup = () => {
-      if (source) {
-        source.onended = null;
-        source.disconnect();
-        source = null;
-      }
-      if (gain) {
-        gain.disconnect();
-        gain = null;
-      }
-      if (fallbackAudio) {
-        fallbackAudio.onended = null;
-        fallbackAudio.onerror = null;
-        releaseAudio(fallbackAudio);
-        fallbackAudio = null;
-      }
-    };
-
-    const finish = () => {
-      if (stopped) return;
-      stopped = true;
-      cleanup();
-      options.onEnded?.();
-    };
-
-    const fail = () => {
-      if (stopped) return;
-      stopped = true;
-      cleanup();
-      options.onError?.();
-    };
-
-    const markStarted = () => {
-      if (started || stopped) return;
-      started = true;
-      options.onStarted?.();
-    };
-
-    const startFallbackAudio = async () => {
-      const audio = new Audio(url);
-      fallbackAudio = audio;
-      audio.onended = finish;
-      audio.onerror = fail;
-      applyVolume();
-      await audio.play();
-      markStarted();
-    };
-
-    const ready = (async () => {
-      const ctx = this.getSfxAudioContext();
-      if (!ctx) {
-        await startFallbackAudio();
-        return;
-      }
-
-      try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Audio fetch failed (${response.status})`);
-        const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
-        if (stopped) return;
-        if (!(await this.resumeAudioContext(ctx))) {
-          throw new Error("Audio context is not running");
-        }
-
-        const nextSource = ctx.createBufferSource();
-        const nextGain = ctx.createGain();
-        nextSource.buffer = buffer;
-        nextSource.connect(nextGain);
-        nextGain.connect(ctx.destination);
-        nextSource.onended = finish;
-        source = nextSource;
-        gain = nextGain;
-        applyVolume();
-        nextSource.start();
-        markStarted();
-      } catch {
-        if (stopped) return;
-        await startFallbackAudio();
-      }
-    })().catch(() => {
-      fail();
-    });
-
-    return {
-      ready,
-      setVolume: (nextVolume: number) => {
-        currentVolume = clampUnit(nextVolume);
-        applyVolume();
-      },
-      setMuted: (nextMuted: boolean) => {
-        currentMuted = nextMuted;
-        applyVolume();
-      },
-      stop: () => {
-        if (stopped) return;
-        stopped = true;
-        if (source) {
-          try {
-            source.stop();
-          } catch {
-            // Already stopped.
-          }
-        }
-        cleanup();
       },
     };
   }
@@ -1047,7 +906,10 @@ class GameAudioManager {
     this.removeGestureListener();
     if (this.mediaUnlockElement) releaseAudio(this.mediaUnlockElement);
     this.mediaUnlockElement = null;
-    if (this.sfxAudioContext) void this.sfxAudioContext.close().catch(() => {});
+    if (this.sfxAudioContext)
+      void this.sfxAudioContext.close().catch(() => {
+        // Already closed or closing.
+      });
     this.sfxAudioContext = null;
   }
 

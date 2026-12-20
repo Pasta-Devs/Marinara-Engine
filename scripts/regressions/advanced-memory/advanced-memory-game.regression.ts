@@ -1,25 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // A long Game session resent every message every turn. Advanced Memory now runs in Game chats too: the GM
 // reads the memory alone, as its narrator, and the summary and recalled scenes sit after the history, just
 // before the turn reminder, so they never break the provider's cache of the history in front of them.
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-advanced-memory-game-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("advanced-memory-game");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
 
 const helperTexts: string[] = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as {
+const server = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw) as {
     input?: string | string[];
     messages?: Array<{ content: string }>;
   };
@@ -58,14 +53,12 @@ const server = createServer(async (request, response) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert(address && typeof address === "object");
-const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+const baseUrl = `${server.origin}/v1`;
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const {
   createAdvancedMemoryService,
   effectiveAdvancedMemorySettings,
@@ -190,12 +183,15 @@ try {
     "the generate route must hand memory the same shaped Game history",
   );
 } finally {
-  server.close();
-  rmSync(directory, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }
 
 // The generate route places Game memory after the history, before the turn reminder, and lets the GM read it.
-const generate = readFileSync(new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url), "utf8");
+const generate = readFileSync(
+  new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
+  "utf8",
+);
 assert.match(
   generate,
   /advancedMemoryEnabled && !presetPlacedAdvancedMemory && chatMode !== "game"/,
@@ -208,8 +204,11 @@ assert.match(generate, /chatMode === "game" && !input\.impersonate \? \[GAME_MAS
 assert.match(generate, /\(chatMode === "roleplay" \|\| chatMode === "game"\) && advancedMemorySettings\.enabled/);
 
 // A new session starts its own memory: the progress is left behind, the settings carry over.
-const gameRoutes = readFileSync(new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url), "utf8");
-assert.match(gameRoutes, /const carryMeta = withoutSessionAdvancedMemory\(previousSessionMeta\);/);
+const gameSessions = readFileSync(
+  new URL("../../../packages/server/src/services/game/game-sessions.service.ts", import.meta.url),
+  "utf8",
+);
+assert.match(gameSessions, /const carryMeta = withoutSessionAdvancedMemory\(previousSessionMeta\);/);
 const carried = withoutSessionAdvancedMemory({
   advancedMemory: { ...DEFAULT_ADVANCED_MEMORY_SETTINGS, enabled: true },
   advancedMemoryState: { resetRevision: "old", contextStarts: { gm: "old-message" } },
@@ -259,7 +258,10 @@ assert.deepEqual(withoutSessionAdvancedMemory({ gameId: "x", advancedMemoryState
 
 // Every settings read in the memory service sees the GM as the reader, or a Game chat's policy check never
 // matches the settings it was prepared with.
-const service = readFileSync(new URL("../../../packages/server/src/services/advanced-memory.ts", import.meta.url), "utf8");
+const service = readFileSync(
+  new URL("../../../packages/server/src/services/advanced-memory.ts", import.meta.url),
+  "utf8",
+);
 assert.doesNotMatch(service, /settings: normalizeAdvancedMemorySettings\(/);
 
 // The Game drawer shows Advanced Memory without the per-character controls.

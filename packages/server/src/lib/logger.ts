@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Shared Logger — Pino singleton
-// ──────────────────────────────────────────────
 // Every module in the server package should import `logger` from here
 // instead of using `console.log/warn/error` directly. This ensures
 // LOG_LEVEL actually controls what gets printed.
@@ -16,20 +14,18 @@
 // log-context.ts). An Error logged under
 // either `err` or `error` keeps its `cause` chain. See
 // docs/development/logging.md.
-// ──────────────────────────────────────────────
 import pino from "pino";
 import { readableJson } from "@marinara-engine/shared";
-import { randomBytes } from "node:crypto";
-import type { EventEmitter } from "node:events";
-import { writeSync } from "node:fs";
-import { hostname } from "node:os";
-import { isatty } from "node:tty";
 import { getLogFormat, getLogLevel, getNodeEnv } from "../config/runtime-config.js";
+import { hostName } from "../platform/host-machine.js";
+import { isStdoutTerminal, probeStdoutWrite } from "../platform/terminal.js";
 import { logContextMixin } from "./log-context.js";
 import { recordServerLogLine } from "./log-buffer.js";
 import { inlineMediaLogReplacer, LOG_REDACT_PATHS, scrubSecretText, shortenInlineMediaText } from "./log-redaction.js";
 
-type TerminalLogStream = EventEmitter & {
+type TerminalLogStream = {
+  once: (event: "close", listener: () => void) => unknown;
+  on: (event: "error", listener: (error: NodeJS.ErrnoException) => void) => unknown;
   fd?: number;
   write: (chunk: string) => unknown;
   end: () => unknown;
@@ -37,7 +33,7 @@ type TerminalLogStream = EventEmitter & {
   destroy: () => unknown;
 };
 
-const stdoutWasTerminal = process.platform !== "win32" && isatty(1);
+const stdoutWasTerminal = process.platform !== "win32" && isStdoutTerminal();
 const terminalStreams = new Set<TerminalLogStream>();
 const noop = () => undefined;
 function isBrokenTerminalError(error: unknown) {
@@ -46,9 +42,7 @@ function isBrokenTerminalError(error: unknown) {
 }
 function isTerminalUnavailable() {
   try {
-    // macOS can still report isatty(1) after hangup, and zero-byte writes need
-    // not probe a PTY. Send one ignorable NUL byte to exercise the actual fd.
-    writeSync(1, "\0");
+    probeStdoutWrite();
     return false;
   } catch (error) {
     return isBrokenTerminalError(error);
@@ -90,7 +84,7 @@ export function protectTerminalLogger(log: object, prettyStdout = false): void {
 }
 
 /** Short random id of this process start; tells two runs apart in one log file (and the in-app console, a restart). */
-export const bootId = randomBytes(4).toString("hex");
+export const bootId = Buffer.from(crypto.getRandomValues(new Uint8Array(4))).toString("hex");
 
 /** Opt in when an Error's message/stack can contain provider text. Fields must contain metadata only. */
 export const privateErrorLogFields = Symbol("privateErrorLogFields");
@@ -122,7 +116,7 @@ function privateErrorLogArgument(value: unknown): unknown {
 // window, so a prompt or reply that debug mode prints keeps its line breaks. Production output that goes anywhere
 // else (Docker logs, a pipe, a file) stays one JSON object per line for log tools. LOG_FORMAT=pretty|json decides
 // instead; the Termux launcher sets pretty, because its output reaches the terminal through tee.
-const stdoutIsTerminal = isatty(1);
+const stdoutIsTerminal = isStdoutTerminal();
 const developmentLogs = getNodeEnv() !== "production";
 export const prettyLogs = (getLogFormat() ?? (developmentLogs || stdoutIsTerminal ? "pretty" : "json")) === "pretty";
 
@@ -161,7 +155,7 @@ export const logger = pino({
       }
     : undefined,
   // Pino's defaults (pid, hostname) plus bootId.
-  base: { pid: process.pid, hostname: hostname(), bootId },
+  base: { pid: process.pid, hostname: hostName(), bootId },
   mixin: logContextMixin,
   // Pino only serialises `err` by default; `{ error }` would otherwise print as `{}`.
   // msg is serialized after pino has filled in %s/%j substitutions and a bare Error's message, so every message
@@ -215,4 +209,14 @@ export function logDebugOverride(overrideEnabled: boolean, message: string, ...a
   }
 
   logger.debug(message, ...args);
+}
+
+/** logDebugOverride for a failure: the error goes first, as Pino reads it, keeping its stack and attached fields. */
+export function logDebugOverrideError(overrideEnabled: boolean, err: unknown, message: string, ...args: any[]) {
+  if (overrideEnabled && !logger.isLevelEnabled("debug")) {
+    logger.warn(err, message, ...args);
+    return;
+  }
+
+  logger.debug(err, message, ...args);
 }

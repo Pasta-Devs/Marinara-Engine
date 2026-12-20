@@ -127,7 +127,7 @@ export type GameInventoryEngineOp =
   | (Extract<GameInventoryOp, { op: "add" }> & {
       truly?: string;
       /** Into one bag past what its bearer can carry, who is then over their limit: starting gear
-       *  taken with Free edit on (2026-10-23 playtest). */
+       *  taken with Free edit on. */
       pastLimit?: true;
     })
   | (Extract<GameInventoryOp, { op: "take" }> & { kind?: string });
@@ -211,6 +211,31 @@ export function gameInventoryChargeStack(
   return usable.find((each) => !each.holder) ?? usable[0];
 }
 
+/** Count gains by item and bag for this operation. Drawing a held item can split
+ * its stack during use, but a new stack alone is not a pickup. */
+export function recordInventoryAcquisitions(
+  ids: Set<string>,
+  before: readonly GameInventoryStack[],
+  after: readonly GameInventoryStack[],
+) {
+  const prior = new Map(before.map((stack) => [stack.id, stack]));
+  const keyOf = (stack: GameInventoryStack) =>
+    JSON.stringify([gameInventoryBagKey(stack.holder), stack.truly ?? gameInventoryItemId(stack)]);
+  const gained = new Map<string, number>();
+  const adjust = (stack: GameInventoryStack, amount: number) => {
+    const key = keyOf(stack);
+    gained.set(key, (gained.get(key) ?? 0) + amount);
+  };
+  for (const stack of before) adjust(stack, -stack.quantity);
+  for (const stack of after) adjust(stack, stack.quantity);
+  for (const stack of after) {
+    const old = prior.get(stack.id);
+    if ((gained.get(keyOf(stack)) ?? 0) <= 0) continue;
+    if (!old || stack.quantity > old.quantity || gameInventoryBagKey(old.holder) !== gameInventoryBagKey(stack.holder))
+      ids.add(stack.id);
+  }
+}
+
 /**
  * Every operation in order, each on the stacks the one before it left. One that cannot happen is
  * refused and changes nothing, and the rest still apply, the way the Game Master's sheet commands do.
@@ -224,6 +249,7 @@ export function applyGameInventoryOps(
   /** Throws a die of that many sides, for an item that may break as its last charge is spent. Without
    *  it such an item never breaks. */
   roll?: (sides: number) => number,
+  acquired?: Set<string>,
 ): GameInventoryOpsOutcome {
   let current = stacks;
   const results: GameInventoryOpResult[] = [];
@@ -268,6 +294,7 @@ export function applyGameInventoryOps(
           refuse(added ? "too-heavy" : "refused");
           break;
         }
+        if (acquired) recordInventoryAcquisitions(acquired, current, added.stacks);
         current = added.stacks;
         // How many of the item each bag it went into now holds: the name may have found that item by
         // a nickname in another bag, which a bag's own count by name would not see.
@@ -419,6 +446,7 @@ export function applyGameInventoryOps(
           refuse(op.quantity < stack.quantity && gameInventoryKeptByCurse(stack, rules) ? "cursed" : "refused");
           break;
         }
+        if (acquired && op.quantity > stack.quantity) recordInventoryAcquisitions(acquired, current, next);
         current = next;
         const after = stackOf(op.id)?.quantity ?? 0;
         // A count past one stack's worth fills this stack and starts new ones after it, so what moved
@@ -462,6 +490,14 @@ export function applyGameInventoryOps(
           );
           break;
         }
+        if (acquired) {
+          // A merge into another bag is a handoff. Within a bag, keep an earlier
+          // pickup on the surviving stack only when its original stack disappears.
+          const handedOver =
+            gameInventoryBagKey(stackOf(op.from)?.holder) !== gameInventoryBagKey(stackOf(op.into)?.holder);
+          const absorbed = !next.some((stack) => stack.id === op.from) && acquired.delete(op.from);
+          if (handedOver || absorbed) acquired.add(op.into);
+        }
         current = next;
         results.push({ ok: true, id: op.into });
         break;
@@ -498,6 +534,7 @@ export function applyGameInventoryOps(
           refuse(stack ? "refused" : "missing-stack");
           break;
         }
+        if (acquired) recordInventoryAcquisitions(acquired, current, given.stacks);
         current = given.stacks;
         const to = { holder: cleanGameInventoryHolder(op.to) };
         results.push({

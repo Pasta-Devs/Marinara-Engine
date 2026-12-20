@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // PoolDescriptionButton — in the emoji and sticker pickers' edit mode, a small
 // corner button that writes or changes one custom emoji's or sticker's description.
-// ──────────────────────────────────────────────
 import { ScanText } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -10,6 +8,8 @@ import { normalizeGalleryDescription } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { showPromptDialog } from "../../lib/app-dialogs";
 import { saveGalleryDescription } from "../../lib/gallery-descriptions";
+import { customEmojiKeys } from "../../hooks/use-custom-emojis";
+import { customStickerKeys } from "../../hooks/use-custom-stickers";
 
 export function PoolDescriptionButton({
   kind,
@@ -35,7 +35,7 @@ export function PoolDescriptionButton({
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
-      await queryClient.invalidateQueries({ queryKey: [kind === "emoji" ? "custom-emojis" : "custom-stickers"] });
+      await queryClient.invalidateQueries({ queryKey: kind === "emoji" ? customEmojiKeys.all : customStickerKeys.all });
     }
   };
 

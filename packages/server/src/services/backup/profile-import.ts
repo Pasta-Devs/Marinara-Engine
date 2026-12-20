@@ -1,0 +1,776 @@
+// Import Profile (#10605): previews, counting a profile's items, and writing a profile snapshot over this install's rows
+// and files. routes/backup.routes.ts reads the request and answers it.
+import { FILE_BACKED_TABLES } from "../../db/file-backed-store.js";
+import { saveLinkedRoleplayChoices } from "../../db/linked-roleplay-in-story-migration.js";
+import { migrateLegacyNoodleAccountRow } from "../../db/noodle-platform-migration.js";
+import { migrateLegacyPersonaRow } from "../../db/persona-card-migration.js";
+import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../db/legacy-persona-tables.js";
+import { eq } from "../../db/file-query.js";
+import { isSameMovedRow, mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
+import { migrateLegacyNoodlePostAccessRow } from "../../db/noodle-access-migration.js";
+import * as schema from "../../db/schema/index.js";
+import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
+import { linkConnectionAccounts } from "../storage/connection-accounts.storage.js";
+import { loadFeatureSettings } from "../features/feature-settings.js";
+import { isStockMarinaraUniversalPreset, type ExportEnvelope } from "@marinara-engine/shared";
+import { getDataDir } from "../../utils/data-dir.js";
+import { flushDB, type DB } from "../../db/connection.js";
+import { logger } from "../../lib/logger.js";
+import { ProfileImportAssetValidationError } from "../import/profile-import-assets.js";
+import {
+  cleanupStagedProfileAssets,
+  promoteStagedProfileAssets,
+  rollbackPromotedProfileAssets,
+  stageProfileImportAssets,
+  type ProfileImportAssetInput,
+  type StagedProfileImportAssets,
+} from "../../platform/profile-import-staging.js";
+import { ProfileImportRequestError } from "../import/profile-import-errors.js";
+import { planProfileNoodleImport } from "../import/profile-import-noodle.js";
+import { getCapabilityService } from "../capability-packages/capability-service-registry.service.js";
+import { personalServerExtensionRuntime } from "../extensions/personal-server-extension-runtime.js";
+import { withAutomaticBackupLifecycleLock } from "./automatic-backups.js";
+import { getBackupErrorMessage } from "../../platform/backup/backups-folder.js";
+import {
+  onlyRowsAndFilesWritten,
+  parseUndoRecord,
+  withoutWhatAlreadyExists,
+  type ProfileImportUndoRecord,
+  type ProfileImportWrites,
+} from "./safety-copies.js";
+import {
+  preImportBackupPath,
+  removePreImportBackup,
+  writePreImportBackup,
+} from "../../platform/backup/safety-copy-files.js";
+import {
+  buildProfileUpdateSet,
+  isPortableProfileSetting,
+  normalizeProfilePromptPresetRow,
+  planProfileApiConnectionImports,
+  planProfileConnectionAccountImports,
+  PROFILE_IMPORT_UNDO_SETTING,
+  PROFILE_LOCAL_DESTINATION_ROWS,
+  profileTableObjects,
+  quarantineProfileCustomToolRow,
+  quarantineProfileMariInstructionRow,
+  quarantineProfilePersonalExtensionRow,
+  quarantineProfileThemeRow,
+  schemaPrimaryKeyColumn,
+  withProfileLocalDestinations,
+} from "./profile-rows.js";
+import {
+  addProfileImportWarning,
+  getProfileAssetManifestSize,
+  isProfileStorageSnapshot,
+  normalizeProfileAssetPath,
+  type ProfileAssetReader,
+  type ProfileImportInput,
+  type ProfileImportWarning,
+  type ProfileStorageSnapshot,
+} from "./profile-archive-rules.js";
+import { readProfileImportArchive } from "../../platform/backup/profile-archive.js";
+import { isLongTermMemoryAssetPath, movedProfileAssetPaths, readMovedPackageFolders } from "./moved-package-folders.js";
+
+import {
+  addProfileImportSecurityWarnings,
+  buildProfileImportSecuritySummary,
+  addProfileStoragePreviewSecurityWarnings,
+} from "./profile-import-security.js";
+import {
+  countLegacyProfileImportItems,
+  importLegacyProfile,
+  previewLegacyProfileImportStats,
+} from "./legacy-profile-import.js";
+
+/** Optional private boundary of the active Long-Term Memory package's runtime service. */
+type LongTermMemoryVaultRuntime = {
+  withVaultMutation?: <T>(operation: () => Promise<T>) => Promise<T>;
+};
+
+export type ProfileImportStats = {
+  characters: number;
+  personas: number;
+  lorebooks: number;
+  presets: number;
+  agents: number;
+  themes: number;
+  chats?: number;
+  messages?: number;
+  connections?: number;
+  customTools?: number;
+  mariInstructions?: number;
+  personalExtensions?: number;
+  files?: number;
+  tables?: Record<string, number>;
+};
+
+export type ProfileImportProgress = {
+  phase: string;
+  label: string;
+  completedItems: number;
+  totalItems: number;
+  imported: ProfileImportStats;
+};
+
+export type ProfileImportProgressReporter = (progress: ProfileImportProgress) => void;
+
+function buildProfileImportStats(tableCounts: Record<string, number>, files: number) {
+  return {
+    characters: tableCounts.characters ?? 0,
+    personas: tableCounts.personas ?? 0,
+    lorebooks: tableCounts.lorebooks ?? 0,
+    presets: tableCounts.prompt_presets ?? 0,
+    agents: tableCounts.agent_configs ?? 0,
+    themes: tableCounts.custom_themes ?? 0,
+    chats: tableCounts.chats ?? 0,
+    messages: tableCounts.messages ?? 0,
+    connections: tableCounts.api_connections ?? 0,
+    customTools: tableCounts.custom_tools ?? 0,
+    mariInstructions: tableCounts.mari_instructions ?? 0,
+    personalExtensions: tableCounts.installed_extensions ?? 0,
+    files,
+    tables: tableCounts,
+  };
+}
+
+function profileUnavailableAssetWarningPathSet(warnings: ProfileImportWarning[]) {
+  return new Set(
+    warnings.flatMap((warning) =>
+      (warning.type === "missing_asset" || warning.type === "skipped_asset") && warning.path ? [warning.path] : [],
+    ),
+  );
+}
+
+/**
+ * Characters and personas share the card tables since storage format 12 (#10015). A profile row filed in
+ * one library must never land on, or hang off, a card this install files in the other: a character row
+ * over a persona card with the same id, or a persona's gallery image or version under a character.
+ * Returns true when the row would cross libraries.
+ */
+async function crossesCardLibrary(
+  tx: any,
+  tableName: string,
+  row: Record<string, unknown>,
+  library: "character" | "persona",
+): Promise<boolean> {
+  const libraryOf = (value: unknown) => (value === "persona" ? "persona" : "character");
+  if (tableName === "characters" || tableName === "character_groups") {
+    const table = tableName === "characters" ? schema.characters : schema.characterGroups;
+    const [existing] = await tx
+      .select()
+      .from(table)
+      .where(eq(table.id, String(row.id)));
+    return !!existing && libraryOf(existing.library) !== library;
+  }
+  if (tableName === "character_images" || tableName === "character_card_versions") {
+    const ownerLibrary = async (characterId: unknown) => {
+      const [owner] = await tx
+        .select()
+        .from(schema.characters)
+        .where(eq(schema.characters.id, String(characterId)));
+      return owner ? libraryOf(owner.library) : null;
+    };
+    const incomingOwner = await ownerLibrary(row.characterId);
+    if (incomingOwner && incomingOwner !== library) return true;
+    // An image or version with this id may already belong to a card in the other library; never update it.
+    const table = tableName === "character_images" ? schema.characterImages : schema.characterCardVersions;
+    const [existing] = await tx
+      .select()
+      .from(table)
+      .where(eq(table.id, String(row.id)));
+    if (!existing) return false;
+    const existingOwner = await ownerLibrary(existing.characterId);
+    return !!existingOwner && existingOwner !== library;
+  }
+  return false;
+}
+
+function previewProfileStorageSnapshotStats(
+  snapshot: ProfileStorageSnapshot,
+  readAsset: ProfileAssetReader | undefined,
+  warnings: ProfileImportWarning[],
+) {
+  const tableCounts: Record<string, number> = {};
+  for (const tableName of FILE_BACKED_TABLES) {
+    if (!profileTableObjects.has(tableName)) continue;
+    const rows = snapshot.tables[tableName];
+    tableCounts[tableName] = Array.isArray(rows) ? rows.length : 0;
+  }
+
+  const unavailableAssetPaths = profileUnavailableAssetWarningPathSet(warnings);
+  let files = 0;
+  if (Array.isArray(snapshot.files)) {
+    for (const file of snapshot.files) {
+      const safePath = normalizeProfileAssetPath(file?.path);
+      if (!safePath || unavailableAssetPaths.has(safePath)) continue;
+      if (typeof file.data === "string" || readAsset) {
+        files++;
+        continue;
+      }
+      addProfileImportWarning(warnings, {
+        type: "missing_asset",
+        path: safePath,
+        message: `Profile JSON is missing ${safePath}. Imported the rest of the profile without that asset.`,
+      });
+    }
+  }
+
+  return buildProfileImportStats(tableCounts, files);
+}
+
+function countProfileStorageSnapshotItems(snapshot: ProfileStorageSnapshot) {
+  const tableRows = FILE_BACKED_TABLES.reduce((count, tableName) => {
+    if (!profileTableObjects.has(tableName)) return count;
+    const rows = snapshot.tables[tableName];
+    return count + (Array.isArray(rows) ? rows.length : 0);
+  }, 0);
+  return tableRows + (Array.isArray(snapshot.files) ? snapshot.files.length : 0);
+}
+
+function validateProfileStorageTableInputs(snapshot: ProfileStorageSnapshot) {
+  for (const tableName of FILE_BACKED_TABLES) {
+    const rows = snapshot.tables[tableName];
+    if (rows === undefined) continue;
+    if (!Array.isArray(rows)) {
+      throw new ProfileImportRequestError(`Profile table ${tableName} is not an array.`);
+    }
+
+    const table = profileTableObjects.get(tableName);
+    // Package-registered tables are not profile data; the write step skips them too.
+    if (!table) continue;
+    const primaryKey = schemaPrimaryKeyColumn(table);
+    for (const row of rows) {
+      if (!row || typeof row !== "object" || Array.isArray(row)) {
+        throw new ProfileImportRequestError(`Profile table ${tableName} contains an invalid row.`);
+      }
+      if (primaryKey) {
+        const primaryValue = row[primaryKey.key];
+        if (primaryValue === undefined || primaryValue === null || primaryValue === "") {
+          throw new ProfileImportRequestError(`Profile table ${tableName} contains a row without ${primaryKey.key}.`);
+        }
+      }
+    }
+  }
+}
+
+function buildProfileImportAssetInputs(
+  snapshot: ProfileStorageSnapshot,
+  readAsset: ProfileAssetReader | undefined,
+  warnings: ProfileImportWarning[],
+  restoreAt: ReadonlyMap<string, string>,
+): Array<ProfileImportAssetInput> {
+  if (!Array.isArray(snapshot.files)) return [];
+  const unavailableAssetPaths = profileUnavailableAssetWarningPathSet(warnings);
+  return snapshot.files.flatMap((file) => {
+    const safePath = normalizeProfileAssetPath(file?.path);
+    if (!safePath || unavailableAssetPaths.has(safePath)) return [];
+    if (typeof file.data !== "string" && !readAsset) {
+      addProfileImportWarning(warnings, {
+        type: "missing_asset",
+        path: safePath,
+        message: `Profile JSON is missing ${safePath}. Imported the rest of the profile without that asset.`,
+      });
+      return [];
+    }
+    let expectedSize: number;
+    try {
+      expectedSize = getProfileAssetManifestSize(file, safePath);
+    } catch (error) {
+      addProfileImportWarning(warnings, {
+        type: "skipped_asset",
+        path: safePath,
+        message: error instanceof Error ? error.message : `Profile asset ${safePath} has an invalid manifest.`,
+      });
+      return [];
+    }
+    const target = restoreAt.get(safePath);
+    return [
+      {
+        path: target ?? safePath,
+        ...(target ? { checkedAs: safePath } : {}),
+        expectedSize,
+        read: () =>
+          typeof file.data === "string" ? Buffer.from(file.data, "base64") : readAsset ? readAsset(safePath) : null,
+      },
+    ];
+  });
+}
+
+/** True when the profile's declared asset inputs touch the active Long-Term Memory vault, in either of its folders. */
+function profileImportTouchesLongTermMemory(assets: ReadonlyArray<{ path: string }>): boolean {
+  return assets.some((asset) => isLongTermMemoryAssetPath(asset.path));
+}
+
+async function importProfileStorageSnapshot(
+  db: DB,
+  snapshot: ProfileStorageSnapshot,
+  warnings: ProfileImportWarning[],
+  onProgress?: ProfileImportProgressReporter,
+  readAsset?: ProfileAssetReader,
+  /** Filled with the key of every row written over by key and every file restored, for Undo Last Import. */
+  writes?: ProfileImportWrites,
+  /** Runs inside the import's transaction once everything is written, so what it saves commits with the import. */
+  beforeCommit?: (tx: DB) => Promise<void>,
+  /** "Keep my current versions": a row that already exists is skipped instead of written over. */
+  keepExisting = false,
+  /** Profile paths written elsewhere: into the folder a package copied their old folder to (movedProfileAssetPaths). */
+  restoreAt: ReadonlyMap<string, string> = new Map(),
+  undo = false,
+) {
+  validateProfileStorageTableInputs(snapshot);
+  const assetInputs = buildProfileImportAssetInputs(snapshot, readAsset, warnings, restoreAt);
+
+  // An active package must coordinate vault publication through its own lock and cache reset.
+  // An inactive package has nothing to invalidate, so a disk-only restore is safe. Decide this
+  // from the declared inputs before staging, so a refused restore never stages vault bytes and
+  // cannot strand them if staging cleanup later fails.
+  const longTermMemoryRuntime = profileImportTouchesLongTermMemory(assetInputs)
+    ? getCapabilityService<LongTermMemoryVaultRuntime>("long-term-memory:runtime")
+    : null;
+  const longTermMemoryVaultMutation = longTermMemoryRuntime?.withVaultMutation;
+  if (longTermMemoryRuntime && !longTermMemoryVaultMutation) {
+    throw new ProfileImportRequestError(
+      "This profile includes long-term memory, but the active Long-Term Memory package is too old to coordinate a safe restore. Update the package or disable it before importing.",
+    );
+  }
+
+  let stagedAssets: StagedProfileImportAssets;
+  try {
+    stagedAssets = await stageProfileImportAssets(getDataDir(), assetInputs);
+  } catch (error) {
+    if (error instanceof ProfileImportAssetValidationError) {
+      throw new ProfileImportRequestError(error.message);
+    }
+    throw error;
+  }
+  for (const skipped of stagedAssets.skipped) {
+    addProfileImportWarning(warnings, { type: "skipped_asset", ...skipped });
+  }
+
+  const totalItems = Math.max(1, countProfileStorageSnapshotItems(snapshot));
+  let completedItems = profileUnavailableAssetWarningPathSet(warnings).size;
+  const tableCounts: Record<string, number> = {};
+
+  const emit = (phase: string, label: string, files = 0) => {
+    onProgress?.({
+      phase,
+      label,
+      completedItems,
+      totalItems,
+      imported: buildProfileImportStats(tableCounts, files),
+    });
+  };
+
+  const runProfileImport = async () => {
+    let files = 0;
+    let committed = false;
+    let rollbackFailed = false;
+    try {
+      await db.transaction(async (tx) => {
+        const localStockPresetId =
+          ((await tx.select().from(schema.promptPresets)).find(isStockMarinaraUniversalPreset)?.id as string) ?? null;
+        const plannedSnapshot = await planProfileNoodleImport(
+          tx,
+          snapshot,
+          warnings as Parameters<typeof planProfileNoodleImport>[2],
+        );
+        const connectionPlans = await planProfileApiConnectionImports(tx, plannedSnapshot.tables.api_connections ?? []);
+        addProfileImportSecurityWarnings(warnings, buildProfileImportSecuritySummary(plannedSnapshot, connectionPlans));
+        const accountPlans = await planProfileConnectionAccountImports(
+          tx,
+          plannedSnapshot.tables.connection_accounts ?? [],
+        );
+        for (const tableName of FILE_BACKED_TABLES) {
+          const table = profileTableObjects.get(tableName);
+          const rows = plannedSnapshot.tables[tableName];
+          if (!table || !Array.isArray(rows) || rows.length === 0) {
+            tableCounts[tableName] = 0;
+            continue;
+          }
+
+          emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+          const localDestinationField = PROFILE_LOCAL_DESTINATION_ROWS[tableName];
+          const localDestinationRows = localDestinationField
+            ? new Map(
+                ((await tx.select().from(table as any)) as Array<Record<string, unknown>>).map((local) => [
+                  local[localDestinationField.key],
+                  local,
+                ]),
+              )
+            : null;
+          for (const [rowIndex, row] of rows.entries()) {
+            let cleanRow = { ...row };
+            if (localDestinationField && localDestinationRows) {
+              cleanRow = withProfileLocalDestinations(
+                tableName,
+                cleanRow,
+                localDestinationRows.get(cleanRow[localDestinationField.key]),
+              );
+            }
+            // A pre-rename snapshot carries `visibility`/`publicAccountId`. Inserting it raw
+            // lets the column default fill `platform: "noodle"`, putting a restored NoodleR
+            // account and its posts on the Noodle timeline.
+            if (tableName === "noodle_accounts") cleanRow = migrateLegacyNoodleAccountRow(cleanRow);
+            if (tableName === "personas") cleanRow = migrateLegacyPersonaRow(cleanRow);
+            if (LEGACY_PERSONA_TABLE_NAMES.includes(tableName as LegacyPersonaTableName)) {
+              // Format 12 (#10015): a profile's persona rows land in the character tables, ids unchanged.
+              // A row whose id a character-library row already holds is skipped, never turned into it.
+              const mapped = mapLegacyPersonaRow(tableName as LegacyPersonaTableName, cleanRow);
+              const destination = profileTableObjects.get(mapped.table)!;
+              const destinationKey = schemaPrimaryKeyColumn(destination)!;
+              const [existing] = (await tx
+                .select()
+                .from(destination as any)
+                .where(eq((destination as any)[destinationKey.key], mapped.row[destinationKey.key]))) as Array<
+                Record<string, unknown>
+              >;
+              if (
+                (existing && !isSameMovedRow(mapped.table, existing, mapped.row)) ||
+                (await crossesCardLibrary(tx, mapped.table, mapped.row, "persona"))
+              ) {
+                addProfileImportWarning(warnings, {
+                  type: "persona_rows_skipped",
+                  message: `Skipped a persona row whose id, or owner, is a character on this install (${String(
+                    mapped.row[destinationKey.key],
+                  )}).`,
+                });
+                completedItems++;
+                emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+                continue;
+              }
+              const insert = tx.insert(destination as any).values(mapped.row as any) as any;
+              let added = true;
+              if (keepExisting) {
+                added = (await insert.onConflictDoNothing({ target: destinationKey })) > 0;
+              } else {
+                await insert.onConflictDoUpdate({ target: destinationKey, set: mapped.row });
+                // Recorded under the profile table: Undo restores from a profile-shaped snapshot.
+                if (writes) (writes.rows[tableName] ??= []).push(String(mapped.row[destinationKey.key]));
+              }
+              completedItems++;
+              if (added) tableCounts[tableName] = (tableCounts[tableName] ?? 0) + 1;
+              emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+              continue;
+            }
+            if (tableName === "noodle_posts") cleanRow = migrateLegacyNoodlePostAccessRow(cleanRow);
+            if (tableName === "api_connections") {
+              const connectionPlan = connectionPlans[rowIndex];
+              if (!connectionPlan) {
+                throw new ProfileImportRequestError("Profile import could not plan an imported API connection.");
+              }
+              cleanRow = connectionPlan.row;
+            }
+            if (tableName === "connection_accounts") {
+              const accountPlan = accountPlans[rowIndex];
+              if (!accountPlan) {
+                throw new ProfileImportRequestError("Profile import could not plan an imported connection account.");
+              }
+              cleanRow = accountPlan;
+            }
+            if (tableName === "installed_extensions") cleanRow = quarantineProfilePersonalExtensionRow(cleanRow);
+            if (tableName === "custom_tools") cleanRow = quarantineProfileCustomToolRow(cleanRow);
+            if (tableName === "mari_instructions") cleanRow = quarantineProfileMariInstructionRow(cleanRow);
+            if (tableName === "custom_themes") cleanRow = quarantineProfileThemeRow(cleanRow);
+            if (tableName === "prompt_presets") {
+              cleanRow = normalizeProfilePromptPresetRow(cleanRow, localStockPresetId);
+            }
+            if (await crossesCardLibrary(tx, tableName, cleanRow, "character")) {
+              addProfileImportWarning(warnings, {
+                type: "persona_rows_skipped",
+                message: `Skipped a character row that belongs to a persona on this install (${String(cleanRow.id)}).`,
+              });
+              completedItems++;
+              emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+              continue;
+            }
+            const insert = tx.insert(table as any).values(cleanRow as any) as any;
+            const conflictTarget = schemaPrimaryKeyColumn(table);
+            let added = true;
+            if (conflictTarget && keepExisting) {
+              added = (await insert.onConflictDoNothing({ target: conflictTarget })) > 0;
+            } else if (conflictTarget) {
+              // Exported secrets are redacted. The table-specific update set preserves
+              // agent/tool secrets, while the connection plan above retains a credential
+              // only when its provider and destination still match.
+              await insert.onConflictDoUpdate({
+                target: conflictTarget,
+                set: buildProfileUpdateSet(tableName, cleanRow),
+              });
+              if (writes) (writes.rows[tableName] ??= []).push(String(cleanRow[conflictTarget.key]));
+            } else {
+              await insert;
+            }
+            completedItems++;
+            if (added) tableCounts[tableName] = (tableCounts[tableName] ?? 0) + 1;
+            emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+          }
+        }
+
+        // Imported rows arrive without a trusted account; group them by credential identity.
+        await linkConnectionAccounts(tx);
+
+        await promoteStagedProfileAssets(stagedAssets, undo);
+        for (const asset of stagedAssets.assets) {
+          files++;
+          completedItems++;
+          writes?.files.push(asset.path);
+          emit("files", `Restoring ${asset.path}`, files);
+        }
+        await beforeCommit?.(tx);
+        await flushDB();
+      });
+      committed = true;
+      if ((tableCounts.installed_extensions ?? 0) > 0) {
+        await personalServerExtensionRuntime.reloadAll();
+      }
+      if ((tableCounts.chats ?? 0) > 0) {
+        await saveLinkedRoleplayChoices(db).catch((error: unknown) =>
+          logger.warn(error, "[backup] Could not save the choice of imported Roleplay links; retrying next startup"),
+        );
+      }
+      if ((tableCounts.app_settings ?? 0) > 0) {
+        // Rows were written raw, so the cached feature switches still hold the pre-import values.
+        await loadFeatureSettings(createAppSettingsStorage(db)).catch((error: unknown) =>
+          logger.warn(error, "[backup] Could not reload feature switches after profile import"),
+        );
+      }
+      return buildProfileImportStats(tableCounts, files);
+    } catch (error) {
+      try {
+        await rollbackPromotedProfileAssets(stagedAssets);
+      } catch (rollbackError) {
+        rollbackFailed = true;
+        logger.error(
+          rollbackError,
+          "[backup] Asset rollback failed; preserving recovery files at %s",
+          stagedAssets.rootDir,
+        );
+        throw new AggregateError([error, rollbackError], "Profile import and asset rollback both failed");
+      }
+      throw error;
+    } finally {
+      if (!rollbackFailed) {
+        try {
+          await cleanupStagedProfileAssets(stagedAssets);
+        } catch (cleanupError) {
+          if (committed) logger.warn(cleanupError, "[backup] Failed to remove profile import staging files");
+        }
+      }
+    }
+  };
+  return longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport();
+}
+
+/** The profiles Import Profile previewed, kept until the import that names their token, a discard or shutdown. */
+export function createProfileImportPreviews() {
+  const profileImportPreviews = new Map<string, ProfileImportInput>();
+  const discardProfileImportPreview = async (token: string) => {
+    const input = profileImportPreviews.get(token);
+    if (!input) return false;
+    profileImportPreviews.delete(token);
+    try {
+      await input.cleanup?.();
+    } catch (error) {
+      logger.warn(error, "[backup] Failed to remove a staged profile preview");
+    }
+    return true;
+  };
+  return {
+    /** Keeps a previewed profile and returns the token that imports it. */
+    keep(input: ProfileImportInput) {
+      const previewToken = crypto.randomUUID();
+      profileImportPreviews.set(previewToken, input);
+      return previewToken;
+    },
+    /** The previewed profile, taken off the list so it imports once; null when the token is unknown. */
+    async take(token: string) {
+      const input = profileImportPreviews.get(token);
+      if (!input) return null;
+      profileImportPreviews.delete(token);
+      return input;
+    },
+    discard: discardProfileImportPreview,
+    async close() {
+      await Promise.all([...profileImportPreviews.keys()].map(discardProfileImportPreview));
+    },
+  };
+}
+
+/**
+ * Undo Last Import's input: the safety copy the record names, cut down to the rows and files that import wrote. Throws
+ * ProfileImportRequestError when the copy holds no profile snapshot.
+ */
+export async function readUndoImportInput(undoRecord: ProfileImportUndoRecord): Promise<ProfileImportInput> {
+  const importInput = await readProfileImportArchive(preImportBackupPath(undoRecord.copy));
+  const safetyData = importInput.envelope?.data as Record<string, unknown> | undefined;
+  if (!safetyData || !isProfileStorageSnapshot(safetyData.fileStorage)) {
+    throw new ProfileImportRequestError("The safety copy from before the last import could not be read.");
+  }
+  safetyData.fileStorage = onlyRowsAndFilesWritten(safetyData.fileStorage, undoRecord);
+  // The copy's asset check covered every file; only the ones being put back matter here.
+  const filesWritten = new Set(undoRecord.files);
+  importInput.warnings = importInput.warnings?.filter(
+    (warning) =>
+      (warning.type !== "missing_asset" && warning.type !== "skipped_asset") || filesWritten.has(warning.path),
+  );
+  return importInput;
+}
+
+/** A read profile, ready to preview or import. */
+export type PlannedProfileImport = {
+  data: Record<string, any>;
+  warnings: ProfileImportWarning[];
+  totalItems: number;
+  /** Profile files that restore into the folder a package copied their old folder to, by profile path. */
+  restoreAt: ReadonlyMap<string, string>;
+  /** Set for a preview: what the import would bring, and whether it can be undone or keeps current versions. */
+  preview: { imported: ProfileImportStats; undoable: boolean; keepsExisting: boolean } | null;
+};
+
+/**
+ * Readies a read profile for Import Profile: drops the settings that belong to this install, leaves out what is already
+ * here for "Keep my current versions", and counts the items. A preview also gets its counts and security warnings.
+ */
+export async function planProfileImport(
+  db: DB,
+  envelope: ExportEnvelope,
+  importInput: ProfileImportInput,
+  options: { keepExisting: boolean; previewOnly: boolean },
+): Promise<PlannedProfileImport> {
+  const { keepExisting, previewOnly } = options;
+  // A copy: the profile a preview keeps for its import must still list every file, since which ones move depends on
+  // all of them, not only on those "Keep my current versions" leaves in.
+  const data = { ...(envelope.data as Record<string, any>) };
+  const warnings = importInput.warnings ?? [];
+  // Settings that belong to this install, the Undo record among them, and rows not keyed by text: a profile can't
+  // bring or replace them.
+  const importedSettings = isProfileStorageSnapshot(data.fileStorage) ? data.fileStorage.tables.app_settings : null;
+  if (Array.isArray(importedSettings)) {
+    data.fileStorage.tables.app_settings = importedSettings.filter(isPortableProfileSetting);
+  }
+  let restoreAt: ReadonlyMap<string, string> = new Map();
+  if (isProfileStorageSnapshot(data.fileStorage)) {
+    // Decided from every file the profile has, before "Keep my current versions" leaves out the ones already here.
+    const moved = await readMovedPackageFolders(getDataDir());
+    restoreAt = movedProfileAssetPaths(data.fileStorage, moved);
+    if (keepExisting) data.fileStorage = await withoutWhatAlreadyExists(db, data.fileStorage, moved);
+  }
+  const profileStoragePreviewStats = isProfileStorageSnapshot(data.fileStorage)
+    ? previewProfileStorageSnapshotStats(data.fileStorage, importInput.readAsset, warnings)
+    : null;
+  // Which messages are missing is only known once the import writes them (withoutWhatAlreadyExists).
+  if (keepExisting && profileStoragePreviewStats) profileStoragePreviewStats.messages = 0;
+  if (previewOnly && isProfileStorageSnapshot(data.fileStorage)) {
+    await planProfileNoodleImport(db, data.fileStorage, warnings as Parameters<typeof planProfileNoodleImport>[2]);
+    await addProfileStoragePreviewSecurityWarnings(db, data.fileStorage, warnings);
+  }
+  const totalItems = isProfileStorageSnapshot(data.fileStorage)
+    ? Math.max(1, countProfileStorageSnapshotItems(data.fileStorage))
+    : Math.max(1, countLegacyProfileImportItems(data));
+
+  if (!previewOnly) return { data, warnings, totalItems, restoreAt, preview: null };
+  return {
+    data,
+    warnings,
+    totalItems,
+    restoreAt,
+    preview: {
+      imported: profileStoragePreviewStats ?? previewLegacyProfileImportStats(data, warnings),
+      // Older profiles, and "Keep my current versions", only add items, so they need no safety copy
+      // and leave nothing to undo.
+      undoable: !keepExisting && isProfileStorageSnapshot(data.fileStorage),
+      // Older profiles can't keep current versions: their import always adds next to them.
+      keepsExisting: keepExisting && isProfileStorageSnapshot(data.fileStorage),
+    },
+  };
+}
+
+/**
+ * Imports a planned profile. A profile snapshot is written over the rows it names, after a safety copy unless it keeps
+ * current versions or is an undo, and its Undo record commits with it. An older profile adds its items next to what is
+ * here. `undoRecord` is the record an undo runs from.
+ */
+export async function importProfile(
+  db: DB,
+  plan: PlannedProfileImport,
+  options: {
+    undo: boolean;
+    undoRecord: ProfileImportUndoRecord | null;
+    keepExisting: boolean;
+    readAsset: ProfileAssetReader | undefined;
+    onProgress: ProfileImportProgressReporter | undefined;
+  },
+): Promise<{ success: true; imported: ProfileImportStats; warnings: ProfileImportWarning[] }> {
+  const { data, warnings, totalItems } = plan;
+  const { undo, undoRecord, keepExisting, readAsset, onProgress } = options;
+  if (isProfileStorageSnapshot(data.fileStorage)) {
+    let safetyCopy: string | null = null;
+    if (!undo && !keepExisting) {
+      // Import overwrites rows that already exist, so keep a way back before the first write.
+      onProgress?.({
+        phase: "safety-copy",
+        label: "Saving a safety copy",
+        completedItems: 0,
+        totalItems,
+        imported: { characters: 0, personas: 0, lorebooks: 0, presets: 0, agents: 0, themes: 0 },
+      });
+      try {
+        safetyCopy = await withAutomaticBackupLifecycleLock(() => writePreImportBackup(db));
+      } catch (err) {
+        const reason = getBackupErrorMessage(err, "The safety copy could not be written.");
+        throw new Error(`Nothing was imported, because a safety copy could not be saved first. ${reason}`, {
+          cause: err,
+        });
+      }
+    }
+    const writes: ProfileImportWrites = { rows: {}, files: [] };
+    let replacedCopy: string | undefined;
+    let imported: Awaited<ReturnType<typeof importProfileStorageSnapshot>>;
+    try {
+      imported = await importProfileStorageSnapshot(
+        db,
+        data.fileStorage,
+        warnings,
+        onProgress,
+        readAsset,
+        writes,
+        // The Undo record commits with the rows it lists: an undo clears it, an import replaces it.
+        // An import that keeps current versions replaces nothing, so the previous Undo stays.
+        keepExisting
+          ? undefined
+          : async (tx) => {
+              const undoSettings = createAppSettingsStorage(tx);
+              const currentCopy = parseUndoRecord(await undoSettings.get(PROFILE_IMPORT_UNDO_SETTING))?.copy;
+              if (undo) {
+                // A second undo, or an import that finished since this undo read the record, rolls this one back.
+                if (currentCopy !== undoRecord?.copy) {
+                  throw new Error("Nothing was undone, because another import or undo finished first.");
+                }
+                return undoSettings.remove(PROFILE_IMPORT_UNDO_SETTING);
+              }
+              replacedCopy = currentCopy;
+              await undoSettings.set(PROFILE_IMPORT_UNDO_SETTING, JSON.stringify({ copy: safetyCopy, ...writes }));
+            },
+        keepExisting,
+        // Undo puts each file back at the path the import wrote it to.
+        undo ? undefined : plan.restoreAt,
+        undo,
+      );
+    } catch (error) {
+      // The rollback kept the previous record, so its Undo still works. This import's copy goes,
+      // unless the rollback failed too and the copy is the only way back.
+      if (safetyCopy && !(error instanceof AggregateError)) await removePreImportBackup(safetyCopy);
+      throw error;
+    }
+    // The copy an undo used, or the one this import's record replaced, is no longer needed.
+    const unusedCopy = undo ? undoRecord?.copy : replacedCopy;
+    if (unusedCopy) await removePreImportBackup(unusedCopy);
+    return { success: true, imported, warnings };
+  }
+  return {
+    success: true,
+    imported: await importLegacyProfile(db, data, warnings, totalItems, onProgress),
+    warnings,
+  };
+}

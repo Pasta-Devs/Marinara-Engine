@@ -1,7 +1,5 @@
 import { syncCharacterBookFromLorebook } from "../lorebook/character-book-sync.js";
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Character (JSON / V2 Card / CharX)
-// ──────────────────────────────────────────────
+import { discardRestoredWardrobeImages, restoreWardrobeImages } from "../lorebook/wardrobe-images.js";
 import type { DB } from "../../db/connection.js";
 import { characters as charactersTable } from "../../db/schema/index.js";
 import { eq } from "../../db/file-query.js";
@@ -16,10 +14,14 @@ import {
   capImportedRulesetSheets,
   containsDecisionStatements,
   dropUnreadableOnboarding,
+  isJsonRecord,
   isPatternSafe,
   ONBOARDING_MAX_QUESTIONS,
   splitCharacterDescription,
+  withoutScheduleRunState,
   type DescriptionSplitResult,
+  bytesToBase64,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import type {
   CharacterBookEntryPosition,
@@ -28,18 +30,17 @@ import type {
   CreateRegexScriptInput,
   RegexPlacement,
 } from "@marinara-engine/shared";
-import { existsSync, mkdirSync } from "fs";
-import { unlink, writeFile } from "fs/promises";
-import { join } from "path";
-import { randomUUID } from "crypto";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { createFolder, pathExists, removeFile } from "../../platform/import-files.js";
+import { writeFileBytes } from "../../platform/files.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
 import { openZipArchive, type ZipArchive } from "../../lib/zip-reader.js";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "./import-timestamps.js";
 import { restoreSprites } from "./marinara.importer.js";
 
-const AVATAR_DIR = join(DATA_DIR, "avatars");
+const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 /** The import routes' upload limit. A .charx reads its card and icon up to the same size, so raising
  *  the limit raises both. */
 export const IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
@@ -60,9 +61,9 @@ export function takeEmbeddedMarinaraSprites(
   return sprites;
 }
 
-function ensureAvatarDir() {
-  if (!existsSync(AVATAR_DIR)) {
-    mkdirSync(AVATAR_DIR, { recursive: true });
+async function ensureAvatarDir() {
+  if (!pathExists(AVATAR_DIR)) {
+    await createFolder(AVATAR_DIR);
   }
 }
 
@@ -75,7 +76,7 @@ async function removeImportedAvatarFile(avatarPath: string | undefined) {
   const filename = avatarPath.split("/").pop();
   if (!filename) return;
   try {
-    await unlink(join(AVATAR_DIR, filename));
+    await removeFile(dataPath(DATA_DIR, "avatars", filename));
   } catch (err) {
     logger.warn(err, "Failed to roll back imported character avatar");
   }
@@ -98,10 +99,15 @@ async function removeUnusedImportedAvatar(db: DB, avatarPath: string | undefined
   await removeImportedAvatarFile(avatarPath);
 }
 
-async function rollbackImportedCharacter(db: DB, characterId: string | undefined, avatarPath: string | undefined) {
+/** Returns whether the character is gone, so files only it used may be discarded. */
+async function rollbackImportedCharacter(
+  db: DB,
+  characterId: string | undefined,
+  avatarPath: string | undefined,
+): Promise<boolean> {
   if (!characterId) {
     await removeImportedAvatarFile(avatarPath);
-    return;
+    return true;
   }
 
   const characterStorage = createCharactersStorage(db);
@@ -117,13 +123,16 @@ async function rollbackImportedCharacter(db: DB, characterId: string | undefined
     logger.warn(err, "Failed to roll back imported character lorebook");
   }
 
+  let removed = false;
   try {
     await characterStorage.remove(characterId);
+    removed = true;
   } catch (err) {
     logger.warn(err, "Failed to roll back imported character");
   }
 
   await removeImportedAvatarFile(avatarPath);
+  return removed;
 }
 
 /**
@@ -164,6 +173,8 @@ export interface STCharacterImportOptions {
    * "merge" (default) keeps yours and brings in the author's changes, "card" takes the card's, "mine" keeps yours.
    */
   creatorNotes?: CreatorNotesUpdate;
+  /** Which card library the imported card lands in (defaults to "character"). */
+  library?: "character" | "persona";
 }
 
 /** A character in the library that an imported card may be a newer release of. */
@@ -329,26 +340,39 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const avatarDataUrl = raw._avatarDataUrl as string | null;
   delete raw._avatarDataUrl;
 
-  // Extract browser source marker if present
   const botBrowserSource = raw._botBrowserSource as string | null;
   delete raw._botBrowserSource;
 
-  const data = normalizeCharacterData(raw);
-  data.extensions.cardFieldAlternatives = unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives);
+  // Wardrobe pictures arrive embedded; write them to the store before the card is parsed (#10096).
+  const restoredWardrobeImages = await restoreWardrobeImages(
+    raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw,
+  );
+  // Until a card that uses them is written, a failing step leaves the restored pictures unused: drop them.
+  const beforeCardWrite = async <T>(work: () => T | Promise<T>): Promise<T> => {
+    try {
+      return await work();
+    } catch (err) {
+      await discardRestoredWardrobeImages(restoredWardrobeImages);
+      throw err;
+    }
+  };
+  const data = await beforeCardWrite(() => normalizeCharacterData(raw));
+  data.extensions.cardFieldAlternatives = await beforeCardWrite(() =>
+    unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives),
+  );
   const rawEmbeddedLorebook = extractRawCharacterBook(raw) ?? data.character_book;
   if (rawEmbeddedLorebook) {
-    data.character_book = normalizeCharacterBook(rawEmbeddedLorebook);
+    data.character_book = await beforeCardWrite(() => normalizeCharacterBook(rawEmbeddedLorebook));
   }
-  data.tags = await filterImportedTags(data.tags, db, tagImportMode, options?.existingTagKeys);
+  data.tags = await beforeCardWrite(() => filterImportedTags(data.tags, db, tagImportMode, options?.existingTagKeys));
 
   // Cards that keep everything in the description are split into Marinara's fields when asked.
   // The card is imported as it came and the split is saved afterwards as a new card version, so
   // the unsplit card stays in the version history. The outcome is reported for every card, so the
   // import list can show the same summary as the editor's split dialog.
-  const split = options?.splitDescription ? splitCharacterDescription(data) : null;
+  const split = options?.splitDescription ? await beforeCardWrite(() => splitCharacterDescription(data)) : null;
   let descriptionSplit: DescriptionSplitResult | null = split;
 
-  // Tag with browser source if imported from browser
   if (botBrowserSource) {
     data.extensions.botBrowserSource = botBrowserSource;
   }
@@ -394,17 +418,29 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       const avatarBuffer = Buffer.from(base64, "base64");
       const imageInfo = isAllowedImageBuffer(avatarBuffer, declaredExt ? `.${declaredExt}` : undefined);
       if (imageInfo) {
-        ensureAvatarDir();
-        const filename = `${randomUUID()}.${imageInfo.ext}`;
-        const filePath = join(AVATAR_DIR, filename);
-        await writeFile(filePath, avatarBuffer);
+        const filename = `${crypto.randomUUID()}.${imageInfo.ext}`;
+        const filePath = dataPath(DATA_DIR, "avatars", filename);
+        await beforeCardWrite(async () => {
+          await ensureAvatarDir();
+          await writeFileBytes(filePath, avatarBuffer);
+        });
         avatarPath = `/api/avatars/file/${filename}`;
       }
     }
   }
 
   if (options?.updateCharacterId) {
+    // A failure before the card write starts leaves the restored pictures unused. Once it has started, a failure
+    // (its read-back, regex scripts, lorebook) may come after a saved card that names them: keep them then.
+    let cardWriteStarted = false;
+    const keepWardrobeImages = <T extends { success: boolean }>(result: T) => {
+      if (!result.success && !cardWriteStarted) void discardRestoredWardrobeImages(restoredWardrobeImages);
+      return result;
+    };
     return updateCharacterFromCard({
+      onCardWriteStarted: () => {
+        cardWriteStarted = true;
+      },
       db,
       characterId: options.updateCharacterId,
       raw,
@@ -419,20 +455,33 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       embeddedSpriteCatalog,
       split,
       options,
+    }).then(keepWardrobeImages, async (err: unknown) => {
+      if (!cardWriteStarted) await discardRestoredWardrobeImages(restoredWardrobeImages);
+      throw err;
     });
   }
 
   let character: unknown;
   try {
-    character = await storage.create(data, avatarPath, normalizedTimestamps);
+    // Shared plans and link stamps name other characters' ids; a new card plans its own. An update keeps its own.
+    // Stripped on `data` itself, since later writes (the embedded lorebook's beforeCommit) spread its extensions.
+    if (isJsonRecord(data.extensions?.conversationSchedule)) {
+      data.extensions.conversationSchedule = withoutScheduleRunState(
+        data.extensions.conversationSchedule,
+      ) as typeof data.extensions.conversationSchedule;
+    }
+    character = await storage.create(data, avatarPath, normalizedTimestamps, null, options?.library);
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);
+    // The wardrobe pictures stay: create() may have saved the card before failing (its read-back), and an orphan
+    // file is cheaper than a saved card whose pictures are gone.
     throw err;
   }
   const charId = (character as { id?: string } | null)?.id;
   if (!charId) {
     await removeUnusedImportedAvatar(db, avatarPath);
+    // As above: the write was attempted, so the wardrobe pictures stay.
     return { success: false, error: "Failed to create character" };
   }
 
@@ -476,7 +525,10 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
         notes: result.notes,
       };
     } catch (err) {
-      await rollbackImportedCharacter(db, charId, avatarPath);
+      // Only once the character is really gone: a card left behind still names these pictures.
+      if (await rollbackImportedCharacter(db, charId, avatarPath)) {
+        await discardRestoredWardrobeImages(restoredWardrobeImages);
+      }
       logger.warn(err, "Rolled back character import after embedded lorebook import failed");
       throw err;
     }
@@ -572,10 +624,6 @@ function cardTopLevelExtensions(card: Record<string, unknown>): Record<string, u
   if (picked.depth_prompt === undefined && card.depthPrompt !== undefined) picked.depth_prompt = card.depthPrompt;
   if (picked.regex_scripts === undefined && card.regexScripts !== undefined) picked.regex_scripts = card.regexScripts;
   return picked;
-}
-
-function recordOrEmpty(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 /** The extensions a card file itself carries, read the way normalizeCharacterData reads that format. */
@@ -722,17 +770,22 @@ export type CharacterMatchCandidates = Array<{
   updatedAt: string;
 }>;
 
-export async function loadCharacterMatchCandidates(db: DB): Promise<CharacterMatchCandidates> {
+export async function loadCharacterMatchCandidates(
+  db: DB,
+  library?: "character" | "persona",
+): Promise<CharacterMatchCandidates> {
   const rows = await db
     .select({
       id: charactersTable.id,
       data: charactersTable.data,
       avatarPath: charactersTable.avatarPath,
       updatedAt: charactersTable.updatedAt,
+      library: charactersTable.library,
     })
     .from(charactersTable);
   const candidates: CharacterMatchCandidates = [];
   for (const row of rows) {
+    if (library && (row.library ?? "character") !== library) continue;
     try {
       const data = JSON.parse(row.data) as unknown;
       if (!data || typeof data !== "object") continue;
@@ -812,6 +865,7 @@ const USER_OWNED_EXTENSION_KEYS = new Set([
   "conversationStatusOverride",
   "conversationSchedule",
   "conversationScheduleAutoRenew",
+  "conversationScheduleLinks",
   "phoneticName",
   "combatIcon",
   "rulesetSheets",
@@ -824,6 +878,8 @@ const USER_OWNED_EXTENSION_KEYS = new Set([
 const CARD_TEXT_EXTENSION_KEYS = ["appearance", "backstory"] as const;
 
 async function updateCharacterFromCard(input: {
+  /** Called right before the card is written: from then on its wardrobe pictures may belong to a saved card. */
+  onCardWriteStarted?: () => void;
   db: DB;
   characterId: string;
   raw: Record<string, unknown>;
@@ -908,6 +964,7 @@ async function updateCharacterFromCard(input: {
       if (currentExtensions.versioningEnabled === false) {
         await storage.createVersionSnapshot(characterId, { source: "card-update", reason: versionReason });
       }
+      input.onCardWriteStarted?.();
       const updated = await storage.update(
         characterId,
         { ...cardFields, tags, extensions } as CharacterData,
@@ -1072,7 +1129,6 @@ export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImpo
   const assets = cardData.assets as Array<{ type: string; uri: string; name: string; ext: string }> | undefined;
 
   if (assets && Array.isArray(assets)) {
-    // Find the main icon asset
     const mainIcon =
       assets.find((a) => a.type === "icon" && a.name === "main") ?? assets.find((a) => a.type === "icon");
 
@@ -1094,7 +1150,7 @@ export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImpo
         const data = entry.read(IMPORT_BODY_LIMIT_BYTES);
         const imageInfo = isAllowedImageBuffer(data, `.${ext}`);
         if (imageInfo) {
-          avatarDataUrl = `data:${imageInfo.mimeType};base64,${data.toString("base64")}`;
+          avatarDataUrl = `data:${imageInfo.mimeType};base64,${bytesToBase64(data)}`;
           break;
         }
       }
@@ -1219,10 +1275,6 @@ function normalizeCharacterBookRole(value: unknown): CharacterBookEntryRole | un
   return undefined;
 }
 
-function optionalRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function pickDefinedFields(source: Record<string, unknown>, fields: string[]): Record<string, unknown> {
   const picked: Record<string, unknown> = {};
   for (const field of fields) {
@@ -1341,7 +1393,7 @@ function resolveCharXAsset(zip: ZipArchive, uri: string, ext?: string): string |
   const fileExt = ext ?? zipPath.split(".").pop() ?? "png";
   const imageInfo = isAllowedImageBuffer(data, `.${fileExt}`);
   if (!imageInfo) return null;
-  return `data:${imageInfo.mimeType};base64,${data.toString("base64")}`;
+  return `data:${imageInfo.mimeType};base64,${bytesToBase64(data)}`;
 }
 
 function normalizeV2(raw: Record<string, unknown>): CharacterData {
@@ -1349,7 +1401,7 @@ function normalizeV2(raw: Record<string, unknown>): CharacterData {
   // The raw key is taken out of the spread below, so a value that is not a sheet map leaves nothing.
   const { rulesetSheets: rawRulesetSheets, ...extensionsWithOnboarding } = {
     ...cardTopLevelExtensions(raw),
-    ...optionalRecord(raw.extensions),
+    ...recordOrEmpty(raw.extensions),
   };
   const onboardingImport = dropUnreadableOnboarding(extensionsWithOnboarding);
   const rawExtensions = onboardingImport.extensions;
@@ -1479,14 +1531,14 @@ function convertV1toV2(raw: Record<string, unknown>): CharacterData {
     creator: raw.creator ?? "",
     character_version: raw.character_version ?? "",
     alternate_greetings: raw.alternate_greetings ?? [],
-    extensions: { ...cardTopLevelExtensions(raw), ...optionalRecord(raw.extensions) },
+    extensions: { ...cardTopLevelExtensions(raw), ...recordOrEmpty(raw.extensions) },
     character_book: raw.character_book ?? null,
   });
 }
 
 function convertRisuToV2(raw: Record<string, unknown>): CharacterData {
   const risuExtensions: Record<string, unknown> = {
-    ...optionalRecord(raw.extensions),
+    ...recordOrEmpty(raw.extensions),
     ...pickDefinedFields(raw, [
       "depth_prompt",
       "depthPrompt",

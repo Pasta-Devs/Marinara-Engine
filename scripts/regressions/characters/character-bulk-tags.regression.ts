@@ -47,14 +47,11 @@ assert.deepEqual(summary.renamed, [{ from: "old", to: "new", count: 1 }]);
 assert.deepEqual(summary.removed, [{ tag: "drop", count: 1 }]);
 assert.deepEqual(summary.added, [{ tag: "keep", count: 1 }], "only cards missing the tag count as added");
 
-// ── Character editor tag suggestions (#7427) ──
-const characterEditorSource = readFileSync(
-  new URL("../../../packages/client/src/components/characters/CharacterEditor.tsx", import.meta.url),
+// ── Card editor tag suggestions (#7427); both editors render the shared CardTagsField ──
+const metadataTabSource = readFileSync(
+  new URL("../../../packages/client/src/components/cards/CardTagsField.tsx", import.meta.url),
   "utf8",
 );
-const metadataTabStart = characterEditorSource.indexOf("function MetadataTab(");
-assert.ok(metadataTabStart >= 0, "the Metadata tab remains discoverable");
-const metadataTabSource = characterEditorSource.slice(metadataTabStart);
 assert.match(
   metadataTabSource,
   /addTag\(\[\.\.\.newTag\.split\(","\)\.slice\(0, -1\), tag\]\.join\(","\)\)/u,
@@ -77,8 +74,13 @@ assert.match(
 );
 assert.match(
   metadataTabSource,
-  /useAllCharacterCatalog\(tagCatalogRequested\)/u,
+  /useAllCharacterCatalog\(tagCatalogRequested && library === "character"\)/u,
   "the whole library is only fetched once the tag field is used",
+);
+assert.match(
+  metadataTabSource,
+  /usePersonas\(tagCatalogRequested && library === "persona"\)/u,
+  "a persona's suggestions come from the persona library, also only once the field is used",
 );
 
 // ── Route: atomic per character, recorded in version history ──

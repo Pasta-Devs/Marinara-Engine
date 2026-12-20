@@ -1,19 +1,12 @@
-import type { Dirent } from "node:fs";
-import { readdir, readFile, stat, unlink } from "node:fs/promises";
-import { basename, dirname, extname, join } from "node:path";
+import { extname, relative } from "../../platform/host-path.js";
 import type { DB } from "../../db/connection.js";
 import { inArray } from "../../db/file-query.js";
-import { encodeShardKey, isLazyUnitTable, isShardDataFileName } from "../../db/file-backed-store.js";
-import {
-  characterCardVersions,
-  characterGroups,
-  characters,
-  personaCardVersions,
-  personas,
-} from "../../db/schema/index.js";
+import { isLazyUnitTable } from "../../db/file-backed-store.js";
+import { characterCardVersions, characterGroups, characters } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
-import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { MediaFolderEscapeError, openMediaStore } from "../../platform/media-store.js";
 import { resolveInside } from "../../utils/security.js";
 
 const LOCAL_AVATAR_PREFIX = "/api/avatars/file/";
@@ -56,7 +49,7 @@ export async function withAvatarFileLifecycleLock<T>(operation: () => Promise<T>
 /** Resolve a stored app avatar URL without permitting nested paths or root escape. */
 export function resolveStoredAvatarFile(
   avatarPath: string | null | undefined,
-  avatarRoot = join(DATA_DIR, "avatars"),
+  avatarRoot = dataPath(DATA_DIR, "avatars"),
 ): string | null {
   if (!avatarPath?.startsWith(LOCAL_AVATAR_PREFIX)) return null;
 
@@ -83,13 +76,18 @@ export function resolveStoredAvatarFile(
 
 // The avatar folder is reachable by Professor Mari's shell when the data dir sits inside her workspace. A file is removed
 // by its name in the real avatar folder: a link at the name is removed, never followed, and a folder that is a link
-// (or sits behind one) keeps its files, orphans at worst.
-function realAvatarFile(avatarRoot: string, filePath: string): string | null {
+// (or sits behind one) keeps its files, orphans at worst. True when the file was removed; a failure is logged as
+// `failure` with the file's path.
+async function removeAvatarFile(avatarRoot: string, filePath: string, failure: string): Promise<boolean> {
   try {
-    return join(realPathInAppFolder(avatarRoot, dirname(filePath)), basename(filePath));
+    return await openMediaStore("avatars", avatarRoot).removeName(relative(avatarRoot, filePath));
   } catch (error) {
-    logger.warn(error, "Kept avatar file %s: its folder's real path is outside the avatar folder", filePath);
-    return null;
+    if (error instanceof MediaFolderEscapeError) {
+      logger.warn(error.cause, "Kept avatar file %s: its folder's real path is outside the avatar folder", filePath);
+    } else {
+      logger.warn(error, failure, filePath);
+    }
+    return false;
   }
 }
 
@@ -99,15 +97,7 @@ export async function removeUnattachedAvatarFile(
 ): Promise<void> {
   const filePath = "filePath" in target ? target.filePath : resolveStoredAvatarFile(target.avatarPath);
   if (!filePath) return;
-  const realPath = realAvatarFile(join(DATA_DIR, "avatars"), filePath);
-  if (!realPath) return;
-  try {
-    await unlink(realPath);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      logger.warn(error, "Could not remove unattached avatar file %s", filePath);
-    }
-  }
+  await removeAvatarFile(dataPath(DATA_DIR, "avatars"), filePath, "Could not remove unattached avatar file %s");
 }
 
 function avatarPaths(rows: Array<{ avatarPath: string | null }>) {
@@ -133,32 +123,26 @@ export async function collectPersonaAvatarPaths(db: DB, personaIds: readonly str
   const ids = Array.from(new Set(personaIds.filter(Boolean)));
   if (ids.length === 0) return [];
   const [current, versions] = await Promise.all([
-    db.select({ avatarPath: personas.avatarPath }).from(personas).where(inArray(personas.id, ids)),
+    // Persona cards and their saved versions live in the character tables since storage format 12 (#10015).
+    db.select({ avatarPath: characters.avatarPath }).from(characters).where(inArray(characters.id, ids)),
     db
-      .select({ avatarPath: personaCardVersions.avatarPath })
-      .from(personaCardVersions)
-      .where(inArray(personaCardVersions.personaId, ids)),
+      .select({ avatarPath: characterCardVersions.avatarPath })
+      .from(characterCardVersions)
+      .where(inArray(characterCardVersions.characterId, ids)),
   ]);
   return Array.from(new Set([...avatarPaths(current), ...avatarPaths(versions)]));
 }
 
 async function referencedAvatarFiles(db: DB, avatarRoot: string): Promise<Set<string>> {
-  const [characterRows, characterVersionRows, personaRows, personaVersionRows, groupRows] = await Promise.all([
+  // Both card libraries (and their saved versions) live in the character tables since storage format 12.
+  const [characterRows, characterVersionRows, groupRows] = await Promise.all([
     db.select({ avatarPath: characters.avatarPath }).from(characters),
     db.select({ avatarPath: characterCardVersions.avatarPath }).from(characterCardVersions),
-    db.select({ avatarPath: personas.avatarPath }).from(personas),
-    db.select({ avatarPath: personaCardVersions.avatarPath }).from(personaCardVersions),
     db.select({ avatarPath: characterGroups.avatarPath }).from(characterGroups),
   ]);
 
   const referenced = new Set<string>();
-  for (const avatarPath of avatarPaths([
-    ...characterRows,
-    ...characterVersionRows,
-    ...personaRows,
-    ...personaVersionRows,
-    ...groupRows,
-  ])) {
+  for (const avatarPath of avatarPaths([...characterRows, ...characterVersionRows, ...groupRows])) {
     const filePath = resolveStoredAvatarFile(avatarPath, avatarRoot);
     if (filePath) referenced.add(filePath);
   }
@@ -211,7 +195,7 @@ async function frozenIdentityAvatarFiles(
       for (const filePath of await referencedAvatarFiles(db, avatarRoot)) {
         if (candidates.has(filePath)) files.add(filePath);
       }
-      const residentNames = new Set([...store.getResidentChatUnits()].map((key) => `${encodeShardKey(key)}.json`));
+      const resident = store.getResidentChatUnits();
       const fullyResident = store.getFullyResidentLazyTables();
       // No awaits while sampling resident rows: eviction afterward cannot hide captured refs.
       for (const table of IDENTITY_HISTORY_TABLES) {
@@ -224,29 +208,16 @@ async function frozenIdentityAvatarFiles(
       const generations = new Map(
         IDENTITY_HISTORY_TABLES.map((table) => [table, store.getTableWriteGeneration(table)]),
       );
-      return { residentNames, fullyResident, generations };
+      return { resident, fullyResident, generations };
     });
     const result = { files, generations: snapshot.generations };
     if (files.size === candidates.size) return result;
     for (const table of IDENTITY_HISTORY_TABLES) {
       if (isLazyUnitTable(table) && !snapshot.fullyResident.has(table)) {
-        const shardDir = join(store.rootDir, "tables", table);
-        let entries: string[];
-        try {
-          entries = await readdir(shardDir);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-          entries = [];
-        }
-        // Include lone backups after interrupted flushes; a valid primary is canonical.
-        const names = new Set(entries.filter(isShardDataFileName));
-        for (const entry of entries) {
-          if (entry.endsWith(".json.bak") && isShardDataFileName(entry.slice(0, -4))) names.add(entry.slice(0, -4));
-        }
-        for (const name of names) {
-          if (snapshot.residentNames.has(name)) continue;
-          const path = join(shardDir, name);
-          const rows = JSON.parse(await readFile(entries.includes(name) ? path : `${path}.bak`, "utf8")) as unknown;
+        // Lone backups after interrupted flushes are included; a valid primary is canonical.
+        for (const shard of await store.peekShardFiles(table, { skip: snapshot.resident })) {
+          // Read off the event loop, as before the store owned this scan: a large shard must not hold up other requests.
+          const rows = await shard.readInBackground();
           if (!Array.isArray(rows)) throw new Error("Invalid identity history shard");
           for (const row of rows) {
             readRow(table, row);
@@ -299,29 +270,27 @@ async function abandonedAvatarFilesUnlocked(input: {
   nowMs: number;
 }): Promise<AbandonedAvatarFile[]> {
   // Listed in the real avatar folder, so a linked avatar folder offers no candidates at all.
-  let realRoot: string;
-  let entries: Dirent[];
+  const avatars = openMediaStore("avatars", input.avatarRoot);
+  let names: string[];
   try {
-    realRoot = realPathInAppFolder(input.avatarRoot, input.avatarRoot);
+    names = await avatars.realFileNames();
   } catch (error) {
-    logger.warn(error, "Skipped the abandoned avatar scan: the avatar folder's real path is outside the data dir");
+    if (!(error instanceof MediaFolderEscapeError)) throw error;
+    logger.warn(
+      error.cause,
+      "Skipped the abandoned avatar scan: the avatar folder's real path is outside the data dir",
+    );
     return [];
-  }
-  try {
-    entries = await readdir(realRoot, { withFileTypes: true });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
   }
 
   const abandoned: AbandonedAvatarFile[] = [];
-  for (const entry of entries) {
-    if (!entry.isFile() || !STORED_AVATAR_EXTENSIONS.has(extname(entry.name).toLowerCase())) continue;
-    const filePath = resolveInside(input.avatarRoot, entry.name);
+  for (const name of names) {
+    if (!STORED_AVATAR_EXTENSIONS.has(extname(name).toLowerCase())) continue;
+    const filePath = resolveInside(input.avatarRoot, name);
     try {
-      const fileStat = await stat(join(realRoot, entry.name));
-      if (!fileStat.isFile() || input.nowMs - fileStat.mtimeMs < input.minimumAgeMs) continue;
-      abandoned.push({ filePath, bytes: fileStat.size });
+      const file = await avatars.stat(name);
+      if (file?.kind !== "file" || input.nowMs - file.lastModified < input.minimumAgeMs) continue;
+      abandoned.push({ filePath, bytes: file.size });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         logger.warn(error, "Could not inspect possible abandoned avatar file %s", filePath);
@@ -348,7 +317,7 @@ export async function scanAbandonedAvatarFiles(input: {
   /** Test-only age override. */
   minimumAgeMs?: number;
 }): Promise<AbandonedAvatarFileSummary> {
-  const avatarRoot = input.avatarRoot ?? join(DATA_DIR, "avatars");
+  const avatarRoot = input.avatarRoot ?? dataPath(DATA_DIR, "avatars");
   const abandoned = await abandonedAvatarFilesUnlocked({
     avatarRoot,
     minimumAgeMs: input.minimumAgeMs ?? ABANDONED_AVATAR_MIN_AGE_MS,
@@ -373,7 +342,7 @@ export async function deleteAbandonedAvatarFiles(input: {
   /** Test-only age override. */
   minimumAgeMs?: number;
 }): Promise<AbandonedAvatarFileSummary> {
-  const avatarRoot = input.avatarRoot ?? join(DATA_DIR, "avatars");
+  const avatarRoot = input.avatarRoot ?? dataPath(DATA_DIR, "avatars");
   const abandoned = await abandonedAvatarFilesUnlocked({
     avatarRoot,
     minimumAgeMs: input.minimumAgeMs ?? ABANDONED_AVATAR_MIN_AGE_MS,
@@ -385,15 +354,8 @@ export async function deleteAbandonedAvatarFiles(input: {
       const deleted: AbandonedAvatarFile[] = [];
       for (const file of await excludeFrozenAvatarFiles(input.db, avatarRoot, abandoned, frozen)) {
         if (!frozenIdentityHistoryUnchanged(input.db, frozen)) break;
-        const realPath = realAvatarFile(avatarRoot, file.filePath);
-        if (!realPath) continue;
-        try {
-          await unlink(realPath);
+        if (await removeAvatarFile(avatarRoot, file.filePath, "Could not remove abandoned avatar file %s")) {
           deleted.push(file);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-            logger.warn(error, "Could not remove abandoned avatar file %s", file.filePath);
-          }
         }
       }
       return summarizeAbandonedAvatarFiles(deleted);
@@ -408,7 +370,7 @@ export async function unlinkAvatarFilesIfUnreferenced(input: {
   /** Test-only filesystem override. */
   avatarRoot?: string;
 }): Promise<number> {
-  const avatarRoot = input.avatarRoot ?? join(DATA_DIR, "avatars");
+  const avatarRoot = input.avatarRoot ?? dataPath(DATA_DIR, "avatars");
   const candidates = new Set<string>();
   for (const avatarPath of input.avatarPaths) {
     const filePath = resolveStoredAvatarFile(avatarPath, avatarRoot);
@@ -423,16 +385,7 @@ export async function unlinkAvatarFilesIfUnreferenced(input: {
       let deleted = 0;
       for (const { filePath } of await excludeFrozenAvatarFiles(input.db, avatarRoot, files, frozen)) {
         if (!frozenIdentityHistoryUnchanged(input.db, frozen)) break;
-        const realPath = realAvatarFile(avatarRoot, filePath);
-        if (!realPath) continue;
-        try {
-          await unlink(realPath);
-          deleted++;
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-            logger.warn(error, "Could not remove unreferenced avatar file %s", filePath);
-          }
-        }
+        if (await removeAvatarFile(avatarRoot, filePath, "Could not remove unreferenced avatar file %s")) deleted++;
       }
       return deleted;
     }),
@@ -458,7 +411,7 @@ export async function mutateAvatarReferencesAndCleanup<T>(input: {
     ? await unlinkAvatarFilesIfUnreferenced({
         db: input.db,
         avatarPaths,
-        avatarRoot: input.avatarRoot ?? join(DATA_DIR, "avatars"),
+        avatarRoot: input.avatarRoot ?? dataPath(DATA_DIR, "avatars"),
       })
     : 0;
   return { result, filesDeleted };

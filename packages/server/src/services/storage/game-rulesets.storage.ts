@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Storage: community rulesets
 //
 // The write side of `game_rulesets`. Everything a stored version has to satisfy is checked HERE,
@@ -17,16 +16,17 @@
 // Its translation is kept the same way, `{ <language>: <sha256> }`, but is display only and so no part of
 // the version: the import keeps the one in the Engine's language (1.811), and importing the same version
 // again in another language replaces it.
-// ──────────────────────────────────────────────
 
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   communityRulesetId,
   isCommunityRulesetId,
   parseRulesetCatalogFile,
   rulesetHangsOnRowIssues,
+  rulesetBuilderChoicesIssues,
   rulesetCatalogEntryIssues,
   type RulesetCatalogEntriesById,
+  type RulesetCatalogEntry,
   parseRulesetDefinition,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_LOCALE_MAX_BYTES,
@@ -35,6 +35,7 @@ import {
   rulesetLocaleOfAssetPath,
   rulesetLocaleAssetPath,
   rulesetSourceUrlSchema,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { and, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -112,7 +113,7 @@ export function gameRulesetRowId(rulesetId: string, version: number): string {
 /** The size sentence, or null when the file fits. Exported so the import route can refuse an
  *  oversized file before it parses it, and still say exactly what this write path would say. */
 export function rulesetSizeIssue(definition: string): string | null {
-  const bytes = Buffer.byteLength(definition, "utf8");
+  const bytes = utf8ByteLength(definition);
   return bytes > RULESET_MAX_BYTES
     ? `The ruleset file is ${bytes} bytes, over the ${RULESET_MAX_BYTES}-byte limit`
     : null;
@@ -182,7 +183,7 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
     if (!parsed.definition.catalogs?.some((catalog) => catalog.id === id && catalog.asset)) {
       throw new RulesetRefusedError(`The package has a file for "${id}", which is not a catalog file of this ruleset`);
     }
-    const bytes = Buffer.byteLength(text, "utf8");
+    const bytes = utf8ByteLength(text);
     if (bytes > RULESET_CATALOG_MAX_BYTES) {
       throw new RulesetRefusedError(
         `The catalog "${id}" is ${bytes} bytes, over the ${RULESET_CATALOG_MAX_BYTES}-byte limit`,
@@ -209,7 +210,7 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
     if (rulesetLocaleOfAssetPath(rulesetLocaleAssetPath(language)) !== language)
       throw new RulesetRefusedError(`"${language}" is not a language a translation is named by`);
     const text = input.locales![language]!;
-    if (Buffer.byteLength(text, "utf8") > RULESET_LOCALE_MAX_BYTES)
+    if (utf8ByteLength(text) > RULESET_LOCALE_MAX_BYTES)
       throw new RulesetRefusedError(
         `The translation into "${language}" is over the ${RULESET_LOCALE_MAX_BYTES}-byte limit`,
       );
@@ -237,12 +238,18 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
   // The pools hang-ons name off list rows, now every catalog's rows are here (1.405).
   const rowIssues = rulesetHangsOnRowIssues(complete);
   if (rowIssues.length) throw new RulesetRefusedError(`The ruleset is not usable: ${rowIssues.slice(0, 5).join("; ")}`);
+  const chainsGrants = (entry: RulesetCatalogEntry) =>
+    entry.grants?.trained?.fromChoices ||
+    entry.grants?.entries?.add?.some((given) => given.applyGrants) ||
+    entry.grants?.entries?.choose?.some((choice) => choice.applyGrants);
   for (const catalog of complete.catalogs ?? []) {
     // What names entries of other catalogs: a creature's spells, an entry's amends (1.302), the
-    // weapons it conjures (1.306).
+    // weapons it conjures (1.306), the choices a grant raises and the entries whose grants it applies
+    // (1.871).
     if (
       !catalog.entries?.some(
-        (entry) => entry.creature?.spellcasting || entry.mechanics?.amends || entry.mechanics?.conjures,
+        (entry) =>
+          entry.creature?.spellcasting || entry.mechanics?.amends || entry.mechanics?.conjures || chainsGrants(entry),
       )
     )
       continue;
@@ -255,14 +262,24 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
           .join("; ")}`,
       );
   }
+  // A catalog in the ruleset itself is checked with it, while a file it names may still be unread: once
+  // every file is here, what that check deferred is checked again.
+  if (complete.catalogs?.some((catalog) => !catalog.asset && catalog.entries?.some(chainsGrants))) {
+    const issues = rulesetBuilderChoicesIssues(complete);
+    if (issues.length)
+      throw new RulesetRefusedError(
+        `The ruleset is not usable: ${issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+          .join("; ")}`,
+      );
+  }
 }
-
-const sha256Of = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
 /** A version's catalog files as its row names them: `{ <id>: <sha256> }` in id order, as JSON, or null. */
 function catalogMap(catalogs: Record<string, string> | undefined): string | null {
   const ids = Object.keys(catalogs ?? {}).sort();
-  return ids.length ? JSON.stringify(Object.fromEntries(ids.map((id) => [id, sha256Of(catalogs![id]!)]))) : null;
+  return ids.length ? JSON.stringify(Object.fromEntries(ids.map((id) => [id, sha256Hex(catalogs![id]!)]))) : null;
 }
 
 /** The sha256 values a row's catalogs and translations name. */
@@ -313,13 +330,13 @@ export function createGameRulesetsStorage(db: DB) {
      *  refuses it because that version already means something else. */
     async put(input: PutGameRulesetInput): Promise<PutGameRulesetResult> {
       assertStorableRuleset(input);
-      const sha256 = sha256Of(input.definition);
+      const sha256 = sha256Hex(input.definition);
       const catalogs = catalogMap(input.catalogs);
       const locales = catalogMap(input.locales);
       // Each text once, by its content: a new version that keeps a catalog or translation adds nothing.
       const keep = async (tx: Pick<DB, "select" | "insert">, texts: Record<string, string> | undefined) => {
         for (const text of Object.values(texts ?? {})) {
-          const id = sha256Of(text);
+          const id = sha256Hex(text);
           const kept = await tx.select().from(gameRulesetCatalogs).where(eq(gameRulesetCatalogs.id, id));
           if (!kept.length) await tx.insert(gameRulesetCatalogs).values({ id, text, createdAt: now() });
         }
@@ -410,7 +427,7 @@ export function createGameRulesetsStorage(db: DB) {
         text: string;
       }>;
       const text = files[0]?.text;
-      return text !== undefined && sha256Of(text) === sha256 ? { sha256, text } : null;
+      return text !== undefined && sha256Hex(text) === sha256 ? { sha256, text } : null;
     },
 
     /** A stored version's translation into one language (1.811), checked against the sha256 its row
@@ -434,7 +451,7 @@ export function createGameRulesetsStorage(db: DB) {
         text: string;
       }>;
       const text = files[0]?.text;
-      return text !== undefined && sha256Of(text) === sha256 ? { sha256, text } : null;
+      return text !== undefined && sha256Hex(text) === sha256 ? { sha256, text } : null;
     },
 
     /** Forget every stored version of one ruleset, and say how many went. Whether a game still
