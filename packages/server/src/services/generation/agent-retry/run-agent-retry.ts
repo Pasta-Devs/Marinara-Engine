@@ -574,6 +574,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       preGenerationAgentContext.chatMacroVariables = variablesAt(retryMessageId, true);
       preGenerationAgentContext.signal = abortController.signal;
     }
+    // Commit setup writes once. The shorter pre-reply view exists only to render the agent's input.
     await runRetrySetupPhase(abortController.signal, () =>
       persistRetryMacroVariables(
         chats,
@@ -583,17 +584,6 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
         abortController.signal,
       ),
     );
-    if (preGenerationAgentContextResult) {
-      await runRetrySetupPhase(abortController.signal, () =>
-        persistRetryMacroVariables(
-          chats,
-          chatId,
-          preGenerationAgentContextResult.initialMacroVariables,
-          preGenerationAgentContextResult.macroVariables,
-          abortController.signal,
-        ),
-      );
-    }
 
     // Decision statements in the retried agents' templates (#6569), asked the way the
     // live turn asked them: pre-generation agents read the chat before the reply, the

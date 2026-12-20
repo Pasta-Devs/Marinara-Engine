@@ -972,6 +972,54 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "each bracketed profile settles its own conditions before the responder is chosen",
+    run() {
+      const context = {
+        user: "User",
+        char: "Alice",
+        characters: ["Alice", "Bob"],
+        variables: {},
+        characterProfiles: [{ name: "Alice" }, { name: "Bob" }],
+      };
+      for (const deferCharacterMacros of ["names", "all"] as const) {
+        const rendered = resolveMacros(
+          '[\n{{char}}: {{#if char == "Alice"}}open{{else}}quiet{{/if}}\n]\nSpeaker: {{char}}',
+          context,
+          { deferCharacterMacros },
+        );
+        for (const name of context.characters)
+          assert.equal(
+            resolveDeferredCharacterMacros(rendered, { name }, context),
+            `[\nAlice: open\n]\n[\nBob: quiet\n]\nSpeaker: ${name}`,
+          );
+      }
+    },
+  },
+  {
+    name: "XML agent prompts use the original Decision question for answers, choices and missing answers",
+    run() {
+      const unanswered = new Set<string>();
+      const context = makeRegressionAgentContext({
+        chatMacroVariables: { place: "A&B" },
+        decisions: {
+          answers: new Map([["Visit A&B?", true]]),
+          choices: new Map([["Route to A&B?", "north"]]),
+          unanswered,
+        },
+      });
+      const template =
+        '{{#if decision:"Visit {{getvar::place}}?"}}yes{{else}}no{{/if}} ' +
+        '{{#if decision_choice:"Route to {{getvar::place}}?" == "north"}}north{{else}}other{{/if}} ' +
+        '{{#if decision_choice:"Unknown {{getvar::place}}?" != "south"}}wrong{{/if}}' +
+        "<place>{{place}}</place>";
+      assert.equal(
+        renderAgentPromptTemplate(template, {}, context, { escapeValues: true }),
+        "yes north <place>A&amp;B</place>",
+      );
+      assert.deepEqual([...unanswered], ["Unknown A&B?"]);
+    },
+  },
+  {
     name: "XML agent templates escape chat variables in each character block",
     run() {
       const context = makeRegressionAgentContext({

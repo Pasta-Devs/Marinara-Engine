@@ -936,9 +936,11 @@ export function resolveCharacterScopedMacros(
   options: ResolveMacroOptions = {},
 ): string {
   const scopedContext = macroContextForCharacterProfile(profile, baseContext);
-  const scoped = resolveConditionalBlocks(stripMacroComments(template), scopedContext, options);
+  // This block already belongs to one profile, even when the surrounding prompt awaits a speaker.
+  const scopedOptions = options.deferCharacterMacros ? { ...options, deferCharacterMacros: undefined } : options;
+  const scoped = resolveConditionalBlocks(stripMacroComments(template), scopedContext, scopedOptions);
   const field = (name: CharacterFieldMacroName) =>
-    resolveCharacterFieldValue(profile, name, depth, baseContext, options);
+    resolveCharacterFieldValue(profile, name, depth, baseContext, scopedOptions);
   return scoped
     .replace(/\{\{\s*original\s*\}\}/gi, "")
     .replace(/\{\{\s*char(?:Name)?\s*\}\}/gi, () => profile.name)
@@ -1445,8 +1447,14 @@ export function normalizeDecisionQuestion(text: string): string {
  * stored and looked up under. Collection and evaluation both go through here, so the
  * two can never disagree about what was asked.
  */
-export function resolveDecisionQuestionText(question: string, ctx: MacroContext): string {
-  return normalizeDecisionQuestion(resolveMacros(question, { ...ctx, decisions: undefined }, { trimResult: true }));
+export function resolveDecisionQuestionText(
+  question: string,
+  ctx: MacroContext,
+  options?: ResolveMacroOptions,
+): string {
+  const resolved = resolveMacros(question, { ...ctx, decisions: undefined }, { trimResult: true });
+  // Answers are keyed by the original question even when an XML template interpolated some of it.
+  return normalizeDecisionQuestion(options?.interpolatedValues?.decode(resolved) ?? resolved);
 }
 
 export interface CollectedDecisionQuestion extends DecisionStatementModifiers {
@@ -1580,7 +1588,7 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
   // true on every turn.
   const decisionQuestion = decisionQuestionFromOperand(raw);
   if (decisionQuestion !== null) {
-    const key = resolveDecisionQuestionText(decisionQuestion, ctx);
+    const key = resolveDecisionQuestionText(decisionQuestion, ctx, options);
     const answer = ctx.decisions?.answers?.get(key);
     if (answer === undefined && key) ctx.decisions?.unanswered?.add(key);
     return answer === true ? "true" : "";
@@ -1589,7 +1597,7 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
   // nothing an author would write, so every branch that names an option is false.
   const choiceQuestion = decisionChoiceQuestionFromOperand(raw);
   if (choiceQuestion !== null) {
-    const key = resolveDecisionQuestionText(choiceQuestion, ctx);
+    const key = resolveDecisionQuestionText(choiceQuestion, ctx, options);
     const choice = ctx.decisions?.choices?.get(key);
     if (choice === undefined && key) ctx.decisions?.unanswered?.add(key);
     return choice ?? "";
@@ -2049,18 +2057,22 @@ function evaluateParsedCondition(
   // No answer means no, whatever the comparison: without this, `decision_choice:"mood"
   // != "calm"` would compare "" with "calm" and read as true on every turn for a user
   // with no Decision model. Checked after both sides resolve, so both are recorded.
-  if (isUnansweredDecisionOperand(parsed.left, ctx) || isUnansweredDecisionOperand(parsed.right ?? "", ctx))
+  if (
+    isUnansweredDecisionOperand(parsed.left, ctx, options) ||
+    isUnansweredDecisionOperand(parsed.right ?? "", ctx, options)
+  )
     return false;
   return compareConditionValues(left, parsed.operator, right);
 }
 
 /** A `decision:` or `decision_choice:` operand that has no answer this turn. */
-function isUnansweredDecisionOperand(raw: string, ctx: MacroContext): boolean {
+function isUnansweredDecisionOperand(raw: string, ctx: MacroContext, options: ResolveMacroOptions): boolean {
   const question = decisionQuestionFromOperand(raw);
-  if (question !== null) return ctx.decisions?.answers?.get(resolveDecisionQuestionText(question, ctx)) === undefined;
+  if (question !== null)
+    return ctx.decisions?.answers?.get(resolveDecisionQuestionText(question, ctx, options)) === undefined;
   const choiceQuestion = decisionChoiceQuestionFromOperand(raw);
   if (choiceQuestion !== null)
-    return ctx.decisions?.choices?.get(resolveDecisionQuestionText(choiceQuestion, ctx)) === undefined;
+    return ctx.decisions?.choices?.get(resolveDecisionQuestionText(choiceQuestion, ctx, options)) === undefined;
   return false;
 }
 
@@ -2503,7 +2515,7 @@ function planConditionOperand(
     // is kept, and as resolved, for a pass that resolved the macro before this point.
     const written = normalizeDecisionQuestion(question);
     if (written) statements.push(written);
-    const resolved = resolveDecisionQuestionText(question, ctx);
+    const resolved = resolveDecisionQuestionText(question, ctx, options);
     if (resolved && resolved !== written) statements.push(resolved);
     // An answer this turn already has settles the operand; anything else is unknown.
     if (noulQuestion !== null) {

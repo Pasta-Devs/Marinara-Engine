@@ -8422,6 +8422,15 @@ export function createGenerationRunner(
         // prompt's statements, which this turn has already answered, so only new ones are
         // asked and the per-turn limit covers both. Post-processing agents are asked
         // after the reply.
+        // The agent executor sees only its own copy of the chat variables. A preset variable
+        // with the same name must not change the question used to look up an agent's answer.
+        const agentDecisionGroup = (texts: string[], variables: Record<string, string>) => {
+          const ctx = agentShapedDecisionContext(
+            { ...promptMacroContext, variables: {}, localVariables: { ...variables } },
+            agentContext.trackerMacroData,
+          );
+          return { texts, ctx, reachable: reachableDecisionStatements(texts, ctx) };
+        };
         // Keep the shared scan limit and agent order, but interpolate each question with
         // the variables its agent will see when looking up the answer.
         const preReplyAgentDecisionTexts: string[] = [];
@@ -8432,9 +8441,9 @@ export function createGenerationRunner(
           collectDecisionTexts([effectiveAgentPromptTemplate(agent), agent.settings], preReplyAgentDecisionTexts, 1);
           if (start === preReplyAgentDecisionTexts.length) continue;
           const texts = preReplyAgentDecisionTexts.slice(start);
-          const ctx = agentShapedDecisionContext(promptMacroContext, agentContext.trackerMacroData);
-          if (agent.phase === "pre_generation") ctx.localVariables = { ...preGenerationVariables };
-          preReplyAgentDecisionGroups.push({ texts, ctx, reachable: reachableDecisionStatements(texts, ctx) });
+          preReplyAgentDecisionGroups.push(
+            agentDecisionGroup(texts, agent.phase === "pre_generation" ? preGenerationVariables : chatMacroVariables),
+          );
         }
         if (preReplyAgentDecisionGroups.length > 0) {
           const agentDecisions = await answerDecisionPlan(
@@ -14955,21 +14964,11 @@ export function createGenerationRunner(
             ].map((agent) => [effectiveAgentPromptTemplate(agent), agent.settings]),
           );
 
-          const postAgentDecisionContext = agentShapedDecisionContext(
-            promptMacroContext,
-            agentContext.trackerMacroData,
-          );
           const postAgentDecisions =
             postAgentDecisionTexts.length > 0
               ? await answerDecisionPlan(
                   planPromptDecisions(
-                    [
-                      {
-                        texts: postAgentDecisionTexts,
-                        ctx: postAgentDecisionContext,
-                        reachable: reachableDecisionStatements(postAgentDecisionTexts, postAgentDecisionContext),
-                      },
-                    ],
+                    [agentDecisionGroup(postAgentDecisionTexts, chatMacroVariables)],
                     promptDecisionLimit,
                     { held: heldDecisions },
                   ),
