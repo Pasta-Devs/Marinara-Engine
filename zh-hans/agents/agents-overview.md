@@ -56,6 +56,8 @@
 | **Parallel**(并行) | 和回复同时。它改不了回复。 | 实时观众反应 |
 | **Post-Processing**(后处理) | 在回复之后。它能读到回复，重写类智能体还能修改回复。 | 大多数追踪器、文风清理、图像 |
 
+在较早的回复上重新运行智能体时，提示词会读取该回复当时的[聊天变量](../prompts/macros.md#chat-variables)。
+
 <a id="tell-whether-an-agent-ran"></a>
 
 ## 怎么判断智能体运行过

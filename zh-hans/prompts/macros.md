@@ -268,9 +268,13 @@ Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation
 
 凡是不属于内置宏的 `{{NAME}}`，都会按名字查找：先查预设变量，再查聊天自身的变量。如果两边都没有这个名字，标签就原样留在文本里，跟你输入的一模一样。两边使用同一个名字时，预设变量优先。预设部分的说明见[预设变量](preset-variables.md)。
 
+<a id="chat-variables"></a>
+
 ### 聊天变量
 
 创建变量不一定要使用 `{{setvar}}`。在 **Chat Settings**(聊天设置) 面板的 **Chat Variables**(聊天变量) 部分，你可以直接输入名字和值，再把这个名字用在任何支持宏的地方，包括你自己的消息。添加 `char1`，把值设为 `Mary`，再输入 `{{char1}} walks in.`，AI 读到的就是“Mary walks in.”
+
+在智能体的提示词中，`{{getvar::difficulty}}` 会读取聊天变量 `difficulty`。使用 `{{#if var:difficulty == "hard"}}` 检查它的值。智能体通过 `{{setvar}}` 所做的更改只在这条提示词中生效。
 
 聊天变量的规则：
 

@@ -56,6 +56,8 @@ Każdy agent działa w jednym punkcie wokół odpowiedzi, nazywanym jego **pipel
 | **Parallel** | Równocześnie z odpowiedzią. Nie może jej zmienić. | Reakcje publiczności na żywo |
 | **Post-Processing** | Po odpowiedzi. Może ją odczytać, a agenci przepisujący mogą ją zmienić. | Większość trackerów, czyszczenie tekstu, obrazy |
 
+Gdy ponownie uruchamiasz agenta dla wcześniejszej odpowiedzi, jego prompt odczytuje [zmienne czatu](../prompts/macros.md#chat-variables) z chwili tej odpowiedzi.
+
 <a id="tell-whether-an-agent-ran"></a>
 
 ## Jak sprawdzić, czy agent zadziałał

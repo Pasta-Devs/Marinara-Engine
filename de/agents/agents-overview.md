@@ -56,6 +56,8 @@ Jeder Agent läuft an einem bestimmten Punkt rund um die Antwort, seiner **pipel
 | **Parallel** | Gleichzeitig mit der Antwort. Kann die Antwort nicht verändern. | Live-Publikumsreaktionen |
 | **Post-Processing** | Nach der Antwort. Kann die Antwort lesen; umschreibende Agenten können sie bearbeiten. | Die meisten Tracker, Textbereinigung, Bilder |
 
+Wenn du einen Agenten für eine frühere Antwort erneut ausführst, liest sein Prompt die [Chatvariablen](../prompts/macros.md#chat-variables) für diese Antwort.
+
 <a id="tell-whether-an-agent-ran"></a>
 
 ## Erkennen, ob ein Agent gelaufen ist

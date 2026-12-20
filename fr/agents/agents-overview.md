@@ -56,6 +56,8 @@ Chaque agent s'exécute à un moment précis autour de la réponse, appelé sa *
 | **Parallel** | En même temps que la réponse. L'agent ne peut pas modifier la réponse. | Réactions du public en direct |
 | **Post-Processing** | Après la réponse. L'agent peut lire la réponse, et les agents de réécriture peuvent la modifier. | La plupart des trackers, nettoyage du style, images |
 
+Si vous relancez un agent sur une réponse antérieure, son prompt lit les [variables de chat](../prompts/macros.md#chat-variables) de cette réponse.
+
 <a id="tell-whether-an-agent-ran"></a>
 
 ## Savoir si un agent s'est exécuté

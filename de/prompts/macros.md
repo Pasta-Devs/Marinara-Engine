@@ -268,9 +268,13 @@ Innerhalb eines Prompt-Aufbaus werden Variablen von links nach rechts aufgelöst
 
 Jedes `{{NAME}}`, das kein eingebautes Makro ist, wird nach seinem Namen gesucht: zuerst unter den Preset-Variablen, dann unter den Variablen des Chats. Kommt der Name in keiner der beiden Gruppen vor, bleibt der Tag genau so im Text stehen, wie du ihn eingegeben hast. Wenn beide denselben Namen verwenden, hat die Preset-Variable Vorrang. Den Preset-Teil erklärt [Preset-Variablen](preset-variables.md).
 
+<a id="chat-variables"></a>
+
 ### Chat-Variablen
 
 Du musst keine Variable mit `{{setvar}}` anlegen. Im Abschnitt **Chat Variables** (Chat-Variablen) des Panels **Chat Settings** (Chat-Einstellungen) kannst du direkt einen Namen und einen Wert eingeben und den Namen dann überall verwenden, wo Makros funktionieren, auch in deinen eigenen Nachrichten. Leg `char1` mit dem Wert `Mary` an, schreib `{{char1}} walks in.`, und die KI liest „Mary walks in.“
+
+Im Prompt eines Agenten liest `{{getvar::difficulty}}` die Chatvariable `difficulty`. Mit `{{#if var:difficulty == "hard"}}` prüfst du ihren Wert. Änderungen mit `{{setvar}}` gelten nur für diesen Prompt.
 
 Regeln für Chat-Variablen:
 
