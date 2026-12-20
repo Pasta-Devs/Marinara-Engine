@@ -109,6 +109,10 @@ async function registeredRoutes() {
       installed,
       async (routes) => {
         routes.get("/items/:id", async () => ({}));
+        routes.post("/items/:id", async () => ({}));
+        routes.patch("/items/:id", async () => ({}));
+        routes.put("/items/:id", async () => ({}));
+        routes.delete("/items/:id", async () => ({}));
         routes.get("/limited/:id", { config: { rateLimit: { max: 3, timeWindow: 60_000 } } }, async () => ({}));
       },
       options,
@@ -180,6 +184,19 @@ async function checkRegisteredLimits() {
         const read = await app.inject({ method: "GET", url: "/api/chats/a/messages/1" });
         assert.equal(read.statusCode, 200);
         assert.equal(read.headers["ratelimit-limit"], "600");
+      },
+    },
+    {
+      name: "all package methods share the same default counter",
+      run: async () => {
+        resetRateLimitBucketsForTests();
+        const methods = ["GET", "POST", "PATCH", "PUT", "DELETE"] as const;
+        for (const [index, method] of methods.entries()) {
+          const response = await app.inject({ method, url: "/api/fixture/items/1" });
+          assert.equal(response.statusCode, 200, method);
+          assert.equal(response.json().limit?.scope, "shared", method);
+          assert.equal(response.headers["ratelimit-remaining"], String(599 - index), method);
+        }
       },
     },
     {

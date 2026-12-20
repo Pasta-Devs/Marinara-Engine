@@ -328,6 +328,10 @@ const ROUTE_RULES: Array<{ pattern: RegExp; rule: RateLimitRule }> = [
     rule: { key: "login-page", limit: LOGIN_PAGE_RATE_LIMIT.max, windowMs: LOGIN_PAGE_RATE_LIMIT.timeWindow },
   },
   {
+    pattern: /^\/android-login(?:\?|$)/,
+    rule: { key: "android-login-page", limit: LOGIN_PAGE_RATE_LIMIT.max, windowMs: LOGIN_PAGE_RATE_LIMIT.timeWindow },
+  },
+  {
     pattern: /^\/api\/health(?:\?|$)/,
     rule: { key: "health", limit: HEALTH_RATE_LIMIT.max, windowMs: HEALTH_RATE_LIMIT.timeWindow },
   },
@@ -580,8 +584,8 @@ function sweepExpired(now: number) {
 export function rateLimitHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
   if (isE2ERateLimitDisabled) return done();
   const rule = selectRule(request);
-  // Pages and assets are not throttled, except the sign-in pages that check passwords and codes.
-  if (!isApiRequest(request) && rule.key !== "login-page") return done();
+  // Only the web and Android sign-in pages are throttled outside the API.
+  if (!isApiRequest(request) && rule.key !== "login-page" && rule.key !== "android-login-page") return done();
 
   // A proxy can give signed-in users and rejected requests the same IP. Keep the original cap on both.
   return enforceRateLimit(request, reply, done, rule.afterAccess ? DEFAULT_RULE : rule);

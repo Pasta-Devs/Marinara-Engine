@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { isCapabilityInternalRouteRequest } from "../services/capability-packages/capability-route-registration.service.js";
 import { notFound } from "../utils/not-found.js";
 import { getAndroidSecretSetting } from "../config/runtime-config.js";
+import { LOGIN_PAGE_RATE_LIMIT } from "./rate-limit.js";
 import { listNetworkInterfaces } from "../platform/host-machine.js";
 
 const ANDROID_AUTH_PREFIX = "/api/android-auth";
@@ -68,24 +69,19 @@ function isDeviceLocalIp(value: string): boolean {
   return localAddresses.has(normalizeIp(value));
 }
 
-function firstPath(url: string): string {
-  return url.split("?", 1)[0] ?? url;
-}
+const publicPaths = new Set([
+  "/api/health",
+  ANDROID_LOGIN_PATH,
+  `${ANDROID_AUTH_PREFIX}/challenge`,
+  `${ANDROID_AUTH_PREFIX}/session`,
+  `${ANDROID_AUTH_PREFIX}/browser-session`,
+]);
 
-function isPublicAuthPath(url: string): boolean {
-  const path = firstPath(url);
-  return (
-    path === "/api/health" ||
-    path === ANDROID_LOGIN_PATH ||
-    path === `${ANDROID_AUTH_PREFIX}/challenge` ||
-    path === `${ANDROID_AUTH_PREFIX}/session` ||
-    path === `${ANDROID_AUTH_PREFIX}/browser-session`
-  );
-}
-
-function isStateBoundOAuthCallback(request: FastifyRequest): boolean {
-  if (request.method !== "GET" || firstPath(request.url) !== "/api/spotify/callback") return false;
-  const query = request.url.split("?", 2)[1] ?? "";
+function allowsAnonymousAccess(request: FastifyRequest): boolean {
+  // Match exact raw paths. Normalizing a URL here could grant a different route an exemption.
+  const [path = "", query] = request.url.split("?", 2);
+  if (publicPaths.has(path)) return true;
+  if (request.method !== "GET" || path !== "/api/spotify/callback") return false;
   const params = new URLSearchParams(query);
   return Boolean(params.get("state") && (params.get("code") || params.get("error")));
 }
@@ -230,8 +226,7 @@ export function androidLocalAuthHook(request: FastifyRequest, reply: FastifyRepl
     return;
   }
   if (
-    isPublicAuthPath(request.url) ||
-    isStateBoundOAuthCallback(request) ||
+    allowsAnonymousAccess(request) ||
     hasValidSession(request) ||
     hasValidSecretHeader(request, secret) ||
     isCapabilityInternalRouteRequest(request)
@@ -340,7 +335,7 @@ export async function androidLocalAuthRoutes(app: FastifyInstance) {
 }
 
 export async function androidLocalLoginRoute(app: FastifyInstance) {
-  app.get(ANDROID_LOGIN_PATH, async (request, reply) => {
+  app.get(ANDROID_LOGIN_PATH, { config: { rateLimit: LOGIN_PAGE_RATE_LIMIT } }, async (request, reply) => {
     noStore(reply);
     if (!androidSecret() || !isDeviceLocalIp(request.ip)) return notFound(reply, "Not found");
     // The fragment carries a one-use ticket, never the persistent install secret.
