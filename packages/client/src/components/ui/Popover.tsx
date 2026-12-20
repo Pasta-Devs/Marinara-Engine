@@ -41,7 +41,7 @@ export interface PopoverProps {
   /** Focused once the popover shows, like `autoFocus`, which can't work here: the popover is hidden until placed. */
   initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
-  /** Preferred side. "right" falls back to below or above when there is no room. Default "bottom". */
+  /** Preferred side. Left and right fall back to below or above when there is no room. Default "bottom". */
   side?: PopoverPlacementInput["side"];
   /** Picks the side as if the panel were this tall, so a panel that a search shortens stays on its side. */
   sideHeight?: number;

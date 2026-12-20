@@ -92,6 +92,7 @@ import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { LibraryDeleteButton, LibraryRowActions } from "../ui/LibraryRowActions";
 import { Button, IconButton } from "../ui/Button";
 
 type CharacterRow = CharacterCatalogSummaryEntry;
@@ -1806,10 +1807,7 @@ export function CharactersPanel() {
 
               {/* Actions */}
               {!selectionMode && (
-                <div
-                  data-character-row-actions
-                  className="pointer-events-none absolute right-2 top-1/2 z-10 flex w-auto -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-1 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-                >
+                <LibraryRowActions data-character-row-actions>
                   <ChatResourceActionButton
                     payload={{ version: 1, kind: "character", ids: [char.id], label: charName }}
                     size="row"
@@ -1834,9 +1832,9 @@ export function CharactersPanel() {
                   >
                     <Copy className="h-4 w-4 shrink-0 max-md:h-3.5 max-md:w-3.5" />
                   </IconButton>
-                  <IconButton
-                    onClick={async (e) => {
-                      e.stopPropagation();
+                  <LibraryDeleteButton
+                    label={localizeUi("lorebook.editor.batch.delete")}
+                    onDelete={async () => {
                       if (
                         !(await showConfirmDialog({
                           title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
@@ -1851,11 +1849,7 @@ export function CharactersPanel() {
                       }
                       deleteCharacter.mutate(char.id);
                     }}
-                    className="mari-character-row-action flex w-7 items-center justify-center max-md:w-6"
-                    label={localizeUi("lorebook.editor.batch.delete")}
-                  >
-                    <Trash2 className="h-4 w-4 shrink-0 max-md:h-3.5 max-md:w-3.5" />
-                  </IconButton>
+                  />
                   <IconButton
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1871,7 +1865,7 @@ export function CharactersPanel() {
                   >
                     <MessageCircle className="h-3.5 w-3.5 shrink-0 max-md:h-3 max-md:w-3" />
                   </IconButton>
-                </div>
+                </LibraryRowActions>
               )}
             </div>
           );

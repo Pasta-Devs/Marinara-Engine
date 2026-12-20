@@ -14121,10 +14121,15 @@ test("Mobile Roleplay quick picker matches the character selector surface", asyn
           body: await page.screenshot(),
           contentType: "image/png",
         });
-        // #8456 made it a solid Connections window: the character picker's surface colour, painted over the app
-        // background so the chat under it does not show through.
-        await expect(picker).toHaveCSS("background-image", `linear-gradient(${surface}, ${surface})`);
-        expect(await picker.evaluate((element) => getComputedStyle(element).backgroundColor)).toMatch(/^rgb\(/u);
+        // The shared menu paints the character picker's colour over the page. Ignore the empty image
+        // slots for a theme gradient and the backing colour, but check every visible layer in order.
+        const layer = (color: string) => `linear-gradient(${color}, ${color})`;
+        const pageColor = await readCssVariableColor(page, "--mari-menu-page");
+        const paint = await picker.evaluate((element) => getComputedStyle(element).backgroundImage);
+        const visible = paint.replace(`${layer("rgba(0, 0, 0, 0)")}, `, "").replace(/, none$/u, "");
+        expect(visible).toBe(`${layer(surface)}, ${layer(pageColor)}`);
+        await expect(picker).toHaveCSS("background-color", await readCssVariableColor(page, "--marinara-page-backing"));
+        await expect(picker).toHaveCSS("background-color", /^rgb\(/u);
         const bounds = await picker.boundingBox();
         expect(bounds!.x).toBeGreaterThanOrEqual(0);
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width);

@@ -1955,14 +1955,16 @@
   white-space: normal;
 }
 
-.mari-character-row-action {
+.mari-character-row-action,
+.mari-library-row-action {
   height: 1.75rem;
   min-height: 1.75rem;
   padding: 0;
 }
 
 @media (width < 48rem) {
-  .mari-character-row-action {
+  .mari-character-row-action,
+  .mari-library-row-action {
     height: 1.5rem;
     min-height: 1.5rem;
   }

@@ -142,6 +142,8 @@ import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import { Spinner } from "../ui/Spinner";
+import { LibraryDeleteButton, LibraryRowActions } from "../ui/LibraryRowActions";
+import { LibraryFolderActions } from "../ui/LibraryFolderHeader";
 import { Button, IconButton } from "../ui/Button";
 import { handleMenuKeyDown, MenuItems } from "../ui/Popover";
 import { Input } from "../ui/Input";
@@ -1447,6 +1449,7 @@ export function ChatSidebar() {
           role="button"
           tabIndex={0}
           data-chat-id={chat.id}
+          aria-pressed={multiSelectMode ? isSelected : undefined}
           title={displayName}
           data-drag-id={chat.id}
           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
@@ -1492,6 +1495,7 @@ export function ChatSidebar() {
           }}
           className={cn(
             "group relative isolate flex w-full touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-left transition-all duration-150",
+            !multiSelectMode && "pr-13 max-md:pr-12",
             multiSelectMode && isSelected
               ? "mari-chrome-accent-surface mari-accent-animated"
               : isActive
@@ -1734,27 +1738,19 @@ export function ChatSidebar() {
             )
           )}
 
-          {/* Delete button */}
           {!multiSelectMode && (
-            <button
-              aria-label={localizeUi("chat.branches.deleteLabel", { name: displayName })}
-              onClick={async (e) => {
-                e.stopPropagation();
-                if (branchCount > 1 && chat.groupId) {
-                  setDeleteTarget({
-                    chatId: chat.id,
-                    chatName: displayName,
-                    groupId: chat.groupId,
-                    branchCount,
-                  });
-                } else {
-                  await confirmDeleteChat(chat.id, displayName);
-                }
-              }}
-              className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100 max-md:opacity-100"
-            >
-              <Trash2 size="0.75rem" />
-            </button>
+            <LibraryRowActions>
+              <LibraryDeleteButton
+                label={localizeUi("chat.branches.deleteLabel", { name: displayName })}
+                onDelete={() => {
+                  if (branchCount > 1 && chat.groupId) {
+                    setDeleteTarget({ chatId: chat.id, chatName: displayName, groupId: chat.groupId, branchCount });
+                  } else {
+                    void confirmDeleteChat(chat.id, displayName);
+                  }
+                }}
+              />
+            </LibraryRowActions>
           )}
         </div>
 
@@ -2429,7 +2425,8 @@ function BranchRow({
       onClick={handleClick}
       onKeyDown={(event) => activateRowFromKey(event, handleClick)}
       className={cn(
-        "group flex min-w-0 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-3 pl-2 transition-colors max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+        "group relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-md py-1.5 pl-2 transition-colors max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+        multiSelectMode ? "pr-3" : "pr-13 max-md:pr-12",
         multiSelectMode && isSelected
           ? "mari-chrome-accent-surface mari-accent-animated"
           : isActive
@@ -2464,17 +2461,9 @@ function BranchRow({
         <span className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums">{relativeTime}</span>
       )}
       {!multiSelectMode && (
-        <button
-          type="button"
-          aria-label={deleteLabel}
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete();
-          }}
-          className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
-        >
-          <Trash2 size="0.75rem" />
-        </button>
+        <LibraryRowActions>
+          <LibraryDeleteButton label={deleteLabel} onDelete={onDelete} />
+        </LibraryRowActions>
       )}
     </div>
   );
@@ -2487,9 +2476,6 @@ function isInnermostFolder(event: { target: EventTarget; currentTarget: EventTar
   const element = node instanceof Element ? node : node.parentElement;
   return element?.closest("[data-chat-folder-id]") === event.currentTarget;
 }
-
-const FOLDER_ACTION_BUTTON_CLASS =
-  "shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100";
 
 function FolderRow({
   folderDragBindings,
@@ -2599,7 +2585,7 @@ function FolderRow({
       )}
     >
       {/* Folder header */}
-      <div className="group relative flex items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-[var(--sidebar-accent)]/40">
+      <div className="group relative flex items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28">
         <div
           data-drag-surface
           role="button"
@@ -2668,41 +2654,14 @@ function FolderRow({
             </span>
           )}
         </div>
-        {shownCount > 0 && <span className="mari-chrome-text-muted shrink-0 text-[0.5625rem]">{shownCount}</span>}
-        {canAddSubfolder && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onNewSubfolder(folder);
-            }}
-            className={FOLDER_ACTION_BUTTON_CLASS}
-            title={localizeUi("ui.folders.newSubfolder")}
-            aria-label={localizeUi("ui.folders.newSubfolder")}
-          >
-            <FolderPlus size="0.75rem" />
-          </button>
-        )}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onMoveFolder(folder);
-          }}
-          className={FOLDER_ACTION_BUTTON_CLASS}
-          title={localizeUi("ui.folders.moveFolder")}
-          aria-label={localizeUi("ui.folders.moveFolder")}
-        >
-          <FolderInput size="0.75rem" />
-        </button>
-        <button
-          aria-label={localizeUi("ui.folders.deleteTitle")}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(folder, chatCount);
-          }}
-          className={FOLDER_ACTION_BUTTON_CLASS}
-        >
-          <Trash2 size="0.75rem" />
-        </button>
+        <LibraryFolderActions
+          count={shownCount}
+          canAddSubfolder={canAddSubfolder}
+          onCreateSubfolder={() => onNewSubfolder(folder)}
+          onMove={() => onMoveFolder(folder)}
+          onDelete={() => onDelete(folder, chatCount)}
+          deleteLabel={localizeUi("ui.folders.deleteTitle")}
+        />
       </div>
       {/* Folder contents: its subfolders, then its chats */}
       <SmoothFolderContent

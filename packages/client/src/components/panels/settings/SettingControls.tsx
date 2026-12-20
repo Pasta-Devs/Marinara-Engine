@@ -138,11 +138,12 @@ export function SettingsSection({
       className={cn("mari-settings-section", tone === "danger" && "mari-settings-section--danger", className)}
     >
       {showHeader && (
-        <div className="flex items-start gap-2 px-3 py-2.5">
+        <div className={cn("flex gap-2 px-3 py-2.5", localizedDescription ? "items-start" : "items-center")}>
           {!repeatedTitle && icon && (
             <span
               className={cn(
-                "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md ring-1",
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md ring-1",
+                !!localizedDescription && "mt-0.5",
                 tone === "danger"
                   ? "bg-[var(--destructive)]/10 text-[var(--destructive)] ring-[var(--destructive)]/25"
                   : "bg-[var(--secondary)]/70 text-[var(--marinara-chat-chrome-button-text-active)] ring-[var(--border)]",
@@ -155,7 +156,8 @@ export function SettingsSection({
             {!repeatedTitle && (
               <div
                 className={cn(
-                  "inline-flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wide",
+                  "text-[0.6875rem] font-semibold uppercase tracking-wide",
+                  !!localizedDescription && "inline-flex items-center gap-1",
                   tone === "danger" ? "text-[var(--destructive)]" : "text-[var(--marinara-chat-chrome-panel-title)]",
                 )}
               >
