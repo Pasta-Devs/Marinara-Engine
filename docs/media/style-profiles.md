@@ -52,7 +52,7 @@ You can edit a built-in profile in place, or use **Clone** to keep the original 
 5. Fill in **Style text** with a plain description of the look you want. When an AI writes the image prompt, as the Illustrator, selfies and Noodle do, it follows your Style text instead of copying it. Other images, such as avatars, may get the Style text added as written.
 6. Under **Base tags**, add words to include on the **Positive** tab and words to avoid on the **Negative** tab. A dot marks a tab that has tags.
 7. Open the **Per-image tags** tab to add extra tags for each image kind (avatar, portrait, selfie, background, illustration, sprite).
-8. To use your clone everywhere, click **Use as default**.
+8. To make your clone the app-wide default, click **Use as default**. A chat or image model with its own style profile keeps using that one.
 
 Two buttons help you manage profiles:
 

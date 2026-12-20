@@ -91,6 +91,7 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveAttribute("aria-current", "true");
   // Cloning opens the copy but leaves the default alone.
   await expect(pane.getByRole("button", { name: "Use as default", exact: true })).toBeEnabled();
+  await expect(list.getByRole("button", { name: /^Auto\s*Default$/u })).toBeVisible();
   // The copy is last in the list, below its fold, so the list scrolls to it.
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("wide.png"), animations: "disabled" });
