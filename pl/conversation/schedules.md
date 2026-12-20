@@ -166,13 +166,13 @@ Kliknij **Export schedule**, aby pobrać szkic jako plik JSON (bloki tygodniowe,
 
 ## Odpowiedź, gdy postać jest offline
 
-Gdy postać ma status **Offline**, twoja wiadomość zostaje bez odpowiedzi. Wiersz pod nią mówi, kto jest offline, co robi i kiedy według harmonogramu wróci, na przykład "Mira is offline · sleeping · back around 7:00 AM". Zostaje, dopóki nie przyjdzie odpowiedź, także po ponownym wczytaniu czatu.
+Gdy postać ma status **Offline**, twoja wiadomość zostaje bez odpowiedzi. Karta pod nią mówi, kto jest offline, co robi i kiedy według harmonogramu wróci, na przykład "Mira is offline", a niżej "sleeping · back around 7:00 AM". Zostaje, dopóki nie przyjdzie odpowiedź, także po ponownym wczytaniu czatu.
 
 Kliknij **Get reply now** (uzyskanie odpowiedzi teraz), aby postać mimo to odpowiedziała. Odpowiada tak, jakby zajrzała do telefonu.
 
-Przy włączonych wiadomościach autonomicznych wiersz dodaje "they'll reply when they're back": postać odpowie wtedy sama, gdy tylko według harmonogramu wróci. Przy wyłączonych wiadomościach autonomicznych nikt nie odpowiada, dopóki nie klikniesz **Get reply now** albo nie wyślesz kolejnej wiadomości, gdy postać już wróci.
+Przy włączonych wiadomościach autonomicznych karta dodaje "they'll reply when they're back": postać odpowie wtedy sama, gdy tylko według harmonogramu wróci. Przy wyłączonych wiadomościach autonomicznych nikt nie odpowiada, dopóki nie klikniesz **Get reply now** albo nie wyślesz kolejnej wiadomości, gdy postać już wróci.
 
-Gdy postać ma status **Busy** lub **Away**, ten sam wiersz mówi, że odpowie, gdy wróci, a **Get reply now** kończy oczekiwanie. Wybranie postaci w oknie wyboru **Trigger Response** (wywołanie odpowiedzi) działa tak samo: odpowiada od razu, nawet gdy jest **Offline**.
+Gdy postać ma status **Busy** lub **Away**, ta sama karta mówi, że odpowie, gdy wróci, a **Get reply now** kończy oczekiwanie. Wybranie postaci w oknie wyboru **Trigger Response** (wywołanie odpowiedzi) działa tak samo: odpowiada od razu, nawet gdy jest **Offline**.
 
 Postać, która jest w trakcie trwającej sceny, nie może odpowiedzieć, nawet po **Get reply now**.
 

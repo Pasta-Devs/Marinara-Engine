@@ -172,13 +172,13 @@ Haz clic en **Export schedule** para descargar el borrador como un archivo JSON 
 
 ## Obtener una respuesta cuando un personaje está desconectado
 
-Cuando un personaje está **Offline**, tu mensaje se queda sin respuesta. Una línea debajo dice quién está desconectado, qué está haciendo y cuándo su horario lo trae de vuelta, por ejemplo "Mira is offline · sleeping · back around 7:00 AM". Se queda hasta que llega una respuesta, también después de recargar el chat.
+Cuando un personaje está **Offline**, tu mensaje se queda sin respuesta. Una tarjeta debajo dice quién está desconectado, qué está haciendo y cuándo su horario lo trae de vuelta, por ejemplo "Mira is offline" y debajo "sleeping · back around 7:00 AM". Se queda hasta que llega una respuesta, también después de recargar el chat.
 
 Haz clic en **Get reply now** (Obtener respuesta ahora) para que el personaje responda de todos modos. Responde como si hubiera mirado su teléfono.
 
-Con los mensajes autónomos activados, la línea añade "they'll reply when they're back": el personaje responde entonces por su cuenta cuando su horario lo trae de vuelta. Con los mensajes autónomos desactivados, nadie responde hasta que haces clic en **Get reply now** o envías otro mensaje cuando ya está de vuelta.
+Con los mensajes autónomos activados, la tarjeta añade "they'll reply when they're back": el personaje responde entonces por su cuenta cuando su horario lo trae de vuelta. Con los mensajes autónomos desactivados, nadie responde hasta que haces clic en **Get reply now** o envías otro mensaje cuando ya está de vuelta.
 
-Cuando un personaje está **Busy** o **Away**, la misma línea dice que responderá cuando vuelva, y **Get reply now** termina la espera. Elegir a un personaje en el selector **Trigger Response** (Activar respuesta) funciona igual: responde de inmediato, incluso cuando está **Offline**.
+Cuando un personaje está **Busy** o **Away**, la misma tarjeta dice que responderá cuando vuelva, y **Get reply now** termina la espera. Elegir a un personaje en el selector **Trigger Response** (Activar respuesta) funciona igual: responde de inmediato, incluso cuando está **Offline**.
 
 Un personaje que está dentro de una escena en curso no puede responder, ni siquiera con **Get reply now**.
 
