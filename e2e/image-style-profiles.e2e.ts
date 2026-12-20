@@ -17,6 +17,8 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [] }));
   await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), APP_VERSION);
   await page.goto("/");
+  // The first page load also waits for Vite to build the app.
+  await expect(page.locator(".mari-settings-panel-chrome")).toBeVisible({ timeout: 30_000 });
 });
 
 test("Image settings are split into topics and a style profile edits in tabs", async ({ page }, info) => {
@@ -41,10 +43,10 @@ test("Image settings are split into topics and a style profile edits in tabs", a
   await expect(pane.getByRole("button", { name: "Default style", exact: true })).toBeDisabled();
 
   // One box: each side keeps its own text.
-  const pair = pane.getByRole("tablist", { name: "Tags for every image", exact: true });
-  await pane.getByRole("textbox", { name: "Tags for every image: Positive", exact: true }).fill("bright colors");
+  const pair = pane.getByRole("tablist", { name: "Base tags", exact: true });
+  await pane.getByRole("textbox", { name: "Base tags: Positive", exact: true }).fill("bright colors");
   await pair.getByRole("tab", { name: /^Negative/u }).click();
-  const negative = pane.getByRole("textbox", { name: "Tags for every image: Negative", exact: true });
+  const negative = pane.getByRole("textbox", { name: "Base tags: Negative", exact: true });
   await expect(negative).not.toHaveValue("bright colors");
   await negative.fill("lens flare");
   await page.screenshot({ path: info.outputPath("general.png"), animations: "disabled" });

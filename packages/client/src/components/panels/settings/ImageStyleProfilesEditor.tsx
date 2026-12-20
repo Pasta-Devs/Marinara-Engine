@@ -355,7 +355,7 @@ export function ImageStyleProfilesEditor({
                   />
                 </label>
                 <TagPairField
-                  label={localizeUi("ui.panels.imagestyleprofileseditor.tagsForEveryImage")}
+                  label={localizeUi("ui.panels.imagestyleprofileseditor.baseTags")}
                   positive={selected.positiveTags}
                   negative={selected.negativeTags}
                   onChange={(side, tags) =>
