@@ -172,13 +172,13 @@ Clique sur **Export schedule** pour télécharger le brouillon comme fichier JSO
 
 ## Obtenir une réponse quand un personnage est hors ligne
 
-Quand un personnage est **Offline**, ton message reste sans réponse. Une ligne en dessous dit qui est hors ligne, ce qu'il fait et quand il est de retour selon son emploi du temps, par exemple "Mira is offline · sleeping · back around 7:00 AM". Elle reste jusqu'à l'arrivée d'une réponse, même après un rechargement du chat.
+Quand un personnage est **Offline**, ton message reste sans réponse. Une carte en dessous dit qui est hors ligne, ce qu'il fait et quand il est de retour selon son emploi du temps, par exemple "Mira is offline" et, juste en dessous, "sleeping · back around 7:00 AM". Elle reste jusqu'à l'arrivée d'une réponse, même après un rechargement du chat.
 
 Clique sur **Get reply now** (obtenir une réponse maintenant) pour que le personnage réponde quand même. Il répond comme s'il avait regardé son téléphone.
 
-Quand les messages autonomes sont activés, la ligne ajoute "they'll reply when they're back" : le personnage répond alors de lui-même dès qu'il est de retour selon son emploi du temps. Quand les messages autonomes sont désactivés, personne ne répond tant que tu n'as pas cliqué sur **Get reply now** ou envoyé un autre message une fois le personnage de retour.
+Quand les messages autonomes sont activés, la carte ajoute "they'll reply when they're back" : le personnage répond alors de lui-même dès qu'il est de retour selon son emploi du temps. Quand les messages autonomes sont désactivés, personne ne répond tant que tu n'as pas cliqué sur **Get reply now** ou envoyé un autre message une fois le personnage de retour.
 
-Quand un personnage est **Busy** ou **Away**, la même ligne dit qu'il répondra à son retour, et **Get reply now** met fin à l'attente. Choisir un personnage dans le sélecteur **Trigger Response** (déclencher une réponse) fonctionne de la même façon : il répond aussitôt, même s'il est **Offline**.
+Quand un personnage est **Busy** ou **Away**, la même carte dit qu'il répondra à son retour, et **Get reply now** met fin à l'attente. Choisir un personnage dans le sélecteur **Trigger Response** (déclencher une réponse) fonctionne de la même façon : il répond aussitôt, même s'il est **Offline**.
 
 Un personnage qui se trouve dans une scène en cours ne peut pas répondre, même avec **Get reply now**.
 
