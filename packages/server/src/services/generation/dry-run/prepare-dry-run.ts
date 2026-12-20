@@ -1400,6 +1400,8 @@ export async function prepareDryRun(
       chats,
       chars,
       gameStateStore: createGameStateStorage(db),
+      agentsStore,
+      impersonate,
       wrapFormat,
     });
     previewContextBlock = contextBlock;

@@ -4800,20 +4800,22 @@ export function createGenerationRunner(
               });
           // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
           const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, commandStory, storyTime } = await resolveConversationConnectedChatContext({
-            chatId: input.chatId,
-            connectedChatId: storyLink?.storyChatId ?? null,
-            storyKind: storyLink?.kind,
-            messages: allChatMessages,
-            roleplayDmThread,
-            sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
-            chatMeta,
-            personaName,
-            chats,
-            chars,
-            gameStateStore,
-            wrapFormat,
-          });
+          const { connectedChatBlock, commandStory, storyTime, ownStoryLines } =
+            await resolveConversationConnectedChatContext({
+              chatId: input.chatId,
+              connectedChatId: storyLink?.storyChatId ?? null,
+              storyKind: storyLink?.kind,
+              messages: allChatMessages,
+              roleplayDmThread,
+              sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
+              chatMeta,
+              personaName,
+              chats,
+              chars,
+              gameStateStore,
+              agentsStore,
+              wrapFormat,
+            });
 
           conversationCommandsReminder = await buildConversationCommandsReminder({
             roleplayDmThread,
@@ -4889,6 +4891,7 @@ export function createGenerationRunner(
             followsStoryTime,
             presenceBypass: input.presenceBypass,
             storyTime,
+            ownStoryLines,
             respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
@@ -4911,6 +4914,7 @@ export function createGenerationRunner(
                   followsStoryTime,
                   presenceBypass: input.presenceBypass,
                   storyTime,
+                  ownStoryLines,
                   respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,
