@@ -126,6 +126,11 @@ await runNamedCases([
         );
       assert.deepEqual(find("time together", false), ["Time together"]);
       assert.deepEqual(find("time together", true), ["Time together"]);
+      // Same name, but the description says which chat it counts.
+      assert.deepEqual(find("time in the roleplay", false), ["Time together"]);
+      assert.deepEqual(find("time in the roleplay", true), []);
+      assert.deepEqual(find("time in the game", true), ["Time together"]);
+      assert.deepEqual(find("time in the game", false), []);
       // The choice is for a Roleplay link only.
       assert.deepEqual(find("part of the story", false), ["Part of the story"]);
       assert.deepEqual(find("part of the story", true), []);

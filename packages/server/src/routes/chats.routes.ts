@@ -1505,19 +1505,21 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     const conversation = [chat, target].find((row) => row.mode === "conversation");
     const roleplay = [chat, target].find((row) => row.mode === "roleplay");
+    let newStory = false;
     // Connecting two chats that are already linked changes nothing, so their choice stays.
     if (conversation && roleplay && !isRoleplayConversationLink(roleplay, conversation)) {
       // A new link starts out of character (#11192). A private chat this Roleplay opened was part of its story before,
       // so linking the two keeps it there.
       const link = storyLinkOf(conversation);
       const inStory = link?.kind === "private" && link.storyChatId === roleplay.id;
-      // Story details (#11206) are on for a new link; one turned off for another Roleplay says nothing about this one.
-      await storage.patchMetadata(conversation.id, {
-        [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory,
-        ...(inStory ? {} : { [LINKED_ROLEPLAY_STATE_SHARED_KEY]: true }),
-      });
+      await storage.patchMetadata(conversation.id, { [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory });
+      newStory = !inStory;
     }
     await storage.connectChats(req.params.id, targetChatId);
+    // Story details (#11206) are on for a new link: turned off for another Roleplay says nothing about this one. Only once
+    // the link is there, so a failed connect can't turn them on again for that other one.
+    if (conversation && newStory)
+      await storage.patchMetadata(conversation.id, { [LINKED_ROLEPLAY_STATE_SHARED_KEY]: true });
     return { connected: true, chatId: req.params.id, targetChatId };
   });
 

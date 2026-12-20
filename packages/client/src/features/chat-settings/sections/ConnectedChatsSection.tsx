@@ -116,7 +116,7 @@ export function ConnectedChatsSection({
     ? linked?.mode === "roleplay" || (privateStory.data?.mode === "roleplay" && !isMissing(privateStory.error))
       ? chat
       : null
-    : chatMode === "roleplay"
+    : chatMode === "roleplay" && linked?.mode === "conversation" && linked.connectedChatId === chat.id
       ? linked
       : null;
   const sharesState = !!stateReader && parseChatMetadata(stateReader.metadata).linkedRoleplayStateShared !== false;
