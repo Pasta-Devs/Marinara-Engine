@@ -25,6 +25,7 @@ const store = makeTempStore("touch-harms");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { gameStateSnapshots } = await import("../../../packages/server/src/db/schema/index.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createGameRulesetsStorage } =
@@ -260,6 +261,75 @@ try {
     assert.equal(used?.stacks[0]?.item, "kit/talisman", used?.value);
     assert.deepEqual([...acquired], [used!.stacks[0]!.id]);
     assert.ok(hp("Lawful Evil", await liveOf("knight")) < 80, "the talisman made by the scroll burns its reader");
+
+    // A failed rescue write must leave the pickup available to retry, with no false journal entry.
+    const rescue = fiveE([{ flat: 9 }]);
+    rescue.id = "fivee-touch-rescue";
+    rescue.sheet.live.pools.push({ id: "hero_points", label: "Hero points", max: { const: 3 }, start: "empty" });
+    for (const id of ["dying", "wounded"]) rescue.sheet.live.tracks.push({ id, label: id, min: 0, max: 4 });
+    rescue.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      rescue: { pool: "hero_points" },
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+    };
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/fivee-touch-rescue",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify(rescue),
+    });
+    await chats.patchMetadata(chat.id, {
+      gameRuleset: { id: "local/fivee-touch-rescue", version: 1, packageId: null, options: {} },
+      gameInventory: [saint],
+    });
+    await states.updateByMessage(message.id, 0, chat.id, {
+      rulesetLive: { knight: { pools: { hp: { value: 1 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } } },
+    });
+    const take = () => ops([{ op: "add", name: pair.name, item: pair.item, count: 1, holder: "Knight" }]);
+    const recordedRescues = async () => {
+      const metadata = JSON.parse((await chats.getById(chat.id))!.metadata);
+      return metadata.gameJournal.entries
+        .map((entry: { content: string }) => entry.content)
+        .filter((line: string) => line.includes("2 spent"));
+    };
+    const before = (await chats.getById(chat.id))!.metadata;
+    const beforeSheet = await liveOf("knight");
+    const update = db.update;
+    let failed = false;
+    db.update = ((table: Parameters<typeof db.update>[0]) => {
+      if (table === gameStateSnapshots && !failed) {
+        failed = true;
+        throw new Error("Transient touch damage write failure");
+      }
+      return update.call(db, table);
+    }) as typeof db.update;
+    try {
+      const rejected = await take();
+      assert.ok(failed, "the acquisition tried to save touch damage");
+      assert.deepEqual(await recordedRescues(), []);
+      assert.equal(rejected.statusCode, 500, rejected.body);
+    } finally {
+      db.update = update;
+    }
+    assert.deepEqual((await chats.getById(chat.id))!.metadata, before, "the inventory and journal rolled back");
+    assert.deepEqual(await liveOf("knight"), beforeSheet);
+    const retried = await take();
+    assert.equal(retried.statusCode, 200, retried.body);
+    assert.equal(retried.json().inventory.length, 2);
+    const saved = await liveOf("knight");
+    assert.equal(saved.stable, true);
+    const sheet = readRulesetLive(parsed(rescue), build("Lawful Evil"), saved);
+    assert.equal(sheet.pools.find((pool) => pool.key === "hero_points")!.value, 0);
+    assert.equal(sheet.pools.find((pool) => pool.key === "hp")!.value, 0);
+    const rescues = await recordedRescues();
+    assert.equal(rescues.length, 1);
+    assert.match(rescues[0], /stable/);
   }
 
   // ── Refused ──
