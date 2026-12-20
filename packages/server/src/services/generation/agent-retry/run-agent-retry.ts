@@ -13,10 +13,12 @@ import {
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   parseManagedGenerationParameterDefinitions,
   normalizeMusicPlayerSource,
+  undoChatVariableChanges,
   type MusicPlayerSource,
 } from "@marinara-engine/shared";
 import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
 import { buildAgentPromptMacroContext, effectiveAgentPromptTemplate } from "../../agents/agent-executor.js";
+import { normalizeChatMacroVariables } from "../../prompt/macro-context.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend } from "../../decision/decision-default.js";
 import {
   answerAgentTemplateDecisions,
@@ -479,6 +481,17 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       runRetrySetupPhase(abortController.signal, () => buildRetryAgentContext({ ...retryContextArgs, ...overrides }));
     const agentContextResult = await buildContext();
     const agentContext = agentContextResult.agentContext;
+    // Only the template sees the earlier values. Never persist a rewind to the live chat.
+    const variablesAt = (variables: Record<string, string>, targetId: string, beforeReply = false) => {
+      const index = allMessages.findIndex((message) => message.id === targetId);
+      if (index < 0) return variables;
+      const changes = allMessages
+        .slice(beforeReply ? index : index + 1)
+        .reverse()
+        .map((message) => parseExtra(message.extra).macroVariableChanges);
+      return normalizeChatMacroVariables(undoChatVariableChanges(variables, changes));
+    };
+    agentContext.chatMacroVariables = variablesAt(agentContextResult.macroVariables, retryMessageId);
     agentContext.signal = abortController.signal;
     // Lorebook Keeper and read-behind runs read whispers too (#7430).
     const agentWhisperNames = agentContextResult.agentWhisperNames;
@@ -495,6 +508,8 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       entries: ResolvedRetryAgent[],
     ): Promise<AgentContext | null> => {
       const context = buildHistoricalLorebookKeeperContext(baseContext, messages, targetId);
+      if (context && targetId !== retryMessageId)
+        context.chatMacroVariables = variablesAt(agentContextResult.macroVariables, targetId);
       const referenceAgents = entries.filter(
         (entry) =>
           entry.resolved.settings.chatLorebookAttachmentEnabled === true ||
@@ -553,7 +568,11 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
           )
         : null;
     const preGenerationAgentContext = preGenerationAgentContextResult?.agentContext ?? null;
-    if (preGenerationAgentContext) preGenerationAgentContext.signal = abortController.signal;
+    if (preGenerationAgentContextResult) {
+      const { agentContext: before, macroVariables } = preGenerationAgentContextResult;
+      before.chatMacroVariables = variablesAt(macroVariables, retryMessageId, true);
+      before.signal = abortController.signal;
+    }
     await runRetrySetupPhase(abortController.signal, () =>
       persistRetryMacroVariables(
         chats,

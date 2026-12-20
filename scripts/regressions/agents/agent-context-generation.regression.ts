@@ -74,12 +74,21 @@ try {
     model: "fixture",
     apiKey: "fixture",
   });
+  // #11199: every template starts with the chat's variables. A write lives only inside that rendering.
+  const variableProbe =
+    'get=[{{getvar::difficulty}}] if=[{{#if var:difficulty == "hard"}}HARD{{else}}ELSE{{/if}}] ' +
+    "{{setvar::difficulty::scratch}}local=[{{getvar::difficulty}}]";
+  const readHard = "get=[hard] if=[HARD] local=[scratch]";
+  const xmlProbe =
+    '{{#if var:routeLabel == "A&B"}}MATCH{{else}}MISS{{/if}} [{{getvar::routeLabel}}] [{{routeLabel}}] ' +
+    "{{setvar::copy::{{getvar::routeLabel}}}}[{{getvar::copy}}]";
+  const storedVariables = async (id: string) => JSON.parse((await chats.getById(id))!.metadata).macroVariables;
   const agent = await agents.create({
     type: "custom-context-fixture",
     name: "Context fixture",
     phase: "pre_generation",
     connectionId: connection.id,
-    promptTemplate: "CONTEXT_FIXTURE prior: {{agent::custom-context-fixture}}",
+    promptTemplate: `CONTEXT_FIXTURE prior: {{agent::custom-context-fixture}} ${variableProbe} ${xmlProbe}`,
     settings: { resultType: "context_injection", contextSources: { previousOutput: true }, jsonContextOutput: true },
   });
   assert.ok(agent);
@@ -91,7 +100,11 @@ try {
     promptPresetId: null,
   });
   assert.ok(chat);
-  await chats.patchMetadata(chat.id, { enableAgents: true, activeAgentIds: [agent.type] });
+  await chats.patchMetadata(chat.id, {
+    enableAgents: true,
+    activeAgentIds: [agent.type],
+    macroVariables: { difficulty: "hard", routeLabel: "A&B" },
+  });
   const generate = async (regenerateMessageId?: string) => {
     const response = await app.inject({
       method: "POST",
@@ -104,6 +117,9 @@ try {
   await chats.createMessage({ chatId: chat.id, role: "user", content: "Begin." });
   await generate();
   assert.equal(prompts.length, 1);
+  assert.ok(prompts[0]!.includes(readHard), prompts[0]);
+  assert.ok(prompts[0]!.includes("MATCH [A&amp;B] [A&amp;B] [A&amp;B]"), prompts[0]);
+  assert.deepEqual(await storedVariables(chat.id), { difficulty: "hard", routeLabel: "A&B" });
   const first = (await chats.listMessages(chat.id)).find((message) => message.role === "assistant");
   assert.ok(first);
   const runs = await agents.listCustomRunsForChat(chat.id);
@@ -210,7 +226,7 @@ try {
       name: type,
       phase: "post_processing",
       connectionId: connection.id,
-      promptTemplate: `TRACKER_FIXTURE_${type} Return JSON.`,
+      promptTemplate: `TRACKER_FIXTURE_${type} ${variableProbe} Return JSON.`,
     });
   }
   const trackerChat = await chats.create({
@@ -220,7 +236,12 @@ try {
     connectionId: connection.id,
     promptPresetId: null,
   });
-  await chats.patchMetadata(trackerChat.id, { enableAgents: true, activeAgentIds: trackerTypes, summary });
+  await chats.patchMetadata(trackerChat.id, {
+    enableAgents: true,
+    activeAgentIds: trackerTypes,
+    summary,
+    macroVariables: { difficulty: "hard" },
+  });
   const priorMessage = await chats.createMessage({
     chatId: trackerChat.id,
     role: "assistant",
@@ -287,6 +308,8 @@ try {
   assert.equal(generated.statusCode, 200, generated.body);
   assert.ok(!generated.body.includes('"type":"error"'), generated.body);
   assert.ok(!trackerPrompts.at(-1)?.includes("SUMMARY_CONTEXT_SENTINEL"), "omitted setting excludes summaries");
+  assert.ok(trackerPrompts.at(-1)?.includes(`TRACKER_FIXTURE_world-state ${readHard}`), trackerPrompts.at(-1));
+  assert.ok(trackerPrompts.at(-1)?.includes(`TRACKER_FIXTURE_character-tracker ${readHard}`), trackerPrompts.at(-1));
   const target = (await chats.listMessages(trackerChat.id)).filter((message) => message.role === "assistant").at(-1)!;
   assert.notEqual(target.id, priorMessage.id);
   const readTarget = async () => {
@@ -358,6 +381,8 @@ try {
   };
   await chats.patchMetadata(trackerChat.id, { attachSummariesToAgents: false });
   const retried = await retry();
+  assert.ok(trackerPrompts.at(-1)?.includes(`TRACKER_FIXTURE_world-state ${readHard}`), trackerPrompts.at(-1));
+  assert.deepEqual(await storedVariables(trackerChat.id), { difficulty: "hard" });
   assert.ok(!trackerPrompts.at(-1)?.includes("SUMMARY_CONTEXT_SENTINEL"), "manual grouped retry excludes summaries");
   assert.deepEqual(retried.presentCharacters, []);
   assert.deepEqual(retried.playerStats?.inventoryTrackerInventory, [detailedCompass]);
@@ -426,7 +451,7 @@ try {
     name: "Public Face fixture",
     phase: "post_processing",
     connectionId: connection.id,
-    promptTemplate: "CONTEXT_FIXTURE public faces",
+    promptTemplate: `CONTEXT_FIXTURE public faces ${variableProbe}`,
     settings: {
       resultType: "context_injection",
       contextSources: { chatHistory: true, charactersPublicFace: true, personaPublicFace: true },
@@ -439,7 +464,7 @@ try {
     name: "Public Face activity fixture",
     phase: "pre_generation",
     connectionId: connection.id,
-    promptTemplate: "CONTEXT_FIXTURE activity",
+    promptTemplate: `CONTEXT_FIXTURE activity ${variableProbe}`,
     settings: {
       resultType: "character_activity_update",
       customCapabilities: { manage_chat_characters: true },
@@ -459,6 +484,7 @@ try {
   await chats.patchMetadata(faceChat.id, {
     enableAgents: true,
     activeAgentIds: [faceAgent.type, faceActivityAgent.type],
+    macroVariables: { difficulty: "hard" },
   });
   await chats.createMessage({ chatId: faceChat.id, role: "user", content: "Hello there." });
   const facePromptStart = prompts.length;
@@ -467,6 +493,10 @@ try {
   assert.ok(!faceTurn.body.includes('"type":"error"'), faceTurn.body);
   const faceReply = (await chats.listMessages(faceChat.id)).filter((message) => message.role === "assistant").at(-1);
   assert.ok(faceReply);
+  // A later reply changed the difficulty. Retry the earlier one without rewinding the live chat.
+  const later = await chats.createMessage({ chatId: faceChat.id, role: "assistant", content: "A quieter day." });
+  await chats.updateMessageExtraForSwipe(later.id, 0, { macroVariableChanges: { difficulty: ["hard", "easy"] } });
+  await chats.patchMetadata(faceChat.id, { macroVariables: { difficulty: "easy" } });
   const faceRetry = await app.inject({
     method: "POST",
     url: "/api/generate/retry-agents",
@@ -475,13 +505,42 @@ try {
   assert.equal(faceRetry.statusCode, 200, faceRetry.body);
   assert.ok(!faceRetry.body.includes('"type":"error"'), faceRetry.body);
   const facePrompts = prompts.slice(facePromptStart);
+  assert.deepEqual(await storedVariables(faceChat.id), { difficulty: "easy" });
   assert.equal(facePrompts.length, 3, "Character Activity and the agent on the turn, then the retry");
   assert.equal(facePrompts.filter((prompt) => prompt.includes("CONTEXT_FIXTURE activity")).length, 1);
   for (const prompt of facePrompts) {
+    assert.ok(prompt.includes(readHard), prompt);
     assert.ok(prompt.includes("Public Face: MAREN_PUBLIC_FACE"), prompt);
     assert.ok(prompt.includes("Public Face: ILSE_PUBLIC_FACE"), prompt);
     assert.ok(!prompt.includes("MAREN_PRIVATE_CARD") && !prompt.includes("ILSE_PRIVATE_CARD"), prompt);
   }
+  // Retry both phases of the turn that changed the value. Only post-processing sees the change.
+  const retryStart = prompts.length;
+  const retriedTurn = await app.inject({
+    method: "POST",
+    url: "/api/generate/retry-agents",
+    payload: { chatId: faceChat.id, agentTypes: [faceActivityAgent.type, faceAgent.type], forMessageId: later.id },
+  });
+  assert.equal(retriedTurn.statusCode, 200, retriedTurn.body);
+  const retriedPrompts = prompts.slice(retryStart);
+  assert.ok(
+    retriedPrompts.some((prompt) => prompt.includes(`activity ${readHard}`)),
+    retriedTurn.body,
+  );
+  assert.ok(retriedPrompts.some((prompt) => prompt.includes("public faces get=[easy] if=[ELSE] local=[scratch]")));
+  assert.deepEqual(await storedVariables(faceChat.id), { difficulty: "easy" });
+  const swipeStart = prompts.length;
+  const swipe = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: faceChat.id, regenerateMessageId: later.id },
+  });
+  assert.equal(swipe.statusCode, 200, swipe.body);
+  assert.ok(
+    prompts.slice(swipeStart).some((prompt) => prompt.includes(`public faces ${readHard}`)),
+    swipe.body,
+  );
+  assert.deepEqual(await storedVariables(faceChat.id), { difficulty: "hard" });
 
   // #9658: {{agent::TYPE}} in an agent's template inserts an active tracker's saved state, the text its preset
   // section gets: on a turn, the state from before the reply; on a retry, the state saved on that message.

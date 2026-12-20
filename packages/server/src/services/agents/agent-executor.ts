@@ -393,6 +393,8 @@ export function buildAgentPromptMacroContext(
         .filter(Boolean) ?? characters
     ).map(value),
     variables: {},
+    // Keep setvar and friends local to this template, including when several trackers share a call.
+    localVariables: { ...context.chatMacroVariables },
     agentData,
     worldState: context.gameState
       ? {
@@ -459,7 +461,10 @@ export function renderAgentPromptTemplate(
   options: { escapeValues?: boolean; agentType?: string } = {},
 ): string {
   const withSettingMacros = renderAgentSettingsMacros(template, settings, options);
-  return resolveMacros(withSettingMacros, buildAgentPromptMacroContext(context, options), { trimResult: false });
+  return resolveMacros(withSettingMacros, buildAgentPromptMacroContext(context, options), {
+    trimResult: false,
+    renderChatVariable: options.escapeValues ? escapeXml : undefined,
+  });
 }
 
 /**

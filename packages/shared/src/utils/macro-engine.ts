@@ -154,6 +154,8 @@ export interface MacroDecisionAnswers {
 
 export interface ResolveMacroOptions {
   trimResult?: boolean;
+  /** Format chat variable output only. Comparisons and writes use the original text. */
+  renderChatVariable?: (text: string) => string;
   /** Observe resolved Persona example leaves without changing macro evaluation. */
   onPersonaExampleResolved?: (text: string) => void;
   /**
@@ -374,6 +376,10 @@ function nestedMacroOptions(options: ResolveMacroOptions): ResolveMacroOptions {
     macroBudget: getMacroBudget(options),
     macroDepth: (options.macroDepth ?? 0) + 1,
   };
+}
+
+function macroOperandOptions(options: ResolveMacroOptions): ResolveMacroOptions {
+  return { ...nestedMacroOptions(options), trimResult: false, renderChatVariable: undefined };
 }
 
 /**
@@ -1682,8 +1688,7 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
       if (!/^(setvar|addvar|addnumvar|incvar|decvar)\b/i.test(token)) {
         const braced = `{{${token}}}`;
         const resolved = resolveMacros(braced, ctx, {
-          ...nestedMacroOptions(options),
-          trimResult: false,
+          ...macroOperandOptions(options),
           deferCharacterMacros: undefined,
         });
         if (resolved !== braced) return resolved;
@@ -2029,10 +2034,7 @@ function compareConditionValues(left: string, operator: string, right: string): 
 
 function resolveConditionMacros(condition: string, ctx: MacroContext, options: ResolveMacroOptions): string {
   if (!condition.includes("{{")) return condition;
-  return resolveMacros(condition, ctx, {
-    ...nestedMacroOptions(options),
-    trimResult: false,
-  });
+  return resolveMacros(condition, ctx, macroOperandOptions(options));
 }
 
 function evaluateParsedCondition(
@@ -2663,22 +2665,16 @@ function resolveVariableOperationMacros(input: string, ctx: MacroContext, option
     };
 
     switch (op) {
-      case "getvar":
-        return readLocalVariable() ?? "";
+      case "getvar": {
+        const value = readLocalVariable() ?? "";
+        return options.renderChatVariable?.(value) ?? value;
+      }
       case "setvar":
-        writeLocalVariable(
-          resolveMacros(writeMatch?.[3] ?? "", ctx, {
-            ...nestedMacroOptions(options),
-            trimResult: false,
-          }),
-        );
+        writeLocalVariable(resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options)));
         return "";
       case "addvar": {
         const current = readLocalVariable() ?? "";
-        const added = resolveMacros(writeMatch?.[3] ?? "", ctx, {
-          ...nestedMacroOptions(options),
-          trimResult: false,
-        });
+        const added = resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options));
         const currentNumber = Number(current);
         const addedNumber = Number(added);
         writeLocalVariable(
@@ -2690,9 +2686,7 @@ function resolveVariableOperationMacros(input: string, ctx: MacroContext, option
       }
       case "addnumvar": {
         const currentValue = Number(readLocalVariable() ?? "0");
-        const addedValue = Number(
-          resolveMacros(writeMatch?.[3] ?? "", ctx, { ...nestedMacroOptions(options), trimResult: false }),
-        );
+        const addedValue = Number(resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options)));
         const currentNumber = Number.isFinite(currentValue) ? currentValue : 0;
         const addedNumber = Number.isFinite(addedValue) ? addedValue : 0;
         const sum = currentNumber + addedNumber;
@@ -3828,7 +3822,8 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     // tag for the later pass rather than letting the chat value win the race.
     if (ctx.deferredPresetVariableNames?.has(name)) return match;
     const chatValue = readMacroVariable(ctx.localVariables, name);
-    return chatValue !== undefined ? chatValue : match; // leave unknown macros as-is
+    if (chatValue === undefined) return match;
+    return options.renderChatVariable?.(chatValue) ?? chatValue;
   });
 
   // Agent data

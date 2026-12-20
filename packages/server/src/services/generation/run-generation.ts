@@ -3100,6 +3100,7 @@ export function createGenerationRunner(
           const routingContext: AgentContext = {
             sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
             chatId: input.chatId,
+            chatMacroVariables: normalizeChatMacroVariables(chatMeta.macroVariables),
             chatMode,
             wrapFormat: normalizePromptWrapFormat(resolvedPreset?.wrapFormat),
             recentMessages: chatMessages.slice(-routingContextSize).map((message: any) => ({
@@ -7015,6 +7016,7 @@ export function createGenerationRunner(
           sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
           decisions: promptMacroContext.decisions,
           chatId: input.chatId,
+          chatMacroVariables,
           chatMode,
           wrapFormat,
           // Agents read the main prompt's time context: {{idle_duration}}, its time zone and send times (#10885).
