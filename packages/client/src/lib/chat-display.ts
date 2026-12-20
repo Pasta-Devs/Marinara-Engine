@@ -132,3 +132,18 @@ export function stripChatDateSuffix(name: string): string {
   const stripped = name.replace(TRAILING_CHAT_DATE, "").trim();
   return stripped || name;
 }
+/** A chat's character ids, from the JSON string or array the server sends (or one bare id). */
+export function normalizeChatCharacterIds(value: unknown): string[] {
+  const parsed = (() => {
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value.trim() ? [value] : [];
+    }
+  })();
+
+  return Array.isArray(parsed)
+    ? parsed.filter((id): id is string => typeof id === "string" && id.trim().length > 0).map((id) => id.trim())
+    : [];
+}

@@ -56,6 +56,15 @@ export * from "./sight.js";
 export * from "./mind.js";
 export * from "./budget.js";
 export * from "./deploy.js";
+export {
+  recoveryBand,
+  RULESET_RECOVERY_CHANGE,
+  rulesetDiesAt,
+  rulesetDyingLimit,
+  rulesetUndoomedDiesAt,
+  rulesetUndoomedLimit,
+  type RulesetRecoveryBand,
+} from "./dying-value.js";
 export { RULESET_SHAPE_REVERT_ID } from "./shape.js";
 export {
   RULESET_PICK_UP_OPTION_PREFIX,
@@ -110,6 +119,7 @@ export {
 } from "./dice.js";
 export {
   capRulesetCasterSheet,
+  dropRulesetUninventedLists,
   holdRulesetCasterSpellDamage,
   raiseRulesetCasterPools,
   raiseRulesetSheetAbilities,
@@ -119,8 +129,10 @@ export {
   RULESET_INVENTED_CASTER_MOST,
   holdRulesetSheetHealth,
   readProposedRulesetSheet,
+  rulesetCanPaySheetEntry,
   restrictRulesetSheetEntries,
   rulesetProposedSheetWithEntries,
+  rulesetUninventedLists,
 } from "./hold.js";
 export {
   clampRulesetStatBlock,
@@ -152,6 +164,7 @@ export {
 export {
   createRulesetEncounter,
   currentRulesetActor,
+  rulesetTurnStamp,
   rulesetIsAttack,
   refreshRulesetMovement,
   rulesetActiveConditions,
@@ -231,6 +244,7 @@ export {
   rulesetBoardProps,
   rulesetAttackNamed,
   rulesetTargetDamageKind,
+  rulesetEncounterOutcome,
 } from "./encounter.js";
 export {
   rulesetAreaCells,
@@ -363,6 +377,7 @@ export {
   rulesetStandardBudget,
   rulesetStandardName,
   rulesetActionPrice,
+  rulesetHasOpeningAction,
   rulesetCanPay,
   rulesetStandardPrice,
   rulesetTargetRefusal,
@@ -415,6 +430,7 @@ export {
 export {
   advanceRulesetTurn,
   rulesetOpenLairWindow,
+  rulesetStartFirstTurn,
   rulesetStandingAtStart,
   type RulesetStandingZone,
   applyRulesetCombatChoice,
@@ -423,7 +439,6 @@ export {
   rulesetLetGoOfHeld,
   rulesetReleaseHeldGround,
   type RulesetHeldGroundRelease,
-  rulesetEncounterOutcome,
   rulesetEncounterSummary,
   rulesetAtBoardEdge,
   rulesetAreaGrowth,

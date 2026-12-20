@@ -3353,7 +3353,11 @@ export function ChatSettingsDrawer({
           !ovEditing &&
           !activeSubpage &&
           (!overhaulMobile || mobileNavView === "quick" || mobileNavView === "all") && (
-            <OvChatSettingsFind mode={chatMode} chatSetup={modeSettingsSurfaces.showSettingsProfiles} />
+            <OvChatSettingsFind
+              mode={chatMode}
+              chatSetup={modeSettingsSurfaces.showSettingsProfiles}
+              connectedChatId={chat.connectedChatId}
+            />
           )}
 
         {activeSubpage && <ChatSettingsSubpageFrame id={activeSubpage} inSheetHeader={subpageInSheetHeader} />}
@@ -5637,7 +5641,11 @@ export function ChatSettingsDrawer({
               <ChatThemeSection chat={chat} style={{ order: CHAT_SETTINGS_ORDER.theme }} />
 
               {isGame && (
-                <GameIconsSection order={CHAT_SETTINGS_ORDER.iconPack} chatId={chat.id} choice={metadata.gameIconPack} />
+                <GameIconsSection
+                  order={CHAT_SETTINGS_ORDER.iconPack}
+                  chatId={chat.id}
+                  choice={metadata.gameIconPack}
+                />
               )}
               {isGame && <GameWidgetsSection order={CHAT_SETTINGS_ORDER.widgets} chat={chat} metadata={metadata} />}
 
@@ -5770,7 +5778,9 @@ export function ChatSettingsDrawer({
 
               {!isConversation && !isGame && (
                 <div style={{ order: CHAT_SETTINGS_ORDER.impersonate }}>
-                  <ImpersonateSection presets={(presets ?? []) as Array<{ id: string; name: string }>} />
+                  <ImpersonateSection
+                    presets={(presets ?? []) as Array<{ id: string; name: string; description?: string }>}
+                  />
                 </div>
               )}
             </ChatSettingsSlots>

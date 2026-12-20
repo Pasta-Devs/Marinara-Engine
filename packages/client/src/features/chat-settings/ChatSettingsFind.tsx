@@ -48,6 +48,7 @@ import { useMobileChatSettingsNav } from "./mobile-nav";
 import type { MobileQuickSwitch } from "./MobileChatSettingsNav";
 import { renderChatSettingsSlotSections, showChatSettingsBodies } from "./lib/section-slots";
 import { missingChatAgent } from "./missing-agent";
+import { useChat } from "../../hooks/use-chats";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 const useChatSettingsSectionRegistry = create<{
@@ -659,8 +660,17 @@ function readResultStates(results: readonly ChatSettingsFindResult[], t: (key: s
  * The search field, the Quick | All switch on computers, and, while there is text, the results in the list's place.
  * Rendered above the list; the list stays mounted (hidden) so its sections keep registering.
  */
-export function OvChatSettingsFind({ mode, chatSetup = false }: { mode: ChatSettingsMode; chatSetup?: boolean }) {
+export function OvChatSettingsFind({
+  mode,
+  chatSetup = false,
+  connectedChatId,
+}: {
+  mode: ChatSettingsMode;
+  chatSetup?: boolean;
+  connectedChatId?: string | null;
+}) {
   const { t } = useTranslation();
+  const linkedGame = useChat(connectedChatId ?? null).data?.mode === "game";
   const sections = useChatSettingsSectionRegistry((state) => state.sections);
   const overhaulMobile = useOverhaulMobile();
   const view = useOverhaulStore((state) => state.chatSettingsView);
@@ -680,9 +690,14 @@ export function OvChatSettingsFind({ mode, chatSetup = false }: { mode: ChatSett
   const results = useMemo(
     () =>
       searching
-        ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: IS_LITE_BUILD, chatSetup })
+        ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), {
+            mode,
+            linkedGame,
+            lite: IS_LITE_BUILD,
+            chatSetup,
+          })
         : [],
-    [chatSetup, mode, query, searching, sections, t],
+    [chatSetup, linkedGame, mode, query, searching, sections, t],
   );
   const sectionResults = results.filter((result) => !result.setting);
   const settingResults = results.filter((result) => !!result.setting);

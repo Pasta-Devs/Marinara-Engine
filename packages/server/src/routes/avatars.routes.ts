@@ -18,6 +18,7 @@ import {
   suppressesReferencePromptLine,
 } from "../services/image/illustrator-references.js";
 import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
+import { saveTrackerPortrait } from "../services/game/tracker-npc-portraits.js";
 import {
   generateTrackerPortrait,
   TrackerPortraitConflictError,
@@ -180,7 +181,8 @@ export async function avatarsRoutes(app: FastifyInstance) {
     } catch {
       return reply.status(400).send({ error: "This chat's avatar folder leads out of the data folder" });
     }
-    npcAvatars.writeSync(path, imageBuffer);
+    if (isScenePortrait) await saveTrackerPortrait(path, imageBuffer);
+    else npcAvatars.writeSync(path, imageBuffer);
 
     return reply.send({
       avatarPath: isScenePortrait

@@ -64,6 +64,7 @@ function store(
                 name: "Texts",
                 mode: "conversation",
                 connectedChatId: "rp",
+                metadata: { linkedRoleplayInStory: true },
                 characterIds: options.linkedCast ?? ["raven"],
               }
             : null) as never,
@@ -162,6 +163,10 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
   const dmRow = outsider.rows.find((row) => row.role === "assistant")!;
   assert.equal(dmRow.chatId, "private");
   assert.equal(outsider.activity()[1]!.dm?.chatId, "private");
+  assert.equal(outsider.activity()[1]!.dm?.private, true);
+  const group = store([whisperRecord, dmRecord()], { linkedCast: ["raven", "jubilee"] });
+  await send(group.chats);
+  assert.equal(group.activity()[1]!.dm?.groupName, "Texts");
 
   const stranger = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });
   await send(stranger.chats, raw, ["jubilee"]);
@@ -399,6 +404,23 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
     spaced,
     "Alpha.\n\n[Text message from Raven]\nFirst.\n[End of text message]\n\n[Text message from Raven]\nSecond.\n[End of text message]\n\nBeta.",
   );
+  // The narrator can tell a private text from one in a group chat (#11157).
+  const [privately, inGroup] = [{ private: true }, { groupName: "Night Owls" }].map((where) =>
+    conversationPromptHistoryContent(
+      {
+        role: "assistant",
+        content: "",
+        extra: {
+          roleplayCommandActivity: [
+            { ...dmRecord(), dm: { chatId: "convo", messageId: "w", characterName: "Raven", ...where } },
+          ],
+        },
+      },
+      "roleplay",
+    ),
+  );
+  assert.equal(privately, "[Private text message from Raven]\nLook up.\n[End of text message]");
+  assert.equal(inGroup, '[Text message from Raven in the group chat "Night Owls"]\nLook up.\n[End of text message]');
   const cleaned = history.replace(new RegExp(CLEAN_HTML_FIND_REGEX, "g"), "");
   assert.equal(
     cleaned,

@@ -10,6 +10,7 @@ Sections on this page:
 - [Combat: a fight your own rules resolve](#combat-a-fight-your-own-rules-resolve)
   - [Every key](#every-key)
   - [Saves against conditions, damage or magic](#saves-against-conditions-damage-or-magic)
+  - [Dying as one counter](#dying-as-one-counter)
   - [Four degrees of success](#four-degrees-of-success)
   - [A fight thrown in pools: dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [A fight thrown in symbol dice: symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
@@ -283,6 +284,7 @@ same keys for a d20 system:
   no `saveDifficulty`: a save against nothing would always succeed.
   With Capability API 1.108, `byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` selects references by a row's class. A cleric 3 / wizard 2 can derive the cleric's attack from proficiency plus Wisdom and DC from 8 plus that attack, and the wizard's from Intelligence instead. The column must exist in the source's list, and `values` holds 1 to 20 entries. Each entry may replace either reference; an omitted reference, an absent column value or an unlisted value keeps the source's own reference. Combat, the sheet's row summary and the Game Master's summary read the same per-row numbers. Both `stamp` and `byColumn` require schemaVersion 2 and capabilityApi 1.108 or newer.
   `actions` (Capability API 1.856) is `{ "column": "beats" }`: how much of its budget one use of a row spends, read from a number column of the same list. A whole number from 1 to 10 counts. A blank, a 0 or anything else reads as 1. An entry's own `mechanics.actions` comes first. See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
+  `invented: false` (Capability API 1.874): an opponent the Game Master invents gets none of this list, boss or not: a 2e package's spells. A bestiary creature's sheet still does, and so does the party's. Only `false` is accepted; leave the key out to let invented opponents hold the list.
 - `standard`: optional, from the closed list `dash`, `disengage`, `dodge`, `help`, `hide`, `ready`.
   `dodge` (attacks against the dodger are rolled twice and the worse kept) and `help` (the helped
   ally's next attack is rolled twice and the better kept) are always resolved. `dash` (the same
@@ -571,11 +573,12 @@ same keys for a d20 system:
   damage forces, the `floor` under that difficulty, and `fromDamage`, the share of the damage taken
   that sets it when it is higher. Starting a second ability that concentrates ends the first, and
   losing the save ends it and takes the conditions it was holding with it.
-- `dying`: optional, `kind: "saves"`. The two tracks that count the rolls (how many it takes is each
+- `dying`: optional, of `kind: "saves"` or `kind: "value"`. With `"saves"`, the two tracks that count the rolls (how many it takes is each
   track's own maximum), the `dice`, `succeedAt`, what the extreme faces do (`naturals.max`:
   `revive-1` or `success`; `naturals.min`: `one-failure` or `two-failures`), what damage while down
   costs (`damageWhileDown`, `criticalWhileDown`) and the `condition` a downed character is in.
   Without this block a character at zero is down, and healing brings them back.
+  With `kind: "value"` the rule is one counter that rises and falls instead; see Dying as one counter, below. Capability API 1.875.
 - `damageTypes`: optional. The types your system has, matched without case.
 - `damageKinds`: required when `health` names a wound track, and refused when it names a pool,
   because only a mark carries a kind and a pool of points has nowhere to keep one (see [Wound tracks](ruleset-sheets.md#wound-tracks-health-that-is-a-track-not-a-number)). It says which of the track's `kinds` a blow marks and how many boxes it ticks. `default` is what
@@ -663,6 +666,77 @@ Outside combat, Game Master save requests carry no structured source or conditio
 `against` never matches those requests. The sheet, item details, battle details and
 Game Master sheet summary show these restrictions. Requires schemaVersion 2 and
 capabilityApi 1.134 or newer.
+
+### Dying as one counter
+
+Some systems keep dying as one number that rises and falls, not two counts of rolls. `combat.dying` with `kind: "value"` (Capability API 1.875) runs that rule in a fight, and the sheet keeps what it leaves. The block names three live tracks of your sheet and the numbers the rule uses:
+
+```json
+"dying": {
+  "kind": "value",
+  "track": "dying",
+  "wounded": "wounded",
+  "doomed": "doomed",
+  "diesAt": { "derived": "dies_at" },
+  "down": { "normal": 1, "critical": 2 },
+  "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
+  "damageWhileDown": { "normal": 1, "critical": 2 },
+  "condition": "unconscious",
+  "movesInitiative": true
+}
+```
+
+| Key               | What it does                                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `track`           | The counter a downed character carries. Required.                                                                                                              |
+| `wounded`         | Optional. A second counter: each time dying ends, it goes up by 1, and a character who drops again starts dying that much higher.                              |
+| `doomed`          | Optional. A third counter that lowers the number that kills. It clears when the character dies.                                                                |
+| `diesAt`          | Where the counter kills: a whole number from 1 to 20, or a value your sheet works out, so a feat can raise it.                                                 |
+| `down`            | How far a blow that drops the character puts the counter, and how far a critical hit does. From 1 to 10 each.                                                  |
+| `recovery`        | The flat check made as each of the character's turns starts: one die (`count` is always 1) with `sides` from 2 to 1000, against `dc` plus the current counter. |
+| `damageWhileDown` | How far a blow raises the counter while the character is down, and how far a critical hit does.                                                                |
+| `condition`       | Optional. The condition the downed character is in.                                                                                                            |
+| `movesInitiative` | Optional, only `true`. A character who drops takes their turn just before the turn they dropped in.                                                            |
+
+`track`, `wounded` and `doomed` must be three different plain live tracks. A wound track is refused, and so is a track that can be hidden or the track health is kept on. Each counts from 0, so a `min` or `default` other than 0 is refused, and so is a `startFrom`. A fixed `diesAt`, written as a number or as a `const`, must be a whole number from 1 to 20 and must not pass the maximum of `track`. A `diesAt` your sheet works out is cut to that maximum, so give the dying track a maximum at least as high as the highest limit `diesAt` can give. Otherwise the counter cannot read the limit, and a character at the limit would look the same as one just short of it.
+
+What a fight does with it, for a party member with a sheet:
+
+| Moment                                                        | Result                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dropped to 0                                                  | The counter goes to `down.normal`, or `down.critical` after a critical hit or the character's own critical failure on a save against damage that got through, plus wounded. The `condition` is put on them, unless the drop kills them.                                 |
+| Dropped, with `movesInitiative`                               | Their turn moves to just before the turn they dropped in, so the first check is a round away. Nobody loses or repeats a turn. Where initiative is a `resource` or is thrown `each` round, the next round follows those numbers instead, so the check may come sooner.   |
+| Start of their turn                                           | The recovery check. Meeting the difficulty is a success and falling short is a failure. Ten or more beyond it either way is a critical one. The die's highest face moves the result up a step and its lowest face down a step. The counter changes by -2, -1, +1 or +2. |
+| Hurt while down                                               | The counter goes up by `damageWhileDown.normal`, or `.critical` after a critical hit or such a critical failure. Wounded is not added again.                                                                                                                            |
+| The counter reaches 0 by a check, or somebody stabilizes them | Wounded goes up by 1. They are still at 0 health and keep the `condition`, and they make no more checks.                                                                                                                                                                |
+| Hurt while stable at 0                                        | Dying starts again as if they had dropped, wounded included.                                                                                                                                                                                                            |
+| Healed above 0                                                | The `condition` comes off, and they act on their next turn. Somebody still dying goes to 0 and wounded goes up by 1. Somebody already stable got their wounded when the counter reached 0, and healing leaves it as it is.                                              |
+| The counter reaches `diesAt` less doomed                      | The character is dead. Doomed clears first, and then dying is written as `diesAt`, so the sheet still reads dead.                                                                                                                                                       |
+| Doomed brings the limit to 0                                  | Dead at once.                                                                                                                                                                                                                                                           |
+
+A few details:
+
+- **The condition stays on.** While somebody is at 0 under this rule, nothing takes the `condition` off them: not damage, not a clock running out, not the end of the fight. It comes off when they are healed above 0. Another condition that ends on damage still does.
+- **Dying starts first.** Whatever the drop then sets off counts as harm while down: a flier's fall, or harm from an effect their concentration was holding off.
+- **The check is flat.** Effects that change saves do not touch it.
+- **Walking in at 0.** A character who starts the fight at 0 health is read off the sheet: a dying counter above 0 is kept, and a counter of 0 is stable only where the sheet carries the stable mark. Otherwise they start dying at `down.normal` plus wounded, as if just dropped. A dying counter left on a character with health above 0 is cleared as the fight starts, with no wounded added. A party member who is a bestiary creature with a sheet follows the same rule.
+- **Opponents and allies without a sheet.** An opponent at 0 is out, as in any fight, and so is an ally that fights from a stat block with no sheet.
+- **Nobody left standing.** The fight is lost as soon as nobody in the party is standing, even with a member still dying. It goes on only while a dying member has a `regenerates` that works at 0, which may bring them back up as their turn starts.
+- **Instant death.** How hard a blow is never kills by itself under this rule. A blow kills only by bringing the counter to its limit. `instantDeath` belongs to `kind: "saves"` and is not read here.
+- **Held Ground.** While it holds, those it fells lie stable. When it lets go in a fight and the release puts them down, they start dying at once, and nothing is rolled for what they owe (a release that does not put them down kills them). Out of a fight, a debt of the ground is paid in death saves, which this rule does not roll, so the Game Master is told so and settles it, as for a ruleset with no dying rule.
+
+Outside a fight the same rule runs for the Game Master's sheet commands, the **Rest** button, items used and items that hurt on touch. Hurting somebody at 0 raises dying, and so does each harm a condition deals as days pass: three days that each hurt them raise it three times, whether they pass together or one at a time, and the harm that brings them to 0 starts the dying. Healing them ends it and raises wounded if they were still dying, and a dead character is not healed or rested back by a plain command. Within one Game Master reply a fall counts once, however it is written: dying rises by the larger of the number the Game Master wrote by hand and the rule's own, never the sum. A player's own edits on the sheet do not trigger the rule, though a sheet at its limit still reads dead. Health kept on a track and not in a pool is not settled outside a fight, as with the saves kind.
+
+What stays with the Game Master:
+
+- Any way of losing dying that costs a resource the fight cannot spend, such as a pool of points that clears dying without adding wounded.
+- Instant death from one huge blow. The rule does not read `instantDeath`.
+- Wounded ending after treatment or a rest. That happens outside a fight.
+- Nonlethal attacks, and regeneration that holds dying below death.
+- Recovery checks for opponents.
+- Recovery checks in the story, which the Game Master may run by writing dying up or down by hand.
+
+A ruleset that uses the key declares Capability API 1.875, and an older Engine refuses it.
 
 ### Four degrees of success
 
@@ -1444,8 +1518,10 @@ competent it is, the likelier it is to carry a reaction, a counter or anything e
 turn. The draw comes from the fight's own seed, so the same fight always fills the same way. A row
 the Game Master named from such a list counts as chosen.
 
-A boss is the Game Master's to write in full, as the exception it may be: nothing is taken off it
-and nothing is filled in.
+A list whose combat ability source says `invented: false` is left out of what the Game Master is shown for an invented sheet, and any rows they write to it are dropped, boss or not, with a sentence that names them.
+
+A boss is the Game Master's to write in full, as the exception it may be: nothing but a closed list
+is taken off it, and nothing is filled in.
 
 Then either is held to its tier:
 
@@ -1810,7 +1886,7 @@ Engine has always used:
 The fight plays on the battle screen in your words. The menu is your attacks, your abilities, your
 contests and the standard actions you listed, each saying what it spends out of your budgets and
 your pools. Turn order, the round, every condition you named with its rounds left, temporary points,
-concentration, and the two counts of your dying rule are all shown. The log prints the real
+concentration, and the two counts of your dying rule are all shown. A dying rule of `kind: "value"` shows as one counter drawn as pips, with wounded and doomed beside it when above 0. The log says each check: "Mira's recovery check: 15 against 12, success. Dying 2 to 1." The Game Master's recap of the fight gives dying, wounded and doomed by number. The log prints the real
 arithmetic in your terms: "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard
 6, a hit." Every accepted action is written to the sheet as it happens, so a reload mid-fight is
 exact and the Game Master is told afterwards not to change those numbers again.

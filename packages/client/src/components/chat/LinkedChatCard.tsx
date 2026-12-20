@@ -110,7 +110,7 @@ export function LinkedChatCard({
 
 /**
  * The slim card for a note that crossed the link (#10820, #10825): From <roleplay> in the Conversation, Passed to
- * <roleplay> under a Conversation reply, From your texts with Raven in the Roleplay. Two lines, then Show all.
+ * <roleplay> under a Conversation reply, From your texts with Raven and Texts with Raven in the Roleplay. Two lines, then Show all.
  */
 export function LinkedChatNote({
   icon,
@@ -125,7 +125,15 @@ export function LinkedChatNote({
   title: string;
   text: string;
   chatId: string | null;
-  kind: "from-roleplay" | "passed-to" | "from-texts" | "you-texted" | "texted-back" | "texted-from-roleplay";
+  kind:
+    | "from-roleplay"
+    | "passed-to"
+    | "from-texts"
+    | "you-texted"
+    | "texted-back"
+    | "texted-from-roleplay"
+    | "chat-texts"
+    | "reply-now";
   /** Before the icon, such as the multi-select checkbox. */
   leading?: ReactNode;
   /** Trailing action placed beside Open chat in the header row (e.g. delete). */

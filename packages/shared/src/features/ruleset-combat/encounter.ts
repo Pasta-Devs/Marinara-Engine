@@ -24,6 +24,7 @@ import {
   type RulesetCatalogZone,
   type RulesetItemUse,
   type RulesetCombat,
+  type RulesetCombatDyingValue,
   type RulesetCombatAbilitySource,
   type RulesetCombatAttackSource,
   type RulesetCombatCondition,
@@ -136,7 +137,15 @@ import {
   rulesetReactionsAt,
   rulesetSavesMoved,
   rulesetSheetWithin,
+  rulesetStartsAirborne,
 } from "./options.js";
+import {
+  rulesetDiesAt,
+  rulesetDyingFrom,
+  rulesetDyingValue,
+  rulesetTrackValue,
+  writeRulesetDeath,
+} from "./dying-value.js";
 import { rulesetCanSee, rulesetHidingTraits, rulesetLightAt, rulesetStaysHidden } from "./sight.js";
 import { RULESET_MOVE_MODES } from "./types.js";
 import type {
@@ -165,6 +174,7 @@ import type {
   RulesetCombatRoller,
   RulesetCombatSoak,
   RulesetCombatZone,
+  RulesetEncounterOutcome,
   RulesetEncounterState,
   RulesetHeldAttack,
   RulesetStatBlockAction,
@@ -326,6 +336,12 @@ function standsInZoneOf(combatant: RulesetCombatant, names: readonly string[]): 
 export function currentRulesetActor(state: RulesetEncounterState): RulesetCombatant | undefined {
   const id = state.order[state.turn];
   return id === undefined ? undefined : rulesetCombatant(state, id);
+}
+
+/** What names the turn being taken, for what is counted once in it: its round and its place in the order,
+ *  or its own number where whoever drops changes place. */
+export function rulesetTurnStamp(state: RulesetEncounterState): string {
+  return `${state.round}:${state.turnId ?? state.turn}`;
 }
 
 /** Whether it is this combatant's own turn, which is where a cap on attacks a turn counts. */
@@ -3579,7 +3595,7 @@ function bonusShiftActions(
 
 /** Pulling one's blows, or no longer (1.720), for nothing once a turn: `combat.dying.knockOut`. */
 function knockOutSwitchActions(combat: RulesetCombat): RulesetCombatAction[] {
-  const rule = combat.dying?.knockOut;
+  const rule = combat.dying?.kind === "saves" ? combat.dying.knockOut : undefined;
   const first = combat.economy.budgets[0]?.id;
   if (!rule || !first) return [];
   return [
@@ -4397,6 +4413,8 @@ function mechanicsAction(
             ...(mechanics.perCostStepsMax ? { stepsMax: mechanics.perCostStepsMax } : {}),
             // Once for every this many steps (1.300): Flame Blade's two slot levels.
             ...(mechanics.perCostStepsEvery ? { stepsEvery: mechanics.perCostStepsEvery } : {}),
+            // The same for the extra targets (1.874).
+            ...(mechanics.targetsPerCostStepsEvery ? { targetsStepsEvery: mechanics.targetsPerCostStepsEvery } : {}),
             // More than one of them at once (1.245): Quivering Palm's 3 ki.
             ...(mechanics.usesSpent ? { count: mechanics.usesSpent } : {}),
           },
@@ -7132,6 +7150,46 @@ export function rulesetCatalogMatches(catalogs: RulesetCatalogEntriesById, from:
   return [...refs];
 }
 
+/** A fight's bestiary takes precedence over the same ids in the ruleset's inline catalogs. */
+function callableCatalogs(
+  definition: RulesetDefinition,
+  bestiary?: RulesetCatalogEntriesById,
+): RulesetCatalogEntriesById {
+  const all: RulesetCatalogEntriesById = {};
+  for (const catalog of definition.catalogs ?? []) all[catalog.id] = catalog.entries ?? [];
+  for (const [catalogId, entries] of Object.entries(bestiary ?? {})) {
+    all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
+  }
+  return all;
+}
+
+function calledCreature(definition: RulesetDefinition, catalogs: RulesetCatalogEntriesById, ref: string) {
+  const [catalogId, entryId] = ref.split("/");
+  if (!catalogId || !entryId) return null;
+  const creature = { catalogId, entryId };
+  const entry = findRulesetCreatureEntry(catalogs, creature);
+  const block = rulesetCreatureBlock(definition, entry);
+  return entry && block ? { block, name: entry.label, creature } : null;
+}
+
+/** A missing fixed call drops out of the action. A required choice with no playable mode blocks it. */
+export function rulesetOpeningCall(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  calls: NonNullable<RulesetStatBlockAction["calls"]>,
+  allowed: (where?: RulesetCallWhere) => boolean,
+): "dropped" | "blocked" | "available" {
+  const catalogs = callableCatalogs(definition, bestiary);
+  if (!calls.options) {
+    if (!calls.creature || !calls.count || !calledCreature(definition, catalogs, calls.creature)) return "dropped";
+    return !calls.atCorpse && allowed(calls.onlyWhere) ? "available" : "blocked";
+  }
+  const action: Partial<RulesetCombatAction> = { callsOf: { options: calls.options } };
+  fillCatalogCallsAsWritten(definition, action, catalogs);
+  // A numeric block has no spell slot to pay for extra steps.
+  return action.modes?.some(({ call }) => call && !call.fromStep && allowed(call.onlyWhere)) ? "available" : "blocked";
+}
+
 function fillCatalogCalls(
   definition: RulesetDefinition,
   action: RulesetCombatAction,
@@ -7160,7 +7218,7 @@ function fillCatalogCalls(
 
 function fillCatalogCallsAsWritten(
   definition: RulesetDefinition,
-  action: RulesetCombatAction,
+  action: Partial<RulesetCombatAction>,
   catalogs: RulesetCatalogEntriesById,
 ): void {
   const calls = action.callsOf!;
@@ -7171,15 +7229,11 @@ function fillCatalogCallsAsWritten(
     /** More for each step paid, and the steps it needs (1.537). */
     stepped: { perStep?: number; fromStep?: number } = {},
   ): NonNullable<RulesetCombatAction["calls"]> | null => {
-    const [catalogId, entryId] = ref.split("/");
-    const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-    const block = rulesetCreatureBlock(definition, entry);
+    const creature = calledCreature(definition, catalogs, ref);
     const count = amountOf(written);
-    if (!entry || !block || !count) return null;
+    if (!creature || !count) return null;
     return {
-      block,
-      name: entry.label,
-      creature: { catalogId: catalogId!, entryId: entryId! },
+      ...creature,
       count,
       ...(calls.initiative === "after" ? { after: true as const } : {}),
       ...(calls.initiative === "none" ? { turnless: true as const } : {}),
@@ -7321,7 +7375,26 @@ function fillShapeForms(
   for (const [catalogId, entries] of Object.entries(combatant.sheet?.catalogs ?? {})) {
     catalogs[catalogId] = [...(catalogs[catalogId] ?? []), ...entries];
   }
-  const sheet = combatant.sheet;
+  action.modes = [...shapeModes(definition, catalogs, forms, combatant)];
+  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
+}
+
+/** A sheetless opponent needs at least one of the forms its menu would offer. */
+export function rulesetHasOpeningForm(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetStatBlockAction["forms"]>,
+): boolean {
+  return !shapeModes(definition, callableCatalogs(definition, bestiary), forms).next().done;
+}
+
+function* shapeModes(
+  definition: RulesetDefinition,
+  catalogs: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetCombatAction["formsOf"]>,
+  combatant?: RulesetCombatant,
+): Generator<RulesetCombatMode> {
+  const sheet = combatant?.sheet;
   let evaluated: ReturnType<typeof evaluateRulesetSheetLive> | undefined;
   const read = (ref: RulesetValueRef) =>
     sheet
@@ -7334,12 +7407,11 @@ function fillShapeForms(
             sheet.build,
             sheet.live,
             sheet.items,
-            combatant.abilityConditions,
+            combatant?.abilityConditions,
           )),
         )
       : 0;
   const cap = forms.upTo?.at && sheet ? read(forms.upTo.at) : undefined;
-  const modes: RulesetCombatMode[] = [];
   // Named ones first, then every match of the catalog `from` reads (1.401), each once.
   const refs = [...(forms.into ?? [])];
   for (const ref of forms.from ? rulesetCatalogMatches(catalogs, forms.from) : []) {
@@ -7356,7 +7428,7 @@ function fillShapeForms(
     // A way of moving it may not have yet: no flying before druid level 8.
     if (forms.without?.some((bar) => (block.speeds?.[bar.speed] ?? 0) > 0 && !(bar.unless && read(bar.unless) > 0)))
       continue;
-    modes.push({
+    yield {
       id: `form-${catalogId}-${entryId}`,
       label: entry.label,
       form: {
@@ -7365,10 +7437,8 @@ function fillShapeForms(
         block,
         ...(rank !== undefined ? { rank } : {}),
       },
-    });
+    };
   }
-  action.modes = modes;
-  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
 }
 
 /** Whether a catalog entry's filter reads as a `where` says (1.414): its word, its number, or one of
@@ -7382,6 +7452,45 @@ export function rulesetCatalogWhereReads(
   const reads = (one: unknown) =>
     (typeof one === "string" || typeof one === "number") && String(one).trim().toLowerCase() === wanted;
   return Array.isArray(value) ? value.some(reads) : reads(value);
+}
+
+/** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
+ *  where it has them past dying and says so; else as if just dropped. At the number that kills, they are
+ *  dead: in `round` where they were not yet, so they may be raised as anybody who dies in it. What it
+ *  changed, for the opening. */
+function walkInDying(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  dying: RulesetCombatDyingValue,
+  stable: boolean,
+  round: number,
+): RulesetCombatEvent[] {
+  const from = rulesetTrackValue(definition, combatant, dying.track);
+  if (from <= 0 && stable) {
+    combatant.stable = true;
+    return [];
+  }
+  const diesAt = rulesetDiesAt(definition, combatant);
+  const to = from > 0 ? from : Math.min(diesAt, rulesetDyingFrom(definition, combatant, dying, false));
+  const dead = to >= diesAt;
+  if (dead) {
+    combatant.dying = false;
+    combatant.defeated = true;
+    if (to !== from) combatant.diedRound ??= round;
+    writeRulesetDeath(definition, combatant);
+  } else if (to !== from) writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to });
+  if (to === from) return [];
+  return [
+    {
+      type: "dyingValue",
+      actorId: combatant.id,
+      cause: "down",
+      from,
+      to,
+      diesAt,
+      result: dead ? "dead" : "dying",
+    },
+  ];
 }
 
 export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEncounterState {
@@ -7399,6 +7508,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     opening: [],
   };
   if (!combat) return state;
+  const dyingValue = rulesetDyingValue(definition);
+  if (dyingValue) state.dyingIsValue = true;
+  const dyingAtStart: RulesetCombatEvent[] = [];
 
   let rolls = 0;
   const roller = input.roller ?? rulesetCombatRoller(seed, 0);
@@ -7409,6 +7521,25 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   // What every distance in this fight is measured in. Undefined is a ruleset that gives no size to
   // a cell, and then nothing about distance is read at all: the fight is exactly what it was before.
   const perCell = combat.distance?.perCell;
+
+  /** A member who walked in at zero is already down, which is the honest reading of their sheet. */
+  const walkIn = (combatant: RulesetCombatant, live: unknown) => {
+    const health = rulesetCombatHealth(definition, combat, combatant);
+    if (health.value <= 0 && health.max > 0) {
+      combatant.down = true;
+      combatant.dying = !!combat.dying;
+      // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
+      const stable = readStoredLive(live).stable === true;
+      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, state.round));
+      else if (combat.dying && stable) combatant.stable = true;
+      if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
+        writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
+      }
+    } else if (dyingValue && rulesetTrackValue(definition, combatant, dyingValue.track) > 0) {
+      // On their feet they are not dying, whatever an edited sheet was left at.
+      writeRulesetSheet(definition, combatant, { op: "track", track: dyingValue.track, to: 0 });
+    }
+  };
 
   const refused: RulesetCombatEvent[] = [];
   for (const entry of input.combatants) {
@@ -7484,6 +7615,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
           refused.push({ type: "refused", actorId: entry.id, reason: "no-health" });
           continue;
         }
+        // One on the party's side reads its card as any member does. Only where dying is a value: under
+        // death saves it has always walked in standing.
+        if (dyingValue && entry.side === "party") walkIn(combatant, "live" in entry ? entry.live : undefined);
         state.combatants.push(combatant);
         continue;
       }
@@ -7607,17 +7741,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
         ? { items: [...rulesetItemsMeetingNeeds(definition, entry.build, entry.live, entry.items)] }
         : {}),
     });
-    // A member who walked in at zero is already down, which is the honest reading of their sheet.
-    const health = rulesetCombatHealth(definition, combat, combatant);
-    if (health.value <= 0 && health.max > 0) {
-      combatant.down = true;
-      combatant.dying = !!combat.dying;
-      // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
-      if (combat.dying && readStoredLive(entry.live).stable === true) combatant.stable = true;
-      if (combat.dying?.condition) {
-        writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
-      }
-    }
+    walkIn(combatant, entry.live);
     state.combatants.push(combatant);
   }
 
@@ -7683,14 +7807,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   }
   // Who a creature's action calls (1.325), found now in the ruleset's catalogs or the fight's
   // bestiary: one nobody can find calls nobody.
-  const callable = (): RulesetCatalogEntriesById => {
-    const all: RulesetCatalogEntriesById = {};
-    for (const catalog of definition.catalogs ?? []) all[catalog.id] = [...(catalog.entries ?? [])];
-    for (const [catalogId, entries] of Object.entries(input.bestiary ?? {})) {
-      all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
-    }
-    return all;
-  };
+  const callable = () => callableCatalogs(definition, input.bestiary);
   for (const combatant of state.combatants) {
     combatant.block?.actions.forEach((source, index) => {
       if (!source.calls) return;
@@ -7730,15 +7847,10 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
         return;
       }
       if (!source.calls.creature || !source.calls.count) return;
-      const [catalogId, entryId] = source.calls.creature.split("/");
-      const catalogs = callable();
-      const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-      const block = rulesetCreatureBlock(definition, entry);
-      if (!action || !entry || !block) return;
+      const creature = calledCreature(definition, callable(), source.calls.creature);
+      if (!action || !creature) return;
       action.calls = {
-        block,
-        name: entry.label,
-        creature: { catalogId: catalogId!, entryId: entryId! },
+        ...creature,
         count: { ...source.calls.count },
         ...(source.calls.initiative === "after" ? { after: true as const } : {}),
         ...(source.calls.initiative === "none" ? { turnless: true as const } : {}),
@@ -7922,7 +8034,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   if (state.combatants.some((one) => one.riddenBy)) rulesetSyncSpeeds(definition, state);
   // A flier with no walk, or one that hovers, starts in the air (1.354).
   for (const combatant of state.combatants) {
-    if (combatant.speeds?.fly && (combatant.speed <= 0 || combatant.hover)) combatant.airborne = true;
+    if (rulesetStartsAirborne(combatant)) combatant.airborne = true;
   }
   // What auras spread from where everybody stands (1.263).
   rulesetSyncAuras(definition, state);
@@ -7986,6 +8098,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     0,
     state.order.findIndex((id) => !rulesetCombatant(state, id)?.defeated),
   );
+  if (dyingValue?.movesInitiative) state.turnId = state.turn;
   const crashed = openCrashes(definition, combat, state);
   state.opening = [
     ...refused,
@@ -8007,6 +8120,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       }),
     },
     ...leveled,
+    ...dyingAtStart,
     ...refilled,
     ...crashed,
     ...(surprised.length ? ([{ type: "surprised", actorIds: surprised }] as RulesetCombatEvent[]) : []),
@@ -8018,10 +8132,13 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       ? ([{ type: "turn", actorId: state.order[state.turn], round: 1 }] as RulesetCombatEvent[])
       : []),
   ];
+  // Once the board is as round 1 begins on it: its light may keep a regeneration off.
+  rulesetSyncRegrowing(definition, state);
   const first = currentRulesetActor(state);
   // Whose turn has begun this round (1.327): the first one's, as the fight begins.
   if (first) state.acted = [first.id];
-  if (first) {
+  // One dying by a value starts that turn with a roll first: `rulesetStartFirstTurn` asks after it.
+  if (first && !rulesetOwesFirstCheck(definition, state)) {
     const waiting = [...new Set(state.order)].filter((id) => {
       const holder = rulesetCombatant(state, id);
       return holder && rulesetReactionsAt(definition, combat, state, holder, "turn-start", first.id).length > 0;
@@ -8585,6 +8702,107 @@ export function rulesetRegenerations(
     ),
     ...(combatant.block?.regenerates ? [combatant.block.regenerates] : []),
   ];
+}
+
+/** Whether where they are keeps this regeneration off (1.555): sunlight, or running water. */
+export function rulesetRegenerationKeptOff(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  state: RulesetEncounterState,
+  { notIn }: RulesetRegeneration,
+): boolean {
+  const within = (rule: { light?: NonNullable<typeof notIn>["light"]; terrain?: string[] }) =>
+    rulesetModeRuleHolds(definition, combat, combatant, state, { mode: "advantage", ...rule });
+  return (
+    !!notIn &&
+    ((!!notIn.light && within({ light: notIn.light })) || (!!notIn.terrain && within({ terrain: notIn.terrain })))
+  );
+}
+
+/** Who won, if anybody has yet. A fight is over for a side when nobody on it is still standing;
+ *  victory is read first, so a last blow that takes both sides down is still a win. */
+export function rulesetEncounterOutcome(state: RulesetEncounterState): RulesetEncounterOutcome {
+  // An action may finish the other side while a fall it caused is still waiting for an answer.
+  if (state.window?.resume?.kind === "fall" || state.pendingFalls?.length) return "ongoing";
+  const enemies = state.combatants.filter((combatant) => combatant.side === "enemy");
+  const party = state.combatants.filter((combatant) => combatant.side === "party");
+  // Down at 0 while it may regenerate (1.396), a troll is not out of it yet.
+  // An object called to take no turns (1.479) keeps no side standing.
+  // Blinked away (1.506), back as their next turn starts, they are still in it.
+  // Set aside by a zone (1.533), it is still in it too.
+  // Nor one under nobody's control (1.615).
+  // Gone of its own accord and back when it likes (1.627), a Robe of Stars' wearer is still in it.
+  const out = (combatant: RulesetCombatant) =>
+    combatant.turnless ||
+    !!combatant.calledWild ||
+    (!rulesetCombatStanding(combatant) &&
+      !combatant.regrowing &&
+      !combatant.away?.blinked &&
+      !combatant.away?.setAside &&
+      !(combatant.away?.turns && combatant.away.by === combatant.id));
+  if (enemies.length > 0 && enemies.every(out)) return "victory";
+  // Nor a party member still rolling to live ("The party has fallen" as the
+  // last hero dropped, with no dying save thrown): a natural 20 gets them up, and a party all stable
+  // or dead has fallen. Where dying is a value (1.875) no check gets anybody up, and only those who may
+  // regenerate are still in it, by `regrowing`.
+  if (
+    party.length > 0 &&
+    party.every(out) &&
+    (state.dyingIsValue || !party.some((one) => one.dying && !one.stable && !one.defeated))
+  ) {
+    // Out of it with somebody gone alive (1.279): the party got away, it did not fall.
+    return party.some((combatant) => combatant.away?.left) ? "fled" : "defeat";
+  }
+  return "ongoing";
+}
+
+/** Whether whoever has the first turn starts it dying, where dying is a value, so is owed a recovery check. */
+export function rulesetOwesFirstCheck(definition: RulesetDefinition, state: RulesetEncounterState): boolean {
+  const first = currentRulesetActor(state);
+  if (!rulesetDyingValue(definition) || !first?.dying || first.stable || first.defeated) return false;
+  return rulesetEncounterOutcome(state) === "ongoing";
+}
+
+/** What a regeneration adds off its holder's own sheet, 0 where it cannot be worked out. */
+export function rulesetRegenerationAdd(
+  definition: RulesetDefinition,
+  { sheet, abilityConditions }: RulesetCombatant,
+  { add }: RulesetRegeneration,
+): number {
+  if (!add || !sheet) return 0;
+  const value = resolveRulesetValueRef(
+    definition,
+    sheet.build,
+    add,
+    evaluateRulesetSheetLive(definition, sheet.build, sheet.live, sheet.items, abilityConditions),
+  );
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Marks whoever is dying, where dying is a value (1.875), and may regenerate from 0 as their turn starts:
+ *  they are not out of the fight yet. Kept on them, as who has won is read off the state alone. Harm that
+ *  stops it stops it for one turn, so it still may. */
+export function rulesetSyncRegrowing(definition: RulesetDefinition, state: RulesetEncounterState): void {
+  const combat = definition.combat;
+  if (!combat || !state.dyingIsValue || "track" in combat.health) return;
+  for (const one of state.combatants) {
+    // Whoever is out at 0 has a mark of its own, set as it drops.
+    if (!one.sheet || one.side === "enemy") continue;
+    const regrows =
+      one.dying &&
+      !one.stable &&
+      !one.defeated &&
+      rulesetRegenerations(definition, combat, one, state).some((entry) => {
+        if (entry.notAtZero || rulesetRegenerationKeptOff(definition, combat, one, state, entry)) return false;
+        const dice = entry.dice ? parseRulesetCombatDice(entry.dice) : null;
+        const most = (dice ? dice.count * dice.sides + dice.flat : 0) + (entry.flat ?? 0);
+        return Math.floor(most + rulesetRegenerationAdd(definition, one, entry)) > 0;
+      });
+    const effects = regrows ? rulesetCombatEffects(definition, combat, one, state) : undefined;
+    if (effects && !effects.has("cannot-heal") && !effects.has("cannot-heal-nonmagical")) one.regrowing = true;
+    else delete one.regrowing;
+  }
 }
 
 /** Everything that may leave this combatant at 1 instead of 0 (1.320, 1.400), each with the name its

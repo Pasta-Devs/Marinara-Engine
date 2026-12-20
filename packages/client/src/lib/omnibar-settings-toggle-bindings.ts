@@ -176,6 +176,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
       store.setAppAccentRgbMode(value);
     },
   },
+  "menu-tint": {
+    get: (state) => state.tintMenus,
+    set: (value) => useUIStore.getState().setTintMenus(value),
+  },
   "conversation-always-display-swipe-menu": {
     get: (state) => state.alwaysDisplayConversationSwipeMenu,
     set: (value) => useUIStore.getState().setAlwaysDisplayConversationSwipeMenu(value),

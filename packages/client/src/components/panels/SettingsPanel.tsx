@@ -3804,6 +3804,8 @@ function AppearanceSettings({
   const appAccentPulseMode = useUIStore((s) => s.appAccentPulseMode);
   const setAppAccentPulseMode = useUIStore((s) => s.setAppAccentPulseMode);
   const appAccentRgbMode = useUIStore((s) => s.appAccentRgbMode);
+  const tintMenus = useUIStore((s) => s.tintMenus);
+  const setTintMenus = useUIStore((s) => s.setTintMenus);
   const setAppAccentRgbMode = useUIStore((s) => s.setAppAccentRgbMode);
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const setCustomCursorEnabled = useUIStore((s) => s.setCustomCursorEnabled);
@@ -4554,6 +4556,14 @@ function AppearanceSettings({
                     ? localizeUi("theming.pickers.accentFxNewLayout")
                     : localizeUi("settings.controls.rainbowAccent.help")
                 }
+              />
+
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("menu-tint")}
+                label={localizeUi("settings.controls.menuTint.label")}
+                checked={tintMenus}
+                onChange={setTintMenus}
+                help={localizeUi("settings.controls.menuTint.help")}
               />
             </div>
           </SettingsSection>
@@ -7454,6 +7464,58 @@ const CSS_TEMPLATE = `/* ══════════════════�
 
   /* ── Art behind the whole app (make --card and --sidebar translucent to see it) ── */
   /* --mari-app-backdrop: url("data:image/webp;base64,…"); */
+  /* ── Text ── */
+  /* --muted-foreground: #71717a; */
+
+  /* ── Sidebar ── */
+  /* --sidebar: #0c0c12; */
+
+  /* ── Shared Chat / Roleplay / Game Chrome ── */
+  /* --marinara-chat-chrome-accent: var(--marinara-app-accent-solid); */
+  /* --marinara-chat-chrome-accent-gradient: var(--marinara-app-accent-gradient); */
+  /* --marinara-chat-chrome-text: var(--foreground); Non-action chrome copy. */
+  /* --marinara-chat-chrome-button-text-base: var(--marinara-chat-chrome-accent); */
+  /* --marinara-chat-chrome-highlight-text-base: var(--marinara-chat-chrome-accent); */
+  /* --marinara-chat-chrome-surface-bg: var(--card); */
+  /* --marinara-chat-chrome-surface-bg-hover: color-mix(in srgb, var(--marinara-chat-chrome-surface-bg) 92%, var(--foreground) 8%); */
+  /* --marinara-chat-chrome-surface-bg-active: color-mix(in srgb, var(--marinara-chat-chrome-surface-bg) 88%, var(--foreground) 12%); */
+  /* --marinara-chat-chrome-button-bg: var(--marinara-chat-chrome-surface-bg); */
+  /* --marinara-chat-chrome-button-bg-hover: color-mix(in srgb, var(--marinara-chat-chrome-surface-bg-hover) 90%, var(--marinara-chat-chrome-accent) 10%); */
+  /* --marinara-chat-chrome-button-bg-active: color-mix(in srgb, var(--marinara-chat-chrome-surface-bg-active) 84%, var(--marinara-chat-chrome-accent) 16%); */
+  /* --marinara-chat-chrome-button-border: color-mix(in srgb, var(--marinara-chat-chrome-accent) 12%, transparent); */
+  /* --marinara-chat-chrome-button-border-hover: color-mix(in srgb, var(--marinara-chat-chrome-accent) 20%, transparent); */
+  /* --marinara-chat-chrome-button-border-active: color-mix(in srgb, var(--marinara-chat-chrome-accent) 24%, transparent); */
+  /* --marinara-chat-chrome-button-text: color-mix(in srgb, var(--marinara-chat-chrome-button-text-base) 64%, transparent); */
+  /* --marinara-chat-chrome-button-text-hover: color-mix(in srgb, var(--marinara-chat-chrome-button-text-base) 92%, transparent); */
+  /* --marinara-chat-chrome-button-text-active: color-mix(in srgb, var(--marinara-chat-chrome-button-text-base) 96%, transparent); */
+  /* --marinara-chat-chrome-panel-bg: var(--marinara-chat-chrome-button-bg); */
+  /* --marinara-chat-chrome-panel-border: color-mix(in srgb, var(--marinara-chat-chrome-accent) 16%, transparent); */
+  /* --marinara-chat-chrome-panel-divider: color-mix(in srgb, var(--marinara-chat-chrome-accent) 13%, transparent); */
+  /* --marinara-chat-chrome-panel-text: color-mix(in srgb, var(--marinara-chat-chrome-text) 90%, transparent); */
+  /* --marinara-chat-chrome-panel-title: color-mix(in srgb, var(--marinara-chat-chrome-text) 96%, transparent); */
+  /* --marinara-chat-chrome-panel-muted: color-mix(in srgb, var(--marinara-chat-chrome-text) 58%, transparent); */
+  /* --marinara-chat-chrome-highlight-bg: color-mix(in srgb, var(--marinara-chat-chrome-accent) 9%, transparent); */
+  /* --marinara-chat-chrome-highlight-bg-hover: color-mix(in srgb, var(--marinara-chat-chrome-accent) 13%, transparent); */
+  /* --marinara-chat-chrome-highlight-text: color-mix(in srgb, var(--marinara-chat-chrome-highlight-text-base) 94%, transparent); */
+  /* --marinara-chat-chrome-input-bg: var(--marinara-chat-chrome-surface-bg); */
+
+  /* ── Chat windows and drawers (Chat Settings and its sections) ── */
+  /* --mari-window-bg: var(--marinara-chat-chrome-panel-bg); */
+  /* --mari-window-border: var(--marinara-chat-chrome-panel-border); */
+  /* --mari-window-radius: calc(var(--radius) + 0.25rem); */
+  /* --mari-window-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4); */
+  /* --mari-window-header-bg: transparent; */
+  /* --mari-drawer-border: var(--border); */
+  /* --mari-drawer-header-bg-hover: color-mix(in oklab, var(--accent) 50%, transparent); */
+
+  /* ── Menus, pickers, pop-ups and help bubbles (unset, they use --mari-window-*, then these) ── */
+  /* --mari-menu-bg: var(--marinara-chat-chrome-panel-bg); */
+  /* --mari-menu-text: var(--foreground); */
+  /* --mari-menu-border: var(--marinara-chat-chrome-panel-border); */
+  /* --mari-menu-radius: calc(var(--radius) + 0.25rem); */
+  /* --mari-menu-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4); */
+  /* --mari-menu-backdrop-filter: blur(12px); */
+  /* --mari-menu-tint: var(--primary); */ /* with Tint menus with the accent color on */
 }
 
 /* Page colours go here, one block per scheme: one set in :root above lands in Dark and Light alike.

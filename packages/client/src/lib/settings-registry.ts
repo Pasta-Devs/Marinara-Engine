@@ -1174,6 +1174,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "menu-tint",
+    sectionId: "app-style",
+    labelKey: "settings.controls.menuTint.label",
+    label: "Tint menus with the accent color",
+    description: "Lay a see-through wash of the accent color over menus and lists.",
+    descriptionKey: "settings.search.menuTint.description",
+    aliases: ["menu color", "accent", "tint"],
+    keywords: ["colored menus", "popup color", "picker background", "glass"],
+    kind: "Toggle",
+  },
+  {
     id: "chat-widget-style",
     sectionId: "chat-widgets",
     labelKey: "settings.controls.chatWidgetStyle.label",

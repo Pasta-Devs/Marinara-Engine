@@ -56,6 +56,7 @@ import {
   type ChatMode,
   type ChatModelPick,
   type ChatUsageSummary,
+  type ConversationStoryTime,
 } from "@marinara-engine/shared";
 import type {
   AdvancedMemoryStatus,
@@ -113,10 +114,11 @@ export function useConversationStatuses(chatId: string, enabled: boolean) {
   return useQuery({
     queryKey: conversationStatusKeys.detail(chatId),
     queryFn: async ({ signal }) =>
-      api.get<{ statuses: Record<string, ConversationStatusEntry>; needsRefresh?: boolean }>(
-        `/conversation/status/${chatId}`,
-        { signal },
-      ),
+      api.get<{
+        statuses: Record<string, ConversationStatusEntry>;
+        needsRefresh?: boolean;
+        storyTime?: ConversationStoryTime | null;
+      }>(`/conversation/status/${chatId}`, { signal }),
     enabled: !!chatId && enabled,
     refetchInterval: () => (document.hidden ? false : 60_000),
   });
@@ -250,6 +252,11 @@ function settleDeletedMessages(qc: QueryClient, chatId: string, messageIds: stri
 
 /** Per chat, the newest delete reload: an older one that finishes later is ignored. */
 const gameStateReloads = new Map<string, number>();
+
+/** Goes up when a delete can bring an earlier reply's tracker back on screen. */
+export function trackerDeleteReloads(chatId: string) {
+  return gameStateReloads.get(chatId) ?? 0;
+}
 
 /**
  * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
@@ -2005,6 +2012,10 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
       qc.invalidateQueries({ queryKey: lorebookKeys.active(vars.id) });
       if (Object.hasOwn(vars, "enableMemoryRecall") || Object.hasOwn(vars, "advancedMemory")) {
         qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(vars.id) });
+      }
+      // The presence card says whether the chat is on the Roleplay's time.
+      if (Object.hasOwn(vars, "linkedRoleplayInStory")) {
+        qc.invalidateQueries({ queryKey: conversationStatusKeys.detail(vars.id) });
       }
       // The optimistic value asks for the backlog before this save hides anything, so count again now (#8831).
       if (["hideSummarisedMessages", "summaryTailMessages", "summaryEntries"].some((key) => Object.hasOwn(vars, key))) {

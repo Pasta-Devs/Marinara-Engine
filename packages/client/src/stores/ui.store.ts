@@ -1041,6 +1041,8 @@ export interface UIState {
   a11yBackdropStrength: number;
   appAccentPulseMode: boolean;
   appAccentRgbMode: boolean;
+  /** Lays a see-through wash of the accent color over every floating menu (`data-menu-tint`, globals.css 4a3). */
+  tintMenus: boolean;
   customCursorEnabled: boolean;
   /** Effects › Reduce ambient effects: particles, rotating previews, text reveal, accent animation. */
   reduceAmbientEffects: boolean;
@@ -1783,6 +1785,7 @@ export interface UIState {
   setA11yBackdropStrength: (strength: number) => void;
   setAppAccentPulseMode: (enabled: boolean) => void;
   setAppAccentRgbMode: (enabled: boolean) => void;
+  setTintMenus: (enabled: boolean) => void;
   setCustomCursorEnabled: (enabled: boolean) => void;
   setReduceAmbientEffects: (enabled: boolean) => void;
   setA11yReduceMotion: (enabled: boolean) => void;
@@ -2743,6 +2746,7 @@ export function pickPersistedUIState(state: UIState) {
     a11yBackdropStrength: state.a11yBackdropStrength,
     appAccentPulseMode: state.appAccentPulseMode,
     appAccentRgbMode: state.appAccentRgbMode,
+    tintMenus: state.tintMenus,
     customCursorEnabled: state.customCursorEnabled,
     reduceAmbientEffects: state.reduceAmbientEffects,
     a11yReduceMotion: state.a11yReduceMotion,
@@ -3075,6 +3079,7 @@ export const useUIStore = create<UIState>()(
         a11yBackdropStrength: 100,
         appAccentPulseMode: getDefaultAppAccentPulseMode(),
         appAccentRgbMode: false,
+        tintMenus: false,
         customCursorEnabled: true,
         reduceAmbientEffects: false,
         a11yReduceMotion: false,
@@ -3663,6 +3668,7 @@ export const useUIStore = create<UIState>()(
           set({ a11yBackdropStrength: Math.max(0, Math.min(100, Math.round(Number(strength) || 0))) }),
         setAppAccentPulseMode: (enabled) => set({ appAccentPulseMode: enabled }),
         setAppAccentRgbMode: (enabled) => set({ appAccentRgbMode: enabled }),
+        setTintMenus: (enabled) => set({ tintMenus: enabled }),
         setCustomCursorEnabled: (enabled) => set({ customCursorEnabled: enabled }),
         setReduceAmbientEffects: (enabled) => set({ reduceAmbientEffects: enabled }),
         setA11yReduceMotion: (enabled) => set({ a11yReduceMotion: enabled }),
@@ -4355,6 +4361,7 @@ export const useUIStore = create<UIState>()(
             a11yBackdropStrength: 100,
             appAccentPulseMode: getDefaultAppAccentPulseMode(),
             appAccentRgbMode: false,
+            tintMenus: false,
             customCursorEnabled: true,
             reduceAmbientEffects: false,
             a11yReduceMotion: false,
@@ -5274,6 +5281,7 @@ export const useUIStore = create<UIState>()(
         delete persisted.professorMariNavigationEnabled;
         delete persisted.commandCenterMariEnabled;
         persisted.appAccentRgbMode = persisted.appAccentRgbMode === true;
+        persisted.tintMenus = persisted.tintMenus === true;
         persisted.customCursorEnabled = persisted.customCursorEnabled !== false;
         persisted.reduceAmbientEffects = persisted.reduceAmbientEffects === true;
         persisted.professorMariSuggestionsEnabled = persisted.professorMariSuggestionsEnabled !== false;

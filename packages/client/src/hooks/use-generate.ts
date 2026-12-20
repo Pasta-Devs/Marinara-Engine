@@ -66,7 +66,7 @@ import { agentKeys } from "./use-agents";
 import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
 import { advancedMemoryKeys, invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
-import { discardPendingGameStatePatch } from "./use-game-state-patcher";
+import { discardPendingGameStatePatch, flushGameStatePatch, trackerEditCount } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
 import { getCachedTTSConfig } from "./use-tts";
 import { formatTrackerAgentBubble } from "../lib/tracker-agent-bubble";
@@ -1322,20 +1322,58 @@ function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
-async function refreshVisibleGameStateAfterGeneration(chatId: string) {
-  const existing = pendingVisibleGameStateRefreshes.get(chatId);
-  if (existing) return existing;
+/** The message and swipe whose tracker is on screen. */
+function shownGameStateTarget() {
+  const { current } = useGameStateStore.getState();
+  return current ? `${current.chatId}:${current.messageId}:${current.swipeIndex}` : null;
+}
 
-  const refreshPromise = (async () => {
+/** Saves the chat's tracker edits. Ends in an error if they cannot be saved in time; they stay queued either way. */
+async function saveTrackerEdits(chatId: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Saving the tracker edits took too long")), 15_000);
+  });
+  try {
+    await Promise.race([flushGameStatePatch(chatId).catch(() => flushGameStatePatch(chatId)), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** `fresh` replaces a read already under way, which may have started before the caller's changes were saved. */
+async function refreshVisibleGameStateAfterGeneration(chatId: string, { fresh = false } = {}) {
+  const existing = pendingVisibleGameStateRefreshes.get(chatId);
+  if (existing && !fresh) return existing;
+
+  const shownBefore = shownGameStateTarget();
+  const isLatestRead = () => pendingVisibleGameStateRefreshes.get(chatId) === refreshPromise;
+  const refreshPromise: Promise<void> = (async () => {
     try {
-      const gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`);
+      let gs: import("@marinara-engine/shared").GameState | null;
+      let editsBefore: number;
+      do {
+        // An edit the answer does not have yet would be undone on screen, so save it and read again.
+        // Counted before the save, which misses an edit made while it runs.
+        // A save that fails ends this read, which leaves the edit on screen until it is sent again.
+        editsBefore = trackerEditCount();
+        await saveTrackerEdits(chatId);
+        gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`, {
+          signal: requestTimeoutSignal(15_000),
+        });
+        if (!isLatestRead()) return;
+      } while (trackerEditCount() !== editsBefore);
+      // Another swipe opened meanwhile loads its own tracker, which an answer for the swipe before must not replace.
+      const shown = shownGameStateTarget();
+      const answered = gs ? `${gs.chatId}:${gs.messageId}:${gs.swipeIndex}` : null;
+      if (shown !== shownBefore && shown !== answered) return;
       if (useChatStore.getState().activeChatId === chatId) {
         useGameStateStore.getState().setGameState(gs ?? null);
       }
     } catch {
       /* best-effort — SSE patches already populated the store */
     } finally {
-      pendingVisibleGameStateRefreshes.delete(chatId);
+      if (isLatestRead()) pendingVisibleGameStateRefreshes.delete(chatId);
     }
   })();
   pendingVisibleGameStateRefreshes.set(chatId, refreshPromise);
@@ -4358,7 +4396,11 @@ export function useGenerate() {
         (agentType) => isBuiltInTrackerAgentType(agentType) || !isBuiltInAgentType(agentType),
       );
       setProcessingRun(agentProcessingRunId, true, chatId);
-      if (isTrackerRetry) useGameStateStore.getState().setRefreshingChat(chatId);
+      if (isTrackerRetry) {
+        useGameStateStore.getState().setRefreshingChat(chatId);
+        // The retry reads the tracker when it ends. The last reply's own read must not end the reload first.
+        pendingVisibleGameStateRefreshes.delete(chatId);
+      }
       clearFailedAgentTypes(chatId);
       if (isActiveChat()) clearThoughtBubbles();
       let hasError = false;
@@ -4849,6 +4891,12 @@ export function useGenerate() {
             : "Agent retry failed";
         showError(msg);
       } finally {
+        // A portrait waiting on the tracker must merge into the retry's final snapshot. Releasing it
+        // before this read finishes lets the old picture replace the edit while its PATCH is queued.
+        if (shouldRefreshGameStateAfterGeneration(qc, chatId)) {
+          const refresh = refreshVisibleGameStateAfterGeneration(chatId, { fresh: isTrackerRetry });
+          if (isTrackerRetry) await refresh;
+        }
         const stillOwner = useChatStore.getState().abortControllers.get(chatId) === abortController;
         setProcessingRun(agentProcessingRunId, false, chatId);
         if (stillOwner) {
@@ -4858,9 +4906,6 @@ export function useGenerate() {
         if (isTrackerRetry) useGameStateStore.getState().clearRefreshingChat(chatId);
         if (hasError && isActiveChat()) {
           void refreshMessagesAuthoritatively(qc, chatId);
-        }
-        if (shouldRefreshGameStateAfterGeneration(qc, chatId)) {
-          void refreshVisibleGameStateAfterGeneration(chatId);
         }
       }
       // A still-only picture waiting for prompt review isn't drawn yet; the review's Continue animates it.

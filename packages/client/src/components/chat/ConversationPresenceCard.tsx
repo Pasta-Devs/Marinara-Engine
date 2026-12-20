@@ -9,11 +9,12 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, ChevronDown, RefreshCw, Settings2, Trash2 } from "lucide-react";
+import { CalendarClock, ChevronDown, Clock, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
   getActiveStatusOverride,
+  getConversationSentInfluences,
   type ConversationPresenceStatus,
   type ConversationStatusOverride,
   type WeekSchedule,
@@ -327,6 +328,18 @@ export function ConversationPresenceCard({
     [chatCharIds, chatId, localizeUi, needsScheduleRefresh, queryClient, refetchStatuses],
   );
 
+  // A message, another swipe or something passed on changes how long the chat stays on its Roleplay's time.
+  const lastMessage = messages?.at(-1);
+  const lastMessageKey = lastMessage
+    ? `${lastMessage.id}:${lastMessage.activeSwipeIndex}:${getConversationSentInfluences({ ...lastMessage.extra }).length}`
+    : null;
+  const readMessageKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!lastMessageKey || readMessageKeyRef.current === lastMessageKey) return;
+    readMessageKeyRef.current = lastMessageKey;
+    void refetchStatuses();
+  }, [lastMessageKey, refetchStatuses]);
+
   // Only characters explicitly opted into automatic renewal report needsRefresh.
   useEffect(() => {
     if (!chatId || !needsScheduleRefresh || isRefreshing) return;
@@ -348,7 +361,16 @@ export function ConversationPresenceCard({
     "relative block h-5 w-5 overflow-hidden rounded-full ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6";
   const avatarFallbackClass =
     "flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)]/10 text-[0.5rem] font-bold text-[var(--foreground)]/70 ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6 max-md:text-[0.5625rem]";
-  const title = characters.map((c) => `${c.name}: ${c.activity || statusLabel(c.status)}`).join(", ");
+  const storyTime = statusesQuery.data?.storyTime ?? null;
+  const storyTimeLabel = storyTime
+    ? storyTime.now
+      ? localizeUi("chat.presence.storyTime.titleWithTime", { time: storyTime.now })
+      : localizeUi("chat.presence.storyTime.title")
+    : null;
+  const title = [
+    characters.map((c) => `${c.name}: ${c.activity || statusLabel(c.status)}`).join(", "),
+    ...(storyTimeLabel ? [storyTimeLabel] : []),
+  ].join("\n");
 
   const saveOverride = async (
     characterId: string,
@@ -545,6 +567,14 @@ export function ConversationPresenceCard({
             </span>
           </>
         )}
+        {storyTimeLabel && (
+          <Clock
+            size="0.75rem"
+            role="img"
+            aria-label={storyTimeLabel}
+            className="ml-auto shrink-0 text-[var(--muted-foreground)]"
+          />
+        )}
       </button>
 
       {open &&
@@ -604,6 +634,22 @@ export function ConversationPresenceCard({
                 "max-h-[min(28rem,calc(100vh-12rem))] space-y-2 overflow-y-auto p-2",
               )}
             >
+              {storyTime && (
+                <div className="flex items-start gap-2 rounded-xl bg-[var(--secondary)]/70 px-3 py-2.5 ring-1 ring-[var(--border)]">
+                  <Clock size="0.8125rem" aria-hidden className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
+                  <div className="min-w-0">
+                    <div className="break-words text-xs font-medium text-[var(--foreground)]">{storyTimeLabel}</div>
+                    <div className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+                      {storyTime.roundsOnceHeard !== null && storyTime.roundsOnceHeard < storyTime.roundsLeft
+                        ? localizeUi("chat.presence.storyTime.roundsOrHeard", {
+                            count: storyTime.roundsLeft,
+                            heard: storyTime.roundsOnceHeard,
+                          })
+                        : localizeUi("chat.presence.storyTime.rounds", { count: storyTime.roundsLeft })}
+                    </div>
+                  </div>
+                </div>
+              )}
               {canReplyAll && (
                 <button
                   type="button"

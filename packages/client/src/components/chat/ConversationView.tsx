@@ -1627,7 +1627,8 @@ export function ConversationView({
         {/* Delayed indicator (DND/idle — waiting for character to become available), with Get reply now (#10980) */}
         {delayedCharacterInfo && hasLiveStream && !streamBuffer && !thinkingBuffer && (
           <ConversationReplyNowRow
-            text={
+            waiting
+            title={
               delayedCharacterInfo.status === "dnd"
                 ? localizeUi("ui.chat.conversationview.value1Value2BusyTheyLlRespondWhenTheyRe", {
                     value1: delayedDisplayName,

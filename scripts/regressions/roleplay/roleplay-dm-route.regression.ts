@@ -91,6 +91,7 @@ try {
   assert.ok(roleplay && conversation);
   await chats.connectChats(roleplay.id, conversation.id);
   await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+  await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: true });
 
   const ooc = "ooc request: could you make use of the dm command to send a dm?";
   const turn = await app.inject({
@@ -188,10 +189,12 @@ try {
   assert.ok(conversationPrompt.includes("never as XML or HTML tags"), "the Conversation commands block asks too");
   // Answering Raven's DM is texting: meeting her in person goes back to the Roleplay, not into a [scene] (#10825).
   assert.ok(
-    conversationPrompt.includes('This exchange answers a text Raven sent in the roleplay \\"Story clock test RP\\"'),
+    conversationPrompt.includes("This exchange answers a text Raven sent in that roleplay."),
     conversationPrompt,
   );
-  assert.ok(conversationPrompt.includes("These texts are part of the story in"), "in-world: DMs are on");
+  assert.ok(conversationPrompt.includes("These texts happen in that story"), "the link is part of the story");
+  assert.ok(conversationPrompt.includes("The time now is the time in the roleplay"), conversationPrompt);
+  assert.doesNotMatch(conversationPrompt, /The current time and date/, "the real clock stays out of the story's texts");
   assert.ok(
     conversationPrompt.includes("Except: Raven's texts here answer a text from the roleplay"),
     "the [scene] lines carry the exception",
@@ -229,6 +232,38 @@ try {
   const privateChat = (await chats.list()).find((chat) => chat.name === "DM with Raven");
   assert.ok(privateChat, "a private DM chat was created");
   assert.ok((await chats.listMessages(privateChat.id)).some((message) => message.content === "Only for you."));
+
+  // An out-of-character link (#11192): the narrator is told texts go to private chats, and they do. The linked chat's
+  // characters talk about the story again, and the DM they answered before is no exchange in it anymore.
+  await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: false });
+  content = '*Another buzz.* [dm: character="Raven" message="Not for the group."]';
+  const beforeOoc = prompts.length;
+  const oocTurn = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: roleplay.id, userMessage: "*I look down again.*" },
+  });
+  assert.equal(oocTurn.statusCode, 200, oocTurn.body);
+  const oocPrompt = prompts.slice(beforeOoc).find((prompt) => prompt.includes("I look down again"))!;
+  assert.ok(oocPrompt.includes("It arrives in a private 1:1 chat with that character."), oocPrompt);
+  assert.ok(!oocPrompt.includes("shared chat"), oocPrompt);
+  assert.ok(oocPrompt.includes("<ooc_instruction>"), oocPrompt);
+  const has = async (chatId: string) =>
+    (await chats.listMessages(chatId)).some((message) => message.content === "Not for the group.");
+  assert.equal(await has(conversation.id), false, "the out-of-character chat gets no text from the story");
+  assert.equal(await has(privateChat.id), true);
+  content = "Hey.";
+  const beforeTalk = prompts.length;
+  const talk = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: conversation.id, userMessage: "that scene was great" },
+  });
+  assert.equal(talk.statusCode, 200, talk.body);
+  const talkPrompt = prompts.slice(beforeTalk).find((prompt) => prompt.includes("that scene was great"))!;
+  assert.ok(!talkPrompt.includes("This exchange answers a text"), talkPrompt);
+  assert.ok(!talkPrompt.includes("These texts happen in that story"), talkPrompt);
+  assert.ok(!talkPrompt.includes("The time now is the time in the roleplay"), talkPrompt);
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

@@ -13,7 +13,7 @@ import {
   decisionTestTimeoutMs,
   inferVideoSource,
   isGeminiArgonOrCarbonModel,
-  isGeminiHydrogenOrNeonModel,
+  supportsGeminiXhighThinking,
   isMistralAdjustableReasoningModel,
   isMistralGlm53Model,
   isOpenAIGpt6Model,
@@ -942,15 +942,11 @@ export async function testChatMessage(
     );
 
     const storedOptions = resolveStoredChatOptions(conn.defaultParameters, conn.provider, model);
-    // Reasoning models (GLM 5.3, Mistral reasoning models, Gemini 4 Argon and Carbon, which
-    // think at medium with no level saved, and Hydrogen and Neon, at high) spend one output budget on thinking and on
-    // text.
-    // At 200 tokens the whole budget is thinking and the test reports success with nothing to
-    // show, so give them room for a one-line answer.
+    // These models can spend the entire 200-token test budget on thinking. Leave room for a visible reply.
     const reasoningTest =
       isGlm53MandatoryReasoningModel(model) ||
       isGeminiArgonOrCarbonModel(model) ||
-      isGeminiHydrogenOrNeonModel(model) ||
+      supportsGeminiXhighThinking(model) ||
       (conn.provider === "mistral" && (isMistralAdjustableReasoningModel(model) || isMistralGlm53Model(model)));
     const maxTokens = resolveStoredMaxTokens(conn.defaultParameters, reasoningTest ? 1024 : 200);
     let fullResponse = "";

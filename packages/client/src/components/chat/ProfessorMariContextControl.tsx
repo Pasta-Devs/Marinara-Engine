@@ -169,10 +169,10 @@ export function ProfessorMariContextControl({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "fixed z-[calc(var(--mari-layer-omnibar)+2)] flex max-h-[min(28rem,80vh)] flex-col overflow-hidden border border-[var(--border)] bg-[var(--card)] text-left shadow-2xl outline-none",
+          "mari-menu fixed z-[calc(var(--mari-layer-omnibar)+2)] flex max-h-[min(28rem,80vh)] flex-col overflow-hidden text-left outline-none",
           sheet
-            ? "inset-x-2 bottom-[calc(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))+0.5rem)] rounded-xl"
-            : "w-[min(20rem,calc(100vw-1rem))] rounded-lg",
+            ? "inset-x-2 bottom-[calc(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))+0.5rem)]"
+            : "w-[min(20rem,calc(100vw-1rem))]",
         )}
         style={!sheet && position ? position : undefined}
       >
@@ -184,7 +184,7 @@ export function ProfessorMariContextControl({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-foreground/[0.06] hover:text-[var(--foreground)]"
             aria-label={t("navigation.common.close")}
           >
             <X size="0.875rem" />
@@ -271,7 +271,7 @@ export function ProfessorMariContextControl({
               setOpen(false);
               onViewAttachedContext();
             }}
-            className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
+            className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-foreground/[0.06]"
           >
             <FileText size="0.8125rem" className="shrink-0 text-[var(--muted-foreground)]" />
             <span className="min-w-0 flex-1">{t("ui.chat.homeprofessormarichat.contextControlViewDetails")}</span>

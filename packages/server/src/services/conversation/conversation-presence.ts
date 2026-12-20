@@ -2,8 +2,10 @@
 // Exchange is due and who sends it, and how long a busy character takes to answer.
 import { normalizeGroupChatMode, type CharacterData, type ConversationStatusOverride } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { logger } from "../../lib/logger.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/characters.storage.js";
+import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { resolveSceneBusyCharacterIds } from "../generation/scene-context-runtime.js";
 import { resolveActiveCharacterIds } from "../../routes/generate/generate-route-utils.js";
 import { getActiveTurnGame } from "../turn-games/turn-game-runner.service.js";
@@ -42,6 +44,7 @@ import {
   readFollowedChatUserContactAt,
   resolveStoryClockSource,
 } from "./story-clock.js";
+import { readConversationStoryTime } from "./story-time.js";
 import { resolveConversationTimeZone, toZonedWallClockDate } from "./timezone.js";
 import { getIntentHint, isIntentOnCooldown, resolveIntent, type MessageIntent } from "./intent.service.js";
 import { hasSchedules, readCharacterSchedule } from "./schedule-cards.js";
@@ -247,6 +250,7 @@ export interface AutonomousExchangeBody {
 export function createConversationPresence(db: DB) {
   const chats = createChatsStorage(db);
   const chars = createCharactersStorage(db);
+  const gameStates = createGameStateStorage(db);
 
   /** Characters without a schedule (or with schedules off) are paced by their card talkativeness. */
   async function withSchedulelessAutonomySchedules(
@@ -279,11 +283,17 @@ export function createConversationPresence(db: DB) {
     const characterIds: string[] =
       typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
-    // "Follow roleplay time" (#10811): a character's messages in the followed Roleplay count as contact too.
+    // "Roleplay counts as time together" (#10811): a character's messages in it count as contact too.
     const storySource = await resolveStoryClockSource(chat, meta, chats);
     const lastContactMap = storySource
       ? mergeLastContact(ownLastContact, await readFollowedChatLastContact(storySource, chats), characterIds)
       : ownLastContact;
+
+    // Only the clock next to the name needs it: who is online doesn't wait for a Roleplay that can't be read.
+    const storyTime = await readConversationStoryTime({ chat, chatMeta: meta, chats, gameStates }).catch((error) => {
+      logger.warn(error, "[conversation/status] Could not read the Roleplay's time for chat %s", chat.id);
+      return null;
+    });
 
     const now = new Date();
     const scheduleNow = toZonedWallClockDate(now, resolveConversationTimeZone(meta));
@@ -346,6 +356,7 @@ export function createConversationPresence(db: DB) {
     return {
       statuses,
       needsRefresh,
+      storyTime,
     };
   }
 
@@ -450,8 +461,8 @@ export function createConversationPresence(db: DB) {
       }
     }
 
-    // "Follow roleplay time" (#10811): your latest turn in the followed Roleplay or Game counts as contact. Only a row
-    // read per check; the cached lookup reads that chat's messages again only after they change (#5592).
+    // "Roleplay counts as time together" (#10811): your latest turn there or in the followed Game counts as contact. Only
+    // a row read per check; the cached lookup reads that chat's messages again only after they change (#5592).
     // ponytail: a client that delays its own request after this check (presence delay, minutes) is not rechecked, so a
     // Roleplay turn inside that window can still let one check-in through. The server's busy-delay timer rechecks;
     // move the recheck into /api/generate for autonomous requests if that window shows up in use.

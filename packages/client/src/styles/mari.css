@@ -2620,11 +2620,6 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   display: none;
 }
 
-/* --card is translucent in some themes; this menu opens over the transcript. */
-.mari-omnibar-header-compact-menu .mari-omnibar-header-menu__popover {
-  background: linear-gradient(var(--card), var(--card)) var(--background);
-}
-
 @media (max-width: 39.99rem) {
   .mari-omnibar-header-compact-menu:not(:empty) {
     display: inline-flex;
@@ -2976,11 +2971,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   right: 0;
   width: 13rem;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  background: var(--card);
   padding: 0.25rem;
-  box-shadow: 0 1rem 2rem color-mix(in srgb, black 24%, transparent);
 }
 
 .mari-omnibar-header-menu__popover button {
@@ -5663,7 +5654,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   outline-offset: 2px;
 }
 
-/* Menus: the v5 row anatomy in one floating group above the trigger. */
+/* Menus: the v5 row anatomy in one floating group above the trigger. The surface is .mari-menu's (globals.css). */
 .mari-composer-menu__popover {
   --mari-card-slot: 1.5rem;
   position: absolute;
@@ -5679,21 +5670,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.25rem;
-  border: 1px solid var(--mari-hairline);
-  border-radius: var(--mari-card-radius);
-  /* --card is translucent in some themes; keep the page from showing through. */
-  background: linear-gradient(
-      color-mix(in srgb, var(--foreground) 5%, var(--background)),
-      color-mix(in srgb, var(--foreground) 5%, var(--background))
-    )
-    var(--background);
   text-align: start;
-  box-shadow: 0 1rem 2rem -0.5rem rgb(0 0 0 / 0.45);
-}
-
-[data-theme="light"] .mari-composer-menu__popover {
-  background: #fff;
-  box-shadow: 0 1rem 2rem -0.75rem rgb(0 0 0 / 0.25);
 }
 
 .mari-composer-menu__head {

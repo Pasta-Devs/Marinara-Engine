@@ -76,6 +76,12 @@ try {
 
   assert.equal((await send("claude-haiku-5-5", "maximum"))[0]?.reasoning_effort, "high");
   assert.equal((await send("gemini-3.5-flash-lite", "medium"))[0]?.reasoning_effort, "medium");
+  assert.equal((await send("google/gemini-helium", "medium"))[0]?.reasoning_effort, "medium");
+  assert.equal(
+    resolveProviderReasoningEffort({ provider: "custom", model: "gemini-helium", reasoningEffort: "maximum" }),
+    "high",
+  );
+  assert.equal((await send("gemini-helium", "maximum"))[0]?.reasoning_effort, "high");
   assert.equal((await send("deepseek-v4-flash", "maximum"))[0]?.reasoning_effort, "high");
   assert.equal((await send("gpt-5.6-terra", "maximum"))[0]?.reasoning_effort, "max", "GPT keeps its own levels");
   assert.equal((await send("gpt-oss-120b", "maximum"))[0]?.reasoning_effort, "high", "gpt-oss takes up to high");

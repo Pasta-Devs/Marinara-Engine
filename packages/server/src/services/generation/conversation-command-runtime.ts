@@ -159,10 +159,99 @@ export async function isConversationYoutubeCommandAvailable(storage: {
   return typeof settings.youtubeApiKey === "string" && settings.youtubeApiKey.trim().length > 0;
 }
 
+/** The story a Conversation can pass things on to: its linked chat, or the Roleplay that opened a private DM chat. */
+export type ConversationCommandStory = {
+  mode: "roleplay" | "game";
+  /** Its name, already escaped for the prompt. */
+  name: string;
+  /** The Conversation is text messages in the story (#10825), not an out-of-character chat about it. */
+  inWorld: boolean;
+  /** One of its characters, for an example. */
+  exampleName: string | null;
+};
+
+/**
+ * [influence] and [note] as the commands list words them (#11157). In a story's own texts the player's and characters'
+ * words reach the Roleplay by themselves, so the influence is the gist that should have consequences there.
+ */
+export function storyCommandLines(args: {
+  story: ConversationCommandStory;
+  influenceEnabled: boolean;
+  noteEnabled: boolean;
+  /** This exchange answers a text from the Roleplay. */
+  answersRoleplayText: boolean;
+  personaName: string;
+}): { influence: string[]; note: string[] } {
+  const { story, personaName } = args;
+  const place = story.mode === "game" ? "game" : "roleplay";
+  const influence = !args.influenceEnabled
+    ? []
+    : story.inWorld
+      ? [
+          `- [influence: summary="what the characters in the roleplay should know, feel or do because of these texts"] - pass something from this chat on to the roleplay "${story.name}". These texts happen in that story, so what is said here should have consequences there. Use this freely, whenever something here matters to the story: news, a plan or a promise, a confession, a fight, a change of mood, a joke that will come up again, someone on their way. Plain small talk can stay here.`,
+          ...(args.answersRoleplayText
+            ? [
+                `   You are in the middle of texts that started in the roleplay, and the story is waiting for what comes of them. Once something does, pass it on.`,
+              ]
+            : []),
+          `   Example: ${personaName} texts "I'll be at the café in ten minutes" → you reply normally AND include [influence: summary="${personaName} texted that they'll be at the café in ten minutes."]`,
+        ]
+      : story.mode === "game"
+        ? [
+            `- [influence: summary="what should happen or change in the game because of this conversation"] - steer the game "${story.name}", once, on its next turn. Use this when something said here should cross over into the game.`,
+            `   Example: the group agrees to visit the merchant district next → you reply normally AND include [influence: summary="The group agreed they want to head to the merchant district next and look for supplies."]`,
+          ]
+        : [
+            `- [influence: summary="what should happen or change in the roleplay because of this conversation"] - steer the roleplay "${story.name}", once, on its next turn. Use this when something said here should cross over into the roleplay.`,
+            `   Example: ${personaName} says "tell ${story.exampleName ?? "them"} to meet us at the tavern" → you reply normally AND include [influence: summary="The group discussed meeting at the tavern. ${personaName} wants everyone to head there."]`,
+          ];
+  const note = args.noteEnabled
+    ? [
+        `- [note: text="a fact the ${place} should keep remembering"] - save a lasting fact for the ${place} "${story.name}": ${
+          story.mode === "game"
+            ? "an established world fact, an ongoing party dynamic, a recurring NPC trait, a secret"
+            : "a promise made, a secret revealed, a name learned, something that stays true"
+        }. It is shown there on every future turn until ${personaName} clears it, so use notes sparingly${
+          args.influenceEnabled ? ", and [influence] for what matters now" : ""
+        }.`,
+      ]
+    : [];
+  return { influence, note };
+}
+
+const COMMANDS_INTRO = [
+  `Here are your optional, hidden commands you may use if you wish to, but only when they genuinely fit the conversation:`,
+  `Write the commands in this list exactly in the square-bracket form shown, never as XML or HTML tags.`,
+  ``,
+];
+
+/** The [influence] and [note] part of the commands list, for a prompt preview: previews leave the other commands out. */
+export function buildStoryCommandsPreview(args: {
+  story: ConversationCommandStory | null;
+  /** This exchange answers a text from the Roleplay. */
+  answersRoleplayText?: boolean;
+  chatMeta: Record<string, unknown>;
+  personaName: string;
+  wrapFormat: WrapFormat;
+}): string | null {
+  if (!args.story || args.chatMeta.characterCommands === false) return null;
+  const { influence, note } = storyCommandLines({
+    story: args.story,
+    influenceEnabled: isConversationCommandEnabled(args.chatMeta, "influence"),
+    noteEnabled: isConversationCommandEnabled(args.chatMeta, "note"),
+    answersRoleplayText: args.answersRoleplayText === true,
+    personaName: args.personaName,
+  });
+  const lines = [...influence, ...(influence.length && note.length ? [""] : []), ...note];
+  return lines.length ? wrapContent([...COMMANDS_INTRO, ...lines].join("\n"), "commands", args.wrapFormat) : null;
+}
+
 export async function buildConversationCommandsReminder(args: {
   enabled: boolean;
   /** The Roleplay DM this exchange answers, if any: meeting its sender in person is not a [scene] (#10825). */
   roleplayDmThread?: RoleplayDmThreadPrompt | null;
+  /** Where [influence] and [note] go; without one they aren't offered. */
+  story?: ConversationCommandStory | null;
   chatMode: ChatMode;
   chatMeta: Record<string, unknown>;
   characterIds: string[];
@@ -262,11 +351,7 @@ export async function buildConversationCommandsReminder(args: {
     conversationYoutubeCommandsAvailable = await isConversationYoutubeCommandAvailable(args.agentsStore);
   }
 
-  const commandLines: string[] = [
-    `Here are your optional, hidden commands you may use if you wish to, but only when they genuinely fit the conversation:`,
-    `Write the commands in this list exactly in the square-bracket form shown, never as XML or HTML tags.`,
-    ``,
-  ];
+  const commandLines: string[] = [...COMMANDS_INTRO];
   let availableCommandCount = 0;
   const addCommandLines = (...lines: string[]) => {
     commandLines.push(...lines, ``);
@@ -291,6 +376,18 @@ export async function buildConversationCommandsReminder(args: {
       ` Example: ${personaName} says "maybe ask about that in the group chat?" → You respond: [cross_post: target="${crossPostTargets[0] ?? "group chat"}"] Hey guys, does anyone know about…`,
     );
   }
+
+  const storyLines = args.story
+    ? storyCommandLines({
+        story: args.story,
+        influenceEnabled: isConversationCommandEnabled(chatMeta, "influence"),
+        noteEnabled: isConversationCommandEnabled(chatMeta, "note"),
+        answersRoleplayText: !!args.roleplayDmThread,
+        personaName,
+      })
+    : null;
+  if (storyLines?.influence.length) addCommandLines(...storyLines.influence);
+  if (storyLines?.note.length) addCommandLines(...storyLines.note);
 
   if (selfieCommandEnabled && hasImageGen) {
     addCommandLines(

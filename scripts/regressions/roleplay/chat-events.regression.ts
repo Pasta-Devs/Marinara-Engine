@@ -182,10 +182,10 @@ const rows = [
 {
   const { resolveConversationConnectedChatContext } =
     await import("../../../packages/server/src/routes/generate/conversation-connected-context.js");
-  const result = await resolveConversationConnectedChatContext({
+  const story = {
     chatId: "raven-dm",
+    storyKind: "private" as const,
     connectedChatId: "rp",
-    conversationCommandsEnabled: false,
     chatMeta: {},
     personaName: "Ylli",
     chats: {
@@ -214,8 +214,13 @@ const rows = [
         return null;
       },
     },
-    wrapFormat: "xml",
-  });
+    wrapFormat: "xml" as const,
+  };
+  const result = await resolveConversationConnectedChatContext(story);
+  assert.equal(result.storyTime, null, "nothing to answer: real time and schedules");
+  const dm = { role: "assistant", characterId: "raven", extra: { roleplayDmOrigin: { sourceChatId: "rp" } } };
+  const answering = await resolveConversationConnectedChatContext({ ...story, messages: [dm] });
+  assert.deepEqual(answering.storyTime, { now: null });
   assert.match(result.connectedChatBlock ?? "", /\[Text message from Raven\]\s+can't sleep\. you\?/);
   assert.doesNotMatch(result.connectedChatBlock ?? "", /anyone up for drinks/);
 }
@@ -262,6 +267,68 @@ const rows = [
   const started = Date.now();
   conversationPromptHistoryContent(noisy, "conversation");
   assert.ok(Date.now() - started < 500, "an unclosed command stays as written, quickly");
+}
+
+// --- A chat named like a tag keeps its name through the seeded "Clean HTML (Outgoing Prompt)" regex, and the line for an
+// influence the story used says where the texts were sent, like its DMs do (#11182).
+{
+  const { conversationPromptHistoryContent } =
+    await import("../../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+  const { CLEAN_HTML_FIND_REGEX } = await import("../../../packages/server/src/db/seed-regex.js");
+  const { formatRoleplayChatTexts } = await import("../../../packages/shared/src/types/roleplay-command.js");
+  const cleaned = (text: string) => text.replace(new RegExp(CLEAN_HTML_FIND_REGEX, "g"), "");
+  const used = (influence: Record<string, unknown>) =>
+    cleaned(
+      conversationPromptHistoryContent(
+        {
+          role: "assistant",
+          content: "*Rain.*",
+          extra: {
+            connectedInfluences: [
+              { id: "i", content: "Drinks at nine.", sourceChatName: "<Night Owls>", inWorld: true, ...influence },
+            ],
+          },
+        },
+        "roleplay",
+      ),
+    ).split("\n")[0];
+  assert.equal(used({ characterName: "Raven", private: true }), "From the private texts with Raven: Drinks at nine.");
+  assert.equal(
+    used({ characterName: "Raven", groupName: "<Night Owls>" }),
+    'From the texts with Raven in the group chat "Night Owls": Drinks at nine.',
+  );
+  assert.equal(used({ groupName: "<3 gang" }), 'From the texts in the group chat "<3 gang": Drinks at nine.');
+  assert.equal(used({ characterName: "Raven" }), "From the texts with Raven: Drinks at nine.", "used before #11182");
+  assert.equal(used({ inWorld: false }), 'Out-of-character note from "Night Owls": Drinks at nine.');
+
+  const raw = '[dm: character="Raven" message="hey"]';
+  const dm = { chatId: "c", messageId: "m", characterName: "Raven" };
+  const sentDm = (groupName: unknown) =>
+    conversationPromptHistoryContent(
+      {
+        role: "assistant",
+        content: "*Rain.*",
+        extra: {
+          roleplayCommandActivity: [
+            { raw, command: { type: "dm", character: "Raven", message: "hey" }, dm: { ...dm, groupName } },
+          ],
+        },
+      },
+      "roleplay",
+    );
+  assert.match(cleaned(sentDm("<Night Owls>")), /message from Raven in the group chat "Night Owls"\]/);
+  assert.match(sentDm(["<Night Owls>"]), /message from Raven\]/, "an import's odd value leaves the rest");
+  const passedOn = conversationPromptHistoryContent(
+    {
+      role: "assistant",
+      content: "ok",
+      extra: { sentInfluences: [{ influenceId: "i", targetChatId: "rp", targetChatName: "<RP>", content: "x" }] },
+    },
+    "conversation",
+  );
+  assert.equal(cleaned(passedOn), 'ok\n[Passed to "RP": x]');
+  const texts = { personaName: "Ylli", characterName: null, lines: ["[Raven]: hey"], leftOut: 0 };
+  assert.match(cleaned(formatRoleplayChatTexts({ ...texts, chatName: "<Night Owls>" })), /group chat "Night Owls"\]/);
 }
 
 // --- The influence stripper keeps the text's own offsets and goes on past a command that never closes.

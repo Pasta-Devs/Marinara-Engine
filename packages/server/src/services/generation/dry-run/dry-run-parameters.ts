@@ -10,6 +10,7 @@ import {
   relevantGenerationParameters,
   resolveProviderReasoningEffort,
   type GenerationParameterSendKey,
+  type GenerationParameters,
   type GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import { chatValueSendSwitches } from "../provider-generation-runtime.js";
@@ -40,7 +41,7 @@ export type DryRunParameters = {
   frequencyPenalty: number;
   presencePenalty: number;
   showThoughts: boolean;
-  reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
+  reasoningEffort: GenerationParameters["reasoningEffort"];
   verbosity: "low" | "medium" | "high" | null;
   serviceTier: "flex" | "priority" | null;
   assistantPrefill: string;

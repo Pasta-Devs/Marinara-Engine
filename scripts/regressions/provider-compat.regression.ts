@@ -993,7 +993,7 @@ assert.deepEqual(
   { thinkingLevel: "medium", includeThoughts: true },
   "Argon cannot turn thinking off, so Off names the default level",
 );
-// Hydrogen and Neon add xhigh; the rest of the family stops at high.
+// Hydrogen, Neon and Helium support xhigh.
 // https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen
 // https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-neon
 for (const [model, effort, level] of [
@@ -1006,6 +1006,10 @@ for (const [model, effort, level] of [
   ["gemini-4-neon", "high", "high"],
   ["gemini-4-neon", "medium", "medium"],
   ["google/gemini-4-neon", "xhigh", "xhigh"],
+  ["gemini-helium", "minimal", "minimal"],
+  ["gemini-helium", "xhigh", "xhigh"],
+  ["gemini-4-neon", "minimal", "low"],
+  ["google/gemini-helium:online", "max", "xhigh"],
   ["gemini-4-argon", "xhigh", "high"],
   ["gemini-4-carbon", "max", "high"],
 ] as const) {
@@ -1035,6 +1039,19 @@ for (const provider of ["google", "google_vertex"] as const) {
     `${provider} lists Neon`,
   );
 }
+for (const provider of ["google", "google_vertex"] as const) {
+  assert.deepEqual(findKnownModel(provider, "gemini-helium"), {
+    id: "gemini-helium",
+    name: "gemini-helium",
+    context: 1_048_576,
+    maxOutput: 65_536,
+  });
+  assert.equal(MODEL_LISTS[provider][0]?.id, "gemini-3.8-flash");
+}
+assert.equal(isGeminiThinkingLevelModel("gemini-helium"), true);
+assert.equal(isGeminiThinkingLevelModel("gemini-heliumlike"), false);
+assert.equal(isGeminiStrictRequestModel("google/gemini-helium:online"), true);
+assert.equal(isGeminiStrictRequestModel("gemini-heliumlike"), false);
 // Vertex lists Hydrogen and Neon with the same default level.
 assert.equal(
   resolveProviderReasoningEffort({ provider: "google_vertex", model: "gemini-4-neon", reasoningEffort: undefined }),
@@ -3630,6 +3647,15 @@ try {
     for (const [kind, baseUrl, modelsUrl] of hosts) {
       const provider = new GoogleProvider(baseUrl, "test", undefined, undefined, undefined, kind);
 
+      requests.length = 0;
+      await collectProviderOutput(provider, { model: "gemini-helium", stream: true, reasoningEffort: "minimal" });
+      const endpoint = kind === "google" ? "streamGenerateContent?alt=sse" : "generateContent";
+      assert.equal(requests[0]?.url, modelsUrl + "/gemini-helium:" + endpoint);
+      assert.deepEqual(body(0).generationConfig, {
+        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingLevel: "minimal", includeThoughts: true },
+      });
+
       // Every effort maps to one of Argon's three levels. Argon cannot turn thinking off, so Off sends Google's default,
       // medium.
       const efforts = [
@@ -3810,11 +3836,16 @@ try {
         `${kind} Gemini 3 request bodies leave out the samplers Gemini 3 ignores`,
       );
 
-      // Gemini 3.5 Flash-Lite and 3.6 to 3.8 Flash reject a final model turn and both penalties and ignore temperature,
-      // top-p and top-k, like Argon (#7558). They keep their thinking levels, which stay Argon's rules only.
+      // These models reject a final model turn and both penalties and ignore temperature, top-p and top-k (#7558).
       // https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6
       // https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-8-flash
-      for (const model of ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash"]) {
+      for (const model of [
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gemini-helium",
+      ]) {
         requests.length = 0;
         const options = { model, ...samplers, reasoningEffort: "high" as const, enableThinking: true };
         await collectProviderOutputForMessages(provider, prefilled, { ...options, stream: false });
@@ -3924,6 +3955,7 @@ try {
       [openRouter, "google/gemini-4-argon", {}],
       [nanoGpt, "google/gemini-4-argon", {}],
       [openRouter, "google/gemini-4-argon:online", {}],
+      [openRouter, "google/gemini-helium:online", {}],
       [custom, "gemini-4-argon", allSamplers],
       [openRouter, "google/gemini-3.8-flash", {}],
       [openRouter, "google/gemini-3.6-flash:online", {}],
@@ -5348,14 +5380,16 @@ try {
       const calls = bodies.at(-1)!.messages.find((message: any) => message.tool_calls).tool_calls;
       return calls.map((call: any) => call.extra_content);
     };
-    assert.deepEqual(await sent("gemini-3.1-pro-preview"), [
-      { google: { thought_signature: "skip_thought_signature_validator" } },
-      undefined,
-    ]);
-    assert.deepEqual(await sent("gemini-3.1-pro-preview", { google: { thought_signature: "sig-1" } }), [
-      { google: { thought_signature: "sig-1" } },
-      undefined,
-    ]);
+    for (const model of ["gemini-3.1-pro-preview", "gemini-helium"]) {
+      assert.deepEqual(await sent(model), [
+        { google: { thought_signature: "skip_thought_signature_validator" } },
+        undefined,
+      ]);
+      assert.deepEqual(await sent(model, { google: { thought_signature: "sig-1" } }), [
+        { google: { thought_signature: "sig-1" } },
+        undefined,
+      ]);
+    }
     assert.deepEqual(await sent("gpt-4o"), [undefined, undefined]);
   } finally {
     await new Promise<void>((resolve) => replayServer.close(() => resolve()));

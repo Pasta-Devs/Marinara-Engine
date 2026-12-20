@@ -943,6 +943,17 @@ export function trackerCharacterNameKey(character: Record<string, unknown>) {
   return normalizeTextForMatch(character.name);
 }
 
+function isTrackerNpcId(value: unknown): value is string {
+  return typeof value === "string" && value.trim().startsWith(TRACKER_NPC_ID_PREFIX);
+}
+
+/** Every other id a history row's person had (`collectLatestTrackerCharacters`), as written: lock keys use the exact id. */
+export function trackerCharacterFormerIds(historyRow: Record<string, unknown>): string[] {
+  return Array.isArray(historyRow.formerIds)
+    ? historyRow.formerIds.filter((id): id is string => typeof id === "string")
+    : [];
+}
+
 function trackerCharacterKey(character: Record<string, unknown>) {
   return trackerCharacterIdKey(character) || trackerCharacterNameKey(character) || null;
 }
@@ -1002,32 +1013,7 @@ function mergeTrackerStats(previous: unknown, next: unknown) {
   ];
 }
 
-const MAX_TRACKER_CHARACTER_HISTORY = 50;
-
-/** Collect the most recently seen distinct tracker characters within a prompt-safe bound. */
-export function collectLatestTrackerCharacterHistory(
-  snapshots: Array<{ presentCharacters?: unknown }>,
-): Array<Record<string, unknown>> {
-  const history: Array<Record<string, unknown>> = [];
-  const seenIds = new Set<string>();
-  const seenNames = new Set<string>();
-  for (const snapshot of snapshots) {
-    const characters = parseJsonField<unknown[]>(snapshot.presentCharacters, []);
-    for (const value of characters) {
-      if (!isRecord(value)) continue;
-      const id = trackerCharacterIdKey(value);
-      const name = trackerCharacterNameKey(value);
-      if ((id && seenIds.has(id)) || (!id && name && seenNames.has(name))) continue;
-      history.push(value);
-      if (id) seenIds.add(id);
-      if (name) seenNames.add(name);
-      if (history.length >= MAX_TRACKER_CHARACTER_HISTORY) return history;
-    }
-  }
-  return history;
-}
-
-type TrackerCharacterCardIdentity = CharacterCardCastSource & {
+export type TrackerCharacterCardIdentity = CharacterCardCastSource & {
   id: string;
   name: string;
   avatarPath?: string | null;
@@ -1133,6 +1119,38 @@ function indexTrackerCardNames(cards: readonly TrackerCharacterCardIdentity[]) {
   return { cardsByName, cardsByAlias, activeKeys };
 }
 
+/**
+ * Whether an old id of a row alone means this card, whatever the name beside it: one the server gave out, or one that
+ * spells a name of the card ("mara_vex"). Another id the model made up ("guard") may be anybody's.
+ */
+function isTrackerCardOldId(id: unknown, card: TrackerCharacterCardIdentity): id is string {
+  const slug = trackerIdentitySlug(id);
+  return (
+    isTrackerNpcId(id) ||
+    (!!slug && [card.name, ...(card.nameAliases ?? [])].some((name) => trackerIdentitySlug(name) === slug))
+  );
+}
+
+/**
+ * Cards by the old ids their rows remember, keyed by slug, the form drifted ids are compared in: `idAliases`, and on a
+ * history row every id it merged.
+ */
+function indexTrackerCardsByOldId(
+  rows: ReadonlyArray<Record<string, unknown>>,
+  cardsById: ReadonlyMap<string, TrackerCharacterCardIdentity>,
+): Map<string, TrackerCharacterCardIdentity> {
+  const cardsByOldId = new Map<string, TrackerCharacterCardIdentity>();
+  for (const row of rows) {
+    const card = cardsById.get(trackerCharacterIdKey(row));
+    if (!card) continue;
+    const aliases = Array.isArray(row.idAliases) ? row.idAliases : [];
+    for (const alias of [...aliases, ...trackerCharacterFormerIds(row)]) {
+      if (isTrackerCardOldId(alias, card)) cardsByOldId.set(trackerIdentitySlug(alias), card);
+    }
+  }
+  return cardsByOldId;
+}
+
 const TRACKER_CAST_ID_SEPARATOR = ":cast:";
 
 /**
@@ -1182,15 +1200,10 @@ export function applyTrackerCharacterCardIdentity(
   const { cardsByName, cardsByAlias, activeKeys } = indexTrackerCardNames(cards);
   const canonicalCardNamesByKey = new Map([...cardsByName].map(([key, card]) => [key, card.name]));
   // A card row remembers the NPC id it took over (#9556): a model still writing that id means the card.
-  const cardsByStoredIdAlias = new Map<string, TrackerCharacterCardIdentity>();
+  const cardsByStoredIdAlias = indexTrackerCardsByOldId(options.previousCharacters ?? [], cardsById);
+  // An id some row still has is that row's, whatever a card row remembers.
   for (const previous of options.previousCharacters ?? []) {
-    const card = cardsById.get(trackerCharacterIdKey(previous));
-    if (!card || !Array.isArray(previous.idAliases)) continue;
-    for (const alias of previous.idAliases) {
-      // Keyed by slug, the form drifted ids are compared in (as incremental updates do), so "mara_vex" finds "Mara Vex".
-      const key = trackerIdentitySlug(alias);
-      if (key) cardsByStoredIdAlias.set(key, card);
-    }
+    cardsByStoredIdAlias.delete(trackerIdentitySlug(previous.characterId));
   }
 
   // Cards whose text lists a cast are multi-character from the first turn on,
@@ -1416,8 +1429,10 @@ export function resolveRetireStoredTail(value: unknown): number {
  * An NPC row takes the id of the stored row it means, found in this order, each stored row claimed once:
  * 1. the same id;
  * 2. an id that folds to the same slug as a stored id, or as a stored name when the row names nobody else;
- * 3. no id at all: the one stored row with that name, then the one in earlier turns' history;
- * 4. nothing: a new `npc-…` id. An id unrelated to every stored row means a new character, as before.
+ * 3. an id the server gave out in earlier turns, such as the one the history block shows for someone who left, even
+ *    when the history has since merged it away; or a drifted id of the one person with that name there (#11188);
+ * 4. no id at all: the one stored row with that name, then the one in earlier turns' history;
+ * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character, as before.
  * Ids already stored are kept as they are, so existing locks need no migration.
  */
 /** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
@@ -1477,7 +1492,58 @@ export function assignTrackerCharacterIds(
     const index = findTrackerCharacterRowByDriftedId(previous, row.characterId, row.name, available);
     if (index >= 0) claim(row, index);
   }
-  // 3. No id: an unambiguous name in the stored list. A stored row by that name always wins over history, even
+  // Ids from earlier turns are never reused while a stored or current row has them: a renamed NPC can be in history
+  // under its old name while the stored list has it under the new one.
+  // An NPC id a card row took over (#9556) counts as used too, or history would hand it out again.
+  const handedOverIds = options.previousCharacters.flatMap((row) =>
+    cardIds.has(npcIdOf(row).toLowerCase()) && Array.isArray(row.idAliases)
+      ? row.idAliases.filter((alias): alias is string => typeof alias === "string")
+      : [],
+  );
+  const usedIds = new Set(
+    [...previous.map(npcIdOf), ...handedOverIds, ...characters.filter((row) => !modelIds.has(row)).map(npcIdOf)]
+      .map((id) => id.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const pastNpcs = (options.history ?? []).filter((row) => isNpcRow(row) && npcIdOf(row));
+  const takeFromHistory = (row: Record<string, unknown>, past: Record<string, unknown>) => {
+    const id = npcIdOf(past);
+    if (usedIds.has(id.toLowerCase())) return;
+    assigned.set(row, id);
+    matchedRows.set(row, past);
+    usedIds.add(id.toLowerCase());
+  };
+  // 3. Ids from earlier turns, the surest first: the person's id (one from before NPC ids needs the name too), then one
+  // the history merged away...
+  const findPast: Array<(id: string, row: Record<string, unknown>) => Record<string, unknown> | undefined> = [
+    (id, row) =>
+      pastNpcs.find(
+        (past) =>
+          npcIdOf(past) === id &&
+          (isTrackerNpcId(id) || trackerCharacterNameKey(past) === trackerCharacterNameKey(row)),
+      ),
+    (id) => (isTrackerNpcId(id) ? pastNpcs.find((past) => trackerCharacterFormerIds(past).includes(id)) : undefined),
+    // ...then one the model wrote itself. Over this many turns such an id says little, so the name has to agree too,
+    // and a stored row of that name goes before history as it does below.
+    (id, row) => {
+      const name = trackerCharacterNameKey(row);
+      if (!name || previous.some((stored) => trackerCharacterNameKey(stored) === name)) return undefined;
+      const named = pastNpcs.filter((past) => trackerCharacterNameKey(past) === name);
+      return named[findTrackerCharacterRowByDriftedId(named, id, row.name)];
+    },
+  ];
+  for (const find of findPast) {
+    for (const row of unassigned()) {
+      const id = npcIdOf(row);
+      const past = id ? find(id, row) : undefined;
+      if (!past) continue;
+      const pastId = npcIdOf(past).toLowerCase();
+      const index = previous.findIndex((stored, i) => available(stored, i) && npcIdOf(stored).toLowerCase() === pastId);
+      if (index >= 0) claim(row, index);
+      else takeFromHistory(row, past);
+    }
+  }
+  // 4. No id: an unambiguous name in the stored list. A stored row by that name always wins over history, even
   // when it's taken, so history can't hand out an id that bypasses that row's locks.
   const nameOnly = unassigned().filter((row) => !npcIdOf(row) && trackerCharacterNameKey(row));
   const storedNamesakes = new Set<Record<string, unknown>>();
@@ -1488,34 +1554,14 @@ export function assignTrackerCharacterIds(
     storedNamesakes.add(row);
     if (named.length === 1 && available(previous[named[0]!]!, named[0]!)) claim(row, named[0]!);
   }
-  // ...then in earlier turns (which may hold other swipes), never reusing an id a stored or current row has: a
-  // renamed NPC can be in history under its old name while the stored list has it under the new one.
-  // An NPC id a card row took over (#9556) counts as used too, or history would hand it out again.
-  const handedOverIds = options.previousCharacters.flatMap((row) =>
-    cardIds.has(npcIdOf(row).toLowerCase()) && Array.isArray(row.idAliases)
-      ? row.idAliases.filter((alias): alias is string => typeof alias === "string")
-      : [],
-  );
-  const usedIds = new Set(
-    [...previous.map(npcIdOf), ...handedOverIds, ...characters.map((row) => assigned.get(row) ?? npcIdOf(row))]
-      .map((id) => id.trim().toLowerCase())
-      .filter(Boolean),
-  );
+  // ...then in earlier turns (which may hold other swipes).
   for (const row of nameOnly) {
     if (assigned.has(row) || storedNamesakes.has(row)) continue;
     const name = trackerCharacterNameKey(row);
-    const fromHistory = (options.history ?? []).filter(
-      (stored) => isNpcRow(stored) && npcIdOf(stored) && trackerCharacterNameKey(stored) === name,
-    );
-    const historyIds = new Set(fromHistory.map((stored) => npcIdOf(stored).toLowerCase()));
-    const [historyId] = historyIds;
-    if (historyIds.size === 1 && historyId && !usedIds.has(historyId)) {
-      assigned.set(row, npcIdOf(fromHistory[0]!));
-      matchedRows.set(row, fromHistory[0]!);
-      usedIds.add(historyId);
-    }
+    const named = pastNpcs.filter((past) => trackerCharacterNameKey(past) === name);
+    if (new Set(named.map((past) => npcIdOf(past).toLowerCase())).size === 1) takeFromHistory(row, named[0]!);
   }
-  // 4. Everyone left is someone new.
+  // 5. Everyone left is someone new.
   for (const row of unassigned()) assigned.set(row, mintId());
   // Card rows keep only the old ids their stored row has, the NPC ids a handover gave them (#9556), so a model still
   // writing one finds the card. Cast, manual and party rows have ids of their own.
@@ -1613,6 +1659,187 @@ function foldLockedNpcValues(
   }
 }
 
+/** Which chat card an NPC row means, and the row as that card's. Shared by the handover and the character history. */
+function indexTrackerNpcCards(cards: readonly TrackerCharacterCardIdentity[]) {
+  const cardsById = new Map(cards.map((card) => [card.id.trim().toLowerCase(), card]));
+  const { cardsByName, cardsByAlias } = indexTrackerCardNames(cards);
+  const canonicalCardNamesByKey = new Map([...cardsByName].map(([key, card]) => [key, card.name]));
+  const cardIds = new Set(cardsById.keys());
+  const isNpcRow = (row: Record<string, unknown>) => isTrackerNpcRow(row, cardIds);
+  const cardFor = (row: Record<string, unknown>) => {
+    const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
+    if (id.toLowerCase().startsWith(TRACKER_NPC_ID_PREFIX)) {
+      const promoted = cardsById.get(id.slice(TRACKER_NPC_ID_PREFIX.length).trim().toLowerCase());
+      if (promoted) return { card: promoted, byId: true };
+    }
+    const name = trackerCharacterNameKey(row);
+    // The same name tiers card identity uses: exact name, Other name, then a quoted or bracketed alias ('Marisol "Mari"').
+    const explicit = resolveExplicitCanonicalName(row.name, canonicalCardNamesByKey);
+    const card = name
+      ? (cardsByName.get(name) ??
+        cardsByAlias.get(name) ??
+        (explicit ? cardsByName.get(normalizeTextForMatch(explicit)) : undefined))
+      : undefined;
+    return card ? { card, byId: false } : null;
+  };
+  const toCardRow = (row: Record<string, unknown>, card: TrackerCharacterCardIdentity) => {
+    // An NPC known by one of the card's Other names keeps that name; any other name becomes the card's.
+    const name = cardsByAlias.get(trackerCharacterNameKey(row)) === card ? row.name : card.name;
+    const next: Record<string, unknown> = { ...row, characterId: card.id, name };
+    // A card without a picture keeps the NPC's until it gets one.
+    if (typeof card.avatarPath === "string" && card.avatarPath.trim()) {
+      for (const field of TRACKER_HANDOVER_PORTRAIT_FIELDS) delete next[field];
+    }
+    return next;
+  };
+  return { cardsById, isNpcRow, cardFor, toCardRow };
+}
+
+const MAX_TRACKER_CHARACTER_HISTORY = 50;
+
+/**
+ * The latest known row of everyone in the given snapshots (newest first), one per person, at most 50 people, with the
+ * snapshot it comes from: where and when the story last had them.
+ *
+ * One person can have several ids in there: an NPC who got a new id on each return, or was tracked as an NPC before
+ * they had a card (#11188). Their newest row stands for them all, under the card's id or else their newest id, and
+ * lists the other ids in `formerIds` (all of them; `idAliases`, which is saved with the row, holds only a few). Who is
+ * the same person:
+ * - rows with the same id, and an NPC row whose `npc-…` id a card row took over;
+ * - an NPC row and the card it means (`cardFor`), as in a handover: two NPC rows for one card in the same snapshot
+ *   stay out of it;
+ * - NPC rows with the same name, unless two people who went by it at any time were ever in the same snapshot. Those
+ *   are namesakes ("Guard" and "Guard"), and a row can't be told to be the one or the other.
+ * Cast members and the rows of the user and Game Mode have ids of their own and only match by id.
+ * Pass every card in the chat, the switched-off ones marked `inactive`; without cards only NPC rows are merged.
+ */
+export function collectLatestTrackerCharacters<Snapshot extends { presentCharacters?: unknown }>(
+  snapshots: readonly Snapshot[],
+  cards: readonly TrackerCharacterCardIdentity[] = [],
+): Array<{ row: Record<string, unknown>; snapshot: Snapshot }> {
+  const { cardsById, isNpcRow, cardFor, toCardRow } = indexTrackerNpcCards(cards);
+  const turns = snapshots.map((snapshot) => {
+    const rows = parseJsonField<unknown>(snapshot.presentCharacters, []);
+    const people = Array.isArray(rows) ? rows.filter(isRecord) : [];
+    // Within one snapshot the card's own row is the one to keep, so it goes before an NPC row left beside it.
+    return [...people.filter((row) => !isNpcRow(row)), ...people.filter(isNpcRow)];
+  });
+  const cardsByOldId = indexTrackerCardsByOldId(turns.flat(), cardsById);
+  // A remembered id can be somebody else's: one the model made up ("guard"), or an NPC's it put on the wrong person. So
+  // only the server's count, and only when a row with that id goes by a name of the card.
+  const cardRowNames = new Set(
+    turns.flat().map((row) => `${trackerCharacterIdKey(row)}|${trackerCharacterNameKey(row)}`),
+  );
+  const takenOver = new Map<string, TrackerCharacterCardIdentity>();
+  for (const row of turns.flat()) {
+    const card = isTrackerNpcId(row.characterId) && cardsByOldId.get(trackerIdentitySlug(row.characterId));
+    if (!card) continue;
+    const named = cardRowNames.has(`${card.id.trim().toLowerCase()}|${trackerCharacterNameKey(row)}`);
+    if (named || cardFor(row)?.card === card) takenOver.set(trackerCharacterIdKey(row), card);
+  }
+  const takenOverBy = (row: Record<string, unknown>) => takenOver.get(trackerCharacterIdKey(row));
+  const cardOf = (row: Record<string, unknown>) =>
+    isNpcRow(row) ? (takenOverBy(row) ?? cardFor(row)?.card) : cardsById.get(trackerCharacterIdKey(row));
+  const groupOf = (row: Record<string, unknown>) => {
+    const card = cardOf(row);
+    if (card) return `card:${card.id}`;
+    const name = trackerCharacterNameKey(row);
+    return name ? `name:${name}` : `id:${trackerCharacterIdKey(row)}`;
+  };
+
+  // NPC rows that stood next to another one for the same card or name, under whatever name they had at the time.
+  const namesakes = new Set<string>();
+  const groupsById = new Map<string, Set<string>>();
+  for (const row of turns.flat().filter(isNpcRow)) {
+    const id = trackerCharacterIdKey(row);
+    if (id) groupsById.set(id, (groupsById.get(id) ?? new Set()).add(groupOf(row)));
+  }
+  for (const rows of turns) {
+    const idsByGroup = new Map<string, Set<unknown>>();
+    for (const row of rows.filter(isNpcRow)) {
+      const id = trackerCharacterIdKey(row);
+      for (const group of groupsById.get(id) ?? [groupOf(row)]) {
+        // Two rows without an id are two people.
+        idsByGroup.set(group, (idsByGroup.get(group) ?? new Set()).add(id || row));
+      }
+    }
+    for (const [group, ids] of idsByGroup) {
+      if (ids.size < 2) continue;
+      namesakes.add(group);
+      for (const id of ids) if (typeof id === "string") namesakes.add(`${group}|${id}`);
+    }
+  }
+
+  type Person = { row: Record<string, unknown>; snapshot: Snapshot; ids: string[]; modelIds: unknown[] };
+  const people = new Map<string, Person>();
+  const personKeysById = new Map<string, string>();
+  for (const [turn, rows] of turns.entries()) {
+    const unnumbered = new Map<string, number>();
+    for (const row of rows) {
+      const id = trackerCharacterIdKey(row);
+      if (!id && !trackerCharacterNameKey(row)) continue;
+      const card = cardOf(row);
+      let key = id ? personKeysById.get(id) : undefined;
+      if (!key) {
+        const group = groupOf(row);
+        if (!isNpcRow(row)) key = card ? group : `id:${id}`;
+        else if (takenOverBy(row)) key = group;
+        // A card is one person, so only the rows that stood side by side are left out; a shared name says nothing.
+        else if (!namesakes.has(card && id ? `${group}|${id}` : group)) key = group;
+        else if (id) key = `id:${id}`;
+        else {
+          // Namesakes without ids: first with first, second with second.
+          const count = (unnumbered.get(group) ?? 0) + 1;
+          unnumbered.set(group, count);
+          key = `${group}#${count}`;
+        }
+        if (id) personKeysById.set(id, key);
+      }
+      let person = people.get(key);
+      if (!person) {
+        // Keep reading when the list is full: older rows still add to what the people on it were called.
+        if (people.size >= MAX_TRACKER_CHARACTER_HISTORY) continue;
+        const becomesCard = card && key === groupOf(row) && isNpcRow(row);
+        person = {
+          // A row without an id keeps its name as written: its hidden fields are keyed by it.
+          row: becomesCard ? { ...toCardRow(row, card), ...(id ? {} : { name: row.name }) } : row,
+          snapshot: snapshots[turn]!,
+          ids: [],
+          // The ids the model made up for an NPC don't become the card's.
+          modelIds: becomesCard || !Array.isArray(row.idAliases) ? [] : row.idAliases,
+        };
+        people.set(key, person);
+      }
+      if (id) person.ids.push((row.characterId as string).trim());
+    }
+  }
+
+  return [...people.values()].map(({ row, snapshot, ids, modelIds }) => {
+    const characterId = trackerCharacterIdKey(row) ? row.characterId : ids[0];
+    if (!characterId) return { row, snapshot };
+    const { idAliases: _own, formerIds: _stray, ...rest } = row;
+    const idAliases = withTrackerIdAlias([...ids, ...modelIds], undefined, characterId);
+    const formerIds = [...new Set(ids)].filter((id) => id !== characterId);
+    return {
+      row: {
+        ...rest,
+        characterId,
+        ...(idAliases ? { idAliases } : {}),
+        ...(formerIds.length > 0 ? { formerIds } : {}),
+      },
+      snapshot,
+    };
+  });
+}
+
+/** Just the rows of {@link collectLatestTrackerCharacters}: the Character Tracker's history. */
+export function collectLatestTrackerCharacterHistory(
+  snapshots: ReadonlyArray<{ presentCharacters?: unknown }>,
+  cards: readonly TrackerCharacterCardIdentity[] = [],
+): Array<Record<string, unknown>> {
+  return collectLatestTrackerCharacters(snapshots, cards).map(({ row }) => row);
+}
+
 /**
  * A character card that joins the chat later takes over the NPC row the tracker already kept for that person (#9556).
  *
@@ -1625,6 +1852,9 @@ function foldLockedNpcValues(
  * The row takes the card's id and name and remembers its old id in `idAliases`; its lock and hidden keys move to
  * the card id. When the snapshot already holds a card row too, the NPC row folds into it: the card row's values win,
  * except a field locked on the NPC row that isn't locked on the card row.
+ *
+ * Someone who isn't in the snapshot comes back with the one id the history keeps for them, so locks and hidden fields
+ * still keyed by an id it merged away move to that one too (#11188).
  */
 export function handOverTrackerNpcsToCards(input: {
   previousCharacters: ReadonlyArray<Record<string, unknown>>;
@@ -1651,37 +1881,7 @@ export function handOverTrackerNpcsToCards(input: {
   const renamedLockPrefixes: Array<{ from: string; to: string }> = [];
   const ambiguousCardIds: string[] = [];
 
-  const cardsById = new Map(input.cards.map((card) => [card.id.trim().toLowerCase(), card]));
-  const { cardsByName, cardsByAlias } = indexTrackerCardNames(input.cards);
-  const canonicalCardNamesByKey = new Map([...cardsByName].map(([key, card]) => [key, card.name]));
-  const cardIds = new Set(cardsById.keys());
-  const isNpcRow = (row: Record<string, unknown>) => isTrackerNpcRow(row, cardIds);
-  const cardFor = (row: Record<string, unknown>) => {
-    const id = idOf(row);
-    if (id.toLowerCase().startsWith(TRACKER_NPC_ID_PREFIX)) {
-      const promoted = cardsById.get(id.slice(TRACKER_NPC_ID_PREFIX.length).trim().toLowerCase());
-      if (promoted) return { card: promoted, byId: true };
-    }
-    const name = trackerCharacterNameKey(row);
-    // The same name tiers card identity uses: exact name, Other name, then a quoted or bracketed alias ('Marisol "Mari"').
-    const explicit = resolveExplicitCanonicalName(row.name, canonicalCardNamesByKey);
-    const card = name
-      ? (cardsByName.get(name) ??
-        cardsByAlias.get(name) ??
-        (explicit ? cardsByName.get(normalizeTextForMatch(explicit)) : undefined))
-      : undefined;
-    return card ? { card, byId: false } : null;
-  };
-  const withoutNpcPortrait = (row: Record<string, unknown>, card: TrackerCharacterCardIdentity) => {
-    // An NPC known by one of the card's Other names keeps that name; any other name becomes the card's.
-    const name = cardsByAlias.get(trackerCharacterNameKey(row)) === card ? row.name : card.name;
-    const next: Record<string, unknown> = { ...row, characterId: card.id, name };
-    // A card without a picture keeps the NPC's until it gets one.
-    if (typeof card.avatarPath === "string" && card.avatarPath.trim()) {
-      for (const field of TRACKER_HANDOVER_PORTRAIT_FIELDS) delete next[field];
-    }
-    return next;
-  };
+  const { cardsById, isNpcRow, cardFor, toCardRow } = indexTrackerNpcCards(input.cards);
 
   const candidates = new Map<TrackerCharacterCardIdentity, { byId: number[]; byName: number[] }>();
   rows.forEach((row, index) => {
@@ -1709,7 +1909,7 @@ export function handOverTrackerNpcsToCards(input: {
     const cardIndex = rows.findIndex((row, i) => i !== index && !removed.has(i) && idOf(row).toLowerCase() === cardKey);
     const cardRow = cardIndex >= 0 ? rows[cardIndex]! : null;
 
-    const merged = withoutNpcPortrait(npc, card);
+    const merged = toCardRow(npc, card);
     if (cardRow) {
       for (const [key, value] of Object.entries(cardRow))
         if (value !== undefined && value !== null) merged[key] = value;
@@ -1733,7 +1933,7 @@ export function handOverTrackerNpcsToCards(input: {
     const aliases = withTrackerIdAlias(
       [
         ...(Array.isArray(cardRow?.idAliases) ? cardRow.idAliases : []),
-        ...(Array.isArray(npc.idAliases) ? npc.idAliases : []),
+        ...(Array.isArray(npc.idAliases) ? npc.idAliases.filter((id) => isTrackerCardOldId(id, card)) : []),
       ],
       from,
       card.id,
@@ -1754,23 +1954,33 @@ export function handOverTrackerNpcsToCards(input: {
   }
   rows = rows.filter((_row, index) => !removed.has(index));
 
+  const presentIds = new Set(rows.map((row) => idOf(row).toLowerCase()));
+  const keptIds = new Set([...presentIds, ...history.map((row) => idOf(row).toLowerCase())]);
+  for (const past of history) {
+    const id = idOf(past);
+    if (!id || presentIds.has(id.toLowerCase())) continue;
+    const toPrefix = characterTrackerLockPrefix(past as LockRef, 0);
+    for (const formerId of trackerCharacterFormerIds(past)) {
+      // Another spelling of their own id is theirs; any other kept id is somebody else's.
+      if (formerId.toLowerCase() !== id.toLowerCase() && keptIds.has(formerId.toLowerCase())) continue;
+      const fromPrefix = characterTrackerLockPrefix({ characterId: formerId } as LockRef, 0);
+      const keys = [...Object.keys(fieldLocks), ...Object.keys(hiddenFields)];
+      if (!keys.some((key) => key.startsWith(`${fromPrefix}.`))) continue;
+      fieldLocks = renameTrackerFieldLockPrefix(fieldLocks, fromPrefix, toPrefix);
+      hiddenFields = renameTrackerFieldLockPrefix(hiddenFields, fromPrefix, toPrefix);
+      renamedLockPrefixes.push({ from: fromPrefix, to: toPrefix });
+    }
+  }
+
   // Earlier turns still hold the NPC row, on every run after the handover too (history is committed snapshots only):
   // re-key it by the old ids the card rows remember, so its portrait framing and id can't come back through the
   // history fallbacks (UI fields by name, ids by name).
-  const cardsByOldId = new Map<string, TrackerCharacterCardIdentity>();
-  for (const row of rows) {
-    const card = cardsById.get(idOf(row).toLowerCase());
-    if (!card || !Array.isArray(row.idAliases)) continue;
-    for (const alias of row.idAliases) {
-      const key = trackerIdentitySlug(alias);
-      if (key) cardsByOldId.set(key, card);
-    }
-  }
+  const cardsByOldId = indexTrackerCardsByOldId(rows, cardsById);
   if (cardsByOldId.size > 0) {
     history = history.map((row) => {
       if (!isNpcRow(row)) return row;
       const card = cardsByOldId.get(trackerIdentitySlug(idOf(row)));
-      return card ? withoutNpcPortrait(row, card) : row;
+      return card ? toCardRow(row, card) : row;
     });
   }
   return {
@@ -1820,7 +2030,7 @@ function normalizedScenePortraitOrNull(row: Record<string, unknown> | null): str
 }
 
 /**
- * Carries over concurrent `scenePortraitPath` and framing changes landed between the baseline read
+ * Carries over tracker pictures and framing changes made between the baseline read
  * and the save after async avatar lookups (#9734).
  */
 export function mergeLiveTrackerPortraitChanges(
@@ -1834,6 +2044,9 @@ export function mergeLiveTrackerPortraitChanges(
     const liveRow = findLive(character);
     if (!liveRow) continue;
     const preRow = findInitial(character);
+    if (isNpcTrackerAvatarPath(liveRow.avatarPath) && liveRow.avatarPath !== preRow?.avatarPath) {
+      character.avatarPath = liveRow.avatarPath.trim();
+    }
     const preScene = normalizedScenePortraitOrNull(preRow);
     const liveScene = normalizedScenePortraitOrNull(liveRow);
     const sceneChanged = liveScene !== preScene;

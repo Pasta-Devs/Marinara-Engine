@@ -21,14 +21,17 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetAimCells,
+  rulesetCombatant,
   rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetEncounterSummary,
+  rulesetTrackNamed,
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
   type Combatant,
@@ -81,6 +84,7 @@ import {
   RULESET_ZONE_TINTS,
 } from "../../../packages/client/src/lib/ruleset-combat-board.js";
 import { RulesetBudgetPip } from "../../../packages/client/src/components/game/RulesetBudgetPip.js";
+import { RulesetDyingValue } from "../../../packages/client/src/components/game/RulesetDyingValue.js";
 import {
   RULESET_MENU_KINDS,
   rulesetDefaultTargets,
@@ -855,6 +859,10 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
       }),
     ],
     ["down", say({ type: "down", actorId: "brenna", dying: true })],
+    [
+      "dyingValue",
+      say({ type: "dyingValue", actorId: "brenna", cause: "down", from: 0, to: 1, diesAt: 4, result: "dying" }),
+    ],
     ["defeated", say({ type: "defeated", actorId: "lurker" })],
     ["revived", say({ type: "revived", actorId: "brenna", health: 1 })],
     ["stabilized", say({ type: "stabilized", targetId: "brenna", sourceId: "lurker" })],
@@ -3376,6 +3384,465 @@ function drawn(...rows: string[]): TacticalGrid {
     rulesetRefusalText("ruleset_combat_short-budget", "x", t),
     "They do not have enough left to spend on it this turn.",
   );
+}
+
+// ── Dying kept as a value: the log, the pips and the Game Master's recap ──
+{
+  const valueRules = (
+    labels: [string, string, string] = ["Dying", "Wounded", "Doomed"],
+    before: Array<Record<string, unknown>> = [],
+  ) =>
+    parsed(fiveEText, (doc) => {
+      doc.sheet.live.tracks.push(
+        ...before,
+        { id: "dying", label: labels[0], min: 0, max: 5 },
+        { id: "wounded", label: labels[1], min: 0, max: 3 },
+        { id: "doomed", label: labels[2], min: 0, max: 3 },
+      );
+      doc.combat.dying = {
+        kind: "value",
+        track: "dying",
+        wounded: "wounded",
+        doomed: "doomed",
+        diesAt: 4,
+        down: { normal: 1, critical: 2 },
+        recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+        damageWhileDown: { normal: 1, critical: 2 },
+        condition: "unconscious",
+      };
+    });
+  const rules = valueRules();
+  const state = createRulesetEncounter({
+    definition: rules,
+    seed: 5,
+    combatants: [brenna, corwin, lurker()],
+    roller: dice(10, 8, 3),
+  });
+  const said = (event: DirectedRulesetEvent, definition = rules) => line(definition, state, event);
+  const dyingValue = (more: Record<string, unknown>) =>
+    ({
+      type: "dyingValue",
+      actorId: "brenna",
+      from: 0,
+      to: 1,
+      diesAt: 4,
+      result: "dying",
+      ...more,
+    }) as DirectedRulesetEvent;
+  const check = (kept: number, difficulty: number, band: string) => ({ kept, difficulty, band });
+
+  assert.equal(said(dyingValue({ cause: "down" })), "Brenna goes down, dying 1 of 4.");
+  assert.equal(said(dyingValue({ cause: "harmed", from: 1, to: 2 })), "Brenna is hurt while down: dying 1 to 2.");
+  assert.equal(
+    said(dyingValue({ cause: "recovery", from: 2, to: 1, roll: check(15, 12, "success") })),
+    "Brenna's recovery check: 15 against 12, success. Dying 2 to 1.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "recovery", from: 1, to: 2, roll: check(4, 12, "failure") })),
+    "Brenna's recovery check: 4 against 12, failure. Dying 1 to 2.",
+  );
+  assert.equal(
+    said(
+      dyingValue({
+        cause: "recovery",
+        from: 1,
+        to: 0,
+        roll: check(15, 11, "success"),
+        wounded: { from: 0, to: 1 },
+        result: "stable",
+      }),
+    ),
+    "Brenna's recovery check: 15 against 11, success. No longer dying, still down. Wounded 1.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "recovery", from: 1, to: 0, roll: check(25, 11, "critical-success"), result: "stable" })),
+    "Brenna's recovery check: 25 against 11, critical success. No longer dying, still down.",
+    "wounded is told only where it changed",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "recovery", from: 3, to: 4, roll: check(3, 13, "critical-failure"), result: "dead" })),
+    "Brenna's recovery check: 3 against 13, critical failure. Brenna dies.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "healed", from: 2, to: 0, wounded: { from: 0, to: 1 }, result: "recovered" })),
+    "Brenna is no longer dying. Wounded 1.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "stabilized", from: 2, to: 0, wounded: { from: 1, to: 2 }, result: "stable" })),
+    "Brenna is no longer dying. Wounded 2.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "stabilized", from: 2, to: 0, result: "stable" })),
+    "Brenna is no longer dying.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "harmed", from: 2, to: 3, diesAt: 3, result: "dead" })),
+    "Brenna dies at dying 3.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "doomed", from: 3, to: 3, diesAt: 3, result: "dead" })),
+    "Brenna dies at dying 3.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "down", from: 0, to: 4, result: "dead" })),
+    "Brenna dies at dying 4.",
+    "dropped straight to the limit",
+  );
+
+  // The drop is told once: by the line that has the number, not by the plain one before it.
+  const falls = [
+    { seq: 1, event: { type: "down", actorId: "brenna", dying: true } as DirectedRulesetEvent },
+    { seq: 2, event: dyingValue({ cause: "down" }) },
+  ];
+  const lines = (definition: RulesetDefinition, told = falls) =>
+    rulesetCombatLogLines(told, rulesetCombatNames(definition, viewOf(state), t), t).map((entry) => entry.text);
+  assert.deepEqual(lines(rules), ["Brenna goes down, dying 1 of 4."]);
+  assert.deepEqual(
+    lines(fiveE, falls.slice(0, 1)),
+    ["Brenna goes down and is fighting to hold on."],
+    "5e's own line is as it was",
+  );
+  assert.equal(said({ type: "down", actorId: "brenna", dying: false }), "Brenna goes down.");
+
+  // Another ruleset's own words for the tracks.
+  const peril = valueRules(["Peril", "Scars", "Fate"]);
+  assert.equal(said(dyingValue({ cause: "down" }), peril), "Brenna goes down, peril 1 of 4.");
+  assert.equal(
+    said(dyingValue({ cause: "recovery", from: 2, to: 1, roll: check(15, 12, "success") }), peril),
+    "Brenna's recovery check: 15 against 12, success. Peril 2 to 1.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "healed", from: 2, to: 0, wounded: { from: 0, to: 1 }, result: "recovered" }), peril),
+    "Brenna is no longer peril. Scars 1.",
+  );
+
+  // Both logs tell a dying track eased to nothing by the line after it, and a move with none after it.
+  const track = { type: "track", targetId: "brenna", track: "dying", label: "Dying", from: 1, to: 0 };
+  const steadied = { type: "dyingValue", actorId: "brenna", sourceId: "corwin", cause: "stabilized", from: 1, to: 0 };
+  const told = (...events: object[]) => {
+    const seen = { ...viewOf(state), events: events.map((event, at) => ({ seq: at + 1, event })) } as never;
+    const rich = rulesetRichLogLines(rules, seen, t).length;
+    assert.equal(rulesetCombatLogLines((seen as any).events, rulesetCombatNames(rules, seen, t), t).length, rich);
+    return rich;
+  };
+  assert.equal(told(track, { ...steadied, diesAt: 4, result: "stable" }), 1);
+  assert.equal(told(track), 1);
+  assert.equal(told(track, { ...steadied, actorId: "corwin", diesAt: 4, result: "stable" }), 2);
+
+  // The pips: the track named from the sheet, an accessible count, wounded and doomed above 0 only.
+  const React = clientRequire("react");
+  (globalThis as { React?: unknown }).React = React;
+  const { createElement } = React;
+  const { renderToStaticMarkup } = clientRequire("react-dom/server");
+  const pips = (track: Record<string, number>, definition = rules) =>
+    renderToStaticMarkup(
+      createElement(RulesetDyingValue, { track, names: rulesetCombatNames(definition, viewOf(state), t), t }),
+    );
+  const shown = pips({ dying: 2, diesAt: 4, wounded: 1, doomed: 2 });
+  assert.match(shown, /aria-label="Dying 2 of 4"/u);
+  assert.equal((shown.match(/data-pip="on"/gu) ?? []).length, 2);
+  // In the theme's accent as it holds still, never a colour of its own or one that pulses.
+  assert.equal((shown.match(/ bg-\[var\(--marinara-app-accent-static\)\]/gu) ?? []).length, 2);
+  assert.doesNotMatch(shown, /red-500|destructive/u);
+  assert.equal((shown.match(/data-pip="off"/gu) ?? []).length, 2);
+  assert.match(shown, />Dying</u);
+  assert.match(shown, />Wounded 1</u);
+  assert.match(shown, />Doomed 2</u);
+  assert.match(pips({ dying: 1, diesAt: 3 }, peril), />Peril</u);
+  assert.equal(pips({ dying: 0, diesAt: 4, wounded: 0, doomed: 0 }), "", "nothing above 0 shows nothing");
+  assert.doesNotMatch(pips({ dying: 3, diesAt: 4 }), /Wounded|Doomed/u);
+  assert.match(pips({ dying: 0, diesAt: 4, wounded: 2 }), />Wounded 2</u);
+  assert.doesNotMatch(pips({ dying: 0, diesAt: 4, wounded: 2 }), /aria-label/u);
+  assert.equal((pips({ dying: 4, diesAt: 5 }).match(/data-pip=/gu) ?? []).length, 5, "up to five pips");
+  // A limit off the sheet may be any number: past a row that reads at a glance it is written out.
+  assert.equal((pips({ dying: 1, diesAt: 10 }).match(/data-pip=/gu) ?? []).length, 10);
+  for (const track of [
+    { dying: 3, diesAt: 11 },
+    { dying: 3, diesAt: 100_000, wounded: 1 },
+  ] as Array<Record<string, number>>) {
+    const written = pips(track);
+    assert.doesNotMatch(written, /data-pip=/u);
+    assert.match(written, new RegExp(`>Dying 3 of ${track.diesAt}<`, "u"));
+  }
+
+  // The Game Master's recap says it by number, each only above 0.
+  const lowered = createRulesetEncounter({
+    definition: rules,
+    seed: 5,
+    combatants: [
+      { ...brenna, live: { pools: { hp: { value: 0 } }, tracks: { dying: 2, wounded: 1, doomed: 0 } } },
+      { ...corwin, live: { tracks: { wounded: 2 } } },
+      lurker(),
+    ],
+    roller: dice(10, 8, 3),
+  });
+  const summary = rulesetEncounterSummary(rules, lowered);
+  assert.deepEqual(summary.party[0]!.dyingValue, { dying: 2, diesAt: 4, wounded: 1 });
+  assert.deepEqual(summary.party[1]!.dyingValue, { dying: 0, diesAt: 4, wounded: 2 });
+  const member = (index: number, more: Record<string, unknown>) => ({ ...summary.party[index]!, ...more });
+  assert.equal(
+    rulesetCombatRecapLines(rules, {
+      ...summary,
+      party: [member(0, { health: 0, down: true, dying: true, conditions: ["unconscious"] }), member(1, {})],
+    })[0],
+    "Party on 5e (SRD 5.1) rules: Brenna: 0/60 Hit points (dying 2 of 4, wounded 1; Unconscious); Corwin: 38/38 Hit points (wounded 2)",
+  );
+  assert.equal(
+    rulesetCombatRecapLines(rules, {
+      ...summary,
+      party: [
+        member(0, {
+          health: 0,
+          down: true,
+          dying: true,
+          stable: true,
+          dyingValue: { dying: 0, diesAt: 4, wounded: 2, doomed: 1 },
+        }),
+        member(1, { dead: true, dyingValue: { dying: 4, diesAt: 4, wounded: 2 } }),
+      ],
+    })[0],
+    "Party on 5e (SRD 5.1) rules: Brenna: 0/60 Hit points (stable; wounded 2, doomed 1; Unconscious); Corwin: 38/38 Hit points (dead)",
+  );
+  // Somebody left dying has checks to make in the story, and only they do.
+  const recap = (definition: RulesetDefinition, ...party: Array<(typeof summary.party)[number]>) =>
+    rulesetCombatRecapLines(definition, { ...summary, party });
+  const going = recap(rules, member(0, {}), member(1, {}));
+  const still = going.findIndex((line) => line.startsWith("Still dying: "));
+  assert.ok(going[still - 1]!.startsWith("Sheets: "), going.join("\n"));
+  assert.equal(
+    going[still],
+    'Still dying: Brenna (dying 2 of 4). This goes on in the story. For each recovery check, roll 1d20 against 10 plus their dying: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A 20 makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="Dying" to="N"], the one number above you do change. At 0 the Engine marks them stable and adds wounded by itself.',
+  );
+  const perilous = valueRules(["Peril", "Scarred", "Cursed"]);
+  assert.match(
+    recap(perilous, member(0, {})).find((line) => line.startsWith("Still dying: "))!,
+    /Brenna \(peril 2 of 4\).*10 plus their peril.*track="Peril" to="N".*adds scarred by itself/u,
+  );
+  // A label that is another track's id would move that one, so the id is written instead.
+  const tangled = valueRules(["Strain", "Wounded", "Doomed"], [{ id: "strain", label: "Stress", min: 0, max: 5 }]);
+  assert.match(
+    recap(tangled, member(0, {})).find((line) => line.startsWith("Still dying: "))!,
+    /10 plus their strain.*track="dying" to="N"/u,
+  );
+  // Its id written so is its own, whatever an earlier track is labelled.
+  const shadowed = valueRules(
+    ["Recovery", "Wounded", "Doomed"],
+    [
+      { id: "gloom", label: "dying", min: 0, max: 5 },
+      { id: "rest", label: "Recovery", min: 0, max: 5 },
+    ],
+  );
+  const stillShadowed = recap(shadowed, member(0, {})).find((line) => line.startsWith("Still dying: "))!;
+  const written = /track="([^"]+)" to="N"/u.exec(stillShadowed)![1]!;
+  assert.equal(rulesetTrackNamed(shadowed.sheet.live.tracks, written)?.id, "dying");
+  for (const [what, definition, more] of [
+    ["stable", rules, { stable: true, dyingValue: { dying: 0, diesAt: 4, wounded: 2 } }],
+    ["dead", rules, { dead: true, dyingValue: { dying: 4, diesAt: 4 } }],
+    ["called", rules, { called: true }],
+    ["5e", fiveE, { dying: true, dyingValue: undefined }],
+  ] as const)
+    assert.ok(!recap(definition, member(0, more)).some((line) => line.startsWith("Still dying")), what);
+  const fiveSummary = rulesetEncounterSummary(
+    fiveE,
+    createRulesetEncounter({ definition: fiveE, seed: 5, combatants: [brenna, lurker()], roller: dice(10, 8, 3) }),
+  );
+  assert.equal("dyingValue" in fiveSummary.party[0]!, false, "a 5e summary is as it was");
+}
+
+// ── A real fight through the log: every line, so a repeat or a gap shows ──
+{
+  const valueFight = parsed(fiveEText, (doc) => {
+    doc.sheet.live.tracks.push(
+      { id: "dying", label: "Dying", min: 0, max: 5 },
+      { id: "wounded", label: "Wounded", min: 0, max: 3 },
+      { id: "doomed", label: "Doomed", min: 0, max: 3 },
+    );
+    doc.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      doomed: "doomed",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+      movesInitiative: true,
+    };
+  });
+  const spellOf = (id: string, mechanics: Record<string, unknown>) =>
+    ({
+      id,
+      label: id,
+      rows: [{ list: "spells", values: { name: id, level: 1, prepared: true } }],
+      mechanics: { kind: "utility", targets: "ally", range: 60, ...mechanics },
+    }) as unknown as RulesetCatalogEntry;
+  const spells = [spellOf("steady", { stabilizes: true }), spellOf("ease", { tracks: [{ track: "dying", by: -1 }] })];
+  const strike = { toHit: 10, damage: { count: 1, sides: 6, flat: 47 } };
+  const foeBlock = {
+    health: 500,
+    defense: 12,
+    initiativeModifier: 0,
+    speed: 30,
+    actions: [
+      { id: "smash", name: "smash", budget: "action", reach: 60, ...strike },
+      { id: "mend", name: "mend", budget: "action", reach: 60, targets: "any", heal: { count: 0, sides: 0, flat: 6 } },
+    ],
+  } as unknown as RulesetStatBlock;
+  const faced = (...faces: number[]) => {
+    const left = [...faces];
+    return (sides: number) => (sides === 20 ? (left.shift() ?? 10) : 3);
+  };
+  /** A fight played from the foe's turns and the party's, and what its log says, line by line. */
+  const played = (definition: RulesetDefinition, play: (turn: Turn) => void) => {
+    const member = (id: string) => ({
+      id,
+      name: id.toUpperCase(),
+      side: "party" as const,
+      build: build({
+        abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        fields: { level: 5, ac: 10, speed: 30, hp_max: 20, spellcasting_ability: "wis", slots_max_1: 4 },
+        lists: { spells: spells.flatMap((entry) => rowsFromCatalogEntry("spells", entry).map((row) => row.row)) },
+      }),
+      live: { pools: { hp: { value: 20 } } },
+      catalogs: { spells },
+    });
+    let state = createRulesetEncounter({
+      definition,
+      seed: 1,
+      roller: () => 10,
+      bestiary: { spells },
+      combatants: [member("a"), member("b"), { id: "foe", name: "Foe", side: "enemy", block: foeBlock }],
+      board: {
+        grid: { width: 30, height: 9, tiles: Array.from({ length: 9 }, () => Array(30).fill("plains")) },
+        placements: { a: { x: 2, y: 4 }, b: { x: 8, y: 4 }, foe: { x: 11, y: 8 } },
+      },
+    });
+    state.order = ["a", "b", "foe"];
+    state.turn = 2;
+    const events: DirectedRulesetEvent[] = [];
+    const turn: Turn = {
+      act: (id, label, target, ...faces) => {
+        state.turn = state.order.indexOf(id);
+        rulesetCombatant(state, id)!.budgets.action = 1;
+        const option = rulesetCombatOptions(definition, state, id).find((one) => one.label === label);
+        assert.ok(option, `${id} has no ${label}`);
+        const step = applyRulesetCombatChoice(
+          definition,
+          state,
+          { actorId: id, optionId: option.id, targetIds: [target] },
+          faced(...faces),
+        );
+        state = step.state;
+        events.push(...step.events);
+      },
+      next: (...faces) => {
+        const step = advanceRulesetTurn(definition, state, faced(...faces));
+        state = step.state;
+        events.push(...step.events);
+      },
+      to: (id) => {
+        state.turn = state.order.indexOf(id);
+      },
+    };
+    play(turn);
+    const view = viewOf(state);
+    return rulesetCombatLogLines(
+      events.map((event, index) => ({ seq: index + 1, event })),
+      rulesetCombatNames(definition, view, t),
+      t,
+    ).map((entry) => entry.text);
+  };
+  interface Turn {
+    act: (id: string, label: string, target: string, ...faces: number[]) => void;
+    next: (...faces: number[]) => void;
+    to: (id: string) => void;
+  }
+  const hit = (turn: Turn) => turn.act("foe", "smash", "a", 12);
+  const script = (turn: Turn) => {
+    hit(turn); // a drops
+    hit(turn); // hit while down
+    turn.to("foe");
+    turn.next(); // b's turn
+    turn.next(15); // a's turn: a recovery check
+    turn.act("b", "steady", "a");
+    hit(turn); // hit while stable
+    turn.act("foe", "mend", "a"); // healed
+    hit(turn); // down again
+    hit(turn); // and dies
+  };
+  const smash = "Foe attacks A with smash: 12 + 10 = 22 against Armor Class 10, a hit.";
+  const smashDown = `${smash.slice(0, -1).replace("12 + 10", "12 (rolled 12, 10, with advantage) + 10")}. Advantage: Unconscious.`;
+  const damage = "A takes 50 damage, and is on 0 of 20.";
+
+  assert.deepEqual(played(valueFight, script), [
+    smash,
+    damage,
+    "A goes down, dying 1 of 4.",
+    "A gains Unconscious.",
+    smashDown,
+    damage,
+    "A is hurt while down: dying 1 to 2.",
+    "Round 2.",
+    "B takes their turn.",
+    "A takes their turn.",
+    "A's recovery check: 15 against 12, success. Dying 2 to 1.",
+    "B stabilizes A: no longer dying. Wounded 1.",
+    smashDown,
+    damage,
+    "A is hurt while down: dying 0 to 2.",
+    "A recovers 6 from Foe’s mend, and is on 6 of 20.",
+    "A is no longer dying. Wounded 2.",
+    "Unconscious ends on A, who is back up.",
+    "A is back up on 6.",
+    smash,
+    damage,
+    "A goes down, dying 3 of 4.",
+    "A gains Unconscious.",
+    smashDown,
+    damage,
+    "A dies at dying 4.",
+  ]);
+  // The same script where dying is rolled, as it read before dying could be a value.
+  assert.deepEqual(played(fiveE, script), [
+    smash,
+    damage,
+    "A gains Unconscious.",
+    "A goes down and is fighting to hold on.",
+    smashDown,
+    damage,
+    "A is hurt while down, which counts as 1 failed roll against death. 0 passed, 1 failed.",
+    "Round 2.",
+    "A takes their turn.",
+    "A passes a roll against death: 10 against 10. 1 passed, 1 failed.",
+    "B takes their turn.",
+    "B stabilizes A.",
+    smashDown,
+    damage,
+    "A is hurt while down, which counts as 1 failed roll against death. 0 passed, 1 failed.",
+    "A recovers 6 from Foe’s mend, and is on 6 of 20.",
+    "Unconscious ends on A, who is back up.",
+    "A is back up on 6.",
+    smash,
+    damage,
+    "A gains Unconscious.",
+    "A goes down and is fighting to hold on.",
+    smashDown,
+    damage,
+    "A is hurt while down, which counts as 1 failed roll against death. 0 passed, 1 failed.",
+  ]);
+  // An action that eases dying to nothing is told once, by the line that says who and what it did.
+  const eased = played(valueFight, (turn) => {
+    hit(turn);
+    turn.act("b", "ease", "a");
+  });
+  assert.deepEqual(eased, [
+    smash,
+    damage,
+    "A goes down, dying 1 of 4.",
+    "A gains Unconscious.",
+    "B stabilizes A: no longer dying. Wounded 1.",
+  ]);
 }
 
 console.log("ruleset-combat-screen-client regression passed");

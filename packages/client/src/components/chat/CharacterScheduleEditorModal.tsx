@@ -1113,7 +1113,7 @@ export function CharacterScheduleEditorModal({
               <div
                 role="menu"
                 aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chooseScheduleBlockStatus")}
-                className="absolute left-0 top-[calc(100%+0.375rem)] z-20 w-44 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+                className="mari-menu absolute left-0 top-[calc(100%+0.375rem)] z-20 w-44 p-1"
               >
                 {STATUS_OPTIONS.map((option) => {
                   const selected = status === option.value;
@@ -1130,8 +1130,8 @@ export function CharacterScheduleEditorModal({
                       className={cn(
                         "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.6875rem] transition-colors",
                         selected
-                          ? "bg-[var(--accent)] text-[var(--foreground)]"
-                          : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
+                          ? "bg-foreground/10 text-[var(--foreground)]"
+                          : "text-[var(--popover-foreground)] hover:bg-foreground/[0.06]",
                       )}
                     >
                       <span className={cn("h-2 w-2 shrink-0 rounded-full", option.className)} />

@@ -188,17 +188,61 @@ const chars = {
   assert.equal(result.influences.length, 1);
   assert.equal(result.influences[0]!.inWorld, true);
   assert.equal(result.influences[0]!.sourceChatName, "DM with Raven");
+  // The reply remembers where the texts were sent, also after a regenerate reads it back (#11182).
+  const { getRoleplayConnectedInfluences } = await import("../../../packages/shared/src/types/roleplay-command.js");
+  const kept = (rows: typeof result.influences) =>
+    getRoleplayConnectedInfluences({ connectedInfluences: JSON.parse(JSON.stringify(rows)) }).map(
+      ({ characterName, private: isPrivate, groupName }) => ({ characterName, isPrivate, groupName }),
+    );
+  assert.deepEqual(kept(result.influences), [{ characterName: "Raven", isPrivate: true, groupName: undefined }]);
+  messagesByChat.galchat = [{ id: "g-reply", role: "assistant", characterId: "jessica", content: "nine?" }];
+  const fromGroup = async () =>
+    kept(
+      (
+        await injectConnectedConversationPromptBlocks({
+          chatMode: "roleplay",
+          connectedChatId: "galchat",
+          isSceneChat: false,
+          chatId: "rp2",
+          chats: {
+            async listPendingInfluences(targetChatId: string) {
+              return influences.filter((row) => row.targetChatId === targetChatId);
+            },
+            async markInfluenceConsumed() {},
+            async listNotes() {
+              return [];
+            },
+            async getById(id: string) {
+              return chatRows[id] ?? null;
+            },
+            async listMessages(chatId: string) {
+              return (messagesByChat[chatId] ?? []) as never;
+            },
+          },
+          finalMessages: [{ role: "user", content: "I wait." }],
+          influenceMode: "preview",
+          readOnly: true,
+          characterName: async (id: string) => names[id] ?? null,
+        })
+      ).influences,
+    );
+  assert.deepEqual(await fromGroup(), [{ characterName: null, isPrivate: undefined, groupName: "GalChat" }]);
+  chatRows.galchat!.metadata = { groupChatMode: "individual" };
+  assert.deepEqual(await fromGroup(), [{ characterName: "Jessica", isPrivate: undefined, groupName: "GalChat" }]);
   const prompt = finalMessages.map((message) => message.content).join("\n---\n");
   assert.match(prompt, /<story_texts>\nThese came up in Ylli's text messages with the characters \("DM with Raven"\)/);
   assert.match(prompt, /- Raven asked Ylli to come over/);
-  assert.match(prompt, /\[Raven\]: come over\. I'll leave the door open\./, "the texts that led to it");
+  assert.doesNotMatch(prompt, /led to it/, "the story's texts are in its history, not repeated here (#11157)");
   assert.match(
     prompt,
     /<story_notes>\nLasting facts from Ylli's text messages with the characters \("DM with Raven"\)/,
   );
   assert.doesNotMatch(prompt, /ooc_/, "a private chat's texts are never out-of-character notes");
 
-  // A text hidden from one of the story's characters stays out of the excerpt the narrator reads.
+  // An out-of-character link brings the messages that led to its influence; one hidden from one of the story's
+  // characters stays out of them.
+  chatRows.ooc = { id: "ooc", name: "OOC", mode: "conversation", connectedChatId: "rp", metadata: {} };
+  messagesByChat.ooc = messagesByChat["raven-dm"]!;
   const comeOver = messagesByChat["raven-dm"]!.find((row) => /come over/.test(String(row.content)))!;
   const keptExtra = comeOver.extra;
   chatRows.rp!.characterIds = ["raven", "mia"];
@@ -209,12 +253,14 @@ const chars = {
   ];
   await injectConnectedConversationPromptBlocks({
     chatMode: "roleplay",
-    connectedChatId: null,
+    connectedChatId: "ooc",
     isSceneChat: false,
     chatId: "rp",
     chats: {
       async listPendingInfluences(targetChatId: string) {
-        return influences.filter((row) => row.targetChatId === targetChatId);
+        return influences
+          .filter((row) => row.targetChatId === targetChatId)
+          .map((row) => ({ ...row, sourceChatId: "ooc" }));
       },
       async markInfluenceConsumed() {},
       async listNotes() {
@@ -235,9 +281,12 @@ const chars = {
   });
   const hiddenPrompt = hiddenRun.map((message) => message.content).join("\n---\n");
   assert.match(hiddenPrompt, /- Raven asked Ylli to come over/, "the influence itself still arrives");
+  assert.match(hiddenPrompt, /The messages that led to it[^]*\[Ylli\]: same\. wanna talk\?/);
   assert.doesNotMatch(hiddenPrompt, /\[Raven\]: come over/, "the hidden text stays out of its excerpt");
   comeOver.extra = keptExtra;
   delete chatRows.rp!.characterIds;
+  delete chatRows.ooc;
+  delete messagesByChat.ooc;
 }
 
 console.log("private DM influences regression passed");

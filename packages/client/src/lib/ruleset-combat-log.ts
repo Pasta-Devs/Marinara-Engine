@@ -39,6 +39,8 @@ export interface RulesetCombatNames {
   check: (id: string) => string;
   /** The label of a live track: one of the two the ruleset's dying rule counts on, or one a level reads. */
   track: (id: string) => string;
+  /** The labels of the tracks a dying rule kept as a value counts on. Absent under any other dying rule. */
+  dyingValue?: { track: string; dying: string; wounded?: string; doomed?: string };
   /** The label of a derived value a level reads. */
   derived: (id: string) => string;
   tier: (id: string) => string;
@@ -98,6 +100,8 @@ export function rulesetCombatNames(
     const plain = lookupLabel(entries);
     return (id: string) => text(plain(id));
   };
+  const valued = definition.combat?.dying?.kind === "value" ? definition.combat.dying : undefined;
+  const trackLabel = lookup(definition.sheet.live.tracks);
   return {
     distance: (cells) => rulesetDistanceText(cells, distance, t),
     height: (levels) => {
@@ -114,7 +118,17 @@ export function rulesetCombatNames(
     budget: lookup(definition.combat?.economy.budgets),
     save: lookup(definition.sheet.saves),
     check: lookup(definition.combat?.checks),
-    track: lookup(definition.sheet.live.tracks),
+    track: trackLabel,
+    ...(valued
+      ? {
+          dyingValue: {
+            track: valued.track,
+            dying: trackLabel(valued.track),
+            ...(valued.wounded ? { wounded: trackLabel(valued.wounded) } : {}),
+            ...(valued.doomed ? { doomed: trackLabel(valued.doomed) } : {}),
+          },
+        }
+      : {}),
     derived: lookup(definition.sheet.derived),
     tier: lookup(definition.combat?.threat?.tiers),
     band: lookup(definition.resolution.outcomes?.tiers),
@@ -135,6 +149,19 @@ export function rulesetCombatNames(
 function keySegment(word: string): string {
   return word.replace(/-([a-z])/gu, (_, letter: string) => letter.toUpperCase());
 }
+
+/** The ruleset's own word for a track, opening a sentence. */
+function sentenceCase(word: string): string {
+  return word.charAt(0).toLocaleUpperCase() + word.slice(1);
+}
+
+/** The line each band of a recovery check is told by. */
+const DYING_VALUE_BANDS = {
+  "critical-success": "dyingValueBandCriticalSuccess",
+  success: "dyingValueBandSuccess",
+  failure: "dyingValueBandFailure",
+  "critical-failure": "dyingValueBandCriticalFailure",
+} as const;
 
 function signed(modifier: number): string {
   return modifier < 0 ? `- ${Math.abs(modifier)}` : `+ ${modifier}`;
@@ -1944,11 +1971,54 @@ export function rulesetCombatEventLine(
         failures: event.failures,
       });
     }
+    case "dyingValue": {
+      const actor = names.combatant(event.actorId);
+      const label = names.dyingValue?.dying ?? (t("game.combat.ruleset.status.dying") as string);
+      const dying = label.toLocaleLowerCase();
+      const woundedLabel = names.dyingValue?.wounded;
+      // Wounded, told only where this moved it.
+      const wounded =
+        event.wounded && woundedLabel
+          ? ` ${key("dyingValueWounded", { label: sentenceCase(woundedLabel), value: event.wounded.to })}`
+          : "";
+      const roll = event.roll && {
+        kept: event.roll.kept,
+        difficulty: event.roll.difficulty,
+        band: key(DYING_VALUE_BANDS[event.roll.band]),
+      };
+      if (event.result === "dead") {
+        if (event.cause === "recovery" && roll) return key("dyingValueRecoveryDead", { actor, ...roll });
+        // Doomed brought the limit down to where they stand; any other death is at the number it reached.
+        return key("dyingValueDead", { actor, dying, at: event.cause === "doomed" ? event.diesAt : event.to });
+      }
+      if (event.result === "dying") {
+        if (event.cause === "down") return key("dyingValueDown", { actor, dying, to: event.to, diesAt: event.diesAt });
+        if (event.cause === "recovery" && roll)
+          return key("dyingValueRecovery", {
+            actor,
+            ...roll,
+            dying: sentenceCase(label),
+            from: event.from,
+            to: event.to,
+          });
+        return key("dyingValueHarmed", { actor, dying, from: event.from, to: event.to });
+      }
+      if (event.cause === "recovery" && roll)
+        return key("dyingValueRecoveryStable", { actor, ...roll, dying }) + wounded;
+      // Steadied by somebody: who, and what it did, in the one line.
+      if (event.sourceId)
+        return key("dyingValueSteadied", { actor, source: names.combatant(event.sourceId), dying }) + wounded;
+      return key("dyingValueEnded", { actor, dying }) + wounded;
+    }
     case "down":
+      // Where dying is a value, its own line says they went down, and at what.
+      if (event.dying && names.dyingValue) return null;
       return key(event.dying ? "downDying" : "down", { actor: names.combatant(event.actorId) });
     case "defeated":
       return key("defeated", { target: names.combatant(event.actorId) });
     case "stabilized":
+      // Where dying is a value, the line for the change says who steadied them.
+      if (names.dyingValue) return null;
       return key("stabilized", { actor: names.combatant(event.sourceId), target: names.combatant(event.targetId) });
     case "track":
       return key(event.to < event.from ? "trackDown" : "trackUp", {
@@ -2126,16 +2196,31 @@ function poolHarmLines(
  * What no log says. A moment everybody let go by is no moment at all: neither the offer nor the
  * passing is said, so a fight with a dozen unanswered openings does not read as a dozen of each. A
  * pass on its own is said nowhere, since what somebody did not do is the absence of a line, and nor is
- * why a moment was let go ("let the moment go by" over and over).
+ * why a moment was let go ("let the moment go by" over and over). A dying track (`dyingTrack`) eased to
+ * nothing by somebody is told once, by the line after it that says they are no longer dying.
  */
 export function rulesetQuietEvents(
   events: DirectedRulesetView["events"],
+  dyingTrack?: string,
 ): (entry: DirectedRulesetView["events"][number]) => boolean {
   const passed = new Map<string, Set<string>>();
   for (const { event } of events)
     if (event.type === "pass") passed.set(event.window, (passed.get(event.window) ?? new Set()).add(event.actorId));
+  const eased = new Set(
+    events.flatMap(({ event }, at) => {
+      const next = events[at + 1]?.event;
+      return event.type === "track" &&
+        event.track === dyingTrack &&
+        next?.type === "dyingValue" &&
+        next.sourceId &&
+        next.actorId === event.targetId
+        ? [event]
+        : [];
+    }),
+  );
   return ({ event }) => {
     if (event.type === "pass") return true;
+    if (event.type === "track" && eased.has(event)) return true;
     if (event.type === "window" && !event.readied && event.waiting.every((id) => passed.get(event.window)?.has(id)))
       return true;
     return (
@@ -2153,7 +2238,7 @@ export function rulesetCombatLogLines(
   reasons = false,
 ): Array<{ seq: number; text: string }> {
   const lines: Array<{ seq: number; text: string }> = [];
-  const quiet = rulesetQuietEvents(events);
+  const quiet = rulesetQuietEvents(events, names.dyingValue?.track);
   for (const entry of events) {
     if (entry.seq <= afterSeq) continue;
     if (quiet(entry)) continue;

@@ -17,6 +17,7 @@ import {
   normalizeCharacterLookupName,
   rulesetConditionSaid,
   rulesetSheetBuildsByName,
+  rulesetTrackNamed,
   seedCombatantFromSheet,
   sheetOpsFromCombatResult,
   type Combatant,
@@ -72,6 +73,21 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
     : "track" in health
       ? (definition.sheet.live.tracks.find((track) => track.id === health.track)?.label ?? health.track)
       : (definition.sheet.live.pools.find((pool) => pool.id === health.pool)?.label ?? health.pool);
+  const trackLabel = (id: string | undefined) =>
+    (definition.sheet.live.tracks.find((track) => track.id === id)?.label ?? id ?? "").toLocaleLowerCase();
+  const dyingRule = combat?.dying?.kind === "value" ? combat.dying : undefined;
+  /** "dying 2 of 4, wounded 1": each of the three where it is above 0, in the ruleset's own words. */
+  const dyingNumbers = (member: RulesetEncounterSummary["party"][number]) => {
+    const at = member.dyingValue;
+    if (!dyingRule || !at || member.dead) return "";
+    return [
+      at.dying > 0 ? `${trackLabel(dyingRule.track)} ${at.dying} of ${Math.max(at.diesAt, at.dying)}` : "",
+      at.wounded ? `${trackLabel(dyingRule.wounded)} ${at.wounded}` : "",
+      at.doomed ? `${trackLabel(dyingRule.doomed)} ${at.doomed}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+  };
   const conditionLabel = new Map(definition.sheet.live.conditions.map((entry) => [entry.id, entry.label]));
   /** Some of a member's conditions by name, each with the number it is at where it holds one (1.860). */
   const said = (member: RulesetEncounterSummary["party"][number], conditions: string[]) =>
@@ -87,9 +103,12 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
   const members = summary.party.filter((member) => !member.called);
   const called = summary.party.filter((member) => member.called && member.health > 0 && !member.left);
   const party = members.map((member) => {
+    // Dying kept as a number says how far in the word "dying" would only say that they are.
+    const numbers = dyingNumbers(member);
     const notes = [
       member.left ? "left the fight" : "",
-      standing(member),
+      numbers && standing(member) === "dying" ? "" : standing(member),
+      numbers,
       member.temp > 0 ? `${member.temp} temporary` : "",
       said(member, member.conditions),
     ].filter(Boolean);
@@ -126,12 +145,31 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
   lines.push(
     `Sheets: the ${definition.name} sheets were kept up to date while the fight ran, so every cost is already paid. Do not change those numbers again.`,
   );
+  // A dying kept as a number goes on once the fight is over, by checks the Game Master runs.
+  const fading = members.filter((member) => !member.dead && (member.dyingValue?.dying ?? 0) > 0);
+  if (dyingRule && fading.length > 0) {
+    const { dice, dc } = dyingRule.recovery;
+    // By its label, unless that is the name of another track the command would move instead.
+    const tracks = definition.sheet.live.tracks;
+    const label = tracks.find((track) => track.id === dyingRule.track)?.label ?? dyingRule.track;
+    const dying = rulesetTrackNamed(tracks, label)?.id === dyingRule.track ? label : dyingRule.track;
+    const who = fading
+      .map(
+        (member) =>
+          `${member.name} (${trackLabel(dyingRule.track)} ${member.dyingValue!.dying} of ${member.dyingValue!.diesAt})`,
+      )
+      .join("; ");
+    lines.push(
+      `Still dying: ${who}. This goes on in the story. For each recovery check, roll ${dice.count}d${dice.sides} against ${dc} plus their ${trackLabel(dyingRule.track)}: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A ${dice.sides} makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="${dying}" to="N"], the one number above you do change. At 0 the Engine marks them stable${dyingRule.wounded ? ` and adds ${trackLabel(dyingRule.wounded)}` : ""} by itself.`,
+    );
+  }
   // A condition does not expire because the fighting stopped. It is still on the sheet, and the
   // thing that would end it, a spell's own terms, a night's rest, somebody's help, is a ruling
   // rather than arithmetic, so it is the Game Master's to make and they are told they have it.
   // Not the one the ruleset's own dying rule puts on somebody at zero: that comes off when they are
-  // healed or stabilised, which the rules already say, and asking the Game Master to rule on it
-  // would invite them to wake a dying character by fiat.
+  // healed (or stabilised, where dying is rolled; kept as a number, they stay down), which the rules
+  // already say, and asking the Game Master to rule on it would invite them to wake a dying character
+  // by fiat.
   const dyingCondition = combat?.dying?.condition;
   const lingeringOf = (member: RulesetEncounterSummary["party"][number]) =>
     member.conditions.filter((id) => id !== dyingCondition);

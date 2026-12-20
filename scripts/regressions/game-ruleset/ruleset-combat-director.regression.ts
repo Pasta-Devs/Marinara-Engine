@@ -54,11 +54,13 @@ import {
 import {
   commandRulesetCombatDirector,
   createRulesetFight,
+  pickRulesetChoice,
   directedRulesetView,
   rankRulesetChoices,
   rulesetClosingMove,
   rulesetCellTakenFor,
   rulesetDirectorStage,
+  rulesetBeginFight,
   rulesetFightLiveStates,
   rulesetWindowTargetOf,
   syncRulesetCombatants,
@@ -217,6 +219,7 @@ interface StartInput {
   /** Whether this fight is fought on a board, which is what the game's Tactical preference asks
    *  for. The ruleset still has to say what a cell is worth. */
   positioned?: boolean;
+  deploy?: boolean;
 }
 type Started = { ok: true; state: CombatDirectorState } | { ok: false; error: string };
 
@@ -225,6 +228,7 @@ function start(input: StartInput): Started {
     definition: input.definition,
     seed: input.seed ?? 7,
     ...(input.positioned ? { positioned: true } : {}),
+    ...(input.deploy ? { deploy: true } : {}),
     party: input.party,
     enemies: input.enemies,
     cards: input.cards,
@@ -882,6 +886,219 @@ for (const setup of [
   }
   assert.ok(blows > 50, `${blows} blows from opponents were looked at`);
   assert.equal(widest, 2, "an ability that may take three people took both members of a party of two");
+}
+
+// ── Dying kept as a value: what the screen is told, and who the Engine's own players go for ──
+{
+  const valueFive = parsedOrThrow(
+    variant(fiveEText, (doc) => {
+      doc.sheet.live.tracks.push(
+        { id: "dying", label: "Dying", min: 0, max: 5 },
+        { id: "wounded", label: "Wounded", min: 0, max: 3 },
+        { id: "doomed", label: "Doomed", min: 0, max: 3 },
+      );
+      doc.combat.dying = {
+        kind: "value",
+        track: "dying",
+        wounded: "wounded",
+        doomed: "doomed",
+        diesAt: 4,
+        down: { normal: 1, critical: 2 },
+        recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+        damageWhileDown: { normal: 1, critical: 2 },
+        condition: "unconscious",
+        movesInitiative: true,
+      };
+    }),
+    "the 5e text with dying kept as a value",
+  );
+  const downAtStart = { brenna: { pools: { hp: { value: 0 } }, tracks: { wounded: 1 } } };
+  const open = (seed: number, live: RulesetLiveStates = downAtStart, definition = valueFive, positioned = false) => {
+    const state = started({
+      positioned,
+      definition: definition,
+      cards: fiveECards,
+      partyCatalogs: spellCatalogs,
+      party: fiveEParty,
+      enemies: [{ id: "a", name: "Thorn Lurker" }],
+      seed,
+      live,
+    });
+    for (const member of fiveEParty) {
+      commandRulesetCombatDirector(definition, state, { type: "control", unitId: member.id, controller: "ai" });
+    }
+    return state;
+  };
+
+  // What the fight screen is told: the number, the limit, and wounded and doomed above 0.
+  {
+    const state = open(1, {
+      brenna: { pools: { hp: { value: 0 } }, tracks: { dying: 2, wounded: 1 } },
+      corwin: { tracks: { doomed: 1 } },
+    });
+    const told = view(valueFive, state).combatants;
+    assert.equal(told.find((one) => one.id === "brenna")!.down, true);
+    assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, { dying: 2, diesAt: 4, wounded: 1 });
+    assert.deepEqual(
+      told.find((one) => one.id === "corwin")!.deathTrack,
+      { dying: 0, diesAt: 3, doomed: 1 },
+      "doomed brings the limit down, and wounded is left out at 0",
+    );
+    assert.equal(told.find((one) => one.id === "a")!.deathTrack, undefined, "an opponent has none");
+    const five = view(
+      fiveE,
+      started({
+        definition: fiveE,
+        cards: fiveECards,
+        partyCatalogs: spellCatalogs,
+        party: fiveEParty,
+        enemies: [{ id: "a", name: "Thorn Lurker" }],
+        seed: 1,
+      }),
+    );
+    assert.deepEqual(five.combatants.find((one) => one.id === "brenna")!.deathTrack, {
+      successes: 0,
+      failures: 0,
+      successesMax: 3,
+      failuresMax: 3,
+    });
+  }
+
+  // Whoever walks in dying and has the first turn starts it with their check, once, whether the fight
+  // begins at once or after the party is set down.
+  {
+    let begun = 0;
+    for (let seed = 1; seed <= 12; seed++)
+      for (const deploy of [false, true]) {
+        const state = started({
+          definition: valueFive,
+          cards: fiveECards,
+          partyCatalogs: spellCatalogs,
+          party: fiveEParty,
+          enemies: [{ id: "a", name: "Thorn Lurker" }],
+          seed,
+          live: downAtStart,
+          ...(deploy ? { positioned: true, deploy } : {}),
+        });
+        const fight = state.rulesetFight!;
+        const checks = () =>
+          fight.events.filter(({ event }) => event.type === "dyingValue" && event.cause === "recovery").length;
+        if (deploy) {
+          assert.ok(fight.deploy, "the party is set down first");
+          assert.equal(checks(), 0, "nobody's turn has begun");
+          assert.ok(commandRulesetCombatDirector(valueFive, state, { type: "deployed" }).ok);
+        }
+        const first = fight.encounter.order[fight.encounter.turn] === "brenna";
+        assert.equal(checks(), first ? 1 : 0, `seed ${seed}`);
+        if (!first) continue;
+        begun++;
+        const types = fight.events.map(({ event }) => event.type);
+        assert.ok(types.lastIndexOf("dyingValue") > types.lastIndexOf("turn"), "as that turn begins");
+        const cursor = fight.encounter.cursor;
+        assert.ok(commandRulesetCombatDirector(valueFive, state, { type: "orders", unitId: "corwin" } as never));
+        assert.equal(fight.encounter.cursor, cursor);
+        assert.equal(checks(), 1);
+      }
+    assert.ok(begun >= 4, `${begun} fights began with her turn`);
+
+    // With nobody left standing the fight is lost as it begins: no check, and the sheets stay as they were.
+    let lost = 0;
+    const fallen = { pools: { hp: { value: 0 } }, tracks: { dying: 3 }, conditions: ["unconscious"] };
+    for (const party of [fiveEParty.slice(0, 1), fiveEParty])
+      for (let seed = 1; seed <= 8; seed++)
+        for (const deploy of [false, true]) {
+          const state = started({
+            definition: valueFive,
+            cards: fiveECards,
+            partyCatalogs: spellCatalogs,
+            party,
+            enemies: [{ id: "a", name: "Thorn Lurker" }],
+            seed,
+            live: { brenna: fallen, corwin: fallen },
+            ...(deploy ? { positioned: true, deploy } : {}),
+          });
+          const fight = state.rulesetFight!;
+          // As where the Engine plays everybody: nobody is left to set them down.
+          if (fight.deploy) rulesetBeginFight(valueFive, state, fight);
+          syncRulesetCombatants(valueFive, state);
+          assert.equal(state.outcome, "defeat");
+          assert.deepEqual(
+            fight.events.filter(({ event }) => event.type === "dyingValue" || event.type === "outcome"),
+            [],
+            `seed ${seed}`,
+          );
+          for (const { id } of party)
+            assert.equal(rulesetFightLiveStates(fight)[id]!.tracks!.dying, 3, `seed ${seed}: ${id}`);
+          const turn = fight.encounter.order[fight.encounter.turn];
+          if (party.some((member) => member.id === turn)) lost++;
+          const { eventSeq } = fight;
+          assert.equal(commandRulesetCombatDirector(valueFive, state, { type: "continue" }).ok, false, "it is over");
+          assert.equal(fight.eventSeq, eventSeq);
+        }
+    assert.ok(lost >= 8, `${lost} of them opened on one of the fallen`);
+  }
+
+  // A companion who can mend heals the one who is down before anything else.
+  for (const definition of [fiveE, valueFive]) {
+    let healed = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = open(seed, { brenna: { pools: { hp: { value: 0 } } } }, definition);
+      assert.ok(rulesetCombatant(state.rulesetFight!.encounter, "brenna")!.dying, "she starts down and dying");
+      for (let turn = 0; turn < 12 && !state.outcome; turn++) {
+        const encounter = state.rulesetFight!.encounter;
+        const seen = state.rulesetFight!.eventSeq;
+        const actor = encounter.order[encounter.turn];
+        // Only where she is still lying there as his turn comes: a check of hers may have ended it.
+        const lying = rulesetCombatant(encounter, "brenna")!.down && !rulesetCombatant(encounter, "brenna")!.defeated;
+        assert.ok(commandRulesetCombatDirector(definition, state, { type: "continue" }).ok);
+        if (actor !== "corwin") continue;
+        if (!lying) break;
+        const fresh = state.rulesetFight!.events.filter((entry) => entry.seq > seen).map((entry) => entry.event);
+        const first = fresh.find(
+          (event) => event.type === "heal" || event.type === "attack" || event.type === "damage",
+        );
+        assert.equal(first?.type, "heal", `seed ${seed}: Corwin's first act was ${first?.type}`);
+        assert.equal(first.type === "heal" && first.targetId, "brenna");
+        healed++;
+        break;
+      }
+    }
+    assert.ok(healed >= 6, `${healed} of 12 fights reached Corwin's turn with Brenna down`);
+  }
+
+  // Opponents leave the fallen alone, unless they are cruel and the game allows it.
+  for (const definition of [fiveE, valueFive]) {
+    const target = (cruel: boolean) => {
+      const state = open(1, { brenna: { pools: { hp: { value: 0 } } } }, definition, true);
+      // Brenna lies beside it, and Corwin stands just as near.
+      const board = state.rulesetFight!.encounter;
+      const at = rulesetCombatant(board, "a")!;
+      const next = rulesetCombatant(board, "brenna")!;
+      next.x = at.x! + 1;
+      next.y = at.y!;
+      const other = rulesetCombatant(board, "corwin")!;
+      other.x = at.x!;
+      other.y = at.y! + 1;
+      // It is cruel either way: whether the game allows it is all that differs.
+      unitOf(state, "a").aiHints = { temperament: "cruel" };
+      state.cruel = cruel;
+      syncRulesetCombatants(definition, state);
+      const encounter = state.rulesetFight!.encounter;
+      assert.ok(rulesetCombatant(encounter, "brenna")!.down, "she starts down");
+      return {
+        picked: pickRulesetChoice(definition, state, encounter, "a")?.choice.targetIds[0],
+        considered: rankRulesetChoices(definition, state, encounter, "a", 200).flatMap(
+          (ranked) => ranked.candidate.action.choice.targetIds,
+        ),
+      };
+    };
+    assert.equal(target(false).picked, "corwin", "an opponent goes for somebody standing");
+    assert.ok(!target(false).considered.includes("brenna"), "and does not so much as weigh the one lying there");
+    assert.ok(
+      target(true).considered.includes("brenna"),
+      `${definition.name}: a cruel one, where the game allows it, weighs finishing her`,
+    );
+  }
 }
 
 // ── Whatever its temperament, an opponent that can strike does not stand there dodging ──

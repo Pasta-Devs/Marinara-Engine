@@ -1032,7 +1032,7 @@ export function GameAssetsBrowserView({
           <div
             data-chat-floating-panel
             ref={folderSelectionMenuRef}
-            className="fixed z-[calc(var(--mari-layer-dialog)+2)] w-72 rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-xl"
+            className="mari-menu fixed z-[calc(var(--mari-layer-dialog)+2)] w-72 py-1"
             style={{ left: folderSelectionMenu.x, top: folderSelectionMenu.y }}
           >
             {(() => {
@@ -1066,7 +1066,7 @@ export function GameAssetsBrowserView({
                               if (childIncluded) handleExcludeFolder(child);
                               else handleIncludeFolder(child);
                             }}
-                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
+                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-foreground/[0.06]"
                           >
                             <span
                               className={
@@ -1102,7 +1102,7 @@ export function GameAssetsBrowserView({
                         <button
                           type="button"
                           onClick={() => handleIncludeSubfolders(subfolders)}
-                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)]/80 transition-colors hover:bg-[var(--accent)]"
+                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)]/80 transition-colors hover:bg-foreground/[0.06]"
                         >
                           {localizeUi("ui.gameAssets.gameassetsbrowserview.includeAllSubfolders")}
                         </button>

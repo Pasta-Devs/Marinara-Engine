@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { DEFAULT_AGENT_PROMPT_TEMPLATE_ID, type AgentPromptTemplateOption } from "@marinara-engine/shared";
 import { AgentDefaultStatus } from "../../../components/chat/AgentSettingsControls";
 import { Select } from "../../../components/ui/Select";
+import { describedSelectOptions } from "../../../lib/select-options";
 
 interface AgentPromptTemplateSelectProps {
   options: AgentPromptTemplateOption[];
@@ -31,7 +32,7 @@ export function AgentPromptTemplateSelect({
         <Select
           label={localizeUi("ui.agents.customagentrepositoriesmodal.prompt")}
           value={activeOption?.id ?? DEFAULT_AGENT_PROMPT_TEMPLATE_ID}
-          options={options.map((option) => ({ value: option.id, label: option.name }))}
+          options={describedSelectOptions(options)}
           onChange={onChange}
           className="w-full rounded-md bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
         />

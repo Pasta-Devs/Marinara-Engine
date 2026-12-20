@@ -116,6 +116,12 @@ import { addGamePartyCards, syncGamePartyIds } from "../services/game/game-party
 import { filterRelevantLorebooks } from "../services/lorebook/index.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { storyChatIdOf } from "../services/conversation/story-link.js";
+import { startStoryTexts } from "../services/conversation/story-texts.js";
+import { storyLinkOf } from "../services/conversation/story-link.js";
+import {
+  LINKED_ROLEPLAY_IN_STORY_KEY,
+  isRoleplayConversationLink,
+} from "../services/conversation/roleplay-dm-thread.js";
 import {
   assertRoomRepliesRemovable,
   assertSoloGameSettled,
@@ -130,10 +136,6 @@ import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js"
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
 import { characters, gameStateSnapshots } from "../db/schema/index.js";
 import { and, eq, inArray, isNotNull } from "../db/file-query.js";
-import { pathExists } from "../platform/files.js";
-import { join } from "../platform/host-path.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
 import { singleChunk, streamExportZip } from "../utils/export-stream.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import {
@@ -146,7 +148,7 @@ import {
 } from "./generate/generate-route-utils.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
 import { collectCapabilityLorebookClaims } from "../services/capability-packages/capability-lorebook-claims.service.js";
-import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
+import { mergeTrackerPortraitPicks, storedTrackerPortrait } from "../services/game/tracker-npc-portraits.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
 import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-summary-runtime.js";
@@ -1358,6 +1360,18 @@ export async function chatsRoutes(app: FastifyInstance) {
     ) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
+    if (
+      Object.prototype.hasOwnProperty.call(incoming, LINKED_ROLEPLAY_IN_STORY_KEY) &&
+      typeof incoming[LINKED_ROLEPLAY_IN_STORY_KEY] !== "boolean"
+    ) {
+      return reply.status(400).send({ error: `${LINKED_ROLEPLAY_IN_STORY_KEY} must be a boolean` });
+    }
+    // Before this chat's queue: it may write to the linked Roleplay.
+    const linked = chat.connectedChatId ? await storage.getById(chat.connectedChatId) : null;
+    if (linked) {
+      const patched = { ...chat, metadata: JSON.stringify({ ...currentMetadata, ...incoming }) };
+      await startStoryTexts({ before: [chat, linked], after: [patched, linked], chats: storage });
+    }
     return withChatMetadataPatchQueue(req.params.id, async () => {
       const editsGame = Object.keys(incoming).some((key) => key.startsWith("game") || key.startsWith("multiplayer"));
       const currentGame = editsGame ? await storage.getById(req.params.id) : null;
@@ -1658,6 +1672,16 @@ export async function chatsRoutes(app: FastifyInstance) {
     // Don't allow self-connection
     if (req.params.id === targetChatId) {
       return reply.status(400).send({ error: "Cannot connect a chat to itself" });
+    }
+    const conversation = [chat, target].find((row) => row.mode === "conversation");
+    const roleplay = [chat, target].find((row) => row.mode === "roleplay");
+    // Connecting two chats that are already linked changes nothing, so their choice stays.
+    if (conversation && roleplay && !isRoleplayConversationLink(roleplay, conversation)) {
+      // A new link starts out of character (#11192). A private chat this Roleplay opened was part of its story before,
+      // so linking the two keeps it there.
+      const link = storyLinkOf(conversation);
+      const inStory = link?.kind === "private" && link.storyChatId === roleplay.id;
+      await storage.patchMetadata(conversation.id, { [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory });
     }
     await storage.connectChats(req.params.id, targetChatId);
     return { connected: true, chatId: req.params.id, targetChatId };
@@ -2871,7 +2895,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           }
         }
       }
-      const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
+      const { trackerNpcPortraits } = parseChatMetadata(chat.metadata);
       for (const char of charsNeedingAvatar) {
         const name = char.name as string;
         // 1. Try matching a known character card by name
@@ -2881,11 +2905,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           continue;
         }
         // 2. Try loading a stored NPC avatar from disk
-        const safeName = npcAvatarSlug(name);
-        if (safeName) {
-          const npcPath = join(NPC_AVATAR_DIR, req.params.id, `${safeName}.png`);
-          if (pathExists(npcPath)) char.avatarPath = `/api/avatars/npc/${req.params.id}/${safeName}.png`;
-        }
+        const portrait = storedTrackerPortrait(req.params.id, name, trackerNpcPortraits);
+        if (portrait) char.avatarPath = portrait;
       }
     }
 
@@ -3111,6 +3132,16 @@ export async function chatsRoutes(app: FastifyInstance) {
       updated = await gameStateStore.getLatest(req.params.id);
     }
     if (!updated) return notFound(reply, "No game state found");
+    const portraitPicks = manual ? body.npcPortraitPicks : null;
+    if (Array.isArray(portraitPicks)) {
+      await storage.patchMetadata(
+        req.params.id,
+        (current) => ({
+          trackerNpcPortraits: mergeTrackerPortraitPicks(req.params.id, current.trackerNpcPortraits, portraitPicks),
+        }),
+        { metadataQueueHeld: true, touchUpdatedAt: false },
+      );
+    }
     // The row stores live sheet state as JSON text; callers get the same object the GET returns.
     return projectGameSnapshotLocation(
       {

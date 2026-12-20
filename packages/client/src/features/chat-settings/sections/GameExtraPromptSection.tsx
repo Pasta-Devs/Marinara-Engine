@@ -13,10 +13,12 @@ import { MacroTextarea } from "../../../components/ui/MacroTextarea";
 import { Select } from "../../../components/ui/Select";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { GameStoryBoundariesFields, type GameStorySettings } from "../../../components/game/GameStoryBoundariesFields";
+import { describedSelectOptions } from "../../../lib/select-options";
 
 interface PromptPresetOption {
   id: string;
   name: string;
+  description?: string;
   gamePrompt?: string;
 }
 
@@ -128,7 +130,7 @@ export function GameExtraPromptSection({
                     ? localizeUi("ui.chatSettings.conversationpromptsection.noPresetsAvailable")
                     : localizeUi("ui.chatSettings.gameextrapromptsection.defaultGamePrompt"),
               },
-              ...promptPresets.map((preset) => ({ value: preset.id, label: preset.name })),
+              ...describedSelectOptions(promptPresets),
             ]}
             onChange={(value) => onPromptPresetChange(value || null)}
             disabled={promptPresets.length === 0}
@@ -144,7 +146,7 @@ export function GameExtraPromptSection({
             value={gmPromptTemplateId ?? ""}
             options={[
               { value: "", label: localizeUi("ui.chatSettings.gameextrapromptsection.useSelectedPromptSource") },
-              ...gmPromptTemplates.map((template) => ({ value: template.id, label: template.name })),
+              ...describedSelectOptions(gmPromptTemplates),
             ]}
             onChange={(value) => onGmPromptTemplateChange(value || null)}
             className="mari-preset-native-select w-full truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"

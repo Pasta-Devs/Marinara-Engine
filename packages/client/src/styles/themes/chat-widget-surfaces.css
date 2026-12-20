@@ -93,8 +93,9 @@
 /* Outrank the gradient accent's popover paint (globals.css 4a) on chat popovers that opt in. */
 :root[data-chat-widget-apply-colors="true"] .marinara-chat-popover.mari-chat-style-surface {
   --mari-rp-preset-bg: initial;
-  --mari-chat-surface-paint: var(--mari-rp-preset-bg, var(--mari-chat-resolved-bg));
-  background: var(--mari-rp-preset-bg, var(--mari-chat-resolved-bg));
+  /* A menu's accent tint (globals.css, .mari-menu) lies on top; every other surface has none. */
+  --mari-chat-surface-paint: var(--mari-menu-tint-layer,) var(--mari-rp-preset-bg, var(--mari-chat-resolved-bg));
+  background: var(--mari-menu-tint-layer,) var(--mari-rp-preset-bg, var(--mari-chat-resolved-bg));
   border-color: var(--mari-chat-resolved-border-solid);
 }
 
@@ -140,6 +141,7 @@
 }
 
 /* Without blur a menu lies on the opaque page (globals.css, .mari-menu), the solid chooser included. */
+:root[data-chat-widget-apply-colors="true"][data-mari-ios-webkit] .mari-modal-panel.mari-menu.mari-chat-style-surface,
 :root[data-chat-widget-apply-colors="true"][data-marinara-reduced-effects="true"] .mari-menu.mari-chat-style-surface {
   --mari-menu-source: var(--mari-chat-resolved-bg);
   --mari-rp-preset-bg: var(--mari-menu-paint);
@@ -442,6 +444,13 @@
   caret-color: var(--mari-chat-resolved-text);
 }
 
+/* On a tinted menu a field shows the menu through (globals.css 4a3), so its text lies on the widget's color anyway. */
+:root[data-menu-tint="true"][data-chat-widget-apply-colors="true"]
+  .mari-menu.mari-chat-style-surface
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea) {
+  background: transparent;
+}
+
 :root[data-chat-widget-apply-colors="true"] .mari-chat-style-surface :is(input, textarea)::placeholder {
   color: color-mix(in srgb, var(--mari-chat-resolved-text) 60%, transparent);
   -webkit-text-fill-color: currentColor;
@@ -478,6 +487,14 @@
 /* Conversation message corners and grouping always keep their own shape. */
 :root[data-chat-widget-apply-shape="true"] .mari-chat-style-surface {
   border-radius: var(--mari-chat-radius, var(--mari-window-radius, var(--mari-widget-radius, 1rem)));
+}
+
+/* A menu that opens as a phone sheet stands on the screen's bottom edge. */
+@media (max-width: 39.99rem) {
+  :root[data-chat-widget-apply-shape="true"] .mari-modal-panel.mari-menu.mari-chat-style-surface {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
 }
 
 :root[data-chat-widget-apply-shape="true"] [data-chat-input-popup="dice"].px-0 {
@@ -799,13 +816,15 @@
 :root[data-chat-widget-apply-shape="true"][data-chat-widget-shape="cut-corner"] .mari-chat-style-surface::after {
   inset: 1px;
   z-index: -1;
-  background: var(
-    --mari-rp-preset-bg,
+  --mari-menu-tint-layer: inherit;
+  background: var(--mari-menu-tint-layer,)
     var(
-      --mari-chat-resolved-bg,
-      var(--mari-chat-bg, var(--mari-chat-existing-bg, var(--marinara-chat-chrome-panel-bg)))
-    )
-  );
+      --mari-rp-preset-bg,
+      var(
+        --mari-chat-resolved-bg,
+        var(--mari-chat-bg, var(--mari-chat-existing-bg, var(--marinara-chat-chrome-panel-bg)))
+      )
+    );
   clip-path: var(
     --mari-chat-frame-inner-clip,
     polygon(

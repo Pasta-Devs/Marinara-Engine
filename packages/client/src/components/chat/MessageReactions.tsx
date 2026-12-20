@@ -165,7 +165,7 @@ function ReactionPill({
         createPortal(
           <div
             ref={tipRef}
-            className="mari-reaction-tip pointer-events-none fixed z-[9999] flex max-w-[18rem] items-center gap-2 rounded-lg bg-[var(--card)] px-2.5 py-1.5 text-[0.75rem] text-[var(--foreground)] shadow-xl ring-1 ring-[var(--border)]"
+            className="mari-reaction-tip mari-menu mari-chat-style-surface pointer-events-none fixed z-(--mari-layer-popup) flex max-w-[18rem] items-center gap-2 px-2.5 py-1.5 text-[0.75rem]"
             style={{ top: pos.top, left: pos.left, visibility: pos.ready ? "visible" : "hidden" }}
           >
             {reaction.imageUrl ? (

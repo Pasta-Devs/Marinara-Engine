@@ -1,6 +1,7 @@
 // Known Model Lists per Provider
 // Copied from SillyTavern release branch (public/index.html)
 // https://github.com/SillyTavern/SillyTavern/blob/release/public/index.html
+import type { GenerationParameters } from "../types/prompt.js";
 import type { APIProvider } from "../types/connection.js";
 import { PROVIDERS } from "./providers.js";
 import { LOCAL_SIDECAR_CONNECTION_ID } from "./defaults.js";
@@ -241,8 +242,7 @@ export function supportsXhighReasoningEffort(model: string): boolean {
     /^grok-4\.[67](?:$|-)/.test(normalized.replace(/^x-ai\//, "")) ||
     normalized === "grok-4.20-multi-agent" ||
     isClaudeAdaptiveOnlyNoSamplingModel(normalized) ||
-    // OpenRouter and NanoGPT list xhigh for google/gemini-4-hydrogen and -neon too.
-    isGeminiHydrogenOrNeonModel(normalized)
+    supportsGeminiXhighThinking(normalized)
   );
 }
 
@@ -357,8 +357,8 @@ export function resolveOpenAIGpt56ModelForRequest(model: string): string {
   return isOpenAIGpt56SolProAlias(model) ? "gpt-5.6-sol" : model;
 }
 
-export type StoredReasoningEffort = "none" | "low" | "medium" | "high" | "xhigh" | "maximum" | "max" | null;
-export type ProviderReasoningEffort = "low" | "medium" | "high" | "xhigh" | "max" | null;
+export type StoredReasoningEffort = GenerationParameters["reasoningEffort"] | "none" | "max";
+export type ProviderReasoningEffort = Exclude<StoredReasoningEffort, "none" | "maximum">;
 
 export function resolveProviderReasoningEffort(args: {
   provider: string;
@@ -368,13 +368,17 @@ export function resolveProviderReasoningEffort(args: {
   const providerLower = args.provider.toLowerCase();
   const model = capabilityModelId(args.model);
   const bare = bareCapabilityModelId(model);
-  const effort = args.reasoningEffort;
+  // A chat can switch away from Helium while keeping its saved Minimal. Start from Low on other models.
+  if (args.reasoningEffort === "minimal" && supportsMinimalReasoningEffort(providerLower, model)) return "minimal";
+  const effort = args.reasoningEffort === "minimal" ? "low" : args.reasoningEffort;
+  // OpenRouter lists mandatory reasoning with a medium default for Helium. Google defaults to high.
+  if (providerLower === "openrouter" && isGeminiHeliumModel(model) && (!effort || effort === "none")) return "medium";
   // An omitted setting keeps existing provider defaults; null/none is a saved Off.
   if (
     effort === undefined &&
     !(
       (providerLower === "google" || providerLower === "google_vertex") &&
-      (isGeminiArgonOrCarbonModel(model) || isGeminiHydrogenOrNeonModel(model))
+      (isGeminiArgonOrCarbonModel(model) || supportsGeminiXhighThinking(model))
     )
   )
     return null;
@@ -394,6 +398,8 @@ export function resolveProviderReasoningEffort(args: {
       Math.abs(order.indexOf(level) - index) <= Math.abs(order.indexOf(best) - index) ? level : best,
     );
   };
+  // Generic OpenAI-compatible gateways cap inferred Gemini efforts at high.
+  if (providerLower === "custom" && isGeminiHeliumModel(model)) return nearest(["low", "medium", "high"]);
   if (isOpenAIGpt6AlwaysReasoningModel(model)) return nearest(["low", "medium", "high", "xhigh", "max"], "low");
   if (/^gpt-5\.[23]-codex(?:$|-)/u.test(bare)) return nearest(["low", "medium", "high", "xhigh"], "medium");
   // Every Codex model always reasons; none of them takes "none". https://platform.openai.com/docs/models
@@ -416,7 +422,7 @@ export function resolveProviderReasoningEffort(args: {
   }
   if (providerLower === "google" || providerLower === "google_vertex") {
     if (!supportsGeminiThinking(model)) return null;
-    if (isGeminiHydrogenOrNeonModel(model)) return nearest(["low", "medium", "high", "xhigh"], "high");
+    if (supportsGeminiXhighThinking(model)) return nearest(["low", "medium", "high", "xhigh"], "high");
     if (/gemini-3\.1-flash-(?:lite-)?image/u.test(model)) return off ? null : "high";
     if (usesGeminiMinimalDefault(model)) return nearest(["low", "medium", "high"]);
     if (isGeminiArgonOrCarbonModel(model) || /gemini-3\.[5-8]-flash(?:$|-)/u.test(model))
@@ -473,7 +479,7 @@ export function resolveProviderReasoningEffort(args: {
 
 /** Gemini 3 and later set thinking with `thinkingLevel`; Gemini 2.5 and older take `thinkingBudget`. */
 export function isGeminiThinkingLevelModel(model: string): boolean {
-  return /gemini-(?:[3-9]|[1-9]\d)(?!\d)/u.test(capabilityModelId(model));
+  return isGeminiHeliumModel(model) || /gemini-(?:[3-9]|[1-9]\d)(?!\d)/u.test(capabilityModelId(model));
 }
 
 /**
@@ -501,6 +507,21 @@ export function isGeminiHydrogenOrNeonModel(model: string): boolean {
   return /(?:^|\/)gemini-4-(?:hydrogen|neon)(?:$|-)/u.test(capabilityModelId(model));
 }
 
+/** Helium has no version number in its API id. https://docs.cloud.google.com/gemini/platform/models/guides/gemini-helium */
+export function isGeminiHeliumModel(model: string): boolean {
+  return /(?:^|\/)gemini-helium(?:$|[-:])/u.test(capabilityModelId(model));
+}
+
+export function supportsMinimalReasoningEffort(provider: string, model: string): boolean {
+  return (
+    (provider === "google" || provider === "google_vertex" || provider === "openrouter") && isGeminiHeliumModel(model)
+  );
+}
+
+export function supportsGeminiXhighThinking(model: string): boolean {
+  return isGeminiHydrogenOrNeonModel(model) || isGeminiHeliumModel(model);
+}
+
 /** Any Gemini model id, bare or with a router prefix such as OpenRouter's `google/`. */
 export function isGeminiModel(model: string): boolean {
   return /(?:^|\/)gemini-/u.test(capabilityModelId(model));
@@ -508,13 +529,14 @@ export function isGeminiModel(model: string): boolean {
 
 /**
  * Gemini models that ignore temperature, top-p and top-k and reject frequency and presence penalties and a request
- * ending on a model turn (a prefill): Gemini 4, 3.5 Flash-Lite and 3.6 to 3.8 Flash. OpenRouter variants such as
+ * ending on a model turn (a prefill): Helium, Gemini 4, 3.5 Flash-Lite and 3.6 to 3.8 Flash. OpenRouter variants such as
  * `:online` count too.
  * https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6
  * https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite
  * https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-6-flash (also 3-7, 3-8)
  */
 export function isGeminiStrictRequestModel(model: string, provider?: string): boolean {
+  if (isGeminiHeliumModel(model)) return true;
   if (provider === "google" && /^gemini-3\.5-flash(?:$|-preview)/u.test(capabilityModelId(model))) return true;
   return /(?:^|\/)gemini-(?:4-(?:argon|carbon|hydrogen|neon)|3\.5-flash-lite|3\.[6-8]-flash)(?:$|[-:])/u.test(
     capabilityModelId(model),
@@ -527,7 +549,7 @@ export function isGeminiStrictRequestModel(model: string, provider?: string): bo
  * https://firebase.google.com/docs/ai-logic/model-parameters
  */
 export function isGeminiSamplingIgnoredModel(model: string): boolean {
-  return /(?:^|\/)gemini-[34](?:$|[.-])/u.test(capabilityModelId(model));
+  return isGeminiHeliumModel(model) || /(?:^|\/)gemini-[34](?:$|[.-])/u.test(capabilityModelId(model));
 }
 
 export function isXaiConfigurableReasoningModel(model: string): boolean {
@@ -782,6 +804,8 @@ export const GOOGLE_MODELS: KnownModel[] = [
   { id: "gemini-4-hydrogen", name: "gemini-4-hydrogen", context: 1048576, maxOutput: 65536 },
   // Neon needs a paid tier and, on Vertex, the global, us or eu location.
   { id: "gemini-4-neon", name: "gemini-4-neon", context: 1048576, maxOutput: 65536 },
+  // Helium is available on Vertex in the global and us locations.
+  { id: "gemini-helium", name: "gemini-helium", context: 1048576, maxOutput: 65536 },
   // Gemini 3.7
   { id: "gemini-3.7-flash", name: "gemini-3.7-flash", context: 1000000, maxOutput: 65536 },
   // Gemini 3.6

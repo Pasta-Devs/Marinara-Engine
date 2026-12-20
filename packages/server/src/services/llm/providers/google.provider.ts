@@ -17,7 +17,6 @@ import {
 import {
   capabilityModelId,
   isGeminiArgonOrCarbonModel,
-  isGeminiHydrogenOrNeonModel,
   isGeminiStrictRequestModel,
   isGeminiSamplingIgnoredModel,
   isGeminiThinkingLevelModel,
@@ -319,24 +318,17 @@ export function resolveGeminiThinkingConfig(
     model,
     reasoningEffort: options.reasoningEffort,
   });
-  if (effort) options = { ...options, reasoningEffort: effort };
-  if (options.reasoningEffort === "none") {
+  if (!effort && options.reasoningEffort === "none") {
     return supportsGeminiThinkingDisable(model) ? { thinkingBudget: 0, includeThoughts: false } : undefined;
   }
-  if (!options.enableThinking && !options.reasoningEffort) return undefined;
+  if (!options.enableThinking && !effort) return undefined;
 
   if (isGeminiThinkingLevelModel(model)) {
-    // Hydrogen and Neon add xhigh; every other thinking-level model stops at high.
-    const top = isGeminiHydrogenOrNeonModel(model) ? "xhigh" : "high";
-    const levelMap = { low: "low", medium: "medium", high: "high", xhigh: top, max: top } as const;
-    return {
-      thinkingLevel: options.reasoningEffort ? levelMap[options.reasoningEffort] : "high",
-      includeThoughts: true,
-    };
+    // The shared resolver already maps the saved effort to a level this model accepts.
+    return { thinkingLevel: effort ?? "high", includeThoughts: true };
   }
 
-  const budgetMap = { low: 1024, medium: 8192, high: 24576, xhigh: 24576, max: 24576 } as const;
-  const requestedBudget = options.reasoningEffort ? budgetMap[options.reasoningEffort] : 8192;
+  const requestedBudget = !effort || effort === "medium" ? 8192 : effort === "low" ? 1024 : 24576;
   return {
     thinkingBudget: capGeminiThinkingBudget(requestedBudget, maxOutputTokens),
     includeThoughts: true,

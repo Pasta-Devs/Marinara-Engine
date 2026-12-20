@@ -2,6 +2,7 @@ import {
   getRoleplayConnectedInfluences,
   getRoleplayDmReply,
   getRoleplayPersonaDm,
+  normalizeGroupChatMode,
   type ChatMode,
   type RoleplayConnectedInfluence,
 } from "@marinara-engine/shared";
@@ -153,14 +154,23 @@ export async function injectConnectedConversationPromptBlocks(args: {
         const anchor = storyRow
           ? (await rowsOf(row.sourceChatId as string)).find((message) => message.id === row.anchorMessageId)
           : undefined;
+        const source = anchor ? await chatOf(row.sourceChatId as string) : null;
+        const isPrivate = await isPrivateStoryChat(row.sourceChatId);
+        const isGroup = parseChatCharacterIdsForDm(source?.characterIds).length > 1;
+        // A Merged group chat replies as a whole, so its line names the chat, like its card in the story (#10961).
+        const merged =
+          isGroup && normalizeGroupChatMode(parseJsonRecord(source?.metadata).groupChatMode) !== "individual";
+        const groupName = isGroup && !isPrivate ? source?.name?.trim() : "";
         rows.push({
           id: row.id,
           content,
           sourceChatId: anchor ? (row.sourceChatId as string) : null,
-          sourceChatName: anchor ? ((await chatOf(row.sourceChatId as string))?.name ?? null) : null,
+          sourceChatName: source?.name ?? null,
           anchorMessageId: anchor ? anchor.id : null,
-          characterName: anchor ? await nameOf(anchor.characterId) : null,
-          inWorld: inWorld || (await isPrivateStoryChat(row.sourceChatId)),
+          characterName: anchor && !merged ? await nameOf(anchor.characterId) : null,
+          inWorld: inWorld || isPrivate,
+          ...(anchor && isPrivate ? { private: true } : {}),
+          ...(groupName ? { groupName } : {}),
         });
       }
       if (args.readOnly || mode === "preview") {
@@ -193,6 +203,8 @@ export async function injectConnectedConversationPromptBlocks(args: {
           influenceLines.push(`- ${row.content}`);
           if (
             chatMode !== "roleplay" ||
+            // The story's own texts are in its history (#11157); only an out-of-character chat needs the excerpt.
+            row.inWorld ||
             !withExcerpts.has(row.id) ||
             !(await fromStoryChat(row.sourceChatId, row.anchorMessageId))
           )
@@ -236,10 +248,7 @@ export async function injectConnectedConversationPromptBlocks(args: {
             excerpt.push(`    [${speaker}]: ${clipped.replace(/\s*\n\s*/g, " ")}`);
           }
           if (excerpt.length > 0)
-            influenceLines.push(
-              `  The ${row.inWorld ? "texts" : "messages"} that led to it, for context only (not new events):`,
-              ...excerpt,
-            );
+            influenceLines.push(`  The messages that led to it, for context only (not new events):`, ...excerpt);
         }
         return influenceLines;
       };

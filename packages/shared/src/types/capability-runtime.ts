@@ -1,5 +1,5 @@
 import type { CapabilityAchievementHost } from "./achievement.js";
-import type { CapabilityIntegrationHost } from "./generation-integration.js";
+import type { CapabilityIntegrationHost, ChatOptions } from "./generation-integration.js";
 import type {
   ChatMode,
   ChatSummaryEntry,
@@ -433,7 +433,7 @@ export interface CapabilityLanguageModelCompletionOptions {
   temperature?: number;
   maxTokens?: number;
   debugMode?: boolean;
-  reasoningEffort?: "none" | "low" | "medium" | "high" | "xhigh" | "max";
+  reasoningEffort?: ChatOptions["reasoningEffort"];
   verbosity?: "low" | "medium" | "high";
   signal?: AbortSignal;
   responseFormat?: Readonly<{ type: string; [key: string]: unknown }>;

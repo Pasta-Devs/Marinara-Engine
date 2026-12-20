@@ -615,6 +615,7 @@ export function App() {
   );
   const appAccentPulseMode = useUIStore((s) => s.appAccentPulseMode);
   const appAccentRgbMode = useUIStore((s) => s.appAccentRgbMode);
+  const tintMenus = useUIStore((s) => s.tintMenus);
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const reduceAmbientEffects = useReducedAmbientEffects();
   // Accessibility › Reduce motion (transitions and animations); Effects › Reduce ambient effects alone leaves them.
@@ -1555,11 +1556,12 @@ export function App() {
       ["data-chat-widget-apply-font", chatWidgetApplyFont || themeChatHooks.font],
       ["data-chat-widget-apply-shape", chatWidgetApplyShape || themeChatHooks.shape],
       ["data-chat-widget-apply-colors", chatWidgetApplyColors || themeChatHooks.colors],
+      ["data-menu-tint", tintMenus],
     ] as const) {
       if (enabled) root.setAttribute(attribute, "true");
       else root.removeAttribute(attribute);
     }
-  }, [chatWidgetApplyFont, chatWidgetApplyShape, chatWidgetApplyColors, themeChatHooks]);
+  }, [chatWidgetApplyFont, chatWidgetApplyShape, chatWidgetApplyColors, themeChatHooks, tintMenus]);
 
   // Register custom font faces without forcing every shard to load at startup.
   const { data: customFonts } = useQuery<CustomFontFace[]>({

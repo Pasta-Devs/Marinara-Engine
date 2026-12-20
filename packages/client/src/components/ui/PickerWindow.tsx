@@ -260,8 +260,7 @@ export function PickerWindow({
           title={title}
           width="max-w-md"
           restoreFocusRef={anchorRef}
-          // Solid, like the other phone sheets.
-          opaque
+          menu
           panelClassName={`max-sm:mt-auto ${hug ? "" : "max-sm:h-[85dvh]"} max-sm:rounded-b-none`}
           contentClassName="flex flex-col !overflow-hidden !p-0"
         >

@@ -307,6 +307,8 @@ export interface ManagedGenerationParameterValue {
 
 export type ManagedGenerationParameterValueMap = Record<string, ManagedGenerationParameterValue>;
 
+export const REASONING_EFFORT_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "maximum"] as const;
+
 /** Generation parameters sent with each API call. */
 export interface GenerationParameters {
   temperature: number;
@@ -318,7 +320,7 @@ export interface GenerationParameters {
   frequencyPenalty: number;
   presencePenalty: number;
   /** For reasoning models */
-  reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
+  reasoningEffort: (typeof REASONING_EFFORT_LEVELS)[number] | null;
   /** Output verbosity for models that support it (GPT-5+) */
   verbosity: "low" | "medium" | "high" | null;
   /** OpenRouter/NanoGPT service tier. Null uses default routing. */

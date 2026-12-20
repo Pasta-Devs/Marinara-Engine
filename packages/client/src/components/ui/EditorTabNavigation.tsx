@@ -125,7 +125,7 @@ export function EditorTabNavigation<T extends string>({
               const direction = event.key === "ArrowDown" ? 1 : -1;
               items[(currentIndex + direction + items.length) % items.length]?.focus();
             }}
-            className="mari-editor-navigation-menu absolute left-0 top-full z-50 mt-1 w-max min-w-full max-w-[min(16rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border p-1 shadow-xl"
+            className="mari-menu absolute left-0 top-full z-50 mt-1 w-max min-w-full max-w-[min(16rem,calc(100vw-1.5rem))] overflow-hidden p-1"
           >
             {tabs.map((tab) => {
               const active = activeId === tab.id;

@@ -712,7 +712,7 @@ export function MariComposer({
                     connectionButtonRef.current?.focus();
                   }}
                   title={t("connections.picker.modelFor", { job: t("connections.picker.jobMari") })}
-                  opaque
+                  menu
                   panelClassName="max-sm:h-[calc(100dvh-1.5rem)]"
                   contentClassName="flex flex-col overflow-hidden !p-0"
                 >
@@ -727,7 +727,7 @@ export function MariComposer({
               ) : (
                 <div
                   ref={connectionMenuRef}
-                  className="mari-composer-menu__popover mari-connection-picker"
+                  className="mari-menu mari-composer-menu__popover mari-connection-picker"
                   onKeyDown={connectionMenuKeyDown}
                 >
                   {connectionBody}
@@ -853,7 +853,11 @@ export function MariComposer({
             <ChevronDown aria-hidden="true" />
           </button>
           {permissionsMenuOpen ? (
-            <div ref={permissionsMenuRef} className="mari-composer-menu__popover" onKeyDown={onPermissionsMenuKeyDown}>
+            <div
+              ref={permissionsMenuRef}
+              className="mari-menu mari-composer-menu__popover"
+              onKeyDown={onPermissionsMenuKeyDown}
+            >
               {permissionsModeOptions}
             </div>
           ) : null}
@@ -884,7 +888,11 @@ export function MariComposer({
               <ArrowUp size="1rem" strokeWidth={2.25} aria-hidden="true" />
             </button>
             {sendMenuVisible ? (
-              <div ref={sendMenuPopoverRef} onKeyDown={handleSendMenuKeyDown} className="mari-composer-menu__popover">
+              <div
+                ref={sendMenuPopoverRef}
+                onKeyDown={handleSendMenuKeyDown}
+                className="mari-menu mari-composer-menu__popover"
+              >
                 <MariRow
                   slot={<ArrowUp aria-hidden="true" />}
                   title={t("mari.queue.sendNow")}

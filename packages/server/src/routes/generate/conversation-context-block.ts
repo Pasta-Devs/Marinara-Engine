@@ -12,6 +12,7 @@ import {
   getZonedWeekdayName,
 } from "../../services/conversation/timezone.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
+import type { OwnStoryLines, StoryTime } from "./conversation-connected-context.js";
 
 type ConversationContextCharacter = {
   charId?: string;
@@ -30,6 +31,19 @@ type PromptRoleMessage = {
   role: string;
 };
 
+/**
+ * A character as they are on a Roleplay's time: without what the real clock's schedule says. A status or an activity set
+ * by hand stays.
+ */
+export function withoutRealSchedule<T extends ConversationContextCharacter>(character: T): T {
+  return {
+    ...character,
+    todaySchedule: "",
+    ...(!character.manualStatus && { status: "online" }),
+    ...(!character.manualActivity && { activity: "" }),
+  };
+}
+
 export function buildConversationCurrentContextBlock(args: {
   nowInstant: Date;
   promptTimeZone?: string;
@@ -41,7 +55,7 @@ export function buildConversationCurrentContextBlock(args: {
   userActivity?: string | null;
   mentionedCharacterNames?: string[] | null;
   autonomousIntentKey?: unknown;
-  /** "Follow roleplay time" is on (#10811): autonomous turns don't call the user quiet or away. */
+  /** "Roleplay counts as time together" is on (#10811): autonomous turns don't call the user quiet or away. */
   followsStoryTime?: boolean;
   /**
    * Answering despite the schedule (#10980). `reply-now`: each offline character in `respondingCharacterIds` checked
@@ -49,6 +63,16 @@ export function buildConversationCurrentContextBlock(args: {
    * the status it sets stay out.
    */
   presenceBypass?: "reply-now" | "story" | null;
+  /**
+   * A text from a story is being answered (#11157): its time is the time now, so the real clock, the schedule and the
+   * status it sets stay out.
+   */
+  storyTime?: StoryTime | null;
+  /**
+   * Each character's own thoughts and goal in the story (#11202). Only a prompt that one character alone gets shows
+   * them: the block a group shares never does.
+   */
+  ownStoryLines?: OwnStoryLines | null;
   respondingCharacterIds?: readonly string[] | null;
   /** Character receiving this prompt in Individual group mode. */
   primaryCharacterId?: string | null;
@@ -63,13 +87,8 @@ export function buildConversationCurrentContextBlock(args: {
   const dayName = getZonedWeekdayName(args.nowInstant, args.promptTimeZone);
 
   const convoCharInfo =
-    args.presenceBypass === "story"
-      ? args.convoCharInfo.map((character) => ({
-          ...character,
-          todaySchedule: "",
-          ...(!character.manualStatus && { status: "online" }),
-          ...(!character.manualActivity && { activity: "" }),
-        }))
+    args.presenceBypass === "story" || args.storyTime
+      ? args.convoCharInfo.map(withoutRealSchedule)
       : args.convoCharInfo;
   const scheduleLines: string[] = [];
   for (const character of convoCharInfo) {
@@ -118,25 +137,45 @@ export function buildConversationCurrentContextBlock(args: {
     latestVisiblePromptTurn?.role === "assistant" && !args.userMessage?.trim()
       ? `No new message from ${args.personaName} was sent in this request; this is a proactive/autonomous turn. Do not write ${args.personaName}'s side of the conversation.`
       : null;
+  // Good night, a meal break or a busy stretch come from the real schedule: on the story's time they are a check-in.
   const intentHint = isMessageIntent(autonomousIntentKey)
-    ? getIntentHint(autonomousIntentKey, { followsStoryTime: args.followsStoryTime })
+    ? getIntentHint(
+        args.storyTime && autonomousIntentKey !== "long_absence_check_in" ? "check_in" : autonomousIntentKey,
+        { followsStoryTime: args.followsStoryTime || !!args.storyTime },
+      )
     : isExchangeIntent(autonomousIntentKey)
       ? getExchangeIntentHint(autonomousIntentKey)
       : "";
 
+  const onlyReaderId = args.primaryCharacterId ?? args.ownStoryLines?.soleCharacterId;
   const contextLines = [
     ...statusLines,
     ...checkedPhoneLines,
+    ...((onlyReaderId && args.ownStoryLines?.byCharacter.get(onlyReaderId)) || []),
     ...(shouldIncludeUserStatus ? [`${args.personaName}'s status: ${userStatusLine}.`] : []),
     ...(proactiveTurnLine ? [proactiveTurnLine] : []),
     ...(mentionLine ? [mentionLine] : []),
     ...(intentHint ? [`What prompted this message: ${intentHint}`] : []),
     ...scheduleLines,
-    // A text from a Roleplay is answered on the story's time, which this clock is not (#10980; story time is #10814).
-    ...(args.presenceBypass === "story" ? [] : [`The current time and date: ${timeStr}, ${dayName} ${dateStr}.`]),
+    // A text in a story is answered on the story's time, which this clock is not (#10980).
+    ...(args.storyTime
+      ? [buildStoryTimeLine(args.storyTime)]
+      : args.presenceBypass === "story"
+        ? []
+        : [`The current time and date: ${timeStr}, ${dayName} ${dateStr}.`]),
   ];
 
   return wrapContent(contextLines.join("\n"), "Context", args.wrapFormat);
+}
+
+/** Message timestamps stay real (stamping story time on each was declined, #10814), so the line says not to use them. */
+function buildStoryTimeLine(storyTime: StoryTime): string {
+  return [
+    storyTime.now
+      ? `It is now ${storyTime.now} in the roleplay, so that is the time for everyone in this chat.`
+      : `The time now is the time in the roleplay, as its recent messages show it.`,
+    `The clock times on messages here are not story time: don't mention them or judge the time of day by them.`,
+  ].join(" ");
 }
 
 function buildConversationStatusLines(

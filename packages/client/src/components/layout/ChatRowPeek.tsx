@@ -145,7 +145,7 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
       data-chat-floating-panel
       role="tooltip"
       className={cn(
-        "pointer-events-none fixed z-50 rounded-xl border border-[var(--border)] bg-[var(--popover)]/95 p-3 shadow-xl backdrop-blur-sm",
+        "mari-menu pointer-events-none fixed z-50 p-3",
         pos.ready ? "animate-fade-in-up opacity-100" : "opacity-0",
       )}
       // Until it's measured, sit beside the row and stay invisible (inline, so no theme rule can show

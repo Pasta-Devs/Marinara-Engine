@@ -157,9 +157,24 @@ Agents update the values of your custom fields. They never delete a field you ma
 
 ### Make a new portrait
 
-A character's large card can make a new portrait once the Character Tracker has an image connection. On a compact card, click **Feature character card** to open the large one. The Trackers window always shows large cards. Every picture button sits behind the **⋯** in the portrait's top-right corner (hover the portrait to see it; on touch screens it always shows). Pick **Make a new portrait from the look**, or **Make a new portrait from the look and outfit** for the **Look** and **Outfit**; that one shows only when the character has an outfit. **Change tracker art** uploads a picture instead. For character cards, this saves a per-scene portrait without replacing the card's own avatar, and **Revert to card portrait** in the same menu switches back to the card portrait. The same menu zooms the portrait in or out and resets its view; drag the picture itself to move its focus. The old portrait stays until the new one is ready (the ⋯ spins meanwhile); if making one fails, you keep the old one. Characters currently shown with an expression sprite hide these options until **Use expression sprites for tracker portraits** is turned off or no matching sprite exists.
+A character's large card can make a new portrait once the Character Tracker has an image connection. On a compact card, click **Feature character card** to open the large one. The Trackers window always shows large cards. Every picture button sits behind the **⋯** in the portrait's top-right corner (hover the portrait to see it; on touch screens it always shows). Pick **Make a new portrait from the look**, or **Make a new portrait from the look and outfit** for the **Look** and **Outfit**; that one shows only when the character has an outfit. **Change tracker art** lets you pick a picture instead (see [Choose a picture yourself](#choose-a-picture-yourself)). For character cards, this saves a per-scene portrait without replacing the card's own avatar, and **Revert to card portrait** in the same menu switches back to the card portrait. The same menu zooms the portrait in or out and resets its view; drag the picture itself to move its focus. The old portrait stays until the new one is ready (the ⋯ spins meanwhile); if making one fails, you keep the old one. Characters currently shown with an expression sprite hide these options until **Use expression sprites for tracker portraits** is turned off or no matching sprite exists.
 
 Turn on **Rewrite portrait prompts with AI** in the Character Tracker agent settings to have the Illustrator's model combine **Look**, **Mood**, and upper-body **Outfit** into one portrait prompt, with an editable prompt field if you want to adjust its instructions.
+
+### Choose a picture yourself
+
+Use this when you already have a picture of the character, such as one on their lorebook entry.
+
+1. Click the character's round picture on a compact card, or open the **⋯** on a large card's portrait and pick **Change tracker art**.
+2. Choose where the picture comes from:
+   - **Lorebook** shows the pictures on entries in the lorebooks this chat uses. Entries named after the character come first.
+   - **Gallery** shows the chat's own pictures, and the galleries and sprites of its characters and persona.
+   - **Upload from this device** opens your files.
+3. Click a picture. It replaces the character's picture in the tracker.
+
+Marinara saves a copy, so you can delete the original later. For character cards, the picture is a per-scene portrait too, and **Revert to card portrait** brings the card's own back.
+
+While a character is shown with an expression sprite, the large card has no **Change tracker art** and does not show the picture you chose. Turn off **Use expression sprites for tracker portraits** to see it there.
 
 ### Tracker panel settings
 

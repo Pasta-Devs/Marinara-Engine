@@ -19,7 +19,13 @@ import {
   type PickerListItem,
 } from "./PickerField";
 
-export type LibraryPreset = { id: string; name: string; author?: string | null; imagePath?: string | null };
+export type LibraryPreset = {
+  id: string;
+  name: string;
+  description?: string | null;
+  author?: string | null;
+  imagePath?: string | null;
+};
 export type LibraryLorebook = {
   id: string;
   name: string;
@@ -76,6 +82,12 @@ export function LorebookOffBadge() {
   );
 }
 
+// Lorebooks stay one line; a preset with a description gets it as the second line.
+const presetDescription = (item: LibraryFieldItem, kind: "preset" | "lorebook") => {
+  const description = kind === "preset" ? (item as LibraryPreset).description?.trim() : undefined;
+  return description ? { subtitle: description, searchText: description } : {};
+};
+
 const offBadge = (item: { enabled?: boolean; disabledReason?: string }) =>
   item.enabled === false && item.disabledReason === undefined ? <LorebookOffBadge /> : undefined;
 
@@ -120,6 +132,8 @@ function LibraryPickerField({
       source.map((item) => ({
         id: item.id,
         label: item.name,
+        // A preset's description is the row's second line, and the search finds by it (like a Select option).
+        ...presetDescription(item, kind),
         disabledReason: item.disabledReason,
         badge: kind === "lorebook" ? offBadge(item as LibraryLorebook) : undefined,
         icon: (

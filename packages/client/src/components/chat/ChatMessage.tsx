@@ -29,7 +29,9 @@ import {
   getRoleplayDirectMessages,
   getRoleplayDmReply,
   getRoleplayPersonaDm,
+  getRoleplayChatTexts,
   getRoleplayStoryInfluence,
+  readRoleplayChatTexts,
   readRoleplayPersonaDmText,
   getRoleplayCommandActivity,
   getRoleplayCommandNoticeDisplay,
@@ -40,6 +42,7 @@ import {
   escapeXmlAttribute,
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
+import { textFromTitle } from "../../lib/linked-chat-title";
 import { SystemMessage } from "./SystemMessage";
 import { createSpeakerPartSplitter, protectMarkdownCode } from "../../lib/markdown-code";
 import { MessageReplyPreview, ReplyToMessageButton } from "./MessageReplyPreview";
@@ -3895,7 +3898,6 @@ export const ChatMessage = memo(function ChatMessage({
   // column of its own beside it, since a phone has little width to spare.
   const vnWrapPortrait = useOverhaulMobile();
   const vnDialogueRef = useRef<HTMLDivElement | null>(null);
-  const isHtmlContent = containsChatHtml(text);
   const htmlScopeClass = useMemo(() => {
     const suffix = message.id.replace(/[^a-zA-Z0-9_-]/g, "");
     return `mari-html-message-${suffix || "content"}`;
@@ -4216,11 +4218,15 @@ export const ChatMessage = memo(function ChatMessage({
     ],
   );
 
-  // Translated text is rendered through the same markdown pipeline as the
-  // message so bold/italics/quotes format identically.
+  // A display script can change paragraph boundaries. Format the whole translation
+  // before matching VN paragraphs, just as we do for the original.
+  const displayTranslation = useMemo(
+    () => (translatedText ? formatDisplayContent(translatedText) : undefined),
+    [formatDisplayContent, translatedText],
+  );
   const vnTranslatedParagraphs = useMemo(
-    () => (visualNovel && translatedText ? splitRoleplayParagraphs(translatedText, false) : []),
-    [translatedText, visualNovel],
+    () => (visualNovel && displayTranslation ? splitRoleplayParagraphs(displayTranslation) : []),
+    [displayTranslation, visualNovel],
   );
   // In VN mode, ensure translated paragraphs map one-to-one with source paragraphs.
   // If paragraph counts diverge, disable paragraph-level translation to avoid mismatched content.
@@ -4229,7 +4235,11 @@ export const ChatMessage = memo(function ChatMessage({
 
   const translatedVnText = hasMatchingVnTranslation ? (vnTranslatedParagraphs[activeVnParagraphIndex] ?? "") : "";
 
-  const effectiveTranslationText = visualNovel ? (hasMatchingVnTranslation ? translatedVnText : null) : translatedText;
+  const effectiveTranslationText = visualNovel
+    ? hasMatchingVnTranslation
+      ? translatedVnText
+      : null
+    : displayTranslation;
 
   const renderedTranslation = useMemo(
     () =>
@@ -4274,6 +4284,10 @@ export const ChatMessage = memo(function ChatMessage({
   // in place of the real text.
   const showTranslationOnly =
     translationDisplayOnly && !!effectiveTranslationText && !isTranslating && translationSource === message.content;
+  // HTML already has explicit line breaks. Each visible text needs its own whitespace rule.
+  const translationIsHtml = !!effectiveTranslationText && containsChatHtml(effectiveTranslationText);
+  const isHtmlContent = showTranslationOnly ? translationIsHtml : containsChatHtml(text);
+  const translationClassName = cn("translation-text", translationIsHtml ? "whitespace-normal" : "whitespace-pre-wrap");
   // A translation has no reliable source-text offsets. Keep its visible
   // paragraph's command results after the translated prose.
   const renderedTranslationOnly = (
@@ -4532,12 +4546,12 @@ export const ChatMessage = memo(function ChatMessage({
       </div>
       {stoppedNotice}
       {roleplayCommandResults}
-      {(translatedText || isTranslating) && !showTranslationOnly && (
+      {(effectiveTranslationText || isTranslating) && !showTranslationOnly && (
         <div className="mt-2 border-t border-white/10 pt-2">
           {isTranslating ? (
             <span className="text-[0.75rem] italic text-white/40">{localizeUi("ui.chat.chatmessage.translating")}</span>
           ) : (
-            <div className="translation-text whitespace-pre-wrap">{renderedTranslation}</div>
+            <div className={translationClassName}>{renderedTranslation}</div>
           )}
         </div>
       )}
@@ -4897,7 +4911,10 @@ export const ChatMessage = memo(function ChatMessage({
             {vnWrapPortrait ? null : vnHeader}
             <div
               ref={vnTextRef}
-              className="mari-message-content max-h-[min(30dvh,18rem)] data-[vn-wrap]:max-h-[min(42dvh,24rem)] overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-1"
+              className={cn(
+                "mari-message-content max-h-[min(30dvh,18rem)] data-[vn-wrap]:max-h-[min(42dvh,24rem)] overflow-y-auto overscroll-contain break-words pr-1",
+                !isHtmlContent && "whitespace-pre-wrap",
+              )}
               style={messageTextStyle}
               data-mari-part="vn-text"
               data-vn-wrap={vnWrapPortrait ? "" : undefined}
@@ -4926,7 +4943,7 @@ export const ChatMessage = memo(function ChatMessage({
                   {roleplayAttachments}
                   {roleplayCommandResults}
                   {renderedTranslation && !showTranslationOnly && (
-                    <div className="translation-text mt-2 whitespace-pre-wrap border-t border-[var(--border)] pt-2">
+                    <div className={cn(translationClassName, "mt-2 border-t border-[var(--border)] pt-2")}>
                       {renderedTranslation}
                     </div>
                   )}
@@ -4980,7 +4997,8 @@ export const ChatMessage = memo(function ChatMessage({
   if (personaDm) {
     const targetChatName = dmTargetChat?.name?.trim();
     const personaDmTitle = dmReply
-      ? localizeUi("roleplay.linkedChat.textFrom", { name: dmReply.characterName })
+      ? // A reply from the whole group already goes by the chat's name.
+        textFromTitle(localizeUi, dmReply.characterName, dmReply.characterId === null ? null : dmTargetChat)
       : personaDm.private
         ? localizeUi("roleplay.linkedChat.youTextedPrivate", { name: personaDm.characterName })
         : personaDm.characterId === null
@@ -5019,23 +5037,50 @@ export const ChatMessage = memo(function ChatMessage({
       />
     );
   }
-  // What the linked Conversation passed on, in the Roleplay story where it happened (#10825).
+  // What the linked Conversation passed on, in the Roleplay story where it happened (#10825), and the texts written in
+  // a DM chat since the last turn (#11157).
+  const chatTexts = isSystem && isRoleplay ? getRoleplayChatTexts(extra) : null;
   const storyInfluence = isSystem && isRoleplay ? getRoleplayStoryInfluence(extra) : null;
-  if (storyInfluence) {
-    return (
-      <RoleplayDmContextCard
-        kind="from-texts"
-        sourceChatName={storyInfluence.sourceChatName}
-        title={
-          storyInfluence.characterName
+  const storyNote = chatTexts
+    ? {
+        kind: "chat-texts" as const,
+        chatId: chatTexts.chatId,
+        chatName: chatTexts.chatName,
+        characterId: chatTexts.characterId,
+        characterName: chatTexts.characterName,
+        title: chatTexts.characterName
+          ? localizeUi(chatTexts.private ? "roleplay.linkedChat.textsWithPrivate" : "roleplay.linkedChat.textsWith", {
+              name: chatTexts.characterName,
+            })
+          : chatTexts.chatName
+            ? localizeUi("roleplay.linkedChat.textsIn", { name: chatTexts.chatName })
+            : localizeUi("roleplay.linkedChat.textsInLinkedChat"),
+        text: readRoleplayChatTexts(message.content),
+      }
+    : storyInfluence
+      ? {
+          kind: "from-texts" as const,
+          chatId: storyInfluence.sourceChatId,
+          chatName: storyInfluence.sourceChatName,
+          characterId: storyInfluence.characterId,
+          characterName: storyInfluence.characterName,
+          title: storyInfluence.characterName
             ? localizeUi("roleplay.linkedChat.fromTextsWith", { name: storyInfluence.characterName })
             : storyInfluence.sourceChatName
               ? localizeUi("roleplay.linkedChat.fromChat", { name: storyInfluence.sourceChatName })
-              : localizeUi("roleplay.linkedChat.fromLinkedChat")
+              : localizeUi("roleplay.linkedChat.fromLinkedChat"),
+          text: message.content,
         }
-        icon={linkedChatAvatar(storyInfluence.characterId, storyInfluence.characterName ?? "", "mt-0.5 h-6 w-6")}
-        openChatId={storyInfluence.sourceChatId}
-        text={message.content}
+      : null;
+  if (storyNote) {
+    return (
+      <RoleplayDmContextCard
+        kind={storyNote.kind}
+        sourceChatName={storyNote.chatName}
+        title={storyNote.title}
+        icon={linkedChatAvatar(storyNote.characterId, storyNote.characterName ?? "", "mt-0.5 h-6 w-6")}
+        openChatId={storyNote.chatId}
+        text={storyNote.text}
         messageId={message.id}
         messageRef={msgRef}
         className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
@@ -6228,14 +6273,14 @@ export const ChatMessage = memo(function ChatMessage({
                 </div>
                 {stoppedNotice}
                 {/* Translation */}
-                {(translatedText || isTranslating) && !showTranslationOnly && (
+                {(effectiveTranslationText || isTranslating) && !showTranslationOnly && (
                   <div className="mt-2 border-t border-[var(--border)] pt-2">
                     {isTranslating ? (
                       <span className="text-[0.75rem] italic text-[var(--muted-foreground)]">
                         {localizeUi("ui.chat.chatmessage.translating")}
                       </span>
                     ) : (
-                      <div className="translation-text whitespace-pre-wrap">{renderedTranslation}</div>
+                      <div className={translationClassName}>{renderedTranslation}</div>
                     )}
                   </div>
                 )}

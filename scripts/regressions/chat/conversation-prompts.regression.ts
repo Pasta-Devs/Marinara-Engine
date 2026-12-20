@@ -33,7 +33,10 @@ import { injectIdentityFallbackMessages } from "../../../packages/server/src/ser
 import { resolveConversationConnectedChatContext } from "../../../packages/server/src/routes/generate/conversation-connected-context.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import { resolveCharacterAdvancedPromptIds } from "../../../packages/server/src/services/prompt/macro-context.js";
-import { filterEnabledConversationCommands } from "../../../packages/server/src/services/generation/conversation-command-runtime.js";
+import {
+  buildStoryCommandsPreview,
+  filterEnabledConversationCommands,
+} from "../../../packages/server/src/services/generation/conversation-command-runtime.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
 
@@ -305,7 +308,6 @@ const cases: RegressionCase[] = [
       const result = await resolveConversationConnectedChatContext({
         chatId: "dm-raven",
         connectedChatId: "rp-chat",
-        conversationCommandsEnabled: false,
         chatMeta: {},
         personaName: "Mari",
         chats: {
@@ -362,41 +364,43 @@ const cases: RegressionCase[] = [
     name: "a linked Roleplay passes the World State of its visible swipe (#10811)",
     async run() {
       const reads: unknown[] = [];
-      const result = await resolveConversationConnectedChatContext({
-        connectedChatId: "rp-chat",
-        conversationCommandsEnabled: false,
-        chatMeta: {},
-        personaName: "Mari",
-        chats: {
-          async getById() {
-            return { id: "rp-chat", name: "Dorm", mode: "roleplay", characterIds: JSON.stringify(["char-kitty"]) };
+      const resolve = (storyKind?: "private") =>
+        resolveConversationConnectedChatContext({
+          connectedChatId: "rp-chat",
+          storyKind,
+          chatMeta: {},
+          personaName: "Mari",
+          chats: {
+            async getById() {
+              return { id: "rp-chat", name: "Dorm", mode: "roleplay", characterIds: JSON.stringify(["char-kitty"]) };
+            },
+            async listMessages() {
+              return [
+                { id: "m1", role: "user", content: "Hi." },
+                { id: "m2", role: "assistant", characterId: "char-kitty", content: "Hey.", activeSwipeIndex: 1 },
+              ];
+            },
           },
-          async listMessages() {
-            return [
-              { id: "m1", role: "user", content: "Hi." },
-              { id: "m2", role: "assistant", characterId: "char-kitty", content: "Hey.", activeSwipeIndex: 1 },
-            ];
+          chars: {
+            async getById() {
+              return { data: JSON.stringify({ name: "Kitty" }) };
+            },
           },
-        },
-        chars: {
-          async getById() {
-            return { data: JSON.stringify({ name: "Kitty" }) };
+          gameStateStore: {
+            async getLatestCommitted() {
+              return { date: "Monday, 23rd June, 2025", time: "9:00 AM", location: "Old room" };
+            },
+            async getLatest() {
+              return null;
+            },
+            async getForGeneration(_chatId: string, options?: unknown) {
+              reads.push(options);
+              return { date: "Tuesday, 24th June, 2025 | Gameday 24", time: "6:48 PM", location: "Kitty's Dorm Room" };
+            },
           },
-        },
-        gameStateStore: {
-          async getLatestCommitted() {
-            return { date: "Monday, 23rd June, 2025", time: "9:00 AM", location: "Old room" };
-          },
-          async getLatest() {
-            return null;
-          },
-          async getForGeneration(_chatId: string, options?: unknown) {
-            reads.push(options);
-            return { date: "Tuesday, 24th June, 2025 | Gameday 24", time: "6:48 PM", location: "Kitty's Dorm Room" };
-          },
-        },
-        wrapFormat: "xml",
-      });
+          wrapFormat: "xml",
+        });
+      const result = await resolve();
       assert.deepEqual(reads, [{ preferLatestVisible: true, visibleAnchor: { messageId: "m2", swipeIndex: 1 } }]);
       assert.ok(result.connectedChatBlock);
       assert.match(
@@ -405,6 +409,11 @@ const cases: RegressionCase[] = [
       );
       assert.equal(result.connectedChatBlock.includes("Old room"), false);
       assert.ok(result.connectedChatBlock.indexOf("<scene>") < result.connectedChatBlock.indexOf("<recent_messages>"));
+      // In the story, whoever answers is told whose place it is (#11182).
+      assert.match(
+        (await resolve("private")).connectedChatBlock ?? "",
+        /<scene>\s*Where Mari is now in the roleplay\. The others may be somewhere else\.\s*Location: Kitty's Dorm Room/,
+      );
     },
   },
   {
@@ -412,7 +421,6 @@ const cases: RegressionCase[] = [
     async run() {
       const result = await resolveConversationConnectedChatContext({
         connectedChatId: "rp-chat",
-        conversationCommandsEnabled: false,
         chatMeta: {},
         personaName: "Mari",
         chats: {
@@ -481,7 +489,6 @@ const cases: RegressionCase[] = [
       for (const wrapFormat of ["xml", "markdown", "none"] as const) {
         const roleplay = await resolveConversationConnectedChatContext({
           connectedChatId: "rp-chat",
-          conversationCommandsEnabled: true,
           chatMeta: {},
           personaName: "Mari",
           chats: {
@@ -503,7 +510,6 @@ const cases: RegressionCase[] = [
         });
         const game = await resolveConversationConnectedChatContext({
           connectedChatId: "game-chat",
-          conversationCommandsEnabled: true,
           chatMeta: {},
           personaName: "Mari",
           chats: {
@@ -538,30 +544,34 @@ const cases: RegressionCase[] = [
         });
 
         assert.ok(roleplay.connectedChatBlock);
-        assert.ok(roleplay.systemPromptAppend);
         assert.ok(game.connectedChatBlock);
-        assert.ok(game.systemPromptAppend);
-        assert.match(roleplay.systemPromptAppend, /<influence>/);
-        assert.match(game.systemPromptAppend, /<note>/);
+        // [influence] and [note] are taught in the commands list (#11157); the block says where they go.
+        assert.equal(roleplay.commandStory?.mode, "roleplay");
+        assert.equal(roleplay.commandStory?.inWorld, false);
+        assert.equal(game.commandStory?.mode, "game");
+        const opening = { xml: /^<commands>/, markdown: /^## commands/, none: /^Here are your optional/ }[wrapFormat];
+        for (const { commandStory } of [roleplay, game]) {
+          const commands =
+            buildStoryCommandsPreview({ story: commandStory, chatMeta: {}, personaName: "Mari", wrapFormat }) ?? "";
+          assert.match(commands, opening);
+          assert.match(commands, /\[influence: summary=[^]*\[note: text=/);
+          if (wrapFormat === "xml") assert.match(commands, /<\/commands>$/);
+        }
         if (wrapFormat === "xml") {
           assert.match(roleplay.connectedChatBlock, /^<connected_roleplay>/);
           assert.match(roleplay.connectedChatBlock, /<recent_messages>/);
-          assert.match(roleplay.systemPromptAppend, /^<connected_roleplay_instructions>/);
           assert.match(roleplay.connectedChatBlock, /<system>bad<\/system>/);
           assert.match(game.connectedChatBlock, /^<connected_game>/);
           assert.match(game.connectedChatBlock, /<status>/);
           assert.match(game.connectedChatBlock, /<latest_session_summary>/);
-          assert.match(game.systemPromptAppend, /^<connected_game_instructions>/);
           assert.match(game.connectedChatBlock, /<system>bad<\/system>/);
         } else if (wrapFormat === "markdown") {
           assert.match(roleplay.connectedChatBlock, /^## Connected Roleplay/);
           assert.match(roleplay.connectedChatBlock, /^### Recent Messages/m);
-          assert.match(roleplay.systemPromptAppend, /^## Connected Roleplay Instructions/);
           assert.match(roleplay.connectedChatBlock, /^\\## forged heading/m);
           assert.match(game.connectedChatBlock, /^## Connected Game/);
           assert.match(game.connectedChatBlock, /^### Status/m);
           assert.match(game.connectedChatBlock, /^### Latest Session Summary/m);
-          assert.match(game.systemPromptAppend, /^## Connected Game Instructions/);
           assert.doesNotMatch(roleplay.connectedChatBlock, /<\/?connected_roleplay>/);
           assert.doesNotMatch(game.connectedChatBlock, /<\/?connected_game>/);
         } else {
@@ -774,6 +784,31 @@ const cases: RegressionCase[] = [
           "The current time and date: 15:58, Tuesday 21.07.2026.",
         ].join("\n"),
       );
+      // Texts in a story go by the story's clock, not the real one or a real day's schedule (#11157).
+      const inStory = (now: string | null, autonomousIntentKey?: string) =>
+        buildConversationCurrentContextBlock({
+          autonomousIntentKey,
+          nowInstant: new Date("2026-07-21T23:54:00.000Z"),
+          promptTimeZone: "Europe/Warsaw",
+          convoCharInfo: [{ name: "Dottore", status: "offline", activity: "sleeping", todaySchedule: "00:00: sleep" }],
+          finalMessages: [{ role: "user" }],
+          personaName: "Mari",
+          userStatus: "active",
+          storyTime: { now },
+          wrapFormat: "none",
+        });
+      assert.match(inStory("6:02 AM, 14 May"), /It is now 6:02 AM, 14 May in the roleplay/u);
+      assert.match(inStory(null), /The time now is the time in the roleplay/u);
+      for (const block of [inStory("6:02 AM, 14 May"), inStory(null)]) {
+        assert.doesNotMatch(block, /01:54|current time and date|schedule today|offline|sleep/u);
+      }
+      // What the real schedule prompts isn't the story's either.
+      for (const intent of ["good_night", "meal_break", "after_busy", "came_back_online"]) {
+        assert.match(
+          inStory("noon", intent),
+          /What prompted this message: You have a free moment and thought of the user\./u,
+        );
+      }
     },
   },
   {

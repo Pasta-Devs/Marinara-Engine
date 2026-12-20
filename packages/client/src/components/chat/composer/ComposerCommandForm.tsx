@@ -91,6 +91,8 @@ interface ComposerCommandFormProps {
   requiresGuideTarget?: boolean;
   /** A Roleplay with a linked Conversation (Text a character). */
   hasLinkedChat?: boolean;
+  /** That Conversation is out of character. */
+  linkedChatOutOfCharacter?: boolean;
   /** The chat's own impersonate prompt, if it has one: where the Impersonate prompt form starts. */
   impersonatePrompt?: string;
   /** A reply is still coming: the form waits for it, as a typed command does. */
@@ -135,6 +137,7 @@ function ComposerCommandFormDialog({
   persona = null,
   requiresGuideTarget = false,
   hasLinkedChat = false,
+  linkedChatOutOfCharacter = false,
   impersonatePrompt,
   busy = false,
   readingFiles = false,
@@ -155,6 +158,7 @@ function ComposerCommandFormDialog({
     requiresGuideTarget,
     impersonatePrompt,
     hasLinkedChat,
+    linkedChatOutOfCharacter,
   };
   const [values, setValues] = useState<ComposerFormValues>(
     () => savedForms.get(savedKey) ?? initialComposerFormValues(spec, context),
@@ -412,7 +416,10 @@ function ComposerCommandFormDialog({
                     : whoHasAnyoneRow(spec, context)
                       ? {
                           label: t(who.anyoneKeys?.label ?? "chat.input.forms.anyone"),
-                          subtitle: t(who.anyoneKeys?.hint ?? "chat.input.forms.anyoneHint"),
+                          subtitle: t(
+                            (linkedChatOutOfCharacter && who.anyoneKeys?.outOfCharacterHint) ||
+                              (who.anyoneKeys?.hint ?? "chat.input.forms.anyoneHint"),
+                          ),
                           icon: <Users size="0.8rem" />,
                           picked: pickedWho === null,
                           onPick: () => update({ who: null }),

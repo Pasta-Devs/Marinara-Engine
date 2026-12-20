@@ -57,6 +57,20 @@ The ruleset decides what one turn holds.
 
 A condition is a lasting effect on a fighter. Depending on the ruleset, it can make your saving throws (rolls to resist an effect) harder or easier, halve every kind of harm, keep you from turning on whoever put it on you or from walking nearer to them, or end when they go down. It can also change a number: add to your defense, add or remove dice on your attacks, saving throws and contests, or slow you down. The log shows each one beside the roll it changed, and the menu's chances count it. Some last until the start of your next turn, or only until the next attack or save they apply to. A ruleset can also count something such as exhaustion on a track on your sheet, so each level makes things a little worse while it lasts.
 
+## When a character goes down
+
+Some rulesets count dying as one number that rises and falls, instead of rolls that pile up as successes and failures. The status card shows the counter as its label and a row of pips, one for each step to death, filled up to where the character stands. In the turn order, the character's row says it too, and the pips appear when you open the row. A screen reader says "Dying 2 of 4", and the log uses the same wording. The names are the ruleset's own, and so are the labels for a character who has been hurt before (wounded) and one with a doom on them (doomed). Each shows only while it is above 0.
+
+- **Going down.** At 0 hit points a character starts dying at the number the ruleset sets, for example 1, or a higher one such as 2 after a critical hit. Wounded adds to that, so a character who was dying before drops lower the next time. Most rulesets also make the character unconscious and move their turn to just before the turn they dropped in. How hard a blow is never kills by itself under this rule: a character dies when the counter reaches its limit.
+- **The recovery check.** At the start of the dying character's turn, Marinara rolls a flat check against a number that rises with the counter. You do not roll it and you cannot skip it. Success lowers the counter and a critical success lowers it by 2. Failure raises it and a critical failure raises it by 2. A result is critical when it is 10 or more past the number either way. Whatever the margin, the die's highest face then makes the result one step better and its lowest one step worse. The log shows the roll, the number it had to meet and the change: "Mira's recovery check: 15 against 12, success. Dying 2 to 1."
+- **Getting hurt while down.** Every blow raises the counter by what the ruleset says, and a critical hit may raise it more.
+- **Reaching 0.** If the counter falls to 0 the character stops dying and wounded goes up by 1, but they stay down at 0 hit points and make no more checks. An ally can still heal them, and a blow starts the dying again.
+- **Being healed.** Healing above 0 hit points wakes the character, and they act on their next turn. If they were still dying, the dying ends and wounded goes up by 1. A character who was already stable keeps the wounded they got when the counter reached 0.
+- **Dying.** When the counter reaches the ruleset's limit, the character is dead. Doomed lowers that limit.
+- **Nobody left standing.** The fight is lost when nobody in your party is standing, even if somebody is still dying. It goes on only if a dying character regenerates health and that can bring them back up.
+
+Health, damage and the counters are written to the sheet as they change, as for the rest of the fight. What your ruleset leaves to the Game Master, such as ending wounded with treatment or a rest, is still the Game Master's to run.
+
 ## Rulesets that throw a pool of dice
 
 A ruleset whose checks throw a handful of dice and count the ones that reach a target fights the same way.

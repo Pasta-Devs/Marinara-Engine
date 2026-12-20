@@ -1,6 +1,7 @@
 // Import Profile (#10605): previews, counting a profile's items, and writing a profile snapshot over this install's rows
 // and files. routes/backup.routes.ts reads the request and answers it.
 import { FILE_BACKED_TABLES } from "../../db/file-backed-store.js";
+import { saveLinkedRoleplayChoices } from "../../db/linked-roleplay-in-story-migration.js";
 import { migrateLegacyNoodleAccountRow } from "../../db/noodle-platform-migration.js";
 import { migrateLegacyPersonaRow } from "../../db/persona-card-migration.js";
 import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../db/legacy-persona-tables.js";
@@ -536,6 +537,11 @@ async function importProfileStorageSnapshot(
       committed = true;
       if ((tableCounts.installed_extensions ?? 0) > 0) {
         await personalServerExtensionRuntime.reloadAll();
+      }
+      if ((tableCounts.chats ?? 0) > 0) {
+        await saveLinkedRoleplayChoices(db).catch((error: unknown) =>
+          logger.warn(error, "[backup] Could not save the choice of imported Roleplay links; retrying next startup"),
+        );
       }
       if ((tableCounts.app_settings ?? 0) > 0) {
         // Rows were written raw, so the cached feature switches still hold the pre-import values.

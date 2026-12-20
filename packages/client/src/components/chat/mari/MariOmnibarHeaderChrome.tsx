@@ -233,7 +233,11 @@ export function MariOmnibarHeaderChrome({
               <EllipsisVertical size="1rem" aria-hidden="true" />
             </button>
             {headerMenuOpen ? (
-              <div ref={headerMenuRef} className="mari-omnibar-header-menu__popover" onKeyDown={onHeaderMenuKeyDown}>
+              <div
+                ref={headerMenuRef}
+                className="mari-menu mari-omnibar-header-menu__popover"
+                onKeyDown={onHeaderMenuKeyDown}
+              >
                 {headerDestinations.map(({ id, Icon, label, count }) => (
                   <button
                     key={id}

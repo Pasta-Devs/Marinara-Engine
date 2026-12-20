@@ -10,6 +10,7 @@ import {
   rulesetBudgetLevel,
   rulesetEncounterBudget,
   rulesetFightWorth,
+  rulesetUninventedLists,
   rulesetSheetBuildsByName,
   rulesetSheetDead,
   TACTICAL_TERRAINS,
@@ -132,6 +133,9 @@ async function encounterSheetBrief(
       .join(" ");
     readBy.set(source.list, counts || undefined);
   }
+  // A list closed to invented opponents is not one they are offered, even where an attack source or
+  // another ability source reads it too.
+  for (const id of rulesetUninventedLists(definition)) readBy.delete(id);
   const lists: EncounterSheetBrief["lists"] = [];
   // One read per catalog, however many of these lists it feeds.
   const reads = new Map<string, ReturnType<typeof loadRulesetCatalogEntries>>();

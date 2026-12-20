@@ -985,6 +985,11 @@ async function runTyped(line: string): Promise<FormRun> {
     [],
   );
   assert.equal(currentWho(dmSpec, null, alone), who.id, "no Everyone row without a linked chat");
+  // Out of character (#11192): everyone can still be texted there, one character only in private, so no Send to.
+  const outOfCharacter = { ...linked, linkedChatOutOfCharacter: true };
+  assert.deepEqual(composerFormFields(dmSpec, outOfCharacter), ["who", "text"]);
+  assert.equal(buildComposerCommandLine(dmSpec, everyone, outOfCharacter), `/dm group ${who.name} is late`);
+  assert.equal(buildComposerCommandLine(dmSpec, values, outOfCharacter), `/dm "${who.name}" On my way`);
   assert.deepEqual(
     composerFormErrors(dmSpec, initialComposerFormValues(dmSpec, { ...linked, characters: [] }), {
       ...linked,

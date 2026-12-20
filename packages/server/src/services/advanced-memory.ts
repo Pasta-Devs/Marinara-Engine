@@ -27,6 +27,7 @@ import {
   markReaderVersions,
   flattenCharacterConditions,
   parseTrackerHiddenFields,
+  isStoryTextRow,
   isTrackerFieldHidden,
   worldTrackerLockKey,
   characterTrackerLockKey,
@@ -810,7 +811,9 @@ export function selectAdvancedMemoryMessages(
         message.role === "assistant" ||
         message.role === "narrator" ||
         // A Game checkpoint restore note: the GM's history keeps it, so the live window must too.
-        (message.role === "system" && typeof extra.gameStateAnchor === "string")) &&
+        (message.role === "system" && typeof extra.gameStateAnchor === "string") ||
+        // Text messages in the story (#11157): its history, so memory and the live window read them.
+        (message.role === "system" && isStoryTextRow(extra))) &&
       (message.content.trim().length > 0 ||
         (Array.isArray(extra.attachments) && extra.attachments.length > 0) ||
         keepEmptyIds.has(message.id))
@@ -1114,7 +1117,7 @@ function speakerName(ctx: Context, message: AdvancedMemoryMessage): string {
       ? persona.name
       : "User"
     : ((message.characterId ? ctx.names.get(message.characterId) : null) ??
-        (message.role === "narrator" ? "Narrator" : "Character"));
+        (message.role === "narrator" || isStoryTextRow(object(message.extra)) ? "Narrator" : "Character"));
 }
 
 function messageText(ctx: Context, message: AdvancedMemoryMessage, index: number): string {

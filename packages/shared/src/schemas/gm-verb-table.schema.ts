@@ -227,6 +227,7 @@ export const ENGINE_OWNED_METADATA_KEY_PREFIXES = Object.freeze([
   "knowledge",
   "last",
   "longTermMemory",
+  "linked",
   "location",
   "lorebook",
   "macro",

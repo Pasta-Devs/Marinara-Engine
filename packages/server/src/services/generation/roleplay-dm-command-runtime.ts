@@ -1,4 +1,5 @@
 import {
+  STORY_TEXT_ROW_EXTRA,
   formatRoleplayDmReplyText,
   readRoleplayTextEnvelope,
   formatRoleplayPersonaDmText,
@@ -13,6 +14,7 @@ import { parseExtra } from "./prompt-attachments.js";
 import { getActivityState, recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
 import type { CharacterCommand, DirectMessageCommand } from "../conversation/character-commands.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
+import { linkTakesStoryTexts } from "../conversation/roleplay-dm-thread.js";
 import { storyChatIdOf } from "../conversation/story-link.js";
 import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "./roleplay-dm-utils.js";
 
@@ -25,7 +27,7 @@ type ChatRow = {
   personaId?: unknown;
   personaCharacterId?: unknown;
   connectionId?: unknown;
-  connectedChatId?: unknown;
+  connectedChatId?: string | null;
 };
 
 type MessageRow = {
@@ -189,19 +191,26 @@ async function ensureRoleplayContextCard(
   return contextMsg;
 }
 
-/** The Roleplay's linked Conversation, or null when it has none. */
-async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): Promise<ChatRow | null> {
+/**
+ * The Roleplay's linked Conversation, or null when it has none. Its characters can be texted either way; the texts go
+ * there only with `takesTexts`, and to private chats when the link is out of character (#11192).
+ */
+async function linkedConversationOf(
+  chats: ChatsStore,
+  roleplayChatId: string,
+): Promise<{ chat: ChatRow; takesTexts: boolean } | null> {
   const roleplay = await chats.getById(roleplayChatId);
   const connectedId = typeof roleplay?.connectedChatId === "string" ? roleplay.connectedChatId : null;
   const connected = connectedId ? await chats.getById(connectedId) : null;
   // A stale pointer: the Conversation was relinked to another Roleplay since, so it isn't this story's chat anymore.
-  return connected?.mode === "conversation" && connected.connectedChatId === roleplayChatId ? connected : null;
+  if (!roleplay || connected?.mode !== "conversation" || connected.connectedChatId !== roleplayChatId) return null;
+  return { chat: connected, takesTexts: linkTakesStoryTexts(roleplay, connected) };
 }
 
 /**
  * The linked Conversation's name and the names of its characters, for the narrator's dm command: a text from anyone
- * else goes to a private chat, so the narrator should know who is there. Null with no link or a stale one; undefined
- * when the read failed, so the prompt says nothing about where texts go rather than something wrong.
+ * else goes to a private chat, so the narrator should know who is there. Null when every text goes to a private chat:
+ * with no link, a stale one or one that is out of character. Undefined when the read failed, so the prompt says nothing about where texts go rather than something wrong.
  */
 export async function linkedChatForDmPrompt(
   chats: Pick<ChatsStore, "getById">,
@@ -211,10 +220,10 @@ export async function linkedChatForDmPrompt(
   // Only a hint for the prompt: a failed read leaves it out rather than failing the reply or the preview.
   try {
     const linked = await linkedConversationOf(chats as ChatsStore, roleplayChatId);
-    if (!linked) return null;
-    const rows = await characters.getByIds(parseChatCharacterIdsForDm(linked.characterIds));
+    if (!linked?.takesTexts) return null;
+    const rows = await characters.getByIds(parseChatCharacterIdsForDm(linked.chat.characterIds));
     return {
-      name: typeof linked.name === "string" && linked.name.trim() ? linked.name.trim() : "Conversation",
+      name: linked.chat.name?.trim() || "Conversation",
       characterNames: rows.map(readCharacterNameFromRow).filter((name) => name.trim().length > 0),
     };
   } catch (error) {
@@ -263,10 +272,13 @@ export class PersonaDmError extends Error {}
 export const PERSONA_DM_MAX_LENGTH = 4000;
 
 /**
- * The player texts a character from a Roleplay (/dm, #10937). The text goes to the linked Conversation, or with
- * `private` (or no linked chat) to a 1:1 chat with the character, after a "From <roleplay>" card with the latest
- * narrator reply. The Roleplay gets a row with the text in the narrator's bracket form; nothing is generated here,
- * the client asks for the character's reply.
+ * The player texts a character from a Roleplay (/dm, #10937). The text goes to the linked Conversation when that link is
+ * part of the story, or with `private`, no linked chat or an out-of-character one to a 1:1 chat with the character,
+ * after a "From <roleplay>" card with the latest narrator reply. The Roleplay gets a row with the text in the narrator's
+ * bracket form; nothing is generated here, the client asks for the character's reply.
+ *
+ * Texting everyone in an out-of-character chat is the exception: that is talk about the story, so it is an ordinary
+ * message there (#11192). Nothing marks it as a text, so no card, loop or story prompt can pick it up.
  */
 export async function sendPersonaRoleplayDm(args: {
   chats: ChatsStore;
@@ -289,13 +301,35 @@ export async function sendPersonaRoleplayDm(args: {
 
   // The linked Conversation, if the character is in it: only its characters can answer there. Otherwise the text
   // goes to the private chat, the same silent fallback as having no link.
-  const linkedRow = await linkedConversationOf(args.chats, roleplayChat.id);
+  const link = await linkedConversationOf(args.chats, roleplayChat.id);
+  const linkedRow = link?.chat ?? null;
   const linkedId = linkedRow?.id ?? null;
   const characterId = args.characterId;
   // No character: the text goes to the linked chat for everyone, never to a private chat.
   if (characterId === null) {
-    if (!linkedRow) throw new PersonaDmError("This Roleplay has no linked chat");
+    if (!link) throw new PersonaDmError("This Roleplay has no linked chat");
     if (args.private) throw new PersonaDmError("A private text needs a character");
+    if (!link.takesTexts) {
+      const sent = await args.chats.createMessage({
+        chatId: link.chat.id,
+        role: "user",
+        characterId: null,
+        content: text,
+        extra: args.personaSnapshot ? { personaSnapshot: args.personaSnapshot } : {},
+      });
+      if (typeof sent?.id !== "string") throw new Error("Failed to save the message");
+      recordUserActivity(link.chat.id);
+      return {
+        chatId: link.chat.id,
+        chatName: link.chat.name ?? args.characterName,
+        created: false,
+        linked: true,
+        outOfCharacter: true,
+        replyFor: null,
+        messageId: sent.id,
+        storyMessageId: null,
+      };
+    }
   }
   const linkedCast = linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds) : [];
   const inLinkedCast = !!linkedRow && (characterId === null || linkedCast.includes(characterId));
@@ -323,7 +357,7 @@ export async function sendPersonaRoleplayDm(args: {
           .slice(0, 4000)
       : "";
 
-  const linkedChat = args.private ? null : linkedRow;
+  const linkedChat = args.private || !link?.takesTexts ? null : linkedRow;
   let targetChat: ChatRow;
   let created = false;
   if (linkedChat && inLinkedCast) {
@@ -402,6 +436,7 @@ export async function sendPersonaRoleplayDm(args: {
       characterId: null,
       content: formatRoleplayPersonaDmText(args.personaName, args.characterName, text),
       extra: {
+        ...STORY_TEXT_ROW_EXTRA,
         roleplayPersonaDm: {
           chatId: targetChat.id,
           messageId: sent.id,
@@ -447,6 +482,7 @@ export async function sendPersonaRoleplayDm(args: {
     chatName: targetChat.name ?? `DM with ${args.characterName}`,
     created,
     linked: !isPrivate,
+    outOfCharacter: false,
     replyFor: characterId === null || (severalInChat && !individual) ? null : characterId,
     messageId: sent.id,
     storyMessageId: storyRow.id,
@@ -456,7 +492,7 @@ export async function sendPersonaRoleplayDm(args: {
 /**
  * The reply to a player's /dm comes back to the story (#10961). After a reply is saved in a chat, the first character
  * reply after the player's latest text from a Roleplay becomes a "Text from <name>" card there, or updates the card when
- * that reply was regenerated. Later talk crosses over only with <influence>. A text whose "You texted" card was deleted
+ * that reply was regenerated. Later talk reaches the story with its next turn (story-texts.ts). A text whose "You texted" card was deleted
  * gets no reply card. Returns the Roleplay it wrote to, or null when nothing changed.
  */
 export async function syncPersonaDmReplyCard(
@@ -667,7 +703,7 @@ export async function syncPersonaDmReplyCard(
     role: "system",
     characterId: null,
     content,
-    extra: card,
+    extra: { ...STORY_TEXT_ROW_EXTRA, ...card },
   });
   if (typeof created?.id === "string") {
     await chats.updateMessageExtra(args.replyMessageId, {
@@ -931,15 +967,26 @@ async function runRoleplayDmCommand(
     roleplayDmOrigin: { sourceChatId: args.chatId, sourceMessageId: args.messageId || null },
   };
   // Written only with a real message to point at; the Roleplay's card opens it.
-  const recordDelivery = async (deliveredChatId: string, dmMessageId: unknown) => {
+  const recordDelivery = async (
+    deliveredChatId: string,
+    dmMessageId: unknown,
+    where: { private?: boolean; groupName?: string },
+  ) => {
     if (typeof dmMessageId !== "string" || !dmMessageId) return;
     await patchDmActivity(args.chats, command, (item) => ({
       ...item,
-      dm: { chatId: deliveredChatId, messageId: dmMessageId, characterName: targetName, characterId: targetCharId },
+      dm: {
+        chatId: deliveredChatId,
+        messageId: dmMessageId,
+        characterName: targetName,
+        characterId: targetCharId,
+        ...where,
+      },
     }));
   };
 
-  const linkedRow = await linkedConversationOf(args.chats, args.chatId);
+  const link = await linkedConversationOf(args.chats, args.chatId);
+  const linkedRow = link?.chat ?? null;
   const linkedConversationId = linkedRow?.id ?? null;
   // The Roleplay as it is now: generation read it when the turn began, and its cast or link may have changed since.
   // A failed or empty read fails the DM (the activity says so), as a failed link lookup does: the turn's copy may list
@@ -948,7 +995,7 @@ async function runRoleplayDmCommand(
   if (!roleplayNow) throw new PersonaDmError("the Roleplay is gone");
   // Only the linked Conversation's own characters text there; anyone else in the story texts privately, as the
   // persona's /dm does. Posting a stranger's text in the group showed it under another member's name.
-  // `to="private"` skips the linked Conversation for anyone (#10937).
+  // `to="private"` skips the linked Conversation for anyone (#10937), and so does an out-of-character link (#11192).
   const inLinkedCast = !!linkedRow && parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId);
   const inStoryCast = inLinkedCast || parseChatCharacterIdsForDm(roleplayNow.characterIds).includes(targetCharId);
   // A private chat is for the story's people only: a library character outside both casts fails (the activity says
@@ -958,7 +1005,7 @@ async function runRoleplayDmCommand(
   if ((command.to === "private" || staleLink || linkedRow) && !inStoryCast) {
     throw new PersonaDmError("private DM target is not in the story or its linked chat");
   }
-  if (linkedConversationId && command.to !== "private" && inLinkedCast) {
+  if (linkedRow && linkedConversationId && link?.takesTexts && command.to !== "private" && inLinkedCast) {
     const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);
     const dmMessage = await args.chats
       .createMessage({
@@ -984,7 +1031,9 @@ async function runRoleplayDmCommand(
       });
     }
 
-    await recordDelivery(linkedConversationId, dmMessage?.id);
+    const groupName =
+      parseChatCharacterIdsForDm(linkedRow.characterIds).length > 1 ? (linkedRow.name?.trim() ?? "") : "";
+    await recordDelivery(linkedConversationId, dmMessage?.id, groupName ? { groupName } : {});
     args.sendAssistantAction({
       action: "dm_posted",
       chatId: linkedConversationId,
@@ -1056,7 +1105,7 @@ async function runRoleplayDmCommand(
     throw dmWriteErr;
   }
 
-  await recordDelivery(targetChat.id, dmMessage?.id);
+  await recordDelivery(targetChat.id, dmMessage?.id, { private: true });
   args.sendAssistantAction({
     action: createdNewChat ? "chat_created" : "dm_posted",
     chatId: targetChat.id,

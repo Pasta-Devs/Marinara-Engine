@@ -204,6 +204,7 @@ import { appendImportTags, DEFAULT_IMPORT_TAGS, type ImportTagChoice } from "../
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { Spinner } from "../ui/Spinner";
 import { Button } from "../ui/Button";
+import { handleMenuKeyDown, MenuItems } from "../ui/Popover";
 import { Input } from "../ui/Input";
 
 // Opened from a menu only, so it loads on first use instead of weighing on the AppShell chunk.
@@ -4147,11 +4148,28 @@ function UserStatusFooter({
   const [open, setOpen] = useState(false);
   const [activityFocused, setActivityFocused] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const statusMenuRef = useRef<HTMLDivElement>(null);
+  const statusButtonRef = useRef<HTMLButtonElement>(null);
   const activityInputRef = useRef<HTMLInputElement>(null);
 
   // A press outside the footer, or Escape, closes the status menu. Escape closes it before the sidebar: with Escape off,
   // the open menu would sit on top of the phone sheet's layer and the press would close nothing.
   useDismiss(ref, open, () => setOpen(false), { back: false });
+
+  // The arrow keys work from a row, so opening focuses the current status, like the right-click menus. Closing hands
+  // focus back to the button, unless a press has already moved it elsewhere.
+  useEffect(() => {
+    if (!open) return;
+    const menu = statusMenuRef.current;
+    const button = statusButtonRef.current;
+    (menu?.querySelector<HTMLElement>('[aria-checked="true"]') ?? menu?.querySelector("button"))?.focus({
+      preventScroll: true,
+    });
+    return () => {
+      const active = document.activeElement;
+      if (!active || active === document.body || menu?.contains(active)) button?.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   const current = STATUS_OPTIONS.find((s) => s.value === userStatus) ?? STATUS_OPTIONS[0]!;
   const recentActivitySuggestions = useMemo(() => {
@@ -4181,29 +4199,31 @@ function UserStatusFooter({
     <div ref={ref} className="mari-status-footer relative border-t border-[var(--border)]/30 px-3 py-2">
       {/* Popup */}
       {open && (
-        <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
-          {STATUS_OPTIONS.map((opt) => (
-            <Button
-              key={opt.value}
-              onClick={() => {
-                setUserStatusManual(opt.value);
-                setOpen(false);
-              }}
-              selected={userStatus === opt.value}
-              className="w-full justify-start px-2.5 py-2 text-left"
-            >
-              <span className={`h-2 w-2 rounded-full ${opt.color}`} />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-medium text-[var(--foreground)]">{opt.label}</div>
-                <div className="text-[0.625rem] text-[var(--muted-foreground)]">{opt.description}</div>
-              </div>
-            </Button>
-          ))}
+        <div
+          ref={statusMenuRef}
+          role="menu"
+          aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
+          onKeyDown={handleMenuKeyDown}
+          className="mari-menu absolute bottom-full left-2 right-2 mb-1 overflow-hidden py-1"
+        >
+          <MenuItems
+            items={STATUS_OPTIONS.map((opt) => ({
+              label: opt.label,
+              hint: opt.description,
+              icon: <span className={`block h-2 w-2 rounded-full ${opt.color}`} />,
+              checked: userStatus === opt.value,
+              onSelect: () => setUserStatusManual(opt.value),
+            }))}
+            onClose={() => setOpen(false)}
+          />
         </div>
       )}
       <div className="flex min-w-0 items-center gap-1.5">
         <Button
+          ref={statusButtonRef}
           onClick={() => setOpen((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={open}
           className="mari-chrome-control mari-chrome-control--small min-w-0 shrink-0 px-1.5 py-1 max-md:h-9 max-md:min-h-9"
           // What it is and who sees it, not only what clicking does (QC panel 7 p3-26).
           title={localizeUi("ui.layout.userstatusfooter.statusHint")}
@@ -4242,22 +4262,25 @@ function UserStatusFooter({
             className="min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
           />
           {activityFocused && !open && recentActivitySuggestions.length > 0 && (
-            <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
+            <div className="mari-menu absolute bottom-full left-2 right-2 mb-1 p-1.5">
               <div className="px-2 pb-1 pt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
                 {localizeUi("ui.layout.userstatusfooter.recentStatus")}
               </div>
               {recentActivitySuggestions.map((activity) => {
                 const removeLabel = localizeUi("ui.layout.userstatusfooter.removeRecentStatus", { activity });
                 return (
-                  <div key={activity} className="mari-recent-status-row relative flex">
-                    <Button
+                  <div
+                    key={activity}
+                    className="relative flex rounded-lg transition-colors focus-within:bg-[var(--accent)] hover:bg-[var(--accent)]"
+                  >
+                    <button
+                      type="button"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => applyRecentActivity(activity)}
-                      size="small"
-                      className="w-full px-8! text-xs max-md:px-9!"
+                      className="min-w-0 flex-1 truncate py-1.5 ps-2 pe-8 rounded-lg text-start text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] max-md:min-h-9 max-md:pe-9"
                     >
-                      <span className="truncate">{activity}</span>
-                    </Button>
+                      {activity}
+                    </button>
                     <button
                       type="button"
                       aria-label={removeLabel}
@@ -4268,8 +4291,8 @@ function UserStatusFooter({
                         forgetUserActivity(activity);
                       }}
                       className={cn(
-                        "absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-lg text-[var(--marinara-chat-chrome-button-text)] transition-colors max-md:w-9 rtl:left-0 rtl:right-auto",
-                        "hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+                        "absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors max-md:w-9 rtl:left-0 rtl:right-auto",
+                        "hover:text-[var(--foreground)] focus-visible:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
                       )}
                     >
                       <X size="0.75rem" className="mari-rgb-static-icon" aria-hidden="true" />

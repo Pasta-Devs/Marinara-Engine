@@ -32,6 +32,8 @@ import {
   isOpenAIAlwaysReasoningGpt5Model,
   isClaudeStrictRequestModel,
   isGeminiModel,
+  isGeminiHeliumModel,
+  isGeminiThinkingLevelModel,
   isGeminiStrictRequestModel,
   isMistralAdjustableReasoningModel,
   isMistralGlm53Model,
@@ -288,6 +290,7 @@ export function isCustomGatewayReasoningModel(model: string): boolean {
     /^gpt-(?:[5-9]|\d{2,})(?:$|[-.])/u.test(id) ||
     id.startsWith("gpt-oss") ||
     /^claude-(?:3[.-]7-|[a-z]+-(?:[4-9]|\d{2,})(?:$|[-.]))/u.test(id) ||
+    isGeminiHeliumModel(id) ||
     /^gemini-(?:2\.5|[3-9]|\d{2,})(?:$|[-.])/u.test(id) ||
     /^deepseek-(?:reasoner|r\d|v3\.[1-9]|v[4-9])/u.test(id) ||
     /^(?:qwen3|qwq)/u.test(id) ||
@@ -2251,7 +2254,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     model: string | undefined,
     reasoningPayload: Record<string, unknown>,
   ): LLMToolCall[] {
-    if (!model || !/(?:^|\/)gemini-(?:[3-9]|\d{2,})/u.test(capabilityModelId(model))) return toolCalls;
+    if (!model || !isGeminiModel(model) || !isGeminiThinkingLevelModel(model)) return toolCalls;
     if (this.isOpenRouterEndpoint() || reasoningPayload.reasoning_details) return toolCalls;
     const signed = toolCalls.some((toolCall) => {
       const google = OpenAIProvider.asRecord(toolCall.extra_content?.google);

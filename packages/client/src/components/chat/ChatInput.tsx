@@ -46,7 +46,8 @@ import { useThemedPlaceholder } from "../../hooks/use-themed-placeholder";
 import { useCommitSpatialOwnerTurn } from "../../hooks/use-spatial-context";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
-import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, chatKeys } from "../../hooks/use-chats";
+import { useChat, useCreateMessage, useDeleteMessage, useUpdateMessageExtra, chatKeys } from "../../hooks/use-chats";
+import { linkedRoleplayChoice } from "../../lib/linked-roleplay";
 import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
@@ -270,6 +271,7 @@ export const ChatInput = memo(function ChatInput({
   const removeFromResponseQueue = useChatStore((s) => s.removeFromResponseQueue);
   const clearResponseQueue = useChatStore((s) => s.clearResponseQueue);
   const activeChat = useChatStore((s) => s.activeChat);
+  const { data: linkedConversation } = useChat(mode === "roleplay" ? (activeChat?.connectedChatId ?? null) : null);
   const { data: contextConnections = [] } = useConnections();
   const sidecarMaxContext = useSidecarStore((state) => state.config.contextSize);
   const sidecarUseAsMainDefault = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
@@ -732,10 +734,12 @@ export const ChatInput = memo(function ChatInput({
       ...(mode === "roleplay"
         ? {
             sendPersonaDm: async (input: { characterId?: string; message: string; private: boolean }) => {
-              const sent = await api.post<{ chatId: string; created: boolean; replyFor: string | null }>(
-                `/chats/${activeChatId}/persona-dm`,
-                input,
-              );
+              const sent = await api.post<{
+                chatId: string;
+                created: boolean;
+                replyFor: string | null;
+                outOfCharacter: boolean;
+              }>(`/chats/${activeChatId}/persona-dm`, input);
               for (const chatId of [activeChatId, sent.chatId]) {
                 void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
                 void qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
@@ -765,9 +769,9 @@ export const ChatInput = memo(function ChatInput({
                 await generate({
                   chatId: sent.chatId,
                   connectionId: null,
-                  skipPresenceDelay: true,
-                  // A text from the story is answered on the story's time, not the real-time schedule (#10980).
-                  presenceBypass: "story",
+                  // A text from the story is answered on the story's time, not the real-time schedule (#10980). Talk
+                  // in an out-of-character chat is answered like any message there.
+                  ...(sent.outOfCharacter ? {} : { skipPresenceDelay: true, presenceBypass: "story" as const }),
                   ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
                 });
               };
@@ -2311,6 +2315,7 @@ export const ChatInput = memo(function ChatInput({
         persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
         hasLinkedChat={mode === "roleplay" && typeof activeChat?.connectedChatId === "string"}
+        linkedChatOutOfCharacter={linkedRoleplayChoice(activeChat, linkedConversation) === "outOfCharacter"}
         impersonatePrompt={
           typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
         }

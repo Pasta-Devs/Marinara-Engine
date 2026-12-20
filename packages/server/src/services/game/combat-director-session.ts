@@ -143,7 +143,13 @@ import { logger } from "../../lib/logger.js";
 import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-route-utils.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 import { loadBestiary, loadFightCatalogs, proposedSheetLists } from "./combat-director-catalogs.js";
-import { dungeonFightEndPatch, dungeonFoesHere, dungeonSiteHere, dungeonSiteReplies, gameDay } from "./dungeon-spawns.service.js";
+import {
+  dungeonFightEndPatch,
+  dungeonFoesHere,
+  dungeonSiteHere,
+  dungeonSiteReplies,
+  gameDay,
+} from "./dungeon-spawns.service.js";
 import { loadGameWorld } from "./game-world.service.js";
 
 /** A persona card row read as its fields (null when missing). */
@@ -1135,6 +1141,7 @@ export function createCombatDirectorSessions(
         });
         if (seats) roomSeats.set(state, seats);
         let session: RulesetSession | null = null;
+        let sheetsChanged = false;
         if (input.style === "ruleset" && resolved) {
           if (resolved.status !== "ok")
             return { code: 400, body: { error: "This game does not pin a ruleset this install can read." } };
@@ -1442,8 +1449,10 @@ export function createCombatDirectorSessions(
             unit.orders = orders;
           }
           state.rulesetFight = built.fight;
+          sheetsChanged = built.sheetsChanged === true;
           // A party the Engine plays all of has nobody for the player to set down.
-          if (built.fight.deploy && rulesetDeployers(state, built.fight).length === 0) rulesetBeginFight(built.fight);
+          if (built.fight.deploy && rulesetDeployers(state, built.fight).length === 0)
+            sheetsChanged = rulesetBeginFight(definition, state, built.fight);
           syncRulesetCombatants(definition, state);
           state.stage = rulesetDirectorStage(state);
           session = { definition, packageId: resolved.packageId };
@@ -1474,19 +1483,31 @@ export function createCombatDirectorSessions(
           );
           combatDirectorView(state);
         }
-        const rowId = await store.create({
-          chatId: input.chatId,
-          messageId: input.anchor,
-          swipeIndex: 0,
-          gameType: COMBAT_DIRECTOR_NAMESPACE,
-          schemaVersion: 1,
-          state: JSON.stringify(state),
-          committed: true,
-        });
+        const create = () =>
+          store.create({
+            chatId: input.chatId,
+            messageId: input.anchor,
+            swipeIndex: 0,
+            gameType: COMBAT_DIRECTOR_NAMESPACE,
+            schemaVersion: 1,
+            state: JSON.stringify(state),
+            committed: true,
+          });
+        let live: RulesetLiveStates | undefined;
+        // A first turn that changed a sheet changes the stored one with the fight, or neither is kept.
+        const rowId =
+          sheetsChanged && state.rulesetFight
+            ? await withChatMetadataPatchQueue(input.chatId, () =>
+                db.transaction(async () => {
+                  live = await writeRulesetLive(input.chatId, input.anchor, state.rulesetFight!);
+                  return create();
+                }),
+              )
+            : await create();
         state.instanceId = rowId;
         rememberFight(input.chatId, input.anchor);
         options.room?.changed(input.chatId);
-        return { code: 200, body: { session: sessionView(state, session) } };
+        return { code: 200, body: { session: sessionView(state, session), ...(live ? { rulesetLive: live } : {}) } };
       });
     } catch (err) {
       logger.warn(err, "Unable to start directed combat");

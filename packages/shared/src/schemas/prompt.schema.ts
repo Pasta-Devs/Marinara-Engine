@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REASONING_EFFORT_LEVELS } from "../types/prompt.js";
 import { partialInput } from "../utils/zod-input.js";
 import {
   GAME_CONTENT_BOUNDARIES_MAX_CHARS,
@@ -128,6 +129,8 @@ export const markerConfigSchema = z.object({
   agentType: z.string().optional(),
 });
 
+export const reasoningEffortSchema = z.enum(REASONING_EFFORT_LEVELS).nullable();
+
 export const generationParametersSchema = z.object({
   temperature: z.number().min(0).max(2).default(1),
   topP: z.number().min(0).max(1).default(1),
@@ -137,7 +140,7 @@ export const generationParametersSchema = z.object({
   maxContext: z.number().int().min(1).default(128000),
   frequencyPenalty: z.number().min(-2).max(2).default(0),
   presencePenalty: z.number().min(-2).max(2).default(0),
-  reasoningEffort: z.enum(["low", "medium", "high", "xhigh", "maximum"]).nullable().default(null),
+  reasoningEffort: reasoningEffortSchema.default(null),
   verbosity: z.enum(["low", "medium", "high"]).nullable().default(null),
   serviceTier: z.enum(["flex", "priority"]).nullable().default(null),
   assistantPrefill: z.string().default(""),

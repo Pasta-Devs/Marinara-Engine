@@ -67,6 +67,7 @@ import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { pickFiles } from "../../lib/pick-files";
 import { spotifyKeys } from "../../lib/query-keys";
 import { spriteKeys } from "../../hooks/use-characters";
+import { describedSelectOptions } from "../../lib/select-options";
 
 export type MusicProvider = MusicPlayerSource;
 export type CustomMusicSource = "game-assets" | "folder";
@@ -689,7 +690,7 @@ function PromptTemplateSelect({
           label={localizeUi("ui.chat.prompttemplateselect.promptMode")}
           value={activeOption?.id ?? DEFAULT_AGENT_PROMPT_TEMPLATE_ID}
           disabled={disabled}
-          options={options.map((option) => ({ value: option.id, label: option.name }))}
+          options={describedSelectOptions(options)}
           onChange={onChange}
           className="w-full rounded-md bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
         />

@@ -4,6 +4,7 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  Dices,
   Folder,
   FolderInput,
   FolderPlus,
@@ -351,6 +352,11 @@ export function BackgroundPicker({
     startBackgroundTouchDrag,
     versionGroups,
   } = library;
+  const canRandomize = backgrounds.some((background) => background.url !== selected);
+  const handleRandomBackground = () => {
+    const others = backgrounds.filter((background) => background.url !== selected);
+    if (others.length) onSelect(others[Math.floor(Math.random() * others.length)]!.url);
+  };
   // Weather and time of day versions sit under their plain picture (as in Library > Backgrounds), not in the grid.
   const pickableBackgrounds = visibleBackgrounds.filter((background) => !versionGroups.baseOf.has(background.id));
   const plainBackgroundCount = backgrounds.length - versionGroups.baseOf.size;
@@ -873,6 +879,22 @@ export function BackgroundPicker({
                 </span>
               </span>
             </button>
+            {canRandomize && (
+              // A random other picture, beside the clear button on the preview.
+              <button
+                type="button"
+                onClick={handleRandomBackground}
+                aria-label={localizeUi("settings.backgroundPicker.randomBackground")}
+                title={localizeUi("settings.backgroundPicker.randomBackground")}
+                data-background-random=""
+                className={cn(
+                  "absolute top-2 flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/15 transition-transform active:scale-90",
+                  selected ? "right-12 max-sm:right-[3.75rem]" : "right-2",
+                )}
+              >
+                <Dices size="0.875rem" aria-hidden="true" />
+              </button>
+            )}
             {selected && (
               <button
                 type="button"

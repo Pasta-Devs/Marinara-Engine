@@ -83,7 +83,11 @@ export interface SlashCommandContext {
    */
   impersonateDraft?: (direction: string) => Promise<boolean> | boolean;
   /** Roleplay: texts a character from the story (/dm, #10937) and asks for their reply. Absent elsewhere. */
-  sendPersonaDm?: (input: { characterId?: string; message: string; private: boolean }) => Promise<unknown>;
+  sendPersonaDm?: (input: {
+    characterId?: string;
+    message: string;
+    private: boolean;
+  }) => Promise<{ outOfCharacter?: boolean } | void>;
   /** Insert a message directly into the chat (no LLM) */
   createMessage: (data: {
     role: string;
@@ -937,7 +941,10 @@ const COMMANDS: SlashCommand[] = [
       if (!rest) return usage();
       const send = async (input: { characterId?: string; message: string }) => {
         try {
-          await ctx.sendPersonaDm!({ ...input, private: isPrivate });
+          const sent = await ctx.sendPersonaDm!({ ...input, private: isPrivate });
+          // Talk in an out-of-character chat leaves no card in the Roleplay, so say where it went (#11192).
+          if (sent?.outOfCharacter)
+            return { handled: true, feedback: await translateSlash("chat.slash.dm.outOfCharacter") };
         } catch {
           // Thrown, not returned: the composer then gives back what you typed, with the error.
           throw new Error(await translateSlash("chat.slash.dm.failed"));
