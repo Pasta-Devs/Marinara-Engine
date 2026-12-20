@@ -234,6 +234,13 @@ try {
     assert.doesNotMatch(prompt, PRIVATE, "one prompt for everyone holds nobody's thoughts");
   }
 
+  // A merged group stays a group when the other card is gone.
+  const halfGone = await texts(await story(), [ada, "deleted-card"], { groupChatMode: "merged" });
+  for (const prompt of [...(await send(halfGone)), await dryRun(halfGone), await peek(halfGone)]) {
+    assert(prompt.includes(ADA_NOW), prompt);
+    assert.doesNotMatch(prompt, PRIVATE, "one readable card does not make it a one-to-one chat");
+  }
+
   // A reply by someone whose card is gone gets nobody's thoughts, also when only one character is left.
   const contextFor = (primaryCharacterId: string | null) =>
     buildConversationCurrentContextBlock({
@@ -241,7 +248,7 @@ try {
       convoCharInfo: [{ charId: ada, name: "Ada", status: "online", activity: "" }],
       finalMessages: [],
       personaName: "Fel",
-      ownStoryLines: new Map([[ada, ["ADA_THOUGHT"]]]),
+      ownStoryLines: { byCharacter: new Map([[ada, ["ADA_THOUGHT"]]]), soleCharacterId: ada },
       primaryCharacterId,
       wrapFormat: "xml",
     });

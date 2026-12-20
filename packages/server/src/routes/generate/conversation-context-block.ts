@@ -147,11 +147,11 @@ export function buildConversationCurrentContextBlock(args: {
       ? getExchangeIntentHint(autonomousIntentKey)
       : "";
 
-  const onlyReaderId = args.primaryCharacterId ?? (convoCharInfo.length === 1 ? convoCharInfo[0]!.charId : null);
+  const onlyReaderId = args.primaryCharacterId ?? args.ownStoryLines?.soleCharacterId;
   const contextLines = [
     ...statusLines,
     ...checkedPhoneLines,
-    ...((onlyReaderId && args.ownStoryLines?.get(onlyReaderId)) || []),
+    ...((onlyReaderId && args.ownStoryLines?.byCharacter.get(onlyReaderId)) || []),
     ...(shouldIncludeUserStatus ? [`${args.personaName}'s status: ${userStatusLine}.`] : []),
     ...(proactiveTurnLine ? [proactiveTurnLine] : []),
     ...(mentionLine ? [mentionLine] : []),
