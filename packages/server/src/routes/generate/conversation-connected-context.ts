@@ -16,12 +16,20 @@ import {
   formatChatEventLine,
   roleplayEvents,
 } from "../../services/conversation/chat-events.js";
+import { readStoryPeople, storyPersonLine, storyPersonPrivateLines } from "../../services/conversation/story-people.js";
 import { storyClockNow } from "../../services/conversation/story-time.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
 /** The clock of an in-world story: the time and date its tracker shows, or null when it shows neither. */
 export type StoryTime = { now: string | null };
+
+/** What only one character may read: their own thoughts and goal in the story (#11202). */
+export type OwnStoryLines = {
+  byCharacter: ReadonlyMap<string, readonly string[]>;
+  /** The only character in the chat. A group has none, also when the others' cards are gone. */
+  soleCharacterId: string | null;
+};
 
 /** How many of the Roleplay's latest events the Conversation reads. */
 const CONNECTED_ROLEPLAY_EVENTS = 20;
@@ -65,6 +73,7 @@ type ConnectedGameStateStore = {
     chatId: string,
     options?: { preferLatestVisible?: boolean; visibleAnchor?: { messageId: string; swipeIndex: number } | null },
   ): Promise<Record<string, unknown> | null | undefined>;
+  getRecent(chatId: string, limit?: number, through?: string | null): Promise<Record<string, unknown>[]>;
 };
 
 /** "Location: … | Time: … | Date: …" from a tracker snapshot, or null when it holds none of them. */
@@ -92,6 +101,11 @@ function parseCharacterIdList(value: unknown): string[] {
 export async function resolveConversationConnectedChatContext(args: {
   /** This Conversation, to tell whether its link to a Roleplay is in-world. */
   chatId?: string;
+  /**
+   * The active characters this prompt is written for, as its caller read them: the chat's own list can change while a
+   * reply is being made, and who reads thoughts has to match who the prompt is for.
+   */
+  characterIds?: readonly string[];
   connectedChatId: unknown;
   /** This Conversation's messages, to tell whether a text from the story still keeps it on the story's time. */
   messages?: readonly ConnectedChatMessage[];
@@ -106,13 +120,19 @@ export async function resolveConversationConnectedChatContext(args: {
   chats: ConnectedChatsStore;
   chars: ConnectedCharactersStore;
   gameStateStore: ConnectedGameStateStore;
+  agentsStore: Parameters<typeof readStoryPeople>[0]["agentsStore"];
+  /** Writing as the user (a dry run, or a regenerated user message): no character's thoughts belong in that prompt. */
+  impersonate?: boolean;
   wrapFormat: WrapFormat;
 }): Promise<{
   connectedChatBlock: string | null;
   commandStory: ConversationCommandStory | null;
   storyTime: StoryTime | null;
+  ownStoryLines: OwnStoryLines;
 }> {
-  if (!args.connectedChatId) return { connectedChatBlock: null, commandStory: null, storyTime: null };
+  const ownLines = new Map<string, string[]>();
+  let ownStoryLines: OwnStoryLines = { byCharacter: ownLines, soleCharacterId: null };
+  if (!args.connectedChatId) return { connectedChatBlock: null, commandStory: null, storyTime: null, ownStoryLines };
 
   let connectedChatBlock: string | null = null;
   let commandStory: ConversationCommandStory | null = null;
@@ -172,6 +192,34 @@ export async function resolveConversationConnectedChatContext(args: {
           connectedChatId: args.connectedChatId as string,
           metadata: args.chatMeta,
         }));
+    // Only while a text from the story is being answered: the rest of the time the schedules count (#11157).
+    const onStoryTime =
+      inWorld &&
+      readStoryLoop({
+        messages: args.messages ?? [],
+        roleplayChatId: connectedChat.id,
+        roleplayMessages: rpMessages,
+      }).open;
+    // For the same time, how the story last showed this chat's characters (#11202): what they wear and how they feel.
+    const characterIds = [...(args.characterIds ?? [])];
+    const people = onStoryTime
+      ? await readStoryPeople({
+          roleplay: connectedChat,
+          roleplayCharacterIds: rpCharIds,
+          characterIds,
+          currentState: visibleRpStateRow ?? null,
+          chars: args.chars,
+          agentsStore: args.agentsStore,
+          gameStateStore: args.gameStateStore,
+        })
+      : [];
+    const peopleLines: string[] = [];
+    for (const person of people) {
+      peopleLines.push(safe(storyPersonLine(person, (await characterName(person.characterId)) ?? "Unknown")));
+      const own = args.impersonate ? [] : storyPersonPrivateLines(person).map(safe);
+      if (own.length > 0) ownLines.set(person.characterId, own);
+    }
+    ownStoryLines = { byCharacter: ownLines, soleCharacterId: characterIds.length === 1 ? characterIds[0]! : null };
     const sceneDetails = sceneDetailsLine(rpState, safe);
     // The tracker follows the player: without a name, whoever answers takes the place for their own (#11182).
     const rpScene =
@@ -193,6 +241,12 @@ export async function resolveConversationConnectedChatContext(args: {
           .filter(Boolean)
           .join("\n"),
         rpScene ? nestedSection(rpScene, "Scene") : null,
+        peopleLines.length > 0
+          ? nestedSection(
+              ["How the roleplay last showed the characters in this chat:", ...peopleLines].join("\n"),
+              "Characters",
+            )
+          : null,
         nestedSection(recentMessageLines.join("\n"), "Recent Messages"),
       ]
         .filter(Boolean)
@@ -200,15 +254,7 @@ export async function resolveConversationConnectedChatContext(args: {
       "Connected Roleplay",
       args.wrapFormat,
     );
-    // Only while a text from the story is being answered: the rest of the time the schedules count (#11157).
-    if (
-      inWorld &&
-      readStoryLoop({
-        messages: args.messages ?? [],
-        roleplayChatId: connectedChat.id,
-        roleplayMessages: rpMessages,
-      }).open
-    ) {
+    if (onStoryTime) {
       const now = storyClockNow(rpState);
       storyTime = { now: now && safe(now) };
     }
@@ -295,5 +341,5 @@ export async function resolveConversationConnectedChatContext(args: {
     commandStory = { mode: "game", name: safeConnectedChatName, inWorld: false, exampleName: null };
   }
 
-  return { connectedChatBlock, commandStory, storyTime };
+  return { connectedChatBlock, commandStory, storyTime, ownStoryLines };
 }

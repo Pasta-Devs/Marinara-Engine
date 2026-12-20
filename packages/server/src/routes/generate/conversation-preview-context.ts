@@ -15,6 +15,7 @@ import {
 } from "../../services/generation/conversation-context-macros.js";
 import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import { hostsLiveRoom } from "../../services/multiplayer/generation-policy.js";
+import type { createAgentsStorage } from "../../services/storage/agents.storage.js";
 import type { createCharactersStorage } from "../../services/storage/characters.storage.js";
 import type { createChatsStorage } from "../../services/storage/chats.storage.js";
 import type { createGameStateStorage } from "../../services/storage/game-state.storage.js";
@@ -45,6 +46,8 @@ export async function resolveConversationPreviewContext(args: {
   chats: ChatsStorage;
   chars: ReturnType<typeof createCharactersStorage>;
   gameStateStore: ReturnType<typeof createGameStateStorage>;
+  agentsStore: ReturnType<typeof createAgentsStorage>;
+  impersonate?: boolean;
   wrapFormat: WrapFormat;
 }): Promise<{ connectedChatBlock: string | null; storyCommands: string | null; contextBlock: string }> {
   const { chat, chatMeta, chats, chars, personaName, wrapFormat } = args;
@@ -58,8 +61,9 @@ export async function resolveConversationPreviewContext(args: {
         getChat: (id) => chats.getById(id),
         characterName: characterNameLookup(chars),
       });
-  const { connectedChatBlock, commandStory, storyTime } = await resolveConversationConnectedChatContext({
+  const { connectedChatBlock, commandStory, storyTime, ownStoryLines } = await resolveConversationConnectedChatContext({
     chatId: chat.id,
+    characterIds: args.characterIds,
     connectedChatId: storyLink?.storyChatId ?? null,
     storyKind: storyLink?.kind,
     messages: args.messages,
@@ -70,6 +74,8 @@ export async function resolveConversationPreviewContext(args: {
     chats,
     chars,
     gameStateStore: args.gameStateStore,
+    agentsStore: args.agentsStore,
+    impersonate: args.impersonate,
     wrapFormat,
   });
 
@@ -91,6 +97,7 @@ export async function resolveConversationPreviewContext(args: {
     userMessage: args.userMessage,
     followsStoryTime: !inRoom && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null,
     storyTime,
+    ownStoryLines,
     primaryCharacterId: args.primaryCharacterId,
     wrapFormat,
   });

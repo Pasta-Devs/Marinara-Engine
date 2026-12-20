@@ -1400,6 +1400,10 @@ export async function prepareDryRun(
       chats,
       chars,
       gameStateStore: createGameStateStorage(db),
+      agentsStore,
+      // A regenerated user message is written as the user too, as in the live route.
+      impersonate:
+        impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
       wrapFormat,
     });
     previewContextBlock = contextBlock;
