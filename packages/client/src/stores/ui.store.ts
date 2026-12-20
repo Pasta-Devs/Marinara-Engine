@@ -222,6 +222,7 @@ export type SummaryPopoverSourceMode = "last" | "range";
 export const DEFAULT_ROLEPLAY_BACKGROUND_URL = "/api/backgrounds/file/Black.jpg";
 const DEFAULT_CONVERSATION_BACKGROUND_IMAGE_OPACITY = 45;
 export const DEFAULT_CONVO_GRADIENT = {
+  defaultsVersion: 2,
   dark: { from: "#121114", to: "#201f22" },
   light: { from: "#f2eff7", to: "#eae6f0" },
 } as const;
@@ -264,8 +265,17 @@ export function migrateConvoGradient(settings: Record<string, unknown>): boolean
     delete settings.convoGradientTo;
   }
   const gradient = settings.convoGradient as UIState["convoGradient"] | undefined;
-  if (gradient?.dark?.from !== legacy.from || gradient.dark.to !== legacy.to) return flat;
-  settings.convoGradient = { ...gradient, dark: DEFAULT_CONVO_GRADIENT.dark };
+  // The marker travels with the colors through both storage and sync. A later choice of the same
+  // two stops belongs to the user, even on a different device.
+  if (!gradient || (gradient.defaultsVersion ?? 1) >= DEFAULT_CONVO_GRADIENT.defaultsVersion) return flat;
+  const stock = gradient.dark?.from === legacy.from && gradient.dark.to === legacy.to;
+  // Start with the default key order. Sync compares JSON fingerprints to recognize an untouched profile.
+  settings.convoGradient = {
+    ...DEFAULT_CONVO_GRADIENT,
+    ...gradient,
+    defaultsVersion: DEFAULT_CONVO_GRADIENT.defaultsVersion,
+    dark: stock ? DEFAULT_CONVO_GRADIENT.dark : gradient.dark,
+  };
   return true;
 }
 
@@ -1432,6 +1442,7 @@ export interface UIState {
 
   // Conversation Gradient (per color-scheme)
   convoGradient: {
+    defaultsVersion?: number;
     dark: { from: string; to: string };
     light: { from: string; to: string };
   };

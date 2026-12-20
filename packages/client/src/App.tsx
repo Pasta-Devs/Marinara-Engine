@@ -778,8 +778,9 @@ export function App() {
       // The stock dark background already matches the editor. Only blend a card over a
       // custom surface or the light theme, otherwise the built-in wash would be applied twice.
       const card = computedStyle.getPropertyValue("--card").trim();
+      const defaultDarkCard = computedStyle.getPropertyValue("--marinara-default-dark-card").trim();
       const stockDark =
-        theme === "dark" && !background && literalBackground === defaultBackground && card === "#141414d9";
+        theme === "dark" && !background && literalBackground === defaultBackground && card === defaultDarkCard;
       root.style.setProperty("--marinara-shell-surface", toRgb(stockDark ? backdrop : paint(backdrop, card)));
       literalBackground = toRgb(paint(backdrop, computedStyle.getPropertyValue("--marinara-topbar-surface").trim()));
       probe.remove();
