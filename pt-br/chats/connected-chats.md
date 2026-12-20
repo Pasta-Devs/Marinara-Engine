@@ -20,11 +20,11 @@ Antes de começar: deixe os dois chats prontos. Veja [Como gerenciar a lista de 
 3. Clique em **Link to Roleplay or Game** (ligar a um Roleplay ou Game).
 4. Procure o chat no seletor e clique nele.
 
-Agora a seção mostra o nome e o modo do chat ligado, com um pequeno botão para desfazer a ligação. Para um Roleplay, ela também pergunta [o que a Conversation é](#out-of-character-or-part-of-the-story).
+Agora a seção mostra o nome e o modo do chat ligado, com um pequeno botão para desfazer a ligação. Clique no nome para abrir esse chat. Para um Roleplay, ela também pergunta [o que a Conversation é](#out-of-character-or-part-of-the-story).
 
 Se não funcionou: só aparecem no seletor os chats que ainda não estão ligados. Desfaça primeiro a ligação do outro chat.
 
-Para começar por um chat de Game, abra **Chat Settings → Connected Chats** desse chat, clique em **Link to Conversation** (ligar a uma Conversation) e escolha a Conversation. O chat de Roleplay não tem botão de ligação. Ele mostra a ligação depois que ela existe, então crie-a pelo lado da Conversation.
+Para começar pelo chat de Roleplay ou de Game, abra **Chat Settings → Connected Chats** desse chat, clique em **Link to Conversation** (ligar a uma Conversation) e escolha a Conversation.
 
 ### Desfazer uma ligação
 
