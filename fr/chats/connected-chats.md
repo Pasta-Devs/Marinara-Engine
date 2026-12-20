@@ -20,11 +20,11 @@ Avant de commencer : prépare les deux chats. Voir [Gérer ta liste de chats](ma
 3. Clique sur **Link to Roleplay or Game** (relier à un Roleplay ou un Game).
 4. Cherche le chat dans le sélecteur, puis clique dessus.
 
-La section affiche alors le nom et le mode du chat lié, avec un petit bouton de déliaison. Pour un Roleplay, elle demande aussi [ce qu'est la Conversation](#out-of-character-or-part-of-the-story).
+La section affiche alors le nom et le mode du chat lié, avec un petit bouton de déliaison. Clique sur le nom pour ouvrir ce chat. Pour un Roleplay, elle demande aussi [ce qu'est la Conversation](#out-of-character-or-part-of-the-story).
 
 Si ça n'a pas marché : seuls les chats qui ne sont pas déjà liés apparaissent dans le sélecteur. Délie d'abord l'autre chat.
 
-Pour partir d'un chat Game, ouvre **Chat Settings → Connected Chats** dans ce chat, clique sur **Link to Conversation** (relier à une Conversation) et choisis la Conversation. Un chat Roleplay n'a pas de bouton de liaison. Il affiche le lien une fois celui-ci créé : crée-le donc du côté Conversation.
+Pour partir plutôt du chat Roleplay ou Game, ouvre **Chat Settings → Connected Chats** dans ce chat, clique sur **Link to Conversation** (relier à une Conversation) et choisis la Conversation.
 
 ### Supprimer un lien
 
