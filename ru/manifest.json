@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "f80da748be1483207f0857b0295448cb771572d6",
+  "sourceCommit": "ed6e9c29029ba866baa72ac0d6b3f4afc8288f8d",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "205acddd26536b0269032bb1ee1bc806423482f5b49db33b3b5aea245ba59223",
-      "bytes": 28961
+      "sha256": "32200228c063cb8a6736a6d8c3382857f2ee62fd07ca531da44b97175b7cb273",
+      "bytes": 28987
     },
     {
       "path": "conversation/selfies.md",
