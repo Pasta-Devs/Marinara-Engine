@@ -690,7 +690,7 @@ Some systems keep dying as one number that rises and falls, not two counts of ro
 | Key               | What it does                                                                                                                                                                                                                                                                            |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `track`           | The counter a downed character carries. Required.                                                                                                                                                                                                                                       |
-| `wounded`         | Optional. A second counter: each time dying ends, it goes up by 1, and a character who drops again starts dying that much higher.                                                                                                                                                       |
+| `wounded`         | Optional. A second counter: each time dying ends, it goes up by 1, except by a `rescue` or a heal that says `sparesWounded`. A character who drops again starts dying that much higher.                                                                                                 |
 | `doomed`          | Optional. A third counter that lowers the number that kills. It clears when the character dies.                                                                                                                                                                                         |
 | `diesAt`          | Where the counter kills: a whole number from 1 to 20, or a value your sheet works out, so a feat can raise it.                                                                                                                                                                          |
 | `down`            | How far a blow that drops the character puts the counter, and how far a critical hit does. From 1 to 10 each.                                                                                                                                                                           |
@@ -768,7 +768,7 @@ First aid is a contest against the dying character's own recovery number (Capabi
 For somebody at dying 2 with a `dc` of 10, this is a check against 17. A success leaves them stable, and wounded goes up by 1 as usual. A critical failure raises their dying by 1, which can kill them or set off a `rescue`.
 
 - **`recoveryDc`** is a number from 0 to 100. It needs `"targetDying": true` and a dying rule with `kind: "value"`, and it takes the place of `defender`, `difficulty` and `defenderDc`. The fight offers the contest only against somebody dying who is not yet stable.
-- **`onCriticalLoss.raisesDying`** is a whole number from 1 to 10, and needs the same two things. It may stand alone or beside `appliesToActor`.
+- **`onCriticalLoss.raisesDying`** is a whole number from 1 to 10. It needs the same two things, and a fight with four results (`attackRoll.outcomes` set to `"resolution"`), as everything in `onCriticalLoss` does. It may stand alone or beside `appliesToActor`.
 - **A tool it needs.** A worn item can keep a condition on its wearer (`worn.keepsOn`), and the contest's `actorHolds` can ask for that condition, so first aid is offered only to somebody with the tools at hand.
 
 A heal that ends dying without raising wounded says `"sparesWounded": true`, on a catalog entry or an item's use. It is refused on anything but a `heal`, and in a ruleset whose dying rule has no `wounded`.
@@ -1694,15 +1694,15 @@ opponent is a wall; nothing solid may be entered and no corner may be cut betwee
 
 Take a Speed of 25 on a five-foot grid, in a turn of three actions on open ground:
 
-| The turn                                | Actions spent                                                                                        |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Walk 20 ft                              | 1                                                                                                    |
-| Walk 40 ft                              | 2                                                                                                    |
-| Walk 75 ft                              | 3                                                                                                    |
-| Walk 80 ft                              | Not offered                                                                                          |
-| Walk 10 ft, strike, walk 10 ft          | 3. The 15 ft left after the first walk is lost at the strike, so the second walk buys a Speed again. |
-| Strike three times                      | No walk is offered                                                                                   |
-| Walk 25 ft, then an option that costs 2 | 3                                                                                                    |
+| The turn | Actions spent |
+| --- | --- |
+| Walk 20 ft | 1 |
+| Walk 40 ft | 2 |
+| Walk 75 ft | 3 |
+| Walk 80 ft | Not offered |
+| Walk 10 ft, strike, walk 10 ft | 3. The 15 ft left after the first walk is lost at the strike, so the second walk buys a Speed again. |
+| Strike three times | No walk is offered |
+| Walk 25 ft, then an option that costs 2 | 3 |
 
 `dash` works as before: it grants a full Speed for what it costs. A ruleset with walking costs usually leaves `dash` out of `standard`. A condition that grants `dash` on its own budget is how an extra action that may only be spent moving is written.
 
@@ -2054,7 +2054,7 @@ The total of 8 misses by 7, which is a failure, and the natural 1 moves it down 
 
 - **`defenderDc`** is `{ "save": <save id> }` or `{ "check": <id in combat.checks> }`, with an optional `base` from 0 to 100 (10 when left out). The DC is `base` plus the target's number for that save or check at the moment of the contest. A target with no number for it counts 0.
 - **What the DC counts.** The target's condition modifiers to that save or check count, flat numbers and values read off its sheet with `add`, and modifiers of one kind count as in [Numbers of one kind](#numbers-of-one-kind). Nothing that belongs to a roll counts, because the target makes none: dice added to a roll, advantage or disadvantage, a bonus held back for after a roll, cover, and failing a save without rolling.
-- **One of four.** A contest names one of `defender`, `difficulty`, `defenderDc` and `recoveryDc` (see [First aid and healing that spares wounded](#first-aid-and-healing-that-spares-wounded)). `defenderDc` is refused in a `dice-pool` or `symbol-pool` fight, which has no total to meet it with, and on a contest with `pulls` or `from`, which is rolled against its hold's escape DC.
+- **One of four.** A contest names one of `defender`, `difficulty`, `defenderDc` and `recoveryDc` (see [First aid and healing that spares wounded](#first-aid-and-healing-that-spares-wounded)). `defenderDc` and `recoveryDc` are refused in a `dice-pool` or `symbol-pool` fight, which has no total to meet it with, and on a contest with `pulls` or `from`, which is rolled against its hold's escape DC.
 - **In a fight with two results**, the actor wins on a total that meets the DC, as with `difficulty`. `ties` does not apply.
 - **In a fight with four results** (`attackRoll.outcomes` set to `"resolution"`), a contest with `defenderDc`, `onCriticalWin` or `onCriticalLoss` reads the bands of `resolution.outcomes` by its margin over the DC, a natural 20 or 1 included. Both success bands win, and both failure bands lose. A `difficulty` contest with none of these keys is won or lost as before, with no band.
 - **`onCriticalWin`** takes the same keys as `onWin` and does them in place of `onWin` on a critical success. Without it, a critical success does what `onWin` says.
