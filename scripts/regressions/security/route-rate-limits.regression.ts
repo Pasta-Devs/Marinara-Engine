@@ -22,6 +22,7 @@ const {
   PROFESSOR_MARI_QUICK_RATE_LIMIT,
   SPRITE_RENAME_RATE_LIMIT,
   UTILITY_SIDECAR_RATE_LIMIT,
+  rateLimitAfterAccessHook,
   rateLimitHook,
   resetRateLimitBucketsForTests,
 } = await import("../../../packages/server/src/middleware/rate-limit.js");
@@ -87,6 +88,10 @@ async function registeredRoutes() {
     await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
   await app.register(async (scope) => {
     scope.decorate("db", await getDB());
+    scope.addHook("onRequest", async (request, reply) => {
+      if (request.headers["x-fixture-deny"]) return reply.status(401).send();
+    });
+    scope.addHook("onRequest", rateLimitAfterAccessHook);
     scope.addHook("preHandler", async (request, reply) => {
       if (!request.is404) return reply.send({ limit: request.routeOptions.config.rateLimit });
     });
@@ -140,6 +145,21 @@ async function checkRegisteredLimits() {
     assert.equal(otherClient.headers["ratelimit-remaining"], String(max - 1));
   }
   await runNamedCases([
+    {
+      name: "requests refused before access only count against the original shared limit",
+      run: async () => {
+        for (let index = 0; index < 120; index++) {
+          const denied = await app.inject({ method: "GET", url: "/api/fonts", headers: { "x-fixture-deny": "1" } });
+          assert.equal(denied.statusCode, 401);
+        }
+        const accepted = await app.inject({ method: "GET", url: "/api/fonts" });
+        assert.equal(accepted.statusCode, 200);
+        assert.equal(accepted.headers["ratelimit-remaining"], "119");
+        const shared = await app.inject({ method: "GET", url: "/api/fixture/web" });
+        assert.equal(shared.headers["ratelimit-remaining"], "478");
+        resetRateLimitBucketsForTests();
+      },
+    },
     {
       name: "the backup list shares the backup allowance",
       run: async () => {
