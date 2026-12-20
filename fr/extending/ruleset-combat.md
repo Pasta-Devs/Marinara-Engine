@@ -355,23 +355,27 @@ Certains systèmes tiennent l'agonie comme un seul nombre qui monte et descend, 
   "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
   "damageWhileDown": { "normal": 1, "critical": 2 },
   "condition": "unconscious",
-  "movesInitiative": true
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
 }
 ```
 
 | Clé | Rôle |
 | --- | --- |
 | `track` | Le compteur que porte un personnage à terre. Obligatoire. |
-| `wounded` | Facultatif. Un deuxième compteur : chaque fois que l'agonie prend fin, il monte de 1, et un personnage qui retombe commence à mourir d'autant plus haut. |
+| `wounded` | Facultatif. Un deuxième compteur : chaque fois que l'agonie prend fin, il monte de 1, sauf si elle s'achève par un `rescue` ou par des soins qui disent `sparesWounded`. Un personnage qui retombe commence à mourir d'autant plus haut. |
 | `doomed` | Facultatif. Un troisième compteur qui abaisse le nombre qui tue. Il est effacé quand le personnage meurt. |
 | `diesAt` | Où le compteur tue : un nombre entier de 1 à 20, ou une valeur que calcule ta fiche, de sorte qu'un don puisse la relever. |
 | `down` | Jusqu'où un coup qui met le personnage à terre porte le compteur, et jusqu'où le porte un coup critique. De 1 à 10 chacun. |
-| `recovery` | Le test simple fait au début de chaque tour du personnage : un dé (`count` vaut toujours 1) avec `sides` de 2 à 1000, contre `dc` plus le compteur actuel. |
+| `recovery` | Le test simple fait au début de chaque tour du personnage : un dé (`count` vaut toujours 1) avec `sides` de 2 à 1000, contre `dc` plus le compteur actuel. `dc` est un nombre entier de 1 à 100 ou, à partir de Capability API 1.876, une valeur que calcule ta fiche, de sorte qu'un don puisse l'abaisser. |
 | `damageWhileDown` | De combien un coup relève le compteur tant que le personnage est à terre, et de combien le relève un coup critique. |
 | `condition` | Facultatif. L'état dans lequel se trouve le personnage à terre. |
 | `movesInitiative` | Facultatif, seulement `true`. Un personnage qui tombe joue juste avant le tour pendant lequel il est tombé. |
+| `rescue` | Facultatif (Capability API 1.876). `pool` nomme une réserve vivante, comme des points de héros, dépensée en entier pour garder le personnage en vie quand le compteur le tuerait. Ce ne peut pas être la réserve où la santé est conservée. |
 
 `track`, `wounded` et `doomed` doivent être trois pistes vivantes simples et différentes. Une piste de blessures est refusée, de même qu'une piste qui peut être masquée ou celle où la santé est conservée. Chacune compte à partir de 0 : un `min` ou un `default` autre que 0 est donc refusé, ainsi qu'un `startFrom`. Un `diesAt` fixe, écrit comme un nombre ou comme une `const`, doit être un nombre entier de 1 à 20 et ne doit pas dépasser le maximum de `track`. Un `diesAt` que calcule ta fiche est ramené à ce maximum ; donne donc à la piste d'agonie un maximum au moins égal à la limite la plus haute que `diesAt` peut donner. Sinon le compteur ne peut pas lire la limite, et un personnage à la limite aurait le même aspect qu'un personnage juste en deçà.
+
+Un `recovery.dc` que calcule ta fiche est lu sur la fiche même du personnage en agonie à chaque test. Une fraction est tronquée à un nombre entier, et le résultat est maintenu entre 1 et 100. Si la fiche ne donne aucun nombre, `dc` vaut 1.
 
 Ce qu'un combat en fait, pour un membre de l'équipe qui a une fiche :
 
@@ -383,14 +387,16 @@ Ce qu'un combat en fait, pour un membre de l'équipe qui a une fiche :
 | Blessé alors qu'il est à terre | Le compteur monte de `damageWhileDown.normal`, ou de `.critical` après un coup critique ou un tel échec critique. Meurtri n'est pas ajouté une seconde fois. |
 | Le compteur atteint 0 par un test, ou quelqu'un le stabilise | Meurtri monte de 1. Il reste à 0 de santé et garde la `condition`, et il ne fait plus de tests. |
 | Blessé alors qu'il est stable à 0 | L'agonie recommence comme s'il venait de tomber, meurtri compris. |
-| Soigné au-dessus de 0 | La `condition` lui est retirée, et il agit à son prochain tour. Celui qui était encore en agonie voit son compteur passer à 0 et meurtri monte de 1. Celui qui était déjà stable a reçu son meurtri quand le compteur a atteint 0, et les soins le laissent tel quel. |
+| Soigné au-dessus de 0 | La `condition` lui est retirée, et il agit à son prochain tour. Celui qui était encore en agonie voit son compteur passer à 0 et meurtri monte de 1, sauf si les soins disent `sparesWounded`. Celui qui était déjà stable a reçu son meurtri quand le compteur a atteint 0, et les soins le laissent tel quel. |
 | Le compteur atteint `diesAt` moins condamné | Le personnage est mort. Condamné est d'abord effacé, puis l'agonie est écrite comme `diesAt`, de sorte que la fiche indique toujours qu'il est mort. |
+| Le compteur atteindrait cette limite, avec `rescue` | Si la réserve contient au moins 1, elle est dépensée en entier et le personnage vit : le compteur passe à 0, meurtri reste tel quel, et le personnage reste stable à 0 de santé, avec la `condition` posée. Avec la réserve vide, il meurt. |
 | Condamné ramène la limite à 0 | Mort immédiate. |
 
 Quelques précisions :
 
 - **L'état reste.** Tant que quelqu'un est à 0 sous cette règle, rien ne lui retire la `condition` : ni les dégâts, ni une durée qui s'épuise, ni la fin du combat. Il part quand le personnage est soigné au-dessus de 0. Un autre état qui prend fin avec les dégâts, lui, prend fin.
 - **L'agonie commence d'abord.** Ce que la chute déclenche ensuite compte comme un mal subi à terre : la chute d'un volant, ou le mal d'un effet que sa concentration retenait.
+- **Ce que couvre un sauvetage.** Il répond à toute montée du compteur jusqu'à la limite : une chute, un coup reçu à terre, un test de récupération raté ou un échec critique aux premiers secours. Il se fait tout seul, et le journal dit ce qui a été dépensé. Quand condamné abaisse la limite jusqu'à l'endroit où se trouve le personnage, rien n'est dépensé et il meurt. Il en va de même d'un effet qui tue net, et rien n'est dépensé contre un coup qui, de toute façon, tuerait à coup sûr. Après un sauvetage, un autre coup fait recommencer l'agonie comme pour n'importe quel personnage stable.
 - **Le test est simple.** Les effets qui modifient les sauvegardes ne le touchent pas.
 - **Arriver à 0.** Un personnage qui commence le combat à 0 de santé est lu sur la fiche : un compteur d'agonie au-dessus de 0 est gardé, et un compteur à 0 n'est stable que là où la fiche porte la marque de stabilité. Sinon il commence à mourir à `down.normal` plus meurtri, comme s'il venait de tomber. Un compteur d'agonie laissé sur un personnage dont la santé est au-dessus de 0 est effacé au début du combat, sans ajouter de meurtri. Un membre de l'équipe qui est une créature du bestiaire avec une fiche suit la même règle.
 - **Adversaires et alliés sans fiche.** Un adversaire à 0 est hors combat, comme dans tout combat, et il en va de même d'un allié qui combat avec un bloc de caractéristiques sans fiche.
@@ -400,16 +406,47 @@ Quelques précisions :
 
 Hors combat, la même règle s'applique aux commandes de fiche du Game Master, au bouton **Rest** (repos), aux objets utilisés et aux objets qui blessent au toucher. Blesser quelqu'un à 0 fait monter l'agonie, de même que chaque mal qu'un état inflige au fil des jours : trois jours qui le blessent chacun la font monter trois fois, qu'ils passent ensemble ou un à un, et le mal qui le ramène à 0 fait commencer l'agonie. Le soigner y met fin et fait monter meurtri s'il était encore en agonie, et un personnage mort n'est ni soigné ni ramené par un repos au moyen d'une simple commande. Dans une même réponse du Game Master, une chute compte une fois, quelle que soit la façon de l'écrire : l'agonie monte du plus grand des deux nombres, celui que le Game Master a écrit à la main et celui de la règle, jamais de leur somme. Les modifications que fait un joueur sur sa propre fiche ne déclenchent pas la règle, même si une fiche à sa limite indique toujours la mort. La santé conservée sur une piste et non dans une réserve n'est pas réglée hors combat, comme pour le type saves.
 
+`rescue` et `sparesWounded` fonctionnent aussi là. Les maux sont réglés dans l'ordre où ils sont écrits, si bien qu'un mal plus tardif trouve la réserve vide. Tant qu'un personnage est en agonie, le résumé de fiche du Game Master donne le compteur avec sa limite et le nombre que son prochain test de récupération doit atteindre : "Dying 2 of 4 (recovery DC 12)". Un personnage qu'on ne peut plus sauver pour une autre raison, comme un niveau avec `defeats`, ne reçoit pas ce nombre.
+
 Ce qui reste au Game Master :
 
-- Toute façon de perdre l'agonie qui coûte une ressource que le combat ne peut pas dépenser, comme une réserve de points qui efface l'agonie sans ajouter de meurtri.
+- Dépenser une réserve pour sortir de l'agonie avant qu'elle ne tue. `rescue` n'agit qu'à la limite.
 - La mort instantanée par un seul coup énorme. La règle ne lit pas `instantDeath`.
 - Meurtri qui prend fin après un traitement ou un repos. Cela se passe hors combat.
 - Les attaques non létales et la régénération qui maintient l'agonie sous la mort.
 - Les tests de récupération des adversaires.
 - Les tests de récupération dans l'histoire, que le Game Master peut mener en augmentant ou en diminuant l'agonie à la main.
 
-Un ensemble de règles qui utilise la clé déclare Capability API 1.875, et une version plus ancienne d'Engine le refuse.
+Un ensemble de règles qui utilise la clé déclare Capability API 1.875, et une version plus ancienne d'Engine le refuse. Un `recovery.dc` lu sur la fiche, `rescue`, `sparesWounded`, ainsi que le `recoveryDc` et le `raisesDying` d'une confrontation nécessitent 1.876.
+
+<a id="first-aid-and-healing-that-spares-wounded"></a>
+
+#### Premiers secours et soins qui ne font pas monter meurtri
+
+Les premiers secours sont une confrontation contre le propre nombre de récupération du personnage en agonie (Capability API 1.876). `recoveryDc` s'ajoute à ce qu'il aurait à atteindre à un test de récupération à l'instant même :
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+Pour quelqu'un à agonie 2 avec un `dc` de 10, c'est un test contre 17. Une réussite le laisse stable, et meurtri monte de 1 comme d'habitude. Un échec critique fait monter son agonie de 1, ce qui peut le tuer ou déclencher un `rescue`.
+
+- **`recoveryDc`** est un nombre de 0 à 100. Il nécessite `"targetDying": true` et une règle d'agonie avec `kind: "value"`, et il prend la place de `defender`, `difficulty` et `defenderDc`. Le combat ne propose la confrontation que contre quelqu'un en agonie qui n'est pas encore stable.
+- **`onCriticalLoss.raisesDying`** est un nombre entier de 1 à 10. Il nécessite les mêmes deux choses, et un combat à quatre résultats (`attackRoll.outcomes` sur `"resolution"`), comme tout ce qui se trouve dans `onCriticalLoss`. Il peut figurer seul ou à côté de `appliesToActor`.
+- **Un outil qu'elle exige.** Un objet porté peut maintenir un état sur celui qui le porte (`worn.keepsOn`), et le `actorHolds` de la confrontation peut demander cet état : les premiers secours ne sont donc proposés qu'à quelqu'un qui a les outils sous la main.
+
+Des soins qui mettent fin à l'agonie sans faire monter meurtri disent `"sparesWounded": true`, sur une entrée de catalogue ou sur l'utilisation d'un objet. C'est refusé sur tout ce qui n'est pas un `heal`, et dans un ensemble de règles dont la règle d'agonie n'a pas de `wounded`.
 
 <a id="four-degrees-of-success"></a>
 
@@ -1192,12 +1229,12 @@ Le total de 8 manque de 7, ce qui est un échec, et le 1 naturel le fait descend
 
 - **`defenderDc`** est `{ "save": <save id> }` ou `{ "check": <id in combat.checks> }`, avec une `base` facultative de 0 à 100 (10 si omise). Le DC vaut `base` plus le nombre de la cible pour cette sauvegarde ou ce test au moment de la confrontation. Une cible sans nombre pour cela compte 0.
 - **Ce que compte le DC.** Les modificateurs d'état de la cible à cette sauvegarde ou à ce test comptent, nombres fixes et valeurs lues sur sa fiche avec `add`, et les modificateurs d'un même genre comptent comme dans [Des nombres du même genre](#numbers-of-one-kind). Rien de ce qui appartient à un jet ne compte, car la cible n'en lance aucun : dés ajoutés à un jet, avantage ou désavantage, un bonus tenu à l'écart pour après un jet, le couvert, et rater une sauvegarde sans lancer.
-- **Un seul parmi trois.** Une confrontation nomme l'un de `defender`, `difficulty` et `defenderDc`. `defenderDc` est refusé dans un combat `dice-pool` ou `symbol-pool`, qui n'a pas de total pour l'atteindre, et sur une confrontation avec `pulls` ou `from`, qui se lance contre le DC d'évasion de sa prise.
+- **Un seul parmi quatre.** Une confrontation nomme l'un de `defender`, `difficulty`, `defenderDc` et `recoveryDc` (voir [Premiers secours et soins qui ne font pas monter meurtri](#first-aid-and-healing-that-spares-wounded)). `defenderDc` et `recoveryDc` sont refusés dans un combat `dice-pool` ou `symbol-pool`, qui n'a pas de total pour les atteindre, et sur une confrontation avec `pulls` ou `from`, qui se lance contre le DC d'évasion de sa prise.
 - **Dans un combat à deux résultats**, l'acteur gagne avec un total qui atteint le DC, comme avec `difficulty`. `ties` ne s'applique pas.
 - **Dans un combat à quatre résultats** (`attackRoll.outcomes` sur `"resolution"`), une confrontation avec `defenderDc`, `onCriticalWin` ou `onCriticalLoss` lit les bandes de `resolution.outcomes` selon sa marge au-dessus du DC, 20 ou 1 naturel compris. Les deux bandes de réussite gagnent, et les deux bandes d'échec perdent. Une confrontation `difficulty` sans aucune de ces clés se gagne ou se perd comme avant, sans bande.
 - **`onCriticalWin`** prend les mêmes clés que `onWin` et les exécute à la place de `onWin` sur une réussite critique. Sans lui, une réussite critique fait ce que dit `onWin`.
-- **`onCriticalLoss`** est `{ "appliesToActor": [...] }` : un à huit états, chacun `{ "condition", "rounds", "value" }` avec seul `condition` obligatoire, appliqués à celui qui agit sur un échec critique, avec celui qui agit pour source. Un échec simple ne fait rien.
-- **Où les clés critiques fonctionnent.** `onCriticalWin` et `onCriticalLoss` demandent un combat à quatre résultats et une confrontation lancée contre `defenderDc` ou `difficulty`. Elles sont refusées dans un combat à deux résultats, sur une confrontation avec `defender`, où la cible lance, et sur une confrontation avec `pulls` ou `from`.
+- **`onCriticalLoss`** est `{ "appliesToActor": [...] }` : un à huit états, chacun `{ "condition", "rounds", "value" }` avec seul `condition` obligatoire, appliqués à celui qui agit sur un échec critique, avec celui qui agit pour source. Un échec simple ne fait rien. Contre quelqu'un en agonie, il peut aussi dire `raisesDying`.
+- **Où les clés critiques fonctionnent.** `onCriticalWin` et `onCriticalLoss` demandent un combat à quatre résultats et une confrontation lancée contre `defenderDc`, `difficulty` ou `recoveryDc`. Elles sont refusées dans un combat à deux résultats, sur une confrontation avec `defender`, où la cible lance, et sur une confrontation avec `pulls` ou `from`.
 - **Après le jet.** La bande est lue une fois tous les changements après le jet pris en compte, comme un bonus tenu à l'écart ajouté ou un dé retiré. Un sauvetage qui change un résultat raté en réussite donne une réussite simple, jamais critique. Un bonus tenu à l'écart et un dé compté comme un 20 déplacent le total comme tout autre changement, si bien que l'un comme l'autre peut atteindre une réussite critique.
 - **`value`** sur une entrée `applies` de `onWin`, `onCriticalWin` ou `appliesToActor` applique l'état à ce nombre, comme le `applies` d'une action (voir [États avec une valeur](#conditions-with-a-value)). L'état doit déclarer une `value`, et le nombre ne doit pas dépasser son `max`. Une entrée de `both.applies` peut aussi s'écrire `{ "condition": "frightened", "value": 2 }`, sans `rounds`. Un identifiant seul y fonctionne toujours.
 - **`damage`** sur `onWin` ou `onCriticalWin` est `{ "dice", "flat", "type" }`, avec des dés, un montant fixe ou les deux. Quand le bloc liste `combat.damageTypes`, `type` doit en être un. La cible le subit comme un seul montant simple, après les états du résultat et la poussée. Ce à quoi la cible résiste, ce à quoi elle est vulnérable et ce dont elle est immunisée compte. Ce n'est pas un coup : il n'ouvre aucun moment `hit`, ne déclenche aucun rider et n'est jamais doublé sur un critique.

@@ -201,7 +201,7 @@ avec une règle dont la `value` lit `tier2` et dont le `max` lit le compte du ra
 
 **Offres sans prix (Capability API 1.207).** Le `cost` d'une offre de dépense (ou celui d'un remplacement) peut être `{ "unpriced": true }` tant que la source n'a pas fourni le prix : l'offre s'affiche avec une note, retient la réserve sans rien lui coûter et n'est jamais achetée. Un achat enregistré sous un prix qui devient ensuite sans prix devient inactif et est conservé pour être réparé.
 
-**Plus de champs (Capability API 1.208).** Une fiche peut déclarer jusqu'à 240 champs ; avant 1.208, le plafond est de 160. Les rangs de compétence, rangs de catégorie, potentiels et totaux de Rolemaster ont besoin de cette place.
+**Plus de champs (Capability API 1.876).** Une fiche peut déclarer jusqu'à 320 champs. Le plafond est de 240 à partir de 1.208 et de 160 avant. Les rangs de compétence, rangs de catégorie, potentiels et totaux de Rolemaster ont besoin de cette place.
 
 **Jets écrits dans un attribut (Capability API 1.209).** Le jet d'une étape `roll` peut nommer `ability` au lieu de `field` (exactement l'un des deux). Le résultat est maintenu dans les bornes propres de l'attribut. Avec `gain`, le test est lancé contre la valeur et seul un résultat supérieur ajoute le gain, que l'assistant garde ensuite comme augmentation : relancer ou racheter la valeur conserve l'amélioration par-dessus. Sans `gain`, le résultat est écrit comme une valeur saisie, conservée jusqu'à ce que la réponse propre de l'assistant pour cette valeur change. Un attribut calculé ne peut pas être lancé, et chaque attribut est lancé au plus une fois par étape.
 
