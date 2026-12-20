@@ -13,6 +13,8 @@ type ChatRow = { id: string; mode?: string | null; connectedChatId?: string | nu
  * before it existed got it at startup (`linked-roleplay-in-story-migration.ts`).
  */
 export const LINKED_ROLEPLAY_IN_STORY_KEY = "linkedRoleplayInStory";
+/** On the same Conversation: false keeps the Roleplay's scene and characters out of its prompt (#11206). */
+export const LINKED_ROLEPLAY_STATE_SHARED_KEY = "linkedRoleplayStateShared";
 
 /** True for a Roleplay and a Conversation linked to each other. */
 export function isRoleplayConversationLink(roleplay: ChatRow, conversation: ChatRow): boolean {

@@ -5,8 +5,8 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { ArrowRightLeft, Link2, Plus, Unlink } from "lucide-react";
 import { isRoleplayCommandEnabled, type Chat, type ChatMode } from "@marinara-engine/shared";
 import { useChat, useChats, useConnectChat, useDisconnectChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
-import { getConnectedChatDisplayName } from "../../../lib/chat-display";
-import { linkedRoleplayChoice, type LinkedRoleplayChoice } from "../../../lib/linked-roleplay";
+import { getConnectedChatDisplayName, parseChatMetadata } from "../../../lib/chat-display";
+import { linkedRoleplayChoice, privateStoryChatId, type LinkedRoleplayChoice } from "../../../lib/linked-roleplay";
 import { ApiError } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
 import { AgentSettingsSegmentedControl } from "../../../components/chat/AgentSettingsControls";
@@ -71,6 +71,8 @@ function LinkPickerItems({
   );
 }
 
+const isMissing = (error: unknown) => error instanceof ApiError && error.status === 404;
+
 export function ConnectedChatsSection({
   chat,
   metadata,
@@ -94,7 +96,7 @@ export function ConnectedChatsSection({
   const linkedChat = useChat(chat.connectedChatId ?? null);
   // Only a chat the server no longer has is marked as deleted, even when an earlier load is still cached; one still
   // loading or failing to load for another reason is not.
-  const linkedMissing = linkedChat.error instanceof ApiError && linkedChat.error.status === 404;
+  const linkedMissing = isMissing(linkedChat.error);
   const linked = linkedMissing ? undefined : linkedChat.data;
   // A Conversation may be linked to either other mode, so it names the linked chat's mode; the other modes only
   // link to a Conversation.
@@ -107,6 +109,17 @@ export function ConnectedChatsSection({
   const linkedConversation = isConversation ? chat : linked;
   const linkChoice = isConversation ? linkedRoleplayChoice(linked, chat) : linkedRoleplayChoice(chat, linked);
   const linkChoiceId = useId();
+  // The Conversation whose prompt gets the Roleplay's scene and characters (#11206): this link's, also while a scene runs,
+  // or a private chat whose Roleplay still exists.
+  const privateStory = useChat(privateStoryChatId(chat));
+  const stateReader = isConversation
+    ? linked?.mode === "roleplay" || (privateStory.data?.mode === "roleplay" && !isMissing(privateStory.error))
+      ? chat
+      : null
+    : chatMode === "roleplay" && linked?.mode === "conversation" && linked.connectedChatId === chat.id
+      ? linked
+      : null;
+  const sharesState = !!stateReader && parseChatMetadata(stateReader.metadata).linkedRoleplayStateShared !== false;
 
   return (
     <ChatSettingsSection
@@ -246,21 +259,33 @@ export function ConnectedChatsSection({
             </p>
           </div>
         )}
+        {stateReader && (
+          <SettingsSwitch
+            label={localizeUi("ui.chat.chatsettingsdrawer.linkedRoleplayState.label")}
+            description={localizeUi("ui.chat.chatsettingsdrawer.linkedRoleplayState.description")}
+            checked={sharesState}
+            onChange={(checked) => updateMeta.mutate({ id: stateReader.id, linkedRoleplayStateShared: checked })}
+            labelPosition="start"
+            className={cn(
+              "justify-between rounded-md px-3 py-2.5 text-left",
+              sharesState
+                ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
+                : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
+            )}
+            labelClassName="text-xs font-medium"
+          />
+        )}
         {/* A Conversation linked to a Roleplay or Game, or a Roleplay DM thread, can count your time in that chat as
             time with its characters (#10811). It says nothing about the choice above. */}
         {isConversation &&
           ((linked && (linked.mode === "roleplay" || linked.mode === "game")) ||
             typeof metadata.dmOriginChatId === "string") && (
             <SettingsSwitch
-              label={localizeUi(
-                linked?.mode === "game"
-                  ? "ui.chat.chatsettingsdrawer.gameCountsAsTimeTogether"
-                  : "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogether",
-              )}
+              label={localizeUi("ui.chat.chatsettingsdrawer.linkedTimeTogether.label")}
               description={localizeUi(
                 linked?.mode === "game"
-                  ? "ui.chat.chatsettingsdrawer.gameCountsAsTimeTogetherDescription"
-                  : "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogetherDescription",
+                  ? "ui.chat.chatsettingsdrawer.linkedTimeTogether.gameDescription"
+                  : "ui.chat.chatsettingsdrawer.linkedTimeTogether.roleplayDescription",
               )}
               checked={conversationFollowRoleplayTime}
               onChange={(checked) => updateMeta.mutate({ id: chat.id, conversationFollowRoleplayTime: checked })}

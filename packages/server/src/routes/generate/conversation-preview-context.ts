@@ -1,4 +1,8 @@
-import { collectDeferredRelocationConditionOperands, type WrapFormat } from "@marinara-engine/shared";
+import {
+  collectDeferredRelocationConditionOperands,
+  normalizeGroupChatMode,
+  type WrapFormat,
+} from "@marinara-engine/shared";
 
 import { resolveStoryClockSource } from "../../services/conversation/story-clock.js";
 import { storyLinkOf } from "../../services/conversation/story-link.js";
@@ -15,6 +19,7 @@ import {
 } from "../../services/generation/conversation-context-macros.js";
 import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import { hostsLiveRoom } from "../../services/multiplayer/generation-policy.js";
+import type { createAgentsStorage } from "../../services/storage/agents.storage.js";
 import type { createCharactersStorage } from "../../services/storage/characters.storage.js";
 import type { createChatsStorage } from "../../services/storage/chats.storage.js";
 import type { createGameStateStorage } from "../../services/storage/game-state.storage.js";
@@ -45,6 +50,8 @@ export async function resolveConversationPreviewContext(args: {
   chats: ChatsStorage;
   chars: ReturnType<typeof createCharactersStorage>;
   gameStateStore: ReturnType<typeof createGameStateStorage>;
+  agentsStore: ReturnType<typeof createAgentsStorage>;
+  impersonate?: boolean;
   wrapFormat: WrapFormat;
 }): Promise<{ connectedChatBlock: string | null; storyCommands: string | null; contextBlock: string }> {
   const { chat, chatMeta, chats, chars, personaName, wrapFormat } = args;
@@ -58,20 +65,25 @@ export async function resolveConversationPreviewContext(args: {
         getChat: (id) => chats.getById(id),
         characterName: characterNameLookup(chars),
       });
-  const { connectedChatBlock, commandStory, storyTime } = await resolveConversationConnectedChatContext({
-    chatId: chat.id,
-    connectedChatId: storyLink?.storyChatId ?? null,
-    storyKind: storyLink?.kind,
-    messages: args.messages,
-    roleplayDmThread,
-    sceneEnabled: chatMeta.characterCommands !== false && isConversationCommandEnabled(chatMeta, "scene"),
-    chatMeta,
-    personaName,
-    chats,
-    chars,
-    gameStateStore: args.gameStateStore,
-    wrapFormat,
-  });
+  const { connectedChatBlock, commandStory, storyTime, connectedChatBlocksByCharacterId } =
+    await resolveConversationConnectedChatContext({
+      chatId: chat.id,
+      characterIds: args.characterIds,
+      repliesIndividually: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
+      connectedChatId: storyLink?.storyChatId ?? null,
+      storyKind: storyLink?.kind,
+      messages: args.messages,
+      roleplayDmThread,
+      sceneEnabled: chatMeta.characterCommands !== false && isConversationCommandEnabled(chatMeta, "scene"),
+      chatMeta,
+      personaName,
+      chats,
+      chars,
+      gameStateStore: args.gameStateStore,
+      agentsStore: args.agentsStore,
+      impersonate: args.impersonate,
+      wrapFormat,
+    });
 
   const nowInstant = new Date();
   const promptTimeZone = resolveConversationTimeZone(chatMeta);
@@ -96,7 +108,8 @@ export async function resolveConversationPreviewContext(args: {
   });
 
   return {
-    connectedChatBlock,
+    connectedChatBlock:
+      (args.primaryCharacterId && connectedChatBlocksByCharacterId.get(args.primaryCharacterId)) || connectedChatBlock,
     storyCommands: buildStoryCommandsPreview({
       story: commandStory,
       answersRoleplayText: !!roleplayDmThread,

@@ -1,8 +1,8 @@
-// "Roleplay counts as time together" (#10811). A Conversation chat can follow the Roleplay or Game it is linked to, or
+// "Time together" (#10811). A Conversation chat can follow the Roleplay or Game it is linked to, or
 // the Roleplay a DM thread came from. This module answers "which chat does this Conversation follow?" and "when were you last there?".
 // The second part of the feature (story date and time in the prompt) reads its clock through the same source.
 
-/** Chat metadata key for the Connected Chats switch "Roleplay counts as time together". Off unless exactly `true`. */
+/** Chat metadata key for the Connected Chats switch "Time together". Off unless exactly `true`. */
 export const FOLLOW_LINKED_STORY_TIME_KEY = "conversationFollowRoleplayTime";
 
 type ChatLike = { mode?: string | null; connectedChatId?: string | null };

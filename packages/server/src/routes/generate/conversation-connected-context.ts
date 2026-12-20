@@ -5,6 +5,8 @@ import type { ConversationCommandStory } from "../../services/generation/convers
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import {
+  LINKED_ROLEPLAY_STATE_SHARED_KEY,
+  isActiveSceneChat,
   readStoryLoop,
   roleplayDmThreadPromptLine,
   roleplayLinkIsInWorld,
@@ -16,6 +18,7 @@ import {
   formatChatEventLine,
   roleplayEvents,
 } from "../../services/conversation/chat-events.js";
+import { readStoryPeople, storyPersonLine, storyPrivacyLine } from "../../services/conversation/story-people.js";
 import { storyClockNow } from "../../services/conversation/story-time.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
@@ -65,6 +68,7 @@ type ConnectedGameStateStore = {
     chatId: string,
     options?: { preferLatestVisible?: boolean; visibleAnchor?: { messageId: string; swipeIndex: number } | null },
   ): Promise<Record<string, unknown> | null | undefined>;
+  getRecent(chatId: string, limit?: number, through?: string | null): Promise<Record<string, unknown>[]>;
 };
 
 /** "Location: … | Time: … | Date: …" from a tracker snapshot, or null when it holds none of them. */
@@ -92,6 +96,13 @@ function parseCharacterIdList(value: unknown): string[] {
 export async function resolveConversationConnectedChatContext(args: {
   /** This Conversation, to tell whether its link to a Roleplay is in-world. */
   chatId?: string;
+  /**
+   * The active characters this prompt is written for, as its caller read them: the chat's own list can change while a
+   * reply is being made, and who reads thoughts has to match who the prompt is for.
+   */
+  characterIds?: readonly string[];
+  /** Each character of a group gets their own prompt, instead of one prompt for everyone's reply. */
+  repliesIndividually: boolean;
   connectedChatId: unknown;
   /** This Conversation's messages, to tell whether a text from the story still keeps it on the story's time. */
   messages?: readonly ConnectedChatMessage[];
@@ -106,13 +117,23 @@ export async function resolveConversationConnectedChatContext(args: {
   chats: ConnectedChatsStore;
   chars: ConnectedCharactersStore;
   gameStateStore: ConnectedGameStateStore;
+  agentsStore: Parameters<typeof readStoryPeople>[0]["agentsStore"];
+  /** Writing as the user (a dry run, or a regenerated user message): no character's thoughts belong in that prompt. */
+  impersonate?: boolean;
   wrapFormat: WrapFormat;
 }): Promise<{
   connectedChatBlock: string | null;
   commandStory: ConversationCommandStory | null;
   storyTime: StoryTime | null;
+  /**
+   * A group whose characters each get their own prompt: the block with that character's thoughts and goal (#11202), to
+   * take the place of `connectedChatBlock`, which holds nobody's.
+   */
+  connectedChatBlocksByCharacterId: ReadonlyMap<string, string>;
 }> {
-  if (!args.connectedChatId) return { connectedChatBlock: null, commandStory: null, storyTime: null };
+  const connectedChatBlocksByCharacterId = new Map<string, string>();
+  if (!args.connectedChatId)
+    return { connectedChatBlock: null, commandStory: null, storyTime: null, connectedChatBlocksByCharacterId };
 
   let connectedChatBlock: string | null = null;
   let commandStory: ConversationCommandStory | null = null;
@@ -172,43 +193,99 @@ export async function resolveConversationConnectedChatContext(args: {
           connectedChatId: args.connectedChatId as string,
           metadata: args.chatMeta,
         }));
-    const sceneDetails = sceneDetailsLine(rpState, safe);
-    // The tracker follows the player: without a name, whoever answers takes the place for their own (#11182).
-    const rpScene =
-      inWorld && sceneDetails && rpState?.location
-        ? `Where ${safe(args.personaName)} is now in the roleplay. The others may be somewhere else.\n${sceneDetails}`
-        : sceneDetails;
-    connectedChatBlock = wrapContent(
-      [
-        [
-          `Connected roleplay: ${safeConnectedChatName}`,
-          // In-world (#10825): these texts are part of the story, not an out-of-character chat about it.
-          inWorld
-            ? `This chat is text messages inside that story: the characters there are the same people. What happens there is shown below, so you can naturally bring it up.`
-            : `What happens there is shown below, so you can naturally reference or discuss it.`,
-          args.roleplayDmThread
-            ? safe(roleplayDmThreadPromptLine(args.roleplayDmThread, { sceneEnabled: args.sceneEnabled === true }))
-            : null,
-        ]
-          .filter(Boolean)
-          .join("\n"),
-        rpScene ? nestedSection(rpScene, "Scene") : null,
-        nestedSection(recentMessageLines.join("\n"), "Recent Messages"),
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-      "Connected Roleplay",
-      args.wrapFormat,
-    );
     // Only while a text from the story is being answered: the rest of the time the schedules count (#11157).
-    if (
+    const onStoryTime =
       inWorld &&
       readStoryLoop({
         messages: args.messages ?? [],
         roleplayChatId: connectedChat.id,
         roleplayMessages: rpMessages,
-      }).open
-    ) {
+      }).open;
+    // How the story last showed this chat's characters (#11202), and its scene: all the time, unless the chat's switch is
+    // off (#11206). Only the clock above depends on a text being answered.
+    const sharesState = args.chatMeta[LINKED_ROLEPLAY_STATE_SHARED_KEY] !== false;
+    // A running scene has no choice (#11192): its people are the ones in this chat, not parts they play.
+    const outOfCharacter = !inWorld && !isActiveSceneChat(connectedChat);
+    const characterIds = [...(args.characterIds ?? [])];
+    const people = sharesState
+      ? await readStoryPeople({
+          roleplay: connectedChat,
+          roleplayCharacterIds: rpCharIds,
+          characterIds,
+          currentState: visibleRpStateRow ?? null,
+          chars: args.chars,
+          agentsStore: args.agentsStore,
+          gameStateStore: args.gameStateStore,
+        })
+      : [];
+    const names = new Map<string, string>();
+    for (const { characterId } of people) names.set(characterId, (await characterName(characterId)) ?? "Unknown");
+    // The thoughts and goals stand in the rows, as in the Roleplay's own prompt: everyone's where one reply is written
+    // for a whole group, `reader`'s in a prompt only they get, and nobody's otherwise.
+    const charactersFor = (reader: string | "everyone" | null) => {
+      if (people.length === 0) return null;
+      const withThoughts = (id: string) => reader === "everyone" || reader === id;
+      const note = people.some((person) => withThoughts(person.characterId) && (person.thoughts || person.goal))
+        ? storyPrivacyLine(reader === "everyone" ? null : { name: names.get(reader!)!, outOfCharacter })
+        : null;
+      return nestedSection(
+        [
+          outOfCharacter
+            ? "How the roleplay last showed the characters played by the people in this chat. That is the story, not how anyone here is right now:"
+            : "How the roleplay last showed the characters in this chat:",
+          ...people.map((person) =>
+            safe(
+              storyPersonLine(person, names.get(person.characterId)!, {
+                withThoughts: withThoughts(person.characterId),
+              }),
+            ),
+          ),
+          ...(note ? [safe(note)] : []),
+        ].join("\n"),
+        "Characters",
+      );
+    };
+    const sceneDetails = sharesState ? sceneDetailsLine(rpState, safe) : null;
+    // The tracker follows the player: without a name, whoever answers takes the place for their own (#11182).
+    const rpScene =
+      inWorld && sceneDetails && rpState?.location
+        ? `Where ${safe(args.personaName)} is now in the roleplay. The others may be somewhere else.\n${sceneDetails}`
+        : outOfCharacter && sceneDetails
+          ? `The scene in the roleplay now, not where or when this chat is:\n${sceneDetails}`
+          : sceneDetails;
+    const blockFor = (reader: string | "everyone" | null) =>
+      wrapContent(
+        [
+          [
+            `Connected roleplay: ${safeConnectedChatName}`,
+            // In-world (#10825): these texts are part of the story, not an out-of-character chat about it.
+            inWorld
+              ? `This chat is text messages inside that story: the characters there are the same people. What happens there is shown below, so you can naturally bring it up.`
+              : `${outOfCharacter ? "This chat is out of character, outside that story. " : ""}What happens there is shown below, so you can naturally reference or discuss it.`,
+            args.roleplayDmThread
+              ? safe(roleplayDmThreadPromptLine(args.roleplayDmThread, { sceneEnabled: args.sceneEnabled === true }))
+              : null,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          rpScene ? nestedSection(rpScene, "Scene") : null,
+          charactersFor(reader),
+          nestedSection(recentMessageLines.join("\n"), "Recent Messages"),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+        "Connected Roleplay",
+        args.wrapFormat,
+      );
+    const isGroup = characterIds.length > 1;
+    const eachTheirOwn = isGroup && args.repliesIndividually && !args.impersonate;
+    connectedChatBlock = blockFor(
+      args.impersonate || eachTheirOwn ? null : isGroup ? "everyone" : (characterIds[0] ?? null),
+    );
+    if (eachTheirOwn) {
+      for (const { characterId } of people) connectedChatBlocksByCharacterId.set(characterId, blockFor(characterId));
+    }
+    if (onStoryTime) {
       const now = storyClockNow(rpState);
       storyTime = { now: now && safe(now) };
     }
@@ -295,5 +372,5 @@ export async function resolveConversationConnectedChatContext(args: {
     commandStory = { mode: "game", name: safeConnectedChatName, inWorld: false, exampleName: null };
   }
 
-  return { connectedChatBlock, commandStory, storyTime };
+  return { connectedChatBlock, commandStory, storyTime, connectedChatBlocksByCharacterId };
 }

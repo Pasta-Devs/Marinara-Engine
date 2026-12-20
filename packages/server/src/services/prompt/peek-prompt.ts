@@ -753,6 +753,7 @@ export async function peekChatPrompt(
             chats: storage,
             chars: charStore,
             gameStateStore: createGameStateStorage(db),
+            agentsStore: createAgentsStorage(db),
             wrapFormat,
           });
           const renderedConversationPrompt = resolveMacros(

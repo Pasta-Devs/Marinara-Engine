@@ -479,6 +479,12 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     const chat = await (await request.get(`/api/chats/${conversationId}`)).json();
     return chat.metadata.linkedRoleplayInStory;
   };
+  // So is Story details (#11206), on from the start.
+  const shares = (section: Locator) => section.getByRole("switch", { name: /^Story details/u });
+  const readShares = async () => {
+    const chat = await (await request.get(`/api/chats/${conversationId}`)).json();
+    return chat.metadata.linkedRoleplayStateShared;
+  };
   const stamp = `Link ${Date.now()}`;
   const characterId = await createCharacter(request, "Link Keeper");
   const conversationId = await createChat(request, "conversation", [characterId], `${stamp} Talk`);
@@ -499,6 +505,7 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     await setOpen(conversation, true);
     expect(await modeSwitches(conversation)).toEqual({ crossChat: 1, dms: 0 });
     await expect(linkChoice(conversation), "no choice without a link").toHaveCount(0);
+    await expect(shares(conversation)).toHaveCount(0);
     await conversation.getByRole("button", { name: "Link to Roleplay or Game" }).click();
     // The shared picker window (#9468), portaled out of the drawer.
     const conversationPicker = page.getByRole("dialog", { name: "Link to Roleplay or Game", exact: true });
@@ -531,6 +538,9 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     await linkChoice(conversation).getByRole("button", { name: "Part of the story", exact: true }).click();
     await expect.poll(readInStory).toBe(true);
     await expect(linkChoice(conversation)).toContainText("You and the characters text each other in it");
+    await expect(shares(conversation)).toBeChecked();
+    await shares(conversation).click();
+    await expect.poll(readShares).toBe(false);
 
     // The Roleplay chat shows the conversation and can unlink it.
     await setActiveChat(page, roleplayId);
@@ -544,6 +554,10 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     await linkChoice(roleplay).getByRole("button", { name: "Out of character", exact: true }).click();
     await expect.poll(readInStory).toBe(false);
     await picked(roleplay, "Out of character");
+    await expect(shares(roleplay)).not.toBeChecked();
+    await shares(roleplay).click();
+    await expect.poll(readShares).toBe(true);
+    await expect(shares(roleplay)).toBeChecked();
     // Notes from Conversation shows only while a conversation is linked.
     const notes = settings.locator('[data-drawer="conversation-notes"]');
     await expect(notes).toBeVisible();
@@ -581,6 +595,7 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
       await expect(game.getByText(`${stamp} Talk`, { exact: true })).toBeVisible({ timeout: 2000 });
     }).toPass();
     await expect(linkChoice(game), "a Game link has no choice").toHaveCount(0);
+    await expect(shares(game)).toHaveCount(0);
     await game.getByRole("button", { name: "Disconnect", exact: true }).click();
     await expect.poll(() => readConnectedChatId(request, gameId)).toBeNull();
   } finally {
@@ -589,6 +604,38 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
         request.delete(`/api/chats/${id}?force=true`),
       ),
     );
+    await request.delete(`/api/characters/${characterId}`);
+  }
+});
+
+// A private chat that a Roleplay opened has Story details (#11206) without a link, until that Roleplay is gone.
+test("Chat Settings shows Story details in a Roleplay's private chat", async ({ page, request }) => {
+  const characterId = await createCharacter(request, "Private Texter");
+  const roleplayId = await createChat(request, "roleplay", [characterId]);
+  const { id: privateId } = await createApiChat(request, {
+    name: "DM with Private Texter",
+    mode: "conversation",
+    characterIds: [characterId],
+    // Without a message it would be cleaned up as an empty private chat.
+    messages: [{ role: "user", content: "Where are you?" }],
+    metadata: { dmOriginChatId: roleplayId, dmTargetCharacterId: characterId, roleplayDmThread: true },
+  });
+  const openSection = async () => {
+    await openApp(page, privateId);
+    const section = (await openChatSettings(page)).locator('[data-drawer="conversation-connected-chats"]');
+    await setOpen(section, true);
+    await expect(section.getByRole("switch", { name: /^Cross-Chat Awareness/u })).toBeVisible();
+    return section.getByRole("switch", { name: /^Story details/u });
+  };
+  try {
+    const details = await openSection();
+    await expect(details).toBeChecked();
+    await details.click();
+    await expect.poll(async () => (await readMetadata(request, privateId)).linkedRoleplayStateShared).toBe(false);
+    await request.delete(`/api/chats/${roleplayId}?force=true`);
+    await expect(await openSection()).toHaveCount(0);
+  } finally {
+    await Promise.all([privateId, roleplayId].map((id) => request.delete(`/api/chats/${id}?force=true`)));
     await request.delete(`/api/characters/${characterId}`);
   }
 });
