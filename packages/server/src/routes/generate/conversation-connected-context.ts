@@ -19,7 +19,7 @@ import {
 import { readStoryPeople, storyPersonLine, storyPersonPrivateLines } from "../../services/conversation/story-people.js";
 import { storyClockNow } from "../../services/conversation/story-time.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
-import { parseGameStateRow, resolveActiveCharacterIds, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
+import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
 /** The clock of an in-world story: the time and date its tracker shows, or null when it shows neither. */
 export type StoryTime = { now: string | null };
@@ -101,6 +101,11 @@ function parseCharacterIdList(value: unknown): string[] {
 export async function resolveConversationConnectedChatContext(args: {
   /** This Conversation, to tell whether its link to a Roleplay is in-world. */
   chatId?: string;
+  /**
+   * The active characters this prompt is written for, as its caller read them: the chat's own list can change while a
+   * reply is being made, and who reads thoughts has to match who the prompt is for.
+   */
+  characterIds?: readonly string[];
   connectedChatId: unknown;
   /** This Conversation's messages, to tell whether a text from the story still keeps it on the story's time. */
   messages?: readonly ConnectedChatMessage[];
@@ -196,7 +201,7 @@ export async function resolveConversationConnectedChatContext(args: {
         roleplayMessages: rpMessages,
       }).open;
     // For the same time, how the story last showed this chat's characters (#11202): what they wear and how they feel.
-    const characterIds = resolveActiveCharacterIds(parseCharacterIdList(thisChat?.characterIds), args.chatMeta);
+    const characterIds = [...(args.characterIds ?? [])];
     const people = onStoryTime
       ? await readStoryPeople({
           roleplay: connectedChat,

@@ -17,6 +17,8 @@ const { generateRoutes } = await import("../../../packages/server/src/routes/gen
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { buildConversationCurrentContextBlock } =
   await import("../../../packages/server/src/routes/generate/conversation-context-block.js");
+const { resolveConversationConnectedChatContext } =
+  await import("../../../packages/server/src/routes/generate/conversation-connected-context.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
@@ -240,6 +242,23 @@ try {
     assert(prompt.includes(ADA_NOW), prompt);
     assert.doesNotMatch(prompt, PRIVATE, "one readable card does not make it a one-to-one chat");
   }
+
+  // The chat lost a character while a reply was being made: the characters the reply is for still decide.
+  const { ownStoryLines } = await resolveConversationConnectedChatContext({
+    chatId: solo,
+    characterIds: [ada, bea],
+    connectedChatId: rp,
+    messages: await chats.listMessages(solo),
+    chatMeta: { linkedRoleplayInStory: true },
+    personaName: "Fel",
+    chats,
+    chars: characters,
+    gameStateStore: states,
+    agentsStore: createAgentsStorage(db),
+    wrapFormat: "xml",
+  });
+  assert.equal(ownStoryLines.byCharacter.size, 2);
+  assert.equal(ownStoryLines.soleCharacterId, null);
 
   // A reply by someone whose card is gone gets nobody's thoughts, also when only one character is left.
   const contextFor = (primaryCharacterId: string | null) =>

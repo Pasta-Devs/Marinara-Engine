@@ -63,6 +63,7 @@ export async function resolveConversationPreviewContext(args: {
       });
   const { connectedChatBlock, commandStory, storyTime, ownStoryLines } = await resolveConversationConnectedChatContext({
     chatId: chat.id,
+    characterIds: args.characterIds,
     connectedChatId: storyLink?.storyChatId ?? null,
     storyKind: storyLink?.kind,
     messages: args.messages,

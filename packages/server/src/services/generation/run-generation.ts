@@ -4803,6 +4803,7 @@ export function createGenerationRunner(
           const { connectedChatBlock, commandStory, storyTime, ownStoryLines } =
             await resolveConversationConnectedChatContext({
               chatId: input.chatId,
+              characterIds,
               connectedChatId: storyLink?.storyChatId ?? null,
               storyKind: storyLink?.kind,
               messages: allChatMessages,
