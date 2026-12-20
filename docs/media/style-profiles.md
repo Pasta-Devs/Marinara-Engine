@@ -46,13 +46,13 @@ Your choice saves at once, and new images use it.
 You can edit a built-in profile in place, or use **Clone** to keep the original and build your own.
 
 1. Pick the profile closest to what you want. Picking a profile only opens it for editing; your default stays the same.
-2. Click **Clone**. Marinara makes a copy, selects it for editing, and immediately makes the copy your app-wide default style.
+2. Click **Clone**. Marinara makes a copy and opens it for editing. Your default style stays the same.
 3. On the **General** tab, change the **Name** field to something you will recognize.
 4. Pick a **Prompt grammar** (explained in the next section).
 5. Fill in **Style text** with a plain description of the look you want. When an AI writes the image prompt, as the Illustrator, selfies and Noodle do, it follows your Style text instead of copying it. Other images, such as avatars, may get the Style text added as written.
 6. Under **Base tags**, add words to include on the **Positive** tab and words to avoid on the **Negative** tab. A dot marks a tab that has tags.
 7. Open the **Per-image tags** tab to add extra tags for each image kind (avatar, portrait, selfie, background, illustration, sprite).
-8. Your clone became the app-wide default in step 2. To hand that role back to another profile, pick the profile you want and click **Use as default**.
+8. To use your clone everywhere, click **Use as default**.
 
 Two buttons help you manage profiles:
 
