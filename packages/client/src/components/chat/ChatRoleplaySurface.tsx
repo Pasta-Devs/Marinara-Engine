@@ -1466,6 +1466,15 @@ function RoleplayContent({
     }
     return getTranscriptRenderWindow(messages, { maxMountedMessages, startIndex });
   }, [maxMountedMessages, messages, transcriptAnchor]);
+  // If that row is later deleted, its successor should keep the last resolved position.
+  const firstInWindow = transcriptWindow.messages?.[0];
+  if (
+    transcriptAnchor &&
+    firstInWindow &&
+    (transcriptAnchor.index !== transcriptWindow.startIndex || transcriptAnchor.id !== firstInWindow.id)
+  ) {
+    setTranscriptAnchor({ id: firstInWindow.id, index: transcriptWindow.startIndex });
+  }
   const pinTranscriptWindow = useCallback(
     (start: number) => {
       const index = Math.max(0, Math.min(start, transcriptWindow.latestStartIndex));

@@ -665,6 +665,16 @@ test("Story phone opens at the tapped text and preserves an older story window",
     await expect(phone).toBeHidden();
     expect(await mounted()).toEqual(before);
     await expect(card).toBeInViewport();
+
+    // If the first visible message is deleted after the prepend, keep its successor at the top.
+    const removed = await request.delete(`/api/chats/${story.id}/messages/${before[0]}`);
+    expect(removed.ok(), await removed.text()).toBeTruthy();
+    await page.evaluate(async (id) => {
+      const { queryClient } = await import("/src/lib/query-client.ts" as string);
+      const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+      await queryClient.invalidateQueries({ queryKey: chatKeys.messages(id) });
+    }, story.id);
+    await expect.poll(async () => (await mounted())[0]).toBe(before[1]);
   } finally {
     await request.delete(`/api/chats/${story.id}?force=true`);
     await request.delete(`/api/chats/${conversation.id}?force=true`);
