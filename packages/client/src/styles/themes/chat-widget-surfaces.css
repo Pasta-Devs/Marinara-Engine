@@ -135,7 +135,9 @@
           var(--mari-widget-bg, var(--marinara-chat-chrome-panel-bg))
         )
       ),
-      var(--background)
+      /* A phone sheet points --background at its translucent panel. Use the same page layers as a solid menu. */
+      linear-gradient(var(--mari-menu-page), var(--mari-menu-page)),
+      var(--marinara-page-backing, var(--mari-menu-page))
     )
   );
 }
