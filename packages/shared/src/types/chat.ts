@@ -789,6 +789,11 @@ export interface ChatMetadata {
    * messages between its characters; false for an out-of-character chat about it. Not copied by chat presets.
    */
   linkedRoleplayInStory?: boolean;
+  /**
+   * On a Conversation that belongs to a Roleplay (#11206): false keeps that Roleplay's scene and characters, with their
+   * thoughts and goals, out of its prompt. On unless false. Not copied by chat presets.
+   */
+  linkedRoleplayStateShared?: boolean;
   /** Per-chat ephemeral / enabled overrides for lorebook entries (entryId → state).
    *  Tracked per-chat so ephemeral countdown in one chat doesn't affect others. */
   entryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;

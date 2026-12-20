@@ -1,6 +1,7 @@
 // What a DM chat knows about its characters from the Roleplay's Character Tracker (#11202), through the real generate,
-// dry-run and Peek routes: everyone there reads mood, outfit and whereabouts; thoughts and the goal only reach a prompt
-// their own character alone gets. Nothing is read while the chat is not on the story's time.
+// dry-run and Peek routes: everyone there reads mood, outfit and whereabouts. A character who gets their own prompt reads
+// only their own thoughts and goal, one prompt for a whole group holds everyone's, and one that writes as the user holds
+// nobody's. It is always there, in and out of character, unless the chat's switch is off (#11206).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
@@ -237,21 +238,40 @@ try {
   assert.doesNotMatch(await peek(group), PRIVATE, "Peek's shared prompt belongs to no one in particular");
   const merged = await texts(await story(), [ada, bea], { groupChatMode: "merged" });
   for (const prompt of [...(await send(merged)), await dryRun(merged), await peek(merged)]) {
-    assert(prompt.includes("ADA_MOOD") && prompt.includes("BEA_MOOD"), prompt);
-    assert.doesNotMatch(prompt, PRIVATE, "one prompt for everyone holds nobody's thoughts");
+    assert(
+      prompt.includes(
+        "- Ada (in the scene now; location: Kitchen; mood: ADA_MOOD; outfit: ADA_OUTFIT; thoughts: ADA_THOUGHT; goal: ADA_GOAL)",
+      ),
+      prompt,
+    );
+    assert.match(prompt, /- Bea \(not in the scene now;[^\n]*; thoughts then: BEA_THOUGHT; goal then: BEA_GOAL\)/u);
+    assert.match(prompt, /the other characters don't know them/u);
+    assert.doesNotMatch(prompt, /Your thoughts|Your goal/u);
+  }
+  // Writing as the user, also from one prompt for everyone.
+  for (const chatId of [merged, solo]) {
+    const own = (await chats.listMessages(chatId)).find((message) => message.role === "user")!;
+    for (const prompt of [
+      ...(await send(chatId, { userMessage: null, regenerateMessageId: own.id })),
+      await dryRun(chatId, { impersonate: true }),
+    ]) {
+      assert(prompt.includes("ADA_MOOD"), prompt);
+      assert.doesNotMatch(prompt, PRIVATE);
+    }
   }
 
   // A merged group stays a group when the other card is gone.
   const halfGone = await texts(await story(), [ada, "deleted-card"], { groupChatMode: "merged" });
   for (const prompt of [...(await send(halfGone)), await dryRun(halfGone), await peek(halfGone)]) {
-    assert(prompt.includes(ADA_NOW), prompt);
-    assert.doesNotMatch(prompt, PRIVATE, "one readable card does not make it a one-to-one chat");
+    assert.match(prompt, /- Ada \([^\n]*thoughts: ADA_THOUGHT/u);
+    assert.doesNotMatch(prompt, /Your thoughts/u, "one readable card does not make it a one-to-one chat");
   }
 
   // The chat lost a character while a reply was being made: the characters the reply is for still decide.
   const { ownStoryLines } = await resolveConversationConnectedChatContext({
     chatId: solo,
     characterIds: [ada, bea],
+    repliesIndividually: true,
     connectedChatId: rp,
     messages: await chats.listMessages(solo),
     chatMeta: { linkedRoleplayInStory: true },
@@ -279,25 +299,74 @@ try {
   assert.match(contextFor(null), PRIVATE);
   assert.doesNotMatch(contextFor("gone"), PRIVATE);
 
-  // ── When nothing is read ─────────────────────────────────────────────────────
-  // Switched to out of character in the middle of an exchange: the messages alone would still say it goes on.
+  // ── Out of character, and the switch ─────────────────────────────────────────
+  // Switched in the middle of an exchange: real time again, and the same people as the parts they play.
+  const REAL_TIME = /The current time and date:/u;
   await chats.patchMetadata(solo, { linkedRoleplayInStory: false });
-  const outOfCharacter = await dryRun(solo);
-  assert.doesNotMatch(outOfCharacter, /ADA_|<characters>/u);
-  assert.match(outOfCharacter, /The current time and date:/u);
+  for (const prompt of [await dryRun(solo), await peek(solo), (await send(solo))[0]!]) {
+    assert.match(prompt, REAL_TIME);
+    assert.match(prompt, /<scene>\nThe scene in the roleplay now, not where or when this chat is:\nLocation: Kitchen/u);
+    assert.match(
+      prompt,
+      /<characters>\nHow the roleplay last showed the characters played by the people in this chat\./u,
+    );
+    assert(prompt.includes(ADA_NOW), prompt);
+    assert.match(prompt, /Your character's thoughts in the roleplay right now: ADA_THOUGHT\nYour character's goal/u);
+    assert.doesNotMatch(prompt, /Your thoughts/u);
+  }
+  // Off, in either kind of link: no scene, nobody, no thoughts. What happened there still is.
+  const setSwitch = async (chatId: string, linkedRoleplayStateShared: unknown) =>
+    (
+      await app.inject({
+        method: "PATCH",
+        url: `/api/chats/${chatId}/metadata`,
+        payload: { linkedRoleplayStateShared },
+      })
+    ).statusCode;
+  assert.equal(await setSwitch(solo, "no"), 400);
+  for (const chatId of [solo, merged]) {
+    assert.equal(await setSwitch(chatId, false), 200);
+    for (const prompt of [await dryRun(chatId), await peek(chatId), (await send(chatId))[0]!]) {
+      assert.match(prompt, /<recent_messages>[^]*Kitchen/u);
+      assert.doesNotMatch(prompt, /ADA_|BEA_|<characters>|<scene>/u);
+    }
+    assert.equal(await setSwitch(chatId, true), 200);
+  }
   await chats.patchMetadata(solo, { linkedRoleplayInStory: true });
   assert((await dryRun(solo)).includes(ADA_NOW), "and back");
+  // Off does not take the story's clock away while a text is answered.
+  const clockOnly = await texts(await story(), [ada], { linkedRoleplayStateShared: false });
+  const clockPrompt = await dryRun(clockOnly);
+  assert.doesNotMatch(clockPrompt, REAL_TIME);
+  assert.doesNotMatch(clockPrompt, /ADA_/u);
+
+  // No text from the story to answer: the chat is on real time, and still knows its people.
+  const quiet = await texts(await story(), [ada]);
+  for (const message of await chats.listMessages(quiet)) await chats.removeMessage(message.id);
+  const quietPrompt = await dryRun(quiet);
+  assert.match(quietPrompt, REAL_TIME);
+  assert(quietPrompt.includes(ADA_NOW) && quietPrompt.includes("Your thoughts in the roleplay right now"), quietPrompt);
+
+  // A running scene has no choice: its people are the ones in the chat.
+  const sceneChat = await texts(
+    await story({ meta: { sceneStatus: "active", roleplayDmCommandsEnabled: false } }),
+    [ada],
+    {
+      linkedRoleplayInStory: false,
+    },
+  );
+  const scenePrompt = await dryRun(sceneChat);
+  assert(scenePrompt.includes(ADA_NOW), scenePrompt);
+  assert.doesNotMatch(scenePrompt, /played by|Your character's|not where or when/u);
+
+  // ── When nobody is read ──────────────────────────────────────────────────────
   // A character who left the Roleplay is no longer one of its people, though old states still hold them.
   const left = await story();
   const leftTexts = await texts(left, [ada, bea], { groupChatMode: "merged" });
   await chats.update(left, { characterIds: [ada, cleo, dot] });
   const afterLeaving = await dryRun(leftTexts);
-  assert(afterLeaving.includes(ADA_NOW), afterLeaving);
+  assert(afterLeaving.includes("mood: ADA_MOOD"), afterLeaving);
   assert.doesNotMatch(afterLeaving, /BEA_/u);
-  // No text from the story to answer: the chat is on real time.
-  const quiet = await texts(await story(), [ada]);
-  for (const message of await chats.listMessages(quiet)) await chats.removeMessage(message.id);
-  assert.doesNotMatch(await dryRun(quiet), /ADA_/u);
   // The Character Tracker is off in the Roleplay: what it saved before must not read as now.
   for (const meta of [{ activeAgentIds: ["world-state"] }, { enableAgents: false }]) {
     assert.doesNotMatch(await dryRun(await texts(await story({ meta }), [ada])), /ADA_/u);

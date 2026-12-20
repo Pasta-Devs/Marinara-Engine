@@ -4804,6 +4804,7 @@ export function createGenerationRunner(
             await resolveConversationConnectedChatContext({
               chatId: input.chatId,
               characterIds,
+              repliesIndividually: promptGroupChatMode === "individual",
               connectedChatId: storyLink?.storyChatId ?? null,
               storyKind: storyLink?.kind,
               messages: allChatMessages,

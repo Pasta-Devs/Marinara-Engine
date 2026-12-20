@@ -5,6 +5,8 @@ import type { ConversationCommandStory } from "../../services/generation/convers
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import {
+  LINKED_ROLEPLAY_STATE_SHARED_KEY,
+  isActiveSceneChat,
   readStoryLoop,
   roleplayDmThreadPromptLine,
   roleplayLinkIsInWorld,
@@ -106,6 +108,8 @@ export async function resolveConversationConnectedChatContext(args: {
    * reply is being made, and who reads thoughts has to match who the prompt is for.
    */
   characterIds?: readonly string[];
+  /** Each character of a group gets their own prompt, instead of one prompt for everyone's reply. */
+  repliesIndividually: boolean;
   connectedChatId: unknown;
   /** This Conversation's messages, to tell whether a text from the story still keeps it on the story's time. */
   messages?: readonly ConnectedChatMessage[];
@@ -200,9 +204,13 @@ export async function resolveConversationConnectedChatContext(args: {
         roleplayChatId: connectedChat.id,
         roleplayMessages: rpMessages,
       }).open;
-    // For the same time, how the story last showed this chat's characters (#11202): what they wear and how they feel.
+    // How the story last showed this chat's characters (#11202), and its scene: all the time, unless the chat's switch is
+    // off (#11206). Only the clock above depends on a text being answered.
+    const sharesState = args.chatMeta[LINKED_ROLEPLAY_STATE_SHARED_KEY] !== false;
+    // A running scene has no choice (#11192): its people are the ones in this chat, not parts they play.
+    const outOfCharacter = !inWorld && !isActiveSceneChat(connectedChat);
     const characterIds = [...(args.characterIds ?? [])];
-    const people = onStoryTime
+    const people = sharesState
       ? await readStoryPeople({
           roleplay: connectedChat,
           roleplayCharacterIds: rpCharIds,
@@ -213,19 +221,34 @@ export async function resolveConversationConnectedChatContext(args: {
           gameStateStore: args.gameStateStore,
         })
       : [];
+    // One reply written for a whole group needs everyone's thoughts, by name, as the Roleplay's own prompt has them.
+    const oneReplyForAll = !args.impersonate && characterIds.length > 1 && !args.repliesIndividually;
     const peopleLines: string[] = [];
     for (const person of people) {
-      peopleLines.push(safe(storyPersonLine(person, (await characterName(person.characterId)) ?? "Unknown")));
-      const own = args.impersonate ? [] : storyPersonPrivateLines(person).map(safe);
+      const name = (await characterName(person.characterId)) ?? "Unknown";
+      peopleLines.push(safe(storyPersonLine(person, name, { withThoughts: oneReplyForAll })));
+      const own =
+        args.impersonate || oneReplyForAll ? [] : storyPersonPrivateLines(person, { outOfCharacter }).map(safe);
       if (own.length > 0) ownLines.set(person.characterId, own);
     }
     ownStoryLines = { byCharacter: ownLines, soleCharacterId: characterIds.length === 1 ? characterIds[0]! : null };
-    const sceneDetails = sceneDetailsLine(rpState, safe);
+    if (peopleLines.length > 0) {
+      peopleLines.unshift(
+        outOfCharacter
+          ? "How the roleplay last showed the characters played by the people in this chat. That is the story, not how anyone here is right now:"
+          : "How the roleplay last showed the characters in this chat:",
+      );
+      if (oneReplyForAll && people.some((person) => person.thoughts || person.goal))
+        peopleLines.push("Thoughts and goals are private: the other characters don't know them.");
+    }
+    const sceneDetails = sharesState ? sceneDetailsLine(rpState, safe) : null;
     // The tracker follows the player: without a name, whoever answers takes the place for their own (#11182).
     const rpScene =
       inWorld && sceneDetails && rpState?.location
         ? `Where ${safe(args.personaName)} is now in the roleplay. The others may be somewhere else.\n${sceneDetails}`
-        : sceneDetails;
+        : outOfCharacter && sceneDetails
+          ? `The scene in the roleplay now, not where or when this chat is:\n${sceneDetails}`
+          : sceneDetails;
     connectedChatBlock = wrapContent(
       [
         [
@@ -241,12 +264,7 @@ export async function resolveConversationConnectedChatContext(args: {
           .filter(Boolean)
           .join("\n"),
         rpScene ? nestedSection(rpScene, "Scene") : null,
-        peopleLines.length > 0
-          ? nestedSection(
-              ["How the roleplay last showed the characters in this chat:", ...peopleLines].join("\n"),
-              "Characters",
-            )
-          : null,
+        peopleLines.length > 0 ? nestedSection(peopleLines.join("\n"), "Characters") : null,
         nestedSection(recentMessageLines.join("\n"), "Recent Messages"),
       ]
         .filter(Boolean)

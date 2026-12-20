@@ -306,6 +306,7 @@ const cases: RegressionCase[] = [
     name: "Roleplay rows hidden from the AI or from this chat's character stay out of the block (#10937)",
     async run() {
       const result = await resolveConversationConnectedChatContext({
+        repliesIndividually: false,
         chatId: "dm-raven",
         connectedChatId: "rp-chat",
         chatMeta: {},
@@ -366,6 +367,7 @@ const cases: RegressionCase[] = [
       const reads: unknown[] = [];
       const resolve = (storyKind?: "private") =>
         resolveConversationConnectedChatContext({
+          repliesIndividually: false,
           connectedChatId: "rp-chat",
           storyKind,
           chatMeta: {},
@@ -405,7 +407,7 @@ const cases: RegressionCase[] = [
       assert.ok(result.connectedChatBlock);
       assert.match(
         result.connectedChatBlock,
-        /<scene>\s*Location: Kitty's Dorm Room \| Time: 6:48 PM \| Date: Tuesday, 24th June, 2025 \| Gameday 24\s*<\/scene>/,
+        /<scene>\s*The scene in the roleplay now, not where or when this chat is:\s*Location: Kitty's Dorm Room \| Time: 6:48 PM \| Date: Tuesday, 24th June, 2025 \| Gameday 24\s*<\/scene>/,
       );
       assert.equal(result.connectedChatBlock.includes("Old room"), false);
       assert.ok(result.connectedChatBlock.indexOf("<scene>") < result.connectedChatBlock.indexOf("<recent_messages>"));
@@ -420,6 +422,7 @@ const cases: RegressionCase[] = [
     name: "a linked Roleplay's story card for a passed-on text is not one of its recent messages (#10825)",
     async run() {
       const result = await resolveConversationConnectedChatContext({
+        repliesIndividually: false,
         connectedChatId: "rp-chat",
         chatMeta: {},
         personaName: "Mari",
@@ -488,6 +491,7 @@ const cases: RegressionCase[] = [
 
       for (const wrapFormat of ["xml", "markdown", "none"] as const) {
         const roleplay = await resolveConversationConnectedChatContext({
+          repliesIndividually: false,
           connectedChatId: "rp-chat",
           chatMeta: {},
           personaName: "Mari",
@@ -509,6 +513,7 @@ const cases: RegressionCase[] = [
           wrapFormat,
         });
         const game = await resolveConversationConnectedChatContext({
+          repliesIndividually: false,
           connectedChatId: "game-chat",
           chatMeta: {},
           personaName: "Mari",

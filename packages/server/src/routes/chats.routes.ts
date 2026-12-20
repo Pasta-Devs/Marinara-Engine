@@ -120,6 +120,7 @@ import { startStoryTexts } from "../services/conversation/story-texts.js";
 import { storyLinkOf } from "../services/conversation/story-link.js";
 import {
   LINKED_ROLEPLAY_IN_STORY_KEY,
+  LINKED_ROLEPLAY_STATE_SHARED_KEY,
   isRoleplayConversationLink,
 } from "../services/conversation/roleplay-dm-thread.js";
 import {
@@ -1188,6 +1189,12 @@ export async function chatsRoutes(app: FastifyInstance) {
       typeof incoming[LINKED_ROLEPLAY_IN_STORY_KEY] !== "boolean"
     ) {
       return reply.status(400).send({ error: `${LINKED_ROLEPLAY_IN_STORY_KEY} must be a boolean` });
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(incoming, LINKED_ROLEPLAY_STATE_SHARED_KEY) &&
+      typeof incoming[LINKED_ROLEPLAY_STATE_SHARED_KEY] !== "boolean"
+    ) {
+      return reply.status(400).send({ error: `${LINKED_ROLEPLAY_STATE_SHARED_KEY} must be a boolean` });
     }
     // Before this chat's queue: it may write to the linked Roleplay.
     const linked = chat.connectedChatId ? await storage.getById(chat.connectedChatId) : null;

@@ -1,4 +1,8 @@
-import { collectDeferredRelocationConditionOperands, type WrapFormat } from "@marinara-engine/shared";
+import {
+  collectDeferredRelocationConditionOperands,
+  normalizeGroupChatMode,
+  type WrapFormat,
+} from "@marinara-engine/shared";
 
 import { resolveStoryClockSource } from "../../services/conversation/story-clock.js";
 import { storyLinkOf } from "../../services/conversation/story-link.js";
@@ -64,6 +68,7 @@ export async function resolveConversationPreviewContext(args: {
   const { connectedChatBlock, commandStory, storyTime, ownStoryLines } = await resolveConversationConnectedChatContext({
     chatId: chat.id,
     characterIds: args.characterIds,
+    repliesIndividually: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
     connectedChatId: storyLink?.storyChatId ?? null,
     storyKind: storyLink?.kind,
     messages: args.messages,
