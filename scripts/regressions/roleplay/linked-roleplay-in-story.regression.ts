@@ -105,12 +105,12 @@ try {
   await chats.patchMetadata(dms.conversation, { linkedRoleplayStateShared: false });
   await connect(plain.story, dms.conversation);
   assert.equal(await choice(dms.conversation), false);
-  assert.equal(await choice(dms.conversation, "linkedRoleplayStateShared"), true, "on for another Roleplay (#11206)");
+  // Story details (#11206) belong to the Conversation: turned off, they stay off for another Roleplay too.
+  assert.equal(await choice(dms.conversation, "linkedRoleplayStateShared"), false);
   // Connecting the same two again keeps what was picked.
-  await chats.patchMetadata(dms.conversation, { linkedRoleplayInStory: true, linkedRoleplayStateShared: false });
+  await chats.patchMetadata(dms.conversation, { linkedRoleplayInStory: true });
   await connect(dms.conversation, plain.story);
   assert.equal(await choice(dms.conversation), true);
-  assert.equal(await choice(dms.conversation, "linkedRoleplayStateShared"), false);
   // A Game link has no choice to save.
   await connect(game.story, game.conversation);
   assert.equal(await choice(game.conversation), undefined);

@@ -77,7 +77,7 @@ A linked Conversation, or a private chat opened from a Roleplay, reads the Rolep
 
 ### Story details
 
-**Story details** is a toggle in the **Connected Chats** section of both linked chats, and of a private chat that a Roleplay opened. It is on by default, also when you link another Roleplay. While it is on, the Conversation always knows:
+**Story details** is a toggle in the **Connected Chats** section of both linked chats, and of a private chat that a Roleplay opened. It is on by default. While it is on, the Conversation always knows:
 
 - **The scene**: the place, time, date and weather on the Roleplay's World State tracker.
 - **Its characters**, as the Roleplay's [Character Tracker](../agents/built-in-agents.md#character-tracker) last saved them: mood, outfit, and whether they are in the scene now and where that is. For someone who is not, it says where and when the story last showed them.
@@ -85,7 +85,7 @@ A linked Conversation, or a private chat opened from a Roleplay, reads the Rolep
 
 In an out-of-character Conversation all of this is marked as the story's: the characters know what the person they play wears, feels and thinks there.
 
-Turn it off and the Conversation gets none of it. What happened in the Roleplay still reaches it, and so does the story's time while it answers a direct message.
+Turn it off and the Conversation gets none of it, also when you link it to another Roleplay later. What happened in the Roleplay still reaches it, and so does the story's time while it answers a direct message.
 
 The goal comes from a custom field named **Goal** or **Goals** on the character's tracker card. Place and time need the World State tracker.
 
