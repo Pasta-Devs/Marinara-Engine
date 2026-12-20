@@ -156,6 +156,7 @@ import {
   rulesetAllEntries,
   rulesetHeldEntries,
 } from "./encounter.js";
+import { rulesetRecoveryDc } from "./dying-value.js";
 import {
   rulesetAirborne,
   rulesetBlowKind,
@@ -2320,7 +2321,8 @@ export function rulesetContestResults(
 ): Array<{ id: string; success: boolean; critical: boolean; chance: number }> | undefined {
   const outcomes = definition.resolution.outcomes;
   if (!outcomes || combat.attackRoll?.outcomes !== "resolution") return undefined;
-  if (!contest.defenderDc && !contest.onCriticalWin && !contest.onCriticalLoss) return undefined;
+  if (!contest.defenderDc && contest.recoveryDc === undefined && !contest.onCriticalWin && !contest.onCriticalLoss)
+    return undefined;
   const { count, sides } = combat.attackRoll.dice;
   if (count !== 1 || rulesetCombatIsPool(combat) || rulesetCombatIsSymbol(combat)) return undefined;
   const against =
@@ -2456,7 +2458,8 @@ export function rulesetEscapeDc(
  * The target's own DC a contest is rolled against (1.862): its `base` plus the target's number on that
  * save or check, plus the flat changes its conditions make to that roll, one of each kind counted.
  * Nobody rolls it, so nothing thrown or chosen as a roll is made counts: dice, advantage, a bonus held
- * back, cover, an outright success or failure. Nothing without `defenderDc`.
+ * back, cover, an outright success or failure. With `recoveryDc` (1.876), what the target's recovery check
+ * is made against now and that much more. Nothing with neither.
  */
 export function rulesetContestDc(
   definition: RulesetDefinition,
@@ -2465,6 +2468,10 @@ export function rulesetContestDc(
   contest: RulesetCombatContest,
   state?: RulesetEncounterState,
 ): number | undefined {
+  if (contest.recoveryDc !== undefined) {
+    const recovery = rulesetRecoveryDc(definition, target);
+    return recovery === undefined ? undefined : recovery + contest.recoveryDc;
+  }
   const dc = contest.defenderDc;
   if (!dc) return undefined;
   const modifiers =

@@ -81,6 +81,22 @@ export function rulesetDiesAt(definition: RulesetDefinition, combatant: RulesetC
   );
 }
 
+/** The number a recovery check is made against before dying is added: what the sheet works out, whole and
+ *  from 1 to 100, and 1 where it works out no number. */
+export function rulesetRecoveryBase(worked: number): number {
+  return Number.isFinite(worked) ? Math.min(100, Math.max(1, Math.trunc(worked))) : 1;
+}
+
+/** What this combatant's recovery check is made against now: the rule's number, off their own sheet where
+ *  it is kept there, and how far dying has gone. Nothing without the rule. */
+export function rulesetRecoveryDc(definition: RulesetDefinition, combatant: RulesetCombatant): number | undefined {
+  const dying = rulesetDyingValue(definition);
+  if (!dying) return undefined;
+  const { dc } = dying.recovery;
+  const worked = typeof dc === "object" ? rulesetSheetValue(definition, combatant, dc) : dc;
+  return rulesetRecoveryBase(worked ?? NaN) + rulesetTrackValue(definition, combatant, dying.track);
+}
+
 /** What dropping to 0 puts dying at: more from a critical, and wounded on top. */
 export function rulesetDyingFrom(
   definition: RulesetDefinition,
@@ -89,6 +105,30 @@ export function rulesetDyingFrom(
   critical: boolean,
 ): number {
   return (critical ? dying.down.critical : dying.down.normal) + rulesetTrackValue(definition, combatant, dying.wounded);
+}
+
+/** Brought back from what would kill them as dying goes up, where the ruleset names a pool for it: all of it
+ *  is spent, and they lie stable with no dying, no more wounded than they were. Nothing with none of it
+ *  left, or where doomed alone has brought the number that kills to 0. What it cost, where it was paid. */
+export function rescueRulesetDying(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  from: number,
+  reached: number,
+): { pool: string; amount: number } | undefined {
+  const dying = rulesetDyingValue(definition);
+  if (!dying?.rescue || !combatant.sheet) return undefined;
+  const diesAt = rulesetDiesAt(definition, combatant);
+  if (diesAt <= 0 || reached <= from || reached < diesAt) return undefined;
+  const { pool } = dying.rescue;
+  const { build, live, items } = combatant.sheet;
+  const amount =
+    readRulesetLive(definition, build, live, items).pools.find((entry) => !entry.listId && entry.key === pool)?.value ??
+    0;
+  if (amount < 1 || !writeRulesetSheet(definition, combatant, { op: "spend", pool, amount })) return undefined;
+  writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to: 0 });
+  combatant.stable = true;
+  return { pool, amount };
 }
 
 /** A death told on the sheet, where dying is a value: no health is left, doomed clears, which puts the

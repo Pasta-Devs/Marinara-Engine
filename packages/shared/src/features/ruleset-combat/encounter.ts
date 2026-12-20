@@ -140,6 +140,7 @@ import {
   rulesetStartsAirborne,
 } from "./options.js";
 import {
+  rescueRulesetDying,
   rulesetDiesAt,
   rulesetDyingFrom,
   rulesetDyingValue,
@@ -4710,6 +4711,7 @@ function mechanicsAction(
   if (mechanics.fellsKill) action.fellsKill = true;
   if (mechanics.dismissesIs) action.dismissesIs = structuredClone(mechanics.dismissesIs);
   if (mechanics.stabilizes) action.stabilizes = true;
+  if (mechanics.sparesWounded) action.sparesWounded = true;
   if (mechanics.tracks) action.tracks = mechanics.tracks.map((entry) => ({ ...entry }));
   if (mechanics.unseals) action.unseals = true;
   // A lowered maximum, a floor and whom it may be pointed at (1.235): 5e's Harm.
@@ -6551,6 +6553,7 @@ function contestActions(
         defender: [...(contest.defender?.checks ?? [])],
         ...(contest.difficulty !== undefined ? { difficulty: contest.difficulty } : {}),
         ...(contest.defenderDc ? { defenderDc: { ...contest.defenderDc } } : {}),
+        ...(contest.recoveryDc !== undefined ? { recoveryDc: contest.recoveryDc } : {}),
         ...(contest.targetHolds ? { targetHolds: contest.targetHolds } : {}),
         ...(contest.targetDying ? { targetDying: true as const } : {}),
         ...(contest.pulls ? { pulls: true as const } : {}),
@@ -6568,6 +6571,9 @@ function contestActions(
               onCriticalLoss: {
                 ...(contest.onCriticalLoss.appliesToActor
                   ? { appliesToActor: contest.onCriticalLoss.appliesToActor.map((entry) => ({ ...entry })) }
+                  : {}),
+                ...(contest.onCriticalLoss.raisesDying !== undefined
+                  ? { raisesDying: contest.onCriticalLoss.raisesDying }
                   : {}),
               },
             }
@@ -7462,8 +7468,8 @@ export function rulesetCatalogWhereReads(
 
 /** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
  *  where it has them past dying and says so; else as if just dropped. At the number that kills, they are
- *  dead: in `round` where they were not yet, so they may be raised as anybody who dies in it. What it
- *  changed, for the opening. */
+ *  dead: in `round` where they were not yet, so they may be raised as anybody who dies in it, unless what
+ *  would kill them now is bought off. What it changed, for the opening. */
 function walkInDying(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
@@ -7477,7 +7483,13 @@ function walkInDying(
     return [];
   }
   const diesAt = rulesetDiesAt(definition, combatant);
-  const to = from > 0 ? from : Math.min(diesAt, rulesetDyingFrom(definition, combatant, dying, false));
+  const reached = from > 0 ? from : rulesetDyingFrom(definition, combatant, dying, false);
+  const spent = rescueRulesetDying(definition, combatant, from, reached);
+  if (spent)
+    return [
+      { type: "dyingValue", actorId: combatant.id, cause: "down", from, to: 0, diesAt, spent, result: "rescued" },
+    ];
+  const to = from > 0 ? from : Math.min(diesAt, reached);
   const dead = to >= diesAt;
   if (dead) {
     combatant.dying = false;

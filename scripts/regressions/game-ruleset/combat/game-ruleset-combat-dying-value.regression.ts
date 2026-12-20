@@ -6,6 +6,7 @@
  *   - What the schema refuses, naming the key.
  *   - The install gate.
  *   - A fight: the drop, the recovery check, harm while down, healing, steadying, doomed and death, each a named case.
+ *   - The recovery DC off the sheet, first aid against it, heals that spare wounded, and the rescue from death.
  *   - `movesInitiative`: whoever drops goes just before the turn they dropped in, and nobody loses or repeats a turn.
  *   - What stays as it was: a side with nobody standing loses, an opponent at 0 is out, and a 5e fight of one seed.
  */
@@ -23,9 +24,13 @@ import {
   rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetCombatRoller,
+  rulesetContestChance,
   rulesetDiesAt,
   rulesetDyingLimit,
   rulesetEncounterOutcome,
+  rulesetRecoveryBase,
+  rulesetRecoveryDc,
+  rulesetOptionTargets,
   rulesetReleaseHeldGround,
   rulesetSheetDead,
   rulesetStartFirstTurn,
@@ -417,6 +422,7 @@ test("the install gate for the recovery DC, the rescue, the contest's recovery, 
     getCapabilityPackageInstallIssue(manifest(minor) as never, doc, catalogs);
   const keys: Record<string, Record<string, any>> = {
     "a recovery DC read off the sheet": valueRules((dying) => (dying.recovery.dc = { derived: "dies_at" })),
+    "a recovery DC written as a constant": valueRules((dying) => (dying.recovery.dc = { const: 10 })),
     "a rescue": valueRules((dying) => (dying.rescue = { pool: "hit_dice" })),
     "a contest's recoveryDc": contestRules({ recoveryDc: 5 }),
     "a contest's raisesDying": contestRules({ recoveryDc: 5, onCriticalLoss: { raisesDying: 1 } }, fourResults),
@@ -434,6 +440,14 @@ test("the install gate for the recovery DC, the rescue, the contest's recovery, 
   const bare = valueRules();
   assert.match(issue(875, bare, new Map([["cures.json", entry]])) ?? "", /1\.876/);
   assert.equal(issue(876, bare, new Map([["cures.json", entry]])), null);
+  // So does anything else kept there, and a note about one is not one.
+  const filed = (contest: Record<string, unknown>) =>
+    new Map([["kit.json", { id: "kit", entries: [{ id: "x", contests: [contest] }] }]]);
+  for (const contest of [{ recoveryDc: 5 }, { onCriticalLoss: { raisesDying: 1 } }]) {
+    assert.match(issue(875, bare, filed(contest)) ?? "", /1\.876/, JSON.stringify(contest));
+    assert.equal(issue(876, bare, filed(contest)), null, JSON.stringify(contest));
+    assert.equal(issue(875, bare, filed({ $comment: contest })), null, "a note");
+  }
   assert.equal(issue(875, valueRules()), null, "a value rule with none of them is still 1.875");
   assert.equal(issue(875, withFields(240)), null);
 });
@@ -517,6 +531,12 @@ const spells = [
   spell("raise", { revives: { withinRounds: 10, health: { flat: 5 } } }),
   spell("doom", { tracks: [{ track: "doomed", by: 1 }] }),
   spell("blast", { kind: "attack", targets: "any", autoHit: true, damageType: "fire", amount: { flat: 50 } }),
+  spell("soothe", { kind: "heal", amount: { flat: 6 } }),
+  spell("rebuke", { kind: "heal", amount: { flat: 6 }, sparesWounded: true }),
+  spell("rebukeAll", { kind: "heal", healsAll: true, sparesWounded: true }),
+  spell("rebukeShared", { kind: "heal", amount: { flat: 6 }, sharesHeal: "full", sparesWounded: true }),
+  spell("tire", { tracks: [{ track: "exhaustion", by: 1 }] }),
+  spell("worsen", { tracks: [{ track: "dying", by: 3 }] }),
   spell("ease", { tracks: [{ track: "dying", by: -1 }] }),
   // A stench the wind clears once it has blown on it a whole round.
   spell("reek", {
@@ -575,7 +595,7 @@ const dice = (...faces: number[]) => {
   const left = [...faces];
   return (sides: number) => (sides === 20 ? (left.shift() ?? 10) : 3);
 };
-type Live = { hp?: number; stable?: true; conditions?: string[] } & Partial<
+type Live = { hp?: number; points?: number; stable?: true; conditions?: string[] } & Partial<
   Record<"dying" | "wounded" | "doomed", number>
 >;
 const fight = (
@@ -591,7 +611,7 @@ const fight = (
   } = {},
 ): RulesetEncounterState => {
   const member = (id: "a" | "b" | "c") => {
-    const { hp = 20, stable, conditions, ...tracks } = lives[id] ?? {};
+    const { hp = 20, points, stable, conditions, ...tracks } = lives[id] ?? {};
     return {
       id,
       name: id.toUpperCase(),
@@ -602,7 +622,7 @@ const fight = (
         lists: { spells: spells.flatMap((entry) => rowsFromCatalogEntry("spells", entry).map((row) => row.row)) },
       }),
       live: {
-        pools: { hp: { value: hp } },
+        pools: { hp: { value: hp }, ...(points === undefined ? {} : { hero_points: { value: points } }) },
         tracks,
         ...(conditions ? { conditions } : {}),
         ...(stable ? { stable } : {}),
@@ -1357,6 +1377,382 @@ test("killed by how wounded they walk in: raised like anybody who died in the fi
   assert.equal(hp(raised.state, "a"), 5);
 });
 
+// ── The recovery DC, first aid, spared wounds and the rescue ──
+/** A recovery DC the sheet works out to this, before dying is added. */
+const dcOf = (value: number) => (dying: Record<string, any>, doc: Record<string, any>) => {
+  doc.sheet.derived.push({ id: "recovery_dc", label: "Recovery DC", op: "sum", of: [{ const: value }] });
+  dying.recovery.dc = { derived: "recovery_dc" };
+};
+
+test("the recovery DC off the sheet, dying added", () => {
+  for (const [worked, base] of [
+    [10, 10],
+    [0, 1],
+    [-3, 1],
+    [NaN, 1],
+    [9.7, 9],
+    [250, 100],
+  ] as const)
+    assert.equal(rulesetRecoveryBase(worked), base, String(worked));
+  for (const [worked, difficulty] of [
+    [10, 12],
+    [9, 11],
+    [8, 10],
+    [6, 8],
+    [0, 3],
+    [-3, 3],
+  ] as const) {
+    const definition = parsed(fightRules(dcOf(worked)));
+    const state = fight({ a: down({ dying: 2 }) }, definition);
+    assert.equal(rulesetRecoveryDc(definition, who(state, "a")), difficulty);
+    // Met exactly: a success, one off.
+    const step = next(state, [difficulty], definition);
+    assert.deepEqual(dyingOf(step.events)[0]!.roll, { kept: difficulty, difficulty, band: "success" });
+    assert.deepEqual(tracksOf(step.state, "a"), [1, 0, 0]);
+  }
+  const fiveE = parsed(JSON.parse(fiveEText));
+  assert.equal(rulesetRecoveryDc(fiveE, who(fight(), "a")), undefined, "no such rule");
+  // The same number off the sheet makes the same fight.
+  const played = (definition: RulesetDefinition) =>
+    JSON.stringify(
+      ((state) => {
+        const events: RulesetCombatEvent[] = [];
+        const roll = rulesetCombatRoller(7, 0);
+        for (let turn = 0; turn < 12 && rulesetEncounterOutcome(state) === "ongoing"; turn++) {
+          const step = advanceRulesetTurn(definition, state, roll);
+          events.push(...step.events);
+          state = step.state;
+        }
+        return events;
+      })(fight({ a: down({ dying: 1 }) }, definition)),
+    );
+  assert.equal(played(parsed(fightRules(dcOf(10)))), played(rules));
+});
+
+/** First aid at the target's recovery DC and 5, botched badly enough to leave them worse. */
+const firstAid =
+  (base: number, more: Record<string, unknown> = {}, edit: (dying: Record<string, any>, doc: any) => void = () => {}) =>
+  (dying: Record<string, any>, doc: Record<string, any>) => {
+    fourResults(dying, doc);
+    dcOf(base)(dying, doc);
+    doc.combat.contests.push({
+      id: "first_aid",
+      label: "First aid",
+      budget: "action",
+      reach: 60,
+      attacker: { checks: ["might"] },
+      targets: "ally",
+      targetDying: true,
+      recoveryDc: 5,
+      onWin: { stabilizes: true },
+      onCriticalLoss: { raisesDying: 1 },
+      ...more,
+    });
+    edit(dying, doc);
+  };
+
+test("first aid, against the target's recovery DC and what it adds", () => {
+  for (const [base, dc] of [
+    [10, 16],
+    [9, 15],
+  ] as const) {
+    const aid = parsed(fightRules(firstAid(base)));
+    const start = (live: Live = { dying: 1 }) => as(fight({ a: down(live) }, aid), "b");
+    const tend = (face: number, live?: Live) => act(start(live), "First aid", "a", [face], aid);
+
+    const treated = tend(dc);
+    const rolled = of(treated.events, "contest")[0]!;
+    assert.deepEqual([rolled.difficulty, rolled.against, rolled.band], [dc, { kind: "recovery" }, "success"]);
+    assert.equal(rolled.winner, "actor");
+    assert.deepEqual(tracksOf(treated.state, "a"), [0, 1, 0]);
+    assert.ok(who(treated.state, "a").stable && who(treated.state, "a").down && holds(treated.state, "a"));
+    assert.equal(hp(treated.state, "a"), 0);
+
+    const failed = tend(dc - 1);
+    assert.equal(of(failed.events, "contest")[0]!.band, "failure");
+    assert.deepEqual(tracksOf(failed.state, "a"), [1, 0, 0]);
+    assert.deepEqual(dyingOf(failed.events), []);
+    assert.ok(!who(failed.state, "a").stable);
+
+    const botched = tend(dc - 10);
+    assert.deepEqual(dyingOf(botched.events), [
+      {
+        type: "dyingValue",
+        actorId: "a",
+        cause: "worsened",
+        sourceId: "b",
+        from: 1,
+        to: 2,
+        diesAt: 4,
+        result: "dying",
+      },
+    ]);
+    assert.deepEqual(tracksOf(botched.state, "a"), [2, 0, 0]);
+    assert.ok(holds(botched.state, "a") && !who(botched.state, "a").stable);
+
+    // Further gone, they are harder to treat.
+    const killed = tend(1, { dying: 3 });
+    assert.equal(of(killed.events, "contest")[0]!.difficulty, dc + 2);
+    assert.equal(dyingOf(killed.events)[0]!.result, "dead");
+    assert.ok(who(killed.state, "a").defeated && !who(killed.state, "a").dying);
+
+    // What it says the chance is is what the faces come to.
+    const state = start();
+    const option = rulesetCombatOptions(aid, state, "b").find((one) => one.label === "First aid")!;
+    const wins = Array.from({ length: 20 }, (_, at) => at + 1).filter(
+      (face) => of(act(structuredClone(state), "First aid", "a", [face], aid).events, "contest")[0]!.winner === "actor",
+    ).length;
+    const contest = who(state, "b").actions.find((one) => one.label === "First aid")!.contest!;
+    const chance = rulesetContestChance(aid, aid.combat!, who(state, "b"), who(state, "a"), contest, state)!;
+    assert.ok(Math.abs(chance - wins / 20) < 1e-9, `${chance} for ${wins} faces`);
+    assert.equal(wins, 21 - dc);
+    assert.equal(option.forecast?.hitChance, wins / 20);
+  }
+});
+
+test("first aid, a critical success; and whom it is not offered on", () => {
+  const easy = parsed(fightRules(firstAid(1, { recoveryDc: 0 })));
+  const treated = act(as(fight({ a: down({ dying: 1 }) }, easy), "b"), "First aid", "a", [12], easy);
+  assert.equal(of(treated.events, "contest")[0]!.band, "crit_success");
+  assert.deepEqual(tracksOf(treated.state, "a"), [0, 1, 0]);
+  assert.ok(who(treated.state, "a").stable && holds(treated.state, "a"));
+  const aid = parsed(fightRules(firstAid(10)));
+  const offered = (live: Live) => {
+    const state = as(fight({ a: live }, aid), "b");
+    const option = rulesetCombatOptions(aid, state, "b").find((one) => one.label === "First aid");
+    return !!option && rulesetOptionTargets(aid, state, "b", option).includes("a");
+  };
+  assert.ok(offered(down({ dying: 1 })));
+  assert.ok(!offered({}), "standing");
+  assert.ok(!offered(down({ stable: true })), "stable");
+  assert.ok(!offered(down({ dying: 4 })), "dead");
+});
+
+test("a fight that reads no four results meets the recovery DC all the same", () => {
+  const plain = parsed(
+    fightRules((_dying, doc) => {
+      doc.combat.contests.push({
+        id: "first_aid",
+        label: "First aid",
+        budget: "action",
+        reach: 60,
+        attacker: { checks: ["might"] },
+        targets: "ally",
+        targetDying: true,
+        recoveryDc: 5,
+        onWin: { stabilizes: true },
+      });
+    }),
+  );
+  const tend = (face: number) =>
+    of(act(as(fight({ a: down({ dying: 1 }) }, plain), "b"), "First aid", "a", [face], plain).events, "contest")[0]!;
+  assert.deepEqual([tend(16).winner, tend(15).winner, tend(16).band], ["actor", "target", undefined]);
+});
+
+test("a heal that spares wounded, beside one that does not", () => {
+  for (const [label, wounded] of [
+    ["soothe", 2],
+    ["rebuke", 1],
+    ["rebukeAll", 1],
+    ["rebukeShared", 1],
+  ] as const) {
+    const step = act(as(fight({ a: down({ dying: 1, wounded: 1 }) }), "b"), label, "a");
+    assert.deepEqual(tracksOf(step.state, "a"), [0, wounded, 0], label);
+    assert.ok(!who(step.state, "a").down && hp(step.state, "a") > 0 && !holds(step.state, "a"), label);
+    assert.deepEqual(
+      dyingOf(step.events).map((one) => [one.cause, one.result, one.wounded]),
+      [["healed", "recovered", wounded === 2 ? { from: 1, to: 2 } : undefined]],
+      label,
+    );
+    // With no dying to lose, nothing sets the two apart.
+    assert.deepEqual(
+      tracksOf(act(as(fight({ a: down({ stable: true, wounded: 1 }) }), "b"), label, "a").state, "a"),
+      [0, 1, 0],
+      label,
+    );
+    assert.deepEqual(
+      tracksOf(act(as(fight({ a: { hp: 5, wounded: 1 } }), "b"), label, "a").state, "a"),
+      [0, 1, 0],
+      label,
+    );
+  }
+});
+
+const heroic = (dying: Record<string, any>, doc: Record<string, any>) => {
+  doc.sheet.live.pools.push({ id: "hero_points", label: "Hero points", max: { const: 3 }, start: "empty" });
+  dying.rescue = { pool: "hero_points" };
+};
+const saving = parsed(fightRules(heroic));
+const savingAid = parsed(fightRules(firstAid(10, {}, heroic)));
+const pointsOf = (state: RulesetEncounterState, id = "a", definition = saving) => {
+  const { build, live } = who(state, id).sheet!;
+  return readRulesetLive(definition, build, live).pools.find((one) => one.key === "hero_points")!.value;
+};
+type Killing = (points: number) => { events: RulesetCombatEvent[]; state: RulesetEncounterState };
+/** Each way dying is raised to the number that kills, and the wounded they had. */
+const killings: Record<string, { cause: string; wounded: number; from: number; kill: Killing }> = {
+  "a failed check": {
+    cause: "recovery",
+    wounded: 1,
+    from: 3,
+    kill: (points) => check({ dying: 3, wounded: 1, points }, 5, saving),
+  },
+  "a blow while down": {
+    cause: "harmed",
+    wounded: 1,
+    from: 3,
+    kill: (points) => hit(fight({ a: down({ dying: 3, wounded: 1, points }) }, saving), saving),
+  },
+  "a drop at wounded 3": {
+    cause: "down",
+    wounded: 3,
+    from: 0,
+    kill: (points) => hit(fight({ a: { wounded: 3, points } }, saving), saving),
+  },
+  "a critical failure at first aid": {
+    cause: "worsened",
+    wounded: 1,
+    from: 3,
+    kill: (points) =>
+      act(as(fight({ a: down({ dying: 3, wounded: 1, points }) }, savingAid), "b"), "First aid", "a", [1], savingAid),
+  },
+  "an action that raises dying": {
+    cause: "harmed",
+    wounded: 1,
+    from: 1,
+    kill: (points) =>
+      act(as(fight({ a: down({ dying: 1, wounded: 1, points }) }, saving), "b"), "worsen", "a", [], saving),
+  },
+  "walking in at 0, wounded 3": {
+    cause: "down",
+    wounded: 3,
+    from: 0,
+    kill: (points) => {
+      const state = fight({ a: { hp: 0, wounded: 3, points } }, saving);
+      return { state, events: state.opening };
+    },
+  },
+};
+for (const [name, { cause, wounded, from, kill }] of Object.entries(killings))
+  test(`the rescue: ${name}`, () => {
+    const dead = kill(0);
+    assert.equal(dyingOf(dead.events)[0]!.result, "dead");
+    assert.ok(who(dead.state, "a").defeated);
+    for (const points of [1, 3]) {
+      const { events, state } = kill(points);
+      const told = dyingOf(events);
+      assert.equal(told.length, 1);
+      const { roll, sourceId, ...event } = told[0]!;
+      assert.deepEqual(event, {
+        type: "dyingValue",
+        actorId: "a",
+        cause,
+        from,
+        to: 0,
+        diesAt: 4,
+        spent: { pool: "hero_points", amount: points },
+        result: "rescued",
+      });
+      assert.equal(!!roll, cause === "recovery", "the check that failed");
+      assert.equal(sourceId, cause === "worsened" ? "b" : undefined);
+      assert.equal(pointsOf(state), 0);
+      assert.deepEqual(tracksOf(state, "a"), [0, wounded, 0]);
+      const hero = who(state, "a");
+      assert.ok(hero.down && hero.dying && hero.stable && !hero.defeated && holds(state, "a"));
+      assert.equal(hp(state, "a"), 0);
+      assert.ok(!events.some((one) => one.type === "defeated" || one.type === "slain"));
+      // They lie there, rolling nothing.
+      assert.ok(!play(state, 8, saving).told.includes("a checks"));
+    }
+  });
+
+test("no rescue: doomed at the limit, a condition that defeats, and a ruleset without one", () => {
+  const doomed = act(as(fight({ a: down({ dying: 2, doomed: 1, points: 3 }) }, saving), "b"), "doom", "a", [], saving);
+  assert.equal(dyingOf(doomed.events)[0]!.cause, "doomed");
+  assert.ok(who(doomed.state, "a").defeated);
+  assert.equal(pointsOf(doomed.state), 3);
+  const standing = act(as(fight({ a: { doomed: 3, points: 3 } }, { ...saving }), "b"), "doom", "a", [], saving);
+  // The track stops at 3, short of 4.
+  assert.ok(!who(standing.state, "a").defeated);
+  const slain = act(fight({ a: { points: 3 } }, saving), "slay", "a", [1], saving);
+  assert.ok(who(slain.state, "a").defeated);
+  assert.equal(pointsOf(slain.state), 3);
+  const fatal = parsed(
+    fightRules((dying, doc) => {
+      heroic(dying, doc);
+      doc.combat.levels = [{ track: "exhaustion", at: 1, defeats: true }];
+    }),
+  );
+  const spent = act(as(fight({ a: down({ dying: 1, points: 3 }) }, fatal), "b"), "tire", "a", [], fatal);
+  assert.ok(who(spent.state, "a").defeated);
+  assert.equal(pointsOf(spent.state, "a", fatal), 3);
+  const without = parsed(
+    fightRules((dying, doc) => {
+      heroic(dying, doc);
+      delete dying.rescue;
+    }),
+  );
+  const gone = hit(fight({ a: { wounded: 3, points: 3 } }, without), without);
+  assert.equal(dyingOf(gone.events)[0]!.result, "dead");
+  assert.equal(pointsOf(gone.state, "a", without), 3);
+});
+
+test("Held Ground costs no rescue, and one it lets go of is rescued unless doomed alone kills them", () => {
+  const felled = hit(fight({ a: { wounded: 3, points: 2 } }, saving, { heldGround: {} }), saving);
+  assert.ok(who(felled.state, "a").felled && !who(felled.state, "a").defeated);
+  assert.equal(pointsOf(felled.state), 2);
+  const released = rulesetReleaseHeldGround(saving, felled.state, dice(), { felled: "down" });
+  assert.equal(dyingOf(released.events)[0]!.result, "rescued");
+  assert.ok(who(released.state, "a").stable && !who(released.state, "a").defeated);
+  assert.equal(pointsOf(released.state), 0);
+  const three = parsed(
+    fightRules((dying, doc) => {
+      heroic(dying, doc);
+      dying.diesAt = 3;
+    }),
+  );
+  const doomed = hit(fight({ a: { doomed: 2, points: 2 } }, three, { heldGround: {} }), three);
+  const worse = act(as(doomed.state, "b"), "doom", "a", [], three);
+  const lost = rulesetReleaseHeldGround(three, worse.state, dice(), { felled: "down" });
+  assert.ok(who(lost.state, "a").defeated);
+  assert.equal(pointsOf(lost.state, "a", three), 2);
+});
+
+test("after a rescue, another blow starts dying again and the next death is real", () => {
+  const once = hit(fight({ a: down({ dying: 3, wounded: 1, points: 1 }) }, saving), saving).state;
+  const again = hit(as(once, "foe"), saving);
+  assert.deepEqual(
+    dyingOf(again.events).map((one) => [one.cause, one.from, one.to, one.result]),
+    [["harmed", 0, 2, "dying"]],
+  );
+  const killed = crit(again.state, saving);
+  assert.equal(dyingOf(killed.events)[0]!.result, "dead");
+  assert.ok(who(killed.state, "a").defeated);
+});
+
+test("a rescue in a fall: what it lands on is harm of its own", () => {
+  const state = fight({ a: { wounded: 2, points: 1 } }, saving);
+  Object.assign(who(state, "a"), { altitude: 2, speeds: { fly: 30 } });
+  const step = crit(state, saving);
+  assert.deepEqual(
+    dyingOf(step.events).map((one) => [one.cause, one.from, one.to, one.result]),
+    [
+      ["down", 0, 0, "rescued"],
+      ["harmed", 0, 3, "dying"],
+    ],
+  );
+});
+
+test("rescued with nobody else standing, the fight is lost all the same", () => {
+  const step = hit(fight({ a: { wounded: 3, points: 1 } }, saving, { alone: true }), saving);
+  assert.equal(dyingOf(step.events)[0]!.result, "rescued");
+  assert.deepEqual(
+    of(step.events, "outcome").map((one) => one.outcome),
+    ["defeat"],
+  );
+  assert.ok(!who(step.state, "a").defeated);
+});
+
 // ── The order ──
 /** `turns` more turns begun: who began each, and the recovery checks made in it. */
 const play = (start: RulesetEncounterState, turns: number, definition = rules) => {
@@ -1884,5 +2280,5 @@ test("a 5e fight of one seed is the fight it was", () => {
 await runNamedCases(cases);
 
 console.log(
-  "Ruleset dying as a value: a fixed or derived limit parses, unknown, wound, hidden and repeated tracks, an overlong limit, several dice and an unknown condition are refused; gated at 1.875; and a fight runs it from the drop to recovery or death, in turn order.",
+  "Ruleset dying as a value: a fixed or derived limit parses, unknown, wound, hidden and repeated tracks, an overlong limit, several dice and an unknown condition are refused; gated at 1.875; and a fight runs it from the drop to recovery or death, in turn order, with a recovery DC off the sheet, first aid on the dying, heals that spare wounded and a pool that buys a death off.",
 );

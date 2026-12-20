@@ -571,7 +571,8 @@ function carriesDyingDetails876(value: unknown, depth = 0): boolean {
   if (plainRecord(record.onCriticalLoss)?.raisesDying !== undefined) return true;
   const dying = plainRecord(plainRecord(record.combat)?.dying);
   if (dying?.rescue !== undefined || typeof plainRecord(dying?.recovery)?.dc === "object") return true;
-  return Object.values(record).some((one) => carriesDyingDetails876(one, depth + 1));
+  const { $comment: _comment, ...read } = record;
+  return featureValues(read).some((one) => carriesDyingDetails876(one, depth + 1));
 }
 
 /** The 1.208 ceiling: more than 160 sheet fields. */

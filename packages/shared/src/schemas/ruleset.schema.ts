@@ -2546,7 +2546,7 @@ export const rulesetSheetSchema = z
       .object({ min: z.number().int().min(-100), max: z.number().int().max(100) })
       .strict()
       .prefault({ min: -20, max: 40 }),
-    /** Up to 240 (Capability API 1.208; 160 before it): Rolemaster's ranks, potentials and totals. */
+    /** Up to 320 (Capability API 1.876; 240 from 1.208, 160 before it): Rolemaster's ranks, potentials and totals. */
     fields: z.array(rulesetFieldSchema).max(RULESET_FIELDS_MAX).default([]),
     /** Up to 240 (Capability API 1.88; 120 from 1.84, 60 before it). */
     derived: z.array(rulesetDerivedSchema).max(RULESET_DERIVED_MAX).default([]),
@@ -16425,7 +16425,7 @@ const combatContestBaseSchema = z
           ).length === 1,
     {
       message:
-        'A contest is rolled against a "defender", a fixed "difficulty", the target\'s own "defenderDc" or its "recoveryDc": one of them',
+        'A contest is rolled against a "defender", a fixed "difficulty" or the target\'s own "defenderDc": one of them, or the "recoveryDc" of the dying',
       path: ["difficulty"],
     },
   )

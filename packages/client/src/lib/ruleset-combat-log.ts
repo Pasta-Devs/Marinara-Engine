@@ -753,7 +753,7 @@ export function rulesetCombatEventLine(
       }
       // Rolled against the target's own save or check (1.862): what it was, with its number, and the
       // ruleset's own label for the result band where the fight reads four.
-      if (event.difficulty !== undefined && event.against) {
+      if (event.difficulty !== undefined && event.against && event.against.kind !== "recovery") {
         const against = event.against.kind === "save" ? names.save(event.against.id) : names.check(event.against.id);
         const won = event.winner === "actor";
         return key(
