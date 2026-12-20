@@ -34,11 +34,13 @@ This file is the release-notes source of truth for Marinara Engine. Reuse these 
 
 ### Layout and navigation
 
+- In **Presets**, switching between Prompts, Regexes, Tools and Profiles keeps the icons beside **Add** and **Import / Export** steady when there’s room for them. The **Download** screen in Characters and Personas now uses the editor background (#11227).
+
 - Use **Home** in the top bar to return to Home. Its duplicate tab is gone, the button lights only on Home itself and **Chats** sits with the other panels in landscape (#9957, #9963).
 
 - On a computer, drag a panel button out of the top bar to open a floating window. Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents and Settings can float over the chat, snap to an edge or dock beside another window. You can also float the connection editor (#10005, #10007, #10022, #10026, #10048, #10066, #10081, #10130).
 
-- **Float** opens a free window, even if it was docked last time. Open an item from a floating library or Agents list and the list moves into the sidebar while you edit. It returns to its old position when you're done. Close a floating panel and it folds back into its top-bar button (#10123, #10147, #10226, #10244).
+- **Float** opens a free window, even if it was docked last time. Open an item from a floating library or Agents list and the list moves into the sidebar while you edit. It returns to its old position when you're done. Close a floating panel and it folds back into its top-bar button. Close the sidebar and it slides off its own edge (#10123, #10147, #10226, #10244, #11227).
 
 - You can type in a panel's search as soon as it opens. Press **Escape** to clear the search and again to close the panel. **Tab** stays in an open picker, and character names fit better beside a panel (#9979, #10092, #10106, #10710).
 
@@ -69,6 +71,10 @@ This file is the release-notes source of truth for Marinara Engine. Reuse these 
 - Floating menus and phone sheets follow your theme and accent. Chat and branch actions stay visible, and previews open on the side with room (#11161, #11171, #11219).
 
 ### Settings and appearance
+
+- In dark mode, **Home** keeps the stars over the same background as the editors. In **Images & Video**, the **Delete** button for a style profile uses your accent color (#11227).
+
+- The **Google Fonts** field is separate from **Admin Access** so your browser is less likely to fill in a username there. Both fields keep their theme colors during autofill (#11227).
 
 - Search **Chat Settings** by section or setting and pin sections to **Quick Access**. A quick drag can pull a section or tracker into its own window. Unsaved fields stay with the chat you were editing (#9958, #9974, #9977).
 

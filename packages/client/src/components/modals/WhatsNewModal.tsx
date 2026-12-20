@@ -72,6 +72,104 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
         ],
       },
       {
+        id: "party",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.party",
+        media: [
+          {
+            url: "/releases/2.5.4/multiplayer-party.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.partyImage",
+          },
+        ],
+      },
+      {
+        id: "combat",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.combat",
+        media: [
+          {
+            url: "/releases/2.5.4/multiplayer-offer.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.combatVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/multiplayer-fight.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.combatImage",
+          },
+        ],
+      },
+      {
+        id: "rulesets",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.rulesets",
+      },
+      {
+        id: "messages",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.messages",
+        media: [
+          {
+            url: "/releases/2.5.4/text-a-character.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.messagesVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/text-a-character.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.messagesImage",
+          },
+        ],
+      },
+      {
+        id: "schedules",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.schedules",
+        media: [
+          {
+            url: "/releases/2.5.4/shared-time.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.schedulesVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/shared-time.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.schedulesImage",
+          },
+        ],
+      },
+      {
+        id: "exchanges",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.exchanges",
+      },
+      {
+        id: "summaries",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.summaries",
+        media: [
+          {
+            url: "/releases/2.5.4/summary-private-notes.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.summariesImage",
+          },
+        ],
+      },
+      {
+        id: "wardrobe",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.wardrobe",
+        media: [
+          {
+            url: "/releases/2.5.4/wardrobe.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.wardrobeVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/wardrobe.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.wardrobeImage",
+          },
+        ],
+      },
+      {
+        id: "voice",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.voice",
+        media: [
+          {
+            url: "/releases/2.5.4/voice-takes.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.voiceImage",
+          },
+        ],
+      },
+      {
         id: "settings",
         copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.settings",
         media: [
@@ -102,38 +200,8 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
         ],
       },
       {
-        id: "wardrobe",
-        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.wardrobe",
-        media: [
-          {
-            url: "/releases/2.5.4/wardrobe.mp4",
-            altKey: "ui.modals.whatsnewmodal.release254.media.wardrobeVideo",
-            kind: "video",
-          },
-          {
-            url: "/releases/2.5.4/wardrobe.jpg",
-            altKey: "ui.modals.whatsnewmodal.release254.media.wardrobeImage",
-          },
-        ],
-      },
-      {
-        id: "messages",
-        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.messages",
-        media: [
-          {
-            url: "/releases/2.5.4/text-a-character.mp4",
-            altKey: "ui.modals.whatsnewmodal.release254.media.messagesVideo",
-            kind: "video",
-          },
-          {
-            url: "/releases/2.5.4/text-a-character.jpg",
-            altKey: "ui.modals.whatsnewmodal.release254.media.messagesImage",
-          },
-        ],
-      },
-      {
-        id: "summaries",
-        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.summaries",
+        id: "knowledge",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.knowledge",
       },
       {
         id: "storage",
