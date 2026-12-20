@@ -1084,7 +1084,7 @@ function activeConditions(
         conditions.splice(at, 1);
     }
   }
-  const levels = combat.levels?.length ? activeLevels(definition, combat, combatant, rawLevels) : [];
+  const levels = combat.levels?.length ? activeLevels(definition, combat, combatant, state, rawLevels) : [];
   // And what the fighter's items do, each named for the stack, as a level is named for its track.
   const items = held.map((source): RulesetActiveCondition => ({
     condition: source.name,
@@ -1654,6 +1654,7 @@ function activeLevels(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   combatant: RulesetCombatant,
+  state?: RulesetEncounterState,
   rawLevels = false,
 ): RulesetActiveCondition[] {
   if (!combat.levels?.length) return [];
@@ -1674,7 +1675,7 @@ function activeLevels(
       level.track !== undefined &&
       (rawLevels
         ? baseImmunities.includes(level.track.trim().toLowerCase())
-        : rulesetImmuneToCondition(combatant, level.track, definition))
+        : rulesetImmuneToCondition(combatant, level.track, definition, state))
     )
       return [];
     const value =
@@ -7496,15 +7497,28 @@ function keepConditionsOn(
   }
 }
 
+/** Kept conditions can change who fits where and who can start in water. */
+function prepareForPlacement(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  heldEntries: (one: RulesetCombatant) => RulesetCatalogEntry[],
+): void {
+  for (const one of state.combatants) keepConditionsOn(definition, one, heldEntries(one), state);
+  rulesetSyncSizes(definition, state);
+  rulesetSyncSpeeds(definition, state);
+}
+
 /** Whether a level they are on kills somebody at 0 as the fight opens: the dying's own condition on them first,
  *  as it will be, then what is kept on them, which it may hold off or bar. */
 function opensDefeated(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
-  held: RulesetCatalogEntry[],
+  heldEntries: (one: RulesetCombatant) => RulesetCatalogEntry[],
   state: RulesetEncounterState,
+  board: RulesetEncounterInput["board"],
 ): boolean {
   const combat = definition.combat!;
+  if (!combat.levels?.some((level) => level.defeats)) return false;
   const opened: RulesetCombatant = {
     ...combatant,
     tracked: [...combatant.tracked],
@@ -7512,10 +7526,23 @@ function opensDefeated(
   };
   if (combat.dying?.condition)
     writeRulesetSheet(definition, opened, { op: "condition", condition: combat.dying.condition, active: true });
-  keepConditionsOn(definition, opened, held, state);
-  const changing = abilityConditionsOn(definition, combat, opened, state);
+  // A ward may depend on the light or ground where they actually fit. Place copies so a refused
+  // rescue cannot change anybody's position or movement allowance in the real fight.
+  let opening = state;
+  if ((board && combat.distance) || combat.conditions?.some((condition) => condition.auras?.length)) {
+    opening = {
+      ...state,
+      combatants: state.combatants.map((one) =>
+        one.id === opened.id ? opened : { ...one, tracked: [...one.tracked] },
+      ),
+    };
+    prepareForPlacement(definition, opening, heldEntries);
+    placeRulesetCombatants(definition, combat, opening, board);
+    rulesetSyncAuras(definition, opening);
+  } else keepConditionsOn(definition, opened, heldEntries(opened), opening);
+  const changing = abilityConditionsOn(definition, combat, opened, opening);
   if (changing.length) opened.abilityConditions = changing;
-  return rulesetActiveConditions(definition, combat, opened, state).some((one) => one.defeats);
+  return rulesetActiveConditions(definition, combat, opened, opening).some((one) => one.defeats);
 }
 
 /** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
@@ -7528,20 +7555,17 @@ function walkInDying(
   combatant: RulesetCombatant,
   dying: RulesetCombatDyingValue,
   stable: boolean,
-  heldEntries: () => RulesetCatalogEntry[],
-  state: RulesetEncounterState,
+  defeated: (candidate: RulesetCombatant) => boolean,
+  round: number,
 ): RulesetCombatEvent[] {
-  const { round } = state;
   const from = rulesetTrackValue(definition, combatant, dying.track);
   if (from <= 0 && stable) {
     combatant.stable = true;
     return [];
   }
-  const diesAt = rulesetDiesAt(definition, combatant);
   const reached = from > 0 ? from : rulesetDyingFrom(definition, combatant, dying, false);
-  const spent = rescueRulesetDying(definition, combatant, from, reached, (candidate) =>
-    opensDefeated(definition, candidate, heldEntries(), state),
-  );
+  const diesAt = rulesetDiesAt(definition, combatant, reached);
+  const spent = rescueRulesetDying(definition, combatant, from, reached, defeated, diesAt);
   if (spent)
     return [
       { type: "dyingValue", actorId: combatant.id, cause: "down", from, to: 0, diesAt, spent, result: "rescued" },
@@ -7848,9 +7872,11 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
 
   // A condition that defeats them may depend on a standing ally. Check only once everyone is here
   // and everyone who walked in at zero is already marked down.
+  const defeatedAtStart = (candidate: RulesetCombatant) =>
+    opensDefeated(definition, candidate, heldEntries, state, input.board);
   for (const { combatant, stable } of downAtStart) {
     if (dyingValue)
-      dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, () => heldEntries(combatant), state));
+      dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, defeatedAtStart, state.round));
     else if (combat.dying && stable) combatant.stable = true;
     if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
       writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
@@ -8082,12 +8108,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     if (sustaining.length) combatant.actions = [...combatant.actions, ...sustaining];
   }
 
-  for (const combatant of state.combatants) keepConditionsOn(definition, combatant, heldEntries(combatant), state);
-
-  // Grown or shrunk by what they held as the fight began (1.195), before anybody is set down.
-  rulesetSyncSizes(definition, state);
-  // And the ways of moving they were given (1.395).
-  rulesetSyncSpeeds(definition, state);
+  prepareForPlacement(definition, state, heldEntries);
   // And the abilities the conditions they hold change (1.515).
   rulesetSyncAbilities(definition, state, true);
   placeRulesetCombatants(definition, combat, state, input.board);

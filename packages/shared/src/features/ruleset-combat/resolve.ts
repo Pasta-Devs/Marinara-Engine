@@ -2892,6 +2892,31 @@ function harmedWhileDown(ctx: RulesetCombatContext, target: RulesetCombatant, cr
   moveDying(ctx, target, "harmed", from, from + by);
 }
 
+/** Preview the conditions left when the blow checks for a slay. Apply only the guaranteed losses
+ *  to a copy. The actual fall still runs on-end effects and emits events exactly once. */
+function afterDyingFall(ctx: RulesetCombatContext, candidate: RulesetCombatant, condition?: string): RulesetCombatant {
+  const fallen = {
+    ...candidate,
+    concentrating: null,
+    tracked: structuredClone(candidate.tracked),
+    sheet: candidate.sheet && { ...candidate.sheet },
+  };
+  for (const top of fallen.tracked) {
+    const ends = ctx.combat.conditions?.some((rule) => rule.condition === top.condition && rule.endsWhenSourceDown);
+    const entries = rulesetHeldEntries(top);
+    const kept = entries.filter(
+      (entry) => entry.source !== candidate.id || !(ends || (candidate.concentrating && entry.concentration)),
+    );
+    if (kept.length === entries.length) continue;
+    holdEntries(ctx.definition, fallen, top.condition, kept);
+    if (!kept.length)
+      writeRulesetSheet(ctx.definition, fallen, { op: "condition", condition: top.condition, active: false });
+  }
+  if (condition && !rulesetImmuneToCondition(fallen, condition, ctx.definition, ctx.state))
+    fallen.tracked.push({ condition, rounds: null });
+  return fallen;
+}
+
 /** Dying put at a number above 0 (1.875), which kills where it reaches the limit, unless they have what
  *  buys that off (1.876): then they lie stable, with none of it left. */
 function moveDying(
@@ -2905,7 +2930,7 @@ function moveDying(
 ): void {
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying) return;
-  const diesAt = rulesetDiesAt(ctx.definition, target);
+  const diesAt = rulesetDiesAt(ctx.definition, target, reached);
   const told = {
     type: "dyingValue" as const,
     actorId: target.id,
@@ -2915,23 +2940,28 @@ function moveDying(
     diesAt,
     ...(roll ? { roll } : {}),
   };
-  const spent = rescueRulesetDying(ctx.definition, target, from, reached, (candidate) => {
-    // When first dropped, they take on the dying condition before the action checks for slays and wards.
-    const condition = cause === "down" && dying.condition;
-    const fallen =
-      condition && !rulesetImmuneToCondition(candidate, condition, ctx.definition, ctx.state)
-        ? { ...candidate, tracked: [...candidate.tracked, { condition, rounds: null }] }
-        : candidate;
-    return (
-      rulesetActiveConditions(ctx.definition, ctx.combat, fallen, ctx.state).some((entry) => entry.defeats) ||
-      !!ctx.pastRescue?.(fallen)
-    );
-  });
+  const spent = rescueRulesetDying(
+    ctx.definition,
+    target,
+    from,
+    reached,
+    (candidate) => {
+      const fallen = cause === "down" ? afterDyingFall(ctx, candidate, dying.condition) : candidate;
+      return (
+        rulesetActiveConditions(ctx.definition, ctx.combat, fallen, ctx.state).some((entry) => entry.defeats) ||
+        !!ctx.pastRescue?.(fallen)
+      );
+    },
+    diesAt,
+  );
   if (spent) {
     ctx.events.push({ ...told, to: 0, spent, result: "rescued" });
     return;
   }
-  const to = Math.min(reached, Math.max(from, diesAt));
+  // Cap at the limit unless doing so would make the lethal rise survivable on the sheet.
+  let to = Math.min(reached, Math.max(from, diesAt));
+  if (to < reached && typeof dying.diesAt === "object" && to < rulesetDiesAt(ctx.definition, target, to))
+    to = Math.min(reached, trackMax(ctx, target, dying.track));
   target.stable = false;
   writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.track, to });
   const dead = to >= diesAt;

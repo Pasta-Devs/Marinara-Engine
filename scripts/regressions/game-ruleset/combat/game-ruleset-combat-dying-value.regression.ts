@@ -607,6 +607,7 @@ const fight = (
   definition: RulesetDefinition = rules,
   more: {
     alone?: boolean;
+    spells?: RulesetCatalogEntry[];
     heldGround?: RulesetHeldGround;
     foe?: number;
     /** What b has on them. */
@@ -618,6 +619,7 @@ const fight = (
 ): RulesetEncounterState => {
   const member = (id: "a" | "b" | "c") => {
     const { hp = 20, points, stable, conditions, ...tracks } = lives[id] ?? {};
+    const known = more.spells ?? spells;
     return {
       id,
       name: id.toUpperCase(),
@@ -625,7 +627,7 @@ const fight = (
       build: rulesetSheetBuildSchema.parse({
         abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
         fields: { level: 5, ac: 10, speed: 30, hp_max: 20, spellcasting_ability: "wis", slots_max_1: 4 },
-        lists: { spells: spells.flatMap((entry) => rowsFromCatalogEntry("spells", entry).map((row) => row.row)) },
+        lists: { spells: known.flatMap((entry) => rowsFromCatalogEntry("spells", entry).map((row) => row.row)) },
       }),
       live: {
         pools: { hp: { value: hp }, ...(points === undefined ? {} : { hero_points: { value: points } }) },
@@ -633,7 +635,7 @@ const fight = (
         ...(conditions ? { conditions } : {}),
         ...(stable ? { stable } : {}),
       },
-      catalogs: { spells },
+      catalogs: { spells: known },
       ...(id === "b" && more.items ? { items: more.items } : {}),
     };
   };
@@ -1714,6 +1716,71 @@ test("no rescue: doomed at the limit, a condition that defeats, and a ruleset wi
   assert.equal(pointsOf(gone.state, "a", without), 3);
 });
 
+const limitByDying = (table: number[][]) =>
+  parsed(
+    fightRules((dying, doc) => {
+      heroic(dying, doc);
+      doc.sheet.derived.push({
+        id: "by_dying",
+        label: "Death limit",
+        op: "stepTable",
+        from: { liveTrack: "dying" },
+        table,
+        section: "combat",
+      });
+      dying.diesAt = { derived: "by_dying" };
+    }),
+  );
+
+test("a rise at the opening or in combat checks the death limit at the new dying value", () => {
+  const higher = limitByDying([
+    [0, 1],
+    [1, 4],
+  ]);
+  const opened = fight({ a: down({ points: 1 }) }, higher);
+  const dropped = hit(fight({ a: { points: 1 } }, higher), higher);
+  const outcome = (state: RulesetEncounterState, events: RulesetCombatEvent[]) => {
+    const event = dyingOf(events)[0]!;
+    return [event.result, event.diesAt, tracksOf(state, "a")[0], pointsOf(state, "a", higher)];
+  };
+  assert.deepEqual(
+    [outcome(opened, opened.opening), outcome(dropped.state, dropped.events)],
+    [
+      ["dying", 4, 1, 1],
+      ["dying", 4, 1, 1],
+    ],
+  );
+  const saved = hit(fight({ a: down({ dying: 3, points: 1 }) }, higher), higher);
+  assert.deepEqual(outcome(saved.state, saved.events), ["rescued", 4, 0, 0]);
+  const again = hit(as(saved.state, "foe"), higher);
+  assert.deepEqual(outcome(again.state, again.events), ["dying", 4, 1, 0]);
+});
+
+test("a lower limit at the reached value permits a rescue and keeps a death on the sheet", () => {
+  const lower = limitByDying([
+    [0, 4],
+    [2, 1],
+  ]);
+  for (const points of [1, 0]) {
+    const step = hit(fight({ a: down({ dying: 1, points }) }, lower), lower);
+    const event = dyingOf(step.events)[0]!;
+    assert.equal(event.diesAt, 1);
+    assert.equal(event.result, points ? "rescued" : "dead");
+    assert.equal(pointsOf(step.state, "a", lower), 0);
+    assert.equal(tracksOf(step.state, "a")[0], points ? 0 : 2);
+    const { build, live } = who(step.state, "a").sheet!;
+    assert.equal(rulesetSheetDead(lower, build, live), !points);
+  }
+  const doomed = hit(fight({ a: down({ dying: 1, doomed: 1, points: 1 }) }, lower), lower);
+  assert.equal(dyingOf(doomed.events)[0]!.result, "rescued", "the limit is positive again after the reset");
+  const rising = limitByDying([
+    [0, 4],
+    [4, 5],
+  ]);
+  const killed = hit(fight({ a: down({ dying: 2, doomed: 1 }) }, rising), rising);
+  assert.deepEqual(tracksOf(killed.state, "a"), [5, 0, 0], "still dead after clearing doomed");
+});
+
 test("no rescue from a blow that kills whoever it leaves at 0: no point is spent", () => {
   /** The same rules with the rescue and without it, where exhaustion kills at 1 and dying at `diesAt`. */
   const both = (diesAt = 4, ward: Record<string, unknown> = {}) =>
@@ -1833,6 +1900,33 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     assert.equal(dyingOf(step.events)[0]!.result, "rescued", name);
     assert.ok(!who(step.state, "a").defeated, name);
   }
+  // Their own concentration and conditions tied to their standing end when they drop.
+  for (const [source, concentrating] of [
+    ["a", true],
+    ["b", true],
+    ["a", false],
+    ["b", false],
+  ] as const) {
+    const [definition] = both();
+    if (!concentrating)
+      definition!.combat!.conditions!.find((one) => one.condition === "roused")!.endsWhenSourceDown = true;
+    const state = fight({ a: { wounded: 3, points: 2, conditions: ["roused"] } }, definition);
+    const hero = who(state, "a");
+    if (concentrating) who(state, source).concentrating = { actionId: "held", label: "Held" };
+    hero.tracked.push({ condition: "roused", rounds: null, ...(concentrating ? { concentration: true } : {}), source });
+    Object.assign(
+      who(state, "foe").actions.find((one) => one.id === "smash")!,
+      {
+        slay: [{ is: { holding: ["roused"] } }],
+      },
+    );
+    const step = act(state, "smash", "a", [12], definition);
+    const rescued = source === "a";
+    assert.equal(dyingOf(step.events)[0]!.result, rescued ? "rescued" : "dead", source);
+    assert.equal(pointsOf(step.state, "a", definition), rescued ? 0 : 2);
+    assert.equal(!!who(step.state, "a").defeated, !rescued);
+    assert.equal(of(step.events, "concentration").length, rescued && concentrating ? 1 : 0);
+  }
   // Nor is a later blow's rescue held back by it.
   const [rescued] = both();
   const start = fight({ a: { wounded: 3, points: 2 }, b: { wounded: 3, points: 2 } }, rescued);
@@ -1862,6 +1956,58 @@ test("walking in at 0 on a level that kills spends nothing", () => {
   assert.ok(who(state, "a").defeated);
   assert.equal(pointsOf(state, "a", fatal), 2);
   assert.equal(dyingOf(state.opening)[0]!.result, "dead");
+});
+
+test("walking in at 0 with a ward against exhaustion only in sunlight", () => {
+  const warded = parsed(
+    fightRules((dying, doc) => {
+      heroic(dying, doc);
+      doc.sheet.live.conditions.push({ id: "sunward", label: "Sun ward" });
+      doc.sheet.live.conditions.push({ id: "shelter", label: "Shelter" });
+      doc.combat.conditions.push({
+        condition: "shelter",
+        effects: [],
+        auras: [{ distance: 30, side: "allies", conditions: ["sunward"] }],
+      });
+      doc.combat.conditions.push({
+        condition: "sunward",
+        effects: [],
+        heldOnlyIn: { light: ["sunlight"] },
+        conditionImmunities: ["exhaustion"],
+      });
+      doc.combat.levels = [{ track: "exhaustion", at: 1, defeats: true }];
+    }),
+  );
+  const ward = spell("ward", { keepsOn: ["sunward"] });
+  for (const [light, cell] of [["dim"], ["sunlight"], ["dim", "sunlight"], ["sunlight", "dim"]] as const) {
+    // The pillar moves A off the requested cell (2,4). The light at the actual placement decides.
+    const state = fight({ a: { hp: 0, wounded: 3, exhaustion: 1, points: 2 } }, warded, {
+      alone: true,
+      spells: [ward],
+      board: {
+        light,
+        props: [{ label: "Pillar", cells: [{ x: 2, y: 4 }], health: 5, blocks: { move: true } }],
+        ...(cell ? { ground: { "1,3": { light: cell } } } : {}),
+      },
+    });
+    const saved = (cell ?? light) === "sunlight";
+    const hero = who(state, "a");
+    assert.deepEqual([hero.x, hero.y], [1, 3]);
+    assert.equal(dyingOf(state.opening)[0]!.result, saved ? "rescued" : "dead");
+    assert.equal(!!hero.defeated, !saved);
+    assert.equal(pointsOf(state, "a", warded), saved ? 0 : 2);
+    assert.equal(tracksOf(state, "a")[0], saved ? 0 : 4);
+  }
+  // B can extend the same ward to A from 30 feet away. C stands outside that radius.
+  for (const standing of [false, true]) {
+    const state = fight(
+      { a: { hp: 0, wounded: 3, exhaustion: 1, points: 2 }, b: standing ? {} : down({ stable: true }) },
+      warded,
+      { spells: [spell("shield", { keepsOn: ["shelter"] })], board: { light: "sunlight" } },
+    );
+    assert.equal(dyingOf(state.opening)[0]!.result, standing ? "rescued" : "dead");
+    assert.equal(pointsOf(state, "a", warded), standing ? 0 : 2);
+  }
 });
 
 test("walking in at 0 with a condition kept on that kills spends nothing", () => {

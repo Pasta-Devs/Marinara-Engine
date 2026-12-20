@@ -80,11 +80,24 @@ export function rulesetUndoomedLimit(definition: RulesetDefinition, combatant: R
   return rulesetUndoomedDiesAt(diesAt ?? 1, sheetTrack(definition, combatant, dying?.track)?.max ?? Infinity);
 }
 
-/** The number dying kills this combatant at now: `diesAt` less doomed, never below 0. */
-export function rulesetDiesAt(definition: RulesetDefinition, combatant: RulesetCombatant): number {
+/** The number dying kills this combatant at, less doomed. A rise may change its own limit,
+ *  so preview that track value before committing either a rescue or the rise. */
+export function rulesetDiesAt(definition: RulesetDefinition, combatant: RulesetCombatant, reached?: number): number {
+  const dying = rulesetDyingValue(definition);
+  if (
+    reached !== undefined &&
+    combatant.sheet &&
+    dying &&
+    typeof dying.diesAt === "object" &&
+    (dying.diesAt.derived !== undefined || dying.diesAt.liveTrack === dying.track)
+  ) {
+    const candidate = { ...combatant, sheet: { ...combatant.sheet } };
+    if (writeRulesetSheet(definition, candidate, { op: "track", track: dying.track, to: reached }))
+      combatant = candidate;
+  }
   return rulesetDyingLimit(
     rulesetUndoomedLimit(definition, combatant),
-    rulesetTrackValue(definition, combatant, rulesetDyingValue(definition)?.doomed),
+    rulesetTrackValue(definition, combatant, dying?.doomed),
   );
 }
 
@@ -155,11 +168,13 @@ export function rescueRulesetDying(
   from: number,
   reached: number,
   defeated: (candidate: RulesetCombatant) => boolean,
+  diesAt: number,
 ): { pool: string; amount: number } | undefined {
   const dying = rulesetDyingValue(definition);
   if (!dying?.rescue || !combatant.sheet) return undefined;
-  const diesAt = rulesetDiesAt(definition, combatant);
-  if (diesAt <= 0 || reached <= from || reached < diesAt) return undefined;
+  if (reached <= from || reached < diesAt) return undefined;
+  // Doomed alone may already have killed them, or the rise itself may have lowered the limit to zero.
+  if (diesAt <= 0 && rulesetDiesAt(definition, combatant, from) <= 0) return undefined;
   const { build, live, items } = combatant.sheet;
   const paid = spendRulesetRescue(definition, build, live, items);
   if (!paid) return undefined;
@@ -182,9 +197,11 @@ export function writeRulesetDeath(definition: RulesetDefinition, combatant: Rule
     combatant.sheet.live = emptyRulesetSheetPool(definition, build, live, health.pool, items)?.live ?? live;
   }
   if (dying.doomed) writeRulesetSheet(definition, combatant, { op: "track", track: dying.doomed, to: 0 });
-  writeRulesetSheet(definition, combatant, {
-    op: "track",
-    track: dying.track,
-    to: rulesetUndoomedLimit(definition, combatant),
-  });
+  let to = rulesetUndoomedLimit(definition, combatant);
+  // A step table may raise the limit when dying moves to it. Preserve a lethal value on the sheet.
+  if (typeof dying.diesAt === "object" && to < rulesetDiesAt(definition, combatant, to)) {
+    const track = sheetTrack(definition, combatant, dying.track);
+    if (track) to = track.value >= to ? track.value : track.max;
+  }
+  writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to });
 }

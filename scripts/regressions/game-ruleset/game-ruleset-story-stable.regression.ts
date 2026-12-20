@@ -1021,6 +1021,64 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       },
     },
     {
+      name: "each rise reads the death limit at the dying value it reaches",
+      run: () => {
+        const byDying = (table: number[][]) =>
+          rulesOf((doc) => {
+            rescuing(doc);
+            doc.sheet.derived.push({
+              id: "dies_at",
+              label: "Dies at",
+              op: "stepTable",
+              from: { liveTrack: "dying" },
+              table,
+              section: "combat",
+            });
+            doc.combat.dying.diesAt = { derived: "dies_at" };
+          });
+        const higher = byDying([
+          [0, 1],
+          [1, 4],
+        ]);
+        const sick = (dying: number): Sheet => ({
+          dying,
+          conditions: ["unconscious", "poisoned"],
+          daySaves: { poisoned: { save: "con_save", difficulty: 40, every: 1, harm: { flat: 3 } } },
+        });
+        const twice = ['op="pass" days="2"'];
+        const spared = lucky(sick(3), 1, twice, higher);
+        is(spared, { hp: 0, dying: 1, stable: false, dead: false, luck: 0 }, "one more blow after rescue");
+        assert.doesNotMatch(spared.said[0]!, /dead/);
+        is(lucky({ stable: true }, 1, [hurt(3)], higher), { dying: 1, dead: false, luck: 1 }, "no rescue needed");
+        is(lucky({ stable: true }, 0, [hurt(3)], higher), { dying: 1, dead: false }, "no rescue available");
+        const lower = byDying([
+          [0, 4],
+          [2, 2],
+          [3, 5],
+        ]);
+        for (const command of [hurt(3), dyingTo(2)]) {
+          is(lucky({ dying: 1 }, 1, [command], lower), { dying: 0, stable: true, luck: 0, dead: false }, command);
+        }
+        const killed = lucky(sick(1), 0, twice, lower);
+        is(killed, { dying: 2, dead: true }, "the first blow kills before the limit rises again");
+        assert.match(killed.said[0]!, /dead/);
+        const falling = byDying([
+          [0, 4],
+          [2, 1],
+        ]);
+        is(lucky({ dying: 1 }, 0, [hurt(3)], falling), { dying: 2, dead: true }, "writing 1 would revive them");
+        const rising = byDying([
+          [0, 4],
+          [4, 5],
+        ]);
+        is(
+          lucky({ dying: 2, doomed: 1 }, 0, [hurt(3)], rising),
+          { dying: 5, doomed: 0, dead: true },
+          "clearing doomed and writing 4 would revive them",
+        );
+      },
+    },
+    {
       name: "each harm of one command is settled in turn, the pool spent once",
       run: () => {
         const sick = (wounded: number): Sheet => ({

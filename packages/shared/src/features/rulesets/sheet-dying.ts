@@ -239,15 +239,29 @@ export function settleRulesetSheetDying(
     takenBack(tally[track], from - landed);
     return landed;
   };
-  /** Brought back from a rise of dying that would kill them, unless they are dead of the same change anyway: the
-   *  limit down to 0, dying put to it as they were also struck, or past saving. Harm comes before whatever else
-   *  a change does, so it is doomed as it was that a rise reaches the limit by. */
+  // Dying is written once at the end, but a derived limit can depend on the value reached by each blow.
+  const atDying = (state: unknown, to: number) => {
+    const moved = applyRulesetSheetOp(
+      definition,
+      build,
+      state,
+      { op: "track", track: rule.track, to },
+      undefined,
+      items,
+    );
+    return readRulesetSheetDying(definition, build, moved.ok ? moved.live : state, items)!;
+  };
+  const fixed = typeof rule.diesAt === "number" || rule.diesAt.const !== undefined;
+  let pending = after;
+  const limitAt = (value: number) => (fixed ? now.limit : atDying(pending, value).limit);
+  // Harm precedes any doomed added by this command. Compare both sheets at the same dying value.
+  const kills = (value: number) =>
+    value >= limitAt(value) && value >= (fixed ? was.limit : atDying(before, value).limit);
   let rescued = false;
-  let limit = now.limit;
-  const kills = Math.max(was.limit, now.limit);
   const rescue = (from: number, reached: number, remaining = 0): boolean => {
-    if (!rule.rescue || was.dead || reached <= from || reached < kills) return false;
-    if (blows > 0 && (how.raisesDying ?? 0) >= now.limit) return false;
+    if (!rule.rescue || was.dead || reached <= from || !kills(reached)) return false;
+    const raised = how.raisesDying ?? 0;
+    if (blows > 0 && raised > 0 && raised >= limitAt(raised)) return false;
     // Check where this blow would leave them. The limit can read either pool and the fall can
     // hold off a defeating level. Later blows in this command use the new limit.
     const paid = spendRulesetRescue(definition, build, live, items);
@@ -264,9 +278,10 @@ export function settleRulesetSheetDying(
     );
     if (!lifted.ok) return false;
     const fallen = fall ? applyRulesetSheetOp(definition, build, lifted.live, fall, undefined, items) : lifted;
-    const left = fallen.ok && readRulesetSheetDying(definition, build, fallen.live, items);
+    if (!fallen.ok) return false;
+    const left = readRulesetSheetDying(definition, build, fallen.live, items);
     if (!left || left.dead || left.lost) return false;
-    limit = left.limit;
+    pending = fallen.live;
     // The final track and condition writes follow the last blow.
     live = candidate;
     said.push(`${paid.now} (${paid.amount} spent)`);
@@ -298,12 +313,13 @@ export function settleRulesetSheetDying(
     value += raisedByRule(tally.dying, by, now.most.dying - value);
     // Brought back from its harm, they have what it raised dying by after that on top of nothing.
     const harmed = starts ? Math.max(was.value, rule.down.normal + now.wounded) : was.value + by;
-    const remaining = harmed >= kills ? Math.max(0, how.raisesDying ?? 0) : 0;
+    const remaining = how.raisesDying && kills(harmed) ? Math.max(0, how.raisesDying) : 0;
     if (rescue(from, value, remaining)) value = remaining;
+    else if (blow + 1 < blows && value >= limitAt(value)) break;
     from = value;
   }
   if (!struck && wakes) value = 0;
-  const dies = !was.dead && value >= limit;
+  const dies = !was.dead && value >= limitAt(value);
   if (dies) {
     const emptied = emptyHealth(live);
     if (emptied) {
@@ -311,8 +327,12 @@ export function settleRulesetSheetDying(
       said.push(`${now.health!.label} ${emptied.now}`);
     }
     if (rule.doomed && now.limit < now.undoomed) write({ op: "track", track: rule.doomed, to: 0 });
-    // Read as the sheet now stands: the limit may itself read doomed.
-    value = readRulesetSheetDying(definition, build, live, items)!.undoomed;
+    // The limit may read both doomed and the dying value that killed them.
+    const reached = fixed ? now : atDying(live, value);
+    // Moving to the undoomed limit can change that limit again. Keep the lethal value in that
+    // case, or use the track maximum if clearing doomed made both values survivable.
+    if (fixed || reached.undoomed === value || atDying(live, reached.undoomed).dead) value = reached.undoomed;
+    else if (!reached.dead) value = now.most.dying;
   }
   const lost = !rescued && !was.dead && !how.wasDead && was.value > 0 && value <= 0;
   if (value <= 0) tally.dying = rulesetDyingTally().dying;
