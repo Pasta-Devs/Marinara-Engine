@@ -463,7 +463,7 @@ export function renderAgentPromptTemplate(
   const withSettingMacros = renderAgentSettingsMacros(template, settings, options);
   return resolveMacros(withSettingMacros, buildAgentPromptMacroContext(context, options), {
     trimResult: false,
-    renderChatVariable: options.escapeValues ? escapeXml : undefined,
+    xmlVariables: options.escapeValues ? { escape: escapeXml, decode: decodeXmlAttribute } : undefined,
   });
 }
 

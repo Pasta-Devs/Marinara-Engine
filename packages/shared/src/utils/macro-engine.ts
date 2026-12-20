@@ -154,8 +154,8 @@ export interface MacroDecisionAnswers {
 
 export interface ResolveMacroOptions {
   trimResult?: boolean;
-  /** Format chat variable output only. Comparisons and writes use the original text. */
-  renderChatVariable?: (text: string) => string;
+  /** Agent XML templates interpolate escaped fields but store and compare raw chat variables. */
+  xmlVariables?: { escape: (text: string) => string; decode: (text: string) => string };
   /** Observe resolved Persona example leaves without changing macro evaluation. */
   onPersonaExampleResolved?: (text: string) => void;
   /**
@@ -379,7 +379,7 @@ function nestedMacroOptions(options: ResolveMacroOptions): ResolveMacroOptions {
 }
 
 function macroOperandOptions(options: ResolveMacroOptions): ResolveMacroOptions {
-  return { ...nestedMacroOptions(options), trimResult: false, renderChatVariable: undefined };
+  return { ...nestedMacroOptions(options), trimResult: false, xmlVariables: undefined };
 }
 
 /**
@@ -880,11 +880,12 @@ function resolveCharacterFieldValue(
   field: CharacterFieldMacroName,
   depth: number,
   baseContext?: MacroContext,
+  options: ResolveMacroOptions = {},
 ): string {
   const value = getCharacterFieldValue(profile, field);
   if (!value) return "";
   if (depth >= MAX_CHARACTER_FIELD_RESOLUTION_DEPTH) return "";
-  return resolveCharacterScopedMacros(value, profile, depth + 1, baseContext);
+  return resolveCharacterScopedMacros(value, profile, depth + 1, baseContext, options);
 }
 
 function macroContextForCharacterProfile(profile: CharacterMacroProfile, base?: MacroContext): MacroContext {
@@ -932,32 +933,27 @@ export function resolveCharacterScopedMacros(
   profile: CharacterMacroProfile,
   depth = 0,
   baseContext?: MacroContext,
+  options: ResolveMacroOptions = {},
 ): string {
   const scopedContext = macroContextForCharacterProfile(profile, baseContext);
-  const scoped = resolveConditionalBlocks(stripMacroComments(template), scopedContext, {});
+  const scoped = resolveConditionalBlocks(stripMacroComments(template), scopedContext, options);
+  const field = (name: CharacterFieldMacroName) =>
+    resolveCharacterFieldValue(profile, name, depth, baseContext, options);
   return scoped
     .replace(/\{\{\s*original\s*\}\}/gi, "")
     .replace(/\{\{\s*char(?:Name)?\s*\}\}/gi, () => profile.name)
     .replace(/\{\{\s*char(?:Name)?Phonetic\s*\}\}/gi, () => profile.phoneticName ?? profile.name)
     .replace(/\{\{\s*group\s*\}\}/gi, () => resolveGroupCharacters(scopedContext))
-    .replace(/\{\{\s*description\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "description", depth, baseContext),
-    )
-    .replace(/\{\{\s*personality\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "personality", depth, baseContext),
-    )
-    .replace(/\{\{\s*backstory\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "backstory", depth, baseContext))
-    .replace(/\{\{\s*appearance\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "appearance", depth, baseContext))
-    .replace(/\{\{\s*outfit\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "outfit", depth, baseContext))
-    .replace(/\{\{\s*publicFace\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "publicFace", depth, baseContext))
-    .replace(/\{\{\s*scenario\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "scenario", depth, baseContext))
-    .replace(/\{\{\s*example\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "example", depth, baseContext))
-    .replace(/\{\{\s*charSysInfo\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "systemPrompt", depth, baseContext),
-    )
-    .replace(/\{\{\s*charPostHistory\s*\}\}/gi, () =>
-      resolveCharacterFieldValue(profile, "postHistoryInstructions", depth, baseContext),
-    );
+    .replace(/\{\{\s*description\s*\}\}/gi, () => field("description"))
+    .replace(/\{\{\s*personality\s*\}\}/gi, () => field("personality"))
+    .replace(/\{\{\s*backstory\s*\}\}/gi, () => field("backstory"))
+    .replace(/\{\{\s*appearance\s*\}\}/gi, () => field("appearance"))
+    .replace(/\{\{\s*outfit\s*\}\}/gi, () => field("outfit"))
+    .replace(/\{\{\s*publicFace\s*\}\}/gi, () => field("publicFace"))
+    .replace(/\{\{\s*scenario\s*\}\}/gi, () => field("scenario"))
+    .replace(/\{\{\s*example\s*\}\}/gi, () => field("example"))
+    .replace(/\{\{\s*charSysInfo\s*\}\}/gi, () => field("systemPrompt"))
+    .replace(/\{\{\s*charPostHistory\s*\}\}/gi, () => field("postHistoryInstructions"));
 }
 
 export function resolveDeferredCharacterMacros(
@@ -1126,7 +1122,7 @@ function hasCharacterMacro(template: string): boolean {
   return false;
 }
 
-function expandBracketedCharacterBlocks(template: string, ctx: MacroContext): string {
+function expandBracketedCharacterBlocks(template: string, ctx: MacroContext, options: ResolveMacroOptions): string {
   const profiles = ctx.characterProfiles ?? [];
   if (profiles.length <= 1 || !hasCharacterMacro(template)) {
     return template;
@@ -1163,7 +1159,7 @@ function expandBracketedCharacterBlocks(template: string, ctx: MacroContext): st
     changed = true;
     expandedLines.push(
       ...profiles
-        .map((profile) => resolveCharacterScopedMacros(block, profile, 0, ctx))
+        .map((profile) => resolveCharacterScopedMacros(block, profile, 0, ctx, options))
         .join("\n")
         .split("\n"),
     );
@@ -2664,17 +2660,24 @@ function resolveVariableOperationMacros(input: string, ctx: MacroContext, option
       return value;
     };
 
+    const writeOperand = () => {
+      // A write can mix already escaped character fields, settings and chat values. Render the
+      // whole operand the same way, then remove exactly one layer before storing the raw value.
+      const text = resolveMacros(writeMatch?.[3] ?? "", ctx, { ...nestedMacroOptions(options), trimResult: false });
+      return options.xmlVariables?.decode(text) ?? text;
+    };
+
     switch (op) {
       case "getvar": {
         const value = readLocalVariable() ?? "";
-        return options.renderChatVariable?.(value) ?? value;
+        return options.xmlVariables?.escape(value) ?? value;
       }
       case "setvar":
-        writeLocalVariable(resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options)));
+        writeLocalVariable(writeOperand());
         return "";
       case "addvar": {
         const current = readLocalVariable() ?? "";
-        const added = resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options));
+        const added = writeOperand();
         const currentNumber = Number(current);
         const addedNumber = Number(added);
         writeLocalVariable(
@@ -2686,7 +2689,7 @@ function resolveVariableOperationMacros(input: string, ctx: MacroContext, option
       }
       case "addnumvar": {
         const currentValue = Number(readLocalVariable() ?? "0");
-        const addedValue = Number(resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options)));
+        const addedValue = Number(writeOperand());
         const currentNumber = Number.isFinite(currentValue) ? currentValue : 0;
         const addedNumber = Number.isFinite(addedValue) ? addedValue : 0;
         const sum = currentNumber + addedNumber;
@@ -3595,7 +3598,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   if (/\{\{persona\}\}/i.test(result)) personaText = buildPersonaText();
 
   // Multi-character bracket blocks — expand before global substitutions
-  result = expandBracketedCharacterBlocks(result, ctx);
+  result = expandBracketedCharacterBlocks(result, ctx, options);
 
   // Conditional blocks — choose a branch before resolving branch-local macros.
   result = resolveConditionalBlocks(result, ctx, options);
@@ -3784,10 +3787,11 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   // Variable operations — resolve left-to-right so lorebook entries can set values for later entries.
   result = resolveVariableOperationMacros(result, ctx, options);
 
-  // Case transforms
-  result = result.replace(/\{\{uppercase\}\}([\s\S]*?)\{\{\/uppercase\}\}/gi, (_, inner) =>
-    (inner as string).toUpperCase(),
-  );
+  // Case transforms. XML entity names are case-sensitive, even inside uppercase text.
+  result = result.replace(/\{\{uppercase\}\}([\s\S]*?)\{\{\/uppercase\}\}/gi, (_, inner: string) => {
+    const upper = inner.toUpperCase();
+    return options.xmlVariables ? upper.replace(/&(?:AMP|LT|GT|QUOT|APOS);/g, (entity) => entity.toLowerCase()) : upper;
+  });
   result = result.replace(/\{\{lowercase\}\}([\s\S]*?)\{\{\/lowercase\}\}/gi, (_, inner) =>
     (inner as string).toLowerCase(),
   );
@@ -3823,7 +3827,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     if (ctx.deferredPresetVariableNames?.has(name)) return match;
     const chatValue = readMacroVariable(ctx.localVariables, name);
     if (chatValue === undefined) return match;
-    return options.renderChatVariable?.(chatValue) ?? chatValue;
+    return options.xmlVariables?.escape(chatValue) ?? chatValue;
   });
 
   // Agent data

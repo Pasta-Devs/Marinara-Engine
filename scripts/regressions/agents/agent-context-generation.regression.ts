@@ -31,10 +31,21 @@ const { registerCapabilityService } =
 const prompts: string[] = [];
 const trackerPrompts: string[] = [];
 const mainPrompts: string[] = [];
+const agentQuestions: string[] = [];
 let trackerOutputs: Record<string, unknown> = {};
 
-const provider = await startFakeProvider((_req, res, raw) => {
+const provider = await startFakeProvider((req, res, raw) => {
   const body = JSON.parse(raw);
+  if (req.url?.endsWith("/systemone")) {
+    const answers: Record<string, unknown> = {};
+    for (const id of Object.keys(body.questions)) {
+      agentQuestions.push(body.questions[id].instructions);
+      answers[id] = { type: "noul", noul: 0.9 };
+    }
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ answers }));
+    return;
+  }
   const prompt = body.messages.map((message: { content: unknown }) => JSON.stringify(message.content)).join("\n");
   const isAgent = prompt.includes("CONTEXT_FIXTURE");
   if (isAgent) prompts.push(prompt);
@@ -514,21 +525,30 @@ try {
     assert.ok(prompt.includes("Public Face: ILSE_PUBLIC_FACE"), prompt);
     assert.ok(!prompt.includes("MAREN_PRIVATE_CARD") && !prompt.includes("ILSE_PRIVATE_CARD"), prompt);
   }
-  // Retry both phases of the turn that changed the value. Only post-processing sees the change.
-  const retryStart = prompts.length;
-  const retriedTurn = await app.inject({
-    method: "POST",
-    url: "/api/generate/retry-agents",
-    payload: { chatId: faceChat.id, agentTypes: [faceActivityAgent.type, faceAgent.type], forMessageId: later.id },
-  });
-  assert.equal(retriedTurn.statusCode, 200, retriedTurn.body);
-  const retriedPrompts = prompts.slice(retryStart);
-  assert.ok(
-    retriedPrompts.some((prompt) => prompt.includes(`activity ${readHard}`)),
-    retriedTurn.body,
-  );
-  assert.ok(retriedPrompts.some((prompt) => prompt.includes("public faces get=[easy] if=[ELSE] local=[scratch]")));
-  assert.deepEqual(await storedVariables(faceChat.id), { difficulty: "easy" });
+  const retryBothPhases = async (forMessageId?: string) => {
+    const retryStart = prompts.length;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/retry-agents",
+      payload: { chatId: faceChat.id, agentTypes: [faceActivityAgent.type, faceAgent.type], forMessageId },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const retryPrompts = prompts.slice(retryStart);
+    const activity = retryPrompts.find((prompt) => prompt.includes("CONTEXT_FIXTURE activity"));
+    const post = retryPrompts.find((prompt) => prompt.includes("CONTEXT_FIXTURE public faces"));
+    assert.ok(activity && post, response.body);
+    return { activity, post };
+  };
+  // Both ways of targeting the latest reply must exclude it and its variable change from the pre-generation prompt.
+  for (const target of [later.id, undefined]) {
+    const { activity, post } = await retryBothPhases(target);
+    assert.ok(activity.includes(readHard), activity);
+    assert.ok(activity.includes("Hello there."), activity);
+    assert.ok(!activity.includes("A quieter day."), activity);
+    assert.ok(post.includes("public faces get=[easy] if=[ELSE] local=[scratch]"), post);
+    assert.ok(post.includes("A quieter day."), post);
+    assert.deepEqual(await storedVariables(faceChat.id), { difficulty: "easy" });
+  }
   const swipeStart = prompts.length;
   const swipe = await app.inject({
     method: "POST",
@@ -541,6 +561,21 @@ try {
     swipe.body,
   );
   assert.deepEqual(await storedVariables(faceChat.id), { difficulty: "hard" });
+
+  // History writes have their normal persistence path. They must not mask a later reply's undo record.
+  await chats.createMessage({
+    chatId: faceChat.id,
+    role: "user",
+    content: "Try again. {{setvar::difficulty::history}}",
+  });
+  const earlier = await chats.createMessage({ chatId: faceChat.id, role: "assistant", content: "Earlier." });
+  const newest = await chats.createMessage({ chatId: faceChat.id, role: "assistant", content: "Newest." });
+  await chats.updateMessageExtraForSwipe(newest.id, 0, { macroVariableChanges: { difficulty: ["hard", "easy"] } });
+  await chats.patchMetadata(faceChat.id, { macroVariables: { difficulty: "easy" } });
+  const historyRetry = await retryBothPhases(earlier.id);
+  assert.ok(historyRetry.activity.includes(readHard), historyRetry.activity);
+  assert.ok(historyRetry.post.includes(readHard), historyRetry.post);
+  assert.deepEqual(await storedVariables(faceChat.id), { difficulty: "history" });
 
   // #9658: {{agent::TYPE}} in an agent's template inserts an active tracker's saved state, the text its preset
   // section gets: on a turn, the state from before the reply; on a retry, the state saved on that message.
@@ -801,6 +836,65 @@ try {
     /idle=\d+ seconds?\b/u,
     "a turn with no typed message counts from the reply before it",
   );
+
+  // #11199: the Conversation prompt writes before the pre-generation agents run.
+  await createConnectionsStorage(db).create({
+    name: "Decision fixture",
+    provider: "decision",
+    decisionSource: "custom",
+    baseUrl: `${provider.origin}/v1`,
+    model: "jev-latest",
+    defaultForAgents: true,
+  });
+  const phaseAgents: string[] = [];
+  for (const phase of ["pre_generation", "parallel", "post_processing"] as const) {
+    const probe = await agents.create({
+      type: `custom-variable-${phase}`,
+      name: `Variable probe ${phase}`,
+      phase,
+      connectionId: connection.id,
+      promptTemplate:
+        `CONTEXT_FIXTURE {{#if decision:"${phase} difficulty {{getvar::difficulty}}"}}YES{{else}}NO{{/if}} ` +
+        `${phase} ${variableProbe}`,
+      settings: { resultType: "context_injection" },
+    });
+    assert.ok(probe);
+    phaseAgents.push(probe.type);
+  }
+  const phaseChat = await chats.create({
+    name: "Variables across a reply",
+    mode: "conversation",
+    characterIds: [timeCharacter.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  await chats.patchMetadata(phaseChat.id, {
+    enableAgents: true,
+    activeAgentIds: phaseAgents,
+    macroVariables: { difficulty: "hard" },
+    customSystemPrompt: "{{setvar::difficulty::easy}}Main difficulty [{{getvar::difficulty}}]",
+  });
+  const phaseStart = prompts.length;
+  const turn = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: phaseChat.id, userMessage: "Begin." },
+  });
+  assert.equal(turn.statusCode, 200, turn.body);
+  assert.ok(!turn.body.includes('"type":"error"'), turn.body);
+  assert.match(mainPrompts.at(-1)!, /Main difficulty \[easy\]/);
+  assert.deepEqual(await storedVariables(phaseChat.id), { difficulty: "easy" });
+  const phasePrompts = prompts.slice(phaseStart);
+  assert.equal(phasePrompts.length, 3, turn.body);
+  assert.ok(phasePrompts[0]!.includes(`pre_generation ${readHard}`), phasePrompts[0]);
+  assert.ok(phasePrompts[1]!.includes("parallel get=[easy] if=[ELSE] local=[scratch]"), phasePrompts[1]);
+  assert.ok(phasePrompts[2]!.includes("post_processing get=[easy] if=[ELSE] local=[scratch]"), phasePrompts[2]);
+  assert.deepEqual(agentQuestions.sort(), [
+    "parallel difficulty easy",
+    "post_processing difficulty easy",
+    "pre_generation difficulty hard",
+  ]);
+  for (const prompt of phasePrompts) assert.ok(prompt.includes("CONTEXT_FIXTURE YES"), prompt);
 } finally {
   await provider.close();
   await app.close();

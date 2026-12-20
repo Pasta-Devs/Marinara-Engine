@@ -911,6 +911,62 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "XML agent templates escape copied macro values once and compare the raw copy",
+    run() {
+      const context = makeRegressionAgentContext({
+        characters: [{ id: "a", name: "A&B", description: "" }],
+        persona: { name: "C<D", description: "" },
+        recentMessages: [{ role: "user", content: "E>F" }],
+        chatMacroVariables: { routeLabel: "G&H" },
+      });
+      const settings = { tone: "I &amp; J" };
+      const template =
+        "{{setvar::copy::{{char}}}}{{setvar::speaker::{{user}}}}{{setvar::line::{{input}}}}" +
+        "{{setvar::route::{{getvar::routeLabel}}}}{{setvar::style::{{tone}}}}" +
+        '{{#if var:copy == "A&B"}}match{{else}}miss{{/if}} ' +
+        "<cast>{{getvar::copy}}|{{speaker}}|{{line}}|{{route}}|{{style}}</cast>";
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context),
+        "match <cast>A&B|C<D|E>F|G&H|I &amp; J</cast>",
+      );
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context, { escapeValues: true }),
+        "match <cast>A&amp;B|C&lt;D|E&gt;F|G&amp;H|I &amp;amp; J</cast>",
+      );
+      assert.deepEqual(context.chatMacroVariables, { routeLabel: "G&H" });
+    },
+  },
+  {
+    name: "XML agent templates uppercase variable text before escaping it and preserve authored tags",
+    run() {
+      const context = makeRegressionAgentContext({ chatMacroVariables: { routeLabel: "a&b <c>" } });
+      const template = "<route>{{uppercase}}{{getvar::routeLabel}}{{/uppercase}}|{{routeLabel}}</route>";
+      assert.equal(renderAgentPromptTemplate(template, {}, context), "<route>A&B <C>|a&b <c></route>");
+      assert.equal(
+        renderAgentPromptTemplate(template, {}, context, { escapeValues: true }),
+        "<route>A&amp;B &lt;C&gt;|a&amp;b &lt;c&gt;</route>",
+      );
+    },
+  },
+  {
+    name: "XML agent templates escape chat variables in each character block",
+    run() {
+      const context = makeRegressionAgentContext({
+        characters: [
+          { id: "a", name: "A", description: "" },
+          { id: "b", name: "B", description: "" },
+        ],
+        chatMacroVariables: { routeLabel: "C&D" },
+      });
+      const template = '[\n{{char}}: {{#if var:routeLabel == "C&D"}}{{getvar::routeLabel}}{{/if}}\n]';
+      assert.equal(renderAgentPromptTemplate(template, {}, context), "[\nA: C&D\n]\n[\nB: C&D\n]");
+      assert.equal(
+        renderAgentPromptTemplate(template, {}, context, { escapeValues: true }),
+        "[\nA: C&amp;D\n]\n[\nB: C&amp;D\n]",
+      );
+    },
+  },
+  {
     name: "XML agent output contracts preserve template tags while escaping macro values",
     async run() {
       const { calls, provider } = makeCapturingProvider(`{"entries":[]}`);
