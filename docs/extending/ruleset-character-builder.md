@@ -273,8 +273,8 @@ have a derived value for every value it can hold.
 holds the pool up for nothing, and is never bought. A purchase saved under a price that later
 becomes unpriced goes inactive and is kept for repair.
 
-**More fields (Capability API 1.208).** A sheet may declare up to 240 fields; before 1.208 the
-ceiling is 160. Rolemaster's skill ranks, category ranks, potentials and totals need the room.
+**More fields (Capability API 1.876).** A sheet may declare up to 320 fields. The ceiling is 240
+from 1.208 and 160 before it. Rolemaster's skill ranks, category ranks, potentials and totals need the room.
 
 **Rolls written to an ability (Capability API 1.209).** A `roll` step's roll may name `ability`
 instead of `field` (exactly one of the two). The result is held to the ability's own bounds. With
