@@ -65,6 +65,7 @@ The Conversation is then text messages between you and the story's characters, n
 - The Roleplay no longer offers its characters the `<ooc>` tag.
 - A direct message from the Roleplay, the narrator's or your own `/dm`, ties the two chats together for a while. It lasts for up to 8 rounds, where a round is your message and the replies to it. Once the chat passes something on with `[influence]`, or you write in the Roleplay again, it ends after 2 more rounds. Each further `[influence]` gives it 2 rounds again, but never more than the 8. The next direct message starts it anew.
 - During that time, the characters in the Conversation go by the story's time: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of the prompt. A character whose schedule says busy or offline answers your message without a wait. A status you set yourself still counts. Afterwards the clock and the schedules are back. Message times in the chat, presence and autonomous messages always stay on real time.
+- During that time, the characters also know how the Roleplay last showed them. See [What the characters know about themselves](#what-the-characters-know-about-themselves).
 - A clock next to the character's name at the top of the Conversation shows that your next message is on the story's time. Select the name to see what time it is there and for how many more rounds.
 - The texts you exchange during that time join the Roleplay's history at your next turn there, as a **Texts with** card. What you talk about afterwards stays in the Conversation. See [Texts join the story](#texts-join-the-story).
 - The Conversation's characters are told their texts are part of the story, and are encouraged to pass on what matters there with `[influence]`.
@@ -74,6 +75,17 @@ A private chat that a Roleplay opened (see [Text a character from the story](#te
 ## What the other chat knows
 
 A linked Conversation, or a private chat opened from a Roleplay, reads the Roleplay's last 20 messages before each reply. It reads them as events: the narrator's text, with any texts the narrator sent embedded in it, and lines such as "Ylli texted Raven privately" for the cards. Story narration reaches every such chat. A text, a reply or something passed on reaches only a chat where one of its characters sent or got it, so a private text to Raven never shows up in a group chat Raven isn't in. **Peek Prompt** shows the same text the reply gets.
+
+### What the characters know about themselves
+
+While a chat is on the story's time, its characters also get what the Roleplay's [Character Tracker](../agents/built-in-agents.md#character-tracker) last saved about them:
+
+- **Everyone in the chat** reads each character's mood and outfit, and whether they are in the scene now. For someone who is not, it says where and when the story last showed them.
+- **Only the character** reads their own thoughts and their own goal. That works in a chat with one character, and in a group where each character replies alone (**Individual**). In a **Merged** group one reply is written for everyone, so nobody's thoughts or goals are in it.
+
+The goal comes from a custom field named **Goal** or **Goals** on the character's tracker card. Place and time need the Roleplay's World State tracker.
+
+No tracker runs in the Conversation, and it costs no extra request. A field you hid on a tracker card, or turned off in the Character Tracker's settings, stays out. If the Character Tracker is off in the Roleplay, the characters get none of this.
 
 ## Cross-Chat Awareness
 
