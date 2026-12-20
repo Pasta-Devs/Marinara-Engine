@@ -80,7 +80,7 @@ A linked Conversation, or a private chat opened from a Roleplay, reads the Rolep
 
 While a chat is on the story's time, its characters also get what the Roleplay's [Character Tracker](../agents/built-in-agents.md#character-tracker) last saved about them:
 
-- **Everyone in the chat** reads each character's mood and outfit, and whether they are in the scene now. For someone who is not, it says where and when the story last showed them.
+- **Everyone in the chat** reads each character's mood and outfit, and whether they are in the scene now and where that is. For someone who is not, it says where and when the story last showed them.
 - **Only the character** reads their own thoughts and their own goal. That works in a chat with one character, and in a group where each character replies alone (**Individual**). In a **Merged** group one reply is written for everyone, so nobody's thoughts or goals are in it.
 
 The goal comes from a custom field named **Goal** or **Goals** on the character's tracker card. Place and time need the Roleplay's World State tracker.

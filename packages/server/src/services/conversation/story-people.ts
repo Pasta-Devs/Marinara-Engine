@@ -30,8 +30,8 @@ export type StoryPerson = {
   characterId: string;
   /** In the Roleplay's current scene; otherwise the rest is from when the story last showed them. */
   inScene: boolean;
-  /** Where and when that was, if its World State tracker said so. */
-  lastSeen: string | null;
+  /** Where they are, or where and when the story last showed them, if its World State tracker said so. */
+  seen: string | null;
   mood: string | null;
   outfit: string | null;
   /** For this character's own prompt only, like the goal. */
@@ -110,17 +110,15 @@ export async function readStoryPeople(args: {
       fieldsOff,
     );
     const inScene = snapshot === currentState;
-    const seen = (["location", "time", "date"] as const).map((field) =>
+    // The time now has its own line; a place alone is enough for someone who is there.
+    const seen = (inScene ? (["location"] as const) : (["location", "time", "date"] as const)).map((field) =>
       isTrackerFieldHidden(hidden, worldTrackerLockKey(field)) ? null : text(snapshot[field]),
     );
     return [
       {
         characterId,
         inScene,
-        lastSeen:
-          !inScene && activeAgents.includes("world-state")
-            ? seen.filter((value) => value !== null).join(", ") || null
-            : null,
+        seen: activeAgents.includes("world-state") ? seen.filter((value) => value !== null).join(", ") || null : null,
         mood: text(visible?.mood),
         outfit: text(visible?.outfit),
         thoughts: text(visible?.thoughts),
@@ -130,12 +128,12 @@ export async function readStoryPeople(args: {
   });
 }
 
-/** What everyone in the Conversation may read: whether they are in the scene, their mood and what they wear. */
+/** What everyone in the Conversation may read: whether they are in the scene, where, their mood and what they wear. */
 export function storyPersonLine(person: StoryPerson, name: string): string {
   const then = person.inScene ? "" : " then";
   const details = [
     person.inScene ? "in the scene now" : "not in the scene now",
-    person.lastSeen ? `last seen: ${person.lastSeen}` : null,
+    person.seen ? `${person.inScene ? "location" : "last seen"}: ${person.seen}` : null,
     person.mood ? `mood${then}: ${person.mood}` : null,
     person.outfit ? `outfit${then}: ${person.outfit}` : null,
   ].filter(Boolean);

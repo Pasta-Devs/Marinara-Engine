@@ -175,7 +175,7 @@ try {
   // ── One to one ───────────────────────────────────────────────────────────────
   const rp = await story();
   const solo = await texts(rp, [ada]);
-  const ADA_NOW = "- Ada (in the scene now; mood: ADA_MOOD; outfit: ADA_OUTFIT)";
+  const ADA_NOW = "- Ada (in the scene now; location: Kitchen; mood: ADA_MOOD; outfit: ADA_OUTFIT)";
   for (const prompt of [await dryRun(solo), await peek(solo), (await send(solo))[0]!]) {
     assert(prompt.includes(ADA_NOW), prompt);
     assert.match(prompt, /<characters>\nHow the roleplay last showed the characters in this chat:\n- Ada/u);
@@ -320,6 +320,10 @@ try {
   );
   assert(hidden.includes("- Bea (not in the scene now; last seen: 8 PM, Monday; outfit then: BEA_OUTFIT)"), hidden);
   assert.doesNotMatch(hidden, PRIVATE);
+  const hiddenPlace = await dryRun(
+    await texts(await story({ hidden: { [worldTrackerLockKey("location")]: true } }), [ada]),
+  );
+  assert(hiddenPlace.includes("- Ada (in the scene now; mood: ADA_MOOD"), hiddenPlace);
   // Hidden under the id the NPC had before it was known as the card.
   const dotHidden = await dryRun(
     await texts(
@@ -335,7 +339,10 @@ try {
   assert(dotHidden.includes("DOT_MOOD"));
   assert.doesNotMatch(dotHidden, PRIVATE);
   // Without the World State tracker the saved place and time are old.
-  const noWorld = await dryRun(await texts(await story({ meta: { activeAgentIds: ["character-tracker"] } }), [bea]));
+  const noWorld = await dryRun(
+    await texts(await story({ meta: { activeAgentIds: ["character-tracker"] } }), [ada, bea]),
+  );
+  assert(noWorld.includes("- Ada (in the scene now; mood: ADA_MOOD"), noWorld);
   assert(noWorld.includes("- Bea (not in the scene now; mood then: BEA_MOOD"), noWorld);
   // Switched off in the Character Tracker's settings.
   await createAgentsStorage(db).create({
@@ -349,7 +356,7 @@ try {
     settings: { characterFieldsOff: ["outfit", "thoughts"] },
   } as never);
   const fieldsOff = await dryRun(solo);
-  assert(fieldsOff.includes("- Ada (in the scene now; mood: ADA_MOOD)"), fieldsOff);
+  assert(fieldsOff.includes("- Ada (in the scene now; location: Kitchen; mood: ADA_MOOD)"), fieldsOff);
   assert.doesNotMatch(fieldsOff, /ADA_THOUGHT/u);
   assert.match(fieldsOff, /ADA_GOAL/u);
 
