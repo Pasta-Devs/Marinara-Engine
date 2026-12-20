@@ -18,6 +18,8 @@ export type SettingsSectionId =
   | "game-playback"
   | "overall-generations"
   | "image-generation"
+  | "style-profiles"
+  | "image-canvases"
   | "video-generation"
   | "game-assets"
   | "app-style"
@@ -162,14 +164,21 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "generations",
     label: "Overall Generations",
     description: "Shared behavior for image and video generation requests.",
-    aliases: ["media", "image", "video", "queue", "prompt review", "generation"],
+    aliases: ["media", "image", "image generation", "video", "queue", "prompt review", "generation", "gallery"],
   },
   {
-    id: "image-generation",
+    id: "style-profiles",
     tab: "generations",
-    label: "Image Generation",
-    description: "Image canvas defaults and style profiles.",
-    aliases: ["image", "background", "portrait", "selfie", "style profiles"],
+    label: "Style Profiles",
+    description: "Reusable looks and tags for generated images.",
+    aliases: ["image", "image generation", "art style", "positive tags", "negative tags", "prompt preview"],
+  },
+  {
+    id: "image-canvases",
+    tab: "generations",
+    label: "Canvases",
+    description: "Default sizes for generated images.",
+    aliases: ["image", "image generation", "size", "resolution", "background", "portrait", "selfie", "illustration"],
   },
   {
     id: "video-generation",
@@ -415,4 +424,5 @@ SETTINGS_SECTION_BY_ID.set("text-rules", SETTINGS_SECTION_BY_ID.get("text-scale"
 SETTINGS_SECTION_BY_ID.set("game-playback", SETTINGS_SECTION_BY_ID.get("game-presentation")!);
 SETTINGS_SECTION_BY_ID.set("profile-marinara", SETTINGS_SECTION_BY_ID.get("backup-export")!);
 SETTINGS_SECTION_BY_ID.set("conversation-theme", SETTINGS_SECTION_BY_ID.get("chat-display")!);
+SETTINGS_SECTION_BY_ID.set("image-generation", SETTINGS_SECTION_BY_ID.get("style-profiles")!);
 SETTINGS_SECTION_BY_ID.set("admin-access", SETTINGS_SECTION_BY_ID.get("updates")!);

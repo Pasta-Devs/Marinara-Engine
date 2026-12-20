@@ -917,6 +917,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "auto-save-generated-images",
+    sectionId: "overall-generations",
+    labelKey: "settings.controls.autoSaveGeneratedImagesToGalleries.label",
+    label: "Save generated images to character galleries",
+    description:
+      "Adds chat illustrations and selfies to galleries of the characters and personas shown. Turn off to keep them in the chat gallery only.",
+    descriptionKey: "settings.controls.autoSaveGeneratedImagesToGalleries.help",
+    aliases: ["image", "gallery", "galleries", "save", "character"],
+    kind: "Toggle",
+  },
+  {
     id: "generated-image-webp",
     sectionId: "overall-generations",
     labelKey: "settings.controls.generatedImageWebp.label",
@@ -938,7 +949,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-background-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageBackgroundSize.label",
     label: "Background image size",
     description: "Set default generated background dimensions.",
@@ -948,7 +959,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-illustration-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageIllustrationSize.label",
     label: "Illustration image size",
     description: "Set default generated illustration dimensions.",
@@ -958,7 +969,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-game-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageGameSize.label",
     label: "Game scene image size",
     description: "Set the default dimensions for generated Game scene illustrations.",
@@ -968,7 +979,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-portrait-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imagePortraitSize.label",
     label: "Portrait image size",
     description: "Set default generated portrait dimensions.",
@@ -978,7 +989,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-character-sheet-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.controls.characterSheets.label",
     label: "Character sheets",
     description: "Image dimensions for character reference sheets, separate from backgrounds.",
@@ -988,7 +999,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-selfie-size",
-    sectionId: "image-generation",
+    sectionId: "image-canvases",
     labelKey: "settings.search.imageSelfieSize.label",
     label: "Selfie image size",
     description: "Set default generated selfie dimensions.",
@@ -998,7 +1009,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "image-style-profiles",
-    sectionId: "image-generation",
+    sectionId: "style-profiles",
     labelKey: "ui.panels.imagegenerationsettings.styleProfiles",
     label: "Style profiles",
     description: "Tune reusable image prompt style profiles.",

@@ -407,9 +407,12 @@ test("Chat Image and Video shortcuts open their specific generation topics", asy
           .filter({ hasText: topic === "image" ? "Image generation settings" : "Video generation settings" })
           .click();
         const pane = page.locator(".mari-settings-panel-chrome");
-        await expect(pane.locator(`#settings-section-${topic}-generation`)).toBeVisible();
+        const sections = { image: "style-profiles", video: "video-generation" };
         await expect(
-          pane.locator(`#settings-section-${topic === "image" ? "video" : "image"}-generation`),
+          pane.locator(`#settings-section-${topic === "image" ? sections.image : sections.video}`),
+        ).toBeVisible();
+        await expect(
+          pane.locator(`#settings-section-${topic === "image" ? sections.video : sections.image}`),
         ).toBeHidden();
         await expect(pane.getByRole("button", { name: "Back to topics", exact: true })).toBeVisible();
       }

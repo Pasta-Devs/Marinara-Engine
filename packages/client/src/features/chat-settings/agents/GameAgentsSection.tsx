@@ -311,7 +311,7 @@ export function GameAgentsSection({
         >
           {renderAgentLorebookAttachment("illustrator")}
           <GenerationSettingsLink
-            onClick={() => openGenerationSettings("image-generation")}
+            onClick={() => openGenerationSettings("style-profiles")}
             title={localizeUi("ui.chat.chatsettingsdrawer.openSettingsGenerations")}
             label={localizeUi("ui.chat.chatsettingsdrawer.imageGenerationSettings")}
             description={localizeUi("ui.chat.chatsettingsdrawer.adjustGenerationBehaviorImageSizesAndStylesInSettings")}
