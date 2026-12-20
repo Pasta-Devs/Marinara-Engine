@@ -12372,6 +12372,8 @@
   "ui.chat.chatsettingsdrawer.linkedRoleplayChoice.label": "The Conversation is",
   "ui.chat.chatsettingsdrawer.linkedRoleplayChoice.outOfCharacter": "Out of character",
   "ui.chat.chatsettingsdrawer.linkedRoleplayChoice.outOfCharacterHint": "You talk about the roleplay from outside it. Texts from the story go to private chats.",
+  "ui.chat.chatsettingsdrawer.linkedRoleplayState.description": "The Conversation knows the roleplay's scene, and what its characters wear, feel and think there.",
+  "ui.chat.chatsettingsdrawer.linkedRoleplayState.label": "Share scene and characters",
   "ui.chat.chatsettingsdrawer.linkedToAConversationInfluenceTagsFromTheConversation": "Linked to a conversation. An `[influence]` there steers only the next turn here. A `[note]` stays in every turn until cleared. After a direct message from this story, the texts that follow join it for a while.",
   "ui.chat.chatsettingsdrawer.linkThisGameToAnOocConversationTheConversation": "Link this game to an out-of-character conversation. The character there can steer the next turn with `[influence]` or leave a lasting `[note]`; the conversation's messages aren't copied into the game. What happens in the game shows up in the conversation automatically.",
   "ui.chat.chatsettingsdrawer.linkToConversation": "Link to Conversation",

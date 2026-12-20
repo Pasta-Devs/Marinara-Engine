@@ -109,6 +109,13 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     linkedGame: false,
   },
   {
+    section: "connected-chats",
+    label: "ui.chat.chatsettingsdrawer.linkedRoleplayState.label",
+    description: "ui.chat.chatsettingsdrawer.linkedRoleplayState.description",
+    modes: ["conversation", "roleplay"],
+    linkedGame: false,
+  },
+  {
     section: "conversation-connected-chats",
     label: "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogether",
     description: "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogetherDescription",

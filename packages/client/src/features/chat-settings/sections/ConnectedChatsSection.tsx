@@ -5,7 +5,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { ArrowRightLeft, Link2, Plus, Unlink } from "lucide-react";
 import { isRoleplayCommandEnabled, type Chat, type ChatMode } from "@marinara-engine/shared";
 import { useChat, useChats, useConnectChat, useDisconnectChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
-import { getConnectedChatDisplayName } from "../../../lib/chat-display";
+import { getConnectedChatDisplayName, parseChatMetadata } from "../../../lib/chat-display";
 import { linkedRoleplayChoice, type LinkedRoleplayChoice } from "../../../lib/linked-roleplay";
 import { ApiError } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
@@ -107,6 +107,17 @@ export function ConnectedChatsSection({
   const linkedConversation = isConversation ? chat : linked;
   const linkChoice = isConversation ? linkedRoleplayChoice(linked, chat) : linkedRoleplayChoice(chat, linked);
   const linkChoiceId = useId();
+  // The Conversation whose prompt gets the Roleplay's scene and characters (#11206): this link's, also while a scene runs,
+  // or a private chat that a Roleplay opened, until someone adds characters to it.
+  const stateReader = isConversation
+    ? linked?.mode === "roleplay" ||
+      (!chat.connectedChatId && typeof metadata.dmOriginChatId === "string" && chat.characterIds.length === 1)
+      ? chat
+      : null
+    : chatMode === "roleplay"
+      ? linked
+      : null;
+  const sharesState = !!stateReader && parseChatMetadata(stateReader.metadata).linkedRoleplayStateShared !== false;
 
   return (
     <ChatSettingsSection
@@ -245,6 +256,22 @@ export function ConnectedChatsSection({
               {localizeUi(`ui.chat.chatsettingsdrawer.linkedRoleplayChoice.${linkChoice}Hint`)}
             </p>
           </div>
+        )}
+        {stateReader && (
+          <SettingsSwitch
+            label={localizeUi("ui.chat.chatsettingsdrawer.linkedRoleplayState.label")}
+            description={localizeUi("ui.chat.chatsettingsdrawer.linkedRoleplayState.description")}
+            checked={sharesState}
+            onChange={(checked) => updateMeta.mutate({ id: stateReader.id, linkedRoleplayStateShared: checked })}
+            labelPosition="start"
+            className={cn(
+              "justify-between rounded-md px-3 py-2.5 text-left",
+              sharesState
+                ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
+                : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
+            )}
+            labelClassName="text-xs font-medium"
+          />
         )}
         {/* A Conversation linked to a Roleplay or Game, or a Roleplay DM thread, can count your time in that chat as
             time with its characters (#10811). It says nothing about the choice above. */}
