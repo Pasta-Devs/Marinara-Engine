@@ -5,7 +5,7 @@ import type {
   FastifyReply,
   FastifyRequest,
   RouteHandlerMethod,
-  RouteOptions,
+  RouteShorthandOptions,
 } from "fastify";
 import type { InjectOptions } from "fastify";
 import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
@@ -231,22 +231,38 @@ export async function registerCapabilityPrivilegedRoutes(
       };
       // Preserve package settings. A separate default bucket for each endpoint would multiply the IP allowance.
       const config = definition.options.config as FastifyContextConfig | undefined;
-      app.route({
-        ...definition.options,
+      const { handler: _ignored, ...optionsForRoute } = definition.options;
+      const routeOptions: RouteShorthandOptions = {
+        ...optionsForRoute,
         config: { ...config, rateLimit: config?.rateLimit ?? DEFAULT_API_RATE_LIMIT },
-        method: definition.method,
-        url: definition.path,
         onRequest,
-        handler: (request, reply) => {
-          // A Fastify route that replaced the web route after the body was let through never gets that body.
-          if (anyBodyRequests.has(request) && !webRouteHandlers.has(slot.handler)) throw unsupportedMediaType();
-          // A route that stopped being a media route after the request skipped the gate gets the gate now.
-          if (mediaRequests.has(request) && !mediaRouteHandlers.has(slot.handler) && !passesGate(request, reply)) {
-            return reply;
-          }
-          return slot.handler.call(app, request, reply);
-        },
-      } as RouteOptions);
+      };
+      const dispatch: RouteHandlerMethod = (request, reply) => {
+        // A Fastify route that replaced the web route after the body was let through never gets that body.
+        if (anyBodyRequests.has(request) && !webRouteHandlers.has(slot.handler)) throw unsupportedMediaType();
+        // A route that stopped being a media route after the request skipped the gate gets the gate now.
+        if (mediaRequests.has(request) && !mediaRouteHandlers.has(slot.handler) && !passesGate(request, reply)) {
+          return reply;
+        }
+        return slot.handler.call(app, request, reply);
+      };
+      switch (definition.method) {
+        case "DELETE":
+          app.delete(definition.path, routeOptions, dispatch);
+          break;
+        case "GET":
+          app.get(definition.path, routeOptions, dispatch);
+          break;
+        case "PATCH":
+          app.patch(definition.path, routeOptions, dispatch);
+          break;
+        case "POST":
+          app.post(definition.path, routeOptions, dispatch);
+          break;
+        case "PUT":
+          app.put(definition.path, routeOptions, dispatch);
+          break;
+      }
     }
   } catch (error) {
     if (!app.server.listening) {
