@@ -285,7 +285,7 @@ export const HEALTH_RATE_LIMIT = {
 
 const ROUTE_RULES: Array<{ pattern: RegExp; rule: RateLimitRule }> = [
   {
-    pattern: /^\/api\/connections\/[^/]+\/test(?:-message)?(?:\?|$)/,
+    pattern: /^\/api\/connections\/[^/]+\/test(?:\?|$)/,
     rule: {
       key: "connection-test",
       limit: CONNECTION_TEST_RATE_LIMIT.max,
