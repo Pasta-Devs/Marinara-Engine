@@ -1,6 +1,6 @@
 /**
- * Zap home (#10240): on a computer, a window or panel closed by hand shrinks into the top-bar button it lives in, so
- * you see where it went. The button can move on the way (a dock or the sidebar gives its room back to the top bar),
+ * Zap home (#10240): on a computer, a floating window closed by hand shrinks into the top-bar button it lives in, so
+ * you see where it went. The button can move on the way (a dock gives its room back to the top bar),
  * so the flight is re-aimed at it every frame.
  */
 import { isPanelFloatAvailable, useUIStore } from "../stores/ui.store";
@@ -73,67 +73,8 @@ export function zapInto(element: HTMLElement, button: HTMLElement, start: ZapSta
   return zap;
 }
 
-/** The sidebar's panel, its box without the slide's translate (it may still be sliding open). */
-function restingRect(element: HTMLElement): DOMRect {
-  const rect = element.getBoundingClientRect();
-  const transform = getComputedStyle(element).transform;
-  const matrix = transform && transform !== "none" ? new DOMMatrixReadOnly(transform) : null;
-  return new DOMRect(
-    rect.left - (matrix?.e ?? 0),
-    rect.top - (matrix?.f ?? 0),
-    element.offsetWidth,
-    element.offsetHeight,
-  );
-}
-
-/** A panel's top-bar button, for any panel in the sidebar (not only those that float): Chats' is the sidebar toggle. */
-const sidebarButtonSelector = (panel: string) =>
-  panel === "chats"
-    ? '[data-component="TopBar"] [data-tour="sidebar-toggle"]'
-    : `[data-component="TopBar"] [data-tour="panel-${panel}"]`;
-
-/**
- * The sidebar showing `panel` (or "chats", the chat list), closed by hand on a computer (its X, its top-bar button,
- * Escape): a picture of it zaps into its top-bar button while `close` shuts the sidebar, which closes in the zap's
- * time (`data-zap-home`, globals.css). Anywhere else (a phone's sheet, reduced motion, no button on screen) `close`
- * just runs.
- */
-export function zapSidebarHome(panel: string, close: () => void) {
-  const element = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
-  const slot = element?.parentElement;
-  const shell = element?.closest<HTMLElement>('[data-component="AppShell"]');
-  const button = shownElement(sidebarButtonSelector(panel));
-  if (
-    !element ||
-    !slot ||
-    !shell ||
-    !button ||
-    !element.offsetWidth ||
-    !isPanelFloatAvailable() ||
-    zapReducedMotion()
-  ) {
-    close();
-    return;
-  }
-  slot.dataset.zapHome = "";
-  const zap = zapPictureInto(element, button, close, {
-    layer: shell,
-    rect: restingRect(element),
-    // Its width comes from the slot's variable, which the copy leaves behind.
-    prepare: (picture) =>
-      picture.style.setProperty("--mari-right-panel-width", slot.style.getPropertyValue("--mari-right-panel-width")),
-  });
-  const done = () => delete slot.dataset.zapHome;
-  zap.finished.then(done, done);
-}
-
 /** A copy of `element` where it shows now (`from`), only to look at: nothing finds it, focuses it or reads it out. */
-function pictureOf(
-  element: HTMLElement,
-  from: DOMRect,
-  layer: HTMLElement,
-  { prepare, zIndex = "60" }: { prepare?: (picture: HTMLElement) => void; zIndex?: string } = {},
-): HTMLElement {
+function pictureOf(element: HTMLElement, from: DOMRect, layer: HTMLElement, zIndex = "60"): HTMLElement {
   const picture = element.cloneNode(true) as HTMLElement;
   for (const node of [picture, ...picture.querySelectorAll<HTMLElement>("[data-component], [data-tour], [id]")]) {
     node.removeAttribute("data-component");
@@ -153,7 +94,6 @@ function pictureOf(
     const copy = copies[index];
     if (copy && (source.scrollTop || source.scrollLeft)) scrolled.push([copy, source.scrollTop, source.scrollLeft]);
   });
-  prepare?.(picture);
   // Its rounding and shadow can come from a rule on where it sits (floating Mari's from her dialog); outside it,
   // the copy keeps what the real one shows (a docked window stays square).
   const drawn = getComputedStyle(element);
@@ -179,20 +119,10 @@ function pictureOf(
   return picture;
 }
 
-/**
- * For what goes at once when it closes (the sidebar): a picture of `element` zaps into `button` over the page while
- * `close` takes the real one away. `rect` is where the picture starts (default: where the element is drawn);
- * `prepare` styles the copy before it shows.
- */
-export function zapPictureInto(
-  element: HTMLElement,
-  button: HTMLElement,
-  close: () => void,
-  { layer, rect, prepare }: { layer: HTMLElement; rect?: DOMRect; prepare?: (picture: HTMLElement) => void },
-): Animation {
-  const from = rect ?? element.getBoundingClientRect();
-  const picture = pictureOf(element, from, layer, { prepare });
-  close();
+/** Animate a copy of a floating editor while the real window closes. */
+export function zapPictureInto(element: HTMLElement, button: HTMLElement, layer: HTMLElement) {
+  const from = element.getBoundingClientRect();
+  const picture = pictureOf(element, from, layer);
   const zap = zapInto(picture, button, {
     box: { left: from.left, top: from.top, width: from.width, height: from.height },
     ox: from.width / 2,
@@ -200,7 +130,6 @@ export function zapPictureInto(
   });
   const remove = () => picture.remove();
   zap.finished.then(remove, remove);
-  return zap;
 }
 
 /** Her window folds into the pull's circle, so the circle at the end of the fold is the one that goes back in. */
@@ -243,7 +172,7 @@ export function zapMariHome(dialog: HTMLElement, close: () => void) {
     });
     layer.appendChild(shade);
   }
-  const picture = pictureOf(dialog, from, layer, { zIndex });
+  const picture = pictureOf(dialog, from, layer, zIndex);
   const reach = Math.hypot(x, y);
   const circle = `circle(${PULL_CIRCLE_MAX}px at ${x}px ${y}px)`;
   const fold = picture.animate(

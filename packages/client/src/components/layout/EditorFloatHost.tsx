@@ -116,7 +116,7 @@ function closeIntoHome(windowRef: RefObject<HTMLElement | null>, close: () => Pr
     const button = home ? shownElement(panelButtonSelector(home)) : null;
     if (!element?.offsetWidth || !button || zapReducedMotion()) return;
     const layer = element.closest<HTMLElement>('[data-component="AppShell"]') ?? document.body;
-    zapPictureInto(element, button, () => {}, { layer });
+    zapPictureInto(element, button, layer);
   });
   const stop = () => {
     unsubscribe();

@@ -30,16 +30,13 @@ import { iconPullFor } from "./PanelFloatHost";
 import { useTranslation } from "react-i18next";
 import {
   isEditorFloating,
-  isFloatPanel,
   isMobileShellViewport,
   selectIsHomeSurfaceVisible,
-  selectPanelFloat,
   selectPanelInSidebar,
   selectSidebarShown,
   useUIStore,
 } from "../../stores/ui.store";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
-import { zapSidebarHome } from "../../lib/zap-home";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { SpotifyMiniPlayer } from "../spotify/SpotifyMiniPlayer";
@@ -244,13 +241,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (event?: ReactMouseEvent<HTMLElement>) => {
       event?.currentTarget.focus({ preventScroll: true });
       prepareMobileTopbarNavigation();
-      // #10240: closing the chat list in the sidebar, it zaps into this button.
-      if (
-        selectPanelInSidebar(useUIStore.getState(), "chats") &&
-        selectPanelFloat(useUIStore.getState(), "chats").presentation !== "float"
-      )
-        zapSidebarHome("chats", toggleSidebar);
-      else toggleSidebar();
+      toggleSidebar();
     },
     [prepareMobileTopbarNavigation, toggleSidebar],
   );
@@ -297,15 +288,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (panel: Parameters<typeof toggleRightPanel>[0], event?: ReactMouseEvent<HTMLElement>) => {
       event?.currentTarget.focus({ preventScroll: true });
       prepareMobileTopbarNavigation();
-      // #10240: closing the panel shown in the sidebar, it zaps into this button (a floating one closes its window).
-      const ui = useUIStore.getState();
-      if (
-        ui.rightPanelOpen &&
-        ui.rightPanel === panel &&
-        !(isFloatPanel(panel) && selectPanelFloat(ui, panel).presentation === "float")
-      )
-        zapSidebarHome(panel, () => toggleRightPanel(panel));
-      else toggleRightPanel(panel);
+      toggleRightPanel(panel);
     },
     [prepareMobileTopbarNavigation, toggleRightPanel],
   );
