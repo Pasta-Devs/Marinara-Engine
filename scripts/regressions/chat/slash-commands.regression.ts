@@ -356,7 +356,7 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   const outOfCharacter = { ...ctx, sendPersonaDm: async () => ({ outOfCharacter: true }) } as SlashCommandContext;
   const everyone = matchSlashCommand("/dm group hi all", { mode: "roleplay" })!;
   const result = await everyone.command.execute(everyone.args, outOfCharacter);
-  assert.equal(result.feedback, "chat.slash.dm.outOfCharacter");
+  assert.equal(result.feedback, "Sent to the linked chat, out of character.");
 }
 
 // /hide and /unhide also refresh the Roleplays whose "Text from" cards the server rewrote with the reply.

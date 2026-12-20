@@ -22,7 +22,7 @@ export function requestChatScrollToBottom(detail: ChatScrollToBottomDetail): voi
 
 /** Whether the open chat's transcript is at (or near) its bottom, read from the page itself. */
 export function isChatScrolledToBottom(chatId: string): boolean {
-  if (typeof document === "undefined") return false;
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return false;
   const composer = Array.from(document.querySelectorAll<HTMLElement>("[data-chat-composer][data-chat-id]")).find(
     (el) => el.dataset.chatId === chatId,
   );
