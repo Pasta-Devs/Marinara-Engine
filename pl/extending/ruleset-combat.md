@@ -402,7 +402,7 @@ Kilka szczegółów:
 
 Poza walką ta sama reguła działa dla poleceń karty od Mistrza Gry, przycisku **odpoczynku**, użytych przedmiotów i przedmiotów, które ranią przy dotyku. Zranienie kogoś na 0 podnosi umieranie, tak samo jak każda szkoda zadana przez stan w miarę upływu dni: trzy dni, z których każdy rani, podnoszą je trzy razy, czy mijają razem, czy pojedynczo, a szkoda, która sprowadza postać na 0, zaczyna umieranie. Uleczenie je kończy i podnosi zranienie, jeśli postać jeszcze umierała, a martwej postaci zwykłe polecenie nie leczy ani nie przywraca odpoczynkiem. W jednej odpowiedzi Mistrza Gry upadek liczy się raz, jakkolwiek jest zapisany: umieranie rośnie o większą z liczb, tej, którą Mistrz Gry wpisał ręcznie, i tej z reguły, nigdy o ich sumę. Własne zmiany gracza na karcie nie uruchamiają reguły, choć karta na progu nadal odczytuje się jako martwa. Zdrowie trzymane na torze, a nie w puli, nie jest rozstrzygane poza walką, tak jak przy rodzaju saves.
 
-`rescue` i `sparesWounded` działają tam także. Szkody rozstrzyga się w kolejności zapisu, więc późniejsza zastaje pulę pustą. Gdy postać umiera, podsumowanie karty dla Mistrza Gry podaje licznik wraz z progiem i liczbę, którą musi osiągnąć jej następny test odzyskiwania sił: "Dying 2 of 4 (recovery DC 12)".
+`rescue` i `sparesWounded` działają tam także. Szkody rozstrzyga się w kolejności zapisu, więc późniejsza zastaje pulę pustą. Gdy postać umiera, podsumowanie karty dla Mistrza Gry podaje licznik wraz z progiem i liczbę, którą musi osiągnąć jej następny test odzyskiwania sił: "Dying 2 of 4 (recovery DC 12)". Postać, której z innego powodu nie da się już uratować, na przykład przez poziom z `defeats`, nie dostaje takiej liczby.
 
 Co zostaje przy Mistrzu Gry:
 

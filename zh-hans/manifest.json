@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "2f3342966bc8e7e815dfe1f95e07441935480bd7",
+  "sourceCommit": "95998499ee8c1e93dd7142d4ef3e0846497adc60",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -449,8 +449,8 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "ac4cec643fe6ab8d01696a1173007deceb7fd2fa6d96a3941451bfcb79d96017",
-      "bytes": 181469
+      "sha256": "29ed57099d0bf327b0e958fea0042c636aed30c3ffa5bb0960bef768e4e230c2",
+      "bytes": 181576
     },
     {
       "path": "extending/ruleset-items.md",
