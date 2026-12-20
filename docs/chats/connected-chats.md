@@ -20,11 +20,11 @@ Before you start: have both chats ready. See [Managing Your Chat List](managing-
 3. Click **Link to Roleplay or Game**.
 4. Search for the chat in the picker, then click it.
 
-The section now shows the linked chat's name and mode, with a small unlink button. For a Roleplay, it also asks [what the Conversation is](#out-of-character-or-part-of-the-story).
+The section now shows the linked chat's name and mode, with a small unlink button. Click the name to open that chat. For a Roleplay, it also asks [what the Conversation is](#out-of-character-or-part-of-the-story).
 
 If it did not work: only chats that are not already linked appear in the picker. Unlink the other chat first.
 
-To start from a Game chat, open its **Chat Settings → Connected Chats**, click **Link to Conversation**, and pick the Conversation. A Roleplay chat has no link button. It shows the link once one exists, so create it from the Conversation side.
+To start from the Roleplay or Game chat instead, open its **Chat Settings → Connected Chats**, click **Link to Conversation**, and pick the Conversation.
 
 ### Remove a link
 

@@ -1,5 +1,5 @@
 // Connected chats in every mode. A Conversation links to a Roleplay or Game chat; a Roleplay or Game chat shows the
-// Conversation linked to it, and only a Game chat can start the link from its own side.
+// Conversation linked to it. Any of them can start the link, and the linked chat's row opens it.
 import { useId, type ComponentProps } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ArrowRightLeft, Link2, Plus, Unlink } from "lucide-react";
@@ -18,18 +18,23 @@ import { PickerFolderList } from "../../../components/ui/PickerFolderList";
 import { PickerWindow } from "../../../components/ui/PickerWindow";
 import { DiscordMirrorControls } from "./DiscordMirrorSection";
 
-/** The chats each mode can link to from its own picker, with that picker's words. Roleplay has no picker. */
-const LINK_PICKERS: Partial<Record<ChatMode, { modes: readonly ChatMode[]; label: string; placeholder: string }>> = {
+type LinkPicker = { modes: readonly ChatMode[]; label: string; placeholder: string };
+
+const CONVERSATION_PICKER: LinkPicker = {
+  modes: ["conversation"],
+  label: "ui.chat.chatsettingsdrawer.linkToConversation",
+  placeholder: "ui.chat.chatsettingsdrawer.searchConversationChats",
+};
+
+/** The chats each mode can link to from its own picker, with that picker's words. */
+const LINK_PICKERS: Record<ChatMode, LinkPicker> = {
   conversation: {
     modes: ["roleplay", "game"],
     label: "ui.chat.chatsettingsdrawer.linkToRoleplayOrGame",
     placeholder: "ui.chat.chatsettingsdrawer.searchRoleplayOrGameChats",
   },
-  game: {
-    modes: ["conversation"],
-    label: "ui.chat.chatsettingsdrawer.linkToConversation",
-    placeholder: "ui.chat.chatsettingsdrawer.searchConversationChats",
-  },
+  roleplay: CONVERSATION_PICKER,
+  game: CONVERSATION_PICKER,
 };
 
 function helpKey(chatMode: ChatMode, linked: boolean) {
@@ -47,6 +52,8 @@ interface ConnectedChatsSectionProps {
   chatMode: ChatMode;
   noodleInstalled: boolean;
   slurp2Installed: boolean;
+  /** Leaves Chat Settings for the linked chat. */
+  onOpenChat: (chatId: string) => void;
 }
 
 /** The chats a link picker offers: other chats in its modes that are not linked yet. Mounted only while it is open. */
@@ -79,6 +86,7 @@ export function ConnectedChatsSection({
   chatMode,
   noodleInstalled,
   slurp2Installed,
+  onOpenChat,
 }: ConnectedChatsSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   // Queued, so the last of two quick clicks is the one that stays.
@@ -119,6 +127,36 @@ export function ConnectedChatsSection({
     : chatMode === "roleplay" && linked?.mode === "conversation" && linked.connectedChatId === chat.id
       ? linked
       : null;
+  const linkedRow = (
+    <>
+      {/* Only a Conversation marks a linked chat that no longer exists. */}
+      {isConversation && linkedMissing ? (
+        <ArrowRightLeft size="0.875rem" className="shrink-0 text-[var(--primary)]" />
+      ) : (
+        <ChatModeIcon mode={linkedMode} size="0.875rem" className="shrink-0 text-[var(--primary)]" />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-medium">
+          {linked
+            ? getConnectedChatDisplayName(linked)
+            : linkedMissing
+              ? localizeUi("ui.chat.chatsettingsdrawer.unknownChat")
+              : null}
+        </span>
+        <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
+          {!isConversation
+            ? localizeUi("settings.modes.conversation")
+            : linked
+              ? linkedMode === "roleplay"
+                ? localizeUi("settings.modes.roleplay")
+                : linkedMode
+              : linkedMissing
+                ? localizeUi("ui.chat.chatsettingsdrawer.deleted")
+                : null}
+        </span>
+      </span>
+    </>
+  );
   const sharesState = !!stateReader && parseChatMetadata(stateReader.metadata).linkedRoleplayStateShared !== false;
 
   return (
@@ -163,47 +201,35 @@ export function ConnectedChatsSection({
           />
         )}
         {chat.connectedChatId ? (
-          <div className="flex items-center gap-2.5 rounded-lg bg-[var(--primary)]/10 px-3 py-2 ring-1 ring-[var(--primary)]/30">
-            {/* Only a Conversation marks a linked chat that no longer exists. */}
-            {isConversation && linkedMissing ? (
-              <ArrowRightLeft size="0.875rem" className="text-[var(--primary)]" />
+          <div className="flex items-center rounded-lg bg-[var(--primary)]/10 pr-3 ring-1 ring-[var(--primary)]/30 pointer-coarse:pr-0">
+            {linked ? (
+              <button
+                type="button"
+                onClick={() => onOpenChat(linked.id)}
+                title={localizeUi("roleplay.linkedChat.openChat")}
+                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--primary)]/10 focus-visible:outline focus-visible:outline-[var(--primary)] pointer-coarse:min-h-11"
+              >
+                {linkedRow}
+              </button>
             ) : (
-              <ChatModeIcon mode={linkedMode} size="0.875rem" className="text-[var(--primary)]" />
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2">{linkedRow}</div>
             )}
-            <div className="min-w-0 flex-1">
-              <span className="truncate text-xs font-medium">
-                {linked
-                  ? getConnectedChatDisplayName(linked)
-                  : linkedMissing
-                    ? localizeUi("ui.chat.chatsettingsdrawer.unknownChat")
-                    : null}
-              </span>
-              <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {!isConversation
-                  ? localizeUi("settings.modes.conversation")
-                  : linked
-                    ? linkedMode === "roleplay"
-                      ? localizeUi("settings.modes.roleplay")
-                      : linkedMode
-                    : linkedMissing
-                      ? localizeUi("ui.chat.chatsettingsdrawer.deleted")
-                      : null}
-              </p>
-            </div>
             <button
+              type="button"
               onClick={() => disconnectChat.mutate(chat.id)}
-              className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)]"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)] pointer-coarse:h-11 pointer-coarse:w-11"
               title={localizeUi("ui.agents.agenteditor.disconnect")}
             >
               <Unlink size="0.6875rem" />
             </button>
           </div>
-        ) : !picker ? (
-          <p className="rounded-lg bg-[var(--secondary)]/50 px-3 py-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-            {localizeUi("ui.chat.chatsettingsdrawer.noConversationIsLinkedTextsGoToPrivateChats")}
-          </p>
         ) : (
           <>
+            {chatMode === "roleplay" && (
+              <p className="rounded-lg bg-[var(--secondary)]/50 px-3 py-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+                {localizeUi("ui.chat.chatsettingsdrawer.noConversationIsLinkedTextsGoToPrivateChats")}
+              </p>
+            )}
             <button
               ref={connectionPicker.triggerRef}
               type="button"
