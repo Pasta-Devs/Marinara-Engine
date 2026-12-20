@@ -4814,6 +4814,7 @@ export function createGenerationRunner(
               chars,
               gameStateStore,
               agentsStore,
+              impersonate: regenMsg?.role === "user",
               wrapFormat,
             });
 

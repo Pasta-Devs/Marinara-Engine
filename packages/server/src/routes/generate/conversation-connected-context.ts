@@ -112,7 +112,7 @@ export async function resolveConversationConnectedChatContext(args: {
   chars: ConnectedCharactersStore;
   gameStateStore: ConnectedGameStateStore;
   agentsStore: Parameters<typeof readStoryPeople>[0]["agentsStore"];
-  /** Writing as the user (a dry run can ask for it): no character's private thoughts belong in that prompt. */
+  /** Writing as the user (a dry run, or a regenerated user message): no character's thoughts belong in that prompt. */
   impersonate?: boolean;
   wrapFormat: WrapFormat;
 }): Promise<{

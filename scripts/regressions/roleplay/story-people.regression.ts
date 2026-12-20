@@ -185,6 +185,10 @@ try {
   const asUser = await dryRun(solo, { impersonate: true });
   assert(asUser.includes(ADA_NOW), asUser);
   assert.doesNotMatch(asUser, PRIVATE);
+  const mine = (await chats.listMessages(solo)).find((message) => message.role === "user")!;
+  const [rewritten] = await send(solo, { userMessage: null, regenerateMessageId: mine.id });
+  assert(rewritten?.includes(ADA_NOW), rewritten);
+  assert.doesNotMatch(rewritten, PRIVATE);
 
   // Someone who left: what the story last showed, marked as then. Dot was tracked as an NPC and is found by their card.
   for (const [id, name] of [
