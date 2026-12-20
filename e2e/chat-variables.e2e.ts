@@ -227,6 +227,8 @@ test("a value edit is sent for a name only {{setvar}} could have created", async
   await value.press("Enter");
 
   await expect.poll(() => patches).toEqual([{ macroVariables: { "story.day": "4" } }]);
+  // The save can trigger another GET while the route is still reading the response.
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 for (const action of ["delete", "rename"] as const) {
