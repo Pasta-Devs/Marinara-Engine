@@ -63,6 +63,11 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
   let conversation: Fixture | undefined;
   try {
     roleplay = await createChat(request, "roleplay", `Find Ada ${suffix}`);
+    // Save the Roleplay background before first paint so its automatic write cannot race the metadata snapshot.
+    const background = await request.patch(`/api/chats/${roleplay.chatId}/metadata`, {
+      data: { background: "Black.jpg" },
+    });
+    expect(background.ok(), await background.text()).toBeTruthy();
     conversation = await createChat(request, "conversation", `Find Bo ${suffix}`);
     await page.route("**/api/app-settings/ui", (route) =>
       route.fulfill({ json: route.request().method() === "GET" ? { value: "" } : { success: true } }),
