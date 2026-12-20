@@ -79,8 +79,9 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
   const [listBox, nameBox] = [await list.boundingBox(), await name.boundingBox()];
   expect(nameBox!.x).toBeGreaterThan(listBox!.x + listBox!.width);
 
+  await expect(list.getByRole("button", { name: "Anime", exact: true })).toBeVisible();
   await list.getByRole("searchbox", { name: "Search profiles" }).fill("cine");
-  await expect(list.locator("button[aria-current], button[title]").filter({ visible: true })).toHaveCount(2);
+  await expect(list.getByRole("button", { name: "Anime", exact: true })).toHaveCount(0);
   await list.getByRole("button", { name: "Cinematic", exact: true }).click();
   await expect(name).toHaveValue("Cinematic");
   await pane.getByRole("button", { name: "Clone", exact: true }).click();
