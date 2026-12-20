@@ -182,6 +182,7 @@ test("Text a character sends a text from the story", async ({ page, request }, i
   ).json()) as { id: string };
   const roleplay = await createChat(request, "Night Market", "roleplay", [raven.id]);
   const conversation = await createChat(request, "Texts with Raven", "conversation", [raven.id]);
+  let privateChatId: string | undefined;
   try {
     const connected = await request.post(`/api/chats/${roleplay.id}/connect`, {
       data: { targetChatId: conversation.id },
@@ -200,7 +201,8 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     const everyone = oocForm.getByRole("button", { name: /Everyone in the linked chat/ });
     await expect(everyone).toContainText("Out of character: it isn't part of the story");
     await everyone.click();
-    await oocForm.getByLabel("Text", { exact: true }).fill("This story is great, by the way.");
+    const aside = "This story is great, by the way.";
+    await oocForm.getByLabel("Text", { exact: true }).fill(aside);
     await page.screenshot({ path: info.outputPath("text-everyone-out-of-character.png"), animations: "disabled" });
     await oocForm.getByRole("button", { name: "Send text", exact: true }).click();
     await expect(page.getByText("Sent to the linked chat, out of character.")).toBeVisible();
@@ -209,7 +211,7 @@ test("Text a character sends a text from the story", async ({ page, request }, i
       role: string;
       content: string;
     }>;
-    expect(oocRows.map((row) => [row.role, row.content])).toEqual([["user", "This story is great, by the way."]]);
+    expect(oocRows.map((row) => [row.role, row.content])).toEqual([["user", aside]]);
     const inStory = await request.patch(`/api/chats/${conversation.id}/metadata`, {
       data: { linkedRoleplayInStory: true },
     });
@@ -223,31 +225,118 @@ test("Text a character sends a text from the story", async ({ page, request }, i
       "aria-pressed",
       "true",
     );
-    await form.getByLabel("Text", { exact: true }).fill("Running late, save me the window seat.");
+    const linkedText = "Running late, save me the window seat.";
+    await form.getByLabel("Text", { exact: true }).fill(linkedText);
+    // Browsing before sending should neither discard a draft nor send it.
+    const phone = page.getByRole("dialog", { name: "Story phone", exact: true });
+    await form.getByRole("button", { name: "Browse story texts", exact: true }).click();
+    const screen = phone.locator(".mari-modal-panel");
+    await expect(phone).toContainText("Texts you send from this story");
+    await expect(screen).toHaveCSS("transform", "none");
+    await phone.getByRole("button", { name: "Close phone" }).click();
+    await expect(phone).toBeHidden();
+    await expect(form.getByLabel("Text", { exact: true })).toHaveValue(linkedText);
     await page.screenshot({ path: info.outputPath("text-a-character-form.png"), animations: "disabled" });
     await form.getByRole("button", { name: "Send text", exact: true }).click();
     await expect(form).toHaveCount(0);
 
-    const card = page.locator('[data-linked-chat-card="you-texted"]');
+    const card = page.locator('[data-linked-chat-card="you-texted"]').filter({ hasText: linkedText });
     await expect(card).toContainText("You texted Raven in Texts with Raven");
-    await expect(card).toContainText("Running late, save me the window seat.");
     await expect(card).not.toContainText("[Text message from");
     await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("you-texted-dark.png"), animations: "disabled" });
+
+    await card.getByRole("button", { name: /Open phone/ }).click();
+    await expect(phone.getByText(linkedText, { exact: true })).toBeVisible();
+    // WebKit can return the panel for a hit outside its painted corners.
+    // Check that the rounded frame clips its contents on both axes.
+    const expectClippedFrame = async () => {
+      await expect(screen).toHaveCSS("transform", "none");
+      await expect(screen).toHaveCSS("overflow-x", "hidden");
+      await expect(screen).toHaveCSS("overflow-y", "hidden");
+      const radii = await screen.evaluate((panel) => {
+        const style = getComputedStyle(panel);
+        return [
+          style.borderTopLeftRadius,
+          style.borderTopRightRadius,
+          style.borderBottomLeftRadius,
+          style.borderBottomRightRadius,
+        ].map((value) => parseFloat(value));
+      });
+      expect(Math.min(...radii)).toBeGreaterThan(20);
+    };
+    await expectClippedFrame();
+    const surface = () =>
+      phone.getByRole("region").evaluate((body) => getComputedStyle(body.parentElement!).backgroundColor);
+    const darkSurface = await surface();
+    await expect(phone).not.toContainText(aside);
+    await expect(phone.getByRole("textbox")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(phone).toBeHidden();
+    await expect(card).toBeVisible();
+
+    // Same character, different destination. Editing the private reply syncs its card without a model.
+    const privateText = "Can you keep a secret?";
+    const answer = "Only if you bring me a coffee.";
+    const sent = await request.post(`/api/chats/${roleplay.id}/persona-dm`, {
+      data: { characterId: raven.id, private: true, message: privateText },
+    });
+    expect(sent.ok(), await sent.text()).toBeTruthy();
+    privateChatId = ((await sent.json()) as { chatId: string }).chatId;
+    expect(privateChatId).not.toBe(conversation.id);
+    const replyId = await addMessage(request, privateChatId, "Maybe.", {}, "assistant", raven.id);
+    const edited = await request.patch(`/api/chats/${privateChatId}/messages/${replyId}`, {
+      data: { content: answer },
+    });
+    expect(edited.ok(), await edited.text()).toBeTruthy();
+
     await openChat(page, roleplay.id, "light");
     await expect(card).toContainText("You texted Raven in Texts with Raven");
     await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("you-texted-light.png"), animations: "disabled" });
 
+    const reply = page.locator('[data-linked-chat-card="texted-back"]').filter({ hasText: answer });
+    await reply.getByRole("button", { name: /Open phone/ }).click();
+    await expect(phone.getByText(privateText, { exact: true })).toBeInViewport();
+    await expect(phone.getByText(answer, { exact: true })).toBeInViewport();
+    await expectClippedFrame();
+    expect(await surface()).not.toBe(darkSurface);
+    await expect(screen).toBeInViewport({ ratio: 0.99 });
+    await expect(phone.getByRole("button", { name: "All texts", exact: true })).toBeInViewport();
+    await expect(phone.getByRole("button", { name: "Close phone", exact: true })).toBeInViewport();
+    await expect.poll(() => screen.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(phone).not.toContainText(linkedText);
+    await expect(phone).not.toContainText("[Text message from");
+    await page.screenshot({ path: info.outputPath("story-phone-thread.png"), animations: "disabled" });
+    await phone.getByRole("button", { name: "All texts", exact: true }).click();
+    await expect(phone.getByRole("button", { name: /Raven/ })).toHaveCount(2);
+    await expect(phone).not.toContainText(aside);
+    await page.screenshot({ path: info.outputPath("story-phone-inbox.png"), animations: "disabled" });
+    await phone.getByRole("button", { name: /Texts with Raven/ }).click();
+    await expect(phone.getByText(linkedText, { exact: true })).toBeInViewport();
+    await expect(phone).not.toContainText(privateText);
+    await expect(phone).not.toContainText(answer);
+    await phone.getByRole("button", { name: "Close phone", exact: true }).click();
+    await expect(phone).toBeHidden();
+
+    // Reading the phone leaves both conversations untouched and Open chat still goes to the linked one.
+    for (const [id, expected] of [
+      [conversation.id, [aside, linkedText]],
+      [privateChatId, [privateText]],
+    ] as const) {
+      const rows = (await (await request.get(`/api/chats/${id}/messages`)).json()) as typeof oocRows;
+      expect(rows.filter((row) => row.role === "user").map((row) => row.content)).toEqual(expected);
+    }
     await card.getByRole("button", { name: "Open chat" }).click();
     await expect(page.locator('[data-linked-chat-card="from-roleplay"]')).toContainText("From Night Market");
     // The text itself carries a way back to the story, even when no story card is new (#10937).
     await expect(page.locator('[data-linked-chat-card="texted-from-roleplay"]')).toContainText(
       "Texted from Night Market",
     );
-    await expect(page.getByText("Running late, save me the window seat.").first()).toBeVisible();
+    await expect(page.getByText(linkedText).first()).toBeVisible();
     await page.screenshot({ path: info.outputPath("you-texted-conversation.png"), animations: "disabled" });
   } finally {
+    if (privateChatId) await request.delete(`/api/chats/${privateChatId}`);
     await request.delete(`/api/chats/${roleplay.id}`);
     await request.delete(`/api/chats/${conversation.id}`);
     await request.delete(`/api/characters/${raven.id}`);

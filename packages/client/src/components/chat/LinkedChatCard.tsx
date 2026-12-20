@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Theater, Trash2 } from "lucide-react";
+import { ExternalLink, Smartphone, Theater, Trash2 } from "lucide-react";
 import { getConversationSentInfluences } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { openChatAtMessage } from "../../lib/chat-insights";
@@ -120,6 +120,7 @@ export function LinkedChatNote({
   kind,
   leading,
   trailing,
+  onOpenPhone,
 }: {
   icon: ReactNode;
   title: string;
@@ -138,9 +139,11 @@ export function LinkedChatNote({
   leading?: ReactNode;
   /** Trailing action placed beside Open chat in the header row (e.g. delete). */
   trailing?: ReactNode;
+  onOpenPhone?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { ref, clamped } = useClamped(text, expanded);
+  const { t } = useTranslation();
   return (
     <div
       className="flex items-start gap-3 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/90 px-4 py-3 text-left shadow-sm"
@@ -158,15 +161,41 @@ export function LinkedChatNote({
             {trailing}
           </div>
         </div>
-        <p
-          ref={ref as Ref<HTMLParagraphElement>}
-          className={cn(
-            "whitespace-pre-wrap break-words text-xs text-[var(--marinara-chat-chrome-panel-muted)]",
-            !expanded && "line-clamp-2",
-          )}
-        >
-          {text}
-        </p>
+        {onOpenPhone ? (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenPhone();
+            }}
+            className="flex min-h-11 w-full flex-col gap-1 rounded-lg text-start focus-visible:outline focus-visible:outline-[var(--primary)]"
+          >
+            <span
+              ref={ref as Ref<HTMLSpanElement>}
+              className={cn(
+                "w-full whitespace-pre-wrap text-xs text-[var(--marinara-chat-chrome-panel-muted)] [overflow-wrap:anywhere]",
+                !expanded && "line-clamp-2",
+              )}
+            >
+              {text}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--foreground)]">
+              <Smartphone size="0.875rem" aria-hidden />
+              {t("roleplay.phone.open")}
+            </span>
+          </button>
+        ) : (
+          <p
+            ref={ref as Ref<HTMLParagraphElement>}
+            className={cn(
+              "whitespace-pre-wrap break-words text-xs text-[var(--marinara-chat-chrome-panel-muted)]",
+              !expanded && "line-clamp-2",
+            )}
+          >
+            {text}
+          </p>
+        )}
         {(clamped || expanded) && <ShowAllButton expanded={expanded} onToggle={() => setExpanded((value) => !value)} />}
       </div>
     </div>

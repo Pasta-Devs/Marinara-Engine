@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode, Ref } from "react";
 import { Theater, Trash2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { useOpenStoryPhone } from "./StoryPhoneScope";
 import { LinkedChatNote } from "./LinkedChatCard";
 import {
   MESSAGE_SELECTION_CHECKBOX_CLASS,
@@ -47,6 +48,7 @@ export function RoleplayDmContextCard({
 }) {
   const { t: localizeUi } = useUiTranslation();
 
+  const openPhone = useOpenStoryPhone();
   const fallbackTitle = sourceChatName?.trim()
     ? localizeUi("ui.chat.conversationmessage.roleplayDmContextFrom", { name: sourceChatName.trim() })
     : localizeUi("ui.chat.conversationmessage.roleplayDmContextFromRoleplay");
@@ -76,6 +78,11 @@ export function RoleplayDmContextCard({
         )}
         <LinkedChatNote
           kind={kind}
+          onOpenPhone={
+            !selection && openPhone && (kind === "you-texted" || kind === "texted-back")
+              ? () => openPhone(messageId)
+              : undefined
+          }
           icon={icon ?? <Theater size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />}
           title={title ?? fallbackTitle}
           text={text}

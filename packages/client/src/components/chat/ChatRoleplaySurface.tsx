@@ -86,6 +86,7 @@ import { usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { ChatMessage } from "./ChatMessage";
+import { StoryPhoneScope } from "./StoryPhoneScope";
 import { ChatInput } from "./ChatInput";
 import { CyoaChoices } from "./CyoaChoices";
 import { CHAT_CONTROL_WINDOW_IDS, ChatConnectedChatWindow, ChatControlWindow } from "./ChatControlWindow";
@@ -905,7 +906,24 @@ type RoleplaySurfaceProps = {
   isGrouped: (index: number) => boolean;
 };
 
-export function ChatRoleplaySurface({
+export function ChatRoleplaySurface(props: RoleplaySurfaceProps) {
+  const surface = <RoleplayContent {...props} />;
+  if (!props.isRoleplay) return surface;
+  return (
+    <StoryPhoneScope
+      chatId={props.activeChatId}
+      messages={props.messages}
+      characterMap={props.characterMap}
+      hasNextPage={props.hasNextPage}
+      isFetchingNextPage={props.isFetchingNextPage}
+      onLoadMore={props.onLoadMore}
+    >
+      {surface}
+    </StoryPhoneScope>
+  );
+}
+
+function RoleplayContent({
   activeChatId,
   chat,
   connectedChatName,
