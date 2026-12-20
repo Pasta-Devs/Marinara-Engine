@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Check, Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
@@ -115,6 +115,7 @@ export function ImageStyleProfilesEditor({
   const [selectedId, setSelectedId] = useState(settings.defaultProfileId);
   const [part, setPart] = useState<EditorPart>("general");
   const [profileSearch, setProfileSearch] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
   const [previewKind, setPreviewKind] = useState<ImagePromptKind>("portrait");
   const [previewPrompt, setPreviewPrompt] = useState(
     "Create a portrait of Mira, anime style, best quality, high quality, detailed eyes. Avoid blurry, text, watermark. no extra fingers",
@@ -143,6 +144,24 @@ export function ImageStyleProfilesEditor({
       setSelectedId(settings.defaultProfileId);
     }
   }, [selectedId, settings.defaultProfileId, settings.profiles]);
+
+  // Keep the open profile in view in a long list: a clone is added at the end, and the default can be there too. The
+  // observer covers a list that is hidden at first (another topic, a narrow window) and has no size yet.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const reveal = () => {
+      const row = list.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!row) return;
+      if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+      else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
+        list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [selected.id]);
 
   const commit = useCallback(
     (next: ImageStyleProfileSettings) => {
@@ -240,7 +259,7 @@ export function ImageStyleProfilesEditor({
             label={localizeUi("search.panels.profiles")}
             placeholder={localizeUi("search.panels.profiles")}
           />
-          <div className="flex max-h-[32rem] flex-col gap-0.5 overflow-y-auto">
+          <div ref={listRef} className="relative flex max-h-96 flex-col gap-0.5 overflow-y-auto">
             {listedProfiles.map((profile) => {
               const current = profile.id === selected.id;
               return (

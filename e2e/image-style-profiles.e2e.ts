@@ -89,6 +89,8 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
   await pane.getByRole("button", { name: "Clone", exact: true }).click();
   await expect(name).toHaveValue("Cinematic Custom");
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveAttribute("aria-current", "true");
+  // The copy is last in the list, below its fold, so the list scrolls to it.
+  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("wide.png"), animations: "disabled" });
   await pane.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(0);
