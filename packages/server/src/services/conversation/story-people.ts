@@ -63,7 +63,7 @@ function readGoal(row: StateRow, hidden: ReturnType<typeof parseTrackerHiddenFie
  */
 export async function readStoryPeople(args: {
   roleplay: { id: string; metadata?: unknown };
-  /** The Roleplay's characters, switched-off ones too: they link a tracked NPC to its card. */
+  /** The Roleplay's characters, switched-off ones too. Only they are read, and they link a tracked NPC to its card. */
   roleplayCharacterIds: string[];
   /** The Conversation's characters. */
   characterIds: string[];
@@ -97,7 +97,7 @@ export async function readStoryPeople(args: {
   );
 
   return args.characterIds.flatMap((characterId) => {
-    const person = people.get(characterId);
+    const person = args.roleplayCharacterIds.includes(characterId) ? people.get(characterId) : null;
     if (!person) return [];
     const { row, snapshot } = person;
     // Someone who left may no longer be in the current state's list of hidden fields.

@@ -147,7 +147,7 @@ export function buildConversationCurrentContextBlock(args: {
       ? getExchangeIntentHint(autonomousIntentKey)
       : "";
 
-  const onlyReaderId = convoCharInfo.length === 1 ? convoCharInfo[0]!.charId : args.primaryCharacterId;
+  const onlyReaderId = args.primaryCharacterId ?? (convoCharInfo.length === 1 ? convoCharInfo[0]!.charId : null);
   const contextLines = [
     ...statusLines,
     ...checkedPhoneLines,

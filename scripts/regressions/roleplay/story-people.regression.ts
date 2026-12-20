@@ -15,6 +15,8 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { buildConversationCurrentContextBlock } =
+  await import("../../../packages/server/src/routes/generate/conversation-context-block.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
@@ -189,6 +191,9 @@ try {
   const [rewritten] = await send(solo, { userMessage: null, regenerateMessageId: mine.id });
   assert(rewritten?.includes(ADA_NOW), rewritten);
   assert.doesNotMatch(rewritten, PRIVATE);
+  const rewrittenPreview = await dryRun(solo, { userMessage: null, regenerateMessageId: mine.id });
+  assert(rewrittenPreview.includes(ADA_NOW), rewrittenPreview);
+  assert.doesNotMatch(rewrittenPreview, PRIVATE, "the dry run of it agrees");
 
   // Someone who left: what the story last showed, marked as then. Dot was tracked as an NPC and is found by their card.
   for (const [id, name] of [
@@ -229,6 +234,20 @@ try {
     assert.doesNotMatch(prompt, PRIVATE, "one prompt for everyone holds nobody's thoughts");
   }
 
+  // A reply by someone whose card is gone gets nobody's thoughts, also when only one character is left.
+  const contextFor = (primaryCharacterId: string | null) =>
+    buildConversationCurrentContextBlock({
+      nowInstant: new Date(),
+      convoCharInfo: [{ charId: ada, name: "Ada", status: "online", activity: "" }],
+      finalMessages: [],
+      personaName: "Fel",
+      ownStoryLines: new Map([[ada, ["ADA_THOUGHT"]]]),
+      primaryCharacterId,
+      wrapFormat: "xml",
+    });
+  assert.match(contextFor(null), PRIVATE);
+  assert.doesNotMatch(contextFor("gone"), PRIVATE);
+
   // ── When nothing is read ─────────────────────────────────────────────────────
   // Switched to out of character in the middle of an exchange: the messages alone would still say it goes on.
   await chats.patchMetadata(solo, { linkedRoleplayInStory: false });
@@ -237,6 +256,13 @@ try {
   assert.match(outOfCharacter, /The current time and date:/u);
   await chats.patchMetadata(solo, { linkedRoleplayInStory: true });
   assert((await dryRun(solo)).includes(ADA_NOW), "and back");
+  // A character who left the Roleplay is no longer one of its people, though old states still hold them.
+  const left = await story();
+  const leftTexts = await texts(left, [ada, bea], { groupChatMode: "merged" });
+  await chats.update(left, { characterIds: [ada, cleo, dot] });
+  const afterLeaving = await dryRun(leftTexts);
+  assert(afterLeaving.includes(ADA_NOW), afterLeaving);
+  assert.doesNotMatch(afterLeaving, /BEA_/u);
   // No text from the story to answer: the chat is on real time.
   const quiet = await texts(await story(), [ada]);
   for (const message of await chats.listMessages(quiet)) await chats.removeMessage(message.id);
