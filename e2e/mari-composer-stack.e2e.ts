@@ -289,6 +289,8 @@ async function openWindowAndSend(page: Page, text: string) {
   const pane = page.locator('[data-component="GlobalOmnibar.Mari"]:not([aria-hidden="true"])');
   const composer = pane.locator("textarea:visible");
   await expect(composer).toBeVisible();
+  // Submitting before Mari loads the connection opens the provider picker and leaves the draft unsent.
+  await expect(pane.getByRole("button", { name: /^Provider: Composer stack fixture / })).toBeVisible();
   await composer.fill(text);
   await page.keyboard.press("Control+Enter");
   return pane;

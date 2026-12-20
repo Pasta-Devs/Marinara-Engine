@@ -263,6 +263,12 @@ test("Appearance lists its topics and retains every control in focused and Show 
   await page.screenshot({ path: testInfo.outputPath("appearance-topics.png") });
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
   await page.waitForLoadState("networkidle");
+  const atmosphere = pane.locator("#settings-section-motion-backgrounds");
+  const icon = await atmosphere.locator("svg").first().boundingBox();
+  const title = await atmosphere.getByText("Atmosphere", { exact: true }).boundingBox();
+  if (!icon || !title) throw new Error("Missing Atmosphere section icon or title");
+  expect(Math.abs(title.y + title.height / 2 - (icon.y + icon.height / 2))).toBeLessThanOrEqual(1);
+
   const inventory = async (id: string) =>
     pane.locator(`#settings-section-${id}`).evaluate((section) =>
       Array.from(section.querySelectorAll("input,select,textarea,button,[role='switch'],[role='slider']")).map(
