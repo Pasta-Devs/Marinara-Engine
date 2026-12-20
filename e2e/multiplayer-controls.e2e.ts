@@ -146,6 +146,7 @@ async function mountControls(
           "/src/features/multiplayer/multiplayer-guest-labels.ts" as string
         );
         controls = React.createElement(MultiplayerScenePanel, {
+          background: { available: false, data: null, select: () => {} },
           snapshot: {
             status: "active",
             selfId: "host_123456",

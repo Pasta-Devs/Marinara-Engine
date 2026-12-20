@@ -24,7 +24,7 @@ const SYMBOLS: Array<[string, string]> = [
 ];
 const EMOJI =
   /[\u{1f600}-\u{1f64f}\u{1f300}-\u{1f5ff}\u{1f680}-\u{1f6ff}\u{1f700}-\u{1faff}\u{2600}-\u{26ff}\u{2700}-\u{27bf}\u{1f1e6}-\u{1f1ff}]+/gu;
-const ENDING = /[.!?;:,'"')\]}…。」』】〉》›»]$/;
+const ENDING = /[.!?;:,'")\]}…。」』】〉》›»]$/;
 
 export function preprocess(text: string, language: string): string {
   let out = text.normalize("NFKD").replace(EMOJI, "");
