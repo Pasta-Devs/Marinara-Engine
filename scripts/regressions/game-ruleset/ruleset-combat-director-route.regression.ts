@@ -8,7 +8,7 @@
  *     with a stable `code` when the rules refuse it.
  *   - The party's live sheet state is written where the sheet reads it after every accepted step,
  *     and rides back on the response so the client's store needs no refetch.
- *   - So it is as the fight starts, where the first turn's recovery check changed a sheet; a start that
+ *   - So it is as the fight starts, where a rescue or the first turn's recovery check changed a sheet; a start that
  *     changed none writes none, one that could not be saved leaves them alone, and reopening it writes
  *     nothing.
  *   - A classic fight in a game with no ruleset behaves exactly as it did before this style existed.
@@ -30,6 +30,7 @@ import {
   type DirectedCommand,
   type RulesetCatalogEntry,
   type RulesetDefinition,
+  type RulesetLiveStates,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
 import { fiveEText } from "../fixtures/ruleset-harness.js";
@@ -1451,11 +1452,13 @@ try {
   {
     const valued = JSON.parse(fixtureText) as Record<string, any>;
     valued.id = "5e-dying-value";
+    valued.sheet.live.pools.push({ id: "hero_points", label: "Hero points", max: { const: 3 }, start: "empty" });
     for (const id of ["dying", "wounded"]) valued.sheet.live.tracks.push({ id, label: id, min: 0, max: 4 });
     valued.combat.dying = {
       kind: "value",
       track: "dying",
       wounded: "wounded",
+      rescue: { pool: "hero_points" },
       diesAt: 4,
       down: { normal: 1, critical: 2 },
       recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
@@ -1481,13 +1484,18 @@ try {
       return post("/combat/start", payload).finally(() => (Math.random = random));
     };
     /** A start with Brenna down beside Corwin, on a seed that gives her the first turn, or does not. */
-    const open = async (more: { positioned?: true; rulesetId?: string; dying?: number; first: boolean }) => {
+    const open = async (more: {
+      positioned?: true;
+      rulesetId?: string;
+      sheets?: RulesetLiveStates;
+      first?: boolean;
+    }) => {
       for (let seed = 1; seed < 60; seed++) {
         const game = await newGame({ ruleset: true, rulesetId: more.rulesetId ?? "local/5e-dying-value" });
         // Played by the Engine, so on a board there is nobody for the player to set down.
         await chats.patchMetadata(game.chat.id, { combatControllers: { brenna: "ai", corwin: "ai" } });
-        const tracks = more.rulesetId ? {} : { dying: more.dying ?? 2 };
-        const sheets = { brenna: { pools: { hp: { value: 0 } }, tracks, conditions: ["unconscious"] } };
+        const tracks = more.rulesetId ? {} : { dying: 2 };
+        const sheets = more.sheets ?? { brenna: { pools: { hp: { value: 0 } }, tracks, conditions: ["unconscious"] } };
         await states.updateLatest(game.chat.id, { rulesetLive: sheets });
         const payload = {
           chatId: game.chat.id,
@@ -1504,12 +1512,28 @@ try {
         assert.equal(session.ruleset!.deploy, undefined, "nobody is set down");
         const told = session.ruleset!.events.map(({ event }) => event);
         const turn = told.find((event) => event.type === "turn");
-        if ((turn?.type === "turn" && turn.actorId === "brenna") !== more.first) continue;
+        if (more.first !== undefined && (turn?.type === "turn" && turn.actorId === "brenna") !== more.first) continue;
         return { game, payload, seed, before, session, rulesetLive, after: await storedLive(game.chat.id) };
       }
       assert.fail("no seed gave the first turn as asked");
     };
     for (const positioned of [undefined, true] as const) {
+      // Both walk in at 0 HP with wounded 3. Only Brenna can pay for a rescue. Nobody gets a later turn.
+      const down = { pools: { hp: { value: 0 } }, tracks: { wounded: 3 } };
+      const lostOnEntry = await open({
+        ...(positioned ? { positioned } : {}),
+        sheets: { brenna: { ...down, pools: { ...down.pools, hero_points: { value: 2 } } }, corwin: down },
+      });
+      assert.equal(lostOnEntry.session.outcome, "defeat");
+      const saved = lostOnEntry.after as RulesetLiveStates;
+      const rescued = readRulesetLive(read.definition, fighterBuild, saved.brenna);
+      assert.equal(rescued.pools.find((pool) => pool.key === "hero_points")!.value, 0, "the opening spent both points");
+      assert.equal(saved.brenna!.stable, true);
+      assert.equal(dyingOf(saved.brenna), 0);
+      assert.equal(saved.brenna!.tracks?.wounded, 3);
+      assert.equal(saved.corwin!.tracks?.dying, 4, "without points the drop kills");
+      assert.deepEqual(lostOnEntry.rulesetLive, saved);
+
       const begun = await open({ first: true, ...(positioned ? { positioned } : {}) });
       const brenna = begun.session.ruleset!.combatants.find((one) => one.id === "brenna")!;
       const checks = begun.session.ruleset!.events.filter(({ event }) => event.type === "dyingValue");
@@ -1549,8 +1573,18 @@ try {
       const query = `chatId=${failing.chat.id}&anchor=${failing.anchor.id}`;
       assert.equal((await app.inject({ method: "GET", url: `/combat/state?${query}` })).statusCode, 404);
     }
-    // A start that changes no sheet writes none: another's turn, and dying counted in saves.
-    const quiet = [await open({ first: false }), await open({ first: true, rulesetId: RULESET_ID })];
+    // Another's turn, someone already stable with points left, and dying counted in saves all write nothing.
+    const stable = {
+      pools: { hp: { value: 0 }, hero_points: { value: 2 } },
+      tracks: { wounded: 3 },
+      conditions: ["unconscious"],
+      stable: true as const,
+    };
+    const quiet = [
+      await open({ first: false }),
+      await open({ sheets: { brenna: stable } }),
+      await open({ first: true, rulesetId: RULESET_ID }),
+    ];
     for (const { before, after, rulesetLive } of quiet) {
       assert.equal(rulesetLive, undefined);
       assert.deepEqual(after, before);

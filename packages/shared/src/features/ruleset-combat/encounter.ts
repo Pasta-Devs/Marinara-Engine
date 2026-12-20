@@ -7539,8 +7539,9 @@ function walkInDying(
   }
   const diesAt = rulesetDiesAt(definition, combatant);
   const reached = from > 0 ? from : rulesetDyingFrom(definition, combatant, dying, false);
-  const lost = !!dying.rescue && opensDefeated(definition, combatant, heldEntries(), state);
-  const spent = lost ? undefined : rescueRulesetDying(definition, combatant, from, reached);
+  const spent = rescueRulesetDying(definition, combatant, from, reached, (candidate) =>
+    opensDefeated(definition, candidate, heldEntries(), state),
+  );
   if (spent)
     return [
       { type: "dyingValue", actorId: combatant.id, cause: "down", from, to: 0, diesAt, spent, result: "rescued" },
@@ -7628,21 +7629,13 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   };
 
   /** A member who walked in at zero is already down, which is the honest reading of their sheet. */
+  const downAtStart: { combatant: RulesetCombatant; stable: boolean }[] = [];
   const walkIn = (combatant: RulesetCombatant, live: unknown) => {
     const health = rulesetCombatHealth(definition, combat, combatant);
     if (health.value <= 0 && health.max > 0) {
       combatant.down = true;
       combatant.dying = !!combat.dying;
-      // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
-      const stable = readStoredLive(live).stable === true;
-      if (dyingValue)
-        dyingAtStart.push(
-          ...walkInDying(definition, combatant, dyingValue, stable, () => heldEntries(combatant), state),
-        );
-      else if (combat.dying && stable) combatant.stable = true;
-      if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
-        writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
-      }
+      downAtStart.push({ combatant, stable: readStoredLive(live).stable === true });
     } else if (dyingValue && rulesetTrackValue(definition, combatant, dyingValue.track) > 0) {
       // On their feet they are not dying, whatever an edited sheet was left at.
       writeRulesetSheet(definition, combatant, { op: "track", track: dyingValue.track, to: 0 });
@@ -7851,6 +7844,17 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     });
     walkIn(combatant, entry.live);
     state.combatants.push(combatant);
+  }
+
+  // A condition that defeats them may depend on a standing ally. Check only once everyone is here
+  // and everyone who walked in at zero is already marked down.
+  for (const { combatant, stable } of downAtStart) {
+    if (dyingValue)
+      dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, () => heldEntries(combatant), state));
+    else if (combat.dying && stable) combatant.stable = true;
+    if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
+      writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
+    }
   }
 
   // What a condition lets its holder use (1.236).

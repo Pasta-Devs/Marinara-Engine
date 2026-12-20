@@ -35,10 +35,13 @@ export function readRulesetSheetDying(
   const sheet = () => (evaluated ??= evaluateRulesetSheetLive(definition, build, storedLive, items));
   const numberOf = (ref: number | RulesetValueRef) =>
     typeof ref === "object" ? resolveRulesetValueRef(definition, build, ref, sheet()) : ref;
-  /** Whether something on them keeps a track from doing anything to them. */
+  // Use the levels still active after conditions and effects have held off any that name them.
+  const sources = definition.combat?.levels?.some((level) => level.defeats)
+    ? rulesetCheckSources(definition, build, storedLive, items)
+    : [];
   const immuneTo = (id: string | undefined) =>
     id !== undefined &&
-    rulesetCheckSources(definition, build, storedLive, items).some((source) =>
+    sources.some((source) =>
       source.conditionImmunities?.some((one) => one.trim().toLowerCase() === id.trim().toLowerCase()),
     );
   const worked = numberOf(rule.diesAt);
@@ -67,13 +70,7 @@ export function readRulesetSheetDying(
     /** Past saving whatever their dying: a level that defeats, or no maximum health left. */
     lost:
       (!!health && health.max > 0 && health.sealed >= health.max) ||
-      !!definition.combat?.levels?.some(
-        (level) =>
-          level.defeats &&
-          (level.derived !== undefined ? (sheet().derived[level.derived] ?? 0) : (track(level.track)?.value ?? 0)) >=
-            level.at &&
-          !immuneTo(level.track),
-      ),
+      sources.some((level) => level.defeats && !immuneTo(level.track)),
     /** Their health, where the ruleset keeps it in a pool. */
     health,
     out: live.conditions.some((entry) => entry.id === rule.condition && entry.active),
@@ -224,6 +221,10 @@ export function settleRulesetSheetDying(
 
   const had = was.health?.value ?? 0;
   const down = !!now.health && now.health.max > 0 && now.health.value <= 0;
+  const emptyHealth = (state: RulesetLiveState) =>
+    now.health && emptyRulesetSheetPool(definition, build, state, now.health.key, items);
+  const fall: RulesetSheetOp | undefined =
+    rule.condition && !now.out ? { op: "condition", condition: rule.condition, active: true } : undefined;
   const dropped = down && had > 0;
   const blows = down ? Math.max(dropped ? 1 : 0, how.blows ?? 0) : 0;
   const struck = blows > 0;
@@ -242,24 +243,34 @@ export function settleRulesetSheetDying(
    *  limit down to 0, dying put to it as they were also struck, or past saving. Harm comes before whatever else
    *  a change does, so it is doomed as it was that a rise reaches the limit by. */
   let rescued = false;
+  let limit = now.limit;
   const kills = Math.max(was.limit, now.limit);
-  const rescue = (from: number, reached: number): boolean => {
+  const rescue = (from: number, reached: number, remaining = 0): boolean => {
     if (!rule.rescue || was.dead || reached <= from || reached < kills) return false;
     if (blows > 0 && (how.raisesDying ?? 0) >= now.limit) return false;
+    // Check where this blow would leave them. The limit can read either pool and the fall can
+    // hold off a defeating level. Later blows in this command use the new limit.
+    const paid = spendRulesetRescue(definition, build, live, items);
+    if (!paid) return false;
+    const emptied = now.health && now.health.value > 0 ? emptyHealth(paid.live) : undefined;
+    const candidate = emptied?.live ?? paid.live;
     const lifted = applyRulesetSheetOp(
       definition,
       build,
-      live,
-      { op: "track", track: rule.track, to: 0 },
+      candidate,
+      { op: "track", track: rule.track, to: remaining },
       undefined,
       items,
     );
-    const left = lifted.ok && readRulesetSheetDying(definition, build, lifted.live, items);
+    if (!lifted.ok) return false;
+    const fallen = fall ? applyRulesetSheetOp(definition, build, lifted.live, fall, undefined, items) : lifted;
+    const left = fallen.ok && readRulesetSheetDying(definition, build, fallen.live, items);
     if (!left || left.dead || left.lost) return false;
-    const paid = spendRulesetRescue(definition, build, live, items);
-    if (!paid) return false;
-    live = paid.live;
+    limit = left.limit;
+    // The final track and condition writes follow the last blow.
+    live = candidate;
     said.push(`${paid.now} (${paid.amount} spent)`);
+    if (emptied) said.push(`${now.health!.label} ${emptied.now}`);
     const { hand, rule: ruled } = tally.dying;
     const began = reached - counted(tally.dying);
     tally.undone = { from: began, fell: began <= 0 && ruled === 0, hand: ruled - hand, rule: hand - ruled, reached };
@@ -287,20 +298,18 @@ export function settleRulesetSheetDying(
     value += raisedByRule(tally.dying, by, now.most.dying - value);
     // Brought back from its harm, they have what it raised dying by after that on top of nothing.
     const harmed = starts ? Math.max(was.value, rule.down.normal + now.wounded) : was.value + by;
-    if (rescue(from, value)) value = harmed >= kills ? Math.max(0, how.raisesDying ?? 0) : 0;
+    const remaining = harmed >= kills ? Math.max(0, how.raisesDying ?? 0) : 0;
+    if (rescue(from, value, remaining)) value = remaining;
     from = value;
   }
   if (!struck && wakes) value = 0;
-  const dies = !was.dead && value >= now.limit;
-  // Who is brought back lies at no health, wherever dying found them.
-  if (dies || (rescued && !!now.health && now.health.value > 0)) {
-    const emptied = now.health && emptyRulesetSheetPool(definition, build, live, now.health.key, items);
+  const dies = !was.dead && value >= limit;
+  if (dies) {
+    const emptied = emptyHealth(live);
     if (emptied) {
       live = emptied.live;
       said.push(`${now.health!.label} ${emptied.now}`);
     }
-  }
-  if (dies) {
     if (rule.doomed && now.limit < now.undoomed) write({ op: "track", track: rule.doomed, to: 0 });
     // Read as the sheet now stands: the limit may itself read doomed.
     value = readRulesetSheetDying(definition, build, live, items)!.undoomed;
@@ -314,8 +323,9 @@ export function settleRulesetSheetDying(
   if (lost && rule.wounded && !how.setsWounded && !how.sparesWounded)
     write({ op: "track", track: rule.wounded, by: raisedByRule(tally.wounded, 1, now.most.wounded - wounded) });
   const felled = struck || dies || rescued;
-  if (rule.condition && (felled ? !now.out : wakes && now.out))
-    write({ op: "condition", condition: rule.condition, active: felled });
+  if (felled && fall) write(fall);
+  else if (!felled && wakes && now.out && rule.condition)
+    write({ op: "condition", condition: rule.condition, active: false });
 
   const standing = !rescued && !!now.health && now.health.value > 0;
   if ((lost || (rescued && value <= 0)) && !standing) {

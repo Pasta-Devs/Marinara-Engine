@@ -556,9 +556,8 @@ interface RulesetCombatContext {
   moreCharges?: number;
   /** Who is making a blow that reaps (1.323): whoever it fells on Held Ground is reaped. */
   reaping?: string;
-  /** Whoever the blow being settled kills outright if it leaves them at 0 (1.876), so nothing is spent to
-   *  bring them back from dying. */
-  pastRescue?: string;
+  /** Would the blow still kill them after damage changes their conditions and rescue spends its pool? */
+  pastRescue?: (candidate: RulesetCombatant) => boolean;
   /** The action being resolved and its maker (1.545), innermost first: what a fall was dealt by. */
   acting?: { actorId: string; action: RulesetCombatAction };
   /** Where the teleport being resolved goes, and who goes along (1.276); nowhere is out of the
@@ -2435,13 +2434,19 @@ function sheetPool(
 const hungOn = (target: RulesetCombatant, from: string | null) =>
   from === null ? (target.hungOn ?? 0) : (target.hungOnBy?.[from] ?? 0);
 
-/** Whether one way of hanging on at 1 has a use this fight and a point of its pool left. */
+/** Check the required conditions, uses and pool without spending anything. */
 function hangOnLeft(
   ctx: RulesetCombatContext,
   target: RulesetCombatant,
   from: string | null,
   hangs: RulesetHangsOn,
 ): boolean {
+  // Only while its holder holds one of these (1.404): Relentless Rage, while raging.
+  if (
+    hangs.whileHolding &&
+    !rulesetCombatConditions(ctx.definition, target).some((one) => hangs.whileHolding!.includes(one))
+  )
+    return false;
   if (hangs.uses !== undefined && hungOn(target, from) >= hangs.uses) return false;
   return hangs.spends === undefined || (sheetPool(ctx, target, hangs.spends)?.value ?? 0) >= 1;
 }
@@ -2461,12 +2466,6 @@ function hangsOnNow(
   if (blow && hangs.notCritical && blow.critical) return null;
   if (blow && hangs.notFrom?.some((kind) => blow.kinds.has(kind.trim().toLowerCase()))) return null;
   if (blow && hangs.dealtAtMost !== undefined && blow.dealt > hangs.dealtAtMost) return null;
-  // Only while its holder holds one of these (1.404): Relentless Rage, while raging.
-  if (
-    hangs.whileHolding &&
-    !rulesetCombatConditions(ctx.definition, target).some((one) => hangs.whileHolding!.includes(one))
-  )
-    return null;
   if (!hangOnLeft(ctx, target, from, hangs)) return null;
   const used = hungOn(target, from);
   const spends = hangs.spends !== undefined ? sheetPool(ctx, target, hangs.spends) : undefined;
@@ -2916,7 +2915,18 @@ function moveDying(
     diesAt,
     ...(roll ? { roll } : {}),
   };
-  const spent = ctx.pastRescue === target.id ? undefined : rescueRulesetDying(ctx.definition, target, from, reached);
+  const spent = rescueRulesetDying(ctx.definition, target, from, reached, (candidate) => {
+    // When first dropped, they take on the dying condition before the action checks for slays and wards.
+    const condition = cause === "down" && dying.condition;
+    const fallen =
+      condition && !rulesetImmuneToCondition(candidate, condition, ctx.definition, ctx.state)
+        ? { ...candidate, tracked: [...candidate.tracked, { condition, rounds: null }] }
+        : candidate;
+    return (
+      rulesetActiveConditions(ctx.definition, ctx.combat, fallen, ctx.state).some((entry) => entry.defeats) ||
+      !!ctx.pastRescue?.(fallen)
+    );
+  });
   if (spent) {
     ctx.events.push({ ...told, to: 0, spent, result: "rescued" });
     return;
@@ -17459,16 +17469,8 @@ function chargesLeft(
   return actor.charges?.[charges.item] ?? actor.sheet?.items?.[charges.item]?.charges ?? charges.max;
 }
 
-/** Whether a target test reads a condition its target holds, which harm may end, anywhere in it. */
-function readsHolding(test: RulesetTargetIs | undefined): boolean {
-  return !!test && (test.holding !== undefined || !!test.anyOf?.some(readsHolding) || readsHolding(test.except));
-}
-
-/** Whether what this blow does besides its harm kills its target for certain, should the harm leave them at 0
- *  (1.876): dust at 0, their maximum gone, a blow that slays with no save, a kill at the lowest health, or
- *  a track it moves as far as kills somebody already brought back. Read before the harm is settled. A save
- *  still to be rolled, a slaying that asks what they hold, or a ward with a use and a point left leaves it open,
- *  even a ward that asks what they hold, which the harm itself may put on them. */
+/** Whether the rest of the blow still kills a rescued target (1.876). Check after damage has ended
+ *  or applied conditions, with the rescue pool spent and the dying track reset. */
 function killsTheFallen(
   ctx: RulesetCombatContext,
   actor: RulesetCombatant,
@@ -17481,15 +17483,7 @@ function killsTheFallen(
   if (!dying?.rescue || !target.sheet || target.defeated || blow.dealt <= 0 || ctx.state.heldGround) return false;
   if (action.fellsKill && !target.object) return true;
   if (blow.saps && rulesetSealedAway(ctx, target)) return true;
-  if (
-    action.slay?.some(
-      (entry) =>
-        !entry.save &&
-        !readsHolding(entry.is) &&
-        !readsHolding(entry.not) &&
-        maySlay(ctx, actor, action, target, entry, blow.critical),
-    )
-  )
+  if (action.slay?.some((entry) => !entry.save && maySlay(ctx, actor, action, target, entry, blow.critical)))
     return true;
   if (blow.saved) return false;
   if (
@@ -17504,7 +17498,6 @@ function killsTheFallen(
   if (!action.tracks || action.cureOneOf) return false;
   // Where its tracks would leave them, brought back with no dying.
   const left: RulesetCombatant = { ...target, sheet: { ...target.sheet } };
-  writeRulesetSheet(ctx.definition, left, { op: "track", track: dying.track, to: 0 });
   for (const { track, by } of action.tracks) {
     if (by > 0 && rulesetImmuneToCondition(target, track, ctx.definition)) continue;
     writeRulesetSheet(ctx.definition, left, { op: "track", track, by });
@@ -20115,8 +20108,10 @@ function resolveActionBodyIn(
       }
     }
     const pastRescue = ctx.pastRescue;
-    if (killsTheFallen(ctx, actor, action, target, { dealt, critical, saved, saps: sappedDealt > 0 }))
-      ctx.pastRescue = target.id;
+    if (dealt > 0 && rulesetDyingValue(ctx.definition)?.rescue)
+      ctx.pastRescue = (candidate) =>
+        candidate.id === target.id &&
+        killsTheFallen(ctx, actor, action, candidate, { dealt, critical, saved, saps: sappedDealt > 0 });
     if (before) afterBlow(ctx, target, dealt, critical, hurtBadly);
     if (pastRescue !== undefined) ctx.pastRescue = pastRescue;
     else delete ctx.pastRescue;

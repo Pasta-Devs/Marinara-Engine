@@ -78,13 +78,13 @@ const block = {
   abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
   actions: [],
 } as unknown as RulesetStatBlock;
-const fightWith = (live: unknown) =>
+const fightWith = (live: unknown, under = definition, character = build) =>
   createRulesetEncounter({
-    definition,
+    definition: under,
     seed: 1,
     roller: () => 10,
     combatants: [
-      { id: "mara", name: "Mara", side: "party", build, live: live as never },
+      { id: "mara", name: "Mara", side: "party", build: character, live: live as never },
       { id: "orc", name: "Orc", side: "enemy", block },
     ],
   }).combatants.find((one) => one.id === "mara")!;
@@ -259,6 +259,10 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
     doc.combat.dying.rescue = { pool: "luck" };
   };
   const fortunate = rulesOf(rescuing);
+  const luckLimit = rulesOf((doc) => {
+    rescuing(doc);
+    doc.combat.dying.diesAt = { livePool: "luck" };
+  });
   const luckOf = (live: unknown, under = fortunate) =>
     readRulesetLive(under, body, live).pools.find((one) => one.key === "luck")!.value;
   const lucklive = (sheet: Sheet, luck: number) => {
@@ -947,6 +951,76 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       },
     },
     {
+      name: "a defeating level held off by a condition or its effect permits rescue",
+      run: () => {
+        const guarded = rulesOf((doc) => {
+          rescuing(doc);
+          doc.sheet.live.conditions.push({ id: "protected", label: "Protected" }, { id: "veiled", label: "Veiled" });
+          doc.combat.conditions.push({ condition: "veiled", effects: ["attacks-against-disadvantage"] });
+          doc.combat.levels = [
+            { track: "owing", at: 6, defeats: true, notWhile: ["protected", "attacks-against-disadvantage"] },
+          ];
+        });
+        const owing = { dying: 3, owing: 6 };
+        for (const guard of ["protected", "veiled"]) {
+          const held = { ...owing, conditions: ["unconscious", guard] };
+          is(lucky(held, 2, [hurt(3)], guarded), { dying: 0, dead: false, stable: true, luck: 0 }, guard);
+        }
+        is(lucky(owing, 2, [hurt(3)], guarded), { ...dead, luck: 2 }, "unguarded");
+        const asleep = rulesOf((doc) => {
+          rescuing(doc);
+          doc.combat.levels = [{ track: "owing", at: 6, defeats: true, notWhile: ["unconscious"] }];
+        });
+        is(
+          lucky({ hp: 3, wounded: 3, owing: 6 }, 2, [hurt(4)], asleep),
+          { dying: 0, dead: false, stable: true, out: true, luck: 0 },
+          "the fall itself makes them unconscious",
+        );
+      },
+    },
+    {
+      name: "a rescue spends nothing when spending the pool would kill the character",
+      run: () => {
+        const healthLimit = rulesOf((doc) => {
+          rescuing(doc);
+          doc.combat.dying.diesAt = { livePool: "hp" };
+        });
+        is(
+          lucky({ hp: 4, doomed: 1 }, 3, [dyingTo(3)], healthLimit),
+          { hp: 0, dying: 1, dead: true, stable: false, luck: 3 },
+          "the rescue itself would empty their health",
+        );
+        const level = rulesOf((doc) => {
+          rescuing(doc);
+          doc.sheet.derived.push({
+            id: "unlucky",
+            label: "Unlucky",
+            op: "stepTable",
+            from: { livePool: "luck" },
+            table: [
+              [0, 1],
+              [1, 0],
+            ],
+            section: "combat",
+          });
+          doc.combat.levels = [{ derived: "unlucky", at: 1, defeats: true }];
+        });
+        is(lucky({ dying: 2 }, 3, [hurt(3)], luckLimit), { dead: false, stable: true, luck: 0 }, "still survives at 0");
+        for (const [under, dying, doomed] of [
+          [luckLimit, 1, 1],
+          [level, 3, 0],
+        ] as const) {
+          const struck = lucky({ dying, doomed }, 3, [hurt(3)], under);
+          is(struck, { dead: true, stable: false, luck: 3 }, "struck while down");
+          assert.doesNotMatch(struck.said.join(" "), /spent|stable/);
+          // On entering a fight at zero health, wounded plus one reaches the same threshold.
+          const opened = fightWith(lucklive({ wounded: dying, doomed }, 3), under, body);
+          assert.ok(opened.defeated && !opened.stable);
+          assert.equal(luckOf(opened.sheet!.live, under), 3);
+        }
+      },
+    },
+    {
       name: "each harm of one command is settled in turn, the pool spent once",
       run: () => {
         const sick = (wounded: number): Sheet => ({
@@ -957,6 +1031,9 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         });
         const days = (count: number) => `op="pass" days="${count}"`;
         const alone = (count: number) => Array.from({ length: count }, () => days(1));
+        const twice = lucky(sick(0), 3, [days(2)], luckLimit);
+        is(twice, { dead: true, dying: 1, luck: 0, stable: false }, "the second blow reaches the new limit");
+        assert.match(twice.said[0]!, /dead/);
         const rows: Array<[number, number, Record<string, unknown>]> = [
           [0, 1, { dying: 3, luck: 1, stable: false }],
           [0, 2, { dying: 0, luck: 0, stable: true }],
@@ -1031,13 +1108,19 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
     {
       name: "an item's harm is rescued from, and one that spares wounded leaves it as it was",
       run: () => {
-        const using = (sheet: Sheet, luck: number, use: Record<string, unknown>, usesLeft?: Record<string, number>) => {
+        const using = (
+          sheet: Sheet,
+          luck: number,
+          use: Record<string, unknown>,
+          usesLeft?: Record<string, number>,
+          under = fortunate,
+        ) => {
           const item = {
             name: "Draught",
             use: rulesetItemUseSchema.parse({ targets: "self", ...use }),
           };
           const used = useRulesetItemOutsideFight({
-            definition: fortunate,
+            definition: under,
             itemOf: () => ({ ref: "kit/draught", name: "Draught", entry: { id: "draught", item } }) as never,
             stacks: [{ id: "one", item: "kit/draught", name: "Draught", quantity: 1, usesLeft }] as never,
             stackId: "one",
@@ -1045,7 +1128,7 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
             roll: () => 1,
           });
           assert.ok(used.ok, JSON.stringify(used));
-          return { ...stands(used.live, fortunate), luck: luckOf(used.live), line: rulesetItemUseLine(used.said) };
+          return { ...stands(used.live, under), luck: luckOf(used.live, under), line: rulesetItemUseLine(used.said) };
         };
         const poison = { kind: "attack", amount: { flat: 9 } };
         const drunk = using({ dying: 3, wounded: 1 }, 2, poison);
@@ -1059,6 +1142,11 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         });
         const cursed = (sheet: Sheet, ...tracks: Array<{ track: string; by: number }>) =>
           using(sheet, 2, again(...tracks), { a: 1 });
+        is(
+          using({ dying: 2 }, 3, again({ track: "dying", by: 1 }), { a: 1 }, luckLimit),
+          { dead: true, dying: 3, luck: 3, stable: false },
+          "the item's extra point would reach the new limit",
+        );
         is(cursed({ dying: 3 }, { track: "doomed", by: 4 }), { ...dead, luck: 2 }, "doomed to 0 as well");
         is(cursed({ dying: 3 }, { track: "dying", by: 4 }), { ...dead, luck: 2 }, "dying past it as well");
         // What it raises dying by besides goes on top of nothing, where its harm alone was what would kill.

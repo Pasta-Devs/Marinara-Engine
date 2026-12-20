@@ -449,6 +449,9 @@ test("the install gate for the recovery DC, the rescue, the contest's recovery, 
     assert.equal(issue(876, bare, filed(contest)), null, JSON.stringify(contest));
     assert.equal(issue(875, bare, filed({ $comment: contest })), null, "a note");
   }
+  const annotated = { ...bare, $schema: { recoveryDc: 5 } };
+  parsed(annotated);
+  assert.equal(issue(875, annotated), null, "a root schema annotation does not add a contest");
   assert.equal(issue(875, valueRules()), null, "a value rule with none of them is still 1.875");
   assert.equal(issue(875, withFields(240)), null);
 });
@@ -1755,6 +1758,12 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     ["dust at 0, dying", down({ dying: 3 }), { fellsKill: true }],
     ["a slaying blow, dropped", { wounded: 3 }, { slay: [{}] }],
     ["a slaying blow, dying", down({ dying: 3 }), { slay: [{ healthAtMost: 5 }] }],
+    ["slain while still unconscious", down({ dying: 3 }), { slay: [{ is: { holding: ["unconscious"] } }] }],
+    [
+      "slain when roused by the blow",
+      { wounded: 3, conditions: ["dozing"] },
+      { slay: [{ is: { holding: ["roused"] } }] },
+    ],
     ["its maximum gone", { wounded: 3 }, { reducesMax: {} }],
     ["killed at the lowest health, dropped", { wounded: 3 }, { ...byEffect, killsAtMost: 10 }, 2],
     ["killed at the lowest health, dying", down({ dying: 3 }), { ...byEffect, killsAtMost: 10 }, 2],
@@ -1772,7 +1781,9 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     ["a ward with none to spend", { uses: undefined, spends: "hit_dice" }, 1, false, 2, []],
     ["a ward while roused, by the blow", roused, 0, true, 0, ["dozing"]],
     ["a ward while roused, spent", roused, 1, false, 2, ["dozing"]],
-    ["a ward while roused, never roused", roused, 0, false, 0, []],
+    ["a ward while roused, never roused", roused, 0, false, 2, []],
+    ["a ward while dozing, roused by the blow", { whileHolding: ["dozing"] }, 0, false, 2, ["dozing"]],
+    ["a ward needing the same points as rescue", { uses: undefined, spends: "hero_points" }, 0, false, 2, []],
   ] as const) {
     const [definition] = both(4, ward);
     const conditions = ["unconscious", "warded", ...more];
@@ -1804,6 +1815,7 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     ["not a critical", { wounded: 3 }, { slay: [{ when: "critical" }] }],
     ["a save of its own made", { wounded: 3 }, { slay: [{ save: { save: "con_save", difficulty: 5 } }] }],
     ["a level short of it", { wounded: 3 }, { tracks: [{ track: "dying", by: 1 }] }],
+    ["spared once unconscious", { wounded: 3 }, { slay: [{ not: { holding: ["unconscious"] } }] }],
     // Or one that slays whoever holds what the harm itself ends.
     ...[
       { is: { holding: ["dozing"] } },
@@ -1855,11 +1867,16 @@ test("walking in at 0 on a level that kills spends nothing", () => {
 test("walking in at 0 with a condition kept on that kills spends nothing", () => {
   // Held off by the unconsciousness dying brings, or barred by it, it never takes hold.
   const asleep = { conditions: ["unconscious"] };
-  for (const [to, withering, unconscious] of [
+  const nearby = { heldOnlyIn: { allySeenWithin: 30 } };
+  const ally = { id: "b", name: "B", side: "party" as const, block: foeBlock() };
+  for (const [to, withering, unconscious, order] of [
     [30, {}, {}],
     [10, {}, {}],
     [30, { heldOffWhile: asleep }, {}],
     [30, {}, { conditionImmunities: ["withering"] }],
+    [30, nearby, {}, "before"],
+    [30, nearby, {}, "after"],
+    [30, nearby, {}, "absent"],
   ] as const) {
     const withered = parsed(
       fightRules((dying, doc) => {
@@ -1885,6 +1902,7 @@ test("walking in at 0 with a condition kept on that kills spends nothing", () =>
       seed: 1,
       roller: () => 10,
       combatants: [
+        ...(order === "before" ? [ally] : []),
         {
           id: "a",
           name: "A",
@@ -1897,14 +1915,15 @@ test("walking in at 0 with a condition kept on that kills spends nothing", () =>
           live: { pools: { hp: { value: 0 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } },
           catalogs: { spells: [curse] },
         },
+        ...(order === "after" ? [ally] : []),
         { id: "foe", name: "Foe", side: "enemy", block: foeBlock() },
       ],
     });
     const barred = "heldOffWhile" in withering || "conditionImmunities" in unconscious;
-    const kills = to === 30 && !barred;
+    const kills = to === 30 && !barred && order !== "absent";
     if (!barred) assert.ok(holds(state, "a", "withering", withered));
     assert.equal(!!who(state, "a").defeated, kills);
-    assert.equal(pointsOf(state, "a", withered), kills ? 2 : 0);
+    assert.equal(pointsOf(state, "a", withered), kills ? 2 : 0, order);
     assert.equal(dyingOf(state.opening)[0]!.result, kills ? "dead" : "rescued");
   }
 });

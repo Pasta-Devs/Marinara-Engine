@@ -1418,7 +1418,7 @@ export function createCombatDirectorSessions(
           sheetsChanged = built.sheetsChanged === true;
           // A party the Engine plays all of has nobody for the player to set down.
           if (built.fight.deploy && rulesetDeployers(state, built.fight).length === 0)
-            sheetsChanged = rulesetBeginFight(definition, state, built.fight);
+            sheetsChanged = rulesetBeginFight(definition, state, built.fight) || sheetsChanged;
           syncRulesetCombatants(definition, state);
           state.stage = rulesetDirectorStage(state);
           session = { definition, packageId: resolved.packageId };
@@ -1457,7 +1457,7 @@ export function createCombatDirectorSessions(
             committed: true,
           });
         let live: RulesetLiveStates | undefined;
-        // A first turn that changed a sheet changes the stored one with the fight, or neither is kept.
+        // Store any sheet changes from the opening with the fight, or keep neither.
         const rowId =
           sheetsChanged && state.rulesetFight
             ? await withChatMetadataPatchQueue(input.chatId, () =>

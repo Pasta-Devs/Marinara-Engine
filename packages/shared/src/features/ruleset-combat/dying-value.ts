@@ -154,6 +154,7 @@ export function rescueRulesetDying(
   combatant: RulesetCombatant,
   from: number,
   reached: number,
+  defeated: (candidate: RulesetCombatant) => boolean,
 ): { pool: string; amount: number } | undefined {
   const dying = rulesetDyingValue(definition);
   if (!dying?.rescue || !combatant.sheet) return undefined;
@@ -162,8 +163,10 @@ export function rescueRulesetDying(
   const { build, live, items } = combatant.sheet;
   const paid = spendRulesetRescue(definition, build, live, items);
   if (!paid) return undefined;
-  combatant.sheet.live = paid.live;
-  writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to: 0 });
+  const candidate = { ...combatant, sheet: { ...combatant.sheet, live: paid.live } };
+  if (!writeRulesetSheet(definition, candidate, { op: "track", track: dying.track, to: 0 })) return undefined;
+  if (rulesetDiesAt(definition, candidate) <= 0 || defeated(candidate)) return undefined;
+  combatant.sheet.live = candidate.sheet.live;
   combatant.stable = true;
   return { pool: paid.pool, amount: paid.amount };
 }

@@ -572,6 +572,7 @@ function carriesDyingDetails876(value: unknown, depth = 0): boolean {
   const dying = plainRecord(plainRecord(record.combat)?.dying);
   if (dying?.rescue !== undefined || typeof plainRecord(dying?.recovery)?.dc === "object") return true;
   const { $comment: _comment, ...read } = record;
+  if (depth === 0) delete read.$schema;
   return featureValues(read).some((one) => carriesDyingDetails876(one, depth + 1));
 }
 
