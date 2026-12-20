@@ -1998,8 +1998,8 @@ export function rulesetCombatEventLine(
       if (event.result === "rescued" && event.spent) {
         const paid = { pool: names.pool(event.spent.pool), amount: event.spent.amount };
         return event.cause === "recovery" && roll
-          ? key("dyingValueRecoveryRescued", { actor, ...roll, ...paid, dying })
-          : key("dyingValueRescued", { actor, ...paid, dying });
+          ? key("dyingValueRecoveryRescued", { actor, ...roll, ...paid })
+          : key("dyingValueRescued", { actor, ...paid });
       }
       if (event.result === "dead") {
         if (event.cause === "recovery" && roll) return key("dyingValueRecoveryDead", { actor, ...roll });

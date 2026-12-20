@@ -3438,7 +3438,7 @@ function drawn(...rows: string[]): TacticalGrid {
   const spent = { pool: "hp", amount: 3 };
   assert.equal(
     said(dyingValue({ cause: "down", from: 0, to: 0, spent, result: "rescued" })),
-    "Brenna spends every Hit points (3) to cheat death: stable, no longer dying.",
+    "Brenna spends all Hit points (3) to cheat death: still down, but stable.",
   );
   assert.equal(
     said(
@@ -3451,11 +3451,11 @@ function drawn(...rows: string[]): TacticalGrid {
         result: "rescued",
       }),
     ),
-    "Brenna's recovery check: 3 against 13, critical failure. Brenna spends every Hit points (3) to cheat death: stable, no longer dying.",
+    "Brenna's recovery check: 3 against 13, critical failure. Brenna spends all Hit points (3) to cheat death: still down, but stable.",
   );
   assert.equal(
     said(dyingValue({ cause: "harmed", from: 3, to: 0, spent, result: "rescued" })),
-    "Brenna spends every Hit points (3) to cheat death: stable, no longer dying.",
+    "Brenna spends all Hit points (3) to cheat death: still down, but stable.",
     "a rescue is never told as harm or as a death",
   );
   assert.equal(
@@ -3468,7 +3468,7 @@ function drawn(...rows: string[]): TacticalGrid {
   );
   assert.equal(
     said(dyingValue({ cause: "worsened", sourceId: "corwin", from: 1, to: 0, spent, result: "rescued" })),
-    "Brenna spends every Hit points (3) to cheat death: stable, no longer dying.",
+    "Brenna spends all Hit points (3) to cheat death: still down, but stable.",
   );
   const firstAid = {
     type: "contest",
@@ -3491,7 +3491,7 @@ function drawn(...rows: string[]): TacticalGrid {
   ];
   const tellAll = (told: typeof saved) =>
     rulesetCombatLogLines(told, rulesetCombatNames(rules, viewOf(state), t), t).map((entry) => entry.text);
-  assert.deepEqual(tellAll(saved), ["Brenna spends every Hit points (3) to cheat death: stable, no longer dying."]);
+  assert.deepEqual(tellAll(saved), ["Brenna spends all Hit points (3) to cheat death: still down, but stable."]);
   const savedView = { ...viewOf(state), events: saved } as never;
   assert.deepEqual(
     rulesetRichLogLines(rules, savedView, t).map((one) => one.text),
@@ -3635,6 +3635,15 @@ function drawn(...rows: string[]): TacticalGrid {
   const worked = recap(sheetDc, member(0, {})).find((line) => line.startsWith("Still dying: "))!;
   assert.doesNotMatch(worked, /\[object|against \d+ plus/u);
   assert.match(worked, /Brenna 12\./u);
+  assert.match(worked, /against their own number, given above, which goes up and down with their dying: success/u);
+  // With no numbers listed there is nothing above to point at, and the ruleset's own word is used.
+  const unlisted = valueRules(["Peril", "Scarred", "Cursed"]);
+  (unlisted.combat!.dying as { recovery: { dc: unknown } }).recovery.dc = { field: "level" };
+  const bare = recap(unlisted, member(0, { dyingValue: { dying: 2, diesAt: 4 } })).find((line) =>
+    line.startsWith("Still dying: "),
+  )!;
+  assert.doesNotMatch(bare, /given above/u);
+  assert.match(bare, /against their own number, which goes up and down with their peril: success/u);
   const perilous = valueRules(["Peril", "Scarred", "Cursed"]);
   assert.match(
     recap(perilous, member(0, {})).find((line) => line.startsWith("Still dying: "))!,
