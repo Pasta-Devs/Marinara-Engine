@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Images, X } from "lucide-react";
 import type { MultiplayerAction, MultiplayerScene, MultiplayerSnapshot } from "@marinara-engine/shared";
 import { generateClientId } from "../../lib/utils";
@@ -99,6 +99,86 @@ async function prepareScene(file: File, host: boolean): Promise<MultiplayerScene
   return { kind: "image", data: base64(bytes) };
 }
 
+function drawFrame(ctx: CanvasRenderingContext2D, raw: string, w: number, h: number, frame: number) {
+  const pixels = ctx.createImageData(w, h);
+  let offset = frame * w * h * 3;
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    pixels.data[i] = raw.charCodeAt(offset++);
+    pixels.data[i + 1] = raw.charCodeAt(offset++);
+    pixels.data[i + 2] = raw.charCodeAt(offset++);
+    pixels.data[i + 3] = 255;
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+// This choice stays on this device for one picture. A peer can reuse an id, so compare the
+// validated pixels too. A refresh of the same snapshot shouldn't hide an accepted picture.
+export function useRoomBackground(snapshot: MultiplayerSnapshot | null, connected: boolean) {
+  const [chosen, setChosen] = useState<{ room: string; self: string; sender: string; id: string; data: string } | null>(
+    null,
+  );
+  const scene = snapshot?.scene?.current;
+  const image =
+    connected && snapshot && scene?.media.kind === "image"
+      ? { room: snapshot.roomId, self: snapshot.selfId, sender: scene.sender, id: scene.id, data: scene.media.data }
+      : null;
+  const enabled = !!(
+    chosen &&
+    image &&
+    chosen.room === image.room &&
+    chosen.self === image.self &&
+    chosen.id === image.id &&
+    chosen.sender === image.sender &&
+    chosen.data === image.data
+  );
+  if (chosen && !enabled) setChosen(null);
+  return {
+    data: enabled ? chosen.data : null,
+    available: !!image,
+    select: (checked: boolean) => setChosen(checked ? image : null),
+  };
+}
+
+export function MultiplayerRoomSurface({
+  mode,
+  background,
+  children,
+}: {
+  mode: MultiplayerSnapshot["mode"] | undefined;
+  background: string | null;
+  children: ReactNode;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext("2d");
+    if (ctx && background) drawFrame(ctx, atob(background), 224, 126, 0);
+  }, [background]);
+
+  return (
+    <main
+      data-multiplayer-guest
+      data-chat-mode={mode}
+      className="relative isolate h-full min-h-0 overflow-hidden bg-[var(--marinara-editor-bg)] text-[var(--foreground)]"
+    >
+      {background && (
+        <canvas
+          data-multiplayer-backdrop
+          aria-hidden="true"
+          ref={canvas}
+          width={224}
+          height={126}
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-25 blur-[2px] forced-colors:hidden"
+        />
+      )}
+      <div
+        className={`flex h-full min-h-0 flex-col overflow-y-auto ${background ? "[--muted-foreground:color-mix(in_srgb,var(--foreground)_88%,var(--marinara-editor-bg))]" : ""}`}
+      >
+        {children}
+      </div>
+    </main>
+  );
+}
+
 function Player({ media, labels }: { media: MultiplayerScene; labels: MultiplayerGuestLabels }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -123,15 +203,7 @@ function Player({ media, labels }: { media: MultiplayerScene; labels: Multiplaye
     const raw = atob(data);
     let frame = 0;
     const draw = () => {
-      const pixels = ctx.createImageData(w, h);
-      let offset = frame * w * h * 3;
-      for (let i = 0; i < pixels.data.length; i += 4) {
-        pixels.data[i] = raw.charCodeAt(offset++);
-        pixels.data[i + 1] = raw.charCodeAt(offset++);
-        pixels.data[i + 2] = raw.charCodeAt(offset++);
-        pixels.data[i + 3] = 255;
-      }
-      ctx.putImageData(pixels, 0, 0);
+      drawFrame(ctx, raw, w, h, frame);
       frame = (frame + 1) % 9;
     };
     draw();
@@ -194,12 +266,14 @@ function Player({ media, labels }: { media: MultiplayerScene; labels: Multiplaye
 }
 
 export function MultiplayerScenePanel({
+  background,
   hidden,
   snapshot,
   labels,
   disabled,
   dispatch,
 }: {
+  background: ReturnType<typeof useRoomBackground>;
   hidden?: boolean;
   snapshot: MultiplayerSnapshot;
   labels: MultiplayerGuestLabels;
@@ -261,6 +335,16 @@ export function MultiplayerScenePanel({
             </label>
           )}
           {current && !draft && <Player key={current.id} media={current.media} labels={labels} />}
+          {background.available && !draft && (
+            <label className="flex min-h-10 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={!!background.data}
+                onChange={(e) => background.select(e.target.checked)}
+              />
+              {labels.sceneBackground}
+            </label>
+          )}
           {current && !draft && (host || snapshot.selfId === current.sender) && (
             <button
               type="button"

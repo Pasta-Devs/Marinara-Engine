@@ -86,6 +86,7 @@ import {
 } from "../config/login-credential.js";
 import { getBasicAuthConfig, isDockerRuntime } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
+import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
 import { deriveServerKey } from "../utils/crypto.js";
 import { cookieValue } from "./android-local-auth.js";
 import { getRequestAccess, isForwardedLoopbackRequest } from "./ip-allowlist.js";
@@ -555,25 +556,26 @@ function wantsHtml(request: FastifyRequest): boolean {
   return typeof value === "string" && value.toLowerCase().includes("text/html");
 }
 
-const PAGE_STYLE = `
+const PAGE_STYLE = `${STANDALONE_PAGE_THEME}
   :root {
-    color-scheme: dark;
-    --bg: #0e1320;
-    --panel: #161c2c;
-    --panel-2: #1d2438;
-    --border: #2a3350;
-    --text: #e8ecf6;
-    --muted: #9aa3bd;
-    --accent: #f4a35d;
+    --panel: #1b1a1e;
+    --panel-2: #242227;
+    --border: #77737b;
     --accent-soft: rgba(244, 163, 93, 0.12);
-    --code-bg: #0a0f1c;
+    --code-bg: var(--bg);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --panel: #fff;
+      --panel-2: #f0ecf5;
+      --border: #817988;
+      --code-bg: #f5f0fc;
+    }
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
   html, body { margin: 0; padding: 0; }
   body {
-    background: radial-gradient(1200px 800px at 80% -10%, #1a223a 0%, var(--bg) 60%) no-repeat;
-    color: var(--text);
     font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     min-height: 100dvh;
     display: flex;
@@ -674,7 +676,7 @@ const FORM_STYLE = `
   input { width: 100%; padding: 10px 12px; font: inherit; color: var(--text); background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; }
   input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button { margin-top: 20px; width: 100%; padding: 10px 12px; font: inherit; font-weight: 600; color: var(--bg); background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; }
-  .error { margin: 8px 0 0; color: #f8a5a5; }
+  .error { margin: 8px 0 0; color: var(--error); }
   .panel .hint.after { margin: 14px 0 0; }
 `;
 

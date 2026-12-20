@@ -22274,7 +22274,7 @@ test("Roleplay reduced paint effects preserve semantic and custom styling", asyn
     expect(reducedStyles.dropShadow).toBe("0 0 #0000");
     expect(reducedStyles.boxShadow).not.toBe("none");
     expect(reducedStyles.overlayBackgroundImage).toBe("none");
-    expect(reducedStyles.overlayBackgroundColor).toBe("rgba(8, 8, 18, 0.5)");
+    expect(reducedStyles.overlayBackgroundColor).toBe("rgba(18, 17, 20, 0.5)");
     expect(reducedStyles.vignetteDisplay).toBe("none");
 
     await page.evaluate(() => {
@@ -23889,8 +23889,9 @@ test("shell surfaces and the page backing keep their colors when canvas reads co
     const alpha = (0xd9 / 255) * share;
     return `rgb(${background.map((channel) => Math.round(0x14 * alpha + channel * (1 - alpha))).join(", ")})`;
   };
-  // The card over the theme's background (#050312), as the sidebar and the editors paint it.
-  const shellSurface = cardOver([0x05, 0x03, 0x12]);
+  // Stock dark surfaces match, including before the first card is painted.
+  expect(await rootValue("--background")).toBe("#121114");
+  const shellSurface = "rgb(18, 17, 20)";
   await expect.poll(() => rootValue("--marinara-shell-surface")).toBe(shellSurface);
   expect(await rootValue("--sidebar")).toBe(shellSurface);
   expect(await rootValue("--marinara-editor-bg")).toBe(shellSurface);

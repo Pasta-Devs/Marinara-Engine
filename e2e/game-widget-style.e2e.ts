@@ -649,6 +649,18 @@ for (const mode of ["classic", "tactical"] as const) {
           : isMobile
             ? ["combat-sheet"]
             : ["combat-round", "combat-actions"];
+      if (mode === "tactical") {
+        await page.getByTitle("Combat log", { exact: true }).click({ timeout: 40_000 });
+        const log = page.locator('[data-game-section="tactical-log"]');
+        await expect(log).toBeVisible();
+        for (const theme of ["light", "dark"]) {
+          await setStore(page, { setTheme: theme });
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          await expect(log).toHaveCSS("background-color", await resolveColor(page, "var(--marinara-editor-bg)"));
+          await expect(log).toHaveCSS("color", await resolveColor(page, "var(--marinara-editor-text)"));
+        }
+        expected.push("tactical-log");
+      }
       for (const name of expected) {
         const section = page.locator(`[data-game-section="${name}"]`).filter({ visible: true });
         await expect(section).toHaveCount(1, { timeout: 40_000 });

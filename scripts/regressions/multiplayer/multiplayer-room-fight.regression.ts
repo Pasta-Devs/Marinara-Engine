@@ -805,12 +805,7 @@ try {
       /if \(!playing\) setActiveDirections\(\(current\) => \(current\.length \? \[\] : current\)\);/u,
     );
     assert.match(chat, /data-multiplayer-room-header\s+data-chat-window-top-obstacle/u);
-    // The room view's own header, where Stop hosting sits, keeps the Chat Settings bubble off it too:
-    // inside [data-chat-mode], the selector's first half reaches it.
-    assert.match(
-      read("../../../packages/client/src/features/multiplayer/MultiplayerGuestView.tsx"),
-      /data-chat-mode=\{snapshot\?\.mode\}[\s\S]*<header\s+data-chat-window-top-obstacle\s/u,
-    );
+    // multiplayer-controls.e2e.ts checks the actual header inside the host's [data-chat-mode] room.
     assert.match(
       read("../../../packages/client/src/components/ui/FloatingWindow.tsx"),
       /\[data-multiplayer-room-header\]\[data-chat-window-top-obstacle\]/u,

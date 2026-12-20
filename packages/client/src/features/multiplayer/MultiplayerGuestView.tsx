@@ -9,7 +9,7 @@ import { MultiplayerGuestCharacter } from "./MultiplayerGuestCharacter";
 import { MultiplayerGuestMap } from "./MultiplayerGuestMap";
 import { MultiplayerGuestQte } from "./MultiplayerGuestQte";
 import { MultiplayerGuestChallenges } from "./MultiplayerGuestChallenges";
-import { MultiplayerScenePanel } from "./MultiplayerScene";
+import { MultiplayerRoomSurface, MultiplayerScenePanel, useRoomBackground } from "./MultiplayerScene";
 import { MultiplayerGuestFight } from "./MultiplayerGuestFight";
 
 interface MultiplayerGuestViewProps {
@@ -51,6 +51,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
   const adventure = game?.adventure;
   const choices = isGame ? game?.choices : snapshot?.suggestions;
   const connected = state.phase === "connected" && snapshot?.status !== "ended";
+  const background = useRoomBackground(snapshot, connected);
   const canAct = connected && snapshot?.status === "active";
   const ownSubmission = round?.ownSubmission;
   const offer = round?.offer;
@@ -198,15 +199,11 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
   };
 
   return (
-    <main
-      data-multiplayer-guest
-      data-chat-mode={snapshot?.mode}
-      className="flex h-full min-h-0 flex-col overflow-y-auto bg-[var(--background)] text-[var(--foreground)]"
-    >
+    <MultiplayerRoomSurface mode={snapshot?.mode} background={background.data}>
       {/* An obstacle for the host's Chat Settings bubble, which otherwise sat on Stop hosting. */}
       <header
         data-chat-window-top-obstacle
-        className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--background)] px-3 py-2"
+        className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--marinara-editor-bg)] px-3 py-2"
       >
         {snapshot && <ChatModeIcon mode={snapshot.mode} size={18} className="shrink-0 text-[var(--primary)]" />}
         <div className="min-w-0 flex-1">
@@ -276,6 +273,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
 
       {snapshot && (
         <MultiplayerScenePanel
+          background={background}
           key={snapshot.roomId}
           hidden={playersOpen || showingCharacter || !!fighting}
           snapshot={snapshot}
@@ -858,6 +856,6 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
           </div>
         </div>
       )}
-    </main>
+    </MultiplayerRoomSurface>
   );
 }
