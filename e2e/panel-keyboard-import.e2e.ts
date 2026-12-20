@@ -186,6 +186,8 @@ test("Float pops Chats and a library panel out into their own free windows (#102
     await expect(window).toHaveAttribute("data-snap-float", "free");
     await expect(slot).toHaveAttribute("aria-hidden", "true");
     const panel = window.locator(".mari-snap-float__panel");
+    // The opening scale changes the bounding box even after the panel becomes visible.
+    await expect(panel).toHaveCSS("transform", "none");
     // Docked where the sidebar was, at its width and full height, it looked as if nothing happened.
     await expect
       .poll(async () => {
