@@ -20,11 +20,11 @@
 3. **Link to Roleplay or Game**(롤플레이 또는 게임에 연결)을 클릭하세요.
 4. 선택 창에서 채팅을 검색한 다음 클릭하세요.
 
-이제 섹션에 연결된 채팅의 이름과 모드가 작은 연결 해제 버튼과 함께 표시됩니다. Roleplay라면 [Conversation이 무엇인지](#out-of-character-or-part-of-the-story)도 함께 묻습니다.
+이제 섹션에 연결된 채팅의 이름과 모드가 작은 연결 해제 버튼과 함께 표시됩니다. 이름을 클릭하면 그 채팅이 열립니다. Roleplay라면 [Conversation이 무엇인지](#out-of-character-or-part-of-the-story)도 함께 묻습니다.
 
 작동하지 않는 경우: 선택 창에는 아직 연결되지 않은 채팅만 나타납니다. 먼저 다른 채팅의 연결을 해제하세요.
 
-Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Chats**를 열고 **Link to Conversation**(대화 연결)을 클릭한 다음 Conversation을 고르세요. Roleplay 채팅에는 연결 버튼이 없습니다. 연결이 생기면 보여 주기만 하므로, 연결은 Conversation 쪽에서 만드세요.
+Conversation 대신 Roleplay나 Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Chats**를 열고 **Link to Conversation**(대화 연결)을 클릭한 다음 Conversation을 고르세요.
 
 ### 연결 해제하기
 
