@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "ed6e9c29029ba866baa72ac0d6b3f4afc8288f8d",
+  "sourceCommit": "95998499ee8c1e93dd7142d4ef3e0846497adc60",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -439,8 +439,8 @@
     },
     {
       "path": "extending/ruleset-character-builder.md",
-      "sha256": "2459b0efc544bf3b6e71197d1c496168f2f85fd0703b41b694676ecaf116d5f6",
-      "bytes": 60442
+      "sha256": "fc939a833e9084dccdeec0f48010cfca55c3abbe91fa8a2cbf102be66c5bae1d",
+      "bytes": 60461
     },
     {
       "path": "extending/ruleset-checks.md",
@@ -449,8 +449,8 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "48fbaef2f636c734a32816001ffa5b9c3e75dd85c57844194617d26e0ec3d9dc",
-      "bytes": 194400
+      "sha256": "71f3ee53829bb586b5d87a77a48663aec9848bb4c402ee4472dc1d77a4c0b83b",
+      "bytes": 198686
     },
     {
       "path": "extending/ruleset-items.md",
@@ -464,8 +464,8 @@
     },
     {
       "path": "extending/ruleset-mechanics.md",
-      "sha256": "c6abe5bf7b6e9fdaf3f620e7138412ae908a0415e1f22b28357c4101f3865de9",
-      "bytes": 525989
+      "sha256": "655b0076631acde54cab7891343dd8b7b4bc0292f8479ead5731519748a6bd99",
+      "bytes": 526112
     },
     {
       "path": "extending/ruleset-sheets.md",
@@ -499,8 +499,8 @@
     },
     {
       "path": "game/fighting-on-a-ruleset.md",
-      "sha256": "2deb1332234f738423fad69ccdfec0021bde16c89735d0976ea5b82a0e34828a",
-      "bytes": 16419
+      "sha256": "885f30f743d55f38d604874c89c2e36f6d6993d985d6076e0a1dac9f39050b7b",
+      "bytes": 17338
     },
     {
       "path": "game/game-assets.md",

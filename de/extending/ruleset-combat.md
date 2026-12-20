@@ -356,23 +356,27 @@ Manche Systeme führen das Sterben als eine einzige Zahl, die steigt und fällt,
   "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
   "damageWhileDown": { "normal": 1, "critical": 2 },
   "condition": "unconscious",
-  "movesInitiative": true
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
 }
 ```
 
 | Schlüssel | Wirkung |
 | --- | --- |
 | `track` | Der Zähler, den ein niedergestreckter Charakter trägt. Erforderlich. |
-| `wounded` | Optional. Ein zweiter Zähler: Jedes Mal, wenn das Sterben endet, steigt er um 1, und ein Charakter, der erneut fällt, beginnt entsprechend höher zu sterben. |
+| `wounded` | Optional. Ein zweiter Zähler: Jedes Mal, wenn das Sterben endet, steigt er um 1, außer es endet durch eine `rescue` oder durch eine Heilung, die `sparesWounded` sagt. Ein Charakter, der erneut fällt, beginnt entsprechend höher zu sterben. |
 | `doomed` | Optional. Ein dritter Zähler, der die Zahl senkt, bei der der Zähler tötet. Er wird gelöscht, wenn der Charakter stirbt. |
 | `diesAt` | Wo der Zähler tötet: eine ganze Zahl von 1 bis 20 oder ein Wert, den dein Bogen berechnet, sodass ein Talent ihn anheben kann. |
 | `down` | Wie weit ein Treffer, der den Charakter fällt, den Zähler setzt, und wie weit ein kritischer Treffer. Jeweils von 1 bis 10. |
-| `recovery` | Die schlichte Probe zu Beginn jedes Zuges des Charakters: ein Würfel (`count` ist immer 1) mit `sides` von 2 bis 1000, gegen `dc` plus den aktuellen Zähler. |
+| `recovery` | Die schlichte Probe zu Beginn jedes Zuges des Charakters: ein Würfel (`count` ist immer 1) mit `sides` von 2 bis 1000, gegen `dc` plus den aktuellen Zähler. `dc` ist eine ganze Zahl von 1 bis 100 oder ab Capability API 1.876 ein Wert, den dein Bogen berechnet, sodass ein Talent ihn senken kann. |
 | `damageWhileDown` | Wie weit ein Treffer den Zähler anhebt, solange der Charakter am Boden liegt, und wie weit ein kritischer Treffer. |
 | `condition` | Optional. Der Zustand, in dem der niedergestreckte Charakter ist. |
 | `movesInitiative` | Optional, nur `true`. Ein Charakter, der fällt, ist direkt vor dem Zug an der Reihe, in dem er gefallen ist. |
+| `rescue` | Optional (Capability API 1.876). `pool` nennt einen laufenden Pool, etwa Heldenpunkte, der ganz ausgegeben wird, um den Charakter am Leben zu halten, wenn der Zähler ihn töten würde. Es darf nicht der Pool sein, in dem die Gesundheit liegt. |
 
 `track`, `wounded` und `doomed` müssen drei verschiedene einfache lebende Leisten sein. Eine Wundleiste wird abgelehnt, ebenso eine Leiste, die verborgen sein kann, und die Leiste, auf der die Gesundheit liegt. Jede zählt ab 0, daher werden ein `min` oder `default` ungleich 0 abgelehnt, ebenso ein `startFrom`. Ein festes `diesAt`, geschrieben als Zahl oder als `const`, muss eine ganze Zahl von 1 bis 20 sein und darf das Maximum von `track` nicht überschreiten. Ein `diesAt`, das dein Bogen berechnet, wird auf dieses Maximum gekappt; gib der Sterbeleiste daher ein Maximum, das mindestens so hoch ist wie die höchste Grenze, die `diesAt` ergeben kann. Sonst kann der Zähler die Grenze nicht ablesen, und ein Charakter an der Grenze sähe aus wie einer knapp davor.
+
+Ein `recovery.dc`, das dein Bogen berechnet, wird bei jeder Probe vom Bogen des sterbenden Charakters selbst gelesen. Ein Bruchteil wird auf eine ganze Zahl abgeschnitten, und das Ergebnis wird zwischen 1 und 100 gehalten. Gibt der Bogen gar keine Zahl her, ist `dc` 1.
 
 Was ein Kampf damit macht, für ein Gruppenmitglied mit Bogen:
 
@@ -384,14 +388,16 @@ Was ein Kampf damit macht, für ein Gruppenmitglied mit Bogen:
 | Am Boden verletzt | Der Zähler steigt um `damageWhileDown.normal`, nach einem kritischen Treffer oder einem solchen kritischen Fehlschlag um `.critical`. Verwundet wird nicht noch einmal addiert. |
 | Der Zähler erreicht 0 durch eine Probe, oder jemand stabilisiert ihn | Verwundet steigt um 1. Er hat weiterhin 0 Gesundheit und behält den `condition`, und er macht keine Proben mehr. |
 | Verletzt, solange er bei 0 stabil ist | Das Sterben beginnt von Neuem, als wäre er gerade gefallen, Verwundet eingeschlossen. |
-| Über 0 geheilt | Der `condition` fällt ab, und er handelt in seinem nächsten Zug. Wer noch im Sterben lag, dessen Zähler geht auf 0, und Verwundet steigt um 1. Wer schon stabil war, bekam sein Verwundet, als der Zähler 0 erreichte, und die Heilung lässt es, wie es ist. |
+| Über 0 geheilt | Der `condition` fällt ab, und er handelt in seinem nächsten Zug. Wer noch im Sterben lag, dessen Zähler geht auf 0, und Verwundet steigt um 1, außer die Heilung sagt `sparesWounded`. Wer schon stabil war, bekam sein Verwundet, als der Zähler 0 erreichte, und die Heilung lässt es, wie es ist. |
 | Der Zähler erreicht `diesAt` abzüglich Verdammt | Der Charakter ist tot. Verdammt wird zuerst gelöscht, dann wird Sterbend als `diesAt` geschrieben, damit der Bogen weiterhin tot ausweist. |
+| Der Zähler würde diese Grenze erreichen, mit `rescue` | Enthält der Pool mindestens 1, wird er ganz ausgegeben, und der Charakter lebt: Der Zähler geht auf 0, Verwundet bleibt, wie es ist, und er liegt stabil bei 0 Gesundheit, mit dem `condition`. Ist der Pool leer, stirbt er. |
 | Verdammt senkt die Grenze auf 0 | Sofort tot. |
 
 Einige Einzelheiten:
 
 - **Der Zustand bleibt.** Solange jemand nach dieser Regel bei 0 ist, nimmt nichts den `condition` von ihm: weder Schaden noch eine ablaufende Dauer noch das Ende des Kampfes. Er fällt ab, wenn er über 0 geheilt wird. Ein anderer Zustand, der bei Schaden endet, endet weiterhin.
 - **Das Sterben beginnt zuerst.** Was der Sturz danach auslöst, zählt als Schaden am Boden: der Fall eines Fliegenden oder der Schaden durch einen Effekt, den seine Konzentration zurückgehalten hat.
+- **Was eine Rettung durch den Pool abdeckt.** Sie antwortet auf jedes Steigen des Zählers bis zur Grenze: ein Sturz, ein Treffer am Boden, eine misslungene Erholungsprobe oder ein kritischer Fehlschlag bei der Ersten Hilfe. Sie geschieht von selbst, und das Protokoll nennt, was ausgegeben wurde. Wenn Verdammt die Grenze dorthin senkt, wo der Charakter steht, wird nichts ausgegeben, und er stirbt. Das gilt auch für einen Effekt, der sofort tötet; und bei einem Treffer, der ohnehin sicher tötet, wird nichts ausgegeben. Nach einer solchen Rettung lässt ein weiterer Treffer das Sterben von Neuem beginnen, wie bei jedem, der stabil ist.
 - **Die Probe ist schlicht.** Effekte, die Rettungswürfe verändern, berühren sie nicht.
 - **Mit 0 in den Kampf.** Ein Charakter, der den Kampf mit 0 Gesundheit beginnt, wird vom Bogen abgelesen: Ein Sterbend-Zähler über 0 bleibt erhalten, und ein Zähler von 0 gilt nur dann als stabil, wenn der Bogen die Stabil-Markierung trägt. Andernfalls beginnt er bei `down.normal` plus Verwundet zu sterben, als wäre er gerade gefallen. Ein Sterbend-Zähler an einem Charakter mit Gesundheit über 0 wird zu Kampfbeginn gelöscht, ohne dass Verwundet hinzukommt. Ein Gruppenmitglied, das eine Kreatur aus dem Bestiarium mit Bogen ist, folgt derselben Regel.
 - **Gegner und Verbündete ohne Bogen.** Ein Gegner bei 0 scheidet aus wie in jedem Kampf, ebenso ein Verbündeter, der mit einem Werteblock ohne Bogen kämpft.
@@ -401,16 +407,47 @@ Einige Einzelheiten:
 
 Außerhalb eines Kampfes läuft dieselbe Regel für die Bogenbefehle des Game Masters, die Schaltfläche **Rest** (Rast), benutzte Gegenstände und Gegenstände, die bei Berührung verletzen. Wer bei 0 verletzt wird, dessen Sterbend steigt, und ebenso bei jedem Schaden, den ein Zustand im Lauf der Tage zufügt: Drei Tage, die ihn je verletzen, heben es dreimal, ob sie zusammen oder einzeln vergehen, und der Schaden, der ihn auf 0 bringt, lässt das Sterben beginnen. Heilung beendet es und hebt Verwundet, wenn er noch im Sterben lag, und ein toter Charakter wird durch einen schlichten Befehl weder geheilt noch durch Rast zurückgeholt. Innerhalb einer Antwort des Game Masters zählt ein Sturz nur einmal, wie auch immer er geschrieben ist: Sterbend steigt um die größere der beiden Zahlen, der vom Game Master von Hand geschriebenen und der der Regel selbst, nie um die Summe. Eigene Änderungen eines Spielers am Bogen lösen die Regel nicht aus, doch ein Bogen an seiner Grenze weist weiterhin tot aus. Gesundheit, die auf einer Leiste statt in einem Pool liegt, wird außerhalb eines Kampfes nicht abgerechnet, wie bei der Art `saves`.
 
+`rescue` und `sparesWounded` wirken auch dort. Schäden werden in der Reihenfolge abgerechnet, in der sie geschrieben sind, sodass ein späterer den Pool leer findet. Solange ein Charakter im Sterben liegt, nennt die Bogenzusammenfassung des Game Masters den Zähler mit seiner Grenze und die Zahl, die seine nächste Erholungsprobe erreichen muss: „Sterbend 2 von 4 (Erholungs-DC 12)“. Ein Charakter, der aus einem anderen Grund nicht mehr zu retten ist, etwa durch eine Stufe mit `defeats`, bekommt keine solche Zahl.
+
 Was beim Game Master bleibt:
 
-- Jede Art, Sterbend zu verlieren, die eine Ressource kostet, die der Kampf nicht ausgeben kann, etwa ein Pool von Punkten, der Sterbend löscht, ohne Verwundet zu erhöhen.
+- Einen Pool auszugeben, um das Sterben zu beenden, bevor es tötet. `rescue` wirkt nur an der Grenze.
 - Sofortiger Tod durch einen einzigen riesigen Treffer. Die Regel liest `instantDeath` nicht.
 - Verwundet, das nach einer Behandlung oder einer Rast endet. Das geschieht außerhalb eines Kampfes.
 - Nichttödliche Angriffe und Regeneration, die Sterbend unter dem Tod hält.
 - Erholungsproben für Gegner.
 - Erholungsproben in der Geschichte, die der Game Master würfeln kann, indem er Sterbend von Hand hoch- oder herunterschreibt.
 
-Ein Regelsatz, der den Schlüssel verwendet, deklariert Capability API 1.875, und eine ältere Engine lehnt ihn ab.
+Ein Regelsatz, der den Schlüssel verwendet, deklariert Capability API 1.875, und eine ältere Engine lehnt ihn ab. Ein vom Bogen gelesenes `recovery.dc`, `rescue`, `sparesWounded` sowie `recoveryDc` und `raisesDying` einer vergleichenden Probe brauchen 1.876.
+
+<a id="first-aid-and-healing-that-spares-wounded"></a>
+
+#### Erste Hilfe und Heilung, die Verwundet nicht erhöht
+
+Erste Hilfe ist eine vergleichende Probe gegen die eigene Erholungszahl des sterbenden Charakters (Capability API 1.876). `recoveryDc` wird zu dem addiert, was er bei einer Erholungsprobe jetzt erreichen müsste:
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+Bei jemandem mit Sterbend 2 und einem `dc` von 10 ist das eine Probe gegen 17. Ein Erfolg lässt ihn stabil zurück, und Verwundet steigt wie üblich um 1. Ein kritischer Fehlschlag hebt sein Sterbend um 1, was ihn töten oder eine `rescue` auslösen kann.
+
+- **`recoveryDc`** ist eine Zahl von 0 bis 100. Es braucht `"targetDying": true` und eine Sterberegel mit `kind: "value"`, und es tritt an die Stelle von `defender`, `difficulty` und `defenderDc`. Der Kampf bietet die vergleichende Probe nur gegen jemanden an, der im Sterben liegt und noch nicht stabil ist.
+- **`onCriticalLoss.raisesDying`** ist eine ganze Zahl von 1 bis 10. Es braucht dieselben zwei Dinge und einen Kampf mit vier Ergebnissen (`attackRoll.outcomes` auf `"resolution"`), wie alles in `onCriticalLoss`. Es darf allein stehen oder neben `appliesToActor`.
+- **Ein Werkzeug, das sie braucht.** Ein getragener Gegenstand kann einen Zustand bei seinem Träger halten (`worn.keepsOn`), und das `actorHolds` der vergleichenden Probe kann diesen Zustand verlangen, sodass Erste Hilfe nur jemandem angeboten wird, der das Werkzeug zur Hand hat.
+
+Eine Heilung, die das Sterben beendet, ohne Verwundet zu erhöhen, sagt `"sparesWounded": true`, an einem Katalogeintrag oder an der Nutzung eines Gegenstands. Dieser Schlüssel wird bei allem außer einem `heal` abgelehnt, ebenso in einem Regelsatz, dessen Sterberegel kein `wounded` hat.
 
 <a id="four-degrees-of-success"></a>
 
@@ -1194,12 +1231,12 @@ Die Summe 8 verfehlt um 7, das ist ein Fehlschlag, und die natürliche 1 verschi
 
 - **`defenderDc`** ist `{ "save": <save id> }` oder `{ "check": <id in combat.checks> }`, mit einer optionalen `base` von 0 bis 100 (10, wenn weggelassen). Die DC ist `base` plus die Zahl des Ziels für diesen Rettungswurf oder diese Probe im Moment der vergleichenden Probe. Ein Ziel ohne Zahl dafür zählt 0.
 - **Was die DC zählt.** Die Zustandsmodifikatoren des Ziels auf diesen Rettungswurf oder diese Probe zählen, feste Zahlen und mit `add` vom Bogen gelesene Werte, und Modifikatoren einer Art zählen wie in [Zahlen derselben Art](#numbers-of-one-kind). Nichts, was zu einem Wurf gehört, zählt, denn das Ziel würfelt nicht: zu einem Wurf addierte Würfel, Vorteil oder Nachteil, ein Bonus, der für nach einem Wurf zurückgehalten wird, Deckung und ein Rettungswurf, der ohne Wurf als misslungen gilt.
-- **Eines von dreien.** Eine vergleichende Probe nennt eines von `defender`, `difficulty` und `defenderDc`. `defenderDc` wird in einem Kampf mit `dice-pool` oder `symbol-pool` abgelehnt, der keine Summe hat, mit der man sie erreichen könnte, und bei einer vergleichenden Probe mit `pulls` oder `from`, die gegen die DC zum Entkommen aus ihrem Griff gewürfelt wird.
+- **Eines von vieren.** Eine vergleichende Probe nennt eines von `defender`, `difficulty`, `defenderDc` und `recoveryDc` (siehe [Erste Hilfe und Heilung, die Verwundet nicht erhöht](#first-aid-and-healing-that-spares-wounded)). `defenderDc` und `recoveryDc` werden in einem Kampf mit `dice-pool` oder `symbol-pool` abgelehnt, der keine Summe hat, mit der man sie erreichen könnte, und bei einer vergleichenden Probe mit `pulls` oder `from`, die gegen die DC zum Entkommen aus ihrem Griff gewürfelt wird.
 - **In einem Kampf mit zwei Ergebnissen** gewinnt der Handelnde mit einer Summe, die die DC erreicht, wie bei `difficulty`. `ties` gilt nicht.
 - **In einem Kampf mit vier Ergebnissen** (`attackRoll.outcomes` auf `"resolution"`) liest eine vergleichende Probe mit `defenderDc`, `onCriticalWin` oder `onCriticalLoss` die Bereiche von `resolution.outcomes` nach ihrem Abstand zur DC, eine natürliche 20 oder 1 eingeschlossen. Beide Erfolgsbereiche gewinnen, und beide Fehlschlagsbereiche verlieren. Eine `difficulty`-Probe ohne einen dieser Schlüssel wird wie bisher gewonnen oder verloren, ohne Bereich.
 - **`onCriticalWin`** nimmt dieselben Schlüssel wie `onWin` und tut sie bei einem kritischen Erfolg anstelle von `onWin`. Ohne ihn tut ein kritischer Erfolg, was `onWin` sagt.
-- **`onCriticalLoss`** ist `{ "appliesToActor": [...] }`: ein bis acht Zustände, jeweils `{ "condition", "rounds", "value" }`, wobei nur `condition` erforderlich ist, die dem Handelnden bei einem kritischen Fehlschlag auferlegt werden, mit dem Handelnden als Quelle. Ein gewöhnlicher Fehlschlag bewirkt nichts.
-- **Wo die kritischen Schlüssel funktionieren.** `onCriticalWin` und `onCriticalLoss` brauchen einen Kampf mit vier Ergebnissen und eine vergleichende Probe, die gegen `defenderDc` oder `difficulty` gewürfelt wird. Sie werden in einem Kampf mit zwei Ergebnissen abgelehnt, bei einer vergleichenden Probe mit `defender`, bei der das Ziel würfelt, und bei einer mit `pulls` oder `from`.
+- **`onCriticalLoss`** ist `{ "appliesToActor": [...] }`: ein bis acht Zustände, jeweils `{ "condition", "rounds", "value" }`, wobei nur `condition` erforderlich ist, die dem Handelnden bei einem kritischen Fehlschlag auferlegt werden, mit dem Handelnden als Quelle. Ein gewöhnlicher Fehlschlag bewirkt nichts. Gegen jemanden im Sterben darf auch `raisesDying` darin stehen.
+- **Wo die kritischen Schlüssel funktionieren.** `onCriticalWin` und `onCriticalLoss` brauchen einen Kampf mit vier Ergebnissen und eine vergleichende Probe, die gegen `defenderDc`, `difficulty` oder `recoveryDc` gewürfelt wird. Sie werden in einem Kampf mit zwei Ergebnissen abgelehnt, bei einer vergleichenden Probe mit `defender`, bei der das Ziel würfelt, und bei einer mit `pulls` oder `from`.
 - **Nach dem Wurf.** Der Bereich wird gelesen, sobald jede Änderung nach dem Wurf eingerechnet ist, etwa ein addierter zurückgehaltener Bonus oder ein weggenommener Würfel. Eine Rettung, die ein misslungenes Ergebnis zu einem Erfolg macht, ergibt einen gewöhnlichen Erfolg, nie einen kritischen. Ein zurückgehaltener Bonus und ein Würfel, der als 20 zählt, verschieben die Summe wie jede andere Änderung, sodass beide einen kritischen Erfolg erreichen können.
 - **`value`** an einem `applies`-Eintrag von `onWin`, `onCriticalWin` oder `appliesToActor` legt den Zustand mit dieser Zahl auf, wie das `applies` einer Aktion (siehe [Zustände mit einem Wert](#conditions-with-a-value)). Der Zustand muss einen `value` deklarieren, und die Zahl darf nicht über seinem `max` liegen. Ein `both.applies`-Eintrag darf ebenfalls als `{ "condition": "frightened", "value": 2 }` geschrieben werden, ohne `rounds`. Eine bloße ID funktioniert dort weiterhin.
 - **`damage`** an `onWin` oder `onCriticalWin` ist `{ "dice", "flat", "type" }`, mit Würfeln, einem festen Betrag oder beidem. Wenn der Block `combat.damageTypes` auflistet, muss `type` einer davon sein. Das Ziel erleidet ihn als einen einfachen Betrag, nach den Zuständen des Ergebnisses und dem Stoß. Was das Ziel widersteht, wofür es anfällig oder wogegen es immun ist, zählt. Er ist kein Treffer: Er öffnet kein `hit`-Moment, löst keinen Rider aus und wird bei einem kritischen Erfolg nie verdoppelt.

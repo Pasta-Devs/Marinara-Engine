@@ -200,7 +200,7 @@ z regułą, której `value` odczytuje `tier2`, a `max` odczytuje liczbę z pozio
 
 **Oferty bez ceny (Capability API 1.207).** `cost` oferty wydatku (lub nadpisania) może mieć postać `{ "unpriced": true }`, dopóki źródło nie podało ceny: oferta jest pokazywana z notatką, blokuje pulę, nic nie kosztując, i nigdy nie zostaje kupiona. Zakup zapisany z ceną, która później przestaje być określona, staje się nieaktywny i zostaje zachowany do naprawy.
 
-**Więcej pól (Capability API 1.208).** Arkusz może deklarować do 240 pól; przed 1.208 limit wynosi 160. Rangi umiejętności, rangi kategorii, potencjały i sumy z Rolemastera wymagają tego miejsca.
+**Więcej pól (Capability API 1.876).** Arkusz może deklarować do 320 pól. Od 1.208 limit wynosi 240, a przed nią 160. Rangi umiejętności, rangi kategorii, potencjały i sumy z Rolemastera wymagają tego miejsca.
 
 **Rzuty zapisywane do atrybutu (Capability API 1.209).** Rzut kroku `roll` może wskazywać `ability` zamiast `field` (dokładnie jedno z nich). Wynik jest utrzymywany we własnych granicach atrybutu. Z `gain` rzuca się test przeciw wartości i tylko wynik wyższy od niej dodaje przyrost, który kreator zachowuje następnie jako zwiększenie: ponowne rzucenie lub kupienie wartości zachowuje poprawę na wierzchu. Bez `gain` wynik jest zapisywany jak wartość wpisana ręcznie i zachowywany, dopóki nie zmieni się własna odpowiedź kreatora dla tej wartości. Obliczanego atrybutu nie można rzucać, a każdy atrybut rzuca się najwyżej raz na krok.
 

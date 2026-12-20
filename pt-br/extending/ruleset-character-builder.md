@@ -201,7 +201,7 @@ com uma regra cujo `value` lê `tier2` e cujo `max` lê a contagem do nível 1 m
 
 **Ofertas sem preço (Capability API 1.207).** O `cost` de uma oferta de gasto (ou de uma substituição) pode ser `{ "unpriced": true }` enquanto a fonte não tiver fornecido o preço: a oferta aparece com uma nota, prende a reserva por nada e nunca é comprada. Uma compra salva com um preço que depois passa a não ter preço fica inativa e é mantida para correção.
 
-**Mais campos (Capability API 1.208).** Uma ficha pode declarar até 240 campos; antes da 1.208, o teto é 160. As graduações de perícia, as graduações de categoria, os potenciais e os totais de Rolemaster precisam desse espaço.
+**Mais campos (Capability API 1.876).** Uma ficha pode declarar até 320 campos. O teto é 240 a partir da 1.208 e 160 antes dela. As graduações de perícia, as graduações de categoria, os potenciais e os totais de Rolemaster precisam desse espaço.
 
 **Rolagens escritas num atributo (Capability API 1.209).** A rolagem de uma etapa `roll` pode nomear `ability` em vez de `field` (exatamente um dos dois). O resultado fica dentro dos limites do próprio atributo. Com `gain`, o teste é rolado contra o valor, e só um resultado acima dele soma o ganho, que o construtor passa a manter como aumento: rolar ou comprar o valor de novo mantém a melhoria por cima. Sem `gain`, o resultado é escrito como um valor digitado, mantido até a resposta do próprio construtor para esse valor mudar. Um atributo calculado não pode ser rolado, e cada atributo é rolado no máximo uma vez por etapa.
 

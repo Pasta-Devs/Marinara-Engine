@@ -204,7 +204,7 @@ mit einer Regel, deren `value` `tier2` liest und deren `max` die Anzahl der Stuf
 
 **Angebote ohne Preis (Capability API 1.207).** Die `cost` eines Ausgabeangebots (oder einer Überschreibung) kann `{ "unpriced": true }` sein, solange die Quelle den Preis nicht geliefert hat: Das Angebot erscheint mit einem Hinweis, belastet den Pool für nichts und wird nie gekauft. Ein Kauf, der unter einem Preis gespeichert wurde, der später ohne Preis ist, wird inaktiv und zur Reparatur aufbewahrt.
 
-**Mehr Felder (Capability API 1.208).** Ein Bogen darf bis zu 240 Felder deklarieren; vor 1.208 liegt die Obergrenze bei 160. Fertigkeitsränge, Kategorieränge, Potenziale und Summen in Rolemaster brauchen den Platz.
+**Mehr Felder (Capability API 1.876).** Ein Bogen darf bis zu 320 Felder deklarieren. Die Obergrenze liegt ab 1.208 bei 240 und davor bei 160. Fertigkeitsränge, Kategorieränge, Potenziale und Summen in Rolemaster brauchen den Platz.
 
 **In ein Attribut geschriebene Würfe (Capability API 1.209).** Der Wurf eines `roll`-Schritts kann statt `field` ein `ability` nennen (genau eines von beiden). Das Ergebnis wird in den eigenen Grenzen des Attributs gehalten. Mit `gain` wird die Probe gegen den Wert gewürfelt, und nur ein Ergebnis darüber addiert den Zugewinn, den der Erstellungsassistent dann als Erhöhung behält: Wird der Wert erneut gewürfelt oder gekauft, bleibt die Verbesserung obendrauf. Ohne `gain` wird das Ergebnis wie ein eingetippter Wert geschrieben und behalten, bis sich die eigene Antwort des Erstellungsassistenten für diesen Wert ändert. Ein berechnetes Attribut kann nicht gewürfelt werden, und jedes Attribut wird pro Schritt höchstens einmal gewürfelt.
 

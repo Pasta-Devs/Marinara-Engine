@@ -200,7 +200,7 @@ con una regla cuyo `value` lee `tier2` y cuyo `max` lee el recuento del nivel 1 
 
 **Ofertas sin precio (Capability API 1.207).** El `cost` de una oferta de gasto (o el de una sustitución) puede ser `{ "unpriced": true }` mientras la fuente no haya aportado el precio: la oferta se muestra con una nota, bloquea la reserva sin nada a cambio y nunca se compra. Una compra guardada con un precio que después pasa a estar sin precio queda inactiva y se conserva para repararla.
 
-**Más campos (Capability API 1.208).** Una ficha puede declarar hasta 240 campos; antes de 1.208, el techo es 160. Los rangos de habilidad, los rangos de categoría, los potenciales y los totales de Rolemaster necesitan ese espacio.
+**Más campos (Capability API 1.876).** Una ficha puede declarar hasta 320 campos. El techo es 240 desde 1.208 y 160 antes. Los rangos de habilidad, los rangos de categoría, los potenciales y los totales de Rolemaster necesitan ese espacio.
 
 **Tiradas escritas en un atributo (Capability API 1.209).** La tirada de un paso `roll` puede nombrar `ability` en lugar de `field` (exactamente uno de los dos). El resultado se limita a los propios límites del atributo. Con `gain`, la prueba se tira contra la puntuación y solo un resultado superior a ella suma la ganancia, que el creador conserva entonces como aumento: volver a tirar o a comprar la puntuación mantiene la mejora por encima. Sin `gain`, el resultado se escribe como una puntuación escrita a mano y se conserva hasta que cambie la propia respuesta del creador para esa puntuación. Un atributo calculado no se puede tirar, y cada atributo se tira como máximo una vez por paso.
 

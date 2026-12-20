@@ -351,23 +351,27 @@ Brave 使用 `conditions: ["frightened"]`。Magic Resistance 使用不带 `saves
   "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
   "damageWhileDown": { "normal": 1, "critical": 2 },
   "condition": "unconscious",
-  "movesInitiative": true
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
 }
 ```
 
 | 键 | 作用 |
 | --- | --- |
 | `track` | 倒下的角色所带的计数。必填。 |
-| `wounded` | 可选。第二个计数：每当濒死结束，它加 1，再次倒下的角色会从高出同样数值的位置开始濒死。 |
+| `wounded` | 可选。第二个计数：每当濒死结束，它加 1，但 `rescue` 或带 `sparesWounded` 的治疗造成的结束除外。再次倒下的角色会从高出同样数值的位置开始濒死。 |
 | `doomed` | 可选。第三个计数，会降低致死的数值。角色死亡时清零。 |
 | `diesAt` | 计数在哪里致死：1 到 20 的整数，或由人物卡算出的值，这样专长就能提高它。 |
 | `down` | 令角色倒下的一击会把计数推到多少，以及重击会推到多少。各为 1 到 10。 |
-| `recovery` | 在角色每个回合开始时进行的平检定：一颗骰子（`count` 恒为 1），`sides` 为 2 到 1000，对抗 `dc` 加当前计数。 |
+| `recovery` | 在角色每个回合开始时进行的平检定：一颗骰子（`count` 恒为 1），`sides` 为 2 到 1000，对抗 `dc` 加当前计数。`dc` 是 1 到 100 的整数，或者从 Capability API 1.876 起，是人物卡计算出的值，这样专长就能降低它。 |
 | `damageWhileDown` | 角色倒下期间，一击会使计数升高多少，以及重击会升高多少。 |
 | `condition` | 可选。倒下的角色所处的状态。 |
 | `movesInitiative` | 可选，只能是 `true`。倒下的角色在倒下的那个回合之前紧接着行动。 |
+| `rescue` | 可选（Capability API 1.876）。`pool` 指定一个实时池，例如英雄点数，在计数将要致死时整池花掉，以保住角色性命。它不能是存放生命值的那个池。 |
 
 `track`、`wounded` 和 `doomed` 必须是三条互不相同的普通实时轨道。伤势轨道会被拒绝，可以被隐藏的轨道和存放生命值的轨道也一样。每条轨道都从 0 开始计数，所以 `min` 或 `default` 不是 0 会被拒绝，`startFrom` 同样会被拒绝。固定的 `diesAt`（写成数字或 `const`）必须是 1 到 20 的整数，且不得超过 `track` 的最大值。由人物卡算出的 `diesAt` 会被截到该最大值，所以请让濒死轨道的最大值至少不低于 `diesAt` 可能给出的最高上限。否则计数读不到上限，处于上限的角色就会和只差一步的角色看起来一样。
+
+由人物卡计算出的 `recovery.dc`，每次检定时都从濒死角色自己的人物卡上读取。小数会被截成整数，结果限制在 1 到 100 之间。如果人物卡完全没有给出数字，`dc` 为 1。
 
 战斗对有人物卡的队伍成员会这样处理：
 
@@ -379,14 +383,16 @@ Brave 使用 `conditions: ["frightened"]`。Magic Resistance 使用不带 `saves
 | 倒下时受伤 | 计数升高 `damageWhileDown.normal`，若是重击或上述大失败，则升高 `.critical`。不会再次加上带伤。 |
 | 计数经检定降到 0，或有人使其稳定 | 带伤加 1。角色仍是 0 生命值，保持 `condition`，且不再进行检定。 |
 | 稳定在 0 时受伤 | 濒死重新开始，如同刚倒下，带伤计入。 |
-| 治疗到 0 以上 | `condition` 解除，角色在下个回合行动。仍在濒死的角色回到 0，带伤加 1。已经稳定的角色在计数降到 0 时已得到带伤，治疗不改变它。 |
+| 治疗到 0 以上 | `condition` 解除，角色在下个回合行动。仍在濒死的角色回到 0，带伤加 1，除非该治疗带有 `sparesWounded`。已经稳定的角色在计数降到 0 时已得到带伤，治疗不改变它。 |
 | 计数达到 `diesAt` 减去厄运 | 角色死亡。先清零厄运，再把濒死写成 `diesAt`，因此人物卡仍显示死亡。 |
+| 计数将要达到该上限，且有 `rescue` | 如果池里至少有 1，就整池花掉，角色活下来：计数回到 0，带伤保持原样，角色以 0 生命值稳定地躺着，带着 `condition`。池为空则角色死亡。 |
 | 厄运使上限降到 0 | 立即死亡。 |
 
 几个细节：
 
 - **状态保持不变。** 在这条规则下，只要有人处于 0，任何东西都不能移除其 `condition`：伤害不能，计时结束不能，战斗结束也不能。它在角色被治疗到 0 以上时解除。其他在受到伤害时结束的状态仍会结束。
 - **先开始濒死。** 此后由倒下引发的一切都算作倒下期间受到的伤害：飞行者的坠落，或其专注原本压住的效果造成的伤害。
+- **rescue 涵盖什么。** 计数无论因何升到上限，它都会起作用：倒下、倒下期间受到的打击、失败的恢复检定，或急救大失败。它自动发生，日志会说明花掉了什么。厄运把上限降到角色所在位置时，什么也不花，角色死亡。直接致死的效果同样如此，对一次本来就必然致死的打击也不花任何东西。rescue 之后，再来一次打击会让濒死重新开始，与任何稳定的角色一样。
 - **检定是平检定。** 修改豁免的效果不影响它。
 - **带着 0 进入战斗。** 战斗开始时生命值为 0 的角色按人物卡读取：濒死计数大于 0 则保留；计数为 0 时，只有人物卡带有稳定标记才算稳定。否则他们从 `down.normal` 加带伤开始濒死，如同刚倒下。生命值大于 0 的角色身上残留的濒死计数会在战斗开始时清除，不加带伤。作为带人物卡的生物图鉴生物的队伍成员遵循同样的规则。
 - **没有人物卡的对手和盟友。** 处于 0 的对手出局，与任何战斗一样；以没有人物卡的数据块参战的盟友也一样。
@@ -396,16 +402,47 @@ Brave 使用 `conditions: ["frightened"]`。Magic Resistance 使用不带 `saves
 
 战斗之外，同一条规则也适用于 Game Master 的人物卡指令、**休息按钮**、使用的物品和一碰就伤人的物品。伤害一个处于 0 的角色会升高濒死，状态随日子流逝造成的每次伤害也一样：三天各造成一次伤害，就升高三次，无论这三天一起过去还是一天一天过去，而使角色降到 0 的那次伤害会开始濒死。治疗会结束濒死，如果角色仍在濒死则带伤加 1，而已死亡的角色不会被普通指令治疗或休息救回。在 Game Master 的一次回复内，一次坠落只算一次，无论怎样书写：濒死升高的数值取 Game Master 手写的数字和规则自身数字中较大的一个，绝不相加。玩家自己在人物卡上的编辑不会触发这条规则，不过处于上限的人物卡仍显示死亡。以轨道而非池存放的生命值，在战斗之外不作结算，与 saves 类型相同。
 
+`rescue` 和 `sparesWounded` 在那里同样有效。伤害按书写顺序结算，所以后写的会发现池已经空了。角色濒死期间，Game Master 的人物卡摘要会给出计数及其上限，以及其下一次恢复检定必须达到的数字："Dying 2 of 4 (recovery DC 12)"。因其他原因已无法挽救的角色，例如处于带 `defeats` 的等级，不会得到这个数字。
+
 留给 Game Master 的部分：
 
-- 任何以战斗无法花费的资源为代价来消除濒死的方式，例如不增加带伤就清除濒死的点数池。
+- 在濒死致死之前花掉一个池来脱离濒死。`rescue` 只在上限处起作用。
 - 单次巨大打击造成的瞬间死亡。规则不读取 `instantDeath`。
 - 带伤在治疗或休息后结束。那发生在战斗之外。
 - 非致命攻击，以及把濒死压在死亡之下的再生。
 - 对手的恢复检定。
 - 剧情中的恢复检定，Game Master 可以通过手写调高或调低濒死来进行。
 
-使用该键的规则集需声明 Capability API 1.875，较旧的 Engine 会拒绝它。
+使用该键的规则集需声明 Capability API 1.875，较旧的 Engine 会拒绝它。从人物卡读取的 `recovery.dc`、`rescue`、`sparesWounded`，以及对抗的 `recoveryDc` 和 `raisesDying`，都需要 1.876。
+
+<a id="first-aid-and-healing-that-spares-wounded"></a>
+
+#### 急救与不增加带伤的治疗
+
+急救是对照濒死角色自己的恢复数字进行的对抗（Capability API 1.876）。`recoveryDc` 会加到他们此刻在恢复检定中需要达到的数值上：
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+对于濒死 2、`dc` 为 10 的角色，这是一次对照 17 的检定。成功使其稳定，带伤照常加 1。大失败使其濒死升高 1，这可能让其死亡，或触发 `rescue`。
+
+- **`recoveryDc`** 是 0 到 100 的数字。它需要 `"targetDying": true` 和 `kind: "value"` 的濒死规则，并取代 `defender`、`difficulty` 和 `defenderDc`。战斗只在目标正在濒死且尚未稳定时才提供这个对抗。
+- **`onCriticalLoss.raisesDying`** 是 1 到 10 的整数。它需要同样的两个条件，以及有四种结果的战斗（`attackRoll.outcomes` 设为 `"resolution"`），与 `onCriticalLoss` 中的一切一样。它可以单独出现，也可以与 `appliesToActor` 并列。
+- **所需的工具。** 穿戴的物品可以让其穿戴者保持某个状态（`worn.keepsOn`），而对抗的 `actorHolds` 可以要求这个状态，这样急救就只会提供给手边有工具的人。
+
+结束濒死而不增加带伤的治疗写 `"sparesWounded": true`，用在目录条目或物品的使用上。除 `heal` 之外的任何东西都会拒绝它，濒死规则没有 `wounded` 的规则集也会拒绝它。
 
 <a id="four-degrees-of-success"></a>
 
@@ -1188,12 +1225,12 @@ DC 是 10 加上目标在该豁免上的加值。Athletics +7 的战士绊摔 Re
 
 - **`defenderDc`** 是 `{ "save": <save id> }` 或 `{ "check": <id in combat.checks> }`，带可选的 `base`，范围 0 到 100（省略时为 10）。DC 是 `base` 加上对抗发生时目标在该豁免或检定上的数值。目标在该项上没有数值时按 0 计。
 - **DC 计入什么。** 计入目标的状态对该豁免或检定的调整值、固定数字，以及用 `add` 从它的人物卡读取的值，同种类的调整值按[同种类的数值](#numbers-of-one-kind)计算。属于掷骰的东西一概不计，因为目标并不掷骰：加到掷骰上的骰子、优势或劣势、留到掷骰之后的加值、掩护，以及不掷骰就判定豁免失败。
-- **三选一。** 一个对抗在 `defender`、`difficulty` 和 `defenderDc` 中只能写一个。在 `dice-pool` 或 `symbol-pool` 战斗中会拒绝 `defenderDc`，因为那里没有可以用来达到它的总值；带 `pulls` 或 `from` 的对抗也会拒绝，它是对照其擒抱的挣脱 DC 来掷的。
+- **四选一。** 一个对抗在 `defender`、`difficulty`、`defenderDc` 和 `recoveryDc` 中只能写一个（见[急救与不增加带伤的治疗](#first-aid-and-healing-that-spares-wounded)）。在 `dice-pool` 或 `symbol-pool` 战斗中会拒绝 `defenderDc` 和 `recoveryDc`，因为那里没有可以用来达到它们的总值；带 `pulls` 或 `from` 的对抗也会拒绝，它是对照其擒抱的挣脱 DC 来掷的。
 - **在有两种结果的战斗中**，行动者在总值达到 DC 时获胜，和 `difficulty` 一样。`ties` 不适用。
 - **在有四种结果的战斗中**（`attackRoll.outcomes` 设为 `"resolution"`），带 `defenderDc`、`onCriticalWin` 或 `onCriticalLoss` 的对抗，按它超出 DC 的差值读取 `resolution.outcomes` 的结果档，自然 20 或自然 1 也包括在内。两个成功档都算获胜，两个失败档都算失败。不带这些键的 `difficulty` 对抗，仍像以前那样判胜负，不用结果档。
 - **`onCriticalWin`** 接受与 `onWin` 相同的键，在大成功时执行它们，以取代 `onWin`。没有它时，大成功就做 `onWin` 所说的事。
-- **`onCriticalLoss`** 是 `{ "appliesToActor": [...] }`：一到八个状态，每个是 `{ "condition", "rounds", "value" }`，只有 `condition` 必填，在大失败时施加给行动者，来源是行动者自己。普通失败什么也不做。
-- **关键键在哪里有效。** `onCriticalWin` 和 `onCriticalLoss` 需要有四种结果的战斗，以及对照 `defenderDc` 或 `difficulty` 来掷的对抗。在有两种结果的战斗中、在目标自己掷骰的 `defender` 对抗中，以及在带 `pulls` 或 `from` 的对抗中，它们都会被拒绝。
+- **`onCriticalLoss`** 是 `{ "appliesToActor": [...] }`：一到八个状态，每个是 `{ "condition", "rounds", "value" }`，只有 `condition` 必填，在大失败时施加给行动者，来源是行动者自己。普通失败什么也不做。对濒死的目标，它还可以写 `raisesDying`。
+- **关键键在哪里有效。** `onCriticalWin` 和 `onCriticalLoss` 需要有四种结果的战斗，以及对照 `defenderDc`、`difficulty` 或 `recoveryDc` 来掷的对抗。在有两种结果的战斗中、在目标自己掷骰的 `defender` 对抗中，以及在带 `pulls` 或 `from` 的对抗中，它们都会被拒绝。
 - **掷骰之后。** 结果档要等掷骰之后的所有改动都生效后才读取，例如加上留存的加值或拿掉一颗骰子。把失败结果改成成功的 rescue 给出的是普通成功，绝不是大成功。留存的加值和被算作 20 的骰子与任何其他改动一样会移动总值，所以其中任何一个都可能达到大成功。
 - **`value`** 写在 `onWin`、`onCriticalWin` 或 `appliesToActor` 的 `applies` 项上，会让状态按这个数字生效，和行动的 `applies` 一样（见[带数值的状态](#conditions-with-a-value)）。该状态必须声明 `value`，数字不得超过它的 `max`。`both.applies` 项也可以写成 `{ "condition": "frightened", "value": 2 }`，不带 `rounds`。直接写 id 在那里仍然有效。
 - **`damage`** 写在 `onWin` 或 `onCriticalWin` 上，是 `{ "dice", "flat", "type" }`，可以只有骰子、只有固定值或两者都有。当该块列出了 `combat.damageTypes` 时，`type` 必须是其中之一。目标把它当作一笔普通数额承受，在结果带来的状态和推开之后。目标的抗性、易伤和免疫都会计入。它不是一次命中：不会打开 `hit` 时机，不会触发 rider，大成功时也绝不翻倍。

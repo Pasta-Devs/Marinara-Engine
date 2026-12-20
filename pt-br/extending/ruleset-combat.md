@@ -352,23 +352,27 @@ Alguns sistemas guardam o morrer como um único número que sobe e desce, e não
   "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
   "damageWhileDown": { "normal": 1, "critical": 2 },
   "condition": "unconscious",
-  "movesInitiative": true
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
 }
 ```
 
 | Chave | O que faz |
 | --- | --- |
 | `track` | O contador que um personagem caído carrega. Obrigatório. |
-| `wounded` | Opcional. Um segundo contador: cada vez que o morrer termina, ele sobe 1, e um personagem que cai de novo começa a morrer tanto mais alto. |
+| `wounded` | Opcional. Um segundo contador: cada vez que o morrer termina, ele sobe 1, exceto quando termina por um `rescue` ou por uma cura que diga `sparesWounded`. Um personagem que cai de novo começa a morrer tanto mais alto. |
 | `doomed` | Opcional. Um terceiro contador que reduz o número que mata. Ele é zerado quando o personagem morre. |
 | `diesAt` | Onde o contador mata: um número inteiro de 1 a 20, ou um valor que a sua ficha calcula, para que um talento possa aumentá-lo. |
 | `down` | Até onde um golpe que derruba o personagem leva o contador, e até onde um acerto crítico o leva. De 1 a 10 cada um. |
-| `recovery` | O teste simples feito quando cada turno do personagem começa: um dado (`count` é sempre 1) com `sides` de 2 a 1000, contra `dc` mais o contador atual. |
+| `recovery` | O teste simples feito quando cada turno do personagem começa: um dado (`count` é sempre 1) com `sides` de 2 a 1000, contra `dc` mais o contador atual. `dc` é um número inteiro de 1 a 100 ou, a partir da Capability API 1.876, um valor que a sua ficha calcula, para que um talento possa reduzi-lo. |
 | `damageWhileDown` | Quanto um golpe aumenta o contador enquanto o personagem está caído, e quanto um acerto crítico o aumenta. |
 | `condition` | Opcional. A condição em que o personagem caído fica. |
 | `movesInitiative` | Opcional, só `true`. Um personagem que cai joga o turno dele logo antes do turno em que caiu. |
+| `rescue` | Opcional (Capability API 1.876). `pool` nomeia uma reserva viva, como pontos de herói, que é gasta inteira para manter o personagem vivo quando o contador o mataria. Não pode ser a reserva em que a saúde é guardada. |
 
 `track`, `wounded` e `doomed` precisam ser três trilhas ativas comuns e diferentes entre si. Uma trilha de ferimentos é recusada, e também uma trilha que pode ficar oculta ou a trilha em que a saúde é guardada. Cada uma conta a partir de 0, então um `min` ou `default` diferente de 0 é recusado, e um `startFrom` também. Um `diesAt` fixo, escrito como número ou como `const`, precisa ser um número inteiro de 1 a 20 e não pode passar do máximo de `track`. Um `diesAt` que a sua ficha calcula é cortado nesse máximo; por isso, dê à trilha de morrer um máximo pelo menos igual ao maior limite que `diesAt` pode dar. Caso contrário, o contador não consegue ler o limite, e um personagem no limite pareceria igual a um que está logo abaixo dele.
+
+Um `recovery.dc` que a sua ficha calcula é lido da ficha do próprio personagem que está morrendo, a cada teste. Uma fração é cortada para um número inteiro, e o resultado fica entre 1 e 100. Se a ficha não der número nenhum, `dc` é 1.
 
 O que um combate faz com isso, para um membro do grupo com ficha:
 
@@ -380,14 +384,16 @@ O que um combate faz com isso, para um membro do grupo com ficha:
 | Atingido enquanto caído | O contador sobe `damageWhileDown.normal`, ou `.critical` depois de um acerto crítico ou de uma falha crítica dessas. Ferido não é somado de novo. |
 | O contador chega a 0 por um teste, ou alguém o estabiliza | Ferido sobe 1. Ele continua com 0 de saúde e mantém a `condition`, e não faz mais testes. |
 | Atingido enquanto estável em 0 | O morrer recomeça como se ele tivesse acabado de cair, ferido incluído. |
-| Curado acima de 0 | A `condition` sai, e ele age no próximo turno. Quem ainda estava morrendo vai a 0 e ferido sobe 1. Quem já estava estável recebeu o ferido quando o contador chegou a 0, e a cura o deixa como está. |
+| Curado acima de 0 | A `condition` sai, e ele age no próximo turno. Quem ainda estava morrendo vai a 0 e ferido sobe 1, a menos que a cura diga `sparesWounded`. Quem já estava estável recebeu o ferido quando o contador chegou a 0, e a cura o deixa como está. |
 | O contador chega a `diesAt` menos condenado | O personagem morre. Condenado é zerado primeiro, e depois morrendo é escrito como `diesAt`, para que a ficha ainda indique morto. |
+| O contador chegaria a esse limite, com `rescue` | Se a reserva tiver pelo menos 1, ela é gasta inteira e o personagem vive: o contador vai a 0, ferido fica como está, e ele fica estável com 0 de saúde e com a `condition`. Com a reserva vazia, ele morre. |
 | Condenado leva o limite a 0 | Morte imediata. |
 
 Alguns detalhes:
 
 - **A condição permanece.** Enquanto alguém está em 0 sob esta regra, nada tira a `condition` dele: nem dano, nem um relógio que acaba, nem o fim do combate. Ela sai quando ele é curado acima de 0. Outra condição que termina com dano continua terminando.
 - **O morrer começa primeiro.** Tudo o que a queda desencadeia depois conta como dano sofrido enquanto caído: a queda de um voador, ou o dano de um efeito que a concentração dele continha.
+- **O que um resgate cobre.** Ele responde a qualquer subida do contador até o limite: uma queda, um golpe enquanto caído, um teste de recuperação que falhou ou uma falha crítica nos primeiros socorros. Acontece por conta própria, e o registro diz o que foi gasto. Quando condenado leva o limite até onde o personagem está, nada é gasto e ele morre. O mesmo vale para um efeito que mata de uma vez, e nada é gasto num golpe que com certeza mataria de qualquer jeito. Depois de um resgate, outro golpe recomeça o morrer, como para qualquer pessoa estável.
 - **O teste é simples.** Efeitos que mudam salvaguardas não o afetam.
 - **Entrar em 0.** Um personagem que começa o combate com 0 de saúde é lido da ficha: um contador de morrendo acima de 0 é mantido, e um contador 0 é estável só onde a ficha traz a marca de estável. Caso contrário, ele começa a morrer em `down.normal` mais ferido, como se tivesse acabado de cair. Um contador de morrendo deixado em um personagem com saúde acima de 0 é zerado quando o combate começa, sem somar ferido. Um membro do grupo que é uma criatura do bestiário com ficha segue a mesma regra.
 - **Oponentes e aliados sem ficha.** Um oponente em 0 está fora, como em qualquer combate, e o mesmo vale para um aliado que luta com um bloco de estatísticas sem ficha.
@@ -397,16 +403,47 @@ Alguns detalhes:
 
 Fora de combate, a mesma regra vale para os comandos de ficha do Game Master, o **botão de descanso**, os itens usados e os itens que ferem ao toque. Ferir alguém em 0 aumenta o morrendo, e o mesmo faz cada dano que uma condição causa com o passar dos dias: três dias que o ferem cada um aumentam o contador três vezes, passem eles juntos ou um de cada vez, e o dano que o leva a 0 inicia o morrer. Curá-lo encerra o morrer e aumenta ferido se ele ainda estava morrendo, e um personagem morto não é curado nem recuperado por descanso com um comando comum. Dentro de uma resposta do Game Master, uma queda conta uma vez, não importa como seja escrita: morrendo sobe pelo maior entre o número que o Game Master escreveu à mão e o da própria regra, nunca pela soma. As edições do próprio jogador na ficha não ativam a regra, embora uma ficha no limite ainda indique morto. A saúde guardada em uma trilha, e não em uma reserva, não é resolvida fora de combate, como no tipo saves.
 
+`rescue` e `sparesWounded` também valem ali. Os danos são resolvidos na ordem em que foram escritos, então um posterior encontra a reserva vazia. Enquanto um personagem está morrendo, o resumo da ficha para o Game Master traz o contador com o limite e o número que o próximo teste de recuperação dele precisa alcançar: "Dying 2 of 4 (recovery DC 12)". Um personagem que não pode mais ser salvo por outro motivo, como um nível com `defeats`, não recebe esse número.
+
 O que fica com o Game Master:
 
-- Qualquer forma de perder o morrer que custe um recurso que o combate não pode gastar, como uma reserva de pontos que zera o morrendo sem somar ferido.
+- Gastar uma reserva para sair do morrer antes que ele mate. `rescue` só age no limite.
 - Morte instantânea por um único golpe enorme. A regra não lê `instantDeath`.
 - Ferido terminando depois de um tratamento ou de um descanso. Isso acontece fora do combate.
 - Ataques não letais e regeneração que mantém o morrendo abaixo da morte.
 - Testes de recuperação dos oponentes.
 - Testes de recuperação na história, que o Game Master pode conduzir escrevendo morrendo para cima ou para baixo à mão.
 
-Um conjunto de regras que usa a chave declara Capability API 1.875, e um Engine mais antigo o recusa.
+Um conjunto de regras que usa a chave declara Capability API 1.875, e um Engine mais antigo o recusa. Um `recovery.dc` lido da ficha, `rescue`, `sparesWounded`, e o `recoveryDc` e o `raisesDying` de uma disputa exigem a 1.876.
+
+<a id="first-aid-and-healing-that-spares-wounded"></a>
+
+#### Primeiros socorros e cura que não aumenta ferido
+
+Primeiros socorros são uma disputa contra o número de recuperação do próprio personagem que está morrendo (Capability API 1.876). `recoveryDc` é somado ao que ele precisaria alcançar agora num teste de recuperação:
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+Para alguém com morrendo 2 e `dc` 10, é um teste contra 17. Um sucesso o deixa estável, e ferido sobe 1 como de costume. Uma falha crítica sobe o morrendo dele em 1, o que pode matá-lo ou acionar um `rescue`.
+
+- **`recoveryDc`** é um número de 0 a 100. Exige `"targetDying": true` e uma regra de morrer com `kind: "value"`, e toma o lugar de `defender`, `difficulty` e `defenderDc`. O combate só oferece a disputa contra alguém que está morrendo e ainda não está estável.
+- **`onCriticalLoss.raisesDying`** é um número inteiro de 1 a 10. Exige as mesmas duas coisas e uma luta com quatro resultados (`attackRoll.outcomes` definido como `"resolution"`), como tudo em `onCriticalLoss`. Pode aparecer sozinho ou ao lado de `appliesToActor`.
+- **Uma ferramenta de que ela precisa.** Um item vestido pode manter uma condição em quem o veste (`worn.keepsOn`), e o `actorHolds` da disputa pode pedir essa condição, de modo que os primeiros socorros só são oferecidos a quem tem as ferramentas à mão.
+
+Uma cura que encerra o morrer sem aumentar ferido diz `"sparesWounded": true`, numa entrada do catálogo ou no uso de um item. Essa chave é recusada em qualquer coisa que não seja um `heal` e num conjunto de regras cuja regra de morrer não tem `wounded`.
 
 <a id="four-degrees-of-success"></a>
 
@@ -1189,12 +1226,12 @@ O total de 8 erra por 7, o que é uma falha, e o 1 natural o move uma faixa para
 
 - **`defenderDc`** é `{ "save": <save id> }` ou `{ "check": <id in combat.checks> }`, com um `base` opcional de 0 a 100 (10 quando omitido). A dificuldade é `base` mais o número do alvo nessa salvaguarda ou nesse teste no momento da disputa. Um alvo sem número para ela conta 0.
 - **O que a dificuldade conta.** Contam os modificadores de condição do alvo nessa salvaguarda ou nesse teste, números fixos e valores lidos da ficha dele com `add`, e modificadores do mesmo tipo contam como em [Números do mesmo tipo](#numbers-of-one-kind). Nada que pertença a uma rolagem conta, porque o alvo não faz nenhuma: dados somados a uma rolagem, vantagem ou desvantagem, um bônus guardado para depois de uma rolagem, cobertura e falhar uma salvaguarda sem rolar.
-- **Uma das três.** Uma disputa nomeia uma entre `defender`, `difficulty` e `defenderDc`. `defenderDc` é recusado numa luta `dice-pool` ou `symbol-pool`, que não tem um total para alcançá-lo, e numa disputa com `pulls` ou `from`, que é rolada contra a dificuldade de escapar da sua imobilização.
+- **Uma das quatro.** Uma disputa nomeia uma entre `defender`, `difficulty`, `defenderDc` e `recoveryDc` (veja [Primeiros socorros e cura que não aumenta ferido](#first-aid-and-healing-that-spares-wounded)). `defenderDc` e `recoveryDc` são recusados numa luta `dice-pool` ou `symbol-pool`, que não tem um total para alcançá-los, e numa disputa com `pulls` ou `from`, que é rolada contra a dificuldade de escapar da sua imobilização.
 - **Numa luta com dois resultados**, quem age vence com um total que alcança a dificuldade, como com `difficulty`. `ties` não se aplica.
 - **Numa luta com quatro resultados** (`attackRoll.outcomes` definido como `"resolution"`), uma disputa com `defenderDc`, `onCriticalWin` ou `onCriticalLoss` lê as faixas de `resolution.outcomes` pela sua margem sobre a dificuldade, um 20 ou 1 natural inclusive. As duas faixas de sucesso vencem, e as duas de falha perdem. Uma disputa `difficulty` sem nenhuma dessas chaves é vencida ou perdida como antes, sem faixa.
 - **`onCriticalWin`** aceita as mesmas chaves de `onWin` e as executa no lugar de `onWin` num sucesso crítico. Sem ele, um sucesso crítico faz o que `onWin` diz.
-- **`onCriticalLoss`** é `{ "appliesToActor": [...] }`: de uma a oito condições, cada uma `{ "condition", "rounds", "value" }`, com só `condition` obrigatório, postas em quem age numa falha crítica, com essa pessoa como origem. Uma falha comum não faz nada.
-- **Onde as chaves críticas funcionam.** `onCriticalWin` e `onCriticalLoss` exigem uma luta com quatro resultados e uma disputa rolada contra `defenderDc` ou `difficulty`. São recusadas numa luta com dois resultados, numa disputa com `defender`, em que o alvo rola, e numa disputa com `pulls` ou `from`.
+- **`onCriticalLoss`** é `{ "appliesToActor": [...] }`: de uma a oito condições, cada uma `{ "condition", "rounds", "value" }`, com só `condition` obrigatório, postas em quem age numa falha crítica, com essa pessoa como origem. Uma falha comum não faz nada. Contra alguém que está morrendo, ela também pode dizer `raisesDying`.
+- **Onde as chaves críticas funcionam.** `onCriticalWin` e `onCriticalLoss` exigem uma luta com quatro resultados e uma disputa rolada contra `defenderDc`, `difficulty` ou `recoveryDc`. São recusadas numa luta com dois resultados, numa disputa com `defender`, em que o alvo rola, e numa disputa com `pulls` ou `from`.
 - **Depois da rolagem.** A faixa é lida depois que toda mudança posterior à rolagem foi feita, como um bônus guardado somado ou um dado retirado. Um resgate que define um resultado falho como sucesso dá um sucesso comum, nunca um crítico. Um bônus guardado e um dado contado como 20 movem o total como qualquer outra mudança, então qualquer um dos dois pode chegar a um sucesso crítico.
 - **`value`** numa entrada `applies` de `onWin`, `onCriticalWin` ou `appliesToActor` põe a condição nesse número, como o `applies` de uma ação (veja [Condições com valor](#conditions-with-a-value)). A condição precisa declarar um `value`, e o número não pode passar do `max` dela. Uma entrada de `both.applies` também pode ser escrita `{ "condition": "frightened", "value": 2 }`, sem `rounds`. Um ID simples continua funcionando ali.
 - **`damage`** em `onWin` ou `onCriticalWin` é `{ "dice", "flat", "type" }`, com dados, uma quantidade fixa ou ambos. Quando o bloco lista `combat.damageTypes`, `type` precisa ser um deles. O alvo o recebe como uma quantidade simples, depois das condições do resultado e do empurrão. O que o alvo resiste, ao que é vulnerável ou imune conta. Não é um acerto: não abre nenhum momento `hit`, não dispara nenhum adicional e nunca é dobrado num crítico.
