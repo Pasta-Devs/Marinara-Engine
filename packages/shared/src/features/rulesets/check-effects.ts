@@ -98,6 +98,9 @@ export function rulesetSaveAgainstMatches(
  *  reached, or one item's worn or carried effect. `name` is what a record calls it. */
 export interface RulesetCheckSource {
   name: string;
+  /** A level can defeat its holder unless the holder is immune to its track. */
+  track?: string;
+  defeats?: true;
   effects?: readonly string[];
   modifiers?: readonly RulesetEffectModifier[];
   failsSaves?: readonly string[];

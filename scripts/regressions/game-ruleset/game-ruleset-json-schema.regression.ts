@@ -499,6 +499,31 @@ console.info("game ruleset JSON Schema regression passed.");
     ...part(published, "catalogs/items/properties/entries/items/properties/mechanics"),
     definitions: published.definitions,
   });
+  // A contest is rolled against one thing of four, as the guide's first aid is against the dying's own number.
+  const guide = readFileSync(
+    fileURLToPath(new URL("../../../docs/extending/ruleset-combat.md", import.meta.url)),
+    "utf8",
+  );
+  const firstAid = [...guide.matchAll(/```json\r?\n([\s\S]*?)```/g)]
+    .map((block) => block[1]!)
+    .filter((block) => block.includes('"recoveryDc"') && block.includes('"first_aid"'))
+    .map((block) => JSON.parse(block));
+  assert.equal(firstAid.length, 1, "the guide writes first aid once");
+  const contestOf = new Ajv({ strict: false, allErrors: true }).compile({
+    ...part(published, "combat/properties/contests/items"),
+    definitions: published.definitions,
+  });
+  const { recoveryDc, ...against } = firstAid[0];
+  assert.ok(contestOf(structuredClone(firstAid[0])), errors(contestOf).join("; "));
+  for (const alone of [{ difficulty: 15 }, { defenderDc: { save: "will" } }, { defender: { checks: ["might"] } }]) {
+    assert.ok(contestOf({ ...against, ...alone }), errors(contestOf).join("; "));
+    assert.equal(contestOf({ ...against, recoveryDc, ...alone }), false, "one of them");
+  }
+  assert.equal(contestOf({ ...against }), false, "nothing to roll against");
+  // And a critical failure does something.
+  assert.equal(contestOf({ ...firstAid[0], onCriticalLoss: {} }), false, "a critical failure that does nothing");
+  assert.ok(contestOf({ ...firstAid[0], onCriticalLoss: { appliesToActor: [{ condition: "prone" }] } }));
+
   const written = entries.filter((entry: any) => entry.mechanics);
   assert.ok(
     written.some((entry: any) => entry.mechanics.kind === "rider"),

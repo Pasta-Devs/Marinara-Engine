@@ -210,18 +210,19 @@ function enumTableShape(node) {
 // both), stabilizes, or puts conditions on both sides (1.193), or deals damage (1.862). A refinement, so
 // the editor is told here. Found by its shape: the first three side by side with `both`, which an entry's
 // mechanics, an item's use and a creature's action never have. A contest is rolled against
-// a defender, a fixed difficulty (1.193) or the target's own DC (1.862), exactly one: found by the first
-// two side by side.
+// a defender, a fixed difficulty (1.193), the target's own DC (1.862) or the dying's recovery DC (1.876),
+// exactly one: found by the first two side by side. A critical failure does something too.
 function contestDoesSomething(node) {
   if (Array.isArray(node)) return node.forEach(contestDoesSomething);
   if (!node || typeof node !== "object") return;
   Object.values(node).forEach(contestDoesSomething);
   const properties = node.properties;
   if (node.type === "object" && properties?.defender && properties.difficulty && properties.attacker) {
-    const against = ["defender", "difficulty", ...(properties.defenderDc ? ["defenderDc"] : [])];
+    const against = ["defender", "difficulty", "defenderDc", "recoveryDc"].filter((key) => properties[key]);
     node.allOf = [...(node.allOf ?? []), { oneOf: against.map((key) => ({ required: [key] })) }];
     // The target's own DC is read off one save or one check.
     if (properties.defenderDc) properties.defenderDc.oneOf = [{ required: ["save"] }, { required: ["check"] }];
+    if (properties.onCriticalLoss) requireAnyOf(properties.onCriticalLoss, ["appliesToActor", "raisesDying"]);
   }
   if (node.type !== "object" || !properties?.applies || !properties.ends || !properties.push || !properties.both)
     return;

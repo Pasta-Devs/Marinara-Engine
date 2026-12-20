@@ -411,9 +411,8 @@ export async function applyGameInventoryChangeHeld<T>(
   if (outcome.stacks === before && outcome.journal.length === 0 && !outcome.events?.length && !outcome.metadata) {
     return { stacks: before, value: outcome.value };
   }
-  // What an item deals whoever it comes into the hands of (1.701), said in the same write and taken
-  // off their sheet once it is saved. A room must only acknowledge an accepted
-  // offer if the transfer and its effect on the recipient both succeeded.
+  // Only record touch damage (1.701) after saving it. A gift must also fail if we cannot determine
+  // its effect on the recipient.
   let touched: Awaited<ReturnType<typeof harmWhoTouched>> = null;
   if (outcome.stacks !== before) {
     try {
@@ -430,6 +429,17 @@ export async function applyGameInventoryChangeHeld<T>(
     } catch (error) {
       if (changed.gift) throw error;
       logger.warn(error, "[game/inventory] Could not work out what an item dealt whoever took it in chat %s", chatId);
+    }
+  }
+  if (touched) {
+    try {
+      await touched.write();
+    } catch (error) {
+      // Only a new acquisition triggers touch damage. Leave a failed rescue available to retry
+      // with its payment, while an ordinary pickup can still succeed without a damage entry.
+      if (changed.gift || touched.rescued) throw error;
+      logger.warn(error, "[game/inventory] Could not take what an item dealt off a sheet in chat %s", chatId);
+      touched = null;
     }
   }
   if (touched) outcome = { ...outcome, events: [...(outcome.events ?? []), ...touched.events] };
@@ -451,14 +461,6 @@ export async function applyGameInventoryChangeHeld<T>(
     },
     { metadataQueueHeld: true },
   );
-  if (touched) {
-    try {
-      await touched.write();
-    } catch (error) {
-      if (changed.gift) throw error;
-      logger.warn(error, "[game/inventory] Could not take what an item dealt off a sheet in chat %s", chatId);
-    }
-  }
   // What only a worn item kept on (1.664) comes off with the change that took the item off. Never at
   // the cost of the change itself.
   if (outcome.stacks !== before) {
@@ -537,7 +539,7 @@ async function harmWhoTouched(
   guestKey?: string,
   recipient?: string,
   acquired?: ReadonlySet<string>,
-): Promise<{ events: Array<{ title: string; content: string }>; write: () => Promise<void> } | null> {
+): Promise<{ events: Array<{ title: string; content: string }>; rescued: boolean; write: () => Promise<void> } | null> {
   if (metadata.gameRuleset == null) return null;
   const was = new Map(before.map((stack) => [stack.id, stack]));
   // Splitting, merging and drawing from a stack can all create or grow a stack without
@@ -585,8 +587,15 @@ async function harmWhoTouched(
   if (!row && !recipient) return null;
   let stored = parseStoredRulesetLive(row?.rulesetLive) ?? {};
   const events: Array<{ title: string; content: string }> = [];
+  let rescued = false;
   const named = (name: string) =>
     context.cards.find((each) => normalizeCharacterLookupName(each.name) === normalizeCharacterLookupName(name));
+  const itemsOf = rulesetCardItems(
+    book,
+    after,
+    context.cards.map((card) => card.name),
+    context.playerName,
+  );
   for (const { stack, item, name } of harming) {
     // The player's own bag is the player's sheet, as an item's use reads it.
     const card = recipient
@@ -600,10 +609,11 @@ async function harmWhoTouched(
     const harm = rulesetItemTouchHarm({
       definition: resolved.definition,
       item,
-      user: { build: card.build, live: stored[key] },
+      user: { build: card.build, live: stored[key], items: itemsOf(card.name) },
       roll: rollDieSecurely,
     });
     if (!harm) continue;
+    if (harm.rescued) rescued = true;
     stored = { ...stored, [key]: harm.live };
     events.push({
       title: `${name} harms ${card.name}`,
@@ -614,6 +624,7 @@ async function harmWhoTouched(
   if (!row) throw new Error("Missing shared Game state for item damage.");
   return {
     events,
+    rescued,
     write: async () => {
       const saved = await states.updateByMessage(row.messageId, row.swipeIndex, chatId, { rulesetLive: stored });
       if (!saved) throw new Error("Could not save item damage.");

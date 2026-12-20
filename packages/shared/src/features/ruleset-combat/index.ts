@@ -61,6 +61,8 @@ export {
   RULESET_RECOVERY_CHANGE,
   rulesetDiesAt,
   rulesetDyingLimit,
+  rulesetRecoveryBase,
+  rulesetRecoveryDc,
   rulesetUndoomedDiesAt,
   rulesetUndoomedLimit,
   type RulesetRecoveryBand,

@@ -24,6 +24,7 @@ import type {
   RulesetSheetBuild,
 } from "../../schemas/ruleset.schema.js";
 import { applyRulesetFightItemChanges } from "../ruleset-combat/ammo.js";
+import { rulesetDyingValue } from "../ruleset-combat/dying-value.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
 import { settleRulesetSheetDying } from "./sheet-dying.js";
 import {
@@ -76,6 +77,7 @@ import {
   rulesetCheckModifier,
   rulesetOutcomeBand,
   type RulesetOutcomeBand,
+  type RulesetSheetItem,
   rulesetSymbolPoolRatings,
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
@@ -592,6 +594,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   const again = use.againBeforeRest;
   const usedBefore = again ? Math.min(100, stack.usesLeft?.a ?? 0) : 0;
   let againSaid: RulesetItemUseSaid["again"];
+  let raisesDying = 0;
   if (again && usedBefore >= 1) {
     const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
     const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -614,6 +617,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       for (const moved of again.tracks ?? []) {
         const now = write({ op: "track", track: moved.track, by: moved.by });
         if (now === undefined) continue;
+        if (moved.track === rulesetDyingValue(definition)?.track) raisesDying += moved.by;
         const label = definition.sheet.live.tracks.find((one) => one.id === moved.track)?.label ?? moved.track;
         harms.push(`${label} ${now}`);
       }
@@ -631,7 +635,12 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     user.live,
     (live ?? {}) as RulesetLiveState,
     carried,
-    { blows: parts.some((part) => part.kind === "harm" && !!part.amount) ? 1 : 0, raises: !!use.revives },
+    {
+      blows: parts.some((part) => part.kind === "harm" && !!part.amount) ? 1 : 0,
+      raisesDying,
+      raises: !!use.revives,
+      sparesWounded: use.sparesWounded,
+    },
   );
   live = settled.live;
   const told = parts.filter((part) => part.now !== undefined).at(-1);
@@ -752,9 +761,10 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
 export function rulesetItemTouchHarm(input: {
   definition: RulesetDefinition;
   item: RulesetCatalogItem;
-  user: { build: RulesetSheetBuild; live: unknown };
+  /** `items` is what they carry and wear, which a dying kept as a value is settled with. */
+  user: { build: RulesetSheetBuild; live: unknown; items?: ReadonlyArray<RulesetSheetItem> };
   roll: (sides: number) => number;
-}): { amount: number; type?: string; rolls: number[]; live: RulesetLiveState; now?: string } | null {
+}): { amount: number; type?: string; rolls: number[]; live: RulesetLiveState; now?: string; rescued?: true } | null {
   const { definition, item, user, roll } = input;
   if (!item.touchHarms?.length) return null;
   const evaluated = evaluateRulesetSheetLive(definition, user.build, user.live);
@@ -776,12 +786,13 @@ export function rulesetItemTouchHarm(input: {
   } else op = { op: "damage", pool: health.pool, amount };
   const result = applyRulesetSheetOp(definition, user.build, user.live, op);
   if (!result.ok) return null;
-  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, undefined, { blows: 1 });
+  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, user.items, { blows: 1 });
   return {
     amount,
     ...(line.type !== undefined ? { type: line.type } : {}),
     rolls,
     live: settled.live,
+    ...(settled.rescued ? { rescued: true } : {}),
     now: [result.now, ...settled.said].join("; "),
   };
 }

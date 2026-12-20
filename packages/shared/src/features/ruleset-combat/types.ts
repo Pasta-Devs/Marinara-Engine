@@ -1175,6 +1175,8 @@ export interface RulesetCombatAction {
       };
   /** It steadies a dying target: no more dying rolls (1.176). */
   stabilizes?: boolean;
+  /** Its healing brings somebody up from dying no more wounded than they were (1.876). */
+  sparesWounded?: true;
   /** Live tracks it moves on whoever it lands on and who does not save, by levels (1.201). */
   tracks?: Array<{ track: string; by: number }>;
   /** It gives back the health only a rest would (1.201). */
@@ -1947,10 +1949,16 @@ export interface RulesetCombatContest extends RulesetCombatContestResult {
   difficulty?: number;
   /** Rolled against the target's own DC (1.862): `base` plus the target's bonus on a save or a check. */
   defenderDc?: { save: string; base: number } | { check: string; base: number };
+  /** Rolled against the target's own recovery DC as it stands (1.876), this much added to it. */
+  recoveryDc?: number;
   /** In place of what winning does, on a critical success (1.862). */
   onCriticalWin?: RulesetCombatContestResult;
-  /** Conditions on the actor, with the actor as their source, on a critical failure (1.862). */
-  onCriticalLoss?: { appliesToActor: Array<{ condition: string; rounds?: number; value?: number }> };
+  /** On a critical failure, conditions on the actor, with the actor as their source (1.862), and how much
+   *  further the target's dying goes (1.876). */
+  onCriticalLoss?: {
+    appliesToActor?: Array<{ condition: string; rounds?: number; value?: number }>;
+    raisesDying?: number;
+  };
   /** Offered only on a target holding this, or only on one dying and not stable (1.193). */
   targetHolds?: string;
   /** Only where the actor put `targetHolds` on the target (1.553): Grappler's pin. */
@@ -4217,8 +4225,8 @@ export type RulesetCombatEvent =
       /** A contest rolled against its own fixed number (1.193), met to win, or against the target's own
        *  DC (1.862). */
       difficulty?: number;
-      /** The target's save or check that DC was read off (1.862). */
-      against?: { kind: "save" | "check"; id: string };
+      /** The target's save or check that DC was read off (1.862), or their recovery DC (1.876). */
+      against?: { kind: "save" | "check"; id: string } | { kind: "recovery" };
       /** The result band it came to, in a fight that reads four results (1.862). */
       band?: string;
       winner: "actor" | "target";
@@ -4518,13 +4526,14 @@ export type RulesetCombatEvent =
       harmed?: number;
     }
   /** Dying moved, where the ruleset keeps it as a value (1.875): by dropping to 0, harm while dying, a
-   *  recovery check, being steadied, being healed, or doomed catching up with it. `to` is the number
-   *  reached and `diesAt` the one that kills as it stood then. */
+   *  recovery check, a treatment botched, being steadied, being healed, or doomed catching up with it. `to`
+   *  is the number reached and `diesAt` the one that kills as it stood then. `rescued` is a death bought off
+   *  (1.876): `spent` is what it cost, and they lie stable. */
   | {
       type: "dyingValue";
       actorId: string;
-      cause: "down" | "harmed" | "recovery" | "stabilized" | "healed" | "doomed";
-      /** Who did it, where somebody did: the one who steadied them. */
+      cause: "down" | "harmed" | "recovery" | "worsened" | "stabilized" | "healed" | "doomed";
+      /** Who did it, where somebody did: the one who steadied them, or made them worse in trying. */
       sourceId?: string;
       from: number;
       to: number;
@@ -4533,7 +4542,8 @@ export type RulesetCombatEvent =
       roll?: { kept: number; difficulty: number; band: RulesetRecoveryBand };
       /** How wounded losing dying left them, where that changed. */
       wounded?: { from: number; to: number };
-      result: "dying" | "stable" | "dead" | "recovered";
+      spent?: { pool: string; amount: number };
+      result: "dying" | "stable" | "dead" | "recovered" | "rescued";
     }
   | { type: "down"; actorId: string; dying: boolean }
   | { type: "defeated"; actorId: string }
@@ -4961,9 +4971,10 @@ export interface RulesetEncounterSummary {
     conditions: string[];
     /** The number each of them that holds one is at (1.860). */
     conditionPoints?: Record<string, number>;
-    /** Where dying is a value (1.875): the number they are at, the one that kills, and wounded and doomed
-     *  above 0. Absent for the dead, who are told as dead. */
-    dyingValue?: { dying: number; diesAt: number; wounded?: number; doomed?: number };
+    /** Where dying is a value (1.875): the number they are at, the one that kills, wounded and doomed above
+     *  0, and while they are dying the number their recovery check is rolled against now (1.876). Absent for
+     *  the dead, who are told as dead. */
+    dyingValue?: { dying: number; diesAt: number; wounded?: number; doomed?: number; recoveryDc?: number };
     /** Gone from the fight alive, by a teleport that leaves it (1.279). */
     left?: true;
     /** Called into the fight (a summon) and kept by no sheet: no member of the story's party. */

@@ -194,7 +194,7 @@ const liveUsedOnNames = z.array(z.string().max(MAX_LIVE_KEY_LENGTH)).max(MAX_LIV
 /** Every stored number is an integer in this range, so no arithmetic here can reach an unsafe one. */
 const MAX_LIVE_NUMBER = 1_000_000;
 /** What one command may move at once. A bigger number is a typo or a model inventing damage. */
-const MAX_OP_AMOUNT = 100_000;
+export const RULESET_OP_AMOUNT_MAX = 100_000;
 
 const liveNumber = z.number().int().min(-MAX_LIVE_NUMBER).max(MAX_LIVE_NUMBER);
 // Built once: reading a stored live state runs for every combatant on every read.
@@ -1618,6 +1618,7 @@ export type RulesetSheetOpResult =
   /** `harmed`: how many times it dealt their health damage by itself, as a day passing may, that left
    *  them at none. */
   /** `setsWounded`: it was a rest whose own steps set wounded, where dying is a value. */
+  /** `sparesWounded`: it healed them in a way that adds nothing to wounded, where dying is a value. */
   | {
       ok: true;
       live: RulesetLiveState;
@@ -1625,6 +1626,7 @@ export type RulesetSheetOpResult =
       build?: RulesetSheetBuild;
       harmed?: number;
       setsWounded?: true;
+      sparesWounded?: true;
     }
   | { ok: false; reason: RulesetSheetRefusal };
 
@@ -1784,7 +1786,7 @@ function poolNow(pool: { max: number }, value: number, temp: number): string {
 }
 
 function isAmount(amount: number, allowZero = false): boolean {
-  return Number.isInteger(amount) && amount >= (allowZero ? 0 : 1) && amount <= MAX_OP_AMOUNT;
+  return Number.isInteger(amount) && amount >= (allowZero ? 0 : 1) && amount <= RULESET_OP_AMOUNT_MAX;
 }
 
 /** Permanent advancement uses the editor's bounds, refusing rather than clamping a request. */
@@ -2120,7 +2122,7 @@ export function applyRulesetSheetOp(
     const declared = definition.sheet.live.tracks.find((entry) => entry.id === resolvedTrack.id);
     if (!declared || !resolvedTrack.wound) return { ok: false, reason: "wrong-track" };
     // Never floored at zero and never refused for being too big: overflow is what carries the rest.
-    if (!Number.isInteger(op.amount) || op.amount === 0 || Math.abs(op.amount) > MAX_OP_AMOUNT) {
+    if (!Number.isInteger(op.amount) || op.amount === 0 || Math.abs(op.amount) > RULESET_OP_AMOUNT_MAX) {
       return { ok: false, reason: "bad-amount" };
     }
     const kind = resolvedTrack.wound.kinds.find(
@@ -2894,7 +2896,8 @@ export function rulesetUseHealOutsideFight(
   }
   const total = Math.max(0, Math.floor(amount));
   if (total === 0) return null;
-  return applyRulesetSheetOp(definition, build, stored, { op: "restore", pool, amount: total }, roll, items);
+  const healed = applyRulesetSheetOp(definition, build, stored, { op: "restore", pool, amount: total }, roll, items);
+  return healed.ok && mechanics.sparesWounded ? { ...healed, sparesWounded: true } : healed;
 }
 
 /** How many creature names a refusal lists, so its reason stays a line long. */
@@ -3776,7 +3779,7 @@ export function emptyRulesetSheetPool(
   let left = at(stored);
   let emptied: { live: RulesetLiveState; now: string } | undefined;
   while (left && left.value + left.temp > 0) {
-    const amount = Math.min(left.value + left.temp, MAX_OP_AMOUNT);
+    const amount = Math.min(left.value + left.temp, RULESET_OP_AMOUNT_MAX);
     const done = applyRulesetSheetOp(
       definition,
       build,

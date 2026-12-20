@@ -1,4 +1,4 @@
-/** Capability API 1.208: a sheet may declare up to 240 fields (160 before it). */
+/** Capability API 1.208: a sheet may declare up to 240 fields (160 before it; 320 from 1.876). */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -24,12 +24,12 @@ const withFields = (count: number) => {
   return doc;
 };
 
-assert.equal(RULESET_FIELDS_MAX, 240);
+assert.equal(RULESET_FIELDS_MAX, 320);
 assert.equal(RULESET_FIELDS_MAX_BEFORE_1203, 160);
 const parsed = parseRulesetDefinition(withFields(240));
 assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
 assert.equal(Object.keys(defaultRulesetSheetBuild(parsed.definition).fields).length, 240);
-assert.equal(parseRulesetDefinition(withFields(241)).ok, false);
+assert.equal(parseRulesetDefinition(withFields(321)).ok, false);
 
 const manifest = (minor: number) => ({
   schemaVersion: 2,

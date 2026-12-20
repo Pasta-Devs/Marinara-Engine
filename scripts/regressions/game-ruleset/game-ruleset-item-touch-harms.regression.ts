@@ -25,6 +25,7 @@ const store = makeTempStore("touch-harms");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { gameStateSnapshots } = await import("../../../packages/server/src/db/schema/game-state.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createGameRulesetsStorage } =
@@ -153,9 +154,25 @@ try {
       const stored = typeof row!.rulesetLive === "string" ? JSON.parse(row!.rulesetLive) : row!.rulesetLive;
       return (stored as Record<string, RulesetLiveState>)[name] ?? {};
     };
-    const added = await ops([
-      { op: "add", name: "Talisman of Pure Good", item: "kit/talisman", count: 1, holder: "Knight" },
-    ]);
+    const take = () =>
+      ops([{ op: "add", name: "Talisman of Pure Good", item: "kit/talisman", count: 1, holder: "Knight" }]);
+    const takeWithFailedSheetWrite = async () => {
+      const update = db.update;
+      let failed = 0;
+      db.update = ((table: Parameters<typeof db.update>[0]) => {
+        if (table !== gameStateSnapshots) return update.call(db, table);
+        failed += 1;
+        throw new Error("The sheet could not be saved");
+      }) as typeof db.update;
+      try {
+        const response = await take();
+        assert.equal(failed, 1, "the acquisition tried to save touch damage once");
+        return response;
+      } finally {
+        db.update = update;
+      }
+    };
+    const added = await take();
     assert.equal(added.statusCode, 200, added.body);
     const knightHp = hp("Lawful Evil", await liveOf("knight"));
     assert.ok(knightHp >= 80 - 48 && knightHp <= 80 - 8, `8d6 off 80, now ${knightHp}`);
@@ -168,6 +185,23 @@ try {
       ),
       JSON.stringify(journal?.entries),
     );
+    // Where what it dealt cannot be saved, it is not told either, and they keep what they took up.
+    {
+      await chats.patchMetadata(chat.id, { gameInventory: [], gameJournal: null });
+      const kept = await takeWithFailedSheetWrite();
+      assert.equal(kept.statusCode, 200, kept.body);
+      assert.equal(kept.json().inventory.length, 1);
+      assert.equal(hp("Lawful Evil", await liveOf("knight")), knightHp);
+      const after = (await chats.getById(chat.id))!.metadata as Record<string, any>;
+      const told = (typeof after === "string" ? JSON.parse(after) : after).gameJournal;
+      assert.ok(
+        !(told?.entries ?? []).some((entry: { title: string }) => / harms Knight$/.test(entry.title)),
+        JSON.stringify(told?.entries),
+      );
+      await chats.patchMetadata(chat.id, {
+        gameInventory: (typeof meta === "string" ? JSON.parse(meta) : meta).gameInventory,
+      });
+    }
     // Given on to the saint: nothing.
     const stacks = (typeof meta === "string" ? JSON.parse(meta) : meta).gameInventory as Array<{ id: string }>;
     const given = await ops([{ op: "give", id: stacks[0]!.id, to: "Saint" }]);
@@ -260,6 +294,68 @@ try {
     assert.equal(used?.stacks[0]?.item, "kit/talisman", used?.value);
     assert.deepEqual([...acquired], [used!.stacks[0]!.id]);
     assert.ok(hp("Lawful Evil", await liveOf("knight")) < 80, "the talisman made by the scroll burns its reader");
+
+    // A failed rescue write must leave the pickup available to retry, with no false journal entry.
+    const rescue = fiveE([{ flat: 9 }]);
+    rescue.id = "fivee-touch-rescue";
+    rescue.sheet.live.pools.push({ id: "hero_points", label: "Hero points", max: { const: 3 }, start: "empty" });
+    for (const id of ["dying", "wounded"]) rescue.sheet.live.tracks.push({ id, label: id, min: 0, max: 4 });
+    rescue.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      rescue: { pool: "hero_points" },
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+    };
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/fivee-touch-rescue",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify(rescue),
+    });
+    await chats.patchMetadata(chat.id, {
+      gameRuleset: { id: "local/fivee-touch-rescue", version: 1, packageId: null, options: {} },
+      gameInventory: [saint],
+    });
+    // A ruleset offering rescue still keeps a pickup when an ordinary hit fails to save.
+    await resetKnight();
+    const ordinary = await takeWithFailedSheetWrite();
+    assert.equal(ordinary.statusCode, 200, ordinary.body);
+    assert.equal(ordinary.json().inventory.length, 2);
+    assert.equal(hp("Lawful Evil", await liveOf("knight")), 80);
+
+    await chats.patchMetadata(chat.id, { gameInventory: [saint] });
+    await states.updateByMessage(message.id, 0, chat.id, {
+      rulesetLive: { knight: { pools: { hp: { value: 1 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } } },
+    });
+    const recordedRescues = async () => {
+      const metadata = JSON.parse((await chats.getById(chat.id))!.metadata);
+      return metadata.gameJournal.entries
+        .map((entry: { content: string }) => entry.content)
+        .filter((line: string) => line.includes("2 spent"));
+    };
+    const before = (await chats.getById(chat.id))!.metadata;
+    const beforeSheet = await liveOf("knight");
+    const rejected = await takeWithFailedSheetWrite();
+    assert.deepEqual(await recordedRescues(), []);
+    assert.equal(rejected.statusCode, 500, rejected.body);
+    assert.deepEqual((await chats.getById(chat.id))!.metadata, before, "the inventory and journal rolled back");
+    assert.deepEqual(await liveOf("knight"), beforeSheet);
+    const retried = await take();
+    assert.equal(retried.statusCode, 200, retried.body);
+    assert.equal(retried.json().inventory.length, 2);
+    const saved = await liveOf("knight");
+    assert.equal(saved.stable, true);
+    const sheet = readRulesetLive(parsed(rescue), build("Lawful Evil"), saved);
+    assert.equal(sheet.pools.find((pool) => pool.key === "hero_points")!.value, 0);
+    assert.equal(sheet.pools.find((pool) => pool.key === "hp")!.value, 0);
+    const rescues = await recordedRescues();
+    assert.equal(rescues.length, 1);
+    assert.match(rescues[0], /stable/);
   }
 
   // ── Refused ──

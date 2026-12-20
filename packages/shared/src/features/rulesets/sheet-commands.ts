@@ -344,7 +344,8 @@ export function applySheetCommandTags(
     // Only a material used up, on a sheet with nothing live yet.
     if (!state) return { ok: true, live: {}, now: paid.join(", ") } as const;
     store(key, state);
-    return { ok: true, live: state, now: paid.join(", ") } as const;
+    const spares = healed?.ok && healed.sparesWounded ? { sparesWounded: true as const } : {};
+    return { ok: true, live: state, now: paid.join(", "), ...spares } as const;
   };
 
   const partyExtra = (restId: string): { extra?: { sides: number; add: number } } => {
@@ -580,6 +581,7 @@ export function applySheetCommandTags(
       blows: hurtsHealth(card, op) ? 1 : result.harmed,
       raises: revived.has(key) && raisesDead(card, op),
       setsWounded: result.setsWounded,
+      sparesWounded: result.sparesWounded,
       ...(op.op === "track" && track ? { byHand: { track, to: op.to, by: op.by, upTo: op.upTo } } : {}),
       wasDead: deadBefore.has(key),
       tally,

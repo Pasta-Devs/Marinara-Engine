@@ -280,6 +280,11 @@ assert.equal(
   formatCatalogMechanics(lastEmber.mechanics!, labels, keyed),
   "kind.heal · mechanics.selfOrTouch · targets.ally · 3 · mechanics.cost(count=1,pool=Grit)",
 );
+// A heal that leaves the wounded count alone says so, in the ruleset's own word for it.
+assert.match(
+  formatCatalogMechanics({ kind: "heal", sparesWounded: true } as never, { ...labels, wounded: "Scars" }, t),
+  / · doesn't raise Scars/u,
+);
 // An entry that costs more than one says what of, by its own budget, else the one its list spends (1.856).
 assert.match(
   formatCatalogMechanics({ kind: "attack", actions: 2 } as never, labels, keyed),

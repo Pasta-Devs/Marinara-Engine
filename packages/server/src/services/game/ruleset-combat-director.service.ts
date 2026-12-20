@@ -66,6 +66,7 @@ import {
   placeSpawns,
   readRulesetLive,
   rulesetDiesAt,
+  rulesetRecoveryDc,
   rulesetHitChances,
   rulesetSaveDifficultyShift,
   rulesetSaveFailChances,
@@ -755,8 +756,8 @@ export interface RulesetFightSeed {
 }
 
 export type RulesetFightSeedResult =
-  /** `standIn`: the party member the player plays while their own character is dead. `sheetsChanged`: the
-   *  first turn, begun with the fight, changed a party member's sheet. */
+  /** `standIn`: the party member the player plays while their own character is dead. `sheetsChanged`: entering
+   *  the fight or taking the first turn changed a party member's sheet. */
   { ok: true; fight: RulesetFightState; standIn?: string; sheetsChanged?: true } | { ok: false; error: string };
 
 /**
@@ -2208,12 +2209,14 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   // Whose turn it is is said once the player begins it, not while they set the party down ("Brom takes their turn" was logged before Begin).
   record(fight, deploy ? encounter.opening.filter((event) => event.type !== "turn") : encounter.opening);
   // And somebody who has it dying starts it with their recovery check.
-  const sheetsChanged =
+  const turnChangedSheets =
     !deploy &&
     startFirstTurn(definition, fight, (step) => {
       fight.encounter = step.state;
       record(fight, step.events);
     });
+  // Entering at 0 HP can change dying or spend a rescue before anyone takes a turn, even in a lost fight.
+  const sheetsChanged = turnChangedSheets || encounter.opening.some((event) => event.type === "dyingValue");
   for (const line of fight.adjustments) logger.info("[game/combat:ruleset] %s", line);
   // The player's own character dead, they play the first of the party still standing until that one
   // lives again ("1 and 3 together"), whoever they gave the Engine before.
@@ -3148,11 +3151,14 @@ function deathTrackOf(definition: RulesetDefinition, combatant: RulesetCombatant
   if (dying.kind === "value") {
     const wounded = value(dying.wounded);
     const doomed = value(dying.doomed);
+    const now = value(dying.track);
+    const recoveryDc = now > 0 && !combatant.defeated ? rulesetRecoveryDc(definition, combatant) : undefined;
     return {
-      dying: value(dying.track),
+      dying: now,
       diesAt: rulesetDiesAt(definition, combatant),
       ...(wounded > 0 ? { wounded } : {}),
       ...(doomed > 0 ? { doomed } : {}),
+      ...(recoveryDc !== undefined ? { recoveryDc } : {}),
     };
   }
   // The member's own top, since a plain track's maximum may be a value their sheet works out.
@@ -5698,6 +5704,14 @@ function rulesetCandidatesFrom(
         const care = results
           ? share(true, true) * careOf(contest.onCriticalWin ?? contest) + share(true, false) * careOf(contest)
           : chance * careOf(contest);
+        // First aid can harm the patient as well as the healer. Losing the last step costs a full rescue.
+        const increase = contest.onCriticalLoss?.raisesDying;
+        const track = increase && steadies ? deathTrackOf(definition, target) : undefined;
+        const patientRisk =
+          increase && track && "diesAt" in track
+            ? share(false, true) * Math.min(1, increase / Math.max(1, track.diesAt - track.dying))
+            : 0;
+        const risk = weighed.risk + patientRisk;
         // What a won result deals, by its own chance: a critical success's, else winning's.
         const harm = ally
           ? undefined
@@ -5730,8 +5744,7 @@ function rulesetCandidatesFrom(
                 ...(damage > 0 ? { damage } : {}),
                 ...(harm?.finish ? { finish: harm.finish } : {}),
               }),
-          // A critical failure costs the one trying, whether it treats a friend or works on a foe.
-          ...(weighed.risk > 0 ? { risk: weighed.risk } : {}),
+          ...(risk > 0 ? { risk } : {}),
           cost: price,
         });
       }
@@ -6803,7 +6816,7 @@ function weighContestResults(
   share: (success: boolean, critical: boolean) => number,
   worth: (result: RulesetCombatContestResult) => number,
 ): { setup: number; risk: number } {
-  const fall = contest.onCriticalLoss?.appliesToActor.length
+  const fall = contest.onCriticalLoss?.appliesToActor?.length
     ? (rulesetEffectWorth(
         definition,
         combat,
