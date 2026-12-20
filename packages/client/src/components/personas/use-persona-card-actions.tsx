@@ -788,9 +788,7 @@ export function usePersonaCardActions({
     {
       label: localizeUi("professorMari.handoff.ask"),
       icon: <MessageCircleQuestion size="0.75rem" />,
-      disabled: !personaId,
       onSelect: () => {
-        if (!personaId) return;
         requestProfessorMariOpen({
           destination: "omnibar",
           draft: localizeUi("professorMari.handoff.explainResourceDraft"),
@@ -811,10 +809,8 @@ export function usePersonaCardActions({
     {
       label: localizeUi("ui.cards.move.toCharacters"),
       icon: <ArrowRightLeft size="0.75rem" />,
-      disabled: !personaId || writeLock.busy,
-      onSelect: () => {
-        if (personaId) void moveCard({ id: personaId, name: personaForm.name, from: "persona" });
-      },
+      disabled: writeLock.busy,
+      onSelect: () => void moveCard({ id: personaId, name: personaForm.name, from: "persona" }),
     },
     {
       label: localizeUi("ui.personas.personaeditor.addPersonaAsCharacter"),
@@ -825,9 +821,8 @@ export function usePersonaCardActions({
     {
       label: localizeUi("ui.personas.personaeditor.duplicatePersona"),
       icon: <Copy size="0.75rem" />,
-      disabled: !personaId || duplicatePersona.isPending,
+      disabled: duplicatePersona.isPending,
       onSelect: () => {
-        if (!personaId) return;
         duplicatePersona.mutate(personaId, {
           onSuccess: () => {
             toast.success(localizeUi("ui.personas.personaeditor.personaDuplicated"));
@@ -861,7 +856,6 @@ export function usePersonaCardActions({
             showPngOption
             onClose={() => setExportDialogOpen(false)}
             onSelect={(format: ExportFormatChoice) => {
-              if (!personaId) return;
               setExportDialogOpen(false);
               if (format === "compatible-png") {
                 void api.download(`/characters/${personaId}/export-png`, "persona.png");
@@ -873,7 +867,7 @@ export function usePersonaCardActions({
           {avatarEditImage && avatarEditImage.ownerId === personaId && (
             <EntityAvatarLightbox
               key={`${personaId}-${avatarEditImage.image.id}`}
-              owner={{ kind: "persona", id: personaId! }}
+              owner={{ kind: "persona", id: personaId }}
               image={avatarEditImage.image}
               onUseAvatar={handleGeneratedAvatar}
               onClose={() => setAvatarEditImage((current) => (current === avatarEditImage ? null : current))}
@@ -978,9 +972,9 @@ export function usePersonaCardActions({
                   if (!writeLock.busy) openAvatarPicker();
                 },
                 onRemove: () => void handleAvatarRemove(),
-                onEdit: avatarPreview && personaId ? () => void openAvatarEditor() : undefined,
+                onEdit: avatarPreview ? () => void openAvatarEditor() : undefined,
                 editing: prepareAvatarEdit.isPending,
-                onOpenGallery: personaId ? () => scrollToSection("gallery") : undefined,
+                onOpenGallery: () => scrollToSection("gallery"),
                 onGenerate: () => {
                   if (!writeLock.busy) setAvatarGeneratorOpen(true);
                 },
@@ -1003,54 +997,52 @@ export function usePersonaCardActions({
             wardrobeJumps={wardrobeJumps.wardrobe}
             images={
               <EditorSection id="images">
-                {personaId && (
-                  <CardImagesTab
-                    entityKey={personaId}
-                    onJump={scrollToSection}
-                    onOpenAppearance={() => scrollToSection("appearance")}
-                    sheet={
-                      <CardCharacterSheetSection
-                        library="persona"
-                        cardId={personaId}
-                        cardName={personaForm.name ?? ""}
-                        characterSheetImageId={personaForm.characterSheetImageId}
-                        useAsReference={personaForm.useCharacterSheetAsReference}
-                        onChange={(patch) => {
-                          if (patch.characterSheetImageId !== undefined) {
-                            updateCardExtension("characterSheetImageId", patch.characterSheetImageId);
-                          }
-                          if (patch.useCharacterSheetAsReference !== undefined) {
-                            updateCardExtension("useCharacterSheetAsReference", patch.useCharacterSheetAsReference);
-                          }
-                        }}
-                        onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
-                      />
-                    }
-                    sprites={
-                      <CardSpritesTab
-                        library="persona"
-                        cardId={personaId}
-                        cardName={personaForm.name}
-                        defaultAppearance={personaForm.appearance || personaForm.description}
-                        defaultAvatarUrl={avatarPreview}
-                        wardrobe={wardrobeJumps.sprites(personaForm.wardrobe.items)}
-                      />
-                    }
-                    gallery={
-                      <CardGalleryTab
-                        library="persona"
-                        cardId={personaId}
-                        cardName={personaForm.name}
-                        onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
-                        avatarControl={{
-                          busy: writeLock.busy,
-                          pending: writeLock.kind === "gallery-avatar",
-                          onSetAvatar: handleSetGalleryAvatar,
-                        }}
-                      />
-                    }
-                  />
-                )}
+                <CardImagesTab
+                  entityKey={personaId}
+                  onJump={scrollToSection}
+                  onOpenAppearance={() => scrollToSection("appearance")}
+                  sheet={
+                    <CardCharacterSheetSection
+                      library="persona"
+                      cardId={personaId}
+                      cardName={personaForm.name ?? ""}
+                      characterSheetImageId={personaForm.characterSheetImageId}
+                      useAsReference={personaForm.useCharacterSheetAsReference}
+                      onChange={(patch) => {
+                        if (patch.characterSheetImageId !== undefined) {
+                          updateCardExtension("characterSheetImageId", patch.characterSheetImageId);
+                        }
+                        if (patch.useCharacterSheetAsReference !== undefined) {
+                          updateCardExtension("useCharacterSheetAsReference", patch.useCharacterSheetAsReference);
+                        }
+                      }}
+                      onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
+                    />
+                  }
+                  sprites={
+                    <CardSpritesTab
+                      library="persona"
+                      cardId={personaId}
+                      cardName={personaForm.name}
+                      defaultAppearance={personaForm.appearance || personaForm.description}
+                      defaultAvatarUrl={avatarPreview}
+                      wardrobe={wardrobeJumps.sprites(personaForm.wardrobe.items)}
+                    />
+                  }
+                  gallery={
+                    <CardGalleryTab
+                      library="persona"
+                      cardId={personaId}
+                      cardName={personaForm.name}
+                      onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
+                      avatarControl={{
+                        busy: writeLock.busy,
+                        pending: writeLock.kind === "gallery-avatar",
+                        onSetAvatar: handleSetGalleryAvatar,
+                      }}
+                    />
+                  }
+                />
               </EditorSection>
             }
           />
@@ -1063,7 +1055,7 @@ export function usePersonaCardActions({
             />
           </EditorSection>
           <LazyEditorSection key={`lorebook:${personaId}`} id="lorebook">
-            {personaId && <PersonaLorebookTab personaId={personaId} personaName={personaForm.name} />}
+            <PersonaLorebookTab personaId={personaId} personaName={personaForm.name} />
           </LazyEditorSection>
           <EditorSection id="stats">
             <CardStatsSection
