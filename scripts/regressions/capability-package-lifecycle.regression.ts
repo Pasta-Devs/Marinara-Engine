@@ -690,7 +690,8 @@ try {
     server: routeServer,
     hasRoute: () => false,
     addContentTypeParser: () => routeApp,
-    route: () => {
+    get: (path: string) => {
+      assert.equal(path, "/api/long-term-memory/status");
       registeredRoutes++;
     },
   } as Parameters<typeof registerCapabilityPrivilegedRoutes>[0];
@@ -729,7 +730,7 @@ try {
     server: { listening: false },
     hasRoute: () => false,
     addContentTypeParser: () => rootRouteApp,
-    route: (definition: { url: string }) => assert.equal(definition.url, "/api/root-package"),
+    get: (path: string) => assert.equal(path, "/api/root-package"),
   } as Parameters<typeof registerCapabilityPrivilegedRoutes>[0];
   const rootRoutePackage = installedPackage("root-package", ["agent"]);
   rootRoutePackage.manifest.permissions = ["routes"];
