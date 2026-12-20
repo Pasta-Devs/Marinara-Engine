@@ -20,6 +20,7 @@ import { isMessageShadowedByLiveStream } from "../../lib/generation-stream-polic
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import { ROLEPLAY_TTS_PARAGRAPH_EVENT, type RoleplayTTSParagraphDetail } from "../../lib/roleplay-vn-tts";
 import { ttsService } from "../../lib/tts-service";
+import { usePendingMessageDeleteIds } from "../../hooks/use-chats";
 import { usePageActivity } from "../../hooks/use-page-activity";
 import {
   appendContinuationMessageContent,
@@ -1466,11 +1467,14 @@ function RoleplayContent({
     }
     return getTranscriptRenderWindow(messages, { maxMountedMessages, startIndex });
   }, [maxMountedMessages, messages, transcriptAnchor]);
-  // If that row is later deleted, its successor should keep the last resolved position.
+  // A pending delete can hide the first row or clamp the window. Keep the pin until
+  // the server either restores the row or confirms its successor should take over.
+  const pendingDeletes = usePendingMessageDeleteIds(activeChatId);
   const firstInWindow = transcriptWindow.messages?.[0];
   if (
     transcriptAnchor &&
     firstInWindow &&
+    pendingDeletes.length === 0 &&
     (transcriptAnchor.index !== transcriptWindow.startIndex || transcriptAnchor.id !== firstInWindow.id)
   ) {
     setTranscriptAnchor({ id: firstInWindow.id, index: transcriptWindow.startIndex });

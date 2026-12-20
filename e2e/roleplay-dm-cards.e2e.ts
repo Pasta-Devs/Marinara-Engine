@@ -592,7 +592,11 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
   }
 });
 
-test("Story phone opens at the tapped text and preserves an older story window", async ({ page, request }) => {
+test("Story phone opens at the tapped text and preserves an older story window", async ({
+  page,
+  request,
+  isMobile,
+}) => {
   const raven = (await (
     await request.post("/api/characters", { data: { data: { name: "Raven", first_mes: "" } } })
   ).json()) as { id: string };
@@ -666,8 +670,37 @@ test("Story phone opens at the tapped text and preserves an older story window",
     expect(await mounted()).toEqual(before);
     await expect(card).toBeInViewport();
 
+    // A pending delete hides the pinned row. A rejection must restore the whole window.
+    const first = storyWindow.locator(`[data-message-id="${before[0]}"]`);
+    await first.scrollIntoViewIfNeeded();
+    if (isMobile) await first.click({ position: { x: 80, y: 24 } });
+    else await first.hover();
+    await first.getByRole("button", { name: "Delete", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete message" });
+    const path = `/api/chats/${story.id}/messages/${before[0]}`;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => url.pathname === path,
+      async (route) => {
+        if (route.request().method() !== "DELETE") return route.fallback();
+        await held;
+        await route.fulfill({ status: 404, json: { error: "Message not found" } });
+      },
+    );
+    try {
+      await dialog.getByRole("button", { name: "Delete message", exact: true }).click();
+      await expect.poll(async () => (await mounted())[0]).toBe(before[1]);
+      await expect(first).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect.poll(mounted).toEqual(before);
+
     // If the first visible message is deleted after the prepend, keep its successor at the top.
-    const removed = await request.delete(`/api/chats/${story.id}/messages/${before[0]}`);
+    const removed = await request.delete(path);
     expect(removed.ok(), await removed.text()).toBeTruthy();
     await page.evaluate(async (id) => {
       const { queryClient } = await import("/src/lib/query-client.ts" as string);
