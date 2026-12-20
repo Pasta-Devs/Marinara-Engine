@@ -34,7 +34,7 @@ export type StoryPerson = {
   seen: string | null;
   mood: string | null;
   outfit: string | null;
-  /** For this character's own prompt only, like the goal. */
+  /** Private, like the goal: for this character's own prompt, or one that writes everyone's reply. */
   thoughts: string | null;
   goal: string | null;
 };
@@ -128,26 +128,27 @@ export async function readStoryPeople(args: {
   });
 }
 
-/** What everyone in the Conversation may read: whether they are in the scene, where, their mood and what they wear. */
-export function storyPersonLine(person: StoryPerson, name: string): string {
+/**
+ * What everyone in the Conversation may read: whether they are in the scene, where, their mood and what they wear. With
+ * `withThoughts`, for their own prompt or one that writes everyone's reply at once, their thoughts and goal too.
+ */
+export function storyPersonLine(person: StoryPerson, name: string, options: { withThoughts?: boolean } = {}): string {
   const then = person.inScene ? "" : " then";
   const details = [
     person.inScene ? "in the scene now" : "not in the scene now",
     person.seen ? `${person.inScene ? "location" : "last seen"}: ${person.seen}` : null,
     person.mood ? `mood${then}: ${person.mood}` : null,
     person.outfit ? `outfit${then}: ${person.outfit}` : null,
+    options.withThoughts && person.thoughts ? `thoughts${then}: ${person.thoughts}` : null,
+    options.withThoughts && person.goal ? `goal${then}: ${person.goal}` : null,
   ].filter(Boolean);
   return `- ${name} (${details.join("; ")})`;
 }
 
-/** Their own thoughts and goal, for a prompt only they get. */
-export function storyPersonPrivateLines(person: StoryPerson): string[] {
-  const when = person.inScene ? "in the roleplay right now" : "when the roleplay last showed you";
-  const lines = [
-    person.thoughts ? `Your thoughts ${when}: ${person.thoughts}` : null,
-    person.goal ? `Your goal ${when}: ${person.goal}` : null,
-  ].filter((line) => line !== null);
-  return lines.length > 0
-    ? [...lines, "Nobody else in this chat knows this. Let it shape what you write; don't recite it."]
-    : [];
+/** Says who may know the thoughts and goals the rows above hold: for everyone's reply at once, or for one character's. */
+export function storyPrivacyLine(reader: { name: string; outOfCharacter: boolean } | null): string {
+  if (!reader) return "Thoughts and goals are private: the other characters don't know them.";
+  return reader.outOfCharacter
+    ? `${reader.name} is your character there, so only you know what they think and want, unless you share it.`
+    : `Only you know what ${reader.name} thinks and wants. Let it shape what you write; don't recite it.`;
 }

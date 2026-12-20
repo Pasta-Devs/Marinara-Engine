@@ -43,10 +43,10 @@ try {
     return { story: story.id, conversation: conversation.id };
   };
   const row = async (id: string) => (await chats.getById(id))!;
-  const choice = async (id: string) => {
+  const choice = async (id: string, key = "linkedRoleplayInStory") => {
     const { metadata } = await row(id);
     const parsed = typeof metadata === "string" ? JSON.parse(metadata) : metadata;
-    return (parsed as Record<string, unknown>).linkedRoleplayInStory;
+    return (parsed as Record<string, unknown>)[key];
   };
 
   const dms = await link("Texts", { roleplayDmCommandsEnabled: true });
@@ -102,8 +102,11 @@ try {
   };
   await connect(alone.id, plain.story);
   assert.equal(await choice(alone.id), false);
+  await chats.patchMetadata(dms.conversation, { linkedRoleplayStateShared: false });
   await connect(plain.story, dms.conversation);
   assert.equal(await choice(dms.conversation), false);
+  // Story details (#11206) belong to the Conversation: turned off, they stay off for another Roleplay too.
+  assert.equal(await choice(dms.conversation, "linkedRoleplayStateShared"), false);
   // Connecting the same two again keeps what was picked.
   await chats.patchMetadata(dms.conversation, { linkedRoleplayInStory: true });
   await connect(dms.conversation, plain.story);
