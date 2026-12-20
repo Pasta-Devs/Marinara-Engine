@@ -19173,6 +19173,8 @@
   "ui.panels.imagestyleprofileseditor.clone": "Clone",
   "ui.panels.imagestyleprofileseditor.default": "Default",
   "ui.panels.imagestyleprofileseditor.defaultStyle": "Default style",
+  "ui.panels.imagestyleprofileseditor.deleteProfile": "Delete style profile",
+  "ui.panels.imagestyleprofileseditor.deleteProfileConfirm": "Delete “{{name}}”? This cannot be undone.",
   "ui.panels.imagestyleprofileseditor.editing": "Editing",
   "ui.panels.imagestyleprofileseditor.finalNegativePrompt": "Final negative prompt",
   "ui.panels.imagestyleprofileseditor.finalPositivePrompt": "Final positive prompt",

@@ -92,6 +92,12 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
   // The copy is last in the list, below its fold, so the list scrolls to it.
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("wide.png"), animations: "disabled" });
+  const confirm = page.getByRole("dialog", { name: "Delete style profile", exact: true });
   await pane.getByRole("button", { name: "Delete", exact: true }).click();
+  await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(1);
+  await pane.getByRole("button", { name: "Delete", exact: true }).click();
+  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(0);
 });

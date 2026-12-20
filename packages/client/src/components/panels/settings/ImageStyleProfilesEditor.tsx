@@ -11,6 +11,7 @@ import {
   type ImageStyleProfile,
   type ImageStyleProfileSettings,
 } from "@marinara-engine/shared";
+import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { SearchInput } from "../../ui/SearchInput";
@@ -206,13 +207,20 @@ export function ImageStyleProfilesEditor({
     });
   }, [commit, selected.id, settings]);
 
-  const deleteSelected = useCallback(() => {
+  const deleteSelected = useCallback(async () => {
     if (selected.builtIn || settings.profiles.length <= 1) return;
+    const confirmed = await showConfirmDialog({
+      title: localizeUi("ui.panels.imagestyleprofileseditor.deleteProfile"),
+      message: localizeUi("ui.panels.imagestyleprofileseditor.deleteProfileConfirm", { name: selected.name }),
+      confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+      tone: "destructive",
+    });
+    if (!confirmed) return;
     const profiles = settings.profiles.filter((profile) => profile.id !== selected.id);
     const defaultProfileId = settings.defaultProfileId === selected.id ? profiles[0]!.id : settings.defaultProfileId;
     commit({ profiles, defaultProfileId });
     setSelectedId(defaultProfileId);
-  }, [commit, selected.builtIn, selected.id, settings]);
+  }, [commit, localizeUi, selected.builtIn, selected.id, selected.name, settings]);
 
   const parts: Array<{ id: EditorPart; label: string }> = [
     { id: "general", label: localizeUi("ui.panels.imagestyleprofileseditor.general") },
@@ -314,7 +322,7 @@ export function ImageStyleProfilesEditor({
               {localizeUi("ui.panels.imagestyleprofileseditor.reset")}
             </SettingsButton>
             <SettingsButton
-              onClick={deleteSelected}
+              onClick={() => void deleteSelected()}
               disabled={selected.builtIn || settings.profiles.length <= 1}
               variant="danger"
             >
