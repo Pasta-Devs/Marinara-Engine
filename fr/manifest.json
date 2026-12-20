@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "37a0c091f57d74637bdb55212f0327b3a7a377dd",
+  "sourceCommit": "a605dbd578e7c52006004c6c546551a0d9df2baa",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -24,13 +24,13 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "81dbf3982225e096f03732183bafbcc1dadbbddb212c5aa4fc7a5d672591787d",
-      "bytes": 58813
+      "sha256": "b4ae9c538ba59859915b225491eb07292a745946a66674ad727a124fd8f1a068",
+      "bytes": 59069
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "fcb7ae365fca13d03e7f96e6f9c0f722054a44cca77f10ed2bd13fb74f28b631",
-      "bytes": 20119
+      "sha256": "619c93f2dbde47f15b8d716e593c3434600b74f4234dc44d319b65cf6b7f27df",
+      "bytes": 20269
     },
     {
       "path": "agents/agents-overview.md",
