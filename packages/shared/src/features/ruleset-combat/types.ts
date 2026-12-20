@@ -1950,7 +1950,7 @@ export interface RulesetCombatContest extends RulesetCombatContestResult {
   /** In place of what winning does, on a critical success (1.862). */
   onCriticalWin?: RulesetCombatContestResult;
   /** Conditions on the actor, with the actor as their source, on a critical failure (1.862). */
-  onCriticalLoss?: { appliesToActor: Array<{ condition: string; rounds?: number; value?: number }> };
+  onCriticalLoss?: { appliesToActor?: Array<{ condition: string; rounds?: number; value?: number }> };
   /** Offered only on a target holding this, or only on one dying and not stable (1.193). */
   targetHolds?: string;
   /** Only where the actor put `targetHolds` on the target (1.553): Grappler's pin. */

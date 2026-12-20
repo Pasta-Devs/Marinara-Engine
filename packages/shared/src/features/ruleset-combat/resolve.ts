@@ -2938,7 +2938,8 @@ function recoveryCheck(ctx: RulesetCombatContext, actor: RulesetCombatant): void
   const from = trackValue(ctx, actor, dying.track);
   const { count, sides } = dying.recovery.dice;
   const kept = sumOf(rollRulesetDice(ctx.roll, count, sides));
-  const difficulty = dying.recovery.dc + from;
+  // Only a fixed recovery DC is read here.
+  const difficulty = (typeof dying.recovery.dc === "number" ? dying.recovery.dc : 0) + from;
   const band = recoveryBand(kept, difficulty, sides);
   const to = from + RULESET_RECOVERY_CHANGE[band];
   if (to > 0) moveDying(ctx, actor, "recovery", from, to, { kept, difficulty, band });

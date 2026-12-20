@@ -6803,7 +6803,7 @@ function weighContestResults(
   share: (success: boolean, critical: boolean) => number,
   worth: (result: RulesetCombatContestResult) => number,
 ): { setup: number; risk: number } {
-  const fall = contest.onCriticalLoss?.appliesToActor.length
+  const fall = contest.onCriticalLoss?.appliesToActor?.length
     ? (rulesetEffectWorth(
         definition,
         combat,

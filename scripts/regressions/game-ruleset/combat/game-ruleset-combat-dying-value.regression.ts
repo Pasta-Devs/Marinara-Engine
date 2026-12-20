@@ -10,6 +10,7 @@
  *   - What stays as it was: a side with nobody standing loses, an opponent at 0 is out, and a 5e fight of one seed.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
@@ -223,6 +224,182 @@ test("what the schema refuses, naming the key", () => {
   parsed(valueRules((_dying, doc) => (doc.sheet.live.tracks.find((one: any) => one.id === "dying").default = 0)));
 });
 
+/** The text with a first-aid contest on the dying, and four results where a critical failure may be said. */
+const contestRules = (
+  contest: Record<string, unknown>,
+  edit: (dying: Record<string, any>, doc: Record<string, any>) => void = () => {},
+) =>
+  valueRules((dying, doc) => {
+    doc.combat.contests = [
+      ...(doc.combat.contests ?? []),
+      {
+        id: "first_aid",
+        label: "First aid",
+        budget: "action",
+        attacker: { checks: ["might"] },
+        targets: "ally",
+        targetDying: true,
+        onWin: { stabilizes: true },
+        ...contest,
+      },
+    ];
+    edit(dying, doc);
+  });
+const fourResults = (_dying: Record<string, any>, doc: Record<string, any>) => {
+  doc.resolution.outcomes = {
+    by: "margin",
+    tiers: [
+      { id: "crit_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+      { id: "success", label: "Success", atLeast: 0, success: true },
+      { id: "failure", label: "Failure", atLeast: -9 },
+      { id: "crit_failure", label: "Critical failure", critical: true },
+    ],
+  };
+  Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+};
+/** An entry with these mechanics in a spell book of its own, and a use of a pack item with them. */
+const withEntry = (
+  mechanics: Record<string, unknown>,
+  edit = (_dying: Record<string, any>, _doc: Record<string, any>) => {},
+) =>
+  valueRules((dying, doc) => {
+    doc.catalogs.push({
+      id: "cures",
+      label: "Cures",
+      feeds: ["spells"],
+      entries: [
+        {
+          id: "x",
+          label: "x",
+          rows: [{ list: "spells", values: { name: "x", level: 1, prepared: true } }],
+          mechanics: { kind: "heal", targets: "ally", range: 60, ...mechanics },
+        },
+      ],
+    });
+    edit(dying, doc);
+  });
+const withItemUse = (use: Record<string, unknown>) =>
+  valueRules((_dying, doc) => {
+    doc.items = { categories: [{ id: "gear", label: "Gear" }] };
+    doc.catalogs.push({
+      id: "kit",
+      label: "Kit",
+      holds: "items",
+      entries: [
+        { id: "salve", label: "Salve", item: { category: "gear", use: { kind: "heal", budget: "action", ...use } } },
+      ],
+    });
+  });
+const withFields = (count: number) =>
+  valueRules((_dying, doc) => {
+    while (doc.sheet.fields.length < count)
+      doc.sheet.fields.push({
+        id: `potential_${doc.sheet.fields.length}`,
+        label: "Potential",
+        type: "number",
+        min: 0,
+        max: 101,
+        default: 0,
+      });
+  });
+
+test("what parses of the recovery DC, the rescue, the contest's recovery and the spared wounds", () => {
+  parsed(valueRules((dying) => (dying.recovery.dc = { derived: "dies_at" })));
+  parsed(valueRules((dying) => (dying.recovery.dc = { const: 9 })));
+  parsed(valueRules((dying) => (dying.rescue = { pool: "hit_dice" })));
+  parsed(contestRules({ recoveryDc: 5 }));
+  parsed(contestRules({ recoveryDc: 0 }));
+  parsed(contestRules({ recoveryDc: 5, onCriticalLoss: { raisesDying: 1 } }, fourResults));
+  parsed(
+    contestRules(
+      { recoveryDc: 5, onCriticalLoss: { appliesToActor: [{ condition: "unconscious" }], raisesDying: 2 } },
+      fourResults,
+    ),
+  );
+  parsed(withEntry({ sparesWounded: true }));
+  parsed(withItemUse({ sparesWounded: true }));
+  parsed(withFields(320));
+});
+
+test("what the schema refuses of them, naming the key", () => {
+  refused(
+    valueRules((dying) => (dying.recovery.dc = { derived: "nope" })),
+    /combat\.dying\.recovery\.dc\b.*nope/,
+  );
+  for (const dc of [0, 101, 9.5]) {
+    refused(
+      valueRules((dying) => (dying.recovery.dc = { const: dc })),
+      /combat\.dying\.recovery\.dc\b/,
+    );
+  }
+  refused(
+    valueRules((dying) => (dying.rescue = { pool: "nowhere" })),
+    /combat\.dying\.rescue\.pool: .*nowhere/,
+  );
+  refused(
+    valueRules((dying) => (dying.rescue = { pool: "hp" })),
+    /combat\.dying\.rescue\.pool: .*health/,
+  );
+  const notValue = (edit: (doc: Record<string, any>) => void) => {
+    const doc = JSON.parse(fiveEText);
+    edit(doc);
+    return doc;
+  };
+  refused(
+    notValue((doc) =>
+      doc.combat.contests.push({ ...doc.combat.contests[0], id: "aid", targetDying: true, recoveryDc: 5 }),
+    ),
+    /recoveryDc/,
+  );
+  refused(contestRules({ recoveryDc: 5, targetDying: undefined }), /recoveryDc: .*targetDying/);
+  refused(contestRules({ recoveryDc: 5, difficulty: 10 }), /one of them/);
+  refused(contestRules({ recoveryDc: 5, defender: { checks: ["might"] } }), /one of them/);
+  refused(contestRules({ recoveryDc: 5, defenderDc: { save: "con_save" } }), /one of them/);
+  refused(contestRules({ recoveryDc: 5, pulls: true, targetHolds: "grappled" }), /recoveryDc|pulls/);
+  refused(contestRules({ recoveryDc: 5, from: { holding: "grappled" } }), /recoveryDc/);
+  refused(contestRules({ recoveryDc: 101 }), /recoveryDc/);
+  // A pool fight adds up no total to meet it with.
+  const poolFight = JSON.parse(
+    readFileSync(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url), "utf8"),
+  );
+  poolFight.combat.contests = [
+    {
+      id: "aid",
+      label: "Aid",
+      budget: "act",
+      attacker: { checks: ["x"] },
+      recoveryDc: 5,
+      targetDying: true,
+      onWin: { stabilizes: true },
+    },
+  ];
+  refused(poolFight, /recoveryDc: A pool fight counts successes/);
+  refused(
+    contestRules({ onCriticalLoss: { raisesDying: 1 }, difficulty: 10, targetDying: undefined }, fourResults),
+    /raisesDying: .*targetDying/,
+  );
+  refused(
+    contestRules({ recoveryDc: 5, onCriticalLoss: { raisesDying: 1 } }, (dying, doc) => {
+      fourResults(dying, doc);
+      doc.combat.dying = JSON.parse(fiveEText).combat.dying;
+    }),
+    /raisesDying/,
+  );
+  refused(contestRules({ recoveryDc: 5, onCriticalLoss: { raisesDying: 11 } }, fourResults), /raisesDying/);
+  refused(contestRules({ recoveryDc: 5, onCriticalLoss: {} }, fourResults), /onCriticalLoss/);
+  refused(withEntry({ kind: "buff", sparesWounded: true }), /sparesWounded/);
+  refused(
+    withEntry({ sparesWounded: true }, (dying) => delete dying.wounded),
+    /sparesWounded: .*wounded/,
+  );
+  refused(
+    withEntry({ sparesWounded: true }, (_dying, doc) => (doc.combat.dying = JSON.parse(fiveEText).combat.dying)),
+    /sparesWounded: .*wounded/,
+  );
+  refused(withItemUse({ kind: "buff", sparesWounded: true }), /sparesWounded/);
+  refused(withFields(321), /fields/);
+});
+
 test("the install gate", () => {
   const gate =
     'A ruleset whose dying is a value (combat.dying.kind "value") requires schemaVersion 2 and capabilityApi 1.875 or newer';
@@ -233,6 +410,32 @@ test("the install gate", () => {
   assert.equal(issue(875, doc), null);
   const fiveE = JSON.parse(fiveEText);
   assert.notEqual(issue(874, fiveE), gate, "a 5e dying rule is untouched");
+});
+
+test("the install gate for the recovery DC, the rescue, the contest's recovery, spared wounds and more fields", () => {
+  const issue = (minor: number, doc: unknown, catalogs?: ReadonlyMap<string, unknown>) =>
+    getCapabilityPackageInstallIssue(manifest(minor) as never, doc, catalogs);
+  const keys: Record<string, Record<string, any>> = {
+    "a recovery DC read off the sheet": valueRules((dying) => (dying.recovery.dc = { derived: "dies_at" })),
+    "a rescue": valueRules((dying) => (dying.rescue = { pool: "hit_dice" })),
+    "a contest's recoveryDc": contestRules({ recoveryDc: 5 }),
+    "a contest's raisesDying": contestRules({ recoveryDc: 5, onCriticalLoss: { raisesDying: 1 } }, fourResults),
+    "sparesWounded on an entry": withEntry({ sparesWounded: true }),
+    "sparesWounded on an item use": withItemUse({ sparesWounded: true }),
+    "more than 240 fields": withFields(241),
+  };
+  for (const [name, doc] of Object.entries(keys)) {
+    parsed(doc);
+    assert.match(issue(875, doc) ?? "", /1\.876/, name);
+    assert.equal(issue(876, doc), null, name);
+  }
+  // A catalog kept in its own file carries them as often as an inline one.
+  const entry = withEntry({ sparesWounded: true }).catalogs.find((one: any) => one.id === "cures");
+  const bare = valueRules();
+  assert.match(issue(875, bare, new Map([["cures.json", entry]])) ?? "", /1\.876/);
+  assert.equal(issue(876, bare, new Map([["cures.json", entry]])), null);
+  assert.equal(issue(875, valueRules()), null, "a value rule with none of them is still 1.875");
+  assert.equal(issue(875, withFields(240)), null);
 });
 
 // ── The fights ──

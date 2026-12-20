@@ -6564,7 +6564,13 @@ function contestActions(
         ...contestResult(contest.onWin, perCell),
         ...(contest.onCriticalWin ? { onCriticalWin: contestResult(contest.onCriticalWin, perCell) } : {}),
         ...(contest.onCriticalLoss
-          ? { onCriticalLoss: { appliesToActor: contest.onCriticalLoss.appliesToActor.map((entry) => ({ ...entry })) } }
+          ? {
+              onCriticalLoss: {
+                ...(contest.onCriticalLoss.appliesToActor
+                  ? { appliesToActor: contest.onCriticalLoss.appliesToActor.map((entry) => ({ ...entry })) }
+                  : {}),
+              },
+            }
           : {}),
       },
     };
