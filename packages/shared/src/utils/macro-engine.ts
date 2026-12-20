@@ -155,7 +155,7 @@ export interface MacroDecisionAnswers {
 export interface ResolveMacroOptions {
   trimResult?: boolean;
   /** Agent XML templates interpolate escaped fields but store and compare raw chat variables. */
-  xmlVariables?: { escape: (text: string) => string; decode: (text: string) => string };
+  interpolatedValues?: { encode: (text: string) => string; decode: (text: string) => string };
   /** Observe resolved Persona example leaves without changing macro evaluation. */
   onPersonaExampleResolved?: (text: string) => void;
   /**
@@ -379,7 +379,7 @@ function nestedMacroOptions(options: ResolveMacroOptions): ResolveMacroOptions {
 }
 
 function macroOperandOptions(options: ResolveMacroOptions): ResolveMacroOptions {
-  return { ...nestedMacroOptions(options), trimResult: false, xmlVariables: undefined };
+  return { ...nestedMacroOptions(options), trimResult: false };
 }
 
 /**
@@ -2039,9 +2039,13 @@ function evaluateParsedCondition(
   options: ResolveMacroOptions,
 ): boolean {
   const parsed = withoutChoiceCriteria(written);
-  const left = resolveConditionalOperand(parsed.left, ctx, options);
+  const operand = (raw: string) => {
+    const value = resolveConditionalOperand(raw, ctx, options);
+    return options.interpolatedValues?.decode(value) ?? value;
+  };
+  const left = operand(parsed.left);
   if (parsed.operator === "truthy") return left.trim().length > 0 && !/^(false|0|no|off|null|undefined)$/i.test(left);
-  const right = resolveConditionalOperand(parsed.right ?? "", ctx, options);
+  const right = operand(parsed.right ?? "");
   // No answer means no, whatever the comparison: without this, `decision_choice:"mood"
   // != "calm"` would compare "" with "calm" and read as true on every turn for a user
   // with no Decision model. Checked after both sides resolve, so both are recorded.
@@ -2661,16 +2665,15 @@ function resolveVariableOperationMacros(input: string, ctx: MacroContext, option
     };
 
     const writeOperand = () => {
-      // A write can mix already escaped character fields, settings and chat values. Render the
-      // whole operand the same way, then remove exactly one layer before storing the raw value.
-      const text = resolveMacros(writeMatch?.[3] ?? "", ctx, { ...nestedMacroOptions(options), trimResult: false });
-      return options.xmlVariables?.decode(text) ?? text;
+      // A write can mix character fields, settings and chat values. Store their original text.
+      const text = resolveMacros(writeMatch?.[3] ?? "", ctx, macroOperandOptions(options));
+      return options.interpolatedValues?.decode(text) ?? text;
     };
 
     switch (op) {
       case "getvar": {
         const value = readLocalVariable() ?? "";
-        return options.xmlVariables?.escape(value) ?? value;
+        return options.interpolatedValues?.encode(value) ?? value;
       }
       case "setvar":
         writeLocalVariable(writeOperand());
@@ -3787,11 +3790,10 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   // Variable operations — resolve left-to-right so lorebook entries can set values for later entries.
   result = resolveVariableOperationMacros(result, ctx, options);
 
-  // Case transforms. XML entity names are case-sensitive, even inside uppercase text.
-  result = result.replace(/\{\{uppercase\}\}([\s\S]*?)\{\{\/uppercase\}\}/gi, (_, inner: string) => {
-    const upper = inner.toUpperCase();
-    return options.xmlVariables ? upper.replace(/&(?:AMP|LT|GT|QUOT|APOS);/g, (entity) => entity.toLowerCase()) : upper;
-  });
+  // Case transforms
+  result = result.replace(/\{\{uppercase\}\}([\s\S]*?)\{\{\/uppercase\}\}/gi, (_, inner) =>
+    (inner as string).toUpperCase(),
+  );
   result = result.replace(/\{\{lowercase\}\}([\s\S]*?)\{\{\/lowercase\}\}/gi, (_, inner) =>
     (inner as string).toLowerCase(),
   );
@@ -3827,7 +3829,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     if (ctx.deferredPresetVariableNames?.has(name)) return match;
     const chatValue = readMacroVariable(ctx.localVariables, name);
     if (chatValue === undefined) return match;
-    return options.xmlVariables?.escape(chatValue) ?? chatValue;
+    return options.interpolatedValues?.encode(chatValue) ?? chatValue;
   });
 
   // Agent data

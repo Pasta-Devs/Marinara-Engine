@@ -937,6 +937,29 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "XML agent conditions compare variables with fields and settings without decoding literal entities",
+    run() {
+      const context = makeRegressionAgentContext({
+        characters: [{ id: "a", name: "A&B", description: "" }],
+        chatMacroVariables: { label: "A&B", literal: "A&amp;B" },
+      });
+      const template =
+        "{{setvar::copy::A&amp;B}}" +
+        "{{#if var:label == char}}character {{/if}}" +
+        '{{#if var:label == "{{tone}}"}}setting {{/if}}' +
+        "{{#if var:copy == var:literal}}literal {{/if}}<name>{{getvar::copy}}</name>";
+      const settings = { tone: "A&B" };
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context),
+        "character setting literal <name>A&amp;B</name>",
+      );
+      assert.equal(
+        renderAgentPromptTemplate(template, settings, context, { escapeValues: true }),
+        "character setting literal <name>A&amp;amp;B</name>",
+      );
+    },
+  },
+  {
     name: "XML agent templates uppercase variable text before escaping it and preserve authored tags",
     run() {
       const context = makeRegressionAgentContext({ chatMacroVariables: { routeLabel: "a&b <c>" } });
