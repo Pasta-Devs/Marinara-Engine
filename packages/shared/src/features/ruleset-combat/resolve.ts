@@ -17531,11 +17531,14 @@ function killsTheFallen(
   for (const { track, by } of action.tracks) {
     if (by > 0 && rulesetImmuneToCondition(target, track, ctx.definition)) continue;
     writeRulesetSheet(ctx.definition, left, { op: "track", track, by });
+    // Each is settled as it moves: one that kills does, whatever a later one takes back.
+    if (
+      trackValue(ctx, left, dying.track) >= rulesetDiesAt(ctx.definition, left) ||
+      rulesetActiveConditions(ctx.definition, ctx.combat, left, ctx.state).some((entry) => entry.defeats)
+    )
+      return true;
   }
-  return (
-    trackValue(ctx, left, dying.track) >= rulesetDiesAt(ctx.definition, left) ||
-    rulesetActiveConditions(ctx.definition, ctx.combat, left, ctx.state).some((entry) => entry.defeats)
-  );
+  return false;
 }
 
 /** A blow that slays (1.187): somebody it may kill, left at its health or less, dies outright on a

@@ -1835,6 +1835,16 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     ["killed at the lowest health, dropped", { wounded: 3 }, { ...byEffect, killsAtMost: 10 }, 2],
     ["killed at the lowest health, dying", down({ dying: 3 }), { ...byEffect, killsAtMost: 10 }, 2],
     ["a level that kills", { wounded: 3 }, { tracks: [{ track: "exhaustion", by: 1 }] }],
+    [
+      "a level that kills, taken back by the same blow",
+      { wounded: 3 },
+      {
+        tracks: [
+          { track: "exhaustion", by: 1 },
+          { track: "exhaustion", by: -1 },
+        ],
+      },
+    ],
     ["doomed to nothing", { doomed: 2 }, { tracks: [{ track: "doomed", by: 1 }] }, 12, 3],
     ["dying raised to the limit after it", { wounded: 3 }, { tracks: [{ track: "dying", by: 4 }] }],
   ];
