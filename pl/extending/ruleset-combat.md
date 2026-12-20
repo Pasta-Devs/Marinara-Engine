@@ -351,23 +351,27 @@ Niektóre systemy prowadzą umieranie jako jedną liczbę, która rośnie i male
   "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
   "damageWhileDown": { "normal": 1, "critical": 2 },
   "condition": "unconscious",
-  "movesInitiative": true
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
 }
 ```
 
 | Klucz | Co robi |
 | --- | --- |
 | `track` | Licznik, który niesie powalona postać. Wymagane. |
-| `wounded` | Opcjonalne. Drugi licznik: za każdym razem, gdy umieranie się kończy, rośnie o 1, a postać, która upadnie ponownie, zaczyna umierać o tyle wyżej. |
+| `wounded` | Opcjonalne. Drugi licznik: za każdym razem, gdy umieranie się kończy, rośnie o 1, chyba że kończy je `rescue` albo leczenie z `sparesWounded`. Postać, która upadnie ponownie, zaczyna umierać o tyle wyżej. |
 | `doomed` | Opcjonalne. Trzeci licznik, który obniża liczbę zabijającą. Czyści się, gdy postać umiera. |
 | `diesAt` | Gdzie licznik zabija: liczba całkowita od 1 do 20 albo wartość wyliczana przez twoją kartę, żeby atut mógł ją podnieść. |
 | `down` | Na jaką wartość licznik ustawia cios, który powala postać, i na jaką robi to trafienie krytyczne. Od 1 do 10 każde. |
-| `recovery` | Zwykły test wykonywany na początku każdej tury postaci: jedna kość (`count` zawsze 1) o `sides` od 2 do 1000, przeciw `dc` plus bieżący licznik. |
+| `recovery` | Zwykły test wykonywany na początku każdej tury postaci: jedna kość (`count` zawsze 1) o `sides` od 2 do 1000, przeciw `dc` plus bieżący licznik. `dc` to liczba całkowita od 1 do 100 albo, od Capability API 1.876, wartość wyliczana przez twoją kartę, żeby atut mógł ją obniżyć. |
 | `damageWhileDown` | O ile cios podnosi licznik, gdy postać jest powalona, i o ile robi to trafienie krytyczne. |
 | `condition` | Opcjonalne. Stan, w którym jest powalona postać. |
 | `movesInitiative` | Opcjonalne, tylko `true`. Postać, która upada, wykonuje swoją turę tuż przed turą, w której upadła. |
+| `rescue` | Opcjonalne (Capability API 1.876). `pool` wskazuje pulę bieżącą, na przykład punkty bohatera, która jest wydawana w całości, by utrzymać postać przy życiu, gdy licznik by ją zabił. Nie może to być pula, w której trzymane jest zdrowie. |
 
 `track`, `wounded` i `doomed` muszą być trzema różnymi zwykłymi torami bieżącymi. Tor ran jest odrzucany, tak samo tor, który może być ukryty, i tor, na którym trzymane jest zdrowie. Każdy liczy od 0, więc `min` lub `default` inne niż 0 jest odrzucane, tak samo jak `startFrom`. Stałe `diesAt`, zapisane jako liczba lub jako `const`, musi być liczbą całkowitą od 1 do 20 i nie może przekraczać maksimum `track`. `diesAt` wyliczane przez twoją kartę jest przycinane do tego maksimum, więc daj torowi umierania maksimum co najmniej tak wysokie jak najwyższy próg, jaki może dać `diesAt`. W przeciwnym razie licznik nie odczyta progu, a postać na progu wyglądałaby tak samo jak ta, której do niego brakuje jednego kroku.
+
+`recovery.dc` wyliczane przez twoją kartę jest odczytywane z karty umierającej postaci przy każdym teście. Ułamek jest obcinany do liczby całkowitej, a wynik jest trzymany między 1 a 100. Jeśli karta nie daje żadnej liczby, `dc` wynosi 1.
 
 Co z tym robi walka, dla członka drużyny z kartą:
 
@@ -379,14 +383,16 @@ Co z tym robi walka, dla członka drużyny z kartą:
 | Obrażenia w czasie powalenia | Licznik rośnie o `damageWhileDown.normal` albo `.critical` po trafieniu krytycznym lub takiej krytycznej porażce. Zranienie nie jest dodawane ponownie. |
 | Licznik dochodzi do 0 po teście albo ktoś stabilizuje postać | Zranienie rośnie o 1. Postać nadal ma 0 zdrowia i zachowuje `condition`, a nie wykonuje już testów. |
 | Obrażenia, gdy postać jest ustabilizowana na 0 | Umieranie zaczyna się od nowa, jakby postać właśnie upadła, razem ze zranieniem. |
-| Uleczenie powyżej 0 | `condition` schodzi, a postać działa w następnej turze. Ktoś, kto jeszcze umierał, trafia na 0, a zranienie rośnie o 1. Ktoś, kto był już ustabilizowany, dostał zranienie, gdy licznik doszedł do 0, a leczenie zostawia je bez zmian. |
+| Uleczenie powyżej 0 | `condition` schodzi, a postać działa w następnej turze. Ktoś, kto jeszcze umierał, trafia na 0, a zranienie rośnie o 1, chyba że leczenie ma `sparesWounded`. Ktoś, kto był już ustabilizowany, dostał zranienie, gdy licznik doszedł do 0, a leczenie zostawia je bez zmian. |
 | Licznik dochodzi do `diesAt` pomniejszonego o zagładę | Postać nie żyje. Najpierw czyści się zagłada, potem umieranie jest zapisywane jako `diesAt`, więc karta nadal odczytuje śmierć. |
+| Licznik doszedłby do tego progu, przy `rescue` | Jeśli pula ma co najmniej 1, wydawana jest cała i postać żyje: licznik przechodzi na 0, zranienie zostaje bez zmian, a postać leży ustabilizowana na 0 zdrowia z nałożonym `condition`. Przy pustej puli postać umiera. |
 | Zagłada obniża próg do 0 | Natychmiastowa śmierć. |
 
 Kilka szczegółów:
 
 - **Stan zostaje nałożony.** Dopóki ktoś jest na 0 pod tą regułą, nic nie zdejmuje z niego `condition`: ani obrażenia, ani wygasły zegar, ani koniec walki. Schodzi, gdy zostanie uleczony powyżej 0. Inny stan, który kończy się od obrażeń, nadal się kończy.
 - **Umieranie zaczyna się pierwsze.** Wszystko, co upadek potem uruchamia, liczy się jako szkoda w czasie powalenia: upadek latającego albo szkoda od efektu, który jego koncentracja powstrzymywała.
+- **Co obejmuje ratunek.** Odpowiada na każdy wzrost licznika do progu: upadek, cios w czasie powalenia, nieudany test odzyskiwania sił albo krytyczną porażkę przy udzielaniu pierwszej pomocy. Działa samoczynnie, a dziennik mówi, co wydano. Gdy zagłada obniża próg do miejsca, w którym postać stoi, nic się nie wydaje i postać ginie. Tak samo działa efekt zabijający od razu, a na cios, który i tak na pewno zabije, nic się nie wydaje. Po ratunku kolejny cios znów zaczyna umieranie, tak jak u każdego ustabilizowanego.
 - **Test jest zwykły.** Efekty zmieniające rzuty obronne go nie dotyczą.
 - **Wejście na 0.** Postać, która zaczyna walkę z 0 zdrowia, jest odczytywana z karty: licznik umierania powyżej 0 jest zachowywany, a licznik 0 oznacza ustabilizowanie tylko tam, gdzie karta niesie znak stabilności. W przeciwnym razie postać zaczyna umierać od `down.normal` plus zranienie, jakby właśnie upadła. Licznik umierania pozostawiony postaci ze zdrowiem powyżej 0 jest czyszczony na początku walki, bez dodawania zranienia. Członek drużyny, który jest stworzeniem z bestiariusza z kartą, podlega tej samej regule.
 - **Przeciwnicy i sojusznicy bez karty.** Przeciwnik na 0 wypada z walki, jak w każdej walce, i tak samo sojusznik walczący z bloku statystyk bez karty.
@@ -396,16 +402,47 @@ Kilka szczegółów:
 
 Poza walką ta sama reguła działa dla poleceń karty od Mistrza Gry, przycisku **odpoczynku**, użytych przedmiotów i przedmiotów, które ranią przy dotyku. Zranienie kogoś na 0 podnosi umieranie, tak samo jak każda szkoda zadana przez stan w miarę upływu dni: trzy dni, z których każdy rani, podnoszą je trzy razy, czy mijają razem, czy pojedynczo, a szkoda, która sprowadza postać na 0, zaczyna umieranie. Uleczenie je kończy i podnosi zranienie, jeśli postać jeszcze umierała, a martwej postaci zwykłe polecenie nie leczy ani nie przywraca odpoczynkiem. W jednej odpowiedzi Mistrza Gry upadek liczy się raz, jakkolwiek jest zapisany: umieranie rośnie o większą z liczb, tej, którą Mistrz Gry wpisał ręcznie, i tej z reguły, nigdy o ich sumę. Własne zmiany gracza na karcie nie uruchamiają reguły, choć karta na progu nadal odczytuje się jako martwa. Zdrowie trzymane na torze, a nie w puli, nie jest rozstrzygane poza walką, tak jak przy rodzaju saves.
 
+`rescue` i `sparesWounded` działają tam także. Szkody rozstrzyga się w kolejności zapisu, więc późniejsza zastaje pulę pustą. Gdy postać umiera, podsumowanie karty dla Mistrza Gry podaje licznik wraz z progiem i liczbę, którą musi osiągnąć jej następny test odzyskiwania sił: "Dying 2 of 4 (recovery DC 12)".
+
 Co zostaje przy Mistrzu Gry:
 
-- Każdy sposób utraty umierania, który kosztuje zasób, jakiego walka nie może wydać, na przykład pula punktów czyszcząca umieranie bez dodawania zranienia.
+- Wydanie puli, żeby przestać umierać, zanim licznik by zabił. `rescue` działa tylko na progu.
 - Natychmiastowa śmierć od jednego ogromnego ciosu. Reguła nie odczytuje `instantDeath`.
 - Koniec zranienia po leczeniu albo odpoczynku. To dzieje się poza walką.
 - Ataki nieśmiercionośne i regeneracja, która trzyma umieranie poniżej śmierci.
 - Testy odzyskiwania sił przeciwników.
 - Testy odzyskiwania sił w fabule, które Mistrz Gry może rozegrać, zapisując umieranie w górę lub w dół ręcznie.
 
-Zestaw zasad, który używa tego klucza, deklaruje Capability API 1.875, a starszy Engine go odrzuca.
+Zestaw zasad, który używa tego klucza, deklaruje Capability API 1.875, a starszy Engine go odrzuca. `recovery.dc` odczytywane z karty, `rescue`, `sparesWounded` oraz `recoveryDc` i `raisesDying` w teście przeciwstawnym wymagają 1.876.
+
+<a id="first-aid-and-healing-that-spares-wounded"></a>
+
+#### Pierwsza pomoc i leczenie, które nie podnosi zranienia
+
+Pierwsza pomoc to test przeciwstawny przeciw własnej liczbie odzyskiwania sił umierającej postaci (Capability API 1.876). `recoveryDc` jest dodawane do tego, co postać musiałaby osiągnąć w teście odzyskiwania sił w tej chwili:
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+Dla kogoś przy umieraniu 2 z `dc` równym 10 jest to test przeciw 17. Sukces zostawia postać ustabilizowaną, a zranienie rośnie o 1 jak zwykle. Krytyczna porażka podnosi jej umieranie o 1, co może ją zabić albo uruchomić `rescue`.
+
+- **`recoveryDc`** to liczba od 0 do 100. Wymaga `"targetDying": true` i reguły umierania z `kind: "value"`, a zajmuje miejsce `defender`, `difficulty` i `defenderDc`. Walka oferuje ten test tylko przeciw komuś, kto umiera i nie jest jeszcze ustabilizowany.
+- **`onCriticalLoss.raisesDying`** to liczba całkowita od 1 do 10. Wymaga tych samych dwóch rzeczy oraz walki z czterema wynikami (`attackRoll.outcomes` ustawione na `"resolution"`), jak wszystko w `onCriticalLoss`. Może stać samo albo obok `appliesToActor`.
+- **Potrzebne narzędzie.** Noszony przedmiot może trzymać stan na tym, kto go nosi (`worn.keepsOn`), a `actorHolds` testu może tego stanu wymagać, więc pierwsza pomoc jest oferowana tylko komuś, kto ma narzędzia pod ręką.
+
+Leczenie, które kończy umieranie bez podnoszenia zranienia, mówi `"sparesWounded": true`, we wpisie katalogu albo w użyciu przedmiotu. Ten klucz jest odrzucany przy czymkolwiek innym niż `heal` oraz w zestawie zasad, którego reguła umierania nie ma `wounded`.
 
 <a id="four-degrees-of-success"></a>
 
@@ -1200,12 +1237,12 @@ Suma 8 chybia o 7, co jest porażką, a naturalna 1 przesuwa wynik o jeden przed
 
 - **`defenderDc`** to `{ "save": <save id> }` albo `{ "check": <id in combat.checks> }`, z opcjonalnym `base` od 0 do 100 (10, gdy go pominięto). Trudność to `base` plus liczba celu dla tego rzutu obronnego lub testu w chwili testu przeciwstawnego. Cel bez liczby dla niego liczy się jako 0.
 - **Co liczy trudność.** Liczą się modyfikatory stanów celu do tego rzutu obronnego lub testu, stałe liczby i wartości odczytane z jego karty przez `add`, a modyfikatory jednego rodzaju liczą się tak jak w [Liczby tego samego rodzaju](#numbers-of-one-kind). Nie liczy się nic, co należy do rzutu, bo cel żadnego nie wykonuje: kości dodane do rzutu, rzucanie dwa razy z zachowaniem lepszego lub gorszego wyniku, premia odłożona na po rzucie, osłona i oblanie rzutu obronnego bez rzucania.
-- **Jedno z trzech.** Test przeciwstawny wskazuje jedno z `defender`, `difficulty` i `defenderDc`. `defenderDc` jest odrzucane w walce `dice-pool` lub `symbol-pool`, która nie ma sumy do osiągnięcia, oraz w teście z `pulls` lub `from`, który rzuca się przeciw trudności ucieczki z jego chwytu.
+- **Jedno z czterech.** Test przeciwstawny wskazuje jedno z `defender`, `difficulty`, `defenderDc` i `recoveryDc` (zob. [Pierwsza pomoc i leczenie, które nie podnosi zranienia](#first-aid-and-healing-that-spares-wounded)). `defenderDc` i `recoveryDc` są odrzucane w walce `dice-pool` lub `symbol-pool`, która nie ma sumy do ich osiągnięcia, oraz w teście z `pulls` lub `from`, który rzuca się przeciw trudności ucieczki z jego chwytu.
 - **W walce z dwoma wynikami** działający wygrywa przy sumie, która osiąga trudność, tak jak przy `difficulty`. `ties` nie ma zastosowania.
 - **W walce z czterema wynikami** (`attackRoll.outcomes` ustawione na `"resolution"`) test z `defenderDc`, `onCriticalWin` albo `onCriticalLoss` odczytuje przedziały `resolution.outcomes` według swojego marginesu nad trudnością, także przy naturalnej 20 albo 1. Oba przedziały sukcesu wygrywają, a oba przedziały porażki przegrywają. Test z `difficulty` bez żadnego z tych kluczy jest wygrywany lub przegrywany jak dawniej, bez przedziału.
 - **`onCriticalWin`** przyjmuje te same klucze co `onWin` i wykonuje je zamiast `onWin` przy krytycznym sukcesie. Bez niego krytyczny sukces robi to, co mówi `onWin`.
-- **`onCriticalLoss`** to `{ "appliesToActor": [...] }`: od jednego do ośmiu stanów, każdy `{ "condition", "rounds", "value" }`, z których wymagane jest tylko `condition`, nakładanych na działającego przy krytycznej porażce, z nim samym jako źródłem. Zwykła porażka niczego nie robi.
-- **Gdzie działają klucze krytyczne.** `onCriticalWin` i `onCriticalLoss` wymagają walki z czterema wynikami oraz testu rzucanego przeciw `defenderDc` albo `difficulty`. Są odrzucane w walce z dwoma wynikami, w teście z `defender`, w którym rzuca cel, oraz w teście z `pulls` lub `from`.
+- **`onCriticalLoss`** to `{ "appliesToActor": [...] }`: od jednego do ośmiu stanów, każdy `{ "condition", "rounds", "value" }`, z których wymagane jest tylko `condition`, nakładanych na działającego przy krytycznej porażce, z nim samym jako źródłem. Zwykła porażka niczego nie robi. Przy kimś, kto umiera, może też podać `raisesDying`.
+- **Gdzie działają klucze krytyczne.** `onCriticalWin` i `onCriticalLoss` wymagają walki z czterema wynikami oraz testu rzucanego przeciw `defenderDc`, `difficulty` albo `recoveryDc`. Są odrzucane w walce z dwoma wynikami, w teście z `defender`, w którym rzuca cel, oraz w teście z `pulls` lub `from`.
 - **Po rzucie.** Przedział jest odczytywany dopiero, gdy wszystkie zmiany po rzucie są wliczone, takie jak dodana odłożona premia albo zabrana kość. Ratunek, który zamienia nieudany wynik w sukces, daje zwykły sukces, nigdy krytyczny. Odłożona premia i kość liczona jako 20 przesuwają sumę jak każda inna zmiana, więc każda z nich może doprowadzić do krytycznego sukcesu.
 - **`value`** we wpisie `applies` w `onWin`, `onCriticalWin` albo `appliesToActor` nakłada stan z tą liczbą, tak jak `applies` akcji (zob. [Stany z wartością](#conditions-with-a-value)). Stan musi deklarować `value`, a liczba nie może przekraczać jego `max`. Wpis `both.applies` można też zapisać jako `{ "condition": "frightened", "value": 2 }`, bez `rounds`. Samo id nadal tam działa.
 - **`damage`** w `onWin` albo `onCriticalWin` to `{ "dice", "flat", "type" }`, z kośćmi, stałą kwotą albo obiema. Gdy blok wymienia `combat.damageTypes`, `type` musi być jednym z nich. Cel otrzymuje to jako jedną zwykłą kwotę, po stanach wyniku i odepchnięciu. Liczy się to, na co cel jest odporny, na co wrażliwy i na co niewrażliwy. To nie jest trafienie: nie otwiera chwili `hit`, nie uruchamia dodatku i nigdy nie jest podwajane przy krytycznym.

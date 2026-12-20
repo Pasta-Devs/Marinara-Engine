@@ -355,23 +355,27 @@ Algunos sistemas llevan la agonía como un solo número que sube y baja, no como
   "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
   "damageWhileDown": { "normal": 1, "critical": 2 },
   "condition": "unconscious",
-  "movesInitiative": true
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
 }
 ```
 
 | Clave | Qué hace |
 | --- | --- |
 | `track` | El contador que lleva un personaje caído. Obligatorio. |
-| `wounded` | Opcional. Un segundo contador: cada vez que termina la agonía sube 1, y un personaje que vuelve a caer empieza a morir con ese valor más alto. |
+| `wounded` | Opcional. Un segundo contador: cada vez que termina la agonía sube 1, salvo si termina por un `rescue` o por una curación que diga `sparesWounded`. Un personaje que vuelve a caer empieza a morir con ese valor más alto. |
 | `doomed` | Opcional. Un tercer contador que baja el número que mata. Se borra cuando el personaje muere. |
 | `diesAt` | Dónde mata el contador: un número entero de 1 a 20, o un valor que calcula tu ficha, de modo que una dote pueda subirlo. |
 | `down` | Hasta dónde lleva el contador un golpe que derriba al personaje, y hasta dónde lo lleva un golpe crítico. De 1 a 10 cada uno. |
-| `recovery` | La prueba simple que se hace al empezar cada turno del personaje: un dado (`count` es siempre 1) con `sides` de 2 a 1000, contra `dc` más el contador actual. |
+| `recovery` | La prueba simple que se hace al empezar cada turno del personaje: un dado (`count` es siempre 1) con `sides` de 2 a 1000, contra `dc` más el contador actual. `dc` es un número entero de 1 a 100 o, desde Capability API 1.876, un valor que calcula tu ficha, de modo que una dote pueda bajarlo. |
 | `damageWhileDown` | Cuánto sube el contador un golpe mientras el personaje está caído, y cuánto lo sube un golpe crítico. |
 | `condition` | Opcional. El estado en el que está el personaje caído. |
 | `movesInitiative` | Opcional, solo `true`. Un personaje que cae juega su turno justo antes del turno en el que cayó. |
+| `rescue` | Opcional (Capability API 1.876). `pool` nombra una reserva viva, como los puntos de héroe, que se gasta entera para mantener vivo al personaje cuando el contador lo mataría. No puede ser la reserva en la que se guarda la salud. |
 
 `track`, `wounded` y `doomed` deben ser tres contadores vivos sencillos distintos. Se rechaza un contador de heridas, y también un contador que pueda ocultarse o aquel en el que se guarda la salud. Cada uno cuenta desde 0, así que se rechaza un `min` o un `default` distinto de 0, y también un `startFrom`. Un `diesAt` fijo, escrito como número o como `const`, debe ser un número entero de 1 a 20 y no debe pasar del máximo de `track`. Un `diesAt` que calcula tu ficha se recorta a ese máximo, así que da al contador de agonía un máximo al menos tan alto como el límite más alto que pueda dar `diesAt`. De lo contrario el contador no puede leer el límite, y un personaje en el límite se vería igual que uno que se queda justo antes.
+
+Un `recovery.dc` que calcula tu ficha se lee de la propia ficha del personaje en agonía en cada prueba. Una fracción se recorta a un número entero, y el resultado se mantiene entre 1 y 100. Si la ficha no da ningún número, `dc` es 1.
 
 Lo que hace un combate con ella, para un miembro del grupo con ficha:
 
@@ -383,14 +387,16 @@ Lo que hace un combate con ella, para un miembro del grupo con ficha:
 | Recibe daño estando caído | El contador sube `damageWhileDown.normal`, o `.critical` tras un golpe crítico o un fallo crítico así. Herido no se suma otra vez. |
 | El contador llega a 0 por una prueba, o alguien lo estabiliza | Herido sube 1. Sigue con 0 de salud y conserva el `condition`, y ya no hace más pruebas. |
 | Recibe daño estando estable a 0 | La agonía empieza de nuevo como si acabara de caer, con herido incluido. |
-| Curado por encima de 0 | El `condition` se le quita y actúa en su siguiente turno. A quien aún estaba en agonía el contador le pasa a 0 y herido sube 1. Quien ya estaba estable recibió su herido cuando el contador llegó a 0, y la curación lo deja como está. |
+| Curado por encima de 0 | El `condition` se le quita y actúa en su siguiente turno. A quien aún estaba en agonía el contador le pasa a 0 y herido sube 1, salvo que la curación diga `sparesWounded`. Quien ya estaba estable recibió su herido cuando el contador llegó a 0, y la curación lo deja como está. |
 | El contador llega a `diesAt` menos condenado | El personaje muere. Condenado se borra primero y después la agonía se escribe como `diesAt`, de modo que la ficha siga indicando que está muerto. |
+| El contador llegaría a ese límite, con `rescue` | Si la reserva tiene al menos 1, se gasta entera y el personaje vive: el contador pasa a 0, herido se queda como está y el personaje queda estable a 0 de salud, con el `condition` puesto. Con la reserva vacía, muere. |
 | Condenado lleva el límite a 0 | Muerte inmediata. |
 
 Algunos detalles:
 
 - **El estado se queda.** Mientras alguien está a 0 con esta regla, nada le quita el `condition`: ni el daño, ni un reloj que se agota, ni el final del combate. Se quita cuando lo curan por encima de 0. Otro estado que termina con el daño sí termina.
 - **La agonía empieza primero.** Lo que la caída desencadena después cuenta como daño estando caído: la caída de un volador o el daño de un efecto que su concentración mantenía a raya.
+- **Qué cubre un rescate.** Responde a cualquier subida del contador hasta el límite: una caída, un golpe estando caído, una prueba de recuperación fallida o un fallo crítico en los primeros auxilios. Ocurre por sí solo, y el registro dice qué se gastó. Cuando condenado baja el límite hasta donde está el personaje, no se gasta nada y el personaje muere. Lo mismo ocurre con un efecto que mata en el acto, y no se gasta nada ante un golpe que con seguridad mataría de todos modos. Tras un rescate, otro golpe vuelve a iniciar la agonía como en cualquiera que esté estable.
 - **La prueba es simple.** Los efectos que cambian las salvaciones no la afectan.
 - **Entrar a 0.** A un personaje que empieza el combate con 0 de salud se le lee la ficha: un contador de agonía por encima de 0 se conserva, y un contador de 0 solo está estable si la ficha lleva la marca de estable. Si no, empieza a morir en `down.normal` más herido, como si acabara de caer. Un contador de agonía que quede en un personaje con salud por encima de 0 se borra al empezar el combate, sin sumar herido. Un miembro del grupo que sea una criatura del bestiario con ficha sigue la misma regla.
 - **Oponentes y aliados sin ficha.** Un oponente a 0 queda fuera, como en cualquier combate, y lo mismo un aliado que lucha con un bloque de estadísticas sin ficha.
@@ -400,16 +406,47 @@ Algunos detalles:
 
 Fuera de un combate la misma regla funciona para los comandos de ficha del Game Master, el botón **Rest** (Descanso), los objetos usados y los objetos que hieren al tocarlos. Herir a alguien a 0 sube la agonía, y también cada daño que un estado inflige al pasar los días: tres días que lo hieren cada uno la suben tres veces, pasen juntos o de uno en uno, y el daño que lo lleva a 0 inicia la agonía. Curarlo la termina y sube herido si aún estaba en agonía, y un personaje muerto no se cura ni se devuelve con un descanso mediante un comando simple. Dentro de una respuesta del Game Master una caída cuenta una vez, se escriba como se escriba: la agonía sube lo que sea mayor entre el número que escribió el Game Master a mano y el de la propia regla, nunca la suma. Las ediciones propias de un jugador en la ficha no activan la regla, aunque una ficha en su límite sigue indicando que está muerta. La salud guardada en un contador y no en una reserva no se resuelve fuera de un combate, como con el tipo saves.
 
+`rescue` y `sparesWounded` también funcionan ahí. Los daños se resuelven en el orden en que están escritos, así que uno posterior encuentra la reserva vacía. Mientras un personaje está en agonía, el resumen de ficha del Game Master da el contador con su límite y el número que debe alcanzar su próxima prueba de recuperación: "Dying 2 of 4 (recovery DC 12)".
+
 Lo que queda en manos del Game Master:
 
-- Cualquier forma de perder la agonía que cueste un recurso que el combate no puede gastar, como una reserva de puntos que borra la agonía sin sumar herido.
+- Gastar una reserva para salir de la agonía antes de que mate. `rescue` actúa solo en el límite.
 - La muerte instantánea por un solo golpe enorme. La regla no lee `instantDeath`.
 - Herido terminando tras un tratamiento o un descanso. Eso ocurre fuera de un combate.
 - Los ataques no letales y la regeneración que mantiene la agonía por debajo de la muerte.
 - Las pruebas de recuperación de los oponentes.
 - Las pruebas de recuperación en la historia, que el Game Master puede hacer subiendo o bajando la agonía a mano.
 
-Un conjunto de reglas que usa la clave declara Capability API 1.875, y una versión anterior de Engine lo rechaza.
+Un conjunto de reglas que usa la clave declara Capability API 1.875, y una versión anterior de Engine lo rechaza. Un `recovery.dc` leído de la ficha, `rescue`, `sparesWounded`, y el `recoveryDc` y el `raisesDying` de un enfrentamiento necesitan 1.876.
+
+<a id="first-aid-and-healing-that-spares-wounded"></a>
+
+#### Primeros auxilios y curación que no sube herido
+
+Los primeros auxilios son un enfrentamiento contra el propio número de recuperación del personaje en agonía (Capability API 1.876). `recoveryDc` se suma a lo que tendría que alcanzar en una prueba de recuperación ahora mismo:
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+Para alguien en agonía 2 con un `dc` de 10, es una prueba contra 17. Un éxito lo deja estable, y herido sube 1 como de costumbre. Un fallo crítico sube su agonía 1, lo que puede matarlo o activar un `rescue`.
+
+- **`recoveryDc`** es un número de 0 a 100. Necesita `"targetDying": true` y una regla de agonía con `kind: "value"`, y ocupa el lugar de `defender`, `difficulty` y `defenderDc`. El combate ofrece el enfrentamiento solo contra alguien en agonía que aún no esté estable.
+- **`onCriticalLoss.raisesDying`** es un número entero de 1 a 10. Necesita las mismas dos cosas, y un combate con cuatro resultados (`attackRoll.outcomes` en `"resolution"`), como todo lo que va en `onCriticalLoss`. Puede ir solo o junto a `appliesToActor`.
+- **Una herramienta que necesita.** Un objeto llevado puesto puede mantener un estado en quien lo lleva (`worn.keepsOn`), y el `actorHolds` del enfrentamiento puede pedir ese estado, de modo que los primeros auxilios solo se ofrecen a alguien que tenga las herramientas a mano.
+
+Una curación que termina la agonía sin subir herido dice `"sparesWounded": true`, en una entrada de catálogo o en el uso de un objeto. Esa clave se rechaza en cualquier cosa que no sea un `heal`, y en un conjunto de reglas cuya regla de agonía no tenga `wounded`.
 
 <a id="four-degrees-of-success"></a>
 
@@ -1194,12 +1231,12 @@ El total de 8 se queda corto por 7, lo que es un fallo, y el 1 natural lo baja u
 
 - **`defenderDc`** es `{ "save": <save id> }` o `{ "check": <id in combat.checks> }`, con una `base` opcional de 0 a 100 (10 si se omite). La DC es `base` más el número del objetivo para esa salvación o prueba en el momento del enfrentamiento. Un objetivo sin número para ella cuenta 0.
 - **Qué cuenta la DC.** Cuentan los modificadores de estado del objetivo a esa salvación o prueba, tanto los números fijos como los valores leídos de su ficha con `add`, y los modificadores de una misma clase cuentan como en [Números de una misma clase](#numbers-of-one-kind). No cuenta nada que pertenezca a una tirada, porque el objetivo no tira: dados añadidos a una tirada, ventaja o desventaja, un bonus reservado para después de una tirada, la cobertura y fallar una salvación sin tirar.
-- **Una de tres.** Un enfrentamiento nombra una de `defender`, `difficulty` y `defenderDc`. `defenderDc` se rechaza en un combate de `dice-pool` o `symbol-pool`, que no tiene un total con el que alcanzarla, y en un enfrentamiento con `pulls` o `from`, que se tira contra la DC de escape de su presa.
+- **Una de cuatro.** Un enfrentamiento nombra una de `defender`, `difficulty`, `defenderDc` y `recoveryDc` (consulta [Primeros auxilios y curación que no sube herido](#first-aid-and-healing-that-spares-wounded)). `defenderDc` y `recoveryDc` se rechazan en un combate de `dice-pool` o `symbol-pool`, que no tiene un total con el que alcanzarlas, y en un enfrentamiento con `pulls` o `from`, que se tira contra la DC de escape de su presa.
 - **En un combate con dos resultados**, quien actúa gana con un total que alcanza la DC, como con `difficulty`. `ties` no se aplica.
 - **En un combate con cuatro resultados** (`attackRoll.outcomes` en `"resolution"`), un enfrentamiento con `defenderDc`, `onCriticalWin` o `onCriticalLoss` lee las franjas de `resolution.outcomes` según su margen sobre la DC, incluido un 20 o un 1 natural. Ambas franjas de éxito ganan y ambas franjas de fallo pierden. Un enfrentamiento con `difficulty` y ninguna de estas claves se gana o se pierde como antes, sin franja.
 - **`onCriticalWin`** acepta las mismas claves que `onWin` y las ejecuta en lugar de `onWin` en un éxito crítico. Sin ella, un éxito crítico hace lo que dice `onWin`.
-- **`onCriticalLoss`** es `{ "appliesToActor": [...] }`: de uno a ocho estados, cada uno `{ "condition", "rounds", "value" }` con solo `condition` obligatorio, que se aplican a quien actúa en un fallo crítico, con quien actúa como origen. Un fallo simple no hace nada.
-- **Dónde funcionan las claves críticas.** `onCriticalWin` y `onCriticalLoss` necesitan un combate con cuatro resultados y un enfrentamiento tirado contra `defenderDc` o `difficulty`. Se rechazan en un combate con dos resultados, en un enfrentamiento con `defender`, donde el objetivo tira, y en uno con `pulls` o `from`.
+- **`onCriticalLoss`** es `{ "appliesToActor": [...] }`: de uno a ocho estados, cada uno `{ "condition", "rounds", "value" }` con solo `condition` obligatorio, que se aplican a quien actúa en un fallo crítico, con quien actúa como origen. Un fallo simple no hace nada. Contra alguien en agonía también puede decir `raisesDying`.
+- **Dónde funcionan las claves críticas.** `onCriticalWin` y `onCriticalLoss` necesitan un combate con cuatro resultados y un enfrentamiento tirado contra `defenderDc`, `difficulty` o `recoveryDc`. Se rechazan en un combate con dos resultados, en un enfrentamiento con `defender`, donde el objetivo tira, y en uno con `pulls` o `from`.
 - **Después de la tirada.** La franja se lee una vez aplicados todos los cambios posteriores a la tirada, como un bonus reservado que se suma o un dado que se quita. Un rescate que convierte un resultado fallido en un éxito da un éxito simple, nunca uno crítico. Un bonus reservado y un dado que cuenta como 20 mueven el total como cualquier otro cambio, así que ambos pueden alcanzar un éxito crítico.
 - **`value`** en una entrada de `applies` de `onWin`, `onCriticalWin` o `appliesToActor` aplica el estado con ese número, como hace el `applies` de una acción (consulta [Estados con un valor](#conditions-with-a-value)). El estado debe declarar un `value`, y el número no debe superar su `max`. Una entrada de `both.applies` también puede escribirse `{ "condition": "frightened", "value": 2 }`, sin `rounds`. Un ID simple sigue funcionando ahí.
 - **`damage`** en `onWin` o `onCriticalWin` es `{ "dice", "flat", "type" }`, con dados, una cantidad fija o ambos. Cuando el bloque lista `combat.damageTypes`, `type` debe ser uno de ellos. El objetivo lo recibe como una sola cantidad simple, después de los estados del resultado y del empujón. Cuenta lo que el objetivo resiste, aquello a lo que es débil o frente a lo que es inmune. No es un impacto: no abre ningún momento `hit`, no activa ningún rider y nunca se duplica en un crítico.
