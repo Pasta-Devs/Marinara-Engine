@@ -542,9 +542,10 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     await shares(conversation).click();
     await expect.poll(readShares).toBe(false);
 
-    // The Roleplay chat shows the conversation and can unlink it.
-    await setActiveChat(page, roleplayId);
+    // Clicking the linked chat leaves Chat Settings and opens it. The Roleplay shows the conversation and can unlink it.
+    await conversation.getByRole("button", { name: `${stamp} Quest` }).click();
     await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    await expect(settings).toHaveCount(0);
     await openChatSettings(page);
     const roleplay = settings.locator('[data-drawer="roleplay-connected-chats"]');
     await setOpen(roleplay, true);
@@ -565,9 +566,30 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     await expect.poll(() => readConnectedChatId(request, roleplayId)).toBeNull();
     await expect.poll(() => readConnectedChatId(request, conversationId)).toBeNull();
     await expect(notes).toHaveCount(0);
-    // An unlinked Roleplay chat can't start a link itself: it explains instead of offering a picker.
+    // An unlinked Roleplay says where texts go and can start the link itself (#11234). A new link is out of character.
     await expect(roleplay.getByText(/^No Conversation is linked\./u)).toBeVisible();
-    await expect(roleplay.getByRole("button", { name: /^Link to/u })).toHaveCount(0);
+    await roleplay.getByRole("button", { name: "Link to Conversation" }).click();
+    const roleplayPicker = page.getByRole("dialog", { name: "Link to Conversation", exact: true });
+    await roleplayPicker.getByPlaceholder("Search conversation chats").fill(stamp);
+    const talkFromRoleplay = roleplayPicker.getByRole("button", { name: `${stamp} Talk`, exact: true });
+    await expect(talkFromRoleplay, "the Roleplay picker lists the Conversation chat").toBeVisible();
+    for (const hidden of ["Campaign", "Spare Talk", "Spare Quest"]) {
+      await expect(
+        roleplayPicker.getByRole("button", { name: `${stamp} ${hidden}`, exact: true }),
+        `the Roleplay picker leaves out ${hidden}: Game chats and linked chats`,
+      ).toHaveCount(0);
+    }
+    await talkFromRoleplay.click();
+    await expect.poll(() => readConnectedChatId(request, roleplayId)).toBe(conversationId);
+    await expect.poll(() => readConnectedChatId(request, conversationId)).toBe(roleplayId);
+    await picked(roleplay, "Out of character");
+    await roleplay.getByRole("button", { name: `${stamp} Talk` }).click();
+    await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
+    await expect(settings).toHaveCount(0);
+    await openChatSettings(page);
+    await setOpen(conversation, true);
+    await conversation.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await expect.poll(() => readConnectedChatId(request, roleplayId)).toBeNull();
 
     // Game → Conversation, from the unlinked variant; then the linked variant unlinks it.
     await setActiveChat(page, gameId);
