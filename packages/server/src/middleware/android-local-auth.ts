@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { isCapabilityInternalRouteRequest } from "../services/capability-packages/capability-route-registration.service.js";
 import { notFound } from "../utils/not-found.js";
 import { getAndroidSecretSetting } from "../config/runtime-config.js";
+import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
 import { LOGIN_PAGE_RATE_LIMIT } from "./rate-limit.js";
 import { listNetworkInterfaces } from "../platform/host-machine.js";
 
@@ -320,7 +321,7 @@ export async function androidLocalAuthRoutes(app: FastifyInstance) {
         .status(401)
         .type("text/html")
         .send(
-          '<!doctype html><title>Marinara authentication failed</title><p>The browser link expired or the local access secret was not accepted. Open the Android app and choose Open in browser again.</p><p><a href="/android-login">Try again</a></p>',
+          `<!doctype html><title>Marinara authentication failed</title><style>${STANDALONE_PAGE_THEME}</style><p>The browser link expired or the local access secret was not accepted. Open the Android app and choose Open in browser again.</p><p><a href="/android-login">Try again</a></p>`,
         );
     }
     browserTickets.delete(ticket);
@@ -352,7 +353,7 @@ export async function androidLocalLoginRoute(app: FastifyInstance) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marinara local authentication</title>
-<style>body{max-width:38rem;margin:12vh auto;padding:1.5rem;background:#0a0a0f;color:#eee;font:16px system-ui}input,button{box-sizing:border-box;width:100%;margin:.5rem 0;padding:.8rem;border-radius:.5rem}button{cursor:pointer}</style>
+<style>${STANDALONE_PAGE_THEME}body{max-width:38rem;margin:12vh auto;padding:1.5rem;font:16px system-ui}input,button{box-sizing:border-box;width:100%;margin:.5rem 0;padding:.8rem;border-radius:.5rem}button{cursor:pointer}</style>
 <h1>Authenticate this local browser</h1>
 <p>In the Marinara Android app, select <strong>Open in browser</strong> and tap <strong>Retry connection</strong> to sign in automatically. The app remembers your choice for next time.</p>
 <details><summary>Manual sign-in for older APKs</summary><p>Paste the local secret shown by <code>cat ~/.marinara-engine/android-secret</code> in Termux.</p>

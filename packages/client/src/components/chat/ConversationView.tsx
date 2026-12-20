@@ -29,7 +29,7 @@ import { PinnedImageOverlay } from "./PinnedImageOverlay";
 import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useConversationGamesStore } from "../../stores/conversation-games.store";
-import { useUIStore } from "../../stores/ui.store";
+import { DEFAULT_CONVO_GRADIENT, useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
 import { getBackgroundBlurStyle } from "../../lib/backgrounds";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
@@ -526,7 +526,7 @@ export function ConversationView({
   const reduceAmbientEffects = useReducedAmbientEffects();
   const gradientStyle = useMemo(() => {
     const g = convoGradient[theme];
-    const defaults = theme === "dark" ? { from: "#0a0a0e", to: "#1c2133" } : { from: "#f2eff7", to: "#eae6f0" };
+    const defaults = DEFAULT_CONVO_GRADIENT[theme];
     if (g.from === defaults.from && g.to === defaults.to) {
       return {
         background: `linear-gradient(135deg, var(--marinara-conversation-gradient-from, ${g.from}), var(--marinara-conversation-gradient-to, ${g.to}))`,

@@ -186,7 +186,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #050312;
+  --background: #121114;
   --marinara-app-background-paint: var(--background);
   --foreground: #d4d4d4;
   --card: #141414d9;
@@ -195,13 +195,13 @@
   --popover-foreground: #d4d4d4;
   --primary: #ec4b97;
   --primary-foreground: #0a0a0a;
-  --secondary: #1a1a2e;
+  --secondary: #201f22;
   --secondary-foreground: #e8d4ff;
-  --marinara-conversation-gradient-from: #0a0a0e;
-  --marinara-conversation-gradient-to: #1c2133;
-  --muted: #1a1a2e;
+  --marinara-conversation-gradient-from: #121114;
+  --marinara-conversation-gradient-to: #201f22;
+  --muted: #201f22;
   --muted-foreground: #a1a1aa;
-  --accent: #2a1a3e;
+  --accent: #302e33;
   --accent-foreground: #f0e8ff;
   --destructive: #ff6b9d;
   --warning: #eeaa37;
@@ -416,7 +416,7 @@
   --glow-sm-1: color-mix(in srgb, var(--primary) 20%, transparent);
   --glow-sm-2: color-mix(in srgb, var(--primary) 10%, transparent);
 
-  --scrollbar-track: #1a1a2e40;
+  --scrollbar-track: #201f2240;
   --scrollbar-border: #0a0a0a66;
 
   --marinara-custom-cursor-fill: var(--primary);
@@ -605,11 +605,6 @@
 [data-theme="light"] ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, var(--y2k-pink) 0%, var(--y2k-purple) 100%);
   border-color: rgba(0, 0, 0, 0.1);
-}
-
-[data-theme="light"] .shimmer {
-  background: linear-gradient(90deg, #f0eaf7 25%, #ede4f7 50%, #f0eaf7 75%);
-  background-size: 200% 100%;
 }
 
 /* ─────────────────────────────────────────────
@@ -5962,7 +5957,7 @@ strong {
 }
 
 ::-webkit-scrollbar-track {
-  background: #1a1a2e40;
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -7231,7 +7226,7 @@ strong {
 }
 
 .shimmer {
-  background: linear-gradient(90deg, #1a1a2e 25%, #2a1a3e 50%, #1a1a2e 75%);
+  background: linear-gradient(90deg, var(--muted) 25%, var(--accent) 50%, var(--muted) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
@@ -7752,10 +7747,10 @@ strong {
 .rpg-overlay {
   background: linear-gradient(
     180deg,
-    rgba(8, 8, 18, 0.55) 0%,
-    rgba(8, 8, 18, 0.4) 30%,
-    rgba(8, 8, 18, 0.45) 70%,
-    rgba(8, 8, 18, 0.6) 100%
+    rgba(18, 17, 20, 0.55) 0%,
+    rgba(18, 17, 20, 0.4) 30%,
+    rgba(18, 17, 20, 0.45) 70%,
+    rgba(18, 17, 20, 0.6) 100%
   );
 }
 
@@ -7770,7 +7765,7 @@ strong {
 }
 
 .mari-rp-reduced-paint > .rpg-overlay {
-  background: rgba(8, 8, 18, 0.5);
+  background: rgba(18, 17, 20, 0.5);
 }
 
 [data-theme="light"] .mari-rp-reduced-paint > .rpg-overlay {

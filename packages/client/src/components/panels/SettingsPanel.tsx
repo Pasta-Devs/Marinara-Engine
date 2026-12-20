@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CONVO_GRADIENT,
   TRACKER_DATA_PANEL_SECTIONS,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
   QUICK_REPLIES_SETTINGS_CONTROL_ID,
@@ -4421,10 +4422,7 @@ function AppearanceSettings() {
             </div>
             <SettingsButton
               onClick={() => {
-                const defaults =
-                  activeGradientScheme === "dark"
-                    ? { from: "#0a0a0e", to: "#1c2133" }
-                    : { from: "#f2eff7", to: "#eae6f0" };
+                const defaults = DEFAULT_CONVO_GRADIENT[activeGradientScheme];
                 commitConvoGradientField(activeGradientScheme, "from", defaults.from);
                 commitConvoGradientField(activeGradientScheme, "to", defaults.to);
               }}
@@ -5267,7 +5265,7 @@ function ThemesSettings() {
           value={themeCss}
           onChange={(e) => setThemeCss(e.target.value)}
           spellCheck={false}
-          className="min-h-[22.5rem] resize-y rounded-lg border border-[var(--border)] bg-[#0d1117] p-3 font-mono text-[0.6875rem] leading-relaxed text-emerald-300 outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-white/20"
+          className="min-h-[22.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--marinara-editor-control-bg)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--marinara-editor-text)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--marinara-editor-muted)]"
           placeholder={localizeUi("settings.placeholders.themeCss")}
         />
 

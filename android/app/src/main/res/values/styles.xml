@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+    <style name="AppTheme" parent="ShellTheme">
         <item name="android:windowBackground">@color/background</item>
-        <item name="android:statusBarColor">@color/statusBar</item>
-        <item name="android:navigationBarColor">@color/background</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/background</item>
+    </style>
+
+    <style name="ShellTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- Before API 27 the theme cannot request dark navigation icons. -->
+        <item name="android:navigationBarColor">@color/darkBackground</item>
     </style>
 </resources>

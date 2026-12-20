@@ -377,11 +377,14 @@ assert.notEqual(serializeUiStyleOverride({ shadow: "soft" }), serializeUiStyleOv
 
   // Nothing else clears that leftover now, so each way of resetting or replacing the Whole app part does.
   const legacy = { appBackgroundColor: "url(wall.png)" };
-  const { saveUiStyleOverride, resetUiStyleOverrides, saveUiStylePreset, applyUiStylePreset } =
-    useUIStore.getState();
+  const { saveUiStyleOverride, resetUiStyleOverrides, saveUiStylePreset, applyUiStylePreset } = useUIStore.getState();
   useUIStore.setState(legacy);
   saveUiStyleOverride("app", { color: "#eeeeee" });
-  assert.equal(useUIStore.getState().appBackgroundColor, "url(wall.png)", "a Whole app edit without a background keeps it");
+  assert.equal(
+    useUIStore.getState().appBackgroundColor,
+    "url(wall.png)",
+    "a Whole app edit without a background keeps it",
+  );
   saveUiStyleOverride("app", null);
   assert.equal(useUIStore.getState().appBackgroundColor, "", "resetting Whole app clears it");
   useUIStore.setState(legacy);
@@ -397,6 +400,24 @@ assert.notEqual(serializeUiStyleOverride({ shadow: "soft" }), serializeUiStyleOv
   useUIStore.setState(legacy);
   applyUiStylePreset(useUIStore.getState().uiStylePresets[0]!.id);
   assert.equal(useUIStore.getState().appBackgroundColor, "", "Apply preset clears it");
+
+  // A gradient from before the per-theme settings can have just one customized stop.
+  stored.set(
+    UI_PERSISTENCE.name,
+    JSON.stringify({ state: { convoGradientFrom: "#112233" }, version: UI_PERSISTENCE.version }),
+  );
+  await useUIStore.persist.rehydrate();
+  assert.deepEqual(useUIStore.getState().convoGradient.dark, { from: "#112233", to: "#1c2133" });
+
+  const stock = { from: "#0a0a0e", to: "#1c2133" };
+  const updated = { from: "#121114", to: "#201f22" };
+  const light = { from: "#ddccff", to: "#f0e2ef" };
+  for (const dark of [stock, { ...stock, from: "#102030" }, { ...stock, to: "#405060" }]) {
+    const state = { convoGradient: { dark, light } };
+    stored.set(UI_PERSISTENCE.name, JSON.stringify({ state, version: UI_PERSISTENCE.version }));
+    await useUIStore.persist.rehydrate();
+    assert.deepEqual(useUIStore.getState().convoGradient, { dark: dark === stock ? updated : dark, light });
+  }
 }
 
 console.info("UI style override regressions passed.");

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#0A0A0F</color>
-    <color name="statusBar">#0A0A0F</color>
+    <color name="background">#FAF8FF</color>
+    <color name="darkBackground">#121114</color>
+    <color name="foreground">#1A1025</color>
+    <color name="actionSurface">#E9E7ED</color>
 </resources>

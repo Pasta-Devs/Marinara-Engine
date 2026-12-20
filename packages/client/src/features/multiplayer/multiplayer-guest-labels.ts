@@ -30,6 +30,7 @@ export const MULTIPLAYER_GUEST_LABEL_KEYS = [
   "aiManagedByHost",
   "scene",
   "sceneAllow",
+  "sceneBackground",
   "sceneRemove",
   "sceneHelp",
   "sceneVideo",

@@ -86,6 +86,10 @@ for (const theme of ["light", "dark"] as const) {
       await expect(veil).toHaveCSS("background-image", theme === "dark" ? /rgb\(16, 32, 48\)/ : /rgb\(208, 224, 240\)/);
       await gradient.getByRole("button", { name: "Reset " + scheme + " to default" }).click();
       await expect(veil).toHaveAttribute("style", /var\(--marinara-conversation-gradient-from/);
+      await expect(veil).toHaveCSS(
+        "background-image",
+        theme === "dark" ? /rgb\(18, 17, 20\).*rgb\(32, 31, 34\)/ : /rgb\(242, 239, 247\).*rgb\(234, 230, 240\)/,
+      );
       await expect
         .poll(() => JSON.parse(syncedUi).convoGradient?.[theme === "dark" ? "light" : "dark"])
         .toEqual(convoGradient[theme === "dark" ? "light" : "dark"]);

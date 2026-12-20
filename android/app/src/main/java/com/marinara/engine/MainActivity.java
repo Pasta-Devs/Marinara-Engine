@@ -151,12 +151,12 @@ public class MainActivity extends Activity {
 
         // Root layout
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0A0A0F);
+        root.setBackgroundColor(getColor(R.color.background));
 
         // WebView (hidden initially)
         webView = new WebView(this);
         webView.setVisibility(View.INVISIBLE);
-        webView.setBackgroundColor(0xFF0A0A0F);
+        webView.setBackgroundColor(getColor(R.color.background));
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
@@ -177,7 +177,7 @@ public class MainActivity extends Activity {
 
     private View buildSplashView() {
         FrameLayout splash = new FrameLayout(this);
-        splash.setBackgroundColor(0xFF0A0A0F);
+        splash.setBackgroundColor(getColor(R.color.background));
 
         // Vertical center container
         LinearLayout container = new LinearLayout(this);
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
         // Status text
         statusText = new TextView(this);
         statusText.setText("Marinara Engine Android shell\nTap Install / Start Marinara to begin.");
-        statusText.setTextColor(0xFFCCCCCC);
+        statusText.setTextColor(getColor(R.color.foreground));
         statusText.setTextSize(16f);
         statusText.setGravity(android.view.Gravity.CENTER);
         statusText.setPadding(32, 0, 32, 24);
@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
 
         CheckBox browserChoice = new CheckBox(this);
         browserChoice.setText("Open in browser");
-        browserChoice.setTextColor(0xFFCCCCCC);
+        browserChoice.setTextColor(getColor(R.color.foreground));
         browserChoice.setChecked(shouldOpenInBrowser());
         browserChoice.setOnCheckedChangeListener((button, checked) ->
                 getSharedPreferences(DISPLAY_PREFS, MODE_PRIVATE).edit()
@@ -246,8 +246,8 @@ public class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextColor(0xFFFFFFFF);
-        button.setBackgroundColor(0xFF3A2A46);
+        button.setTextColor(getColor(R.color.foreground));
+        button.setBackgroundColor(getColor(R.color.actionSurface));
         button.setPadding(28, 12, 28, 12);
         return button;
     }
