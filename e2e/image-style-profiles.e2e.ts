@@ -100,6 +100,14 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
   await expect(confirm).toHaveCount(0);
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(1);
   await pane.getByRole("button", { name: "Delete", exact: true }).click();
+  // A profile that arrives while the confirmation is open (settings sync) survives the delete.
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    const { imageStyleProfiles, setImageStyleProfiles } = useUIStore.getState();
+    const synced = { ...imageStyleProfiles.profiles[0], id: "synced-profile", name: "Synced profile", builtIn: false };
+    setImageStyleProfiles({ ...imageStyleProfiles, profiles: [...imageStyleProfiles.profiles, synced] });
+  });
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(0);
+  await expect(list.getByRole("button", { name: "Synced profile", exact: true })).toHaveCount(1);
 });

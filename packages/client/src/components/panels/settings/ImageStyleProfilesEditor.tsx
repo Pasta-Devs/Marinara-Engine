@@ -207,6 +207,12 @@ export function ImageStyleProfilesEditor({
     });
   }, [commit, selected.id, settings]);
 
+  // The confirmation can stay open while saved settings load, so the delete starts from the newest list.
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
   const deleteSelected = useCallback(async () => {
     if (selected.builtIn || settings.profiles.length <= 1) return;
     const confirmed = await showConfirmDialog({
@@ -216,11 +222,13 @@ export function ImageStyleProfilesEditor({
       tone: "destructive",
     });
     if (!confirmed) return;
-    const profiles = settings.profiles.filter((profile) => profile.id !== selected.id);
-    const defaultProfileId = settings.defaultProfileId === selected.id ? profiles[0]!.id : settings.defaultProfileId;
+    const latest = settingsRef.current;
+    const profiles = latest.profiles.filter((profile) => profile.id !== selected.id);
+    if (profiles.length === 0) return;
+    const defaultProfileId = latest.defaultProfileId === selected.id ? profiles[0]!.id : latest.defaultProfileId;
     commit({ profiles, defaultProfileId });
     setSelectedId(defaultProfileId);
-  }, [commit, localizeUi, selected.builtIn, selected.id, selected.name, settings]);
+  }, [commit, localizeUi, selected.builtIn, selected.id, selected.name, settings.profiles.length]);
 
   const parts: Array<{ id: EditorPart; label: string }> = [
     { id: "general", label: localizeUi("ui.panels.imagestyleprofileseditor.general") },
