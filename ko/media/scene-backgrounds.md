@@ -26,7 +26,7 @@ Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Backg
 4. "AI background generation is running. The new background will be applied when it finishes."라는 상태 메시지가 표시됩니다.
 5. 생성이 끝나면 새 이미지가 현재 장면에 곧바로 적용되고, "Background generated." 메시지로 완료를 알려 줍니다.
 
-배경은 현재 장면을 바탕으로 만듭니다. 게임에서는 장르, 설정, 장소, 날씨, 시간대까지 반영합니다. 생성한 배경에는 **Backgrounds** 캔버스 크기가 적용되며, 기본값은 1280 x 720 픽셀입니다. 이 크기는 **Settings**(설정) → **Generations**(생성) → **Image Generation**(이미지 생성)에서 바꿀 수 있습니다.
+배경은 현재 장면을 바탕으로 만듭니다. 게임에서는 장르, 설정, 장소, 날씨, 시간대까지 반영합니다. 생성한 배경에는 **Backgrounds** 캔버스 크기가 적용되며, 기본값은 1280 x 720 픽셀입니다. 이 크기는 **Settings**(설정) → **Images & Video**(이미지 및 동영상) → **Canvases**(캔버스)에서 바꿀 수 있습니다.
 
 작동하지 않는 경우: Marinara가 사용할 이미지 모델을 찾지 못하면 이 단계가 실패하고 다음 메시지가 표시됩니다.
 
@@ -84,7 +84,7 @@ Choose an image generation connection for the Illustrator agent, or mark one as 
 
 선택한 버전은 저장되어 채팅에 표시되며, 새로 불러온 뒤에도 유지됩니다. 이전 버전을 재생성하거나 편집하면 같은 묶음에 새 결과가 추가되며, 그 이후의 버전도 유지됩니다. 분기한 채팅은 선택한 버전을 따로 저장합니다.
 
-**Automatically save generated images to character galleries**(생성한 이미지를 캐릭터 갤러리에 자동 저장)를 켜 두면 재생성하거나 편집한 결과도 원본 이미지가 저장되던 캐릭터와 페르소나 갤러리로 그대로 저장됩니다. 그 갤러리에서도 버전이 묶여 표시됩니다. 갤러리마다 선택한 버전을 따로 저장하므로, 갤러리에서 둘러봐도 채팅에서 선택한 그림은 바뀌지 않습니다. 갤러리 항목은 저장된 이미지 파일을 공유하며 따로 사본을 만들지 않습니다. 갤러리를 열면, 원래 갤러리 항목이 아직 원본 채팅과 연결되어 있는 경우 예전 채팅 묶음에서 빠진 버전도 복원됩니다. 이미 묶인 갤러리에서 삭제한 버전은 삭제된 상태로 남습니다.
+**Save generated images to character galleries**(생성한 이미지를 캐릭터 갤러리에 저장)를 켜 두면 재생성하거나 편집한 결과도 원본 이미지가 저장되던 캐릭터와 페르소나 갤러리로 그대로 저장됩니다. 그 갤러리에서도 버전이 묶여 표시됩니다. 갤러리마다 선택한 버전을 따로 저장하므로, 갤러리에서 둘러봐도 채팅에서 선택한 그림은 바뀌지 않습니다. 갤러리 항목은 저장된 이미지 파일을 공유하며 따로 사본을 만들지 않습니다. 갤러리를 열면, 원래 갤러리 항목이 아직 원본 채팅과 연결되어 있는 경우 예전 채팅 묶음에서 빠진 버전도 복원됩니다. 이미 묶인 갤러리에서 삭제한 버전은 삭제된 상태로 남습니다.
 
 채팅 Gallery에서는 타일의 **Delete gallery image**나 뷰어의 삭제 버튼을 사용해 삭제할 대상을 고르세요.
 
@@ -98,7 +98,7 @@ Choose an image generation connection for the Illustrator agent, or mark one as 
 
 Marinara가 이미지 서비스에 배경 요청을 보내기 전에 프롬프트를 확인하고 고칠 수 있습니다.
 
-1. **Settings** → **Generations** → **Overall Generations**(전체 생성)를 여세요.
+1. **Settings** → **Images & Video** → **Overall Generations**(전체 생성)를 여세요.
 2. **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)을 켜세요.
 
 이 설정을 켜면 요청을 보내기 전에 **Review Image Prompt** 창이 열립니다. 창의 안내 문구는 "Edit the prompt below before Marinara sends the image request to your provider."입니다.

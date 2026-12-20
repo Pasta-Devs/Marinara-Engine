@@ -26,7 +26,7 @@ So generierst du einen Hintergrund:
 4. Eine Statusmeldung lautet: „AI background generation is running. The new background will be applied when it finishes.“
 5. Ist es fertig, wird das neue Bild sofort auf die aktuelle Szene angewendet, und „Background generated.“ bestätigt das.
 
-Als Vorlage dient die aktuelle Szene. In einem Spiel fließen Genre, Setting, Ort, Wetter und Tageszeit mit ein. Generierte Hintergründe nutzen die Leinwandgröße **Backgrounds**, standardmäßig 1280 mal 720 Pixel. Ändern lässt sich diese Größe unter **Settings** (Einstellungen), dann **Generations**, dann **Image Generation**.
+Als Vorlage dient die aktuelle Szene. In einem Spiel fließen Genre, Setting, Ort, Wetter und Tageszeit mit ein. Generierte Hintergründe nutzen die Leinwandgröße **Backgrounds**, standardmäßig 1280 mal 720 Pixel. Ändern lässt sich diese Größe unter **Settings** (Einstellungen), dann **Images & Video**, dann **Canvases**.
 
 Falls es nicht geklappt hat: Findet Marinara kein Bildmodell, das es nutzen kann, bricht der Schritt mit dieser Meldung ab:
 
@@ -84,7 +84,7 @@ Klick auf das Bild, die Prompt-Kopfzeile oder die Schaltfläche zum Einklappen, 
 
 Die ausgewählte Version wird gespeichert und im Chat angezeigt, auch nach dem Neuladen. Wenn du eine ältere Version neu generierst oder bearbeitest, wird das neue Ergebnis demselben Stapel hinzugefügt. Auch die späteren Versionen bleiben erhalten. Ein verzweigter Chat hat seine eigene Auswahl.
 
-Ist **Automatically save generated images to character galleries** (erzeugte Bilder automatisch in Charaktergalerien speichern) eingeschaltet, behalten Neugenerierungen und Bearbeitungen die Charakter- und Persona-Galerien des ursprünglichen Bildes als Ziel. Auch diese Galerien fassen die Versionen zusammen. Jede Galerie speichert ihre eigene ausgewählte Version, das Blättern dort ändert also nicht das im Chat ausgewählte Bild. Galerieeinträge teilen sich die gespeicherten Bilddateien und legen keine zusätzlichen Kopien an. Beim Öffnen einer Galerie werden außerdem fehlende Versionen aus älteren Chat-Stapeln wiederhergestellt, wenn ihr ursprünglicher Galerieeintrag noch auf den Quell-Chat verweist. Versionen, die du aus einer bereits zusammengefassten Galerie gelöscht hast, bleiben gelöscht.
+Ist **Save generated images to character galleries** (erzeugte Bilder in Charaktergalerien speichern) eingeschaltet, behalten Neugenerierungen und Bearbeitungen die Charakter- und Persona-Galerien des ursprünglichen Bildes als Ziel. Auch diese Galerien fassen die Versionen zusammen. Jede Galerie speichert ihre eigene ausgewählte Version, das Blättern dort ändert also nicht das im Chat ausgewählte Bild. Galerieeinträge teilen sich die gespeicherten Bilddateien und legen keine zusätzlichen Kopien an. Beim Öffnen einer Galerie werden außerdem fehlende Versionen aus älteren Chat-Stapeln wiederhergestellt, wenn ihr ursprünglicher Galerieeintrag noch auf den Quell-Chat verweist. Versionen, die du aus einer bereits zusammengefassten Galerie gelöscht hast, bleiben gelöscht.
 
 Klick in der Gallery des Chats auf **Galeriebild löschen** auf der Kachel oder auf die Schaltfläche zum Löschen in der Bildansicht, um auszuwählen, was entfernt werden soll:
 

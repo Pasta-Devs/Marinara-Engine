@@ -8,7 +8,7 @@ Der Abschnitt **Connected Chats** (verknüpfte Chats) in den **Chat Settings** (
 
 Eine Verknüpfung koppelt eine Conversation an einen Roleplay- oder Game-Chat. Jeder Chat kann immer nur eine Verknüpfung haben.
 
-- Die Conversation liest in jedem Zug automatisch die letzten Nachrichten des verknüpften Story-Chats, dazu seine aktuelle Szene aus dem World-State-Tracker (Ort, Uhrzeit, Datum, Wetter).
+- Die Conversation liest in jedem Zug automatisch die letzten Nachrichten des verknüpften Story-Chats, dazu seine aktuelle Szene aus dem World-State-Tracker (Ort, Uhrzeit, Datum, Wetter). Bei einem Roleplay kannst du über [Details zur Story](#details-zur-story) auch die Charaktere einbeziehen oder Szene und Charaktere ausblenden.
 - Charaktere reichen Informationen in die andere Richtung mit Befehlen weiter, die weiter unten beschrieben sind. Ist die Verknüpfung Teil der Story eines Roleplays, gehören auch deine neuen Textnachrichten zu dieser Story. Sonst liest der Story-Chat die Conversation nicht zurück.
 
 ## Eine Conversation mit einem Roleplay- oder Game-Chat verknüpfen
@@ -49,9 +49,11 @@ Manche Verknüpfungen beginnen anders oder lassen keine Wahl:
 
 <a id="count-the-roleplay-as-time-together"></a>
 
-## Das Roleplay als gemeinsame Zeit zählen
+<a id="time-together"></a>
 
-**Roleplay counts as time together** (Roleplay zählt als gemeinsame Zeit) ist ein Schalter im Abschnitt **Connected Chats** einer Conversation, die mit einem Roleplay verknüpft ist. Bei einem Game heißt er **Game counts as time together** (Game zählt als gemeinsame Zeit). Auch ein privater Chat, den ein Roleplay eröffnet hat, zeigt ihn und zählt dann dieses Roleplay. Der Schalter ist standardmäßig aus und hieß früher **Follow roleplay time**.
+## Gemeinsame Zeit
+
+**Time together** (Gemeinsame Zeit) ist ein Schalter im Abschnitt **Connected Chats** einer Conversation, die mit einem Roleplay oder Game verknüpft ist. Auch ein privater Chat, den ein Roleplay eröffnet hat, zeigt ihn und zählt dann dieses Roleplay. Der Schalter ist standardmäßig aus und hieß früher **Follow roleplay time**.
 
 Ist er an, zählt deine Zeit mit den Charakteren im verknüpften Chat in der Conversation als Zeit mit ihnen:
 
@@ -82,6 +84,24 @@ Ein privater Chat, den ein Roleplay eröffnet hat (siehe [Einen Charakter aus de
 ## Was der andere Chat weiß
 
 Eine verknüpfte Conversation oder ein privater Chat, der aus einem Roleplay eröffnet wurde, liest vor jeder Antwort die letzten 20 Nachrichten des Roleplays. Sie liest sie als Ereignisse: den Text des Erzählers samt den Textnachrichten, die der Erzähler darin geschickt hat, und für die Karten Zeilen wie „Ylli texted Raven privately“. Die Erzählung der Story erreicht jeden solchen Chat. Eine Textnachricht, eine Antwort oder etwas Weitergereichtes erreicht nur einen Chat, in dem einer seiner Charaktere es gesendet oder bekommen hat. Eine private Nachricht an Raven taucht also nie in einem Gruppenchat auf, in dem Raven nicht ist. **Peek Prompt** zeigt denselben Text, den die Antwort bekommt.
+
+<a id="story-details"></a>
+
+### Details zur Story
+
+Den Schalter **Story details** (Details zur Story) findest du in beiden verknüpften Chats unter **Connected Chats** und auch in einem privaten Chat, den ein Roleplay eröffnet hat. Er ist standardmäßig an. Solange er an ist, kennt die Conversation folgende Details.
+
+- **Die Szene** umfasst Ort, Uhrzeit, Datum und Wetter aus dem World-State-Tracker des Roleplays.
+- **Zu den Charakteren** liefert der [Character Tracker](../agents/built-in-agents.md#character-tracker) des Roleplays den zuletzt gespeicherten Stand. Dazu gehören Stimmung und Kleidung sowie die Angabe, ob und wo der jeweilige Charakter gerade in der Szene ist. Bei abwesenden Charakteren steht dort, wann und wo sie zuletzt in der Story aufgetaucht sind.
+- **Gedanken und Ziele** kennt jeder Charakter nur von sich selbst, wenn du mit ihm allein chattest oder in einer Gruppe jeder einzeln antwortet (**Individual**). In einer Gruppe im Modus **Merged** entsteht eine gemeinsame Antwort. Dafür enthält der Prompt die Gedanken und Ziele aller Charaktere mit ihren Namen. Wenn du eine deiner eigenen Nachrichten neu generierst, enthält der Prompt keine Gedanken oder Ziele der Charaktere.
+
+In einer Conversation außerhalb der Rolle kennzeichnet Marinara alle diese Angaben als Teil der Story. Die Charaktere wissen also, was die Figur, die sie spielen, dort trägt, fühlt und denkt.
+
+Schaltest du **Story details** aus, bekommt die Conversation diese Angaben auch dann nicht mehr, wenn du sie später mit einem anderen Roleplay verknüpfst. Sie erfährt weiterhin, was im Roleplay passiert ist. Beim Beantworten einer Direktnachricht kennt sie auch die Uhrzeit in der Story.
+
+Das Ziel stammt aus einem eigenen Feld namens **Goal** oder **Goals** auf der Tracker-Karte des Charakters. Für Ort und Uhrzeit brauchst du den World-State-Tracker.
+
+In der Conversation läuft kein Tracker. Es fällt keine zusätzliche Anfrage an. Felder, die du auf einer Tracker-Karte ausgeblendet oder in den Einstellungen des Character Trackers deaktiviert hast, bleiben außen vor. Ist der Character Tracker im Roleplay aus, bekommt die Conversation nur die Szene. Bei einer Verknüpfung mit einem Game gibt es diesen Schalter nicht.
 
 ## Cross-Chat Awareness
 

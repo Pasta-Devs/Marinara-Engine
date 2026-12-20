@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "a30cefe1ce38594e0fc39e46dc16e433cf9abf1f",
+  "sourceCommit": "37a0c091f57d74637bdb55212f0327b3a7a377dd",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "e172a63ee1031dfb9adf7f04d298b2d3b7462f388e9ccc1c000f12972a500739",
-      "bytes": 18827
+      "sha256": "a36862f7973b6fe13917a11eb83a142791e453dec586a75766711f998eeeffbc",
+      "bytes": 20746
     },
     {
       "path": "chats/export-import.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "851dbee1fe03405ab08c3dd57272b9c7932c669e0b0930c2fb0fb9fcc9c0c2ca",
-      "bytes": 18016
+      "sha256": "5acbfb560dcade259f44fe614cc5c99f84775092a8db91143e71732a63c57c8c",
+      "bytes": 18073
     },
     {
       "path": "chats/settings-profiles.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "1e515d9ba569256829ca06c9e9c3ff9ba45841cc901692698917ef83a818adab",
-      "bytes": 20490
+      "sha256": "3560d43dbaed5e54b10fc5865417719b29086d3b476962a86f2cefceb7a5a544",
+      "bytes": 20491
     },
     {
       "path": "media/image-providers.md",
@@ -674,8 +674,8 @@
     },
     {
       "path": "media/scene-backgrounds.md",
-      "sha256": "0a2f7a94c78768e2606fda675af494134d828db668d66795696fc3b207ec586e",
-      "bytes": 10483
+      "sha256": "858eae69b72b1d67fd8648588fc5e3bdcd8e179656f8602835024168e54da9ef",
+      "bytes": 10470
     },
     {
       "path": "media/scene-video.md",
@@ -684,8 +684,8 @@
     },
     {
       "path": "media/style-profiles.md",
-      "sha256": "5d5e2c23f022d5cb9562f4ce7874aed9fc737ff864415d2e1818d60e156315a2",
-      "bytes": 10906
+      "sha256": "fe46b5645f0f7fe440331a07177f813bbf529135c7e84aa1c9bbeb01cb0f7d60",
+      "bytes": 11241
     },
     {
       "path": "media/tts-setup.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "f2bceb0998539d4f6f80b56fdfaa54fd942edf09e43f6bc0a01e52bf1c75aed7",
-      "bytes": 27082
+      "sha256": "68785f802a7fe71f6f1375c05bac7e7a2bab516ba586cb5bce0bb499f045b18c",
+      "bytes": 26400
     }
   ]
 }

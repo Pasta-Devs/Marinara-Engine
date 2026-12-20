@@ -26,7 +26,7 @@ Roleplayでは、**Illustrator**エージェントをインストールした時
 4. 状態メッセージに「AI background generation is running. The new background will be applied when it finishes.」と表示されます。
 5. 生成が終わると、新しい画像がすぐに現在のシーンへ適用され、「Background generated.」と表示されます。
 
-背景は現在のシーンをもとに作られます。ゲーム中であれば、ジャンル、舞台設定、現在地、天候、時間帯が反映されます。生成される背景のサイズは**Backgrounds**のキャンバスサイズに従い、デフォルトは1280×720ピクセルです。このサイズは**Settings**(設定)、**Generations**(生成)、**Image Generation**(画像生成)の順に開いて変更できます。
+背景は現在のシーンをもとに作られます。ゲーム中であれば、ジャンル、舞台設定、現在地、天候、時間帯が反映されます。生成される背景のサイズは**Backgrounds**のキャンバスサイズに従い、デフォルトは1280×720ピクセルです。このサイズは**Settings**(設定)、**Images & Video**(画像と動画)、**Canvases**(キャンバス)の順に開いて変更できます。
 
 うまくいかなかった場合: 使える画像モデルが見つからないと、この手順は次のメッセージとともに失敗します。
 
@@ -84,7 +84,7 @@ Choose an image generation connection for the Illustrator agent, or mark one as 
 
 選んだバージョンは保存され、再読み込み後もチャットに表示されます。古いバージョンを再生成または編集すると、新しい結果が同じスタックに追加され、それより後のバージョンも残ります。分岐したチャットでは、選択したバージョンが別に保持されます。
 
-**Automatically save generated images to character galleries**(生成した画像をキャラクターのギャラリーに自動保存)をオンにしている場合、再生成や編集の結果は、元の画像と同じキャラクターやペルソナのギャラリーに保存されます。それらのギャラリーでも、バージョンがまとめられます。選択中のバージョンはギャラリーごとに保存されるため、ギャラリーで見て回っても、チャットで選択中の画像は変わりません。ギャラリーの項目は保存された画像ファイルを共有し、余分なコピーは作りません。また、ギャラリーを開くと、元のギャラリーの項目が元のチャットにまだリンクしている場合は、古いチャットのスタックから欠けているバージョンが復元されます。すでにまとめられたギャラリーから削除したバージョンは、削除されたままです。
+**Save generated images to character galleries**(生成した画像をキャラクターのギャラリーに保存)をオンにしている場合、再生成や編集の結果は、元の画像と同じキャラクターやペルソナのギャラリーに保存されます。それらのギャラリーでも、バージョンがまとめられます。選択中のバージョンはギャラリーごとに保存されるため、ギャラリーで見て回っても、チャットで選択中の画像は変わりません。ギャラリーの項目は保存された画像ファイルを共有し、余分なコピーは作りません。また、ギャラリーを開くと、元のギャラリーの項目が元のチャットにまだリンクしている場合は、古いチャットのスタックから欠けているバージョンが復元されます。すでにまとめられたギャラリーから削除したバージョンは、削除されたままです。
 
 チャットのGalleryでは、タイルの**Delete gallery image**(ギャラリーの画像を削除)か、ビューアーの削除ボタンを使って、削除する対象を選びます。
 
@@ -98,7 +98,7 @@ Choose an image generation connection for the Illustrator agent, or mark one as 
 
 Marinaraが背景の生成リクエストを画像サービスへ送る前に、プロンプトを確認して編集できます。
 
-1. **Settings**、**Generations**、**Overall Generations**の順に開きます。
+1. **Settings**、**Images & Video**、**Overall Generations**の順に開きます。
 2. **Expose media prompts before sending**(送信前にメディアのプロンプトを表示)をオンにします。
 
 この設定をオンにすると、リクエストを送る前に毎回**Review Image Prompt**ウィンドウが開きます。説明文は次のとおりです: 「Edit the prompt below before Marinara sends the image request to your provider.」

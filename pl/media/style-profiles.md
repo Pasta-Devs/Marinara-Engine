@@ -6,7 +6,7 @@ Profil stylu to wielokrotnego użytku "styl firmowy", który kształtuje każdy 
 
 Każdy wygenerowany obraz zaczyna się od promptu tekstowego: awatary, portrety, selfie w trybie Conversation, tła scen, ilustracje i sprite'y. Profil stylu to zapisany zestaw reguł, które Marinara dokłada do tego promptu. Może dodać słowa pozytywne (czego oczekujesz), słowa negatywne (czego chcesz uniknąć) oraz preferowany styl zapisu promptu. Jeden profil wybierasz jako domyślny dla całej aplikacji. Da się go nadpisać dla jednego czatu albo jednego modelu obrazów.
 
-Żeby znaleźć edytor, otwórz **Settings → Generations → Image Generation** (ustawienia, generowanie, generowanie obrazów) i przewiń do sekcji **Style Profiles** (profile stylu).
+Żeby otworzyć edytor, wybierz **Settings → Images & Video → Style Profiles** (ustawienia, obrazy i wideo, profile stylu). Na pasku bocznym wybierz profil z listy rozwijanej. W szerokim oknie ustawień obok edytora zobaczysz listę profili i pole wyszukiwania.
 
 ## Profile wbudowane
 
@@ -35,24 +35,24 @@ Oto profile wbudowane:
 
 Profil domyślny obowiązuje dla każdego obrazu, chyba że nadpisze go czat albo model obrazów.
 
-1. Otwórz **Settings → Generations → Image Generation → Style Profiles**.
-2. Rozwiń listę **Default style** (styl domyślny).
-3. Wybierz profil.
+1. Otwórz **Settings → Images & Video → Style Profiles**.
+2. Wybierz profil.
+3. Kliknij **Use as default** (ustaw jako domyślny). Napis na przycisku zmieni się na **Default style** (styl domyślny).
 
 Wybór zapisuje się od razu, a nowe obrazy już z niego korzystają.
 
 ## Kopiowanie i dostosowywanie profilu
 
-Profil wbudowany da się edytować na miejscu albo użyć przycisku **Clone**, żeby zachować oryginał i zbudować własny.
+Możesz edytować profil wbudowany bezpośrednio albo użyć przycisku **Clone** (sklonuj), żeby zachować oryginał i utworzyć własny profil.
 
-1. Rozwiń listę rozwijaną **Editing** i wskaż profil najbliższy temu, o co ci chodzi.
-2. Kliknij przycisk **Clone**. Marinara tworzy kopię, otwiera ją do edycji i od razu ustawia ją jako domyślny styl całej aplikacji.
-3. W polu **Name** wpisz nazwę, którą łatwo rozpoznasz.
+1. Wybierz profil najbliższy temu, czego szukasz. Wybór otwiera profil do edycji i nie zmienia domyślnego stylu.
+2. Kliknij **Clone**. Marinara tworzy kopię i otwiera ją do edycji. Styl domyślny pozostaje bez zmian.
+3. Na zakładce **General** (ogólne) w polu **Name** (nazwa) wpisz nazwę, którą łatwo rozpoznasz.
 4. Wybierz opcję w polu **Prompt grammar** (opisujemy je w następnej sekcji).
 5. Wypełnij pole **Style text** zwykłym opisem wyglądu, o który ci chodzi. Gdy AI pisze prompt obrazu, jak w przypadku agenta Illustrator, selfie i Noodle, kieruje się treścią pola Style text, zamiast ją kopiować. Do innych obrazów, na przykład awatarów, treść pola Style text może zostać dodana dosłownie.
-6. Dodaj **Positive tags** (tagi do uwzględnienia) i **Negative tags** (tagi do uniknięcia).
-7. Rozwiń sekcję **Per-image tags**, żeby dodać osobne tagi dla każdego rodzaju obrazu (awatar, portret, selfie, tło, ilustracja, sprite).
-8. W kroku 2 kopia stała się profilem domyślnym całej aplikacji. Żeby oddać tę rolę innemu profilowi, rozwiń listę **Default style** i wskaż właściwy profil.
+6. W sekcji **Base tags** (tagi podstawowe) na zakładce **Positive** (pozytywne) dodaj słowa do uwzględnienia, a na zakładce **Negative** (negatywne) słowa do pominięcia. Kropka oznacza, że zakładka zawiera tagi.
+7. Otwórz zakładkę **Per-image tags** (tagi według rodzaju obrazu), żeby dodać osobne tagi dla każdego rodzaju obrazu (awatar, portret, selfie, tło, ilustracja, sprite).
+8. Żeby ustawić kopię jako profil domyślny w całej aplikacji, kliknij **Use as default**. Czaty i modele obrazów z własnym profilem stylu nadal z niego korzystają.
 
 W zarządzaniu profilami pomagają dwa przyciski:
 
@@ -87,15 +87,15 @@ Przy opcji **Wyłączone** agent Illustrator zachowuje skonfigurowane tagi **Ilu
 
 Możesz wybrać gramatykę **Wyłączone** w profilu, który dodaje tagi stylu. Wbudowany profil **Wyłączone** pozostawia też puste pola stylu. Zapisane profile zachowują dotychczasową gramatykę, dopóki jej nie zmienisz.
 
-## Sekcja Test bench
+## Podgląd promptu
 
-Sekcja **Test bench** (stół testowy) w edytorze Style Profiles pokazuje dokładnie to, co wysłałaby Marinara, bez tworzenia prawdziwego obrazu.
+Zakładka **Preview prompt** (podgląd promptu) w edytorze Style Profiles pokazuje dokładnie to, co wysłałaby Marinara, bez generowania obrazu.
 
 1. Wybierz opcję w polu **Image kind** (na przykład portret albo tło).
 2. Wpisz zgrubny prompt w polu **Sample input**.
 3. Przeczytaj zawartość pól **Final positive prompt** i **Final negative prompt**.
 
-Sekcja Test bench pokazuje też krótką notatkę o czyszczeniu. Kiedy nic się nie zmienia, wyświetla "No cleanup needed for this sample." Kiedy prompt zostaje poprawiony, podaje, ile powtórzonych albo źle umieszczonych fragmentów zostało uporządkowanych.
+Na tej zakładce zobaczysz też krótką informację o czyszczeniu promptu. Jeśli nic się nie zmieniło, zobaczysz komunikat "No cleanup needed for this sample." Jeśli Marinara poprawiła prompt, poda liczbę powtórzonych lub źle umieszczonych fragmentów, które uporządkowała.
 
 ## Jak Marinara czyści prompt
 
@@ -114,7 +114,7 @@ Załóżmy, że wybierasz profil **Danbooru / Illustrious**, ustawiasz **Image k
 masterpiece, masterpiece, red-haired knight, no watermark
 ```
 
-Sekcja Test bench pokazuje wtedy takie pole **Final positive prompt**:
+Na zakładce pojawi się wtedy poniższy tekst w polu **Final positive prompt**.
 
 ```
 detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres

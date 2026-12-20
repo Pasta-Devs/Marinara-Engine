@@ -168,7 +168,7 @@ Aucun réglage n'est nécessaire. Les descriptions n'apparaissent qu'avec NovelA
 
 ## Enregistrement dans les galeries et inspection du prompt
 
-Dans **Settings → Generations → Image Generation** (Paramètres → Générations → Génération d'images), **Automatically save generated images to character galleries** (enregistrer automatiquement les images générées dans les galeries des personnages) est activé par défaut. Désactive-le pour ne plus ajouter les illustrations et les selfies du chat aux galeries des personnages et des personas représentés. Les images apparaissent toujours dans le chat et dans sa Gallery, et les enregistrements explicites dans une galerie fonctionnent toujours. Les entrées existantes ne changent pas. Les galeries partagent les fichiers d'images : ce réglage contrôle leur présence dans les galeries, pas leur suppression.
+Dans **Settings → Images & Video → Overall Generations** (Paramètres → Images et vidéo → Générations en général), **Save generated images to character galleries** (enregistrer les images générées dans les galeries des personnages) est activé par défaut. Désactive-le pour ne plus ajouter les illustrations et les selfies du chat aux galeries des personnages et des personas représentés. Les images apparaissent toujours dans le chat et dans sa Gallery, et les enregistrements explicites dans une galerie fonctionnent toujours. Les entrées existantes ne changent pas. Les galeries partagent les fichiers d'images : ce réglage contrôle leur présence dans les galeries, pas leur suppression.
 
 Pour les nouvelles illustrations NovelAI, l'inspecteur d'image affiche le prompt de scène et de style, suivi des descriptions positives des personnages, séparés par ` | `. Le prompt enregistré dans la galerie est le même.
 

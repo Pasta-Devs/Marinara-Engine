@@ -8,7 +8,7 @@
 
 一条连接把一个 Conversation 和一个 Roleplay 或 Game 聊天绑在一起。每个聊天同一时间只能有一条连接。
 
-- Conversation 每一轮都会自动读取所连故事聊天的最近消息，还有它在 World State 追踪器里的当前场景（地点、时间、日期、天气）。
+- Conversation 每一轮都会自动读取所连故事聊天的最近消息，还有它在 World State 追踪器里的当前场景（地点、时间、日期、天气）。如果连接的是 Roleplay，[故事详情](#故事详情) 还会让 Conversation 了解故事里的角色。关闭这个开关就能同时停止分享场景和角色信息。
 - 往反方向传信息，靠角色使用命令，具体见下文。当这条连接是 Roleplay 故事的一部分时，新的文字消息也会进入那个故事，否则故事聊天不会反过来读取 Conversation。
 
 ## 把 Conversation 连接到 Roleplay 或 Game 聊天
@@ -49,9 +49,11 @@
 
 <a id="count-the-roleplay-as-time-together"></a>
 
-## 把 Roleplay 算作共处时间
+<a id="time-together"></a>
 
-**Roleplay counts as time together**(Roleplay 算作共处时间) 是连接到 Roleplay 的 Conversation 在 **Connected Chats** 区域里的一个开关。连接 Game 时，它叫 **Game counts as time together**(Game 算作共处时间)。由 Roleplay 开启的私聊里也会显示它，这时它会计入那个 Roleplay。它默认关闭，以前叫 **Follow roleplay time**。
+## 共处时间
+
+**Time together**(共处时间) 是连接到 Roleplay 或 Game 的 Conversation 在 **Connected Chats** 区域里的一个开关。Roleplay 开启的私聊里也有这个开关，计算的是在那个 Roleplay 里共处的时间。它默认关闭，以前叫 **Follow roleplay time**。
 
 开启后，你在所连聊天里和角色相处的时间，也算作在 Conversation 里和他们相处的时间：
 
@@ -82,6 +84,24 @@
 ## 另一个聊天知道什么
 
 所连的 Conversation，或从 Roleplay 开启的私聊，每次回复前都会读取 Roleplay 的最近 20 条消息。它把这些消息当作事件来读：旁白的文字（旁白发出的文字消息嵌在其中），以及用来代替卡片的“Ylli texted Raven privately”这类行。故事旁白会送达每一个这样的聊天。文字消息、回复或传递的内容，只会送达其中有角色发出或收到它的聊天，所以发给 Raven 的私下文字消息，不会出现在 Raven 不在的群聊里。**Peek Prompt** 显示的就是回复拿到的同一段文本。
+
+<a id="story-details"></a>
+
+### 故事详情
+
+相连的两个聊天和 Roleplay 开启的私聊里，**Connected Chats** 区域都有 **Story details**(故事详情) 开关。它默认开启。开启时，Conversation 始终能读到以下信息。
+
+- **场景**：Roleplay 的 World State 追踪器上记录的地点、时间、日期和天气。
+- **角色**：Roleplay 的 [Character Tracker](../agents/built-in-agents.md#character-tracker) 上次保存的心情、穿着、角色现在是否在场，以及身在何处。对于不在场的角色，会注明上次在故事里出现的地点和时间。
+- **想法和目标**：在一对一聊天和每个角色单独回复的群聊（**Individual**）里，每个角色只能读到自己的想法和目标。在 **Merged** 群聊里，模型会把所有角色的回应写在同一条回复里，所以提示词里会列出每个角色的名字、想法和目标。重新生成你自己的消息时，提示词里不包含任何角色的想法和目标。
+
+在戏外的 Conversation 里，这些信息都会标明来自故事。角色知道自己扮演的人物在故事里穿着什么、感受如何、在想什么。
+
+关闭这个开关后，Conversation 就收不到这些信息了，即使以后改连另一个 Roleplay 也是如此。Roleplay 里发生的事仍会传过来，回复私聊消息时也仍会用到故事里的时间。
+
+目标来自角色追踪卡上名为 **Goal** 或 **Goals** 的自定义字段。地点和时间需要 World State 追踪器。
+
+Conversation 里不会运行追踪器，也不会多发请求。你在追踪卡上隐藏的字段，以及在 Character Tracker 设置里关闭的字段，都不会分享。如果 Roleplay 里的 Character Tracker 已关闭，Conversation 就只会收到场景信息。连接 Game 时没有这个开关。
 
 ## Cross-Chat Awareness
 

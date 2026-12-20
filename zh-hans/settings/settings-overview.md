@@ -4,62 +4,36 @@
 
 ## 设置面板及其六个选项卡
 
-点击顶栏的齿轮图标打开 **Settings**。顶部的 **Search settings**(搜索设置) 框可以按名称查找设置。输入 `delete`、`streaming` 或 `quotes` 之类的词，Marinara 就会跳到对应的部分。它同时匹配你的界面语言和英语中的名称。
+点击顶栏的齿轮图标打开 **Settings**。在顶部的 **Search all settings**(搜索所有设置) 框里输入 `delete`、`streaming` 或 `quotes` 等词，选择一条结果，就能打开对应的主题。可以用界面语言或英语搜索设置名称。
 
-这个面板有六个选项卡。每个选项卡都有自己的部分。
+面板有六个选项卡。你可以在选项卡中选择一个主题，也可以选择 **All settings**(所有设置) 浏览全部内容。
 
 ### 我想要…
 
 | 我想要… | 前往 |
 | --- | --- |
 | 更改语言 | **Settings → General → App Behavior → Language**(设置 → 常规 → 应用行为 → 语言) |
-| 放大文字 | **Settings → Appearance → App → Text & Scale** |
-| 更改主题或配色 | **Settings → Appearance → App → App Style** |
+| 放大文字 | **Settings → Appearance → Text & Scale** |
+| 更改主题或配色 | **Settings → Appearance → App Style** |
 | 设置通知提示音 | **Settings → General → Notifications** |
-| 关闭删除确认 | **Settings → General → App Behavior** |
 | 添加快捷回复 | **Settings → General → Input & Editing** |
-| 创建备份 | **Settings → Advanced → Backup & Export** |
+| 创建备份 | **Settings → Data → Backup & Restore** |
 | 删除我的数据 | **Settings → Advanced → Danger Zone** |
-| 更新 Marinara | **Settings → Advanced → Updates** |
+| 更新 Marinara | **Settings → Advanced → Server & Updates** |
 
 ### 各选项卡包含什么
 
-**General**（本指南）
+**General**(常规) 包含 **App Behavior**(应用行为)、**Search and Professor Mari**(搜索与 Professor Mari)、**Notifications**(通知)、**Responses**(回复) 和 **Input & Editing**(输入与编辑)。
 
-- **App Behavior**（带有一行 **Search and Professor Mari settings**(Search 与 Professor Mari 设置)）
-- **Notifications**(通知)
-- **Responses**(回复)
-- **Input & Editing**(输入与编辑)
-- **Text Rules**(文本规则)
-- **Game Playback**(游戏播放)
+**Appearance**(外观) 有九个主题，涵盖应用样式、主题、文字、各聊天模式和背景。参见[外观设置](../appearance/appearance-settings.md)。
 
-**Appearance**(外观) 有四个按钮。参见[外观设置](../appearance/appearance-settings.md)。
-
-- **App**：**App Style**(应用样式)、**Text & Scale**(文字与缩放)、**Atmosphere**(氛围)、**Backgrounds**(背景)
-- **Conversation**(对话模式)：**Conversation Display**(对话显示)、**Conversation Theme**(对话主题)
-- **Roleplay**(角色扮演)：**Tracker Panel**(追踪器面板)、**Roleplay Presentation**(Roleplay 呈现方式)
-- **Game**(游戏)：**Game Presentation**(游戏呈现方式)
-
-**Images & Video**(图像与视频) 包含 **Overall Generations**(通用生成设置)、**Image Generation**(图像生成)、**Video Generation**(视频生成) 和 **Prompt Overrides**(提示词覆盖)。不安装 Illustrator 也能使用这些控件。
+**Images & Video**(图像与视频) 包含 **Overall Generations**(通用生成设置)、**Style Profiles**(风格方案)、**Canvases**(画布)、**Video Generation**(视频生成) 和 **Prompt Overrides**(提示词覆盖)。不安装 Illustrator 也能使用这些控件。
 
 **Addons**(附加组件) 包含 **Revision history**(扩展版本历史) 和 **Personal Extensions**(个人扩展)。解锁后还会显示 **External Extensions**(外部扩展)。参见[个人扩展](../extending/personal-extensions.md)。
 
 **Data**(数据) 包含 **Backup & Restore**(备份与恢复)、**Game Assets**(游戏素材)、**SillyTavern Import**(SillyTavern 导入) 和 **Storage Optimization**(存储优化)。参见[备份与恢复 Marinara](../data/backup-and-restore.md)。
 
-**Advanced**(高级) 包含以下部分，顺序如下。参见[高级选项卡](#the-advanced-tab)。
-
-- **Multiplayer**(多人模式)
-- **Access**(访问)
-- **Admin Access**(管理员访问)
-- **Features**(功能)
-- **Updates**(更新)
-- **Support Diagnostics**(支持诊断信息)
-- **Request timeouts**(请求超时)
-- **Parameters**(参数)
-- **Message Tools**(消息工具)
-- **Backup & Export**(备份与导出)
-- **Storage Optimization**(存储优化)
-- **Danger Zone**(危险区域)
+**Advanced**(高级) 包含访问、更新、诊断、超时、参数、消息工具和数据删除。参见[高级选项卡](#the-advanced-tab)。
 
 <a id="float-a-panel-beside-your-work-computer"></a>
 
@@ -76,7 +50,7 @@ Settings 在侧边栏里打开。想给它更多空间，点击它标题栏里�
 - 拖动标题栏可以移动它。拖动边缘或角落可以调整大小。浮动窗口移动时会盖在已停靠的面板上方，就像盖在侧边栏上方一样。
 - 拖动面板时，顶栏里它自己的按钮会发光。把指针靠近那个按钮，它会变得更亮并左右摆动（开启减少动态效果时只会更亮）：在那里松手，面板就会收回到按钮处并关闭。侧边栏继续显示原来的内容。再点击按钮，就会在侧边栏里重新打开面板。如果你正好从那个按钮旁边开始拖动，先离它远一点。
 - 把它拖到屏幕左边缘或右边缘放下，它就会停靠在那里：应用会为它让出空间。拖动它的内侧边缘可以调整宽度。把它拖到顶部边缘放下，它会占满顶栏下方的屏幕，侧边栏打开时则占到侧边栏为止。想让它更大，就把它的边缘拖到侧边栏上方。一个轮廓会显示它将落在哪里。这里的边缘就是屏幕的边缘，即使那里已经停靠了面板。如果 [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) 停靠在同一侧，她会保住那条边缘，Settings 停靠在她旁边。
-- 宽窗口会把六个选项卡排成一行，各部分分成两列。Characters、Personas、Lorebooks 和 Presets 里的列表会把行分成两列显示，窗口特别宽时分成三列。Agents 也会把卡片分列显示。Connections 打开时会留出足够宽度，把你打开的内容（**Jobs**(分工) 页面、设备或另一个模型列表）放在它的列表旁边。Chats 始终只有一列。
+- 宽窗口会把六个选项卡排成一行。选择 **All settings** 后，各部分会分成两列显示。Characters、Personas、Lorebooks 和 Presets 里的列表会把行分成两列显示，窗口特别宽时分成三列。Agents 也会把卡片分列显示。Connections 打开时会留出足够宽度，把你打开的内容（**Jobs**(分工) 页面、设备或另一个模型列表）放在它的列表旁边。Chats 始终只有一列。
 - Chats 的浮动方式也一样：拖动聊天列表的标题栏，或者从它的 **Chats** 按钮把它拉出来。浮动期间，**Chats** 按钮会打开和关闭它的窗口；在窗口里选中的聊天会在它后面打开，窗口继续开着。把它收回到按钮处，它就会关闭；之后 **Chats** 按钮会再次在侧边栏里打开它。
 - 从浮动窗口里打开角色、用户角色、世界书、预设、模型或智能体（或 **Presets** 里的正则或函数，或 **Agents** 里的 **Browse agents**(浏览智能体)），或者在里面创建角色、用户角色或预设，窗口就会在编辑期间让开：它飞进侧边栏，免得挡住编辑器，列表也留在视野里，方便切换项目。关闭编辑器后，列表会飞回原来位置的窗口并保持打开，侧边栏恢复之前的内容。如果编辑期间在侧边栏里打开了别的内容，那些内容会留下，浮动窗口则保持关闭，直到你点击它的按钮。已停靠的窗口或侧边栏里的面板会留在原处。
 - 可以同时浮动多个面板。点击某个窗口可以把它带到最前面。已停靠的面板留在浮动窗口下方。Prof. Mari 是例外：即使已停靠，她仍在它们上方。
@@ -108,12 +82,11 @@ Settings 在侧边栏里打开。想给它更多空间，点击它标题栏里�
 
 | 部分 | 控制内容 |
 | --- | --- |
-| **App Behavior** | 语言、删除保护、显示和隐藏开关，以及 **Search and Professor Mari settings** 一行。参见[应用行为](#app-behavior)。 |
+| **App Behavior** | 语言、删除保护、显示和隐藏开关。参见[应用行为](#app-behavior)。 |
 | **Notifications** | 通知提示音、浏览器和 Android 通知，以及通过 ntfy 发送的推送通知。参见[通知](#notifications)。 |
 | **Responses** | 流式输出、裁剪和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。 |
 | **Input & Editing** | **Send on Enter**(按 Enter 发送)、**Quick replies**(快捷回复)，以及滑动和编辑快捷操作。参见[输入与编辑](#input-and-editing)。 |
-| **Text Rules** | 聊天文字的排版规则。参见[文本规则](#text-rules)。 |
-| **Game Playback** | Game Mode 的阅读和导航。 |
+| **Search and Professor Mari** | 搜索、快速回答和 Mari 的设置，也可以直接从 Search 和 Mari 打开。 |
 
 ### 应用行为
 
@@ -127,10 +100,9 @@ Settings 在侧边栏里打开。想给它更多空间，点击它标题栏里�
 | **Hide chat Help button** | 隐藏 Conversation、Roleplay 和 Game 聊天中的 **Help** 按钮。默认值：关闭。 |
 | **Show Android status bar** | 让时间、电量和通知图标始终显示在 Marinara 上方。仅在 Android 应用中生效。默认值：关闭。 |
 | **Achievements** | 记录成就，显示解锁提示，以及首页书签和小组件。参见[成就](../home/achievements.md)。默认值：开启。 |
-| **Disable seasonal ME themes** | 关闭 Marinara 的季节主题。默认值：关闭。 |
 | **Music Player** | 显示紧凑的音乐播放器。它需要先从 **Agents → Agent Organizer** 中安装 **Music DJ** 智能体，安装之前一直是灰显状态。参见[音乐](../media/music.md)。默认值：开启。 |
 
-**Search and Professor Mari settings**(Search 与 Professor Mari 设置) 是 **App Behavior** 底部的一行。选择 **Open**(打开)，即可进入 Search、快速回答和 Professor Mari 的设置页面。参见[Professor Mari](../home/professor-mari.md)。
+打开 **General → Search and Professor Mari**，就能在这里修改设置。点击 Search 或 Mari 里的设置按钮，也能在各自的窗口打开同一组设置。参见 [Professor Mari](../home/professor-mari.md)。
 
 界面语言有阿拉伯语、简体中文、英语、法语、德语、印地语、日语、韩语、波兰语、巴西葡萄牙语、俄语和西班牙语。想改进译文或添加新语言，请参见[界面本地化](../development/localization.md)。
 
@@ -143,11 +115,11 @@ Settings 在侧边栏里打开。想给它更多空间，点击它标题栏里�
 Marinara 为通知播放内置提示音。想使用你自己的声音：
 
 1. 打开 **Settings → General → Notifications**。
-2. 上传 **Custom sound**(自定义提示音)：支持 MP3、WAV、OGG、M4A、MP4 或 WebM，最大 10 MB。
+2. 在 **Reply sound**(回复提示音) 下上传文件，支持 MP3、WAV、OGG、M4A、MP4 或 WebM，最大 10 MB。
 
 这个声音会在连接到此服务器的每台设备上播放。你可以预览、替换或删除它。如果无法读取该文件，Marinara 会播放内置提示音。该文件属于备份和档案导出的一部分。
 
-**Background Notifications**(后台通知) 负责角色自行发送的对话消息。**Generation Completion Notifications**(生成完成通知) 负责你在 Conversation、Roleplay 和 Game Mode 中自行发起的回复。两者都在 Marinara 已打开但不在焦点时生效。它们从不显示消息内容。
+在 **System Notifications**(系统通知) 下，为 **Automatic Conversation replies**(Conversation 自动回复) 和 **Generation completions**(生成完成) 分别选择 **Browser**(浏览器) 或 **Android**。如果希望使用 Marinara 时也能收到通知，开启 **Show notifications when Marinara is focused**(Marinara 位于前台时也显示通知)。浏览器和 Android 通知都不显示消息正文。
 
 #### Marinara 关闭时在手机上接收通知
 
@@ -164,7 +136,7 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 - **Messages characters send on their own**(角色自行发送的消息)：角色在你没有参与时自己写的 Conversation 消息。即使没有任何设备打开着 Marinara，服务器也会写这类消息。
 - **Replies you started, when you closed Marinara before they finished**(你发起、但完成前关闭了 Marinara 的回复)：只有在回复保存之前你关闭了 Marinara 或离开了页面，这条回复才会发出通知。Marinara 开着的时候，由它自己的通知负责。
 
-通知会显示是谁写的，以及“Open Marinara to read it.”（打开 Marinara 查看）这句话。开启 **Show a message preview**(显示消息预览) 后，通知会改为发送回复的开头，最多 200 个字符。点按通知会用 **Address to open**(打开时使用的地址) 打开聊天，它就是你开启通知时所用的地址。如果你的手机要通过另一个地址访问 Marinara，就改成那个地址。
+通知会显示是谁写的，以及“Open Marinara to read it.”（打开 Marinara 查看）这句话。开启 **Show a message preview**(显示消息预览) 后，通知会改为发送回复的开头，最多 200 个字符。点按通知会用 **Marinara address**(Marinara 地址) 打开聊天，它就是你开启通知时所用的地址。如果你的手机要通过另一个地址访问 Marinara，就改成那个地址。
 
 > **注意：** 使用 `ntfy.sh` 时，通知的标题和预览会经过一台公共服务器，任何知道这个主题的人都能读到它们。如果主题泄露了，点击 **New topic**(新主题)。想让所有内容都留在你自己的机器上，就运行你自己的 ntfy 服务器，并把它的地址填进 **ntfy server**(ntfy 服务器)。局域网里的服务器也可以。
 
@@ -179,13 +151,14 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 | 设置 | 作用 |
 | --- | --- |
 | **Send on Enter** | 选择按下 Enter 时哪些模式会发送。 |
+| **Use drafts to guide replies** | 重新生成回复或让角色回复时，把草稿当作给模型的指示。 |
 | **Keep guidance after regenerating** | 引导式重新生成之后，把你的方向说明保留在消息框中。默认开启。 |
-| **Add CYOA choices to the message box instead of sending them** | 点击的选项会放入消息框，方便你先编辑。 |
+| **Add CYOA choices to draft** | 点击的选项会放入消息框，方便你先编辑。 |
 | **Quick replies** | 在发送按钮旁边添加草稿操作。参见[引导生成与 Impersonate](../chats/guided-and-impersonate.md)。 |
-| **Speech-to-text microphone** | 在聊天输入框中显示麦克风按钮。 |
+| **Speech-to-text** | 在聊天输入框中显示麦克风按钮。 |
 | **Intuitive swipe navigation** | 使用方向键或触屏滑动，在备选回复（同一条消息上保留的多个回答）之间切换。 |
 | **Reroll past the newest swipe** | 滑过最新的备选回复时，生成一条新回复。 |
-| **Up Arrow edits last message** | 输入框为空时按 Up Arrow，即可编辑上一条消息。 |
+| **Up arrow edits last message** | 输入框为空时按 Up Arrow，即可编辑上一条消息。 |
 | **Double-click edits messages** | 双击 Roleplay 消息即可编辑它。 |
 
 **Responses** 部分包含 **Enable streaming**(启用流式输出)、**Streaming speed**(流式速度)、**Trim incomplete sentences from the response**(裁掉回复中不完整的句子)、**Add a new line before /continue text**(在 /continue 文本前添加新行)（默认开启）和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。消息操作请参见[消息操作](../chats/messages.md)。
@@ -194,14 +167,13 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 
 <a id="text-rules"></a>
 
-这些规则改变聊天文字的处理方式，位于 **Settings → General → Text Rules**(设置 → 常规 → 文本规则)。**Bold dialogue in quotes**(引号内对白加粗) 和 **Convert LaTeX symbols**(转换 LaTeX 符号) 只改变文字的显示效果，已保存的消息保持不变。**Quote style**(引号样式) 则会改写你输入并保存的文字中的引号。
+这些规则改变聊天文字的处理方式，位于 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文字与缩放)。**Bold dialogue in quotes**(引号内对白加粗) 和 **Convert LaTeX symbols**(转换 LaTeX 符号) 只改变文字的显示效果，已保存的消息保持不变。**Quote style**(引号样式) 则会改写你输入并保存的文字中的引号。
 
 | 设置 | 作用 |
 | --- | --- |
 | **Bold dialogue in quotes** | 把引号内的文字显示为粗体。默认开启。 |
 | **Convert LaTeX symbols** | 把 LaTeX 数学命令显示为符号。代码不受影响。默认开启。 |
 | **Quote style** | **Straight** 保留普通引号（默认）。**Typographic** 把它们改写为弯引号和弯撇号。 |
-| **Load images from other websites in messages** | 控制托管在其他网站上的图片。默认关闭。 |
 
 #### 引号内对白加粗
 
@@ -211,9 +183,11 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 
 有些模型用 LaTeX 命令书写数学式。开启后，`\rightarrow`、`\neq`、`\times` 和 `\alpha` 会分别显示为 `→`、`≠`、`×` 和 `α`。
 
-#### 在消息中加载其他网站的图片
+<a id="automatically-load-external-images"></a>
 
-关闭时，消息、开场白或卡片预览中来自其他网站的图片会显示该网站的名称和一个 **Load image**(加载图片) 按钮。这样，消息不会自行连接其他网站。选择 **Load image** 即可显示该图片。Marinara 会在你所有的设备上记住你的选择。开启此设置后，所有图片会立即显示。保存在 Marinara 中的图片，例如图库图片、头像和立绘，始终会显示。
+### 自动加载外部图片
+
+这个开关位于 **Settings → General → App Behavior**。关闭时，消息、开场白或卡片预览中来自其他网站的图片会显示该网站的名称和一个 **Load image**(加载图片) 按钮。这样，消息不会自行连接其他网站。选择 **Load image** 即可显示该图片。Marinara 会在你所有的设备上记住你的选择。开启此设置后，所有图片会立即显示。保存在 Marinara 中的图片，例如图库图片、头像和立绘，始终会显示。
 
 ## 高级选项卡
 
@@ -221,11 +195,10 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 
 | 部分 | 更多内容 |
 | --- | --- |
-| **Admin Access** | [远程访问](../REMOTE_ACCESS.md) |
+| **Server & Updates** | [远程访问](../REMOTE_ACCESS.md)和[升级 Marinara Engine](../UPGRADING.md) |
 | **Features** | [功能开关](../configuration/features.md) |
-| **Updates** | [升级 Marinara Engine](../UPGRADING.md) |
+| **Debug & Support** | [调试与支持](#调试与支持) |
 | **Message Tools** | [消息工具](#message-tools) |
-| **Backup & Export** | [备份与恢复 Marinara](../data/backup-and-restore.md) |
 | **Danger Zone** | [清除或重置数据](../data/clearing-data.md) |
 
 ### 消息工具
@@ -236,20 +209,25 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 
 | 开关 | 作用 |
 | --- | --- |
-| **Show message timestamps** | 在每条消息上显示日期和时间。 |
+| **Show message timestamps** | 在 Conversation 和 Classic Roleplay 中显示消息时间。同一组消息共用一个时间。 |
 | **Show characters in Persona pickers** | 在用户角色选择器中列出你的角色，方便你扮演其中一个。 |
 | **Show model name on messages** | 显示每条回复由哪个模型生成。 |
 | **Show token usage on messages** | 在每条消息上显示提示词和回复的 Token 数。 |
 | **Show context usage** | 在连接切换器和 Game 聊天设置中，显示上次测量的请求占满了多少上下文窗口。 |
 | **Show message numbers** | 在每条消息上显示编号。 |
 | **Show "older messages not sent" note** | 当较早的消息放不进提示词时，在最新回复下方显示一条提示。被截断或为空的回复仍会显示它自己的提示。 |
-| **Guide swipes/regens with chat input** | 重新生成时，把你的草稿用作方向指引。 |
 | **Include reasoning in exports** | 把模型隐藏的思考过程加入聊天导出文件。 |
 | **Include private notes in exports** | 把你的私人消息备注加入 JSONL 和文本导出。分享聊天记录时请保持关闭。 |
-| **Debug mode** | 在服务器控制台中记录模型负载，便于获取支持。 |
-| **Open Console**(打开控制台) | 在可移动的只读窗口中显示最近的服务器日志。在运行服务器的电脑上可直接使用，其他设备需要先在 **Admin Access** 中保存管理员密钥。打开窗口内的 **Debug mode** 可查看提示词和响应，要查看完整日志则在 `.env` 中设置 `LOG_LEVEL=debug`。在电脑上，点击弹出按钮可将它移到独立的浏览器窗口，放在 Marinara 旁边或另一块屏幕上；再点一次就会放回原处。 |
 
 更多内容请参见[消息操作](../chats/messages.md)、[用户角色](../characters/personas.md)、[为单个聊天选择模型](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat)、[Peek Prompt](../chats/peek-prompt.md)、[引导生成与 Impersonate](../chats/guided-and-impersonate.md)、[导出与导入聊天](../chats/export-import.md) 和[故障排查](../TROUBLESHOOTING.md)。
+
+<a id="debug-and-support"></a>
+
+### 调试与支持
+
+打开 **Settings → Advanced → Debug & Support**(设置 → 高级 → 调试与支持)。**Copy Support Diagnostics**(复制支持诊断信息) 会复制求助时需要的诊断信息。**Debug mode**(调试模式) 会记录发给模型的请求和模型的回复。**Show tap timings**(显示点按耗时) 会测量这台设备响应点按和点击所需的时间。
+
+**Open Console**(打开控制台) 会在可移动的只读窗口里显示最近的服务器日志。在运行服务器的电脑上可以直接使用，其他设备需要先在 **Server & Updates → Admin Access** 下保存管理员密钥。在电脑上，点击弹出按钮可在单独的窗口打开控制台。
 
 ## 设置如何在多台设备之间同步
 
@@ -264,7 +242,7 @@ Marinara 把大部分设置保存在服务器上，因此它们会跟着你在�
 部分外观设置依赖屏幕尺寸，因此永远不会同步。请在每台设备上分别设置：
 
 - **Display Size** 和 **Chat Font Size**，位于 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文字与缩放)
-- **Roleplay Avatars**(Roleplay 头像) 和 **Message avatar scale**(消息头像缩放)，位于 **Settings → Appearance → Roleplay**(设置 → 外观 → Roleplay)
+- **Roleplay Avatars**(Roleplay 头像) 和 **Message avatar scale**(消息头像缩放)，位于 **Settings → Appearance → Roleplay Presentation**(设置 → 外观 → Roleplay 呈现方式)
 
 参见[外观设置](../appearance/appearance-settings.md)。如果无法连接服务器，应用会继续使用本地设置，并在你下次改动设置时再次尝试。
 

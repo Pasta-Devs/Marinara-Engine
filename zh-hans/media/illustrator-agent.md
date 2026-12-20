@@ -168,7 +168,7 @@ V5 最多接受 22 个角色，V4 和 V4.5 最多接受 6 个。可见角色更�
 
 ## 图库保存与提示词查看
 
-在 **Settings → Generations → Image Generation**(设置 → 生成 → 图像生成) 中，**Automatically save generated images to character galleries**(自动将生成的图片保存到角色图库) 默认开启。关闭后，聊天插图和自拍就不会再加入图中角色和用户角色的图库。图片仍会显示在聊天记录和聊天 Gallery 里，手动保存到图库也照常可用。已有条目不变。各图库共享图片文件，所以这个选项控制的是图片属于哪些图库，而不是删除。
+在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置) 中，**Save generated images to character galleries**(将生成的图片保存到角色图库) 默认开启。关闭后，聊天插图和自拍就不会再加入图中角色和用户角色的图库。图片仍会显示在聊天记录和聊天 Gallery 里，手动保存到图库也照常可用。已有条目不变。各图库共享图片文件，所以这个选项控制的是图片属于哪些图库，而不是删除。
 
 对于新的 NovelAI 插图，图片检查器会先显示场景和风格提示词，再显示各角色的正向描述，用 ` | ` 分隔。保存到图库的提示词也一样。
 

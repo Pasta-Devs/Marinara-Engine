@@ -48,7 +48,7 @@ Marinara는 이미지, PDF 파일, 일반 텍스트 파일(`.txt`, `.md`, `.mark
 1. **What it shows**에 그림을 설명하세요. 입력한 내용에 채팅의 스타일 프로필과 아트 스타일을 더해 이미지 모델에 그대로 보냅니다.
 2. 선택 사항: **Who's in it**에서 그림에 넣을 캐릭터와 내 페르소나인 **Me**에 체크하세요. 고른 인물의 외모가 설명에 더해집니다.
 3. 선택 사항: **Write the prompt for me**를 켜세요. 그러면 입력한 문구를 그대로 보내는 대신 채팅의 Prompt Model이 그림 설명과 고른 인물의 외모를 이미지 프롬프트로 바꿉니다. 모델은 그 두 가지 정보만 읽으며 채팅은 읽지 않습니다. 스위치 상태는 모든 채팅에서 기억합니다. 채팅에 Prompt Model이 없거나 모델이 실패하면 양식에 이유가 표시되고 그림은 생성되지 않습니다.
-4. **Shape**를 **Square**, **Wide**, **Tall** 중에서 고르세요. **Image Generation** 설정의 **Portraits**, **Backgrounds**, **Illustrations** 크기를 사용하며 고른 모양이 유지됩니다.
+4. **Shape**를 **Square**, **Wide**, **Tall** 중에서 고르세요. **Settings → Images & Video → Canvases**(설정 → 이미지 및 동영상 → 캔버스)의 **Portraits**, **Backgrounds**, **Illustrations** 크기를 사용하며 고른 모양이 유지됩니다.
 5. **Generate**를 선택하세요. 그림을 만드는 데 1분 정도 걸릴 수 있습니다. Settings에서 **Expose media prompts before sending**을 켜 두면 먼저 프롬프트를 보고 편집할 수 있습니다.
 6. **How it's sent**(보내는 방식)에서 모델이 그림을 어떻게 읽을지 선택하세요. **Sent in the chat**(채팅에 보냄)을 고르면 모델은 내가 이 그림을 채팅에 보냈다고 읽습니다. **Reference for the narrator**(내레이터용 참조 이미지)를 고르면 모델은 이야기 속 그림이 아닌, 내가 제공한 참고 그림으로 읽습니다. 양식을 열 때마다 Conversation은 **Sent in the chat**, Roleplay는 **Reference for the narrator**가 기본으로 선택됩니다. 모델이 읽는 그림 설명은 내가 적은 내용입니다.
 7. **Attach**를 선택하세요. 그림이 첨부 파일과 같이 입력란 위에 칩으로 표시되고 다음 메시지와 함께 전송됩니다.

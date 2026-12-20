@@ -114,7 +114,7 @@ Os clipes usam o modelo de vídeo de **Scene Videos** (vídeos de cena), e cada 
 - Com **Clips only**, toda execução é um clipe, o **Video Run Interval** define a frequência com que o Illustrator roda, e o **Image Run Interval** fica oculto.
 - Um chat sem valor usa o **Video Run Interval** da tela **Open Setup**, ou 5.
 - **0**: nenhum clipe por conta própria, inclusive para as imagens de `[illustrate]`, que recebem a imagem no lugar.
-- Uma resposta recebe no máximo **Videos per reply** clipes (**Settings → Generations → Video Generation**).
+- Uma resposta recebe no máximo **Videos per reply** clipes (**Settings → Images & Video → Video Generation**).
 - Você ainda pode animar uma imagem pela Gallery. Com **Clips only**, o botão **Illustrate** de uma mensagem cria um clipe.
 - Um swipe de uma resposta que recebeu um clipe conta como uma resposta nova e pode receber o próprio clipe. O swipe anterior mantém o clipe dele.
 
@@ -168,7 +168,7 @@ Não é preciso configurar nada. As descrições só aparecem com a NovelAI no p
 
 ## Salvar nas galerias e inspecionar o prompt
 
-Em **Settings → Generations → Image Generation** (configurações → gerações → geração de imagens), **Automatically save generated images to character galleries** (salvar automaticamente imagens geradas nas galerias dos personagens) vem ativado por padrão. Desative para não adicionar mais ilustrações e selfies do chat às galerias dos personagens e personas retratados. As imagens continuam aparecendo na conversa e na Gallery do chat, e os salvamentos explícitos na galeria continuam funcionando. As entradas existentes não mudam. As galerias compartilham arquivos de imagem, então a opção controla a presença nas galerias, não a exclusão.
+Em **Settings → Images & Video → Overall Generations** (configurações → imagens e vídeo → gerações em geral), **Save generated images to character galleries** (salvar imagens geradas nas galerias dos personagens) vem ativado por padrão. Desative para não adicionar mais ilustrações e selfies do chat às galerias dos personagens e personas retratados. As imagens continuam aparecendo na conversa e na Gallery do chat, e os salvamentos explícitos na galeria continuam funcionando. As entradas existentes não mudam. As galerias compartilham arquivos de imagem, então a opção controla a presença nas galerias, não a exclusão.
 
 Nas novas ilustrações da NovelAI, o inspetor de imagens mostra o prompt de cena e estilo seguido das descrições positivas de personagem, separadas por ` | `. O prompt salvo na galeria é o mesmo.
 

@@ -8,7 +8,7 @@ Sekcja **Connected Chats** (połączone czaty) w panelu **Chat Settings** (ustaw
 
 Połączenie łączy jeden czat Conversation z jednym czatem Roleplay lub Game. Każdy czat może mieć w danej chwili tylko jedno połączenie.
 
-- Czat Conversation w każdej turze automatycznie czyta ostatnie wiadomości z połączonego czatu fabularnego, razem z jego bieżącą sceną z trackera World State (miejsce, godzina, data, pogoda).
+- Czat Conversation w każdej turze automatycznie czyta ostatnie wiadomości z połączonego czatu fabularnego, razem z jego bieżącą sceną z trackera World State (miejsce, godzina, data, pogoda). W przypadku Roleplay opcja [Szczegóły fabuły](#szczegóły-fabuły) dodaje też dane o postaciach. Wyłącz ją, żeby pominąć zarówno scenę, jak i dane o postaciach.
 - Informacje w drugą stronę postacie przekazują za pomocą poleceń, opisanych niżej. Gdy połączenie jest częścią fabuły Roleplay, twoje nowe wiadomości tekstowe też dołączają do tej fabuły. W przeciwnym razie czat fabularny nie czyta z powrotem czatu Conversation.
 
 ## Podłączanie czatu Conversation do czatu Roleplay lub Game
@@ -49,9 +49,11 @@ Niektóre połączenia zaczynają się inaczej albo nie dają wyboru:
 
 <a id="count-the-roleplay-as-time-together"></a>
 
-## Liczenie Roleplay jako wspólnego czasu
+<a id="time-together"></a>
 
-**Roleplay counts as time together** (Roleplay liczy się jako wspólny czas) to przełącznik w sekcji **Connected Chats** czatu Conversation połączonego z czatem Roleplay. Przy Game nazywa się **Game counts as time together** (Game liczy się jako wspólny czas). Pokazuje go też czat prywatny otwarty z Roleplay, i wtedy liczy się czas z tego Roleplay. Jest domyślnie wyłączony, a wcześniej nazywał się **Follow roleplay time**.
+## Wspólny czas
+
+**Time together** (wspólny czas) to przełącznik w sekcji **Connected Chats** czatu Conversation połączonego z czatem Roleplay lub Game. Pojawia się też w czacie prywatnym otwartym z Roleplay i wtedy liczy czas spędzony w tym Roleplay. Domyślnie jest wyłączony. Wcześniej nazywał się **Follow roleplay time**.
 
 Gdy jest włączony, twój czas z postaciami w połączonym czacie liczy się w czacie Conversation jako czas z nimi:
 
@@ -82,6 +84,24 @@ Czat prywatny, który otworzył Roleplay (zobacz [Pisanie do postaci z fabuły](
 ## Co wie drugi czat
 
 Połączony czat Conversation albo czat prywatny otwarty z Roleplay czyta przed każdą odpowiedzią ostatnie 20 wiadomości z Roleplay. Czyta je jako zdarzenia: tekst narratora z osadzonymi w nim wiadomościami tekstowymi, które narrator wysłał, oraz wiersze w rodzaju "Ylli texted Raven privately" dla kart. Narracja fabuły dociera do każdego takiego czatu. Wiadomość tekstowa, odpowiedź albo coś przekazanego dociera tylko do czatu, w którym jedna z jego postaci to wysłała lub dostała, więc prywatna wiadomość do Raven nigdy nie pojawi się w czacie grupowym, w którym Raven nie ma. **Peek Prompt** pokazuje ten sam tekst, który dostaje odpowiedź.
+
+<a id="story-details"></a>
+
+### Szczegóły fabuły
+
+Przełącznik **Story details** (szczegóły fabuły) znajdziesz w sekcji **Connected Chats** obu połączonych czatów oraz w czacie prywatnym otwartym z Roleplay. Domyślnie jest włączony, więc czat Conversation zawsze otrzymuje poniższe informacje z Roleplay.
+
+- **Scena.** Miejsce, godzina, data i pogoda z trackera World State.
+- **Postacie.** Z ostatniego zapisu agenta [Character Tracker](../agents/built-in-agents.md#character-tracker) czat odczytuje nastrój i strój każdej postaci oraz to, czy jest teraz w scenie i gdzie się znajduje. Przy nieobecnej postaci widzi, gdzie i kiedy ostatnio pojawiła się w fabule.
+- **Myśli i cele.** W czacie z jedną postacią oraz w grupie, w której każda postać odpowiada osobno (**Individual**), postać dostaje tylko własne myśli i cele. W trybie Merged (**Grouped** w czacie Conversation) powstaje jedna wspólna odpowiedź, więc prompt zawiera myśli i cele wszystkich postaci wraz z ich imionami. Gdy ponownie generujesz własną wiadomość, do promptu nie trafiają niczyje myśli ani cele.
+
+W czacie Conversation poza fabułą wszystkie te dane są oznaczone jako część fabuły. Postacie wiedzą, co noszą, czują i myślą bohaterowie, których tam grają.
+
+Gdy wyłączysz tę opcję, czat Conversation przestanie otrzymywać te dane, nawet jeśli później połączysz go z innym czatem Roleplay. Nadal dowiaduje się, co wydarzyło się w Roleplay, a przy odpowiedzi na wiadomość bezpośrednią nadal kieruje się czasem fabuły.
+
+Cel pochodzi z własnego pola o nazwie **Goal** lub **Goals** na karcie postaci w trackerze. Do odczytania miejsca i godziny potrzebny jest tracker World State.
+
+W czacie Conversation nie uruchamia się żaden tracker. Nie wymaga to dodatkowego żądania do modelu. Pola ukryte na karcie trackera lub wyłączone w ustawieniach agenta Character Tracker są pomijane. Gdy Character Tracker jest wyłączony w Roleplay, do czatu Conversation trafia tylko scena. Przy połączeniu z czatem Game ten przełącznik się nie pojawia.
 
 ## Funkcja Cross-Chat Awareness
 

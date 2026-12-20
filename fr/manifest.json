@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "a30cefe1ce38594e0fc39e46dc16e433cf9abf1f",
+  "sourceCommit": "37a0c091f57d74637bdb55212f0327b3a7a377dd",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "10400e9d5410e06f1e2faa6af424d4627a6accd472d5b5405c3db3a75e9bcadb",
-      "bytes": 21890
+      "sha256": "09d3d53195eefa9225aad0d768b71d512a19370243675435ef861afca6815464",
+      "bytes": 24294
     },
     {
       "path": "chats/export-import.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "fb1c8fe582a33f3d47d85472ae40350a1d2d07521bf1bc5be07036eb09438f57",
-      "bytes": 20508
+      "sha256": "0a8a27156090c30506e52e3ffe21b4ab8a58498dca42382092aa929fc3c1931a",
+      "bytes": 20533
     },
     {
       "path": "chats/settings-profiles.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "bd0d66b83c0e67868197cf5037ed65ed4e0920d5355a4806517e6e90040465ff",
-      "bytes": 23813
+      "sha256": "5ffe1ddad52c77942d75b26650395187eec2426154bbf1ba3f82288b59501534",
+      "bytes": 23797
     },
     {
       "path": "media/image-providers.md",
@@ -674,8 +674,8 @@
     },
     {
       "path": "media/scene-backgrounds.md",
-      "sha256": "ded25e0c0c5ac6d426069864fc8eb47b8dc65361f12f6692e82452349688e8d2",
-      "bytes": 12280
+      "sha256": "9c074426e84d7ecb171615f9e0cb1f283787b39e83f2bea9dc372bc4b2491f13",
+      "bytes": 12245
     },
     {
       "path": "media/scene-video.md",
@@ -684,8 +684,8 @@
     },
     {
       "path": "media/style-profiles.md",
-      "sha256": "6318c459c227c2aa071017485c44e5cc290ba3133da56c0780f929e2c90fd2f2",
-      "bytes": 12781
+      "sha256": "7bee1fcbf9593772b1ee4ab341afcb3ee964f9cf49f1a90723416bbdce1aa425",
+      "bytes": 13157
     },
     {
       "path": "media/tts-setup.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "33d3c60147cdc172e22e1d886a283532896f177664c4c9961dff24b38ce945d0",
-      "bytes": 30325
+      "sha256": "6102f282bbaaaecc7dcdcbb706a08706f81ec456a459a4d6d11b38be442f0df5",
+      "bytes": 29873
     }
   ]
 }
