@@ -1270,11 +1270,14 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
-/* Match the editor fields and Settings groups in every Professor Mari view, including the phone portal. */
+/* Keep Home's backing under the canvas even when a theme gives editor fields their own color. */
 .mari-workspace-shell,
 [data-component="HomeProfessorMariChat.Window"] {
-  --background: var(--marinara-editor-bg);
   --mari-group-bg: var(--sidebar);
+}
+
+:is(.mari-workspace-shell, [data-component="HomeProfessorMariChat.Window"]) .mari-edit :is(input, textarea) {
+  background-color: var(--marinara-editor-bg);
 }
 
 /* The omnibar is Mari's canonical workspace: one canvas in the Home page's own colour, the same
