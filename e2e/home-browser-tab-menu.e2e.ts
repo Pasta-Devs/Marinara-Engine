@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { settled } from "./settle.js";
+import { nextFrames, settled } from "./settle.js";
 
 const appVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -593,11 +593,20 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
   await page.goto("/");
   const trigger = page.getByRole("button", { name: "Show all experiences" });
   const menu = page.locator('[data-component="HomeBrowserHub.TabMenu"]');
-  await expect(trigger).toBeVisible();
+  await expect(trigger).toHaveAccessibleDescription("1 new timeline refresh");
+  const refit = async () => {
+    await page.evaluate(() => {
+      document.fonts.dispatchEvent(new Event("loadingdone"));
+    });
+    await nextFrames(page);
+  };
 
   // The entries follow their trigger in keyboard order, and the menu hangs right under the tab row
   // (on desktop, above the address and bookmark rows).
   await trigger.focus();
+  // A font finishing between focus and Enter must not replace the button if the tabs still overflow.
+  await refit();
+  await expect(trigger).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(menu).toBeVisible();
   await settled(menu);
@@ -609,6 +618,8 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
     "HomeBrowserHub.TabMenu",
   );
   await menu.getByRole("button", { name: "Professor" }).focus();
+  await refit();
+  await expect(menu.getByRole("button", { name: "Professor" })).toBeFocused();
   await page.screenshot({ path: testInfo.outputPath("05-menu-under-row.png") });
 
   // Escape from an entry hands focus back to the trigger.
