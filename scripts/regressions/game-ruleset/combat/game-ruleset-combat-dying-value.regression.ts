@@ -45,6 +45,7 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetHeldGround,
+  type RulesetSheetItem,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 import { runNamedCases, type RegressionCase } from "../../fixtures/named-cases.js";
@@ -596,7 +597,7 @@ const dice = (...faces: number[]) => {
   return (sides: number) => (sides === 20 ? (left.shift() ?? 10) : 3);
 };
 type Live = { hp?: number; points?: number; stable?: true; conditions?: string[] } & Partial<
-  Record<"dying" | "wounded" | "doomed", number>
+  Record<"dying" | "wounded" | "doomed" | "exhaustion", number>
 >;
 const fight = (
   lives: Partial<Record<"a" | "b" | "c", Live>> = {},
@@ -605,6 +606,8 @@ const fight = (
     alone?: boolean;
     heldGround?: RulesetHeldGround;
     foe?: number;
+    /** What b has on them. */
+    items?: RulesetSheetItem[];
     /** The foe answers somebody's turn starting, and goes last. */
     watches?: true;
     board?: Partial<NonNullable<Parameters<typeof createRulesetEncounter>[0]["board"]>>;
@@ -628,6 +631,7 @@ const fight = (
         ...(stable ? { stable } : {}),
       },
       catalogs: { spells },
+      ...(id === "b" && more.items ? { items: more.items } : {}),
     };
   };
   const state = createRulesetEncounter({
@@ -1671,9 +1675,19 @@ test("no rescue: doomed at the limit, a condition that defeats, and a ruleset wi
   assert.equal(dyingOf(doomed.events)[0]!.cause, "doomed");
   assert.ok(who(doomed.state, "a").defeated);
   assert.equal(pointsOf(doomed.state), 3);
-  const standing = act(as(fight({ a: { doomed: 3, points: 3 } }, { ...saving }), "b"), "doom", "a", [], saving);
-  // The track stops at 3, short of 4.
-  assert.ok(!who(standing.state, "a").defeated);
+  const three = parsed(
+    fightRules((dying, doc) => {
+      heroic(dying, doc);
+      dying.diesAt = 3;
+    }),
+  );
+  const standing = act(as(fight({ a: { doomed: 2, points: 3 } }, three), "b"), "doom", "a", [], three);
+  assert.deepEqual(
+    dyingOf(standing.events).map((one) => [one.cause, one.diesAt, one.result]),
+    [["doomed", 0, "dead"]],
+  );
+  assert.ok(who(standing.state, "a").defeated);
+  assert.equal(pointsOf(standing.state, "a", three), 3);
   const slain = act(fight({ a: { points: 3 } }, saving), "slay", "a", [1], saving);
   assert.ok(who(slain.state, "a").defeated);
   assert.equal(pointsOf(slain.state), 3);
@@ -1695,6 +1709,114 @@ test("no rescue: doomed at the limit, a condition that defeats, and a ruleset wi
   const gone = hit(fight({ a: { wounded: 3, points: 3 } }, without), without);
   assert.equal(dyingOf(gone.events)[0]!.result, "dead");
   assert.equal(pointsOf(gone.state, "a", without), 3);
+});
+
+test("no rescue from a blow that kills whoever it leaves at 0: no point is spent", () => {
+  /** The same rules with the rescue and without it, where exhaustion kills at 1 and dying at `diesAt`. */
+  const both = (diesAt = 4) =>
+    [true, false].map((rescue) =>
+      parsed(
+        fightRules((dying, doc) => {
+          heroic(dying, doc);
+          dying.diesAt = diesAt;
+          if (!rescue) delete dying.rescue;
+          doc.combat.levels = [{ track: "exhaustion", at: 1, defeats: true }];
+        }),
+      ),
+    );
+  const strike = (definition: RulesetDefinition, live: Live, more: Record<string, unknown>, face = 12) => {
+    const state = fight({ a: { points: 2, ...live } }, definition);
+    Object.assign(
+      who(state, "foe").actions.find((one) => one.id === "smash")!,
+      more,
+    );
+    return act(state, "smash", "a", [face], definition);
+  };
+  const save = { save: "con_save", difficulty: 15, onSuccess: "half" };
+  const byEffect = { toHit: undefined, autoHit: true, save };
+  const lethal: Array<[string, Live, Record<string, unknown>, number?, number?]> = [
+    ["dust at 0, dropped", { wounded: 3 }, { fellsKill: true }],
+    ["dust at 0, dying", down({ dying: 3 }), { fellsKill: true }],
+    ["a slaying blow, dropped", { wounded: 3 }, { slay: [{}] }],
+    ["a slaying blow, dying", down({ dying: 3 }), { slay: [{ healthAtMost: 5 }] }],
+    ["its maximum gone", { wounded: 3 }, { reducesMax: {} }],
+    ["killed at the lowest health, dropped", { wounded: 3 }, { ...byEffect, killsAtMost: 10 }, 2],
+    ["killed at the lowest health, dying", down({ dying: 3 }), { ...byEffect, killsAtMost: 10 }, 2],
+    ["a level that kills", { wounded: 3 }, { tracks: [{ track: "exhaustion", by: 1 }] }],
+    ["doomed to nothing", { doomed: 2 }, { tracks: [{ track: "doomed", by: 1 }] }, 12, 3],
+    ["dying raised to the limit after it", { wounded: 3 }, { tracks: [{ track: "dying", by: 4 }] }],
+  ];
+  for (const [name, live, more, face, diesAt] of lethal) {
+    const [rescued, plain] = both(diesAt);
+    const step = strike(rescued!, live, more, face);
+    assert.ok(who(step.state, "a").defeated, name);
+    assert.equal(pointsOf(step.state, "a", rescued), 2, name);
+    assert.deepEqual(step.events, strike(plain!, live, more, face).events, name);
+  }
+  // Not where it need not kill them: a save made, harm it lets stand, or a blow that slays only on a critical.
+  const spared: typeof lethal = [
+    ["saved", { wounded: 3 }, { ...byEffect, killsAtMost: 10 }, 18],
+    ["not a critical", { wounded: 3 }, { slay: [{ when: "critical" }] }],
+    ["a save of its own made", { wounded: 3 }, { slay: [{ save: { save: "con_save", difficulty: 5 } }] }],
+    ["a level short of it", { wounded: 3 }, { tracks: [{ track: "dying", by: 1 }] }],
+  ];
+  for (const [name, live, more, face] of spared) {
+    const step = strike(both()[0]!, live, more, face);
+    assert.equal(dyingOf(step.events)[0]!.result, "rescued", name);
+    assert.ok(!who(step.state, "a").defeated, name);
+  }
+  // Nor is a later blow's rescue held back by it.
+  const [rescued] = both();
+  const state = strike(rescued!, { wounded: 3 }, { fellsKill: true }).state;
+  Object.assign(
+    who(state, "foe").actions.find((one) => one.id === "smash")!,
+    { fellsKill: undefined },
+  );
+  const b = act(state, "smash", "b", [20], rescued);
+  assert.equal(dyingOf(b.events)[0]!.result, "dying");
+});
+
+test("walking in at 0 on a level that kills spends nothing", () => {
+  const fatal = parsed(
+    fightRules((dying, doc) => {
+      heroic(dying, doc);
+      doc.combat.levels = [{ track: "exhaustion", at: 1, defeats: true }];
+    }),
+  );
+  const state = fight({ a: { hp: 0, wounded: 3, exhaustion: 1, points: 2 } }, fatal);
+  assert.ok(who(state, "a").defeated);
+  assert.equal(pointsOf(state, "a", fatal), 2);
+  assert.equal(dyingOf(state.opening)[0]!.result, "dead");
+});
+
+test("an item whose use spares wounded", () => {
+  const withKit = parsed(
+    fightRules((_dying, doc) => {
+      doc.items = { categories: [{ id: "gear", label: "Gear" }] };
+    }),
+  );
+  for (const [sparesWounded, wounded] of [
+    [true, 1],
+    [undefined, 2],
+  ] as const) {
+    const item = {
+      category: "gear",
+      use: {
+        kind: "heal",
+        budget: "action",
+        targets: "ally",
+        range: 60,
+        amount: { flat: 6 },
+        ...(sparesWounded ? { sparesWounded } : {}),
+      },
+    } as unknown as RulesetSheetItem["item"];
+    const start = fight({ a: down({ dying: 1, wounded: 1 }) }, withKit, {
+      items: [{ item, quantity: 1, worn: false, name: "Salve" }],
+    });
+    const step = act(as(start, "b"), "Salve", "a", [], withKit);
+    assert.deepEqual(tracksOf(step.state, "a"), [0, wounded, 0]);
+    assert.equal(hp(step.state, "a"), 6);
+  }
 });
 
 test("Held Ground costs no rescue, and one it lets go of is rescued unless doomed alone kills them", () => {

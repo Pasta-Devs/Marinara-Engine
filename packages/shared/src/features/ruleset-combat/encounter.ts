@@ -3392,6 +3392,8 @@ export const RULESET_FAKE_EFFECT_KEYS = [
   "zone",
   // And which steps of a penalty on later attacks it truly takes (1.856).
   "lighter",
+  // And whether its healing spares somebody's wounds (1.876).
+  "sparesWounded",
 ] as const satisfies ReadonlyArray<keyof RulesetCombatAction>;
 
 /** The action a use resolves as: for a fake (1.79), the one offered with what it truly does in place
@@ -7469,14 +7471,16 @@ export function rulesetCatalogWhereReads(
 /** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
  *  where it has them past dying and says so; else as if just dropped. At the number that kills, they are
  *  dead: in `round` where they were not yet, so they may be raised as anybody who dies in it, unless what
- *  would kill them now is bought off. What it changed, for the opening. */
+ *  would kill them now is bought off, which nothing is spent on where a level they are on kills them anyway.
+ *  What it changed, for the opening. */
 function walkInDying(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
   dying: RulesetCombatDyingValue,
   stable: boolean,
-  round: number,
+  state: RulesetEncounterState,
 ): RulesetCombatEvent[] {
+  const { round } = state;
   const from = rulesetTrackValue(definition, combatant, dying.track);
   if (from <= 0 && stable) {
     combatant.stable = true;
@@ -7484,7 +7488,8 @@ function walkInDying(
   }
   const diesAt = rulesetDiesAt(definition, combatant);
   const reached = from > 0 ? from : rulesetDyingFrom(definition, combatant, dying, false);
-  const spent = rescueRulesetDying(definition, combatant, from, reached);
+  const lost = rulesetActiveConditions(definition, definition.combat!, combatant, state).some((one) => one.defeats);
+  const spent = lost ? undefined : rescueRulesetDying(definition, combatant, from, reached);
   if (spent)
     return [
       { type: "dyingValue", actorId: combatant.id, cause: "down", from, to: 0, diesAt, spent, result: "rescued" },
@@ -7548,7 +7553,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       combatant.dying = !!combat.dying;
       // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
       const stable = readStoredLive(live).stable === true;
-      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, state.round));
+      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, state));
       else if (combat.dying && stable) combatant.stable = true;
       if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
         writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });

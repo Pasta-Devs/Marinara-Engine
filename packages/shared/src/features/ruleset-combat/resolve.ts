@@ -556,6 +556,9 @@ interface RulesetCombatContext {
   moreCharges?: number;
   /** Who is making a blow that reaps (1.323): whoever it fells on Held Ground is reaped. */
   reaping?: string;
+  /** Whoever the blow being settled kills outright if it leaves them at 0 (1.876), so nothing is spent to
+   *  bring them back from dying. */
+  pastRescue?: string;
   /** The action being resolved and its maker (1.545), innermost first: what a fall was dealt by. */
   acting?: { actorId: string; action: RulesetCombatAction };
   /** Where the teleport being resolved goes, and who goes along (1.276); nowhere is out of the
@@ -2899,7 +2902,7 @@ function moveDying(
     diesAt,
     ...(roll ? { roll } : {}),
   };
-  const spent = rescueRulesetDying(ctx.definition, target, from, reached);
+  const spent = ctx.pastRescue === target.id ? undefined : rescueRulesetDying(ctx.definition, target, from, reached);
   if (spent) {
     ctx.events.push({ ...told, to: 0, spent, result: "rescued" });
     return;
@@ -17412,9 +17415,78 @@ function spendOncePerTurn(ctx: RulesetCombatContext, actor: RulesetCombatant, ke
   return true;
 }
 
+/** Whether a blow that slays may kill this target as they are now, a save it asks for aside. One immune to a
+ *  kind of harm it names is spared, and one with too few charges left is never asked. */
+function maySlay(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  target: RulesetCombatant,
+  entry: NonNullable<RulesetCombatAction["slay"]>[number],
+  critical: boolean,
+): boolean {
+  if (target.defeated || (entry.when === "critical" && !critical)) return false;
+  if (!rulesetTargetIs(ctx.definition, target, entry.is)) return false;
+  if (entry.not && rulesetTargetIs(ctx.definition, target, entry.not)) return false;
+  if (entry.immuneTo?.length) {
+    // Immune as the blow finds them: what it carries past an exception counts.
+    const hide = rulesetCombatHide(ctx.definition, target, ctx.state);
+    const qualities = action.damage?.qualities;
+    if (entry.immuneTo.some((type) => matches(hide.immune, type.trim().toLowerCase(), qualities))) return false;
+  }
+  if (entry.healthAtMost !== undefined && healthOf(ctx, target).value > entry.healthAtMost) return false;
+  return !entry.charges || chargesLeft(actor, entry.charges) >= entry.charges.cost;
+}
+
+function chargesLeft(
+  actor: RulesetCombatant,
+  charges: NonNullable<NonNullable<RulesetCombatAction["slay"]>[number]["charges"]>,
+): number {
+  return actor.charges?.[charges.item] ?? actor.sheet?.items?.[charges.item]?.charges ?? charges.max;
+}
+
+/** Whether what this blow does besides its harm kills its target for certain, should the harm leave them at 0
+ *  (1.876): dust at 0, their maximum gone, a blow that slays with no save, a kill at the lowest health, or
+ *  a track it moves as far as kills somebody already brought back. Read before the harm is settled. A save
+ *  still to be rolled, or a ward that may hold, leaves it open. */
+function killsTheFallen(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  target: RulesetCombatant,
+  blow: { dealt: number; critical: boolean; saved: boolean; saps: boolean },
+): boolean {
+  const dying = rulesetDyingValue(ctx.definition);
+  // Nobody is slain on Held Ground.
+  if (!dying?.rescue || !target.sheet || target.defeated || blow.dealt <= 0 || ctx.state.heldGround) return false;
+  if (action.fellsKill && !target.object) return true;
+  if (blow.saps && rulesetSealedAway(ctx, target)) return true;
+  if (action.slay?.some((entry) => !entry.save && maySlay(ctx, actor, action, target, entry, blow.critical)))
+    return true;
+  if (blow.saved) return false;
+  if (
+    action.killsAtMost !== undefined &&
+    target.id !== actor.id &&
+    healthOf(ctx, target).value <= action.killsAtMost &&
+    !rulesetHangsOn(ctx.definition, ctx.combat, target, ctx.state).some(({ hangs }) => hangs.outright)
+  )
+    return true;
+  if (!action.tracks || action.cureOneOf) return false;
+  // Where its tracks would leave them, brought back with no dying.
+  const left: RulesetCombatant = { ...target, sheet: { ...target.sheet } };
+  writeRulesetSheet(ctx.definition, left, { op: "track", track: dying.track, to: 0 });
+  for (const { track, by } of action.tracks) {
+    if (by > 0 && rulesetImmuneToCondition(target, track, ctx.definition)) continue;
+    writeRulesetSheet(ctx.definition, left, { op: "track", track, by });
+  }
+  return (
+    trackValue(ctx, left, dying.track) >= rulesetDiesAt(ctx.definition, left) ||
+    rulesetActiveConditions(ctx.definition, ctx.combat, left, ctx.state).some((entry) => entry.defeats)
+  );
+}
+
 /** A blow that slays (1.187): somebody it may kill, left at its health or less, dies outright on a
- *  failed save where it asks one, and the item spends what slaying costs it. One immune to a kind of
- *  harm it names is spared, and one with too few charges left is never asked. */
+ *  failed save where it asks one, and the item spends what slaying costs it. */
 function slayOnHit(
   ctx: RulesetCombatContext,
   actor: RulesetCombatant,
@@ -17423,21 +17495,9 @@ function slayOnHit(
   entry: NonNullable<RulesetCombatAction["slay"]>[number],
   critical: boolean,
 ): void {
-  if (target.defeated || (entry.when === "critical" && !critical)) return;
-  if (!rulesetTargetIs(ctx.definition, target, entry.is)) return;
-  if (entry.not && rulesetTargetIs(ctx.definition, target, entry.not)) return;
-  if (entry.immuneTo?.length) {
-    // Immune as the blow finds them: what it carries past an exception counts.
-    const hide = rulesetCombatHide(ctx.definition, target, ctx.state);
-    const qualities = action.damage?.qualities;
-    if (entry.immuneTo.some((type) => matches(hide.immune, type.trim().toLowerCase(), qualities))) return;
-  }
-  if (entry.healthAtMost !== undefined && healthOf(ctx, target).value > entry.healthAtMost) return;
+  if (!maySlay(ctx, actor, action, target, entry, critical)) return;
   const charges = entry.charges;
-  const left = charges
-    ? (actor.charges?.[charges.item] ?? actor.sheet?.items?.[charges.item]?.charges ?? charges.max)
-    : 0;
-  if (charges && left < charges.cost) return;
+  const left = charges ? chargesLeft(actor, charges) : 0;
   if (entry.save && rollSave(ctx, target, entry.save.save, entry.save.difficulty, actor.id)) {
     // Spared, it takes what a made save leaves instead (1.192): a mace of disruption's fright.
     for (const applies of parentsFirst(ctx, entry.saved ?? [])) {
@@ -20024,7 +20084,12 @@ function resolveActionBodyIn(
         if (event.type === "damage" && event.targetId === target.id) event.health = remaining;
       }
     }
+    const pastRescue = ctx.pastRescue;
+    if (killsTheFallen(ctx, actor, action, target, { dealt, critical, saved, saps: sappedDealt > 0 }))
+      ctx.pastRescue = target.id;
     if (before) afterBlow(ctx, target, dealt, critical, hurtBadly);
+    if (pastRescue !== undefined) ctx.pastRescue = pastRescue;
+    else delete ctx.pastRescue;
     // Dust at 0 (1.787): whoever its damage leaves at 0 dies outright, never dying. One that hung on
     // at 1 is not down; a thing is broken as it was.
     if (action.fellsKill && dealt > 0 && target.down && !target.defeated && !target.object)
