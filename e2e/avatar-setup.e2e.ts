@@ -737,9 +737,13 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(dialog).toBeHidden();
 
     // ── A persona with sprites ──
-    // A phone shows the model picks' "now uses" toasts (8 s) over the picker sheet's first row, and the click's
-    // pointer on a toast holds it there; let them go first.
-    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "now uses" })).toHaveCount(0);
+    // Expanded model notifications pause their timers and cover the first owner on phones.
+    // Close the stack in one step if it is still there, even if a notification just expired.
+    const modelNotices = page.locator("[data-sonner-toast]").filter({ hasText: "now uses" });
+    await modelNotices
+      .getByRole("button", { name: "Close toast", exact: true })
+      .evaluateAll(([close]) => (close as HTMLButtonElement | undefined)?.click());
+    await expect(modelNotices).toHaveCount(0);
     await pickOwner(page, setup, personaName);
     await expect(setup.getByRole("group", { name: "neutral: Face", exact: true })).toBeVisible({
       timeout: FIRST_LOAD_TIMEOUT_MS,
