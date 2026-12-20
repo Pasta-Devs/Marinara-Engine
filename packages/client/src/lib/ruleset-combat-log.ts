@@ -2004,7 +2004,10 @@ export function rulesetCombatEventLine(
       if (event.result === "dead") {
         if (event.cause === "recovery" && roll) return key("dyingValueRecoveryDead", { actor, ...roll });
         // Doomed brought the limit down to where they stand; any other death is at the number it reached.
-        return key("dyingValueDead", { actor, dying, at: event.cause === "doomed" ? event.diesAt : event.to });
+        const died = { actor, dying, at: event.cause === "doomed" ? event.diesAt : event.to };
+        return event.cause === "worsened" && event.sourceId
+          ? key("dyingValueWorsenedDead", { ...died, source: names.combatant(event.sourceId) })
+          : key("dyingValueDead", died);
       }
       if (event.result === "dying") {
         if (event.cause === "down") return key("dyingValueDown", { actor, dying, to: event.to, diesAt: event.diesAt });
@@ -2237,8 +2240,6 @@ export function rulesetQuietEvents(
         event.track === dyingTrack &&
         next?.type === "dyingValue" &&
         next.sourceId &&
-        next.cause !== "worsened" &&
-        next.result !== "rescued" &&
         next.actorId === event.targetId
         ? [event]
         : [];

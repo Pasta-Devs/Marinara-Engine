@@ -3464,7 +3464,7 @@ function drawn(...rows: string[]): TacticalGrid {
   );
   assert.equal(
     said(dyingValue({ cause: "worsened", sourceId: "corwin", from: 3, to: 4, diesAt: 4, result: "dead" })),
-    "Brenna dies at dying 4.",
+    "Corwin's help goes wrong: Brenna dies at dying 4.",
   );
   assert.equal(
     said(dyingValue({ cause: "worsened", sourceId: "corwin", from: 1, to: 0, spent, result: "rescued" })),

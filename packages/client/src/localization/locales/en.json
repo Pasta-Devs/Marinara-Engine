@@ -4524,6 +4524,7 @@
   "game.combat.ruleset.event.dyingValueRescued": "{{actor}} spends every {{pool}} ({{amount}}) to cheat death: stable, no longer {{dying}}.",
   "game.combat.ruleset.event.dyingValueSteadied": "{{source}} stabilizes {{actor}}: no longer {{dying}}.",
   "game.combat.ruleset.event.dyingValueWorsened": "{{source}}'s help goes wrong: {{actor}}'s {{dying}} {{from}} to {{to}}.",
+  "game.combat.ruleset.event.dyingValueWorsenedDead": "{{source}}'s help goes wrong: {{actor}} dies at {{dying}} {{at}}.",
   "game.combat.ruleset.event.dyingValueWounded": "{{label}} {{value}}.",
   "game.combat.ruleset.event.evaded": "{{target}} evades {{label}} entirely.",
   "game.combat.ruleset.event.extraTurn": "{{actor}} takes a second turn this round with {{label}}, at initiative {{initiative}}.",

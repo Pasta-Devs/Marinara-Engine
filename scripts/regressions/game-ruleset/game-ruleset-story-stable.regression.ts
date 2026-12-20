@@ -37,6 +37,7 @@ import {
   type RulesetDefinition,
   type RulesetLiveState,
   type RulesetLiveStates,
+  type RulesetSheetItem,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -721,6 +722,13 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           [{ dying: 1 }, [hurt(3), by(1), hurt(3)], 3, 0],
           [up, [hurt(9), hurt(3)], 2, 0],
           [up, [by(1), hurt(9), hurt(3)], 2, 0],
+          // A number named again raises nothing, and a higher one after it does.
+          [{ dying: 1 }, [hurt(3), dyingTo(2), dyingTo(2)], 2, 0],
+          [{ dying: 1 }, [dyingTo(2), dyingTo(2), hurt(3)], 2, 0],
+          [{ dying: 1 }, [hurt(3), by(1), dyingTo(2)], 2, 0],
+          [{ dying: 1 }, [hurt(3), dyingTo(2), by(1)], 3, 0],
+          [{ dying: 1 }, [hurt(3), dyingTo(2), dyingTo(3)], 3, 0],
+          [{ dying: 2 }, [hurt(3), dyingTo(0), dyingTo(3)], 3, 1],
           // Lowered by hand, it goes where it is put.
           [{ dying: 2 }, [hurt(3), by(-1)], 2, 0],
           [{ dying: 2 }, [by(-1), hurt(3)], 2, 0],
@@ -869,6 +877,22 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         is(fell, { ...back, wounded: 3 }, "dropped straight to it");
         assert.match(fell.said[0]!, /^0\/20; Luck 0\/3 \(1 spent\); Unconscious on; stable$/);
         is(lucky({ hp: 3, wounded: 3 }, 0, [hurt(9)]), { ...dead, luck: 0 }, "or dead of it");
+        // All of it goes, however much there is.
+        const deep = rulesOf((doc) => {
+          rescuing(doc);
+          doc.sheet.live.pools.find((one: any) => one.id === "luck").max = { field: "fortune" };
+          doc.sheet.fields.push({
+            id: "fortune",
+            label: "Fortune",
+            type: "number",
+            min: 0,
+            max: 900_000,
+            default: 250_000,
+          });
+        });
+        const rich = lucky({ dying: 3 }, 250_000, [hurt(3)], deep);
+        is(rich, back, "250,000 of it");
+        assert.match(rich.said[0]!, /Luck 0\/250000 \(250000 spent\)/);
         // By hand, dying or standing.
         for (const command of [dyingTo(4), dyingTo(5), 'op="track" track="dying" by="1"']) {
           const written = lucky({ dying: 3, wounded: 1 }, 2, [command]);
@@ -901,6 +925,17 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         });
         is(lucky({ dying: 3, owing: 6 }, 2, [hurt(3)], spent), { ...dead, luck: 2 }, "a level that defeats");
         is(lucky({ dying: 3, owing: 5 }, 2, [hurt(3)], spent), { dead: false, luck: 0 }, "short of it");
+        // Nor one of a track they are immune to, whose levels do nothing to them in a fight either.
+        const proof = rulesOf((doc) => {
+          rescuing(doc);
+          doc.combat.levels = [...(doc.combat.levels ?? []), { track: "owing", at: 6, defeats: true }];
+          doc.sheet.live.conditions.push({ id: "quit", label: "Quit" });
+          doc.combat.conditions.push({ condition: "quit", conditionImmunities: ["owing"] });
+        });
+        const owing = { dying: 3, owing: 6 };
+        const quit = { ...owing, conditions: ["unconscious", "quit"] };
+        is(lucky(quit, 2, [hurt(3)], proof), { dead: false, stable: true, luck: 0 }, "immune to it");
+        is(lucky(owing, 2, [hurt(3)], proof), { ...dead, luck: 2 }, "and not");
         const marked = rulesOf((doc) => {
           rescuing(doc);
           doc.combat.levels = [...(doc.combat.levels ?? []), { track: "dying", at: 4, defeats: true }];
@@ -954,6 +989,18 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           [{ dying: 3 }, [hurt(3), by(1), hurt(3)], { dying: 1 }],
           [{ dying: 3 }, [by(1), hurt(3), hurt(3)], { dying: 1 }],
           [{ dying: 3 }, [hurt(3), by(1), by(1)], { dying: 1 }],
+          // The number that blow got to may be named again, and no more than that: any other rise is its own.
+          [{ dying: 3 }, [hurt(3), dyingTo(4), dyingTo(4)], { dying: 0, stable: true }],
+          [{ dying: 3 }, [dyingTo(4), dyingTo(4), hurt(3)], { dying: 0, stable: true }],
+          [{ dying: 3 }, [hurt(3), by(1), dyingTo(4)], { dying: 0, stable: true }],
+          [{ dying: 3 }, [hurt(3), dyingTo(5)], { dying: 0, stable: true }],
+          [{ dying: 3 }, [hurt(3), dyingTo(4), by(1)], { dying: 1, stable: false }],
+          [{ dying: 3 }, [hurt(3), dyingTo(4), dyingTo(5)], { ...dead }],
+          [{ dying: 3 }, [hurt(3), hurt(3), dyingTo(4)], { ...dead }],
+          [{ dying: 3 }, [hurt(3), by(1), by(1), dyingTo(4)], { ...dead }],
+          [{ dying: 3 }, [hurt(3), dyingTo(0), dyingTo(4)], { ...dead }],
+          [{ dying: 3 }, [hurt(3), by(-1), by(1)], { dying: 1, stable: false }],
+          [{ dying: 3 }, [hurt(3), hurt(3), by(1), by(1)], { dying: 1, stable: false }],
           [{ dying: 3 }, [hurt(3), dyingTo(1)], { dying: 1 }],
           // As is a fall after getting up.
           [{ dying: 3 }, [by(1), heal(5), hurt(9)], { dying: 1, wounded: 0 }],
@@ -1010,6 +1057,20 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           using(sheet, 2, again(...tracks), { a: 1 });
         is(cursed({ dying: 3 }, { track: "doomed", by: 4 }), { ...dead, luck: 2 }, "doomed to 0 as well");
         is(cursed({ dying: 3 }, { track: "dying", by: 4 }), { ...dead, luck: 2 }, "dying past it as well");
+        // What it raises dying by besides goes on top of nothing, where its harm alone was what would kill.
+        const onTop = { hp: 0, wounded: 0, dead: false, stable: false, out: true, luck: 0 };
+        is(cursed({ dying: 3 }, { track: "dying", by: 1 }), { ...onTop, dying: 1 }, "struck, then 1 more");
+        is(cursed({ dying: 3 }, { track: "dying", by: 2 }), { ...onTop, dying: 2 }, "struck, then 2 more");
+        is(
+          cursed({ hp: 3, wounded: 3 }, { track: "dying", by: 1 }),
+          { ...onTop, wounded: 3, dying: 1 },
+          "dropped, then 1 more",
+        );
+        is(
+          cursed({ dying: 2 }, { track: "dying", by: 1 }),
+          { dying: 0, stable: true, dead: false, luck: 0 },
+          "where the raise is what would kill, nothing of it is left",
+        );
         is(cursed({ dying: 2 }, { track: "doomed", by: 1 }), { ...dead, luck: 2 }, "doomed down to them");
         is(cursed({ dying: 3 }, { track: "doomed", by: 1 }), { dying: 0, doomed: 1, dead: false, luck: 0 }, "not to 0");
         const wound = { dying: 2, wounded: 1 };
@@ -1025,6 +1086,36 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           roll: () => 1,
         })!;
         is(stands(harm.live, fortunate), { dying: 0, stable: true, dead: false }, "taken up");
+        // Where the pool is only as large as something worn makes it.
+        const charmed = rulesOf((doc) => {
+          rescuing(doc);
+          doc.sheet.derived.push({
+            id: "luck_max",
+            label: "Luck",
+            op: "sum",
+            of: [{ abilityMod: "cha" }],
+            section: "combat",
+          });
+          doc.sheet.live.pools.find((one: any) => one.id === "luck").max = { derived: "luck_max" };
+        });
+        const charm = {
+          item: { category: "gear", worn: { abilities: { cha: { set: 14 } } } },
+          quantity: 1,
+          worn: true,
+          name: "Charm",
+        } as unknown as RulesetSheetItem;
+        const held = (items?: RulesetSheetItem[]) =>
+          stands(
+            rulesetItemTouchHarm({
+              definition: charmed,
+              item,
+              user: { build: body, live: at({ dying: 3 }), items },
+              roll: () => 1,
+            })!.live,
+            charmed,
+          );
+        is(held([charm]), { dying: 0, stable: true, dead: false }, "by a charm they wear");
+        is(held(), dead, "without it");
       },
     },
     {

@@ -7803,7 +7803,7 @@ const catalogMechanicsObject = z
     /** Whoever it lands on who is dying stops rolling, stable (1.176): 5e's Spare the Dying. */
     stabilizes: z.literal(true).optional(),
     /** A heal that brings somebody up from dying does not add to their wounded count (Capability API
-     *  1.876), where the dying rule keeps one. 2e's Treat Wounds does not raise it; a healing potion does. */
+     *  1.876), where the dying rule keeps one. 2e's Rebuke Death does not raise it; a healing potion does. */
     sparesWounded: z.literal(true).optional(),
     /** Moves the sheet's live tracks of whoever it lands on and does not save against by `by` levels
      *  (Capability API 1.201), held to each track's own bounds: down for a cure, as 5e's Greater

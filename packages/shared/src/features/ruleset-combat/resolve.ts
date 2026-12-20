@@ -17445,10 +17445,15 @@ function chargesLeft(
   return actor.charges?.[charges.item] ?? actor.sheet?.items?.[charges.item]?.charges ?? charges.max;
 }
 
+/** Whether a target test reads a condition its target holds, which harm may end, anywhere in it. */
+function readsHolding(test: RulesetTargetIs | undefined): boolean {
+  return !!test && (test.holding !== undefined || !!test.anyOf?.some(readsHolding) || readsHolding(test.except));
+}
+
 /** Whether what this blow does besides its harm kills its target for certain, should the harm leave them at 0
  *  (1.876): dust at 0, their maximum gone, a blow that slays with no save, a kill at the lowest health, or
  *  a track it moves as far as kills somebody already brought back. Read before the harm is settled. A save
- *  still to be rolled, or a ward that may hold, leaves it open. */
+ *  still to be rolled, a ward that may hold, or a slaying that asks what they hold leaves it open. */
 function killsTheFallen(
   ctx: RulesetCombatContext,
   actor: RulesetCombatant,
@@ -17461,7 +17466,15 @@ function killsTheFallen(
   if (!dying?.rescue || !target.sheet || target.defeated || blow.dealt <= 0 || ctx.state.heldGround) return false;
   if (action.fellsKill && !target.object) return true;
   if (blow.saps && rulesetSealedAway(ctx, target)) return true;
-  if (action.slay?.some((entry) => !entry.save && maySlay(ctx, actor, action, target, entry, blow.critical)))
+  if (
+    action.slay?.some(
+      (entry) =>
+        !entry.save &&
+        !readsHolding(entry.is) &&
+        !readsHolding(entry.not) &&
+        maySlay(ctx, actor, action, target, entry, blow.critical),
+    )
+  )
     return true;
   if (blow.saved) return false;
   if (

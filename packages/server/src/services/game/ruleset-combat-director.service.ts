@@ -3150,7 +3150,7 @@ function deathTrackOf(definition: RulesetDefinition, combatant: RulesetCombatant
     const wounded = value(dying.wounded);
     const doomed = value(dying.doomed);
     const now = value(dying.track);
-    const recoveryDc = now > 0 ? rulesetRecoveryDc(definition, combatant) : undefined;
+    const recoveryDc = now > 0 && !combatant.defeated ? rulesetRecoveryDc(definition, combatant) : undefined;
     return {
       dying: now,
       diesAt: rulesetDiesAt(definition, combatant),

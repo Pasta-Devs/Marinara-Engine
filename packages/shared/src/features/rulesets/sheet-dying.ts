@@ -9,6 +9,7 @@ import {
   rulesetUndoomedDiesAt,
   spendRulesetRescue,
 } from "../ruleset-combat/dying-value.js";
+import { rulesetCheckSources } from "./check-effects.js";
 import {
   applyRulesetSheetOp,
   emptyRulesetSheetPool,
@@ -34,6 +35,12 @@ export function readRulesetSheetDying(
   const sheet = () => (evaluated ??= evaluateRulesetSheetLive(definition, build, storedLive, items));
   const numberOf = (ref: number | RulesetValueRef) =>
     typeof ref === "object" ? resolveRulesetValueRef(definition, build, ref, sheet()) : ref;
+  /** Whether something on them keeps a track from doing anything to them. */
+  const immuneTo = (id: string | undefined) =>
+    id !== undefined &&
+    rulesetCheckSources(definition, build, storedLive, items).some((source) =>
+      source.conditionImmunities?.some((one) => one.trim().toLowerCase() === id.trim().toLowerCase()),
+    );
   const worked = numberOf(rule.diesAt);
   const undoomed = rulesetUndoomedDiesAt(
     Number.isFinite(worked) ? Math.trunc(worked) : 1,
@@ -64,7 +71,8 @@ export function readRulesetSheetDying(
         (level) =>
           level.defeats &&
           (level.derived !== undefined ? (sheet().derived[level.derived] ?? 0) : (track(level.track)?.value ?? 0)) >=
-            level.at,
+            level.at &&
+          !immuneTo(level.track),
       ),
     /** Their health, where the ruleset keeps it in a pool. */
     health,
@@ -84,8 +92,9 @@ export interface RulesetDyingTally {
   dying: Raised;
   wounded: Raised;
   /** The last rise a rescue undid, from where it began, and how much of it was written one way and not yet
-   *  the other: its second writing raises nothing either. `fell` is one that took them down. */
-  undone?: Raised & { from: number; fell: boolean };
+   *  the other: its second writing raises nothing either. `fell` is one that took them down.
+   *  `reached` is the number it got to, or was written at, until dying is raised again. */
+  undone?: Raised & { from: number; fell: boolean; reached?: number };
 }
 
 export const rulesetDyingTally = (): RulesetDyingTally => ({
@@ -135,14 +144,33 @@ function movedByHand(raised: Raised, op: MoveByHand, from: number, landed: numbe
   return from + counted(raised) - had;
 }
 
-/** Whether a command by hand is the second writing of a rise that was undone, which it then uses up. One
- *  put to a number names where that rise got to, however often it is written. */
-function writtenAgain(undone: RulesetDyingTally["undone"], op: MoveByHand): boolean {
-  if (!undone || undone.hand <= 0) return false;
-  if (op.to !== undefined) return op.to > undone.from;
-  if (!op.by || op.by < 0) return false;
-  undone.hand -= op.by;
-  return true;
+/** Whether a command by hand writes again a rise that was undone, which its second writing uses up. One put
+ *  to a number names where that rise got to, and may name it as often as it likes; a higher number after it,
+ *  or any once dying is raised again, is a rise of its own. A lowering leaves nothing to write again. */
+function writtenAgain(tally: RulesetDyingTally, op: MoveByHand): boolean {
+  const { undone } = tally;
+  if (!undone) return false;
+  if (op.to !== undefined) {
+    const { reached } = undone;
+    if (reached !== undefined && op.to > undone.from && (undone.hand > 0 || op.to <= reached)) {
+      undone.reached = Math.max(reached, op.to);
+      undone.hand = Math.min(undone.hand, 0);
+      return true;
+    }
+    delete tally.undone;
+    return false;
+  }
+  if (!op.by) return false;
+  if (op.by < 0) {
+    delete tally.undone;
+    return false;
+  }
+  if (undone.hand > 0) {
+    undone.hand -= op.by;
+    return true;
+  }
+  delete undone.reached;
+  return false;
 }
 
 /**
@@ -163,7 +191,7 @@ export function settleRulesetSheetDying(
     /** How many times the change harmed them, which somebody already down is the worse for each time. The
      *  one that took them down is among them. */
     blows?: number;
-    /** How far it wrote dying up beside its harm, before the track's own most held it. */
+    /** How far it wrote dying up after its harm, before the track's own most held it. */
     raisesDying?: number;
     /** It may bring back the dead, whom anything else leaves as they are. */
     raises?: boolean;
@@ -213,8 +241,9 @@ export function settleRulesetSheetDying(
    *  limit down to 0, dying put to it as they were also struck, or past saving. Harm comes before whatever else
    *  a change does, so it is doomed as it was that a rise reaches the limit by. */
   let rescued = false;
+  const kills = Math.max(was.limit, now.limit);
   const rescue = (from: number, reached: number): boolean => {
-    if (!rule.rescue || was.dead || reached <= from || reached < Math.max(was.limit, now.limit)) return false;
+    if (!rule.rescue || was.dead || reached <= from || reached < kills) return false;
     if (blows > 0 && (how.raisesDying ?? 0) >= now.limit) return false;
     const lifted = applyRulesetSheetOp(
       definition,
@@ -232,13 +261,13 @@ export function settleRulesetSheetDying(
     said.push(`${paid.now} (${paid.amount} spent)`);
     const { hand, rule: ruled } = tally.dying;
     const began = reached - counted(tally.dying);
-    tally.undone = { from: began, fell: began <= 0 && ruled === 0, hand: ruled - hand, rule: hand - ruled };
+    tally.undone = { from: began, fell: began <= 0 && ruled === 0, hand: ruled - hand, rule: hand - ruled, reached };
     tally.dying = rulesetDyingTally().dying;
     rescued = true;
     return true;
   };
   if (wakes) delete tally.undone;
-  const again = byHand?.track === "dying" && writtenAgain(tally.undone, byHand);
+  const again = byHand?.track === "dying" && writtenAgain(tally, byHand);
   let value = again ? was.value : moved("dying", was.value, now.value);
   if (!struck && !wakes && rescue(was.value, value)) value = 0;
   let from = struck ? was.value : value;
@@ -249,12 +278,15 @@ export function settleRulesetSheetDying(
       undone.fell = false;
       continue;
     }
+    delete undone?.reached;
     const before = value - counted(tally.dying);
     // Starting to die, unless the rule has them dying already.
     const starts = (dropped && blow === 0) || (before <= 0 && tally.dying.rule === 0);
     const by = starts ? Math.max(0, rule.down.normal + now.wounded - before) : rule.damageWhileDown.normal;
     value += raisedByRule(tally.dying, by, now.most.dying - value);
-    if (rescue(from, value)) value = 0;
+    // Brought back from its harm, they have what it raised dying by after that on top of nothing.
+    const harmed = starts ? Math.max(was.value, rule.down.normal + now.wounded) : was.value + by;
+    if (rescue(from, value)) value = harmed >= kills ? Math.max(0, how.raisesDying ?? 0) : 0;
     from = value;
   }
   if (!struck && wakes) value = 0;

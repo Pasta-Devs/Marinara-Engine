@@ -587,6 +587,12 @@ async function harmWhoTouched(
   const events: Array<{ title: string; content: string }> = [];
   const named = (name: string) =>
     context.cards.find((each) => normalizeCharacterLookupName(each.name) === normalizeCharacterLookupName(name));
+  const itemsOf = rulesetCardItems(
+    book,
+    after,
+    context.cards.map((card) => card.name),
+    context.playerName,
+  );
   for (const { stack, item, name } of harming) {
     // The player's own bag is the player's sheet, as an item's use reads it.
     const card = recipient
@@ -600,7 +606,7 @@ async function harmWhoTouched(
     const harm = rulesetItemTouchHarm({
       definition: resolved.definition,
       item,
-      user: { build: card.build, live: stored[key] },
+      user: { build: card.build, live: stored[key], items: itemsOf(card.name) },
       roll: rollDieSecurely,
     });
     if (!harm) continue;

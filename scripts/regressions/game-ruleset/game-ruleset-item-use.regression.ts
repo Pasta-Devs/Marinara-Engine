@@ -916,6 +916,11 @@ try {
       };
       assert.match(rulesetItemUseLine(dearFacts, said as never), /^Use \(spends 2 × Action\): /u);
       assert.match(rulesetItemUseLine(rulesetItemFacts(ember, poultice), said as never), /^Use \(Action\): /u);
+      // A heal that leaves the wounded count alone says so, in the ruleset's own word for it.
+      assert.match(
+        rulesetItemUseLine({ use: { kind: "heal", sparesWounded: "Scars" } } as never, said as never),
+        /doesn't raise Scars/u,
+      );
     }
     assert.deepEqual(rulesetItemFacts(ember, poultice).use, {
       budget: "Action",

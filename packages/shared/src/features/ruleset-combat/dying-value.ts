@@ -9,6 +9,7 @@ import {
   applyRulesetSheetOp,
   emptyRulesetSheetPool,
   readRulesetLive,
+  RULESET_OP_AMOUNT_MAX,
   type RulesetLiveState,
 } from "../rulesets/live-state.js";
 import type { RulesetSheetItem } from "../rulesets/sheet-math.js";
@@ -125,9 +126,24 @@ export function spendRulesetRescue(
   if (id === undefined) return undefined;
   const pool = readRulesetLive(definition, build, stored, items).pools.find((one) => !one.listId && one.key === id);
   if (!pool || pool.value < 1) return undefined;
-  const amount = pool.value;
-  const paid = applyRulesetSheetOp(definition, build, stored, { op: "spend", pool: id, amount }, undefined, items);
-  return paid.ok ? { live: paid.live, pool: id, amount, now: `${pool.label} ${paid.now}` } : undefined;
+  let paid: { live: RulesetLiveState; now: string } | undefined;
+  // One command takes only so much.
+  let left = pool.value;
+  while (left > 0) {
+    const amount = Math.min(left, RULESET_OP_AMOUNT_MAX);
+    const done = applyRulesetSheetOp(
+      definition,
+      build,
+      paid?.live ?? stored,
+      { op: "spend", pool: id, amount },
+      undefined,
+      items,
+    );
+    if (!done.ok) return undefined;
+    paid = done;
+    left -= amount;
+  }
+  return paid && { live: paid.live, pool: id, amount: pool.value, now: `${pool.label} ${paid.now}` };
 }
 
 /** Brought back from what would kill them as dying goes up, where the ruleset names a pool for it: all of it

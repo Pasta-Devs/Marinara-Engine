@@ -285,13 +285,6 @@ assert.match(
   formatCatalogMechanics({ kind: "heal", sparesWounded: true } as never, { ...labels, wounded: "Scars" }, t),
   / · doesn't raise Scars/u,
 );
-{
-  const { rulesetItemUseLine } = await import("../../../packages/client/src/components/game/RulesetItemPicker.js");
-  assert.match(
-    rulesetItemUseLine({ use: { kind: "heal", sparesWounded: "Scars" } } as never, t as never),
-    /doesn't raise Scars/u,
-  );
-}
 // An entry that costs more than one says what of, by its own budget, else the one its list spends (1.856).
 assert.match(
   formatCatalogMechanics({ kind: "attack", actions: 2 } as never, labels, keyed),

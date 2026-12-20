@@ -950,6 +950,15 @@ for (const setup of [
       "doomed brings the limit down, and wounded is left out at 0",
     );
     assert.equal(told.find((one) => one.id === "a")!.deathTrack, undefined, "an opponent has none");
+    Object.assign(
+      state.rulesetFight!.encounter.combatants.find((one) => one.id === "brenna")!,
+      { dying: false, defeated: true },
+    );
+    assert.deepEqual(
+      view(valueFive, state).combatants.find((one) => one.id === "brenna")!.deathTrack,
+      { dying: 2, diesAt: 4, wounded: 1 },
+      "the dead make no recovery check",
+    );
     const five = view(
       fiveE,
       started({

@@ -77,6 +77,7 @@ import {
   rulesetCheckModifier,
   rulesetOutcomeBand,
   type RulesetOutcomeBand,
+  type RulesetSheetItem,
   rulesetSymbolPoolRatings,
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
@@ -760,7 +761,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
 export function rulesetItemTouchHarm(input: {
   definition: RulesetDefinition;
   item: RulesetCatalogItem;
-  user: { build: RulesetSheetBuild; live: unknown };
+  /** `items` is what they carry and wear, which a dying kept as a value is settled with. */
+  user: { build: RulesetSheetBuild; live: unknown; items?: ReadonlyArray<RulesetSheetItem> };
   roll: (sides: number) => number;
 }): { amount: number; type?: string; rolls: number[]; live: RulesetLiveState; now?: string } | null {
   const { definition, item, user, roll } = input;
@@ -784,7 +786,7 @@ export function rulesetItemTouchHarm(input: {
   } else op = { op: "damage", pool: health.pool, amount };
   const result = applyRulesetSheetOp(definition, user.build, user.live, op);
   if (!result.ok) return null;
-  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, undefined, { blows: 1 });
+  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, user.items, { blows: 1 });
   return {
     amount,
     ...(line.type !== undefined ? { type: line.type } : {}),

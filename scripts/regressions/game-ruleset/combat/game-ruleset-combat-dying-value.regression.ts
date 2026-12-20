@@ -1720,6 +1720,8 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
           heroic(dying, doc);
           dying.diesAt = diesAt;
           if (!rescue) delete dying.rescue;
+          doc.sheet.live.conditions.push({ id: "dozing", label: "Dozing" });
+          doc.combat.conditions.push({ condition: "dozing", effects: ["ends-on-damage"] });
           doc.combat.levels = [{ track: "exhaustion", at: 1, defeats: true }];
         }),
       ),
@@ -1759,6 +1761,17 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     ["not a critical", { wounded: 3 }, { slay: [{ when: "critical" }] }],
     ["a save of its own made", { wounded: 3 }, { slay: [{ save: { save: "con_save", difficulty: 5 } }] }],
     ["a level short of it", { wounded: 3 }, { tracks: [{ track: "dying", by: 1 }] }],
+    // Or one that slays whoever holds what the harm itself ends.
+    ...[
+      { is: { holding: ["dozing"] } },
+      { is: { anyOf: [{ holding: ["dozing"] }] } },
+      { not: { except: { holding: ["dozing"] } } },
+      { not: { except: { anyOf: [{ holding: ["dozing"] }] } } },
+    ].map((entry): (typeof lethal)[number] => [
+      JSON.stringify(entry),
+      { wounded: 3, conditions: ["dozing"] },
+      { slay: [entry] },
+    ]),
   ];
   for (const [name, live, more, face] of spared) {
     const step = strike(both()[0]!, live, more, face);
@@ -1767,13 +1780,20 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
   }
   // Nor is a later blow's rescue held back by it.
   const [rescued] = both();
-  const state = strike(rescued!, { wounded: 3 }, { fellsKill: true }).state;
+  const start = fight({ a: { wounded: 3, points: 2 }, b: { wounded: 3, points: 2 } }, rescued);
+  Object.assign(
+    who(start, "foe").actions.find((one) => one.id === "smash")!,
+    { fellsKill: true },
+  );
+  const { state } = act(start, "smash", "a", [12], rescued);
+  assert.ok(who(state, "a").defeated);
   Object.assign(
     who(state, "foe").actions.find((one) => one.id === "smash")!,
     { fellsKill: undefined },
   );
-  const b = act(state, "smash", "b", [20], rescued);
-  assert.equal(dyingOf(b.events)[0]!.result, "dying");
+  const b = act(as(state, "foe"), "smash", "b", [12], rescued);
+  assert.equal(dyingOf(b.events)[0]!.result, "rescued");
+  assert.equal(pointsOf(b.state, "b", rescued), 0);
 });
 
 test("walking in at 0 on a level that kills spends nothing", () => {
@@ -1810,12 +1830,21 @@ test("an item whose use spares wounded", () => {
         ...(sparesWounded ? { sparesWounded } : {}),
       },
     } as unknown as RulesetSheetItem["item"];
-    const start = fight({ a: down({ dying: 1, wounded: 1 }) }, withKit, {
-      items: [{ item, quantity: 1, worn: false, name: "Salve" }],
-    });
-    const step = act(as(start, "b"), "Salve", "a", [], withKit);
-    assert.deepEqual(tracksOf(step.state, "a"), [0, wounded, 0]);
-    assert.equal(hp(step.state, "a"), 6);
+    const plain = { category: "gear", use: { ...item.use!, sparesWounded: undefined } } as RulesetSheetItem["item"];
+    const sparing = { category: "gear", use: { ...item.use!, sparesWounded: true } } as RulesetSheetItem["item"];
+    const held: Array<[string, Partial<RulesetSheetItem>]> = [
+      ["itself", { item }],
+      // A fake heals as what it truly is, whatever it passes for.
+      ["passing for the other", { item: sparesWounded ? plain : sparing, truly: { item, name: "Balm" } }],
+    ];
+    for (const [what, one] of held) {
+      const start = fight({ a: down({ dying: 1, wounded: 1 }) }, withKit, {
+        items: [{ quantity: 1, worn: false, name: "Salve", ...one } as RulesetSheetItem],
+      });
+      const step = act(as(start, "b"), "Salve", "a", [], withKit);
+      assert.deepEqual(tracksOf(step.state, "a"), [0, wounded, 0], what);
+      assert.equal(hp(step.state, "a"), 6, what);
+    }
   }
 });
 
