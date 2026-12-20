@@ -638,7 +638,8 @@ export function useCharacterCardActions({
     try {
       outcome = await run;
     } finally {
-      if (saveRunRef.current === run) saveRunRef.current = null;
+      // Compare promise identities so an older save cannot clear a newer one.
+      if (Object.is(saveRunRef.current, run)) saveRunRef.current = null;
     }
     if (outcome === "saved") stagedInput.clearIfAt(stagedAt);
     return outcome;
