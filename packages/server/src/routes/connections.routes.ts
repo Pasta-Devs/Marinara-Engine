@@ -444,7 +444,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
   app.post("/claude-code/download", async () => {
     const status = await claudeCodeStatus();
     if (status.state !== "failed" && status.state !== "missing") return status;
-    retryClaudeCodeDownload();
+    await retryClaudeCodeDownload();
     return claudeCodeStatus();
   });
 

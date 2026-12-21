@@ -162,8 +162,8 @@ export interface ClaudeCodeSources {
   downloadEnabled: () => boolean;
   /** Runs after a download, before anyone uses the new build. */
   onDownloaded?: () => Promise<void>;
-  /** Runs after a failed download, so a Claude Code installed by hand meanwhile is found at once. */
-  onFailed?: () => void;
+  /** Drops a cached `findInstall` answer, so the next one looks again. */
+  forgetInstall?: () => void;
   platform?: string;
 }
 
@@ -200,7 +200,6 @@ export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
         (error: unknown) => {
           failure = error instanceof Error ? error.message : String(error);
           logger.warn(error, "[claude-subscription] Claude Code download failed");
-          sources.onFailed?.();
           throw new Error(`Marinara could not download Claude Code (${failure}). Try again, or ${INSTALL_IT}.`);
         },
       )
@@ -210,20 +209,28 @@ export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
     return inFlight;
   }
 
+  /** Whether a Claude Code installed by hand since the last look, say after a failed download, is there now. */
+  async function lookAgain(): Promise<ClaudeCodeInstall | null> {
+    sources.forgetInstall?.();
+    return sources.findInstall();
+  }
+
   /** The downloaded build's program; a person's action downloads it first when it is not here. */
-  function downloadedProgram(): Promise<string> {
+  async function downloadedProgram(): Promise<string> {
     const build = sources.build();
-    if (typeof build === "string") return Promise.reject(new Error(`${build} Please ${INSTALL_IT}.`));
+    if (typeof build === "string") throw new Error(`${build} Please ${INSTALL_IT}.`);
     const program = sources.downloaded(build);
-    if (program) return Promise.resolve(program);
-    if (!sources.downloadEnabled()) return Promise.reject(new Error(DOWNLOAD_OFF));
-    if (personAction.getStore()) return start(build);
-    return Promise.reject(
-      new Error(
-        inFlight
-          ? "Marinara is still downloading Claude Code. Try again when it finishes."
-          : `Claude Code is not on this computer yet. Test this connection under Connections and Marinara downloads it, or ${INSTALL_IT}.`,
-      ),
+    if (program) return program;
+    if (!sources.downloadEnabled()) throw new Error(DOWNLOAD_OFF);
+    if (personAction.getStore()) {
+      if (inFlight) return inFlight;
+      const install = await lookAgain();
+      return install ? install.path : start(build);
+    }
+    throw new Error(
+      inFlight
+        ? "Marinara is still downloading Claude Code. Try again when it finishes."
+        : `Claude Code is not on this computer yet. Test this connection under Connections and Marinara downloads it, or ${INSTALL_IT}.`,
     );
   }
 
@@ -251,9 +258,12 @@ export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
       return { ...sized, state: "missing" };
     },
 
-    /** Try again in the connection editor: starts the download now. Check `status()` first. */
-    retry(): void {
-      asPersonAction(downloadedProgram).catch(() => undefined);
+    /** Try again in the connection editor: looks for Claude Code again, then starts the download. */
+    async retry(): Promise<void> {
+      if (inFlight || (await lookAgain())) return;
+      const build = sources.build();
+      if (typeof build === "string" || sources.downloaded(build) || !sources.downloadEnabled()) return;
+      start(build).catch(() => undefined);
     },
   };
 }
@@ -269,7 +279,7 @@ const resolver = createClaudeCodeResolver({
   downloadEnabled: () => isClaudeSubscriptionDownloadEnabled(),
   // Package code that bundles the SDK finds the platform package beside its runtime copies.
   onDownloaded: () => linkCapabilityNativeDependencies(dataPath(DATA_DIR, "capabilityRuntimeSnapshots")),
-  onFailed: () => {
+  forgetInstall: () => {
     cachedInstall = null;
   },
 });

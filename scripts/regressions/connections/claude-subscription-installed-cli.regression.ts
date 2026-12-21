@@ -261,7 +261,8 @@ function setup(
     build?: ClaudeCodeBuild;
     gate?: Promise<void>;
     downloadEnabled?: boolean;
-    onFailed?: () => void;
+    findInstall?: () => Promise<ClaudeCodeInstall | null>;
+    forgetInstall?: () => void;
   } = {},
 ) {
   const archive = options.archive ?? goodArchive;
@@ -269,7 +270,7 @@ function setup(
   const requests: string[] = [];
   const resolver = createClaudeCodeResolver({
     carries: () => options.carries ?? false,
-    findInstall: async () => options.install ?? null,
+    findInstall: options.findInstall ?? (async () => options.install ?? null),
     build: () => build,
     downloaded: (wanted) => downloadedClaudeCode(wanted, root),
     download: (wanted, onProgress) =>
@@ -283,7 +284,7 @@ function setup(
         },
       }),
     downloadEnabled: () => options.downloadEnabled ?? true,
-    onFailed: options.onFailed,
+    forgetInstall: options.forgetInstall,
     platform: "linux",
   });
   return { resolver, requests, build };
@@ -362,14 +363,30 @@ await runNamedCases([
         const old = join(root, "claude-agent-sdk-test-platform-1.0.0");
         await mkdir(old, { recursive: true });
         await writeFile(join(old, "package.json"), "{}");
-        let scansForgotten = 0;
-        const { resolver } = setup(root, { build: buildOf(tgz(packageJson)), onFailed: () => scansForgotten++ });
+        // The computer's own Claude Code, looked up through a cache like the real five-minute one.
+        let installed: ClaudeCodeInstall | null = null;
+        let cached: ClaudeCodeInstall | null | undefined;
+        const { resolver, requests } = setup(root, {
+          build: buildOf(tgz(packageJson)),
+          findInstall: async () => (cached === undefined ? (cached = installed) : cached),
+          forgetInstall: () => (cached = undefined),
+        });
         await assert.rejects(asPerson(resolver), /SHA-512 mismatch.*Try again, or install Claude Code yourself/su);
-        assert.equal(scansForgotten, 1, "a Claude Code installed by hand after the failure is looked for again");
         assert.deepEqual(await entries(root), ["claude-agent-sdk-test-platform-1.0.0"], "only what was there before");
         const status = await resolver.status();
-        assert.equal(status.state, "failed");
+        assert.equal(status.state, "failed", "the editor's read caches 'no Claude Code here' again");
         assert.match(status.error ?? "", /SHA-512 mismatch/u);
+        await resolver.retry();
+        assert.equal((await resolver.status()).state, "downloading", "Try again has started when it answers");
+        while ((await resolver.status()).state === "downloading") await new Promise((done) => setTimeout(done, 5));
+        assert.equal((await resolver.status()).state, "failed");
+        installed = { path: "/opt/claude", version: "2.1.400" };
+        assert.deepEqual(
+          await asPerson(resolver),
+          { pathToClaudeCodeExecutable: "/opt/claude" },
+          "a Claude Code installed by hand after the failure runs on the next test",
+        );
+        assert.equal(requests.length, 2, "Try again downloaded once more; the hand install needs no download");
       }),
   },
   {
