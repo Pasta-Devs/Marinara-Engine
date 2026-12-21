@@ -14,7 +14,7 @@ import { join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import ts from "typescript";
-import { bundleWithSwitch } from "../../web-core-switch.mjs";
+import { bundleWithSwitch, carryPromiseCalls } from "../../web-core-switch.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
 
@@ -211,6 +211,7 @@ const TRANSACTION_ON_NODE = {
 const REQUESTS_ON_NODE = {
   talked: "answered",
   stayedSilent: "TimeoutError: LLM request timed out after 40 ms without provider activity.",
+  ended: ["silent", "talking"],
 };
 
 try {
@@ -240,6 +241,13 @@ try {
         const nested = node["nested run and exit"] as Record<string, unknown[]>;
         assert.deepEqual(nested["exit hides its own context only"], [[undefined, "other"]]);
         assert.deepEqual(nested["a timer set in exit"], [undefined]);
+        assert.deepEqual(node["a timeout refreshed by other runs, while it waits and once it ran"], {
+          "the timeout, time 1": ["the setter's run"],
+          "the timeout, time 2": ["the setter's run"],
+          "the timeout, time 3": ["a run once it ran"],
+          "the timeout, time 4": [undefined],
+          [OUTSIDE]: [undefined],
+        });
       },
     },
     {
@@ -247,6 +255,23 @@ try {
       run: () => {
         assert.equal(phone.nativeAsync, 0);
         assert.ok(nativeAwaits.nativeAsync > 0);
+      },
+    },
+    {
+      name: "the switch carries a then(), catch() or finally() written with a comment before its name or with an escape",
+      run: () => {
+        const spellings = [
+          "p./* a comment */then(f);",
+          "p. // a comment\n  catch(f);",
+          "p.\\u0074hen(f);",
+          "p.fin\\u0061lly(f);",
+          'p[/* a comment */ "then"](f);',
+          'p["\\x74hen"](f);',
+          'p["then" /* a comment */](f);',
+        ];
+        for (const text of spellings) {
+          assert.match(carryPromiseCalls(text, "spelling.js"), /^__webCorePromiseOf\(p\)/u, text);
+        }
       },
     },
     {

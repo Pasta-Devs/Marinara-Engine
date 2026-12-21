@@ -116,18 +116,19 @@ export async function transactionWithAnotherWriter() {
 
 /**
  * Two requests at once: one that reports activity every 20 ms for 160 ms with a 100 ms timeout, which its activity
- * keeps alive, and one that stays silent with a 40 ms timeout, which times out. A request that heard the other's
- * activity, or none, would end the other way.
+ * keeps alive, and one that stays silent with a 40 ms timeout, which times out first. A request that heard none of
+ * its own activity would time out, and a silent one that heard the other's would time out last.
  */
 export async function twoRequestTimeouts() {
-  const outcome = (request: Promise<unknown>) =>
+  const ended: string[] = [];
+  const outcome = (name: string, request: Promise<unknown>) =>
     within(
       2_000,
       request.then(
         (value) => value,
         (error: Error) => `${error.name}: ${error.message}`,
       ),
-    );
+    ).finally(() => ended.push(name));
   const talking = withLlmInactivityTimeout(100, async (signal) => {
     for (let step = 0; step < 8; step += 1) {
       await pause(20);
@@ -140,6 +141,6 @@ export async function twoRequestTimeouts() {
     40,
     (signal) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
   );
-  const [talked, stayedSilent] = await Promise.all([outcome(talking), outcome(silent)]);
-  return { talked, stayedSilent };
+  const [talked, stayedSilent] = await Promise.all([outcome("talking", talking), outcome("silent", silent)]);
+  return { talked, stayedSilent, ended };
 }

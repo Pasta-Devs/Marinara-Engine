@@ -122,6 +122,34 @@ function cases(z: Zod["z"]): Record<string, Case> {
       setTimeout(() => read("setTimeout set outside every run"), 1);
       await pause(3);
     },
+    // Node keeps the run a timeout was set in while it waits, also when another run refreshes it, and gives a timeout
+    // that already ran the run that refreshes it.
+    "a timeout refreshed by other runs, while it waits and once it ran": async (read) => {
+      let fired!: () => void;
+      const firing = () => new Promise<void>((resolve) => (fired = resolve));
+      let times = 0;
+      let next = firing();
+      let timeout!: ReturnType<typeof setTimeout>;
+      ctx.run("the setter's run", () => {
+        timeout = setTimeout(() => {
+          times += 1;
+          read(`the timeout, time ${times}`);
+          if (times === 1) ctx.run("a run in its callback", () => timeout.refresh());
+          fired();
+        }, 1);
+      });
+      ctx.run("a run while it waits", () => timeout.refresh());
+      await next;
+      next = firing();
+      ctx.run("a run while its callback's refresh waits", () => timeout.refresh());
+      await next;
+      next = firing();
+      ctx.run("a run once it ran", () => timeout.refresh());
+      await next;
+      next = firing();
+      timeout.refresh();
+      await next;
+    },
     "async generators and for await, with the generator and its consumer in different runs": async (read) => {
       let made!: AsyncGenerator<number>;
       ctx.run("the generator's maker", () => {

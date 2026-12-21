@@ -65,7 +65,16 @@ const ASYNC_CONTEXT_BANNER =
 const LOWERED = { "async-await": false, "async-generator": false, "for-await": false };
 const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
 // A quick look for a call that may need promiseOf, before the file is parsed.
-const PROMISE_CALL = /\.\s*(?:then|catch|finally)\b|\[\s*["'`](?:then|catch|finally)["'`]\s*\]/u;
+const PROMISE_CALL = /\.\s*(?:then|catch|finally)\b|\[\s*["'`](?:then|catch|finally)["'`]/u;
+// The same call with comments before the name, or with an escape in the name or string key, which the parse reads as
+// one too. A comment is matched whole, so a word inside one never counts. This look is slow, so it is taken only in a
+// file with a comment after a "." or "[", or an escape.
+const GAP = String.raw`(?:\s|/\*(?:[^*]|\*(?!/))*\*/|//[^\n]*\n)*`;
+const ODD_PROMISE_CALL = new RegExp(
+  String.raw`\.${GAP}(?:(?:then|catch|finally)\b|[a-z]*\\u)|\[${GAP}["'\x60](?:(?:then|catch|finally)["'\x60]|[a-z]*\\[ux0-7])`,
+  "u",
+);
+const MAY_BE_ODD = /[.[]\s*\/[*/]|\\[ux0-7]/u;
 const LOADERS = { ".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".jsx": "jsx" };
 const SCRIPT_KINDS = { ts: ts.ScriptKind.TS, tsx: ts.ScriptKind.TSX, jsx: ts.ScriptKind.JSX, js: ts.ScriptKind.JS };
 
@@ -78,7 +87,7 @@ const SCRIPT_KINDS = { ts: ts.ScriptKind.TS, tsx: ts.ScriptKind.TSX, jsx: ts.Scr
  * cannot parse the file, since a call it misses would lose the context without a sign.
  */
 export function carryPromiseCalls(text, path, loader = "js") {
-  if (!PROMISE_CALL.test(text)) return text;
+  if (!PROMISE_CALL.test(text) && !(MAY_BE_ODD.test(text) && ODD_PROMISE_CALL.test(text))) return text;
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, SCRIPT_KINDS[loader]);
   if (source.parseDiagnostics.length > 0) {
     const [first] = source.parseDiagnostics;

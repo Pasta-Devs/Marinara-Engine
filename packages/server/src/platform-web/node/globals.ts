@@ -82,8 +82,9 @@ export const process: Pick<
 // return Node's handle: unref() and ref() change nothing in a web view, which has no event loop to keep alive (they
 // reach the timer underneath when it has them, as on Node in the regressions), and hasRef() reports them as Node does;
 // refresh() starts the wait again, also after the callback ran, but not after clearTimeout; the handle's number clears
-// it until it runs. A callback that is not a function, or a string of code, throws as on Node, and a delay below 1 ms,
-// past 2^31 - 1 ms or not a number is 1 ms.
+// it until it runs. A timeout that ran and is refreshed runs in the context refresh() was called in, as on Node. A
+// callback that is not a function, or a string of code, throws as on Node, and a delay below 1 ms, past 2^31 - 1 ms or
+// not a number is 1 ms.
 const nativeSetTimeout = globalThis.setTimeout;
 const nativeSetInterval = globalThis.setInterval;
 const nativeClearTimeout = globalThis.clearTimeout;
@@ -114,19 +115,29 @@ class Timer implements TimerHandle {
   #number: number | undefined;
   #referenced = true;
   #cleared = false;
+  #ran = false;
+  #run: Callback;
+  readonly #callback: Callback;
   readonly #fire: () => void;
   readonly #delay: number;
   readonly #repeat: boolean;
 
   constructor(callback: unknown, delay: unknown, args: unknown[], repeat: boolean) {
     checkCallback(callback);
-    const run = carry(callback);
+    this.#callback = callback;
+    this.#run = carry(callback);
     const after = Number(delay);
     this.#delay = after >= 1 && after <= TIMEOUT_MAX ? after : 1;
     this.#repeat = repeat;
     this.#fire = () => {
+      const armed = this.#native;
       if (!repeat && this.#number !== undefined) timersByNumber.delete(this.#number);
-      run.apply(this, args);
+      try {
+        this.#run.apply(this, args);
+      } finally {
+        // A timeout is done once it ran, unless its callback refreshed it.
+        this.#ran = !repeat && this.#native === armed;
+      }
     };
     this.#arm();
   }
@@ -166,6 +177,8 @@ class Timer implements TimerHandle {
 
   refresh() {
     if (!this.#cleared) {
+      if (this.#ran) this.#run = carry(this.#callback);
+      this.#ran = false;
       nativeClearTimeout(this.#native as never);
       this.#arm();
     }
