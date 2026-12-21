@@ -3,11 +3,12 @@
 // with --remote sign in through the app's own dialog when the Engine sends an HTTP Basic challenge. No npm
 // dependencies. CI runs it (.github/workflows/mobile-app.yml) after scripts/perf/setup-android.sh boots the emulator.
 //
-//   node mobile/scripts/emulator-smoke.mjs <apk> --engine http://10.0.2.2:7860
+//   node mobile/scripts/emulator-smoke.mjs <apk> --engine http://localhost:7860
 //     [--remote http://<this machine's network address>:7860 --user <name> --password <password>] [--out <dir>]
 //
-// --engine: an Engine the emulator reaches at 10.0.2.2, the machine that runs it. The Engine sees loopback there and
-//   asks for no login.
+// --engine: an Engine that asks the emulator for no login. setup-android.sh forwards the emulator's localhost:7860 to
+//   this machine's (adb reverse), which the Engine counts as this computer. 10.0.2.2 would not do: the Engine sees
+//   that Host on a loopback connection as a proxy relaying another device, and asks for the login.
 // --remote: the same Engine at an address it counts as another device, with BASIC_AUTH_USER and BASIC_AUTH_PASS set.
 // The page is read through Chrome DevTools, which the debug build opens to adb. Screenshots go to --out.
 import assert from "node:assert/strict";

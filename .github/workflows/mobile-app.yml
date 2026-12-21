@@ -133,8 +133,8 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      # A throwaway login for this run's server. The emulator's 10.0.2.2 reaches the server as loopback, which needs
-      # no login; the runner's network address counts as another device, which does.
+      # A throwaway login for this run's server. The emulator's localhost:7860 (adb reverse, set by setup-android.sh)
+      # counts as this computer and needs no login; the runner's network address counts as another device, which does.
       - name: Start the Engine with a login
         run: |
           password="$(openssl rand -hex 16)"
@@ -162,7 +162,7 @@ jobs:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          node mobile/scripts/emulator-smoke.mjs "$APK" --engine http://10.0.2.2:7860 \
+          node mobile/scripts/emulator-smoke.mjs "$APK" --engine http://localhost:7860 \
             --remote "$QC_REMOTE" --user mobileqc --password "$QC_PASSWORD" --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
