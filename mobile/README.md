@@ -39,7 +39,15 @@ pnpm --dir mobile check   # type-check (JSDoc, tsc) and Prettier with the reposi
 
 The address rules have a Node regression, `scripts/regressions/native-apps/mobile-connect-address.regression.mjs`, which runs with the root regression suite.
 
-The **Mobile App** workflow runs `check`, builds the debug APK and uploads it to the run for a week (never to a release). A second job then boots an Android emulator with `scripts/perf/setup-android.sh`, starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and runs `scripts/emulator-smoke.mjs`. That script installs the APK, gets an error for an address where nothing answers, connects to the Engine and checks that its Home loads. It checks Back, that a relaunch opens the Engine without the connect screen, and that another site opens outside the app. Then it uses **Change server** to reach the Engine at the runner's network address, where the Engine asks for a login, and signs in through the app's dialog. It reads the page through Chrome DevTools, which debug builds open to `adb`, and saves screenshots with the run. The workflow runs when `mobile/` changes.
+The **Mobile App** workflow runs `check`, builds the debug APK and uploads it to the run for a week (never to a release). It runs when `mobile/` changes. A second job boots an Android emulator with `scripts/perf/setup-android.sh`, starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and runs `scripts/emulator-smoke.mjs`:
+
+1. It installs the APK and gets an error for an address where nothing answers.
+2. It connects to the Engine at the runner's network address, typed without `http://`. The Engine counts that address as another device and shows its login page.
+3. On that page it checks Back, that a relaunch opens the Engine without the connect screen, and that another site opens in Chrome.
+4. It opens an API address, which gets an HTTP Basic challenge, and signs in through the app's dialog.
+5. Last, it uses **Change server** to connect to the Engine at an address that needs no login, and checks that the Engine's Home loads.
+
+The script reads the page through Chrome DevTools, which debug builds open to `adb`, and saves screenshots with the run. Home comes last because the emulator's process stops about a minute after the app draws it. Android Chrome draws the same Home on that emulator in the **Android QC** workflow.
 
 ## Layout
 

@@ -273,6 +273,18 @@ step(`connecting to ${engine}, which needs no login, and seeing the Engine's Hom
 await typeAddress(page, engine);
 await waitFor("the Engine's Home", () => engineHomeLoaded(page, engine), 180_000);
 screenshot("8-engine-home");
+// The emulator's software GPU takes seconds to draw the first frames of Home. A later screenshot, if the emulator
+// is still up.
+await sleep(15_000);
+try {
+  screenshot("9-engine-home-later");
+} catch (error) {
+  console.log(`[mobile-qc] no later screenshot: ${error instanceof Error ? error.message : error}`);
+}
 
-page.close();
 step("passed");
+try {
+  page.close();
+} catch {
+  // The emulator has gone; its forwarded port went with it.
+}
