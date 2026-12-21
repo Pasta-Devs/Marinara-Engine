@@ -205,6 +205,7 @@ class Compiler {
   readonly code: Inst[] = [];
   registers: number;
   private readonly groups: AST.CapturingGroup[] = [];
+  private readonly numbers = new Map<AST.CapturingGroup, number>();
   private readonly charSets = new Map<string, CharSet>();
 
   constructor(
@@ -222,7 +223,7 @@ class Compiler {
 
   /** The capturing groups in the order of their opening parentheses, which numbers them. */
   private collectGroups(node: AST.Pattern | AST.Element) {
-    if (node.type === "CapturingGroup") this.groups.push(node);
+    if (node.type === "CapturingGroup") this.numbers.set(node, this.groups.push(node));
     if (node.type === "Quantifier") this.collectGroups(node.element);
     const holdsAlternatives =
       node.type === "Pattern" ||
@@ -233,6 +234,18 @@ class Compiler {
       for (const alternative of node.alternatives)
         for (const element of alternative.elements) this.collectGroups(element);
     }
+  }
+
+  /** How many capturing groups open before `offset` in the source. */
+  private groupsOpenedBefore(offset: number) {
+    let low = 0;
+    let high = this.groups.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (this.groups[middle]!.start < offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
   }
 
   private emit<T extends Inst>(inst: T): T {
@@ -321,7 +334,7 @@ class Compiler {
         const temp = this.newRegister();
         this.emit({ op: OPEN, temp });
         this.alternatives(node.alternatives, dir, flags);
-        this.emit({ op: CLOSE, group: this.groups.indexOf(node) + 1, temp, dir });
+        this.emit({ op: CLOSE, group: this.numbers.get(node)!, temp, dir });
         return;
       }
       case "Assertion": {
@@ -343,7 +356,7 @@ class Compiler {
       }
       case "Backreference": {
         const resolved = Array.isArray(node.resolved) ? node.resolved : [node.resolved];
-        const groups = resolved.map((group) => this.groups.indexOf(group) + 1);
+        const groups = resolved.map((group) => this.numbers.get(group)!);
         const fold = flags.ignoreCase ? new CaseFold(this.nativeFlags(flags)) : null;
         this.emit({ op: BACKREF, groups, fold, dir });
         return;
@@ -366,10 +379,9 @@ class Compiler {
       this.emit({ op: STAR, ...one, min, max, greedy, dir });
       return;
     }
-    const inside = this.groups
-      .map((group, index) => ({ group, number: index + 1 }))
-      .filter(({ group }) => group.start >= element.start && group.end <= element.end)
-      .map(({ number }) => number);
+    // Groups are numbered in the order they open, so the ones inside the element are numbers before + 1 to through.
+    const before = this.groupsOpenedBefore(element.start);
+    const through = this.groupsOpenedBefore(element.end);
     const counter = this.newRegister();
     const start = this.newRegister();
     this.emit({ op: LOOP_INIT, counter });
@@ -378,8 +390,8 @@ class Compiler {
     this.emit({
       op: LOOP_BODY,
       start,
-      clearFrom: inside.length ? 2 * inside[0]! : 0,
-      clearTo: inside.length ? 2 * (inside.at(-1)! + 1) : 0,
+      clearFrom: 2 * (before + 1),
+      clearTo: 2 * (through + 1),
     });
     this.element(element, dir, flags);
     this.emit({ op: LOOP_END, counter, start, min, loop });
