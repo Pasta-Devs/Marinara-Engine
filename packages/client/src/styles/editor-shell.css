@@ -418,6 +418,13 @@
   box-shadow: none;
 }
 
+/* Touch: the text size of every other field, so iOS does not zoom into the field. */
+@media (pointer: coarse) {
+  .mari-editor-chipbox .mari-editor-chipbox-input {
+    font-size: max(1rem, 16px);
+  }
+}
+
 .mari-editor-band-divider {
   width: 1px;
   align-self: stretch;
