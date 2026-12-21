@@ -1,6 +1,6 @@
 {
-  // Type-checks the app's JavaScript without a build step: the connect screen (connect/) and the build scripts, every
-  // file that starts with // @ts-check.
+  // Type-checks the app's JavaScript without a build step: the connect screen (connect/), the script the app runs in
+  // the Engine's page (android/app/src/main/res/raw/) and the build scripts, every file that starts with // @ts-check.
   "compilerOptions": {
     "allowJs": true,
     "noEmit": true,
@@ -12,5 +12,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["*.mjs", "connect/*.mjs", "scripts/*.mjs"]
+  "include": ["*.mjs", "connect/*.mjs", "scripts/*.mjs", "android/app/src/main/res/raw/*.js"]
 }
