@@ -27,7 +27,7 @@ export const strings = {
       "This phone does not trust the Engine's certificate. Use a certificate from a trusted authority, or http:// on your home network.",
     server: "The server answered with an error ({status}). Check that the Engine is running.",
     redirect:
-      "That address sends the app on to another site, which the app cannot open. Use the address the Engine itself answers at.",
+      "That address redirects to another site, or keeps redirecting, and the app cannot follow it. Use the address the Engine itself answers at.",
     load_failed: "The Engine stopped answering. Check that it is still running, then try again.",
     webview:
       "This phone's Android System WebView is too old for the app. Update it in Google Play, then open the app again.",
