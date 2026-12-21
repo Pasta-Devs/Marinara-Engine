@@ -170,11 +170,12 @@ const signInPageLoaded = (page, origin) =>
 /** Whether the on-screen keyboard is up. */
 const keyboardShown = () => /mInputShown=true/.test(adb("shell", "dumpsys", "input_method"));
 
-/** Whether the app's screen is the one in front. */
-const appInFront = () =>
-  /(?:topResumedActivity=|mResumedActivity: )ActivityRecord\{[^}]* net\.marinaraengine\.app\//.test(
+/** Whether an app's screen is the one in front. @param {string} name the app's package */
+const inFront = (name) =>
+  new RegExp(`(?:topResumedActivity=|mResumedActivity: )ActivityRecord\\{[^}]* ${name.replaceAll(".", "\\.")}/`).test(
     adb("shell", "dumpsys", "activity", "activities"),
   );
+const appInFront = () => inFront(PACKAGE);
 
 /** The centre of a view in the app's native layout, found by its resource id. @param {string} id */
 function findView(id) {
@@ -238,9 +239,11 @@ screenshot("4-relaunch");
 
 step("a link to another site opens in the system browser, and the app stays on the Engine");
 await page.run("location.href = 'https://example.com/'; true");
-await waitFor("another app in front", () => !appInFront(), 15_000);
-adb("shell", "am", "start", "-W", "-n", ACTIVITY);
-await waitFor("the app back in front", () => appInFront(), 15_000);
+// Chrome is the emulator's browser. Its first-run screen opens over whatever starts meanwhile, so it is closed first.
+await waitFor("Chrome in front", () => inFront("com.android.chrome"), 30_000);
+adb("shell", "am", "force-stop", "com.android.chrome");
+adb("shell", "am", "start", "-n", ACTIVITY);
+await waitFor("the app back in front", () => appInFront(), 30_000);
 assert.equal(await page.run("location.origin"), remote);
 
 step("an HTTP Basic challenge opens the app's sign-in dialog");
