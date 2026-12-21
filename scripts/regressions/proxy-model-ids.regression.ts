@@ -5,6 +5,7 @@ import {
   findKnownModel,
   impliesProxyThinking,
   isClaudeAlwaysThinkingMediumDefaultModel,
+  isClaudePreservedThinkingModel,
   isGeminiArgonOrCarbonModel,
   isXaiConfigurableReasoningModel,
   isZaiMaxReasoningEffortModel,
@@ -194,6 +195,21 @@ try {
     }
     for (const id of ["claude-opus-5-60", "claude-sonnet-5-7", "claude-opus-5-7", "claude-haiku-5-6"]) {
       assert.equal(isClaudeAlwaysThinkingMediumDefaultModel(id), false, id);
+    }
+    // Models with preserved thinking are recognized behind Bedrock's IDs too. Opus 5, Sonnet 5 and Fable 5 have none.
+    for (const id of [
+      "us.anthropic.claude-sonnet-5-5",
+      "global.anthropic.claude-fable-5-2",
+      "anthropic.claude-mythos-5-2",
+      "us.anthropic.claude-fable-5-1",
+      "anthropic.claude-haiku-5-5",
+      "global.anthropic.claude-opus-5-6",
+      "anthropic/claude-sonnet-5.5",
+    ]) {
+      assert.equal(isClaudePreservedThinkingModel(id), true, id);
+    }
+    for (const id of ["us.anthropic.claude-opus-5", "anthropic.claude-sonnet-5", "global.anthropic.claude-fable-5"]) {
+      assert.equal(isClaudePreservedThinkingModel(id), false, id);
     }
     assert.equal(isGeminiArgonOrCarbonModel("[次]gemini-4-argon"), true);
     assert.equal(isGeminiArgonOrCarbonModel("[次]gemini-4-carbon"), true);

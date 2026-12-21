@@ -1,5 +1,6 @@
 import {
   createInlineThinkingStreamFilter,
+  isClaudePreservedThinkingModel,
   type AgentResult,
   type DiceRollResult,
   type RoleplayCommandActivity,
@@ -18,7 +19,9 @@ import {
   textualRollToolCall,
 } from "../../services/generation/roleplay-rolls.js";
 import {
+  startsWithMessages,
   withLlmRequestTimeout,
+  withoutReplayedThinking,
   type ChatCompletionResult,
   type ChatMessage,
   type ChatOptions,
@@ -161,6 +164,8 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
   const roleplayFiltered = ctx.chatMode === "roleplay" && !ctx.impersonate;
 
   let loopMessages: ChatMessage[] = [...ctx.initialMessages];
+  // The messages the last round sent: a round's thinking goes back only after them (see withoutReplayedThinking).
+  let sentMessages: ChatMessage[] | null = null;
   let rollRequestAbort: AbortController | null = null;
   // Length of the outgoing prompt when cutting its stream at a roll lost its usage. It stays
   // set while each later round is also cut at a roll without usage, since those rounds add
@@ -203,6 +208,19 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
         result = { content: null, toolCalls: gameToolPlan.toolCalls, finishReason: "tool_calls" };
       } else {
         loopMessages = await ctx.fit(loopMessages, round > 0 ? { tools: ctx.tools } : undefined);
+        // Read after the fit, which sets the limits they carry.
+        const requestOptions = ctx.requestOptions();
+        if (
+          sentMessages &&
+          isClaudePreservedThinkingModel(requestOptions.model) &&
+          !startsWithMessages(loopMessages, sentMessages)
+        ) {
+          // The fit trimmed (or something else changed) the messages the earlier rounds' thinking was written after.
+          logger.info("[generate] Earlier messages changed between tool rounds; sending them without their thinking");
+          loopMessages = withoutReplayedThinking(loopMessages);
+        }
+        // A copy: the round's reply is pushed onto loopMessages.
+        sentMessages = [...loopMessages];
         ctx.rememberPromptPreview(loopMessages);
         ctx.logPrompt(
           loopMessages,
@@ -213,7 +231,7 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
           : generationSignal;
         result = await withLlmRequestTimeout(ctx.timeoutMs, () =>
           ctx.provider.chatComplete(loopMessages, {
-            ...ctx.requestOptions(),
+            ...requestOptions,
             tools: ctx.tools,
             toolChoice: ctx.toolChoice(round),
             debugMode: ctx.debugMode,

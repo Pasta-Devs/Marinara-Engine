@@ -13,6 +13,7 @@ import {
 } from "../../utils/security.js";
 import {
   estimateTextTokens,
+  isClaudePreservedThinkingModel,
   normalizeHistoryDropStep,
   sliceTextToTokenBudget,
   type GenerationParameterSendKey,
@@ -955,6 +956,42 @@ export function fitMessagesToContext(
   };
 }
 
+/** Provider metadata without the signed thinking a reply sends back (Anthropic's blocks, a gateway's
+ *  `reasoning_details`), or undefined when nothing else is left. */
+export function withoutReplayedThinkingMetadata(
+  metadata: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!metadata) return undefined;
+  const { anthropicThinking: _blocks, reasoning_details: _details, ...rest } = metadata;
+  return Object.keys(rest).length ? rest : undefined;
+}
+
+/**
+ * The messages without the thinking their replies would send back. On a Claude model with preserved thinking a block is
+ * valid only after the system prompt, tools and messages it was written after; once those changed, the turns go
+ * without it (the API accepts that, and Claude loses that reasoning). Once out, a block stays out.
+ * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
+ */
+export function withoutReplayedThinking(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((message) => {
+    const metadata = message.providerMetadata;
+    if (!metadata || !("anthropicThinking" in metadata || "reasoning_details" in metadata)) return message;
+    const { providerMetadata: _metadata, ...rest } = message;
+    const providerMetadata = withoutReplayedThinkingMetadata(metadata);
+    return providerMetadata ? { ...rest, providerMetadata } : rest;
+  });
+}
+
+/** Whether `messages` starts with `earlier`, message for message: the request before it was not changed, only added to. */
+export function startsWithMessages(messages: ChatMessage[], earlier: ChatMessage[]): boolean {
+  return (
+    earlier.length <= messages.length &&
+    earlier.every(
+      (message, index) => message === messages[index] || JSON.stringify(message) === JSON.stringify(messages[index]),
+    )
+  );
+}
+
 /**
  * Abstract base for all LLM providers.
  * Every provider must implement the `chat` method as an async generator.
@@ -993,8 +1030,14 @@ export abstract class BaseLLMProvider {
       : null;
   }
 
-  protected fitMessagesToContext(messages: ChatMessage[], options: ContextFitOptions) {
-    return fitMessagesToContext(messages, options, this.defaultMaxContext);
+  protected fitMessagesToContext(messages: ChatMessage[], options: ContextFitOptions & { model?: string }) {
+    const fit = fitMessagesToContext(messages, options, this.defaultMaxContext);
+    // A trim changed the messages the tool rounds' thinking was written after (see withoutReplayedThinking).
+    // ponytail: a trim that leaves them as the last request had them drops the thinking too. Upgrade path: compare
+    // with that request, as runToolRounds does with its own fit.
+    return fit.trimmed && options.model && isClaudePreservedThinkingModel(options.model)
+      ? { ...fit, messages: withoutReplayedThinking(fit.messages) }
+      : fit;
   }
 
   protected logContextTrim(result: ContextFitResult, model: string): void {
