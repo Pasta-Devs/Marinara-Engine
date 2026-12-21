@@ -255,7 +255,10 @@ async function expectSaved(name, bytes, { open = false } = {}) {
 }
 
 /** How many downloads the app has refused so far (its log). */
-const refusals = () => (adb("logcat", "-d", "-s", "MarinaraHost:I").match(/Refused a download/g) ?? []).length;
+/** How many of the app's log lines so far hold a text. @param {string} text */
+const logged = (text) => adb("logcat", "-d", "-s", "MarinaraHost:I").split(text).length - 1;
+/** How many downloads the app has refused so far. */
+const refusals = () => logged("Refused a download");
 
 /** The app's window in the window manager's dump. */
 function appWindow() {
@@ -400,7 +403,8 @@ const site = await serve((request, response) => {
     return response
       .writeHead(200, { "Content-Type": "text/html" })
       .end(
-        '<!doctype html><meta name="theme-color" content="#121114"><body style="background:#121114">' +
+        '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+          '<meta name="theme-color" content="#121114"><body style="background:#121114">' +
           `<p>save checks</p><iframe src="/frame"></iframe><iframe src="${other.origin}/frame"></iframe>`,
       );
   }
@@ -442,12 +446,24 @@ console.log(
   `[mobile-qc] speech recognition in the web view: ${await page.run("typeof (window.SpeechRecognition ?? window.webkitSpeechRecognition)")}`,
 );
 
-step("the status bar icons follow the page: light icons on a dark page, dark icons on a light one");
+// The page asks to draw under the bars (viewport-fit=cover), as the Engine does. SystemBars lets it from WebView 140;
+// an older one pads the page below the bars, which then sit on the app's dark background and keep light icons.
+const webView = Number(/Chrome\/(\d+)/.exec(await page.run("navigator.userAgent"))?.[1]);
+const underBars = webView >= 140;
+step(
+  `the status bar icons follow the page where it draws under them (WebView ${webView}: ${underBars ? "it does" : "it does not"})`,
+);
 try {
   await waitFor("light icons on the dark page", () => !lightStatusBar(), 15_000);
+  const heard = logged("The Engine page is light");
   // The Engine sets theme-color to its background; the body follows here so the screenshot shows a light page.
   await page.run(themeColor("rgb(250, 248, 245)"));
-  await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
+  await waitFor("the app to hear that the page is light", () => logged("The Engine page is light") > heard, 15_000);
+  if (underBars) await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
+  else {
+    await sleep(1000);
+    assert.equal(lightStatusBar(), false, "light icons on the app's background above the page");
+  }
 } catch (error) {
   console.log(`[mobile-qc] the app's window:\n${appWindow()}`);
   throw error;
@@ -510,8 +526,10 @@ assert.deepEqual(
 assert.equal(dialogText(), null, "no dialog for a refused download");
 
 step("the dark connect screen gets light icons back after a light page");
+const heardWhite = logged("The Engine page is light");
 await page.run(themeColor("#ffffff"));
-await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
+await waitFor("the app to hear that the page is light", () => logged("The Engine page is light") > heardWhite, 15_000);
+if (underBars) await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
 site.server.close();
 other.server.close();
 adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);

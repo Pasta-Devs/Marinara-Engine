@@ -152,7 +152,9 @@ final class EngineChannel {
             return;
         }
         if (type.equals("bars")) {
-            host.setLightBars(data.optBoolean("light"));
+            boolean light = data.optBoolean("light");
+            Log.i(TAG, light ? "The Engine page is light" : "The Engine page is dark");
+            host.setLightBars(light);
             return;
         }
         String id = data.optString("id");

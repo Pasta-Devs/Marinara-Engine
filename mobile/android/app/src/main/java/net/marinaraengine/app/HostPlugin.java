@@ -90,8 +90,10 @@ public class HostPlugin extends Plugin {
     private EngineChannel channel;
     private Ask microphone;
     private Ask storage;
-    /** Whether the page under the system bars is light, so their icons are dark. UI thread. */
+    /** Whether the Engine's page is light, so the icons of the bars it draws under are dark. UI thread. */
     private boolean lightBars;
+    /** Which bars SystemBars last padded the window for (1 the status bar, 2 the navigation bar); -1 before a layout. */
+    private int barPadding = -1;
 
     @Override
     public void load() {
@@ -104,6 +106,7 @@ public class HostPlugin extends Plugin {
         channel = new EngineChannel(this, pageScript());
         if (saved != null && bridgeStaysHome()) channel.attach(saved);
         getBridge().getWebView().setDownloadListener(channel::onDownloadStart);
+        watchBarPadding();
         // Capacitor sets its own chrome client after the plugins load, so this one goes on right after.
         HostChromeClient chrome = new HostChromeClient(getBridge());
         getBridge().executeOnMainThread(() -> getBridge().getWebView().setWebChromeClient(chrome));
@@ -147,7 +150,10 @@ public class HostPlugin extends Plugin {
         // Once: when the screen opens again (Change server, a reload) it waits for a tap.
         autoConnect = false;
         reason = null;
-        call.resolve(state);
+        // This is the first call a new connect screen makes. Capacitor's MessageHandler hands it to this thread before
+        // it keeps the new page's reply channel, so an answer sent from here at once can go to the page before, which
+        // is gone, and the screen waits forever. The main thread runs this after the handler has kept the channel.
+        getBridge().executeOnMainThread(() -> call.resolve(state));
     }
 
     /** Checks that an address answers, then saves and opens it. Resolves with an error code when it does not. */
@@ -226,11 +232,29 @@ public class HostPlugin extends Plugin {
         applyBars();
     }
 
+    /**
+     * A bar follows the page only where the page draws under it. SystemBars pads the window instead when the page has
+     * no viewport-fit=cover or the WebView is older than 140, and then the bar sits on the app's dark background.
+     */
     private void applyBars() {
         Window window = getActivity().getWindow();
-        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
-        bars.setAppearanceLightStatusBars(lightBars);
-        bars.setAppearanceLightNavigationBars(lightBars);
+        View decor = window.getDecorView();
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, decor);
+        bars.setAppearanceLightStatusBars(lightBars && decor.getPaddingTop() == 0);
+        bars.setAppearanceLightNavigationBars(lightBars && decor.getPaddingBottom() == 0);
+    }
+
+    /** Applies the bars again when SystemBars changes the window's padding, as it does when a page loads. */
+    private void watchBarPadding() {
+        View decor = getActivity().getWindow().getDecorView();
+        decor
+            .getViewTreeObserver()
+            .addOnGlobalLayoutListener(() -> {
+                int padded = (decor.getPaddingTop() > 0 ? 1 : 0) | (decor.getPaddingBottom() > 0 ? 2 : 0);
+                if (padded == barPadding) return;
+                barPadding = padded;
+                applyBars();
+            });
     }
 
     /**
