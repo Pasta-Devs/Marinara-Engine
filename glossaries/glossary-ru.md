@@ -1032,3 +1032,13 @@ Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.m
 - A *wash* of color is **полупрозрачный слой**; *solid* in the sense of opaque is **непрозрачный**, because **сплошной** is a color without a gradient in the same guide. A *help bubble* is **облачко со справкой**, next to **подсказка** for a hint.
 - A phone *sheet* is **выдвижная панель**, as in `chats/branches.md`; **нижняя панель** is the bottom bar in `agents/noodle.md`. Residual: `development/frontend.md` still calls the sheet **нижняя панель**. The *answer buttons* of an incoming call are both buttons: **принимают или отклоняют**.
 - The **Use widget … in chat** glosses say **виджетов** (использовать шрифт / форму / цвета виджетов в чате), like **стиль виджетов чата**.
+
+## Claude Code download (#11285)
+
+Terms in `connections/subscription-clis.md` and `CONFIGURATION.md`:
+
+- The *desktop app* (Marinara's packaged app) is **настольное приложение**; the *npm registry* is **реестр npm**.
+- Glosses: **Provider tests** (проверки подключения), which follows the shipped UI pack string, and **Try again** (повторить попытку).
+- `CONFIGURATION.md` has `<a id="integrations-and-extras"></a>` above the translated heading, so the guide's link to `#integrations-and-extras` lands there.
+
+These are translation choices, not a new native-reader review.

@@ -40,9 +40,20 @@ Si no funcionó:
 
 ## Claude (Subscription)
 
-Las secciones a partir de aquí son ajustes opcionales. No los necesitas para chatear.
+Este servicio usa tu plan de Claude a través de Claude Code. Marinara usa el Claude Code de tu computadora cuando es al menos tan reciente como la versión que Marinara necesita, salvo que `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` sea `false`. Si no, usa su propia copia de Claude Code.
 
-Este servicio usa tu plan de Claude a través de Claude Code. Tiene tres controles adicionales en el editor del modelo (**Edit model**, Editar modelo): la caché de prompts, **Fast mode** (Modo rápido) y **Diagnose model routing** (Diagnosticar el enrutamiento del modelo).
+El editor del modelo (**Edit model**, Editar modelo) tiene tres controles adicionales para este servicio: la caché de prompts, **Fast mode** (Modo rápido) y **Diagnose model routing** (Diagnosticar el enrutamiento del modelo). Se describen más abajo. No los necesitas para chatear.
+
+### Cuándo Marinara descarga Claude Code
+
+Marinara instalado desde el código fuente en una computadora, o en Docker, incluye su propia copia de Claude Code. La app de escritorio no la incluye, y por eso ocupa unos 400 MB menos. Si la app de escritorio no encuentra en tu computadora un Claude Code lo bastante reciente, descarga su copia la primera vez que pruebas la cuenta o envías un mensaje con ella. En Android no hay copia que descargar, así que Marinara usa el Claude Code instalado en Termux.
+
+- La descarga pesa unos 190 MB y ocupa unos 400 MB de disco en la carpeta de datos.
+- Viene del registro de npm, a través de tu [proxy saliente](../CONFIGURATION.md#outbound-http-proxy) si configuraste uno. Marinara comprueba el archivo antes de usarlo.
+- Hasta entonces, la ventana donde añades la cuenta y **Provider tests** (Pruebas de conexión) en el editor del modelo indican que Marinara descargará Claude Code y cuánto ocupa. Durante la descarga muestran su progreso. Un mensaje que envíes espera hasta que termine la descarga.
+- Aun así, tienes que iniciar sesión una vez con `claude login`, como en el paso 2 al añadir la cuenta.
+
+Si la descarga falla, el editor del modelo muestra qué salió mal. Haz clic en **Try again** (Intentar de nuevo), o instala Claude Code por tu cuenta con `npm i -g @anthropic-ai/claude-code` y vuelve a probar la cuenta. Marinara usa esa instalación salvo que `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` sea `false`. Para desactivar la descarga, define `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (consulta [Integraciones y extras](../CONFIGURATION.md#integrations-and-extras)).
 
 ### Caché de tokens extendida
 

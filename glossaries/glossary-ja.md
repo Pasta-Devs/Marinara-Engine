@@ -919,3 +919,13 @@ Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.m
 
 - A *wash* of color is **薄い半透明の膜**; a *see-through* color or background stays **透ける**, as in the file's paragraph on see-through themes, not 透けた. The *chat box* is **チャット入力欄**; a settings *field* is **欄**, because 入力欄 alone is the message box in this file.
 - The *answer buttons* of an incoming call are both buttons: **応答ボタンと拒否ボタン**.
+
+## Claude Code download (#11285)
+
+Terms in `connections/subscription-clis.md` and `CONFIGURATION.md`:
+
+- The *desktop app* (Marinara's packaged app) is **デスクトップアプリ**; the *npm registry* is **npmレジストリ**.
+- Glosses: **Provider tests** (接続テスト), which follows the shipped UI pack string, and **Try again** (再試行).
+- `CONFIGURATION.md` has `<a id="integrations-and-extras"></a>` above the translated heading, so the guide's link to `#integrations-and-extras` lands there.
+
+These are translation choices, not a new native-reader review.

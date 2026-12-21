@@ -486,11 +486,14 @@ Conversation 的日程由房主运行。部分命令和工具只能在本地使�
 | `SHUTDOWN_EARLY_FLUSH` | `false` | 收到停止信号时就开始写入待保存的内容，此时连接可能仍在关闭。Advanced Settings 里的重启不使用它。 |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 停止信号在关闭存储之前等待后台运行时（包、扩展、内置模型）的时长。`0` 会等待全部结束。最大 `2500`，确保存储在 8 秒期限内关闭。Advanced Settings 里的重启仍会等待全部结束。 |
 
+<a id="integrations-and-extras"></a>
+
 ### 集成与其他
 
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | **Claude (Subscription)** 账号是否使用这台电脑上的 Claude Code，前提是它的版本不低于自带的那份。Android 上没有自带的版本，需要保持开启。设为 `false` 则始终使用自带的版本。5 分钟内生效。 |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | 是否允许 Marinara 为 **Claude (Subscription)** 账号下载自己的 Claude Code。只有在 Marinara 没有自带版本（例如桌面应用），而这台电脑上也没有足够新的 Claude Code 时才会下载。下载在你第一次测试这个账号或用它发送消息时开始。设为 `false` 则从不下载，需要你自己安装 Claude Code。 |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | **Claude (Subscription)** 账号是否使用这台电脑上的 Claude Code，前提是它的版本不低于自带的那份。Android 上没有自带的版本，需要保持开启。设为 `false` 则始终使用自带的版本，在桌面应用中则使用 Marinara 下载的那份。5 分钟内生效。 |
 | `DOCS_I18N_BASE_URL` | 官方 `docs-i18n` 分支 | 文档和界面语言包的下载来源。界面语言包使用其中的 `ui/` 子树。必须是公开的 `https://` 主机。 |
 | `GIPHY_API_KEY` | 空 | 用于 Conversation 模式里 GIF 搜索的 Giphy 密钥。设置它并重启之前，搜索一直关闭。 |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Intiface 触感应用的默认地址。 |

@@ -1058,3 +1058,13 @@ Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.m
 
 - A *wash* of color is **一层薄薄的半透明强调色**; *solid* in the sense of opaque is **不透明**, never 实心 or 实色, and **纯色** stays a color without a gradient; a *busy* background is **花哨**.
 - A phone *sheet* is **底部面板**, never bare 面板 next to 浮动面板. The *answer buttons* of an incoming call are both buttons: **接听和拒接按钮**.
+
+## Claude Code download (#11285)
+
+Terms in `connections/subscription-clis.md` and `CONFIGURATION.md`:
+
+- The *desktop app* (Marinara's packaged app) is **桌面应用**; the *npm registry* is **npm 仓库**.
+- Glosses: **Provider tests** (连接测试), which follows the shipped UI pack string, and **Try again** (重试).
+- `CONFIGURATION.md` has `<a id="integrations-and-extras"></a>` above the translated heading, so the guide's link to `#integrations-and-extras` lands there.
+
+These are translation choices, not a new native-reader review.

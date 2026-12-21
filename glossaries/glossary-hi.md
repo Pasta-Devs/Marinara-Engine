@@ -1084,3 +1084,13 @@ Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.m
 
 - A *wash* of color is **हल्की पारदर्शी परत**; *solid* in the sense of opaque is **अपारदर्शी**, because **ठोस** reads as a plain color; a *busy* background is **रंगों से भरा**, never व्यस्त.
 - The *answer buttons* of an incoming call are both buttons: **आने वाली कॉल उठाने और ठुकराने वाले बटन**.
+
+## Claude Code download (#11285)
+
+Terms in `connections/subscription-clis.md` and `CONFIGURATION.md`:
+
+- The *desktop app* (Marinara's packaged app) is **डेस्कटॉप ऐप**; the *npm registry* is **npm रजिस्ट्री**.
+- Glosses: **Provider tests** (कनेक्शन टेस्ट), which follows the shipped UI pack string, and **Try again** (फिर से कोशिश करें).
+- `CONFIGURATION.md` has `<a id="integrations-and-extras"></a>` above the translated heading, so the guide's link to `#integrations-and-extras` lands there.
+
+These are translation choices, not a new native-reader review.

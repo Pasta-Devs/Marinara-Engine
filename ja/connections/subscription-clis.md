@@ -40,9 +40,20 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 ## Claude (Subscription)
 
-ここから先のセクションは任意の設定です。チャットするだけなら必要ありません。
+このサービスは、Claude Codeを通じてClaudeのプランを使います。`CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI`が`false`でなく、このコンピューターのClaude Codeが、Marinaraに必要なバージョンと同じかそれより新しければ、Marinaraはそちらを実行します。そうでなければ、Marinara自身のClaude Codeのコピーを実行します。
 
-このサービスは、Claude Codeを通じてClaudeのプランを使います。モデルエディターである**Edit model**(モデルの編集)には、プロンプトキャッシュ、**Fast mode**、**Diagnose model routing**(モデルのルーティングを診断)の3つの追加の操作があります。
+モデルエディターである**Edit model**(モデルの編集)には、このサービス向けにプロンプトキャッシュ、**Fast mode**、**Diagnose model routing**(モデルのルーティングを診断)の3つの追加の操作があります。詳しくは下で説明します。チャットするだけなら必要ありません。
+
+### MarinaraによるClaude Codeのダウンロード
+
+コンピューターにソースからインストールしたMarinaraとDocker版には、Marinara自身のClaude Codeのコピーが含まれています。デスクトップアプリには含まれておらず、その分約400 MB小さくなっています。デスクトップアプリは、このコンピューターに十分新しいClaude Codeが見つからない場合、アカウントを初めてテストしたとき、またはそのアカウントで初めてメッセージを送ったときにコピーをダウンロードします。Androidにはダウンロードできるコピーがないため、MarinaraはTermuxにインストールしたClaude Codeを使います。
+
+- ダウンロードは約190 MBで、データフォルダーで約400 MBのディスク容量を使います。
+- ダウンロード元はnpmレジストリで、[外向きのプロキシ](../CONFIGURATION.md#outbound-http-proxy)を設定していればそれを経由します。Marinaraは使う前にファイルを検証します。
+- それまでは、アカウントを追加するウィンドウと、モデルエディターの**Provider tests**(接続テスト)に、MarinaraがClaude Codeをダウンロードすることとそのサイズが表示されます。ダウンロード中は進行状況が表示されます。送ったメッセージは、ダウンロードが終わるまで待機します。
+- それでも、`claude login`で一度サインインする必要があります。アカウント追加の手順2と同じです。
+
+ダウンロードに失敗すると、モデルエディターに原因が表示されます。**Try again**(再試行)をクリックするか、`npm i -g @anthropic-ai/claude-code`でClaude Codeを自分でインストールしてから、もう一度アカウントをテストしてください。`CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI`が`false`でなければ、Marinaraはそのインストールを使います。ダウンロードをオフにするには、`CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false`を設定します([連携とその他](../CONFIGURATION.md#integrations-and-extras)を参照)。
 
 ### Extended token caching
 

@@ -486,11 +486,14 @@ Todas vêm desligadas por padrão, o que mantém o comportamento antigo, exceto 
 | `SHUTDOWN_EARLY_FLUSH` | `false` | Começa a gravar os salvamentos pendentes quando chega um sinal de parada, enquanto as conexões ainda estão fechando. O reinício em Advanced Settings não usa isso. |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Quanto tempo um sinal de parada espera pelos runtimes em segundo plano (pacotes, extensões, modelo embutido) antes de fechar o armazenamento. `0` espera todos eles. No máximo `2500`, para que o armazenamento feche dentro do limite de 8 s. O reinício em Advanced Settings continua esperando todos. |
 
+<a id="integrations-and-extras"></a>
+
 ### Integrações e extras
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Define se as contas **Claude (Subscription)** usam o Claude Code deste computador quando ele é pelo menos tão novo quanto a cópia incluída. O Android não tem cópia incluída e precisa desta opção ativada. `false` usa sempre a cópia incluída. Passa a valer em até cinco minutos. |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | Define se Marinara pode baixar a própria cópia do Claude Code para as contas **Claude (Subscription)**. Isso só acontece onde Marinara não tem cópia incluída, como no aplicativo para computador, e o computador não tem um Claude Code novo o bastante. O download começa na primeira vez que você testa a conta ou envia uma mensagem com ela. `false` nunca baixa; instale o Claude Code você mesmo. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Define se as contas **Claude (Subscription)** usam o Claude Code deste computador quando ele é pelo menos tão novo quanto a cópia incluída. O Android não tem cópia incluída e precisa desta opção ativada. `false` usa sempre a cópia incluída ou, no aplicativo para computador, a cópia que Marinara baixa. Passa a valer em até cinco minutos. |
 | `DOCS_I18N_BASE_URL` | a branch `docs-i18n` oficial | De onde os pacotes de idioma da documentação e da interface são baixados. Os pacotes da interface usam a subárvore `ui/`. Precisa ser um host público `https://`. |
 | `GIPHY_API_KEY` | vazio | Chave do Giphy para a busca de GIFs no modo Conversation. A busca fica desligada até você defini-la e reiniciar. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Endereço padrão do aplicativo háptico Intiface. |

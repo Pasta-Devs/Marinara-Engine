@@ -494,11 +494,14 @@ Ustawienia są domyślnie wyłączone, co zachowuje dotychczasowe działanie. Wy
 | `SHUTDOWN_EARLY_FLUSH` | `false` | Zaczyna zapisywać oczekujące zmiany, gdy nadejdzie sygnał zatrzymania, jeszcze w trakcie zamykania połączeń. Restart w Advanced Settings z tego nie korzysta. |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Jak długo sygnał zatrzymania czeka na środowiska w tle (pakiety, rozszerzenia, model wbudowany), zanim zamknie magazyn danych. `0` czeka na wszystkie. Najwyżej `2500`, żeby magazyn danych zamknął się w limicie 8 s. Restart w Advanced Settings nadal czeka na wszystkie. |
 
+<a id="integrations-and-extras"></a>
+
 ### Integracje i pozostałe ustawienia
 
 | Zmienna | Domyślnie | Do czego służy |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Czy konta **Claude (Subscription)** korzystają z narzędzia Claude Code zainstalowanego na tym komputerze, gdy jest ono co najmniej tak nowe jak kopia dołączona do aplikacji. W systemie Android nie ma dołączonej kopii, więc to ustawienie musi być włączone. `false` zawsze używa dołączonej kopii. Zmiana działa w ciągu pięciu minut. |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | Czy Marinara może pobrać własną kopię narzędzia Claude Code dla kont **Claude (Subscription)**. Robi to tylko tam, gdzie nie ma dołączonej kopii, na przykład w aplikacji desktopowej, a na komputerze nie ma wystarczająco nowego narzędzia Claude Code. Pobieranie zaczyna się, gdy pierwszy raz testujesz konto albo wysyłasz przez nie wiadomość. `false` nigdy nie pobiera; wtedy zainstaluj Claude Code samodzielnie. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Czy konta **Claude (Subscription)** korzystają z narzędzia Claude Code zainstalowanego na tym komputerze, gdy jest ono co najmniej tak nowe jak kopia dołączona do aplikacji. W systemie Android nie ma dołączonej kopii, więc to ustawienie musi być włączone. `false` zawsze używa dołączonej kopii, a w aplikacji desktopowej pobranej kopii. Zmiana działa w ciągu pięciu minut. |
 | `DOCS_I18N_BASE_URL` | oficjalna gałąź `docs-i18n` | Skąd pobierane są pakiety językowe dokumentacji i interfejsu. Pakiety interfejsu korzystają z jej poddrzewa `ui/`. Musi to być publiczny host `https://`. |
 | `GIPHY_API_KEY` | pusta | Klucz Giphy do wyszukiwania plików GIF w trybie Conversation. Wyszukiwanie pozostaje wyłączone, dopóki go nie ustawisz i nie zrestartujesz serwera. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Domyślny adres aplikacji haptycznej Intiface. |
