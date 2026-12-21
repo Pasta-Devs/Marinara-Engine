@@ -1,15 +1,18 @@
 // @ts-check
-// The Android app on an emulator: install the APK, connect to an Engine, see its Home, relaunch straight into it, and
-// with --remote sign in through the app's own dialog when the Engine sends an HTTP Basic challenge. No npm
-// dependencies. CI runs it (.github/workflows/mobile-app.yml) after scripts/perf/setup-android.sh boots the emulator.
+// The Android app on an emulator. No npm dependencies. CI runs it (.github/workflows/mobile-app.yml) after
+// scripts/perf/setup-android.sh boots the emulator.
 //
-//   node mobile/scripts/emulator-smoke.mjs <apk> --engine http://10.0.2.2:7860
-//     [--remote http://<this machine's network address>:7860 --user <name> --password <password>] [--out <dir>]
+//   node mobile/scripts/emulator-smoke.mjs <apk> --remote http://<this machine's network address>:7860 \
+//     --user <name> --password <password> --engine http://10.0.2.2:7860 [--out <dir>]
 //
-// --engine: an Engine that asks the emulator for no login. The emulator reaches this machine at 10.0.2.2, which the
-//   Engine sees as a loopback connection relayed with another Host: start it with REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false
-//   so that counts as this computer.
-// --remote: the same Engine at an address it counts as another device, with BASIC_AUTH_USER and BASIC_AUTH_PASS set.
+// --remote: an Engine with BASIC_AUTH_USER and BASIC_AUTH_PASS set, at an address it counts as another device. The
+//   check connects to it, relaunches, tries Back and a link to another site on its login page, then signs in through
+//   the app's dialog for an HTTP Basic challenge.
+// --engine: the same Engine at an address that needs no login, for the last step: Change server, then the Engine's
+//   Home. The emulator reaches this machine at 10.0.2.2, which the Engine sees as a loopback connection relayed with
+//   another Host: start it with REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false so that counts as this computer. Home comes last
+//   because the emulator stops about a minute after the app draws it (its software GPU; Android Chrome draws the same
+//   page there without trouble).
 // The page is read through Chrome DevTools, which the debug build opens to adb. Screenshots go to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -33,8 +36,10 @@ const { values, positionals } = parseArgs({
   },
 });
 const [apk] = positionals;
-const engine = values.engine;
-if (!apk || !engine) throw new Error("Usage: emulator-smoke.mjs <apk> --engine <url> [--remote <url> ...]");
+const { engine, remote, user, password } = values;
+if (!apk || !engine || !remote || !user || !password) {
+  throw new Error("Usage: emulator-smoke.mjs <apk> --remote <url> --user <name> --password <password> --engine <url>");
+}
 const out = values.out ?? "/tmp/mobile-qc";
 mkdirSync(out, { recursive: true });
 
@@ -156,6 +161,15 @@ const engineHomeLoaded = (page, origin) =>
       `!!document.querySelector('[aria-label="Home"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20`,
   );
 
+/** @param {Page} page @param {string} origin */
+const signInPageLoaded = (page, origin) =>
+  page.run(
+    `location.origin === ${JSON.stringify(origin)} && location.pathname === '/login' && document.readyState === 'complete'`,
+  );
+
+/** Whether the on-screen keyboard is up. */
+const keyboardShown = () => /mInputShown=true/.test(adb("shell", "dumpsys", "input_method"));
+
 /** Whether the app's screen is the one in front. */
 const appInFront = () =>
   /(?:topResumedActivity=|mResumedActivity: )ActivityRecord\{[^}]* net\.marinaraengine\.app\//.test(
@@ -178,30 +192,6 @@ async function tapView(id) {
   adb("shell", "input", "tap", x, y);
 }
 
-/** The busiest processes on the emulator, for the log. */
-function logBusiest() {
-  try {
-    console.log(adb("shell", "top", "-b", "-n", "1", "-m", "10"));
-  } catch (error) {
-    console.log(`top: ${error instanceof Error ? error.message : error}`);
-  }
-}
-
-// "Remove animations": pages then match prefers-reduced-motion, and the Engine's client runs each animation once
-// instead of without end. The emulator draws with a software GPU, which cannot keep up with endless animations.
-const ANIMATION_SCALES = ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"];
-const setAnimations = (/** @type {string} */ scale) => {
-  for (const name of ANIMATION_SCALES) adb("shell", "settings", "put", "global", name, scale);
-};
-setAnimations("0");
-process.on("exit", () => {
-  try {
-    setAnimations("1");
-  } catch {
-    // The emulator is gone.
-  }
-});
-
 step(`installing ${apk}`);
 adb("install", "-r", apk);
 adb("shell", "pm", "clear", PACKAGE);
@@ -219,17 +209,21 @@ await waitFor("the error", () => page.run("document.getElementById('error').text
 assert.match(await page.run("document.querySelector('button').textContent"), /Try again/);
 screenshot("2-unreachable");
 
-step(`connecting to ${engine} (typed without http://)`);
-await typeAddress(page, engine.replace(/^http:\/\//, ""));
-await waitFor("the Engine's Home", () => engineHomeLoaded(page, engine), 180_000);
-logBusiest();
-screenshot("3-engine-home");
+step(`connecting to ${remote} (typed without http://), where the Engine wants a login`);
+await typeAddress(page, remote.replace(/^http:\/\//, ""));
+await waitFor("the Engine's sign-in page", () => signInPageLoaded(page, remote), 120_000);
+screenshot("3-engine-sign-in-page");
 
 // The second Back leaves the app only if the connect screen is out of the history.
 step("Back goes through the page's history, then leaves the app");
-await page.run("history.pushState({}, '', '/?mobile-qc=back'); true");
+const before = await page.run("location.pathname + location.search");
+// The sign-in page focuses its first field, and Back would close the keyboard first.
+await page.run("document.activeElement?.blur(); true");
+await waitFor("the keyboard to close", () => !keyboardShown(), 15_000);
+await sleep(1000);
+await page.run("history.pushState({}, '', '/login?mobile-qc=back'); true");
 adb("shell", "input", "keyevent", "KEYCODE_BACK");
-await waitFor("Back to return to /", async () => (await page.run("location.search")) === "", 15_000);
+await waitFor("Back to return", async () => (await page.run("location.pathname + location.search")) === before, 15_000);
 assert.ok(appInFront(), "the app is still in front after the first Back");
 adb("shell", "input", "keyevent", "KEYCODE_BACK");
 await waitFor("Back to leave the app", () => !appInFront(), 15_000);
@@ -239,7 +233,7 @@ page.close();
 adb("shell", "am", "force-stop", PACKAGE);
 adb("shell", "am", "start", "-W", "-n", ACTIVITY);
 page = await openWebView();
-await waitFor("the Engine's Home after a relaunch", () => engineHomeLoaded(page, engine), 180_000);
+await waitFor("the Engine's sign-in page after a relaunch", () => signInPageLoaded(page, remote), 120_000);
 screenshot("4-relaunch");
 
 step("a link to another site opens in the system browser, and the app stays on the Engine");
@@ -247,44 +241,35 @@ await page.run("location.href = 'https://example.com/'; true");
 await waitFor("another app in front", () => !appInFront(), 15_000);
 adb("shell", "am", "start", "-W", "-n", ACTIVITY);
 await waitFor("the app back in front", () => appInFront(), 15_000);
-assert.equal(await page.run("location.origin"), engine);
+assert.equal(await page.run("location.origin"), remote);
 
-if (values.remote) {
-  const remote = values.remote;
-  const user = values.user ?? "";
-  const password = values.password ?? "";
-  step("Change server (the launcher shortcut's intent) opens the connect screen with the saved address");
-  adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
-  await waitFor("the connect screen", () => connectScreenReady(page));
-  assert.equal(await page.run("document.getElementById('address').value"), engine);
-  screenshot("5-change-server");
+step("an HTTP Basic challenge opens the app's sign-in dialog");
+await page.run("location.href = '/api/chats'; true");
+await tapView(`${PACKAGE}:id/sign_in_user`);
+adb("shell", "input", "text", user);
+await tapView(`${PACKAGE}:id/sign_in_password`);
+adb("shell", "input", "text", password);
+screenshot("5-sign-in-dialog");
+await tapView("android:id/button1");
+await waitFor(
+  "the Engine's answer after signing in",
+  async () =>
+    (await page.run("location.pathname")) === "/api/chats" &&
+    (await page.run("document.body.innerText.trim()")).startsWith("["),
+  30_000,
+);
+screenshot("6-signed-in");
 
-  step(`connecting to ${remote}, where the Engine wants a login`);
-  await typeAddress(page, remote);
-  await waitFor(
-    "the Engine's sign-in page",
-    () => page.run(`location.origin === ${JSON.stringify(remote)} && location.pathname === '/login'`),
-    120_000,
-  );
-  screenshot("6-engine-sign-in-page");
+step("Change server (the launcher shortcut's intent) opens the connect screen with the saved address");
+adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
+await waitFor("the connect screen", () => connectScreenReady(page));
+assert.equal(await page.run("document.getElementById('address').value"), remote);
+screenshot("7-change-server");
 
-  step("an HTTP Basic challenge opens the app's sign-in dialog");
-  await page.run("location.href = '/api/chats'; true");
-  await tapView(`${PACKAGE}:id/sign_in_user`);
-  adb("shell", "input", "text", user);
-  await tapView(`${PACKAGE}:id/sign_in_password`);
-  adb("shell", "input", "text", password);
-  screenshot("7-sign-in-dialog");
-  await tapView("android:id/button1");
-  await waitFor(
-    "the Engine's answer after signing in",
-    async () =>
-      (await page.run("location.pathname")) === "/api/chats" &&
-      (await page.run("document.body.innerText.trim()")).startsWith("["),
-    30_000,
-  );
-  screenshot("8-signed-in");
-}
+step(`connecting to ${engine}, which needs no login, and seeing the Engine's Home`);
+await typeAddress(page, engine);
+await waitFor("the Engine's Home", () => engineHomeLoaded(page, engine), 180_000);
+screenshot("8-engine-home");
 
 page.close();
 step("passed");

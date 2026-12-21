@@ -1,9 +1,9 @@
 name: Mobile App
 
 # The Android app (mobile/): its type-check and Prettier, then a debug APK uploaded to the run (never to a release),
-# then a check on an Android emulator: connect to an Engine started on the runner, see its Home, relaunch straight into
-# it, and sign in through the app's own dialog. Runs when the app or this workflow changes; the manual run picks the
-# branch under "Use workflow from".
+# then a check on an Android emulator: connect to an Engine started on the runner, relaunch straight into it, sign in
+# through the app's own dialog, then change server and see the Engine's Home. Runs when the app or this workflow
+# changes; the manual run picks the branch under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -165,15 +165,12 @@ jobs:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          mkdir -p "$RUNNER_TEMP/mobile-qc"
-          # The runner's memory and the emulator process every 5 seconds, for the log.
-          (while sleep 5; do echo "$(date +%T) $(free -m | awk '/Mem:/ {print "used " $3 " MB, available " $7 " MB"}') $(pgrep -c qemu-system || true) emulator"; done) \
-            > "$RUNNER_TEMP/mobile-qc/runner-memory.txt" 2>&1 &
-          node mobile/scripts/emulator-smoke.mjs "$APK" --engine http://10.0.2.2:7860 \
-            --remote "$QC_REMOTE" --user mobileqc --password "$QC_PASSWORD" --out "$RUNNER_TEMP/mobile-qc" \
+          node mobile/scripts/emulator-smoke.mjs "$APK" --remote "$QC_REMOTE" --user mobileqc \
+            --password "$QC_PASSWORD" --engine http://10.0.2.2:7860 --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # adb waits without end for a device that has gone, hence the time limits.
+      # adb waits without end for a device that has gone, hence the time limits. The emulator stops about a minute
+      # after the app draws the Engine's Home, so after a passing check it is usually gone here.
       - name: Collect the logs
         if: always()
         timeout-minutes: 5
@@ -182,11 +179,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mobile-qc"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
           timeout 10 "$adb" devices -l || true
-          timeout 30 "$adb" exec-out screencap -p > "$RUNNER_TEMP/mobile-qc/last-screen.png" || true
           timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/mobile-qc/logcat.txt" 2>/dev/null || true
           cp /tmp/android-qc/emulator.log "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
-          sudo dmesg | grep -iE "out of memory|oom|killed process" | tail -20 || true
-          tail -30 "$RUNNER_TEMP/mobile-qc/runner-memory.txt" || true
 
       - name: Upload the screenshots and logs
         if: always()
