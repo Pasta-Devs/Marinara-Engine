@@ -3,15 +3,18 @@ name: Issue Status From Pull Requests
 on:
   pull_request_target:
     types: [opened, reopened, edited, synchronize, closed]
-    branches: [staging]
-
-concurrency:
-  group: issue-status-from-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   update-linked-issues:
     name: Update linked issue status
+    needs: freeze
+    if: >-
+      !cancelled() && github.base_ref == 'staging' &&
+      (needs.freeze.result == 'skipped' || needs.freeze.outputs.allow == 'true')
+    # A title edit or push may supersede labeling, but must never cancel the opening decision.
+    concurrency:
+      group: issue-status-from-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -213,3 +216,50 @@ jobs:
                 await removeLabel(issue.number, 'in-pr');
               }
             }
+
+  freeze:
+    name: Dottore holiday freeze
+    if: github.event.action == 'opened' && vars.DOTTORE_PR_FREEZE == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    outputs:
+      allow: ${{ steps.intake.outputs.result }}
+    steps:
+      - name: Explain the freeze before closing
+        id: intake
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const number = context.payload.pull_request.number;
+            const target = { ...context.repo, pull_number: number };
+            const { data: pr } = await github.rest.pulls.get(target);
+            if (pr.state !== 'open') return false;
+
+            // Check the author's current access, even for a draft from a developer's fork.
+            const { data: { permission } } = await github.rest.repos.getCollaboratorPermissionLevel({
+              ...context.repo, username: pr.user.login,
+            });
+            if (permission === 'admin' || permission === 'write') return true;
+            if (permission !== 'read' && permission !== 'none') throw new Error('Unknown author permission');
+
+            const thread = { ...context.repo, issue_number: number };
+            const marker = '<!-- dottore:holiday-freeze -->';
+            const comments = await github.paginate(github.rest.issues.listComments, { ...thread, per_page: 100 });
+            if (!comments.some(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker))) {
+              const body = [
+                marker,
+                "### 🧪 Il Dottore — Temporary code freeze",
+                "",
+                "The laboratory is closed for the holidays. Our developers are taking a break after the release of v2.5.4.",
+                "",
+                "Thank you for taking the time to contribute. I'm closing this pull request for now. Please keep your branch and feel free to resubmit once the freeze ends. You can still open an issue to report a bug.",
+                "",
+                "Happy holidays!",
+                "",
+                "*— Il Dottore*",
+              ].join('\n');
+              await github.rest.issues.createComment({ ...thread, body });
+            }
+            await github.rest.pulls.update({ ...target, state: 'closed' });
+            return false;

@@ -233,7 +233,78 @@ export function validatePullRequestTriage() {
   }
 }
 
+// Run the same script GitHub executes, with only the calls the freeze is allowed to make.
+async function testPullRequestFreeze() {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/issue-status-from-prs.yml", import.meta.url),
+    "utf8",
+  ).replace(/\r\n/gu, "\n");
+  const source = extractNamedStep(workflow, "Explain the freeze before closing").split("script: |\n")[1];
+  assert.ok(source);
+  const AsyncFunction = (async () => {}).constructor;
+  const run = new AsyncFunction("github", "context", source);
+  const repo = { owner: "Pasta-Devs", repo: "example" };
+  const context = { repo, payload: { pull_request: { number: 42 }, sender: { login: "someone-else" } } };
+  const calls = [];
+  let permission = "read";
+  let state = "open";
+  const comments = [];
+  const github = {
+    rest: {
+      repos: {
+        getCollaboratorPermissionLevel: async (target) => {
+          assert.deepEqual(target, { ...repo, username: "author" });
+          return { data: { permission } };
+        },
+      },
+      pulls: {
+        get: async () => ({ data: { state, user: { login: "author" }, draft: true } }),
+        update: async (target) => {
+          assert.deepEqual(target, { ...repo, pull_number: 42, state: "closed" });
+          calls.push("close");
+        },
+      },
+      issues: {
+        listComments: async () => ({ data: comments }),
+        createComment: async ({ body, ...target }) => {
+          assert.deepEqual(target, { ...repo, issue_number: 42 });
+          assert.match(body, /Il Dottore/u);
+          assert.match(body, /temporary code freeze/iu);
+          comments.push({ user: { login: "github-actions[bot]" }, body });
+          calls.push("notice");
+        },
+      },
+    },
+    paginate: async (method) => (await method()).data,
+  };
+  for (permission of ["write", "admin"]) assert.equal(await run(github, context), true);
+  state = "closed";
+  permission = "read";
+  await run(github, context);
+  state = "open";
+  permission = undefined;
+  await assert.rejects(run(github, context), /permission/iu);
+  permission = "read";
+  const post = github.rest.issues.createComment;
+  github.rest.issues.createComment = async () => {
+    throw new Error("Cannot post");
+  };
+  await assert.rejects(run(github, context), /Cannot post/u);
+  assert.deepEqual(calls, []);
+  github.rest.issues.createComment = post;
+  assert.equal(await run(github, context), false);
+  assert.deepEqual(calls, ["notice", "close"]);
+  // A retry after a failed close must reuse the bot's notice, never a contributor's imitation.
+  permission = "none";
+  await run(github, context);
+  assert.deepEqual(calls, ["notice", "close", "close"]);
+  comments[0].user.login = "author";
+  await run(github, context);
+  assert.deepEqual(calls.slice(-2), ["notice", "close"]);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await testPullRequestFreeze();
   validatePullRequestTriage();
   console.info("Pull request workflow gates are stable and use a trusted token-backed staging approval status.");
 }
