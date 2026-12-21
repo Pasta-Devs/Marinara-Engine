@@ -9,7 +9,7 @@
 // that the files waited for are exactly the files read. The last case checks that a store without the step (Node)
 // still loads synchronously, with not one asynchronous turn more than before the step existed.
 import assert from "node:assert/strict";
-import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
@@ -166,8 +166,11 @@ const readTableIds = (dir: string, table: string) =>
     )
     .sort();
 
-/** Chats a, b, c, d and x with their rows in several lazy tables; with `strays`, chats whose rows sit in other files. */
-function seed(dir: string, options: { strays?: boolean; manyChats?: number } = {}) {
+/**
+ * Chats a, b, c, d and x with their rows in several lazy tables; with `strays`, chats whose rows sit in other files,
+ * and with `strayBackupOnly` as well, s2's memory file has lost its primary and only its `.bak` is left.
+ */
+function seed(dir: string, options: { strays?: boolean; strayBackupOnly?: boolean; manyChats?: number } = {}) {
   const many = Array.from({ length: options.manyChats ?? 0 }, (_, index) => `many-${index}`);
   const chatIds = ["a", "b", "c", "d", "x", ...(options.strays ? ["s1", "s2", "m1", "m2"] : []), ...many];
   for (const id of chatIds) writeShard(dir, "chats", id, [{ id, name: id, mode: "conversation" }]);
@@ -219,12 +222,21 @@ function seed(dir: string, options: { strays?: boolean; manyChats?: number } = {
     writeShard(dir, "memory_chunks", "s2", [chunkRow("c-s2", "s2")]);
     writeShard(dir, "messages", "m1", [messageRow("m-m1a", "m1", "m1 one"), messageRow("m-m2s", "m2", "m2 stray")]);
     writeShard(dir, "messages", "m2", [messageRow("m-m2a", "m2", "m2 one")]);
+    if (options.strayBackupOnly) {
+      const s2Path = shardPath(dir, "memory_chunks", "s2");
+      fs.renameSync(s2Path, `${s2Path}.bak`);
+    }
   }
 }
 
 type Opened = { dir: string; store: WaitingStore; db: FileNativeDB; close: () => Promise<void> };
 
-type OpenOptions = { strays?: boolean; manyChats?: number; testHooks?: FileNativeStoreTestHooks };
+type OpenOptions = {
+  strays?: boolean;
+  strayBackupOnly?: boolean;
+  manyChats?: number;
+  testHooks?: FileNativeStoreTestHooks;
+};
 
 async function openWaitingStore(name: string, options: OpenOptions = {}): Promise<Opened> {
   const dir = mkdtempSync(join(tmpdir(), `marinara-shard-wait-${name}-`));
@@ -536,6 +548,78 @@ await runNamedCases([
         assertWaitedForExactlyWhatWasRead(store, "hold-back");
       });
     },
+  },
+  {
+    name: "a flush that is writing when a stray turns up does not write the stray chat's shard from that row alone",
+    run: async () => {
+      let pause: Promise<void> | null = null;
+      let paused = false;
+      const testHooks: FileNativeStoreTestHooks = {
+        beforeTableWrite: async (label) => {
+          if (label !== fileKey("messages", "a") || !pause) return;
+          paused = true;
+          await pause;
+        },
+      };
+      const options = { strays: true, strayBackupOnly: true, testHooks };
+      await withWaitingStore("stray-mid-flush", options, async ({ db, dir, store }) => {
+        // Chat a has changes in messages (written before memory_chunks) and in memory_chunks, so the flush writes both.
+        await db.update(messages).set({ content: "edited" }).where(eq(messages.chatId, "a"));
+        await db.update(memoryChunks).set({ content: "edited" }).where(eq(memoryChunks.chatId, "a"));
+        let release!: () => void;
+        pause = new Promise<void>((resolve) => (release = resolve));
+        const flushing = db._fileStore.flush();
+        await waitUntil(() => paused, "the flush is writing chat a's messages file");
+        // While it writes, s1 loads: its file holds a row of s2, whose own memory file is only a .bak, held back here.
+        const s2File = fileKey("memory_chunks", "s2");
+        const releaseS2 = store.hold(s2File);
+        const reading = db
+          .select()
+          .from(memoryChunks)
+          .where(eq(memoryChunks.chatId, "s1"))
+          .then((rows) => rows);
+        await waitUntil(() => count(store.prepared, s2File) >= 1, "the second round waits for s2's file");
+        pause = null;
+        release();
+        await flushing;
+        releaseS2();
+        assert.deepEqual(ids(await reading), ["c-s1"]);
+        assert.deepEqual(ids(await db.select().from(memoryChunks).where(eq(memoryChunks.chatId, "s2"))), [
+          "c-s2",
+          "c-s2x",
+        ]);
+        await db._fileStore.flush();
+        assert.deepEqual(readShardIds(dir, "memory_chunks", "s2"), ["c-s2", "c-s2x"]);
+        assert.deepEqual(readTableIds(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
+        assertWaitedForExactlyWhatWasRead(store, "stray-mid-flush");
+      });
+    },
+  },
+  {
+    name: "a flush that waits for a stray's chat while the store closes joins the close instead of failing",
+    run: () =>
+      withWaitingStore("stray-close", { strays: true }, async ({ db, dir, store }) => {
+        const s2File = fileKey("memory_chunks", "s2");
+        const release = store.hold(s2File);
+        const reading = db
+          .select()
+          .from(memoryChunks)
+          .where(eq(memoryChunks.chatId, "s1"))
+          .then((rows) => rows);
+        await waitUntil(() => count(store.prepared, s2File) >= 1, "the second round waits for s2's file");
+        // An autosave flush (the store's own call, as its timer makes it) starts now, loads the stray's chat first and
+        // waits; the store starts closing meanwhile.
+        const flushing = store.flush();
+        await waitUntil(() => count(store.prepared, s2File) >= 2, "the flush waits for s2's file");
+        const closing = db._fileStore.close();
+        release();
+        await flushing;
+        await closing;
+        assert.deepEqual(ids(await reading), ["c-s1"]);
+        assert.deepEqual(readShardIds(dir, "memory_chunks", "s2"), ["c-s2", "c-s2x"]);
+        assert.deepEqual(readTableIds(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
+        assertWaitedForExactlyWhatWasRead(store, "stray-close");
+      }),
   },
   {
     name: "many operations on one chat at once read each of its files once",

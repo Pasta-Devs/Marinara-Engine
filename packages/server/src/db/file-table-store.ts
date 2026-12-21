@@ -1205,6 +1205,11 @@ export abstract class FileTableStore {
         if (throwOnError) throw err;
         return;
       }
+      // close() may have begun during the wait: join its drain, as a flush that waited for activeFlush does above.
+      if (this.closePromise && !allowClosed && !transactionContext) {
+        await this.closePromise;
+        return;
+      }
       await this.flush(force, throwOnError, allowClosed);
       return;
     }
