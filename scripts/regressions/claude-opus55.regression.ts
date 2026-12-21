@@ -373,6 +373,51 @@ try {
       }
     });
 
+    await test(`${model} on gateways sends an earlier reply's signed reasoning back only within its tool loop`, async () => {
+      // With Exclude Past Reasoning off, a saved reply carries its signed reasoning into a prompt the Engine rebuilt,
+      // so the messages before it may have changed. Only the tool round in progress keeps its own.
+      const earlier = { type: "reasoning.text", text: "Greet back.", signature: "sig-earlier" };
+      const current = { type: "reasoning.text", text: "Look it up.", signature: "sig-current" };
+      const call = { id: "call_1", type: "function" as const, function: { name: "lookup", arguments: "{}" } };
+      for (const kind of ["custom", "nanogpt"] as const) {
+        const provider = new OpenAIProvider(`${baseUrl}/proxy/v1`, "fixture", undefined, undefined, undefined, kind);
+        // Claude Opus 5 does not check what came before a block, so its saved reasoning still goes back.
+        for (const [id, checked] of [
+          [kind === "nanogpt" ? dotted : model, true],
+          ["claude-opus-5", false],
+        ] as const) {
+          await provider.chatComplete(
+            [
+              ...messages,
+              { role: "assistant", content: "Hi Pat", providerMetadata: { reasoning_details: [earlier] } },
+              { role: "user", content: "Look up the doors." },
+              {
+                role: "assistant",
+                content: "",
+                tool_calls: [call],
+                providerMetadata: { reasoning_details: [current] },
+              },
+              { role: "tool", content: "Doors open.", tool_call_id: "call_1" },
+            ],
+            { model: id, stream: false, tools: [tool] },
+          );
+          const sent = requests.at(-1)!.messages;
+          assert.deepEqual(
+            sent[2],
+            checked
+              ? { role: "assistant", content: "Hi Pat" }
+              : { role: "assistant", content: "Hi Pat", reasoning_details: [earlier] },
+            `${kind} ${id}: the earlier reply ${checked ? "goes without" : "keeps"} its reasoning`,
+          );
+          assert.deepEqual(
+            sent[4],
+            { role: "assistant", content: null, tool_calls: [call], reasoning_details: [current] },
+            `${kind} ${id}: the tool round keeps its reasoning`,
+          );
+        }
+      }
+    });
+
     await test(`${model} on subscription uses adaptive thinking and never sends manual budgets or disabled thinking`, async () => {
       let sdkOptions: Record<string, any> = {};
       __setSdkForTesting({
@@ -465,6 +510,33 @@ try {
           assert.equal(roundTwo.messages.length, prefix + 2);
         }
       }
+    });
+
+    await test(`${model} a tool round that the connection's context window trims goes without round one's thinking`, async () => {
+      // Agents and Professor Mari have no fit of their own between rounds: the provider's is the only trim.
+      const small = new AnthropicProvider(`${loopServer.origin}/v1`, "fixture", 6_000);
+      const options: ChatOptions = { model, stream: false, tools: [tool], toolChoice: "auto", maxTokens: 500 };
+      const start: ChatMessage[] = [
+        { role: "system", content: "Chat normally." },
+        { role: "user", content: `Old line. ${"lorem ".repeat(1_000)}`, contextKind: "history" },
+        { role: "assistant", content: "Old reply.", contextKind: "history" },
+        { role: "user", content: "Open the doors.", contextKind: "history" },
+      ];
+      const sent = loopRequests.length;
+      const first = await small.chatComplete(start, options);
+      await small.chatComplete(
+        [
+          ...start,
+          { role: "assistant", content: "", tool_calls: first.toolCalls, providerMetadata: first.providerMetadata },
+          // A long result pushes the round past the window, so the oldest exchange goes.
+          { role: "tool", content: "lorem ".repeat(2_500), tool_call_id: first.toolCalls[0]!.id },
+        ],
+        options,
+      );
+      const [roundOne, roundTwo] = loopRequests.slice(sent);
+      assert.ok(JSON.stringify(roundOne.messages).includes("Old line."), "round one fits whole");
+      assert.ok(!JSON.stringify(roundTwo.messages).includes("Old line."), "round two is trimmed");
+      assert.deepEqual(roundTwo.messages.at(-2), { role: "assistant", content: [toolUse] });
     });
 
     await test(`${model} reasoning that streams no text for longer than the inactivity timeout still answers`, async () => {

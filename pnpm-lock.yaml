@@ -464,6 +464,9 @@ importers:
         specifier: npm:zod@3.25.76
         version: zod@3.25.76(patch_hash=c756cf4c9bc01a64b408a12fe3e9b534b9d61bf6c67fef946f163e05dfc27e56)
     devDependencies:
+      '@eslint-community/regexpp':
+        specifier: ^4.12.2
+        version: 4.12.2
       '@noble/ciphers':
         specifier: ^2.5.0
         version: 2.5.0
@@ -479,6 +482,9 @@ importers:
       buffer:
         specifier: ^6.0.3
         version: 6.0.3
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

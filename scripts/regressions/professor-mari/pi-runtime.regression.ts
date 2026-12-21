@@ -69,6 +69,7 @@ try {
 
   let mode: "auto" | "manual" | "plan" | "bypass" = "auto";
   let provider = "custom";
+  let modelId = "fake-model";
   let armed = false;
   let userText = "Do the thing.";
   let defaultParameters: string | null = null;
@@ -96,7 +97,7 @@ try {
         id: "mari-pi-runtime",
         name: "Regression",
         provider,
-        model: "fake-model",
+        model: modelId,
         baseUrl: "http://127.0.0.1:1/v1",
         apiKey: "",
         maxContext: 32768,
@@ -539,19 +540,60 @@ try {
     );
   }
 
-  // Provider replay metadata (Anthropic thinking, Gemini parts, ...) rides back on the assistant message.
-  {
+  // Provider replay metadata (Anthropic thinking, Gemini parts, ...) rides back on the assistant message, also on a
+  // Claude model that checks the messages before it: nothing before it changed.
+  for (const model of ["fake-model", "claude-opus-5-6"]) {
     mode = "auto";
+    modelId = model;
     const metadata = { anthropicThinking: [{ type: "thinking", thinking: "plan", signature: "sig" }] };
-    const { done } = await start("pi metadata", [
+    const { done } = await start(`pi metadata ${model}`, [
       reply("", [{ id: "call-meta", name: "read", args: { path: "hello.txt" } }], metadata),
       reply("Done."),
     ]);
     await done;
+    modelId = "fake-model";
     const replayed = requests[1]!.messages.find(
       (message) => message.role === "assistant" && message.tool_calls?.length,
     );
-    assert.deepEqual(replayed?.providerMetadata, metadata);
+    assert.deepEqual(replayed?.providerMetadata, metadata, model);
+  }
+
+  // pi compacts a long run between rounds: it summarizes the run's opening and keeps the newest tool round. On a Claude
+  // model with preserved thinking, that round's thinking no longer follows the messages it was written after, so the
+  // next request sends the round without it.
+  // https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
+  for (const [model, keepsThinking] of [
+    ["claude-opus-5-6", false],
+    ["fake-model", true],
+  ] as const) {
+    mode = "auto";
+    modelId = model;
+    // Reads past pi's 20,000 kept tokens: compaction keeps their round and summarizes what came before.
+    const files = ["long-1.txt", "long-2.txt", "long-3.txt"];
+    for (const file of files)
+      writeFileSync(join(workspaceDir, file), `${file}: the doors open at dawn.\n`.repeat(5_000));
+    const metadata = { anthropicThinking: [{ type: "thinking", thinking: "", signature: "sig-long" }] };
+    try {
+      const { done } = await start(`pi compaction ${model}`, [
+        reply(
+          "",
+          files.map((path, index) => ({ id: `call-long-${index}`, name: "read", args: { path } })),
+          metadata,
+        ),
+        reply("Summary: asked to read the long files."),
+        // A small reported prompt keeps pi from summarizing again once the run ends.
+        { ...reply("Done."), usage: { promptTokens: 1_000, completionTokens: 5, totalTokens: 1_005 } },
+      ]);
+      await done;
+      assert.equal(requests.length, 3, `${model}: the round, pi's summary and the next round`);
+      assert.equal(requests[1]!.options.tools, undefined, "the summary request has no tools");
+      assert.ok(JSON.stringify(requests[2]!.messages).includes("Summary: asked to read the long files."), "compacted");
+      const round = requests[2]!.messages.find((message) => message.role === "assistant" && message.tool_calls?.length);
+      assert.deepEqual(round?.providerMetadata, keepsThinking ? metadata : undefined, model);
+    } finally {
+      modelId = "fake-model";
+      for (const file of files) rmSync(join(workspaceDir, file), { force: true });
+    }
   }
 
   // (b) Manual: a described mutation is held, not executed; the stored message carries the flag and the held change.

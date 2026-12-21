@@ -4,8 +4,8 @@
 // scripts/server-node-imports.txt may, with the node: prefix, and a file that stops importing them leaves the list,
 // so the list names every server file that needs Node and is meant to shrink. packages/server/src/platform-web/ is the
 // phone build's (#11270), which has no Node: its files may name a Node module only with `import type`, to state the
-// shape they keep. Only config/runtime-config.ts may import platform/env.ts, which loads .env when it is imported
-// (#10684).
+// shape they keep. Only config/runtime-config.ts may import platform/env.ts at run time, which loads .env when it is
+// imported (#10684).
 // ponytail: covers import and export statements, import() and require(). The client and shared compile without Node's
 // types, so a Node global (process, Buffer) there fails their type check; in server files Node globals and
 // createRequire are not covered. Upgrade path: ESLint's no-restricted-imports once the server has an ESLint config.
@@ -74,7 +74,8 @@ export function checkNodeImports(files, listed) {
     ) {
       problems.push(`${path}: imports undici. Move the import into a helper under ${SERVER}platform/.`);
     }
-    const importsEnv = specifiers.some(
+    // A type-only import loads nothing, so it may name platform/env.ts: the phone build's version states its shape so.
+    const importsEnv = moduleSpecifiers(text, path, true).some(
       (specifier) =>
         specifier.startsWith(".") &&
         posix.join(posix.dirname(path), specifier).replace(/\.[cm]?[jt]sx?$/u, "") === ENV_MODULE,
