@@ -199,11 +199,17 @@ assert.match(
   );
   delete process.env.SHUTDOWN_WINDOWS_CONSOLE_SIGNALS;
   assert.equal(process.listenerCount("SIGBREAK"), before + 1);
+  const messageListeners = process.listenerCount("message");
   process.emit("SIGBREAK" as NodeJS.Signals);
   process.emit("SIGHUP" as NodeJS.Signals);
+  // A parent's stop message over IPC (the desktop app's quit, on every system) takes SIGTERM's path; other
+  // messages do nothing.
+  process.emit("message", { type: "marinara:ready" }, undefined);
+  process.emit("message", { type: "marinara:stop" }, undefined);
   uninstall();
   assert.equal(process.listenerCount("SIGBREAK"), before);
-  assert.deepEqual(seen, ["SIGBREAK", "SIGHUP"]);
+  assert.equal(process.listenerCount("message"), messageListeners - 1);
+  assert.deepEqual(seen, ["SIGBREAK", "SIGHUP", "SIGTERM"]);
 }
 
 // 4. Bounded runtime stops: hung and failing steps are reported, not awaited forever.

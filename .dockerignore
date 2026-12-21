@@ -10,6 +10,8 @@ packages/server/data
 *.log
 # Developer tools and their local state are not part of the image
 tools/
+# The desktop app (Electron, and its download once installed) is not part of the image
+desktop/
 .dev-mcp
 # README screenshots; the in-app docs viewer skips this folder
 docs/screenshots

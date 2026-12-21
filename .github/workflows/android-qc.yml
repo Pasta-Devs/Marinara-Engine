@@ -44,6 +44,7 @@ on:
       - scripts/protect-launcher-data.mjs
       - scripts/read-launcher-env.mjs
       - scripts/run-server.mjs
+      - scripts/server-supervisor.mjs
       - scripts/perf/setup-termux.sh
       - .github/workflows/android-qc.yml
 

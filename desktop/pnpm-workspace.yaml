@@ -1,0 +1,20 @@
+# desktop/ is its own pnpm project, outside the root workspace, so a root install (start scripts, Docker, Termux, the
+# Windows installer) never downloads Electron. Install it with: pnpm --dir desktop install
+
+# Like the root, let pnpm fetch the exact packageManager pin.
+pmOnFail: download
+
+# The root workspace's supply-chain guardrails (see ../pnpm-workspace.yaml): delay newly published versions, keep
+# installs reproducible, refuse exotic transitive sources.
+minimumReleaseAge: 1440
+minimumReleaseAgeIgnoreMissingTime: false
+trustPolicy: off
+blockExoticSubdeps: true
+
+# No dependency here runs an install script. Electron downloads its binary in this package's own postinstall
+# (install-electron), checked against the checksums in the locked electron package.
+allowBuilds: {}
+
+autoInstallPeers: false
+# Share the root checkout's store, so a package both use is stored once.
+storeDir: ../.pnpm-store
