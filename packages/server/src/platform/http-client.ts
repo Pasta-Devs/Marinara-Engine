@@ -1,6 +1,7 @@
 import { promises as dns } from "node:dns";
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib";
-import { Agent, Dispatcher1Wrapper, EnvHttpProxyAgent, type Dispatcher } from "undici";
+import { Agent, Dispatcher1Wrapper, EnvHttpProxyAgent, WebSocket, type Dispatcher } from "undici";
+import { createNoticesHostLookup } from "./notices-host-lookup.js";
 import { isLoopbackIp, isNonRoutableNetworkIp, isPrivateNetworkIp } from "../middleware/ip-allowlist.js";
 import { logger } from "../lib/logger.js";
 import { APP_VERSION } from "@marinara-engine/shared";
@@ -347,6 +348,35 @@ export function createDispatcher(
     proxyTunnel: true,
     ...(keepAliveInitialDelay ? { proxyTls: { ...options.proxyTls, keepAliveInitialDelay } } : {}),
   });
+}
+
+/** Keep the dispatcher alive until the route finishes reading the response body. */
+export async function withNoticesResponse(
+  url: string,
+  timeoutMs: number,
+  read: (response: Response) => Promise<void>,
+): Promise<void> {
+  const hostLookup = createNoticesHostLookup();
+  let dispatcher: Dispatcher | undefined;
+  try {
+    const { lookup } = hostLookup;
+    // Direct and NO_PROXY requests use connect. For a tunnel, proxyTls resolves the proxy's own name.
+    dispatcher = createDispatcher(URL.parse(url)?.hostname ?? "", { connect: { lookup }, proxyTls: { lookup } });
+    const res = await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(timeoutMs),
+      // Node's bundled fetch still uses legacy handlers (see safeFetch).
+      dispatcher: new Dispatcher1Wrapper(dispatcher),
+    } as unknown as RequestInit);
+    await read(res);
+  } finally {
+    hostLookup.cancel();
+    void dispatcher?.destroy().catch(() => undefined);
+  }
+}
+
+export function openWebSocketWithHeaders(url: URL, headers: Record<string, string>): WebSocket {
+  return new WebSocket(url, { headers });
 }
 
 /**
