@@ -3,15 +3,17 @@ name: Issue Status From Pull Requests
 on:
   pull_request_target:
     types: [opened, reopened, edited, synchronize, closed]
-    branches: [staging]
-
-concurrency:
-  group: issue-status-from-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   update-linked-issues:
     name: Update linked issue status
+    needs: freeze
+    if: >-
+      !cancelled() && github.base_ref == 'staging'
+    # Serialize label writes. The opening job may finish after a later edit or merge.
+    concurrency:
+      group: issue-status-from-pr-${{ github.event.pull_request.number }}
+      queue: max
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -34,7 +36,14 @@ jobs:
 
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const pr = context.payload.pull_request;
+            // Only the merge event knows which issues were linked at merge time. Other jobs
+            // read the live PR because a GITHUB_TOKEN close does not trigger a new event.
+            const eventPr = context.payload.pull_request;
+            const merging = context.payload.action === 'closed' && eventPr.merged;
+            const pr = merging ? eventPr : (await github.rest.pulls.get({
+              owner, repo, pull_number: eventPr.number,
+            })).data;
+            if (pr.merged && !merging) return;
             const targetsStaging = pr.base?.ref === 'staging';
             const closingLinePattern = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?:[^.\n]*)/gi;
             const issueReferencePattern = /(?:(?<owner>[\w.-]+)\/(?<repo>[\w.-]+))?#(?<number>\d+)/g;
@@ -213,3 +222,53 @@ jobs:
                 await removeLabel(issue.number, 'in-pr');
               }
             }
+
+  freeze:
+    name: Dottore holiday freeze
+    if: github.event.action == 'opened' && vars.DOTTORE_PR_FREEZE == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Explain the freeze before closing
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const number = context.payload.pull_request.number;
+            const target = { ...context.repo, pull_number: number };
+            const { data: pr } = await github.rest.pulls.get(target);
+            if (pr.state !== 'open') return;
+
+            // Check the author's current access, even for a draft from a developer's fork.
+            const { data: { permission } } = await github.rest.repos.getCollaboratorPermissionLevel({
+              ...context.repo, username: pr.user.login,
+            });
+            if (permission === 'admin' || permission === 'write') return;
+            if (permission !== 'read' && permission !== 'none') throw new Error('Unknown author permission');
+
+            const thread = { ...context.repo, issue_number: number };
+            // A retry of the original event must respect a later reopening.
+            const openingEnded = async () => {
+              const events = await github.paginate(github.rest.issues.listEvents, { ...thread, per_page: 100 });
+              return events.some(e => e.event === 'closed' || e.event === 'reopened');
+            };
+            const marker = '<!-- dottore:holiday-freeze -->';
+            const comments = await github.paginate(github.rest.issues.listComments, { ...thread, per_page: 100 });
+            if (!comments.some(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker))) {
+              if (await openingEnded()) return;
+              const body = [
+                marker,
+                "### 🧪 Il Dottore — Temporary code freeze",
+                "",
+                "The laboratory is closed for the holidays. Our developers are taking a break after the release of v2.5.4.",
+                "",
+                "Thank you for taking the time to contribute. I'm closing this pull request for now. Please keep your branch and feel free to resubmit once the freeze ends. You can still open an issue to report a bug.",
+                "",
+                "Happy holidays!",
+                "",
+                "*— Il Dottore*",
+              ].join('\n');
+              await github.rest.issues.createComment({ ...thread, body });
+            }
+            if (await openingEnded()) return;
+            await github.rest.pulls.update({ ...target, state: 'closed' });
