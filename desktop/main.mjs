@@ -6,7 +6,7 @@
 // app holds the Engine beside this file and keeps the data, the .env and a log file in its user-data folder.
 //
 // Flags: --devtools opens the DevTools; --hidden never shows the window (the smoke test).
-import { app, BrowserWindow, dialog, shell } from "electron";
+import { app, BrowserWindow, dialog, session, shell } from "electron";
 import { fork } from "node:child_process";
 import {
   chmodSync,
@@ -300,7 +300,25 @@ function stopServer() {
   setTimeout(() => server?.kill("SIGKILL"), STOP_TIMEOUT_MS).unref();
 }
 
+/**
+ * The packaged app carries Chromium's language files only for the languages the Engine shows (package.mjs), and on a
+ * system in any other language Chromium runs in English. Its spell-checker starts in Chromium's language, so on
+ * Windows and Linux it is set to the system's language, which it had when every language file was there. macOS's own
+ * spell-checker finds the language by itself.
+ */
+function useSystemSpellCheckLanguage() {
+  if (process.platform === "darwin") return;
+  const [system = ""] = app.getPreferredSystemLanguages();
+  const base = (/** @type {string} */ code) => code.toLowerCase().split(/[-_]/u)[0];
+  const available = session.defaultSession.availableSpellCheckerLanguages;
+  const language =
+    available.find((code) => code.toLowerCase() === system.toLowerCase()) ??
+    available.find((code) => base(code) === base(system));
+  if (language) session.defaultSession.setSpellCheckerLanguages([language]);
+}
+
 async function start() {
+  useSystemSpellCheckLanguage();
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(
       app.isPackaged
@@ -345,5 +363,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   if (logFile) keepLog(logFile);
   if (hidden) app.dock?.hide();
+  // The id the installer gives its shortcuts (appId in package.mjs), so Windows groups the window with them.
+  if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId("net.marinaraengine.desktop");
   void app.whenReady().then(start);
 }

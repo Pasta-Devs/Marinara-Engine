@@ -4,6 +4,10 @@
 // keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
 // the built server and client, the server's production dependencies (with the built shared package among them), the
 // two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
+// What the app cannot use on this system stays out (dependenciesLeftOut, electronLanguages and afterPack below): the
+// Claude Code build, which the server downloads when someone first needs it, other systems' ONNX Runtime, source maps,
+// type declarations, test folders, Electron's default app and Chromium's language files for languages the Engine does
+// not show.
 //
 // Usage: node package.mjs [--installers] [--out <folder>] [-- <extra pnpm deploy options>]
 // --installers also builds this system's installers from the same folder, for this machine's architecture (no
@@ -26,6 +30,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
 
 const desktop = import.meta.dirname;
@@ -53,6 +58,54 @@ for (const file of [
     process.exit(1);
   }
 }
+
+/**
+ * What stays out of the server's dependencies, as electron-builder filter patterns from their node_modules folder.
+ * Each one has a check that fails if it was needed after all (desktop/README.md).
+ */
+const tests = "{test,tests,__tests__}{,/**}";
+const dependenciesLeftOut = [
+  // The Claude Code build the Agent SDK brings for this system (about 400 MiB). The server uses the computer's own
+  // Claude Code, or downloads this build the first time someone needs it (#11285). The SDK itself stays.
+  "!**/@anthropic-ai/claude-agent-sdk-*{,/**}",
+  // ONNX Runtime for other systems and processors, and on macOS the second copy of the library under its full
+  // version, which the add-on does not load (it links libonnxruntime.1.dylib). On Windows, the DirectML and WebGPU
+  // libraries: the server runs every ONNX model on the processor (transformers.js's default device in Node, and the
+  // Supertonic voice asks for "cpu"), and ONNX Runtime loads them only for those execution providers.
+  `!onnxruntime-node/bin/napi-v6/!(${process.platform}){,/**}`,
+  `!onnxruntime-node/bin/napi-v6/${process.platform}/!(${process.arch}){,/**}`,
+  "!onnxruntime-node/bin/napi-v6/darwin/*/libonnxruntime.*.*.*.dylib",
+  "!onnxruntime-node/bin/napi-v6/win32/*/{DirectML,dxcompiler,dxil}.dll",
+  // Nothing turns source maps on (no --enable-source-maps). TypeScript files are type declarations for editors and the
+  // sources the maps point to: Node does not run TypeScript inside node_modules, a package names one as an entry point
+  // only under a condition nothing sets ("source", "@zod/source"), and Professor Mari loads no pi extensions.
+  "!**/*.map",
+  "!**/*.{ts,mts,cts,tsx}",
+  // Test folders at a package's root. [!@]* skips a scope's folder, so a scoped package named "test" stays.
+  `![!@]*/${tests}`,
+  `!@*/*/${tests}`,
+  `!**/node_modules/[!@]*/${tests}`,
+  `!**/node_modules/@*/*/${tests}`,
+  // The PDF reader's builds the server does not load. Its import() of pdf-parse loads the ES module build, which runs
+  // pdfjs-dist's legacy build and its worker. pdf-parse's browser, CommonJS and worker builds stay out, and so do
+  // pdfjs-dist's modern build, viewer and image decoders.
+  "!pdf-parse/dist/pdf-parse/{web,cjs}{,/**}",
+  "!pdf-parse/dist/worker{,/**}",
+  "!pdfjs-dist/{build,web,image_decoders}{,/**}",
+  "!pdfjs-dist/legacy/{web,image_decoders}{,/**}",
+  // transformers.js builds other than the one the server's import() loads, and its sources, which its exports keep
+  // out of reach.
+  "!@huggingface/transformers/src{,/**}",
+  "!@huggingface/transformers/dist/!(transformers.node.mjs)",
+  // The bundled pi command and its RPC entry. Professor Mari imports the package's main build, which never loads
+  // the bundle.
+  "!@earendil-works/pi-coding-agent/dist/bundle{,/**}",
+];
+// Chromium's language files for the languages the Engine shows, each with its regional variants: electron-builder
+// keeps en-US and en-GB for "en", and zh-CN and zh-TW for "zh". On a system in another language Chromium falls back to
+// English, and main.mjs keeps the spell-checker on the system's language.
+const { UI_LANGUAGE_CODES } = await import(pathToFileURL(join(root, "packages/shared/dist/utils/ui-locales.js")).href);
+const electronLanguages = [...new Set(UI_LANGUAGE_CODES.map((/** @type {string} */ code) => code.split("-")[0]))];
 
 const stage = mkdtempSync(join(tmpdir(), "marinara-desktop-stage-"));
 try {
@@ -89,6 +142,16 @@ try {
   cpSync(join(root, "packages/shared/package.json"), join(shared, "package.json"));
   cpSync(join(root, "packages/shared/dist"), join(shared, "dist"), { recursive: true });
 
+  // Without the Claude Code build, the server checks a download against the hash its build wrote for this system
+  // (packages/server/scripts/build.mjs). With no hash there, the app could never get Claude Code.
+  const claudeCode = `@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`;
+  const sdk = JSON.parse(readFileSync(join(modules, "@anthropic-ai/claude-agent-sdk/package.json"), "utf8"));
+  const pinned = `${claudeCode}@${sdk.optionalDependencies?.[claudeCode]}`;
+  const integrityFile = join(root, "packages/server/dist/config/claude-code-integrity.json");
+  if (!existsSync(integrityFile) || !JSON.parse(readFileSync(integrityFile, "utf8"))[pinned]) {
+    throw new Error(`${integrityFile} has no hash for ${pinned}, so the app could not download Claude Code.`);
+  }
+
   /** @type {string | null} */
   let appOutDir = null;
   const artifacts = await build({
@@ -109,11 +172,16 @@ try {
       publish: null,
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
+      electronLanguages,
       files: ["main.mjs"],
       extraResources: [
         { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
-        { from: join(root, "packages/server/dist"), to: "packages/server/dist" },
-        { from: modules, to: "packages/server/node_modules" },
+        {
+          from: join(root, "packages/server/dist"),
+          to: "packages/server/dist",
+          filter: ["**/*", "!**/*.map", "!**/*.d.ts"],
+        },
+        { from: modules, to: "packages/server/node_modules", filter: ["**/*", ...dependenciesLeftOut] },
         { from: join(root, "packages/client/dist"), to: "packages/client/dist" },
         { from: join(root, "scripts/server-supervisor.mjs"), to: "scripts/server-supervisor.mjs" },
         { from: join(root, "scripts/read-launcher-env.mjs"), to: "scripts/read-launcher-env.mjs" },
@@ -156,6 +224,9 @@ try {
       toolsets: { appimage: "1.0.3" },
       afterPack: async (context) => {
         appOutDir = context.appOutDir;
+        // Electron's default app, which runs when Electron starts without one. electron-builder keeps it when it
+        // copies an electronDist folder.
+        rmSync(join(resourcesOf(appOutDir), "default_app.asar"), { force: true });
       },
     },
   });
@@ -166,6 +237,15 @@ try {
   if (appOutDir) reportSize(appOutDir, installerFiles);
 } finally {
   rmSync(stage, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+}
+
+/**
+ * The resources folder of a packaged folder, which holds the Engine: inside the app bundle on macOS.
+ * @param {string} folder
+ */
+function resourcesOf(folder) {
+  const bundle = readdirSync(folder).find((name) => name.endsWith(".app"));
+  return bundle ? join(folder, bundle, "Contents", "Resources") : join(folder, "resources");
 }
 
 /**
@@ -190,8 +270,7 @@ function* filesIn(folder) {
  * @param {string[]} installerFiles
  */
 function reportSize(folder, installerFiles) {
-  const bundle = readdirSync(folder).find((name) => name.endsWith(".app"));
-  const resources = bundle ? join(folder, bundle, "Contents", "Resources") : join(folder, "resources");
+  const resources = resourcesOf(folder);
   /** @type {Map<string, number>} */
   const parts = new Map();
   let total = 0;
