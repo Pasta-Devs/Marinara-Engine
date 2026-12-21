@@ -585,9 +585,13 @@ function addRoute(
       hooks,
     });
     root.entries.push({ method, path: url, segments, rank, value: context });
+    // Fastify adds a HEAD route for each path a GET route takes, from the options as they were given.
+    if (method === "GET" && given.exposeHeadRoute !== false) {
+      addRoute(app, "HEAD", routePath, { ...given, handler }, undefined, true);
+    }
   };
 
-  if (path === "/" && prefix.length > 0) {
+  if (path === "/" && prefix.length > 0 && method !== "HEAD") {
     switch (given.prefixTrailingSlash) {
       case "slash":
         add(path);
@@ -603,11 +607,6 @@ function addRoute(
     add(path.slice(1));
   } else {
     add(path);
-  }
-
-  // Fastify adds a HEAD route for each GET route, from the options as they were given.
-  if (method === "GET" && given.exposeHeadRoute !== false) {
-    addRoute(app, "HEAD", path, { ...given, handler }, undefined, true);
   }
 }
 
@@ -692,12 +691,12 @@ function answer(
   const req = new RawRequest(method, rawUrl, incoming.headers, socket, body, (error) => res.destroy(error));
   const res = new RawResponse(sink, method === "HEAD", req);
   const onAbort = () => clientGone(incoming.signal?.reason);
-  // Node closes the request once its answer is done, and on a dropped connection.
+  // Node closes the request once its answer is done (after the response's own close listeners) or the client leaves.
   res.once("close", () => {
     incoming.signal?.removeEventListener("abort", onAbort);
     if (!req.aborted) {
       req.complete = true;
-      req.emit("close");
+      queueMicrotask(() => req.emit("close"));
     }
   });
   function clientGone(reason: unknown) {
@@ -744,6 +743,7 @@ function answer(
     multipartLimits: root.multipartLimits,
   });
   const reply = new HostReply(res, request, log, context);
+  res.once("finish", () => request.releaseSignal());
   const server = context.server;
 
   const abortHooks = context.hooks("onRequestAbort");

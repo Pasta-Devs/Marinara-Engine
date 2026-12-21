@@ -50,7 +50,7 @@ function settle(result: unknown, next: Next, fail: (error: unknown) => void) {
   if (result && typeof (result as PromiseLike<unknown>).then === "function") {
     (result as PromiseLike<unknown>).then(
       () => next(),
-      (error) => fail(error ?? errors.sendUndefinedError()),
+      (error) => fail(error || errors.sendUndefinedError()),
     );
   }
 }
@@ -101,8 +101,16 @@ export function runPayloadHooks<P>(
     }
     if (result && typeof (result as PromiseLike<unknown>).then === "function") {
       (result as PromiseLike<P>).then(
-        (value) => next(null, value),
-        (thrown) => done(thrown ?? errors.sendUndefinedError(), payload),
+        (value) => {
+          if (stopWhenSent) return next(null, value);
+          // onSend: what fails while the answer is written (its head already sent) goes to the error handlers.
+          try {
+            next(null, value);
+          } catch (thrown) {
+            done(thrown, payload);
+          }
+        },
+        (thrown) => done(thrown || errors.sendUndefinedError(), payload),
       );
     }
   };

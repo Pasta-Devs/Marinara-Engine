@@ -281,6 +281,8 @@ export class RawResponse extends Emitter {
       this.writableFinished = true;
       this.emit("finish");
       done?.();
+      // Node destroys a response once it has finished, before its close event.
+      this.destroyed = true;
       this.emit("close");
     });
     return this;
@@ -290,7 +292,9 @@ export class RawResponse extends Emitter {
   destroy(error?: unknown): this {
     if (this.destroyed) return this;
     this.destroyed = true;
-    if (!this.#responded) {
+    if (this.writableEnded) {
+      // end() already wrote the whole answer; it still goes out, as Node has flushed it to the socket.
+    } else if (!this.#responded) {
       this.#responded = true;
       this.sink.fail(error ?? new Error("The response was destroyed before it started"));
     } else if (this.#controller && !this.writableEnded) {

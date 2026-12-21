@@ -20,7 +20,7 @@ export class HostRequest {
   readonly #context: RouteContext;
   readonly #bodyLimit: number;
   readonly #multipartLimits: MultipartLimits;
-  #signal: AbortController | null = null;
+  #signal: { controller: AbortController; onClose: () => void } | null = null;
 
   constructor(options: {
     id: string;
@@ -116,16 +116,25 @@ export class HostRequest {
     return this.raw.socket.encrypted ? "https" : "http";
   }
 
-  /** Aborts when the request closes: the client went away, or the answer was sent. */
+  /**
+   * Aborts when the client goes away before the answer is finished. As on the Engine's Fastify (which has a logger),
+   * a finished or hijacked answer stops watching for that, so the signal of a request that ended normally stays open.
+   */
   get signal(): AbortSignal {
     if (!this.#signal) {
       const controller = new AbortController();
-      this.#signal = controller;
-      this.raw.on("close", () => {
+      const onClose = () => {
         if (!controller.signal.aborted) controller.abort();
-      });
+      };
+      this.#signal = { controller, onClose };
+      this.raw.on("close", onClose);
     }
-    return this.#signal.signal;
+    return this.#signal.controller.signal;
+  }
+
+  /** The answer finished or was hijacked: Fastify's onResFinished and hijack() remove the signal's close listener. */
+  releaseSignal() {
+    if (this.#signal) this.raw.off("close", this.#signal.onClose);
   }
 
   get ips(): never {
