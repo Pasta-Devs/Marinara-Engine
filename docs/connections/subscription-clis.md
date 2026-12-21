@@ -46,12 +46,12 @@ The model editor (**Edit model**) has three extra controls for this service: pro
 
 ### When Marinara downloads Claude Code
 
-Installs from source and Docker include Marinara's own copy of Claude Code. The desktop app does not, which keeps it about 400 MB smaller. If the desktop app finds no Claude Code on your computer that is new enough, it downloads its copy the first time you test the account or send a message with it.
+Marinara installed from source on a computer, or in Docker, includes its own copy of Claude Code. The desktop app does not, which keeps it about 400 MB smaller. If the desktop app finds no Claude Code on your computer that is new enough, it downloads its copy the first time you test the account or send a message with it. On Android there is no copy to download, so Marinara uses the Claude Code installed in Termux.
 
 - The download is about 190 MB and takes about 400 MB of disk space in the data folder.
 - It comes from the npm registry, through your [outbound proxy](../CONFIGURATION.md#outbound-http-proxy) if you set one. Marinara checks the file before it uses it.
 - Until then, the window where you add the account and **Provider tests** in the model editor say that Marinara will download Claude Code, and how large it is. During the download they show its progress. A message you send waits until the download is done.
-- You still sign in once with `claude login`, as in [Add a subscription account](#add-a-subscription-account).
+- You still sign in once with `claude login`, as in step 2 of adding the account.
 
 If the download fails, the model editor shows what went wrong. Click **Try again**, or install Claude Code yourself with `npm i -g @anthropic-ai/claude-code` and test again. To turn the download off, set `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (see [Integrations and extras](../CONFIGURATION.md#integrations-and-extras)).
 
