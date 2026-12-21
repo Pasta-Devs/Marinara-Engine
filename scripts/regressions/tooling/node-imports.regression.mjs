@@ -74,13 +74,14 @@ const cases = [
     run: () => {
       const text = 'import { WebSocket } from "undici";';
       assert.deepEqual(checkNodeImports([{ path: `${SERVER}platform/http-client.ts`, text }], []), []);
-      for (const [file, source] of [
-        ["services/image/image-generation.ts", text],
-        ["routes/notices.routes.ts", 'import type { Dispatcher } from "undici";'],
-        ["platform-web/http-client.ts", 'await import("undici");'],
-        ["lib/request.ts", 'require("undici/index.js");'],
+      for (const [path, source] of [
+        [`${SERVER}services/image/image-generation.ts`, text],
+        [`${SERVER}routes/notices.routes.ts`, 'import type { Dispatcher } from "undici";'],
+        [`${SERVER}platform-web/http-client.ts`, 'await import("undici");'],
+        [`${SERVER}lib/request.ts`, 'require("undici/index.js");'],
+        ["packages/client/src/lib/request.ts", text],
+        ["packages/shared/src/utils/request.ts", text],
       ]) {
-        const path = SERVER + file;
         const problems = checkNodeImports([{ path, text: source }], []);
         assert.equal(problems.length, 1, path);
         assert.match(problems[0], /undici.*packages\/server\/src\/platform\//u);

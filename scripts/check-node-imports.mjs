@@ -69,7 +69,6 @@ export function checkNodeImports(files, listed) {
   for (const { path, text } of files) {
     const specifiers = moduleSpecifiers(text, path);
     if (
-      path.startsWith(SERVER) &&
       !path.startsWith(`${SERVER}platform/`) &&
       specifiers.some((name) => name === "undici" || name.startsWith("undici/"))
     ) {
