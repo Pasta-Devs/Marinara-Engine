@@ -9,6 +9,7 @@ import { promisify } from "node:util";
 import { logger } from "../lib/logger.js";
 import { getBuildCommit } from "../config/build-info.js";
 import { getFileStorageDir, getMonorepoRoot, isDockerRuntime } from "../config/runtime-config.js";
+import { getHostCapabilities } from "./host.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -56,7 +57,9 @@ function updateStepTimeout(baseMs: number): number {
 
 export type InstallType = "git" | "docker" | "standalone";
 
+/** A git checkout the in-app updater may fetch, move and rebuild. Never the packaged desktop app (platform/host.ts). */
 export function isGitInstall(): boolean {
+  if (!getHostCapabilities().sourceCheckout) return false;
   const monorepoRoot = getMonorepoRoot();
   return existsSync(resolve(monorepoRoot, ".git"));
 }
@@ -95,7 +98,7 @@ async function isDetachedStagingCheckout(root: string): Promise<boolean> {
 
 export async function getUpdateChannelForCheckout(root: string, branch: string | null | undefined) {
   if (branch === UPDATE_CHANNELS.staging.branch) return UPDATE_CHANNELS.staging;
-  if (!branch && (await isDetachedStagingCheckout(root))) return UPDATE_CHANNELS.staging;
+  if (!branch && isGitInstall() && (await isDetachedStagingCheckout(root))) return UPDATE_CHANNELS.staging;
   return UPDATE_CHANNELS.stable;
 }
 

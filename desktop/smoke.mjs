@@ -5,24 +5,48 @@
 // Then it proves that quitting keeps pending writes: it creates a chat and closes the window at once, while the store
 // still holds the save in its debounce, starts the app again and reads the chat back. Last, a restart onto an unusable
 // PORT must quit the app with its error. Exits non-zero on any failure.
-// Needs the root build (pnpm build).
+//
+// node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
+// app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
+// modules load (native-modules.mjs), that its data, .env and log are in that user-data folder, that the update check
+// reports an install that is not a git checkout, and that nothing inside the app's folder was created or changed. Put
+// the packaged folder outside the repository, so a path into the checkout fails.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { _electron as electron } from "playwright-core";
 
 const desktop = import.meta.dirname;
+const packagedAt = process.argv.indexOf("--packaged");
+const packaged = packagedAt === -1 ? null : resolve(process.argv[packagedAt + 1] ?? "");
 /** @type {string} Outside Electron, the electron package exports the path of its binary. */
-const electronPath = createRequire(import.meta.url)("electron");
-const root = join(desktop, "..");
+const electronPath = packaged ?? createRequire(import.meta.url)("electron");
+// The packaged app's folder (the .app bundle on macOS) and the resources folder that holds the Engine.
+const appFolder = packaged ? (process.platform === "darwin" ? resolve(packaged, "../../..") : dirname(packaged)) : null;
+const root = appFolder
+  ? join(appFolder, ...(process.platform === "darwin" ? ["Contents", "Resources"] : ["resources"]))
+  : join(desktop, "..");
 for (const file of ["packages/server/dist/index.js", "packages/client/dist/index.html"]) {
   if (!existsSync(join(root, file))) {
-    process.stderr.write(`Missing ${file}. Build Marinara Engine first: pnpm build (in ${root})\n`);
+    process.stderr.write(
+      packaged
+        ? `Missing ${file} in ${root}. Is ${packaged} a packaged Marinara Engine (node package.mjs)?\n`
+        : `Missing ${file}. Build Marinara Engine first: pnpm build (in ${root})\n`,
+    );
     process.exit(1);
   }
 }
@@ -39,15 +63,18 @@ const freePort = () =>
   });
 
 const scratch = mkdtempSync(join(tmpdir(), "marinara-desktop-smoke-"));
+const profile = join(scratch, "profile");
 let origin = `http://127.0.0.1:${await freePort()}`;
-const envFile = join(scratch, ".env");
+// A packaged app keeps its data and .env in its user-data folder; the checkout's build gets them from the environment.
+const dataDir = join(packaged ? profile : scratch, "data");
+const envFile = packaged ? join(dataDir, ".env") : join(scratch, ".env");
 // PORT comes from the .env file, not the environment: the in-app restart below changes it.
+mkdirSync(dataDir, { recursive: true });
 writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
-const { PORT: _inheritedPort, ...inherited } = process.env;
+const { PORT: _port, DATA_DIR: _dataDir, MARINARA_ENV_FILE: _envFile, ...inherited } = process.env;
 const env = {
   ...inherited,
-  DATA_DIR: join(scratch, "data"),
-  MARINARA_ENV_FILE: envFile,
+  ...(packaged ? { LOG_LEVEL: "info" } : { DATA_DIR: dataDir, MARINARA_ENV_FILE: envFile }),
   HOST: "127.0.0.1",
   SSL_CERT: "",
   SSL_KEY: "",
@@ -57,7 +84,28 @@ const env = {
   UPDATES_APPLY_DISABLED: "true",
 };
 
-const appArgs = [desktop, "--hidden", `--user-data-dir=${join(scratch, "profile")}`];
+const appArgs = [...(packaged ? [] : [desktop]), "--hidden", `--user-data-dir=${profile}`];
+// Run outside the checkout, so a packaged app that reaches into it fails.
+const appCwd = packaged ? scratch : desktop;
+
+/**
+ * Every file and folder below a folder, with each file's size and modification time, to tell whether anything inside
+ * it changed. Links are not followed.
+ * @param {string} folder
+ * @param {Map<string, string>} [entries]
+ */
+function snapshot(folder, entries = new Map()) {
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) snapshot(path, entries.set(path, "folder"));
+    else {
+      const stat = lstatSync(path);
+      entries.set(path, `${stat.size} ${stat.mtimeMs}`);
+    }
+  }
+  return entries;
+}
+const appFolderBefore = appFolder ? snapshot(appFolder) : null;
 /** @type {import("playwright-core").ElectronApplication | undefined} */
 let app;
 /** The app's output (its server's log too), shown when a step fails. */
@@ -71,7 +119,7 @@ async function launch() {
   app = await electron.launch({
     executablePath: electronPath,
     args: appArgs,
-    cwd: desktop,
+    cwd: appCwd,
     env,
     // Without it Playwright adds --no-sandbox on Linux; the app runs with Chromium's sandbox, as it does normally.
     chromiumSandbox: true,
@@ -113,17 +161,39 @@ async function restartInApp() {
 }
 
 try {
+  if (packaged) {
+    const check = spawnSync(packaged, [join(desktop, "native-modules.mjs"), root], {
+      cwd: appCwd,
+      env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
+      encoding: "utf8",
+      timeout: 180_000,
+    });
+    process.stdout.write(check.stdout ?? "");
+    assert.equal(check.status, 0, `native modules failed to load:\n${check.stderr}${check.error ?? ""}`);
+    console.log("[smoke] The server's native modules load on the packaged app's Node.");
+  }
+
   const page = await launch();
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
   assert.equal(/** @type {{ status?: string }} */ (await health.json()).status, "ok");
   console.log(`[smoke] The window rendered the client from ${origin} and /api/health answered ok.`);
 
+  if (packaged) {
+    // A failed GitHub lookup answers 502 with the same install fields.
+    const updates = /** @type {{ installType?: string, applyUnavailableReason?: string }} */ (
+      await (await fetch(`${origin}/api/updates/check`)).json()
+    );
+    assert.equal(updates.installType, "standalone", "the packaged app is not a git install");
+    assert.equal(updates.applyUnavailableReason, "unsupported-install", "it cannot update itself yet");
+    console.log("[smoke] The update check reports an install that is not a git checkout.");
+  }
+
   // The listener is in place before the second copy starts.
   await app?.evaluate(({ app: shell }) => {
     /** @type {any} */ (globalThis).handedOver = new Promise((done) => shell.once("second-instance", () => done(true)));
   });
-  const second = spawn(electronPath, appArgs, { cwd: desktop, env, stdio: "ignore" });
+  const second = spawn(electronPath, appArgs, { cwd: appCwd, env, stdio: "ignore" });
   const secondCode = await Promise.race([
     new Promise((done) => second.once("exit", done)),
     sleep(30_000, "still running"),
@@ -196,7 +266,23 @@ try {
   assert.equal(code, 1, "the app quits with 1 when a restart finds an unusable PORT");
   assert.match(output, /PORT 65536 do not make a valid address/u);
   app = undefined;
-  console.log("[smoke] A restart onto an unusable PORT was reported and the app quit. Desktop smoke passed.");
+  console.log("[smoke] A restart onto an unusable PORT was reported and the app quit.");
+
+  if (appFolder && appFolderBefore) {
+    const storage = join(dataDir, "storage");
+    assert.ok(existsSync(storage) && readdirSync(storage).length > 0, `the data is in ${dataDir}`);
+    assert.ok(existsSync(envFile), `the .env is in ${dataDir}`);
+    const log = readFileSync(join(dataDir, "logs", "server.log"), "utf8");
+    assert.match(log, /"bootId"/u, "the server's own lines reach the log file");
+    assert.match(log, /PORT 65536 do not make a valid address/u, "the app's own messages reach the log file");
+    const after = snapshot(appFolder);
+    const changed = [...new Set([...appFolderBefore.keys(), ...after.keys()])].filter(
+      (path) => appFolderBefore.get(path) !== after.get(path),
+    );
+    assert.deepEqual(changed, [], "nothing inside the app's folder was created, changed or removed");
+    console.log(`[smoke] The data, .env and log are in ${profile}, and the app's folder is unchanged.`);
+  }
+  console.log("[smoke] Desktop smoke passed.");
 } catch (error) {
   process.exitCode = 1;
   console.error(error);

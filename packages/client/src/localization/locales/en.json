@@ -9468,7 +9468,7 @@
   "settings.updates.channelPending": "Select a release channel",
   "settings.updates.containerHelp": "Pull the updated image and recreate the container. With Docker Compose, run docker compose pull, then docker compose up -d.",
   "settings.updates.manualGitHelp": "Use the command below to update. For a Git install, set UPDATES_APPLY_ENABLED=true to allow browser updates.",
-  "settings.updates.manualHelp": "Relaunch the launcher to update, or update manually.",
+  "settings.updates.manualHelp": "This install cannot update itself. Download the new version to update.",
   "shortcuts.composer.completionAccept": "Accept a / command, @mention, or :emoji: suggestion",
   "shortcuts.composer.completionMove": "Move through suggestions",
   "shortcuts.composer.editLast": "Edit your latest message from an empty input (Up arrow edits last message)",

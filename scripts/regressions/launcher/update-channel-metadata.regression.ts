@@ -49,6 +49,23 @@ try {
     fs.existsSync = existsSync;
     syncBuiltinESMExports();
   }
+
+  // The packaged desktop app is never a git install, even when its folder sits in a checkout like this one: the
+  // update screen shows an install that cannot update itself, and the check needs no git (none is on PATH here).
+  process.env.MARINARA_PACKAGED_APP = "true";
+  process.env.PATH = "";
+  try {
+    const check = (await app.inject({ method: "GET", url: "/api/updates/check" })).json();
+    assert.equal(check.installType, "standalone", JSON.stringify(check));
+    assert.equal(check.applyAvailable, false);
+    assert.equal(check.applyUnavailableReason, "unsupported-install");
+    const apply = await app.inject({ method: "POST", url: "/api/updates/apply", payload: { confirm: true } });
+    assert.equal(apply.statusCode, 400, apply.body);
+    assert.equal(apply.json().applyUnavailableReason, "unsupported-install");
+  } finally {
+    process.env.PATH = searchPath;
+    delete process.env.MARINARA_PACKAGED_APP;
+  }
 } finally {
   globalThis.fetch = originalFetch;
   await app.close();

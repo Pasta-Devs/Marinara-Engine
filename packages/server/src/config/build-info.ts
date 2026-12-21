@@ -2,6 +2,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { pathExists, readTextFileSync } from "../platform/files.js";
+import { getHostCapabilities } from "../platform/host.js";
 import { gitOutputSync } from "../platform/process.js";
 import { getBuildBranchSetting, getBuildCommitSetting } from "./runtime-config.js";
 
@@ -48,6 +49,11 @@ export function parseBuildMeta(value: string | null | undefined): BuildMeta | nu
   }
 }
 
+/** Git is asked only in a checkout; the packaged app's folder holds none, even inside another repository. */
+function isGitCheckout() {
+  return getHostCapabilities().sourceCheckout && pathExists(resolve(MONOREPO_ROOT, ".git"));
+}
+
 function readBuildMeta() {
   if (cachedBuildMeta !== undefined) return cachedBuildMeta;
   if (!pathExists(BUILD_META_PATH)) {
@@ -82,7 +88,7 @@ export function getBuildCommit() {
     return cachedCommit;
   }
 
-  if (!pathExists(resolve(MONOREPO_ROOT, ".git"))) {
+  if (!isGitCheckout()) {
     cachedCommit = null;
     return cachedCommit;
   }
@@ -120,7 +126,7 @@ export function getBuildBranch() {
     return cachedBranch;
   }
 
-  if (!pathExists(resolve(MONOREPO_ROOT, ".git"))) {
+  if (!isGitCheckout()) {
     cachedBranch = null;
     return cachedBranch;
   }

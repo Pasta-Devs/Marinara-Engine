@@ -1,6 +1,6 @@
 // What this host can do (#10605), so code that depends on it asks one place. The Node server answers from its build
 // flags; a native build supplies the same names with its own answers.
-import { isLiteBuild } from "../config/runtime-config.js";
+import { isLiteBuild, isPackagedDesktopApp } from "../config/runtime-config.js";
 
 export interface HostCapabilities {
   /**
@@ -9,9 +9,15 @@ export interface HostCapabilities {
    * The Lite build has none.
    */
   readonly localModels: boolean;
+  /**
+   * The server may treat its install folder as a source checkout: the git updater, reading the build's commit and
+   * branch with git, and the Windows launcher's shortcut migration. The packaged desktop app has none of these. Its
+   * folder holds no checkout, every app update replaces it, and it is read-only once signed.
+   */
+  readonly sourceCheckout: boolean;
 }
 
 /** Read on every call, as isLiteBuild() is, so a module that reads it at import still does so then. */
 export function getHostCapabilities(): HostCapabilities {
-  return { localModels: !isLiteBuild() };
+  return { localModels: !isLiteBuild(), sourceCheckout: !isPackagedDesktopApp() };
 }

@@ -3,7 +3,7 @@
   "productName": "Marinara Engine",
   "version": "0.0.0",
   "private": true,
-  "description": "Marinara Engine's desktop app (Electron): starts the checkout's built server and shows the client in a window.",
+  "description": "Marinara Engine's desktop app (Electron): starts the built server and shows the client in a window.",
   "license": "AGPL-3.0",
   "type": "module",
   "main": "main.mjs",
@@ -12,11 +12,13 @@
     "postinstall": "install-electron",
     "start": "electron .",
     "check": "tsc -p tsconfig.json && prettier --check --ignore-path ../.prettierignore .",
-    "smoke": "node smoke.mjs"
+    "smoke": "node smoke.mjs",
+    "package": "node package.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "electron": "45.8.2",
+    "electron-builder": "26.18.0",
     "playwright-core": "1.66.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3"
