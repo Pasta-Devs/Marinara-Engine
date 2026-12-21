@@ -224,6 +224,16 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 お知らせのサーバーを探すとき、そして[外向きのプロキシ](#outbound-http-proxy)がオンの場合はそのプロキシを探すときにも、Marinaraはhostsファイルを読み、DNSサーバーに直接問い合わせます。`.local`の名前や、ドメインを含まない短い名前(`localhost`を除く)など、自分のローカルネットワークの中でしか通じない名前は使えません。Termuxでは、`$PREFIX/etc/resolv.conf`に書かれたDNSサーバーを使います。このファイルを編集しないかぎり、Googleの`8.8.8.8`と`8.8.4.4`です。
 
+<a id="background-model-list-refresh"></a>
+
+## モデル一覧のバックグラウンド更新
+
+サーバーは起動から約1分後、その後は1日1回、Marinaraがオンラインサービスごとに保存しているモデル一覧を更新します。ローカルのエンドポイント、確認待ちの接続、無効なアカウントの接続は対象外です。
+
+過去12時間以内に取得した一覧は更新しません。複数のモデルが同じ一覧を共有している場合、更新は1回だけです。更新に失敗すると、サーバーは1日待ってからその一覧の更新を再試行します。失敗が続くと待ち時間はそのたびに2倍になり、最長で1週間です。
+
+バックグラウンド更新をオフにするには、`MODEL_CATALOG_REFRESH=false`を設定してサーバーを再起動します。値は`false`と完全に一致する必要があります。オフにしても、**Connections**(接続)の**Refresh model list**(モデル一覧を更新)で手動更新できます。
+
 <a id="optional-multiplayer"></a>
 
 ## オプションのマルチプレイヤー
@@ -409,6 +419,7 @@ Conversationのスケジュールはホストが実行します。一部のコ�
 | `AUTO_UPDATE_ENABLED` | `true` | Gitを使うランチャーが、起動前にアップデートを取得して適用するかどうか。`false`にすると、次回の起動から無効になります。この場合もランチャーは、新しいリリースがないかを読み取りだけで確認し、リマインダーを表示します。`--skip-update`を使うと、1回の起動だけ両方の確認を省略します。 |
 | `MARINARA_NOTICES_ENABLED` | `true` | サーバーがメンテナーのお知らせを取得するかどうか。[Marinaraのお知らせ](#marinara-notices)を参照してください。 |
 | `MARINARA_NOTICES_URL` | `notices`ブランチの`notices.json` | フォークやミラー向けに、お知らせファイルを上書きします。同じ方法で検証され、`https://github.com/Pasta-Devs/`以外を指すリンクは削除されます。このURLのホストは、hostsファイルかDNSに登録されている必要があります。[Marinaraのお知らせ](#marinara-notices)を参照してください。 |
+| `MODEL_CATALOG_REFRESH` | `true` | 保存済みのモデル一覧をサーバーがバックグラウンドで更新するかどうか。[モデル一覧のバックグラウンド更新](#background-model-list-refresh)を参照してください。 |
 | `MARINARA_ENV_FILE` | プロジェクトルートの`.env` | `.env`ファイルのパスを変更します。起動前に設定してください。 |
 | `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | サーバー全体で同時に実行する画像・動画リクエストの最大数。ローカルのComfyUIやSwarmUIでVRAMが足りなくなる場合は、1-2に下げてください。`0`にすると上限をなくします。無効な値は警告を出して無視されます。一括処理が最後の枠を使うことはありません。この上限は、**Queue media generation requests**(メディア生成リクエストを順番待ちにする)に加えて適用されます。この設定は**Settings → Generations → Overall Generations**(設定 → 生成 → 生成全般)にあってデフォルトでオンになっており、画像と動画のジョブをアカウントごとに順番待ちにします。 |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000`(10分) | リクエストが空き枠を待つ時間。これを過ぎると失敗します。`0`にすると無期限に待ちます。 |
