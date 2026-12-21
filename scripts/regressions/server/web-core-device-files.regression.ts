@@ -5,17 +5,28 @@
 // left, and run over an in-memory backend (fixtures/device-files-backend.ts). The same work runs on Node with a real
 // folder, and the two must agree:
 // - one table of fs calls (fixtures/device-files-operations.ts) gives the same values and errors on both;
-// - the store, writing chats with messages, edits and deletes, leaves the same files byte for byte (the manifest's
-//   savedAt holds the clock and is set aside, as is the time in a quarantined file's name), and each build opens
-//   what the other wrote;
+// - the store, writing chats with messages, edits and deletes, leaves the same files byte for byte (the clock is set
+//   aside where it is written: the manifest's savedAt, the migration notice's times, a quarantined file's name), and
+//   each build opens what the other wrote;
 // - start-up asks the backend for the files Node reads at start-up and no lazy chat file but the messages it indexes,
 //   and opening a chat asks for that chat's files only; no synchronous read anywhere finds a file not made readable;
-// - recovery from a lone .bak, a leftover temporary file and a malformed file ends as on Node;
+// - recovery from a lone .bak, a leftover temporary file and a malformed file ends as on Node, and so does the shard
+//   migration of a data folder from before it, fresh or stopped halfway;
 // - a flushed write survives the app being dropped, a refused write reaches the store's flush as a full disk does on
 //   Node, and synchronous changes reach the backend in order, the host's wait ending when they have.
 // It also measures what the layer holds: the file list per 1,000 files, and a chat's bytes around its load.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import * as nodeFsPromises from "node:fs/promises";
 import * as nodeFs from "node:fs";
 import { createRequire, syncBuiltinESMExports } from "node:module";
@@ -76,9 +87,13 @@ async function main() {
       }));
     },
   };
-  // As the app starts: settings first, then the files, then the core, which the scenario's import loads.
+  // As the app starts: settings first, then the files, then the core, which the scenario's import loads. The logger
+  // loads first, as in the server's index.ts: entered through config/runtime-config.ts, their import cycle would
+  // read LOG_LEVEL before platform-web/env.ts puts the settings in place.
+  // regression-layout: source-path the phone bundle's entry names the core modules it bundles; no source is read as text.
   const entry = [
     'import "host-hand-over";',
+    'import "./packages/server/src/lib/logger.ts";',
     'export * as deviceFiles from "./packages/server/src/platform-web/device-files.ts";',
     'export * as fs from "node:fs";',
     'export * as fsp from "node:fs/promises";',
@@ -125,12 +140,18 @@ async function main() {
     return dir;
   };
 
-  // The manifest's savedAt is the clock when it was written; a quarantined file's name carries the time it was set
-  // aside. Everything else must match byte for byte.
+  // The manifest's savedAt is the clock when it was written, the storage migration notice holds when it ran
+  // (migratedAt, updatedAt), and a quarantined file's name carries the time it was set aside. Everything else must
+  // match byte for byte.
   const normalizedFiles = (files: Map<string, Uint8Array>) =>
     new Map(
       [...files].map(([path, bytes]) => {
         const name = path.replace(/\.corrupt-[0-9TZ-]+/u, ".corrupt-<time>");
+        if (/(?:^|\/)storage-migration-notice\.json(?:\.bak)?$/u.test(path)) {
+          const text = Buffer.from(bytes).toString("utf8");
+          assert.match(text, /migratedAt/u, `${path} says when the migration ran`);
+          return [name, text.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/gu, "<time>")];
+        }
         if (!/(?:^|\/)manifest\.json(?:\.bak)?$/u.test(path)) return [name, Buffer.from(bytes).toString("base64")];
         const manifest = JSON.parse(Buffer.from(bytes).toString("utf8")) as { savedAt?: string };
         assert.match(String(manifest.savedAt), /^\d{4}-\d{2}-\d{2}T/u, `${path} has a savedAt`);
@@ -322,10 +343,30 @@ async function main() {
         },
       },
       {
-        name: "recovery from a lone .bak, a leftover temporary file and a malformed file ends as on Node",
+        name: "recovery from a lone .bak, a leftover temporary file, a malformed file and a shard migration, fresh or stopped halfway, ends as on Node",
         run: async () => {
           const messagesDir = (dir: string) => join(dir, "storage", "tables", "messages");
+          /** The messages as a build from before the shard migration kept them: one file for the whole table. */
+          const unshard = (dir: string) => {
+            const shards = readdirSync(messagesDir(dir)).filter((name) => name.endsWith(".json"));
+            const rows = shards
+              .sort()
+              .flatMap((name) => JSON.parse(readFileSync(join(messagesDir(dir), name), "utf8")));
+            writeFileSync(join(dir, "storage", "tables", "messages.json"), JSON.stringify(rows), "utf8");
+            rmSync(messagesDir(dir), { recursive: true });
+          };
           const breaks: Array<[string, (dir: string) => void]> = [
+            ["messages from before the shard migration", unshard],
+            [
+              "a shard migration that stopped halfway",
+              (dir) => {
+                unshard(dir);
+                mkdirSync(messagesDir(dir));
+                writeFileSync(join(messagesDir(dir), ".migrating"), "2026-12-21T10:00:00.000Z", "utf8");
+                writeFileSync(join(messagesDir(dir), "c1.json"), "[]", "utf8");
+                writeFileSync(join(messagesDir(dir), "c2.json.tmp-1-1766311200000"), "[", "utf8");
+              },
+            ],
             ["a shard whose flush stopped with only its .bak", (dir) => unlinkSync(join(messagesDir(dir), "c1.json"))],
             [
               "a temporary file a stopped flush left",
@@ -343,6 +384,8 @@ async function main() {
               },
             ],
           ];
+          useNodeFolder(nodeWritten);
+          const untouched = await computer.readAll();
           for (const [what, breakIt] of breaks) {
             const broken = join(scratch, `broken-${what.replace(/\W+/gu, "-")}`);
             cpSync(nodeWritten, broken, { recursive: true });
@@ -356,20 +399,45 @@ async function main() {
             assert.deepEqual(onPhone, onNode, what);
             assertSameFiles(filesInFolder(join(nodeDir, "storage")), backend.filesUnder("storage"));
             assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, [], what);
+            if (what.includes("migration")) {
+              // The migration ran to its end: the old file set aside, the shards written, nothing of the stopped run left.
+              assert.deepEqual(onPhone.messages, untouched.messages, what);
+              const left = [...backend.files.keys()].filter((path) => path.startsWith("storage/tables/messages"));
+              assert.ok(left.includes("storage/tables/messages.json.pre-shard"), what);
+              assert.ok(left.includes(`storage/tables/messages/${encodeShardKey("c1")}.json`), what);
+              assert.deepEqual(
+                left.filter((path) => path.includes(".tmp-") || path.endsWith(".migrating")),
+                [],
+                what,
+              );
+            }
           }
         },
       },
       {
         name: "a flushed write is in the app's storage when the flush resolves, and the next start reads it",
         run: async () => {
+          // Node, flushing the same message: what its disk holds when the flush resolves.
+          const nodeDir = useNodeFolder(nodeWritten);
+          const nodeDb = await computer.openStore();
+          await computer.addMessageAndFlush(nodeDb, "c1", "kept through a restart");
+          const onNodeDisk = filesInFolder(join(nodeDir, "storage"));
+          // The lease that keeps a second server off the folder while Node's store is open; a phone has no second one.
+          for (const path of onNodeDisk.keys()) if (path.startsWith(".writer-lease/")) onNodeDisk.delete(path);
+          await nodeDb._fileStore.close();
+
           const backend = MemoryBackend.fromFolder(nodeWritten);
           const phone = await openPhone(backend);
           const scenario = await phone.loadScenario();
           const db = await scenario.openStore();
           await scenario.addMessageAndFlush(db, "c1", "kept through a restart");
-          // Dropped here: no close, no wait for the layer. The storage already has the message.
-          const shard = Buffer.from(backend.files.get(`storage/tables/messages/${encodeShardKey("c1")}.json`)!);
-          assert.match(shard.toString("utf8"), /kept through a restart/u);
+          // Dropped here: no close, no wait for the layer. The storage already holds what Node's disk holds.
+          assertSameFiles(onNodeDisk, backend.filesUnder("storage"));
+          // An awaited fs call is in the storage when it resolves, a rename included.
+          await phone.fsp.writeFile(`${PHONE_DATA}/awaited.json.tmp`, "here", "utf8");
+          assert.equal(Buffer.from(backend.files.get("awaited.json.tmp")!).toString("utf8"), "here");
+          await phone.fsp.rename(`${PHONE_DATA}/awaited.json.tmp`, `${PHONE_DATA}/awaited.json`);
+          assert.deepEqual([backend.files.has("awaited.json.tmp"), backend.files.has("awaited.json")], [false, true]);
           const restarted = await openPhone(backend);
           const after = await (await restarted.loadScenario()).readAll();
           assert.ok(after.messages.some((row: Row) => row.content === "kept through a restart"));

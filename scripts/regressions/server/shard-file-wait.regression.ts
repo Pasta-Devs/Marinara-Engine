@@ -252,10 +252,12 @@ async function openWaitingStore(name: string, options: OpenOptions = {}): Promis
   const dir = mkdtempSync(join(tmpdir(), `marinara-shard-wait-${name}-`));
   seed(dir, options);
   const store = new WaitingStore(dir, options.testHooks);
-  // Start-up reads are out of scope (a host has those files ready before initialize), so the guard starts after it.
+  // Start-up reads are out of scope (a host has those files ready before initialize, and the message index start-up
+  // builds waits for each message shard in turn), so the guard and the counts start after it.
   await store.initialize();
   const db = fileNativeDBForStore(store, dir, options.testHooks);
   store.prepared.length = 0;
+  store.waits = 0;
   guard.tablesDir = join(dir, "tables");
   guard.readable.clear();
   guard.reads.length = 0;
