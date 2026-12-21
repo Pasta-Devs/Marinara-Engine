@@ -255,7 +255,7 @@ export const PLATFORM_NEEDS = [
   {
     group: "Command-line providers",
     need: "off",
-    modules: ["claude-code-cli.ts", "codex-auth-file.ts", "grok-cli.ts"],
+    modules: ["claude-code-cli.ts", "claude-code-download.ts", "codex-auth-file.ts", "grok-cli.ts"],
     reason: "Claude Code, the Codex sign-in file and the Grok CLI are programs and files on a computer.",
   },
   {
@@ -372,6 +372,7 @@ export const OFF_ON_PHONE = [
     label: "Command-line providers",
     files: [
       "platform/claude-code-cli.ts",
+      "platform/claude-code-download.ts",
       "platform/codex-auth-file.ts",
       "platform/grok-cli.ts",
       "services/llm/openai-chatgpt-auth.ts",
