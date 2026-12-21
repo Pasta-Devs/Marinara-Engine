@@ -102,12 +102,23 @@ export function workspacePathAccessPolicy(
  * reads it, so "DATA", "capability-packages." or a Windows drive letter in either case still counts.
  */
 export function isProtectedDataPath(dataDir: string, absolutePath: string): boolean {
+  const rest = dataDirRest(dataDir, absolutePath);
+  return rest !== null && !MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest.startsWith(`${folder}/`));
+}
+
+/** #11270: whether `absolutePath` is one of MARI_WRITABLE_DATA_FOLDERS in `dataDir`, or inside one. */
+export function isMariDataFolderPath(dataDir: string, absolutePath: string): boolean {
+  const rest = dataDirRest(dataDir, absolutePath);
+  return rest !== null && MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest === folder || rest.startsWith(`${folder}/`));
+}
+
+/** `absolutePath` below `dataDir`, with "/" between names folded as the file system reads them; null outside it. */
+function dataDirRest(dataDir: string, absolutePath: string): string | null {
   const parts = (path: string) => resolve(path).split(sep).map(fileSystemName);
   const base = parts(dataDir);
   const target = parts(absolutePath);
-  if (target.length < base.length || base.some((part, index) => part !== target[index])) return false;
-  const rest = target.slice(base.length).join("/");
-  return !MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest.startsWith(`${folder}/`));
+  if (target.length < base.length || base.some((part, index) => part !== target[index])) return null;
+  return target.slice(base.length).join("/");
 }
 
 /**

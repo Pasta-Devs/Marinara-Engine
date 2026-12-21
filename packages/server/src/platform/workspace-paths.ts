@@ -4,10 +4,13 @@
 import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
+import { getHostCapabilities } from "./host.js";
 import {
   BUILD_OUTPUT_WRITE_REFUSAL,
   DATA_DIR_WRITE_REFUSAL,
+  INSTALLED_APP_FILE_REFUSAL,
   isBuildOutputPath,
+  isMariDataFolderPath,
   isProtectedDataPath,
   workspacePathAccessPolicy,
 } from "../services/professor-mari/workspace-change-review.service.js";
@@ -157,6 +160,13 @@ export function parseDirectMariArgv(command: string, cwd: string): string[] | nu
   return normalizeMariPathFlagArgs(tokens.slice(1), cwd);
 }
 
+/** The data dir as configured and, when it exists, its real path, for a DATA_DIR reached through a link. */
+function dataDirPaths(): string[] {
+  const dataDirs = [resolve(getDataDir())];
+  if (existsSync(dataDirs[0]!)) dataDirs.push(realpathSync(dataDirs[0]!));
+  return dataDirs;
+}
+
 /**
  * #5778: resolves a workspace path AND reports where a mutation would really
  * land. `sensitiveTarget` is non-null when either the requested path or the
@@ -178,6 +188,11 @@ export function workspaceMutationTargetForPath(
   const rawPath = inputPath.trim() || ".";
   const workspaceRoot = resolve(workspaceRootInput);
   const absolute = resolve(workspaceRoot, rawPath);
+  // #11270: the installed app has no program files, so its data folder is her workspace, and her file tools reach only
+  // the folders she adds files to there, for reads too. The real paths count below, as for every other rule.
+  const installedApp = !getHostCapabilities().sourceCheckout;
+  const inMariDataFolder = (path: string) => dataDirPaths().some((dir) => isMariDataFolderPath(dir, path));
+  if (installedApp && !inMariDataFolder(absolute)) throw new Error(INSTALLED_APP_FILE_REFUSAL);
   if (!isWithin(workspaceRoot, absolute)) {
     throw new Error(`Path escapes the workspace: ${inputPath}`);
   }
@@ -229,6 +244,9 @@ export function workspaceMutationTargetForPath(
   if (!isWithin(canonicalRoot, effectiveTarget)) {
     throw new Error(`Path escapes the workspace through a symbolic link: ${inputPath}`);
   }
+  if (installedApp && (!inMariDataFolder(canonicalTarget) || !inMariDataFolder(effectiveTarget))) {
+    throw new Error(INSTALLED_APP_FILE_REFUSAL);
+  }
   const requestedPolicy = workspacePathAccessPolicy(workspaceRoot, absolute);
   const canonicalPolicy = workspacePathAccessPolicy(canonicalRoot, canonicalTarget);
   const effectivePolicy = workspacePathAccessPolicy(canonicalRoot, effectiveTarget);
@@ -248,8 +266,7 @@ export function workspaceMutationTargetForPath(
   // The data dir is refused the same way, outside the folders she adds files to: the server runs the Agent packages,
   // runtimes and command shims kept there. Its real path counts too, for a DATA_DIR reached through a link.
   if (!options.readOnly) {
-    const dataDirs = [resolve(getDataDir())];
-    if (existsSync(dataDirs[0]!)) dataDirs.push(realpathSync(dataDirs[0]!));
+    const dataDirs = dataDirPaths();
     if (
       [absolute, canonicalTarget, effectiveTarget].some((path) =>
         dataDirs.some((dir) => isProtectedDataPath(dir, path)),

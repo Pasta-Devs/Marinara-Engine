@@ -59,7 +59,7 @@ import {
   workspaceTextClaimsHeldChange,
   workspaceTextClaimsMutationCompletion,
   MARI_RUN_IMAGE_LIMIT,
-  WORKSPACE_TOOL_DEFINITIONS,
+  workspaceToolDefinitions,
   type PromptEventSink,
   type WorkspaceCommandCall,
   type WorkspaceCommandResult,
@@ -1221,7 +1221,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
   };
 
   const tools: ToolDefinition[] = [
-    ...WORKSPACE_TOOL_DEFINITIONS.map((definition) => ({
+    ...workspaceToolDefinitions().map((definition) => ({
       name: definition.name as string,
       description: definition.description,
       parameters: definition.parameters,

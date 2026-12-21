@@ -9,6 +9,8 @@ import {
   type WorkspaceSandboxedShell,
 } from "./workspace-shell-sandbox.js";
 import { readEnvFlagOverride } from "../config/runtime-config.js";
+import { getHostCapabilities } from "./host.js";
+import { INSTALLED_APP_TRANSFORM_REFUSAL } from "../services/professor-mari/workspace-change-policy.js";
 
 type Row = Record<string, unknown>;
 
@@ -189,6 +191,8 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
 }
 
 export async function runMariTransformSandbox(input: RunMariTransformInput): Promise<MariTransformOutput[]> {
+  // #11270: the installed app has no program files and no folder for her scripts, and process.execPath is Electron.
+  if (!getHostCapabilities().sourceCheckout) throw new Error(INSTALLED_APP_TRANSFORM_REFUSAL);
   const workspaceRoot = resolve(input.workspaceRoot);
   const marker = `MARINARA_TRANSFORM_${crypto.randomUUID()}:`;
   const sandboxed = await spawnTransformProcess(workspaceRoot, [

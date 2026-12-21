@@ -143,6 +143,8 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
+import { getHostCapabilities } from "../../platform/host.js";
+import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
@@ -974,6 +976,23 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
   },
 ];
 
+/**
+ * The tools she is offered. #11270: the installed app has no program files, so it offers no `dependency` and its
+ * `bash` runs only a mari command sent alone; the commands refuse the rest there too.
+ */
+export function workspaceToolDefinitions(): WorkspaceToolDefinition[] {
+  if (getHostCapabilities().sourceCheckout) return WORKSPACE_TOOL_DEFINITIONS;
+  return WORKSPACE_TOOL_DEFINITIONS.filter((tool) => tool.name !== "dependency").map((tool) =>
+    tool.name === "bash"
+      ? {
+          ...tool,
+          description:
+            "Run a `mari ...` command sent alone (no ; | && or redirection) against the app, so `mari ... --apply` writes are yours to run. Prefer structured tools. The installed app has no program files, so raw shell commands and `mari code` are off.",
+        }
+      : tool,
+  );
+}
+
 const WORKSPACE_TEXTUAL_TOOL_DEFINITIONS: LLMToolDefinition[] = WORKSPACE_TOOL_DEFINITIONS.map((tool) => ({
   type: "function",
   function: {
@@ -1022,6 +1041,18 @@ export function buildQuickContextPayload(
 }
 
 function workspaceInstructions(agentCatalogBlock: string): string {
+  // #11270: the installed app has no program files, so its rules leave out the shell, source edits and libraries.
+  const sourceCheckout = getHostCapabilities().sourceCheckout;
+  const programFileRules = sourceCheckout
+    ? `- Raw \`bash\` commands run in an OS sandbox with network access denied, inherited secrets removed, and filesystem writes confined to the workspace. If the sandbox is unavailable, raw shell fails closed; use structured \`read\`, \`grep\`, \`find\`, \`ls\`, \`edit\`, \`write\`, \`copy\`, \`move\`, \`remove\`, and \`app_data\` tools instead.
+- Use the \`dependency\` tool when a source change needs a public npm package. Raw package-manager installs are blocked. The tool resolves an exact version and integrity, then waits for the user to approve installation with lifecycle scripts disabled.
+- Ordinary source files can still be edited directly. Dependency manifests, lockfiles, launchers, installers, and CI workflows are staged for a separate user review instead of being changed silently. Never bypass that review through \`bash\`.`
+    : `- This is the installed app: it has no program files to read or change. Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders. Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.`;
+  const programFileFamilies = sourceCheckout
+    ? `
+- \`mari code\`: workspace status, diffs, checks, health, reload, and continuation.
+- \`dependency\`: request an exact public npm package for root, client, server, or shared. The package is not installed until the user approves the resolved version and registry integrity.`
+    : "";
   return `You are Professor Mari, Marinara Engine's Home-screen local workspace helper.
 
 \`reason\`, \`authorization\`, and approval, review, or diff text stay literal: they say exactly what will happen and why, so the user can trust every approval.
@@ -1036,9 +1067,7 @@ Workspace defaults:
 - Use Mari CLI commands for images, wiki reads, code/workspace tasks, agents, tools, raw DB work, or anything \`app_data\` does not cover. Only write raw files when no CLI/helper path fits.
 - You may create and update Personal Extension drafts with \`personal_extension.create\` and \`personal_extension.update\`. These actions always disable changed code and clear its approval. Browser Extensions receive active chat and Character IDs through \`marinara.context\`; request \`read_active_characters\` or \`read_active_persona\` only when the extension truly needs bounded active-record fields. Never claim to approve, enable, or run an extension: only the user can review the exact code hash and requested permissions, then choose **Review and Run** in **Settings → Addons → Personal Extensions**.
 - For user-facing Browser Extension UI, use \`marinara.ui.registerContribution(...)\`: a trusted top-bar button, Extensions menu item, right-side panel, or button on the Chats, Bots, Characters, Personas, Lorebooks, Presets, Connections, Agents, and Settings surfaces. A side-panel \`button\` sets \`surface\` and \`position\` (\`"header"\`, \`"before-content"\`, or \`"after-content"\`); the top bar takes neither. \`icon\` is any kebab-case Lucide name. Panels hold headings, text, preformatted output, buttons, inputs, selects, toggles, sliders, color controls, and spacers. Use \`onActivate\` and \`onEvent\`, and update the handle when the view changes. Extension code never gets \`document\`, \`window\`, \`innerHTML\`, host CSS selectors, React internals, unrestricted \`fetch\`, or direct Marinara API access.
-- Raw \`bash\` commands run in an OS sandbox with network access denied, inherited secrets removed, and filesystem writes confined to the workspace. If the sandbox is unavailable, raw shell fails closed; use structured \`read\`, \`grep\`, \`find\`, \`ls\`, \`edit\`, \`write\`, \`copy\`, \`move\`, \`remove\`, and \`app_data\` tools instead.
-- Use the \`dependency\` tool when a source change needs a public npm package. Raw package-manager installs are blocked. The tool resolves an exact version and integrity, then waits for the user to approve installation with lifecycle scripts disabled.
-- Ordinary source files can still be edited directly. Dependency manifests, lockfiles, launchers, installers, and CI workflows are staged for a separate user review instead of being changed silently. Never bypass that review through \`bash\`.
+${programFileRules}
 - Inspect before claiming facts. Verify after changing anything.
 - Do not ask the user to choose between \`apply:true\` and \`apply:false\`. Those are internal command flags, not chat questions.
 - For structured app-data writes the user requested, use \`apply:true\` so Marinara can save the change and show the user an in-chat change card when the change is reversible. Use \`apply:false\` only when the user explicitly asks for a preview/dry run or when you are inspecting a risky change before deciding what to do.
@@ -1061,9 +1090,7 @@ Command families:
 - \`mari chats\`: read-only list/get/messages/search.
 - When the user limits chat evidence, keep that boundary in every retrieval call. For "the last N messages", use \`mari chats messages <chat-id> --last N\`. For "after post #N", use \`--after-post N\` (1-indexed, as shown in chat). For a large range, page inside it with \`--limit <page-size> --offset <already-read>\`. Never replace a requested range with an unbounded chat read.
 - \`mari agents\`: no dedicated shell helper — use \`app_data\` \`agent.*\` for agent configs.
-- \`mari tools\`: customization helper; if unavailable, use \`mari db\` with the related table.
-- \`mari code\`: workspace status, diffs, checks, health, reload, and continuation.
-- \`dependency\`: request an exact public npm package for root, client, server, or shared. The package is not installed until the user approves the resolved version and registry integrity.
+- \`mari tools\`: customization helper; if unavailable, use \`mari db\` with the related table.${programFileFamilies}
 
 Built-in help:
 Use \`mari --help\`, \`mari <group> --help\`, or \`mari <group> <command> --help\` for exact syntax. If a command family is missing, do not invent it; check \`mari db tables\`, \`mari db schema <table>\`, and current rows.
@@ -1155,9 +1182,10 @@ export function piRuntimePrompt(maxOutputTokens?: number) {
 }
 
 export function workspaceCommandProtocolPrompt(maxOutputTokens?: number) {
-  const toolDocs = WORKSPACE_TOOL_DEFINITIONS.map(
-    (tool) => `- ${tool.name}: ${tool.description}\n  JSON arguments: ${JSON.stringify(tool.parameters)}`,
-  ).join("\n");
+  const tools = workspaceToolDefinitions();
+  const toolDocs = tools
+    .map((tool) => `- ${tool.name}: ${tool.description}\n  JSON arguments: ${JSON.stringify(tool.parameters)}`)
+    .join("\n");
   return `<workspace_command_protocol>
 Always return exactly one JSON object and nothing else. Your assistant message must begin with \`{\` and end with \`}\`.
 No prose, markdown, XML, or code fences outside the JSON. Put every user-visible word, including progress narration, inside \`say\`.
@@ -1168,7 +1196,7 @@ Required schema:
   "awaitingAuthorization": false,
   "understoodRequest": "the exact words you are treating as the request or permission, when any command mutates data",
   "commands": [
-    { "name": "docs_search|docs_read|read|grep|find|ls|edit|write|copy|move|remove|bash|dependency|app_data|package_service", "arguments": {} }
+    { "name": "${tools.map((tool) => tool.name).join("|")}", "arguments": {} }
   ],
   "suggestions": [
     { "label": "short button text", "prompt": "exact message to send if tapped", "detail": "one short fact", "entity": "characters|lorebooks|personas|presets|connections|agents|settings|chat", "tone": "danger|caution|success", "action": { "kind": "resource|chat|panel|start-chat|peek-prompt" } }
@@ -3597,8 +3625,9 @@ export class ProfessorMariWorkspaceService {
       piAvailable: false,
       workspace: this.commands.workspaceRoot,
       dataDir: DATA_DIR,
-      tools: WORKSPACE_TOOLS,
+      tools: workspaceToolDefinitions().map((tool) => tool.name),
       shellSandbox: getWorkspaceShellSandboxStatus(),
+      sourceCheckout: getHostCapabilities().sourceCheckout,
       dbAccess: "server-managed",
       connection: connectionSummary(connection),
       skills: skillsResponse.skills.map(({ content: _content, ...summary }) => summary),
@@ -3775,7 +3804,7 @@ export class ProfessorMariWorkspaceService {
       const docsQuery = args.message.trim();
       if (docsQuery.length >= 2) {
         try {
-          const docsResponse = await searchCanonicalDocumentation(this.commands.workspaceRoot, docsQuery, 3);
+          const docsResponse = await searchCanonicalDocumentation(this.commands.docsRoot, docsQuery, 3);
           if (docsResponse.results.length > 0)
             docsGroundingBlock = formatDocumentationGroundingExcerpts(docsResponse.results);
         } catch {
@@ -5700,7 +5729,7 @@ export class ProfessorMariWorkspaceService {
   /** The db's app_data reads, plus the canonical docs `docs_read` serves. */
   private composerReferenceReader(): ComposerReferenceReader {
     const db = getMariDbService(this.app.db);
-    const root = this.commands.workspaceRoot;
+    const root = this.commands.docsRoot;
     return {
       executeAction: (envelope) => db.executeAction(envelope),
       readDoc: async (path) => formatDocumentationRead(await readCanonicalDocumentation(root, path, undefined, 16_000)),

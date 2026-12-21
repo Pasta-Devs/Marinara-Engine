@@ -1171,6 +1171,11 @@ export interface MariWorkspaceStatus {
     backend: "macos-seatbelt" | "linux-bubblewrap" | null;
     reason?: string;
   };
+  /**
+   * False in the installed desktop app (#11270), which has no program files: her shell, `mari code` and library
+   * installs are off there. Absent means a source checkout, as from a server older than this field.
+   */
+  sourceCheckout?: boolean;
   dbAccess: "server-managed";
   connection: MariWorkspaceConnectionSummary | null;
   skills: MariWorkspaceSkillSummary[];
