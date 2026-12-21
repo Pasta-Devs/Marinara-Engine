@@ -87,15 +87,15 @@ With **Off**, Illustrator keeps your configured **Illustration** tags even when 
 
 You can select **Off** grammar on a profile that adds style tags. The built-in **Off** profile also leaves its style fields empty. Your saved profiles keep their existing grammar until you change it.
 
-## Preview prompt
+## The Test bench
 
-The **Preview prompt** tab of the Style Profiles editor previews exactly what Marinara would send, with no real image made.
+The **Test bench**, inside the Style Profiles editor, previews exactly what Marinara would send, with no real image made.
 
 1. Pick an **Image kind** (for example, portrait or background).
 2. Type a rough prompt into **Sample input**.
 3. Read the **Final positive prompt** and **Final negative prompt** boxes.
 
-The tab also shows a short note about cleanup. When it changes nothing, it says "No cleanup needed for this sample." When it edits your prompt, it says how many duplicate or misplaced fragments it cleaned.
+The Test bench also shows a short note about cleanup. When it changes nothing, it says "No cleanup needed for this sample." When it edits your prompt, it says how many duplicate or misplaced fragments it cleaned.
 
 ## How Marinara cleans the prompt
 
@@ -114,7 +114,7 @@ Say you pick the **Danbooru / Illustrious** profile, set **Image kind** to portr
 masterpiece, masterpiece, red-haired knight, no watermark
 ```
 
-The tab then shows this **Final positive prompt**:
+The Test bench then shows this **Final positive prompt**:
 
 ```
 detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres

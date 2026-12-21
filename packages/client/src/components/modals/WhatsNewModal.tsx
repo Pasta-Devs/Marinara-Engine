@@ -3,12 +3,15 @@ import { ExternalLink, type LucideIcon } from "lucide-react";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { readStoredText, writeStoredText } from "../../lib/stored-settings";
 import { useUIStore } from "../../stores/ui.store";
+import { useOverhaulActive } from "../../stores/overhaul.store";
 import { Modal } from "../ui/Modal";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 
 const WHATS_NEW_SEEN_VERSION_KEY = "marinara:whats-new:seen-version";
 
 const RELEASES_URL = "https://github.com/Pasta-Devs/Marinara-Engine/releases";
+/** Story sections about the classic layout's floating panels and full-width top bar, which the new layout doesn't have. */
+const CLASSIC_LAYOUT_STORY_IDS = new Set(["sidebars", "panel-places", "settings"]);
 
 type ReleaseHighlight = {
   id: string;
@@ -399,7 +402,15 @@ export function WhatsNewModal({
   const hasCompletedOnboarding = useUIStore((state) => state.hasCompletedOnboarding);
   const whatsNewRequested = useUIStore((state) => state.whatsNewRequested);
   const [open, setOpen] = useState(false);
-  const announcement = RELEASE_ANNOUNCEMENTS[APP_VERSION] ?? FALLBACK_ANNOUNCEMENT;
+  const overhaulActive = useOverhaulActive();
+  const releaseAnnouncement = RELEASE_ANNOUNCEMENTS[APP_VERSION] ?? FALLBACK_ANNOUNCEMENT;
+  const announcement =
+    overhaulActive && releaseAnnouncement.story
+      ? {
+          ...releaseAnnouncement,
+          story: releaseAnnouncement.story.filter((section) => !CLASSIC_LAYOUT_STORY_IDS.has(section.id)),
+        }
+      : releaseAnnouncement;
   const releaseUrl = `${RELEASES_URL}/tag/v${encodeURIComponent(APP_VERSION)}`;
   const releaseCopy = (copy: ReleaseCopy) => (typeof copy === "string" ? copy : localizeUi(copy.key));
 

@@ -369,7 +369,8 @@ try {
   );
   const scenePrompt = await dryRun(sceneChat);
   assert(scenePrompt.includes(ADA_FULL), scenePrompt);
-  assert.doesNotMatch(scenePrompt, /played by|your character|out of character|not where or when/u);
+  // The dry run carries the full Conversation command list (its [react] line says "how your character feels").
+  assert.doesNotMatch(scenePrompt, /played by|is your character|out of character|not where or when/u);
 
   // ── When nobody is read ──────────────────────────────────────────────────────
   // A character who left the Roleplay is no longer one of its people, though old states still hold them.

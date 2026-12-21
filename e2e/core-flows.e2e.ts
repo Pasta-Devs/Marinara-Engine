@@ -36,10 +36,15 @@ import {
   openChatSettingsTool,
 } from "./chat-settings-tools.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
-import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { chooseFiles } from "./file-chooser.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 import { nextFrames, settled } from "./settle.js";
+
+// Staging's default pinned message actions (lib/message-action-pins, which the new layout doesn't ship).
+const DEFAULT_MESSAGE_ACTION_PINS = {
+  roleplay: ["copy", "edit", "regenerate", "peekPrompt", "reasoning", "branch", "delete"],
+  conversation: ["reply", "react", "copy", "edit", "regenerate", "peekPrompt", "reasoning", "branch"],
+};
 
 const TRANSPARENT_GIF_BASE64 = "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 const TRANSPARENT_PNG_BASE64 =

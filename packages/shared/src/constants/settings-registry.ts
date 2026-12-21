@@ -208,7 +208,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["media", "image", "video", "queue", "prompt review", "generation"],
   },
   {
-    id: "style-profiles",
+    id: "image-generation",
     tab: "generations",
     label: "Image generation",
     description: "Image canvas defaults and style profiles.",
