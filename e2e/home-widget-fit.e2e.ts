@@ -314,6 +314,19 @@ test("Home: the decorative loops rest after 30 seconds without input and run aga
   await page.clock.runFor(31_000);
   await expect(html).toHaveAttribute("data-marinara-idle-rest", "true");
   await expect.poll(decorativeLoops).toEqual([]);
+  // The stars hold the frame they were on, like the other loops, rather than dropping their twinkle.
+  expect(
+    await page.evaluate(() =>
+      document
+        .getAnimations()
+        .some(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === "mari-home-browser-twinkle" &&
+            animation.playState === "paused",
+        ),
+    ),
+  ).toBe(true);
 
   await page.mouse.move(240, 320);
   await expect(html).not.toHaveAttribute("data-marinara-idle-rest");
