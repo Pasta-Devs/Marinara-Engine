@@ -178,6 +178,30 @@ async function tapView(id) {
   adb("shell", "input", "tap", x, y);
 }
 
+/** The busiest processes on the emulator, for the log. */
+function logBusiest() {
+  try {
+    console.log(adb("shell", "top", "-b", "-n", "1", "-m", "10"));
+  } catch (error) {
+    console.log(`top: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+// "Remove animations": pages then match prefers-reduced-motion, and the Engine's client runs each animation once
+// instead of without end. The emulator draws with a software GPU, which cannot keep up with endless animations.
+const ANIMATION_SCALES = ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"];
+const setAnimations = (/** @type {string} */ scale) => {
+  for (const name of ANIMATION_SCALES) adb("shell", "settings", "put", "global", name, scale);
+};
+setAnimations("0");
+process.on("exit", () => {
+  try {
+    setAnimations("1");
+  } catch {
+    // The emulator is gone.
+  }
+});
+
 step(`installing ${apk}`);
 adb("install", "-r", apk);
 adb("shell", "pm", "clear", PACKAGE);
@@ -198,6 +222,7 @@ screenshot("2-unreachable");
 step(`connecting to ${engine} (typed without http://)`);
 await typeAddress(page, engine.replace(/^http:\/\//, ""));
 await waitFor("the Engine's Home", () => engineHomeLoaded(page, engine), 180_000);
+logBusiest();
 screenshot("3-engine-home");
 
 // The second Back leaves the app only if the connect screen is out of the history.
