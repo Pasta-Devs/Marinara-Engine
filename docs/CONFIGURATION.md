@@ -215,7 +215,7 @@ To find the notices server, and the proxy when an [outbound proxy](#outbound-htt
 
 ## Background model list refresh
 
-About a minute after startup and then once a day, the server refreshes the model lists Marinara saves for online services. It skips local endpoints, connections awaiting review and connections on disabled accounts.
+About a minute after startup and then once a day, the server refreshes the model lists Marinara saves for online services. It skips connections awaiting review or on disabled accounts. It also skips endpoints marked as local or recognized as local by their address, such as `localhost` or a private IP address.
 
 The server skips lists it fetched in the last 12 hours. If several models share a list, it refreshes that list once. After a failed refresh, the server waits a day before trying that list again. Each further failure doubles the wait, up to a week.
 
