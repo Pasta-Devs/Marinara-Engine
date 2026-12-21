@@ -5,6 +5,8 @@ import { createGenerationEventSink } from "../../packages/server/src/routes/gene
 import { runToolRounds, type ToolRoundsContext } from "../../packages/server/src/routes/generate/tool-rounds.js";
 import { stripTrailingToolAnnouncement } from "../../packages/server/src/services/game/gm-planning.js";
 import type { ChatMessage, ChatOptions } from "../../packages/server/src/services/llm/base-provider.js";
+import { AnthropicProvider } from "../../packages/server/src/services/llm/providers/anthropic.provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // Pins the tool-call rounds moved out of generate.routes.ts (#7573).
 
@@ -537,6 +539,76 @@ for (const [before, after] of [
   ],
 ]) {
   assert.equal(stripTrailingToolAnnouncement(before!), after, before);
+}
+
+// (g) Claude models with preserved thinking take a round's thinking blocks back only after the same messages. When the
+// fit trims the next round's history, its request goes without them; unchanged, both blocks go back in order.
+// https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
+{
+  const thinkingBlocks = [
+    { type: "thinking", thinking: "Look the fact up.", signature: "sig-a" },
+    { type: "thinking", thinking: "", signature: "sig-b" },
+  ];
+  const toolUse = { type: "tool_use", id: "toolu_1", name: "lookup", input: { topic: "doors" } };
+  const received: Array<Record<string, any>> = [];
+  const anthropic = await startFakeProvider((_request, response, raw) => {
+    const body = JSON.parse(raw);
+    received.push(body);
+    const answered = JSON.stringify(body.messages.at(-1)).includes("tool_result");
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(
+      JSON.stringify({
+        content: answered ? [{ type: "text", text: "Done." }] : [...thinkingBlocks, toolUse],
+        stop_reason: answered ? "end_turn" : "tool_use",
+        usage: { input_tokens: 9, output_tokens: 5 },
+      }),
+    );
+  });
+  try {
+    const history: ChatMessage[] = [
+      { role: "system", content: "Chat normally." },
+      { role: "user", content: "Old line.", contextKind: "history" },
+      { role: "assistant", content: "Old reply.", contextKind: "history" },
+      { role: "user", content: "Open the doors.", contextKind: "history" },
+    ];
+    // A fit near the context limit drops the oldest exchange from the second round on.
+    const trimming = async (messages: ChatMessage[], followUp?: unknown) =>
+      followUp ? messages.filter((message) => !message.content.startsWith("Old ")) : messages;
+    for (const [model, trims, keepsThinking] of [
+      ["claude-opus-5-6", true, false],
+      ["claude-sonnet-5-6", true, false],
+      ["claude-opus-5-5", true, false],
+      ["claude-opus-5-6", false, true],
+      // Claude Opus 5 does not check what came before a block: it keeps today's request.
+      ["claude-opus-5", true, true],
+    ] as const) {
+      received.length = 0;
+      const { ctx } = setup([], {
+        provider: new AnthropicProvider(`${anthropic.origin}/v1`, "fixture"),
+        requestOptions: () => ({ model, stream: false, reasoningEffort: "high" }),
+        streaming: false,
+        initialMessages: history,
+        tools: [{ type: "function", function: { name: "lookup", description: "", parameters: { type: "object" } } }],
+        ...(trims ? { fit: trimming } : {}),
+      });
+      assert.equal((await runToolRounds(ctx, "")).fullResponse, "Done.", model);
+      const [roundOne, roundTwo] = received;
+      assert.equal(received.length, 2, model);
+      assert.deepEqual(roundTwo.system, roundOne.system, model);
+      assert.deepEqual(roundTwo.tools, roundOne.tools, model);
+      const turn = roundTwo.messages.at(-2);
+      assert.deepEqual(
+        turn,
+        { role: "assistant", content: keepsThinking ? [...thinkingBlocks, toolUse] : [toolUse] },
+        `${model} ${trims ? "trimmed" : "unchanged"}: round one's thinking ${keepsThinking ? "goes back in order" : "stays out"}`,
+      );
+      assert.equal(roundTwo.messages.at(-1).content[0].type, "tool_result", model);
+      if (trims) assert.equal(roundTwo.messages.length, 3, `${model}: the trim reached the request`);
+      else assert.deepEqual(roundTwo.messages.slice(0, -2), roundOne.messages, "round two starts with round one");
+    }
+  } finally {
+    await anthropic.close();
+  }
 }
 
 console.info("Generate tool-rounds regression passed.");

@@ -31,6 +31,7 @@ import {
   isClaudeTemperatureOnlyModel,
   isGeminiSamplingIgnoredModel,
   isOpenAIAlwaysReasoningGpt5Model,
+  isClaudePreservedThinkingModel,
   isClaudeStrictRequestModel,
   isGeminiModel,
   isGeminiHeliumModel,
@@ -1072,6 +1073,9 @@ export class OpenAIProvider extends BaseLLMProvider {
       return geminiToolRound && metadata.reasoning_details ? { reasoning_details: metadata.reasoning_details } : {};
     }
     if (model && capabilityModelId(model).includes("claude")) {
+      // Preserved thinking ties a block to the messages before it, which the Engine rebuilds every turn: an earlier
+      // reply's thinking goes back only within its tool loop (a turn with tool calls), as on Anthropic connections.
+      if (!hasToolCalls && isClaudePreservedThinkingModel(model)) return {};
       // Anthropic takes a thinking block back only with the signature it was issued with. Claude behind an
       // OpenAI-compatible endpoint hands its thinking back as plain reasoning text, which the endpoint turns
       // into an unsigned thinking block and refuses (400 on the tool round after a roll_dice call, and on

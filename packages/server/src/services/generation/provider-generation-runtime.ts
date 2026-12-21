@@ -1,6 +1,7 @@
 import {
   capabilityModelId,
   isClaudeNoSamplingModel,
+  isClaudeStrictRequestModel,
   normalizeThinkingTagPairs,
   resolveManagedGenerationParameters,
   resolveProviderReasoningEffort,
@@ -262,7 +263,7 @@ export function resolveReasoningMacroValue(args: {
   chatParameters: unknown;
   baseReasoningEffort: GenerationParameterValues["reasoningEffort"] | undefined;
 }): string {
-  const { resolvedEffort } = resolveGenerationParameters({
+  const { resolvedEffort, providerReasoningEffort } = resolveGenerationParameters({
     connection: args.connection,
     chatMode: args.chatMode,
     chatParameters: args.chatParameters,
@@ -289,6 +290,14 @@ export function resolveReasoningMacroValue(args: {
       effectiveMaxContext: undefined,
     },
   });
+  // An OpenAI-compatible connection sends Off as low to the Claude models that cannot turn thinking off there.
+  if (
+    !resolvedEffort &&
+    providerReasoningEffort === "none" &&
+    args.connection.provider.toLowerCase() !== "anthropic" &&
+    isClaudeStrictRequestModel(args.connection.model)
+  )
+    return "low";
   return resolvedEffort ?? "off";
 }
 
