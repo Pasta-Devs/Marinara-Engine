@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -222,21 +223,24 @@ final class EngineChannel {
 
     /**
      * Gives the save up when the page sends nothing for 30 seconds of the app running. The wait counts them one at a
-     * time: Android freezes an app in the background, page included, and a freeze of any length then counts as one
-     * second, where a single 30-second deadline would come due as soon as the app thawed.
+     * time and leaves out a second whose count ran more than a second late: Android freezes an app in the background,
+     * page included, and that count then runs only when the app thaws. A single 30-second deadline would come due as
+     * soon as the app thawed.
      */
     private void waitForPiece(String id, Download download, int turn, long seconds) {
-        main.postDelayed(
+        long due = SystemClock.uptimeMillis() + 1000;
+        main.postAtTime(
             () -> {
                 if (downloads.get(id) != download || download.turn != turn) return;
-                if (seconds > 1) {
-                    waitForPiece(id, download, turn, seconds - 1);
+                long left = SystemClock.uptimeMillis() - due > 1000 ? seconds : seconds - 1;
+                if (left > 0) {
+                    waitForPiece(id, download, turn, left);
                     return;
                 }
                 Log.w(TAG, "Gave up a save: the Engine page sent nothing for 30 seconds");
                 failed(id, download);
             },
-            1000
+            due
         );
     }
 
