@@ -151,6 +151,21 @@ try {
   const alices = profileFiles.filter((file) => file.name.startsWith("characters/Alice"));
   assert.deepEqual(alices.map((file) => JSON.parse(file.text).data.description).sort(), ["Alice one", "Alice two"]);
 
+  // UTF-8 replaces a lone surrogate with U+FFFD. Number the second file before the writer sees the same path twice.
+  const collidingIds = [];
+  for (const name of ["book-\ud800", "book-\ufffd"]) {
+    collidingIds.push((await lorebooks.create({ name }))!.id);
+  }
+  const colliding = await app.inject({
+    method: "POST",
+    url: "/api/lorebooks/export-bulk",
+    payload: { ids: collidingIds, format: "compatible" },
+  });
+  const books = new Map(entriesOf(colliding).map((file) => [file.name, JSON.parse(file.text).name]));
+  assert.equal(books.get("book-\ufffd.json"), "book-\ud800");
+  assert.equal(books.get("book-\ufffd (2).json"), "book-\ufffd");
+  assert.equal(openZipArchive(colliding.rawPayload).getEntries().length, 2);
+
   // ── Chats: the bulk export streams, with one file per chat and the manifest last ──
   const chats = createChatsStorage(db);
   const chatIds = [];

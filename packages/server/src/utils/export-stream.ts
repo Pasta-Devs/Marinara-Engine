@@ -102,6 +102,8 @@ export async function* streamJsonWithSlot(
 
 /** Reserve a file name in one archive: a repeated name gets " (2)", " (3)" … instead of replacing an earlier file. */
 export function uniqueExportName(used: Set<string>, stem: string, extension: string): string {
+  // Reserve the name UTF-8 will write, so a lone surrogate cannot collide with a literal replacement character.
+  stem = stem.replace(/\p{Surrogate}/gu, "\ufffd");
   let name = `${stem}.${extension}`;
   for (let copy = 2; used.has(name.toLowerCase()); copy++) name = `${stem} (${copy}).${extension}`;
   used.add(name.toLowerCase());
