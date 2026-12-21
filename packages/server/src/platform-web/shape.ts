@@ -12,3 +12,9 @@ export type StandsInFor<Web, Node extends { [Name in Exclude<keyof Web, "default
 
 /** A web version of a platform module: exactly the platform module's exports, each usable where that one's is. */
 export type WebVersionOf<Web extends Platform, Platform extends { [Name in keyof Web]: unknown }> = [Web, Platform];
+
+/**
+ * The public members of a platform class's instances. A class with private members accepts only its own instances, so
+ * a web version builds one of these, checked member by member, and casts it to the class.
+ */
+export type PublicPart<Instance> = { [Name in keyof Instance]: Instance[Name] };
