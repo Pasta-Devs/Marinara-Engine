@@ -9,7 +9,10 @@
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
 // app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
-// modules load (native-modules.mjs), that its data, .env and log are in that user-data folder, that the app starts
+// modules and local model runtimes load (native-modules.mjs), that the server offers to download Claude Code, which
+// the app does not carry, and starts no download by itself, that on Windows and Linux the spell-checker keeps the
+// system's language (on Linux the app runs in Italian, which has no Chromium language file in the app), that its
+// data, .env and log are in that user-data folder, that the app starts
 // while its log file cannot be opened, that a full log keeps taking lines until it can rotate, that the update check
 // reports an install that is not a git checkout, that TLS files named by relative paths in its .env are read from the
 // .env's folder by the server and by the window (when openssl can make a certificate), and that nothing inside the
@@ -104,7 +107,15 @@ const {
 } = process.env;
 const env = {
   ...inherited,
-  ...(packaged ? { LOG_LEVEL: "info" } : { DATA_DIR: dataDir, MARINARA_ENV_FILE: envFile }),
+  // A packaged app carries no Claude Code: the computer's own one stays out of the test, so it shows what the app
+  // does on a computer without one. On Linux it runs in Italian, a language it carries no Chromium language file for.
+  ...(packaged
+    ? {
+        LOG_LEVEL: "info",
+        CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI: "false",
+        ...(process.platform === "linux" ? { LANGUAGE: "it", LANG: "it_IT.UTF-8" } : {}),
+      }
+    : { DATA_DIR: dataDir, MARINARA_ENV_FILE: envFile }),
   HOST: "127.0.0.1",
   AUTO_CREATE_DEFAULT_CONNECTION: "false",
   // The first step of the gate that lets this test add a Personal Extension (runServerExtension).
@@ -330,6 +341,36 @@ try {
   await runServerExtension();
 
   if (packaged) {
+    // The server offers to download Claude Code, with its size and checked against the hash its build wrote, and
+    // starts no download by itself: only a person's test or message does (checked again at the end).
+    const claudeCode = await api("/connections/claude-code");
+    assert.equal(claudeCode.state, "missing", `Claude Code: ${JSON.stringify(claudeCode)}`);
+    assert.ok(claudeCode.sizeBytes > 0, "the server knows the download's size");
+    console.log("[smoke] The app carries no Claude Code; the server offers to download it and has not started.");
+  }
+
+  if (packaged && process.platform !== "darwin") {
+    // Chromium runs in English where the app has no language file for the system's language (on Linux, Italian), and
+    // the spell-checker keeps the system's language (main.mjs).
+    const languages = await app?.evaluate(({ app: shell, session }) => ({
+      locale: shell.getLocale(),
+      system: shell.getPreferredSystemLanguages()[0] ?? "",
+      spelling: session.defaultSession.getSpellCheckerLanguages(),
+    }));
+    const base = (/** @type {string} */ code) => code.toLowerCase().split(/[-_]/u)[0];
+    if (process.platform === "linux") {
+      assert.equal(base(languages?.system ?? ""), "it", `the system's language is Italian: ${languages?.system}`);
+      assert.equal(base(languages?.locale ?? ""), "en", `Chromium runs in English: ${languages?.locale}`);
+    }
+    assert.equal(
+      base(languages?.spelling[0] ?? ""),
+      base(languages?.system ?? ""),
+      `the spell-checker checks ${languages?.system}: ${languages?.spelling}`,
+    );
+    console.log(`[smoke] Chromium runs in ${languages?.locale}; the spell-checker checks ${languages?.spelling}.`);
+  }
+
+  if (packaged) {
     // From here the app's lines reach the log file again (checked at the end).
     rmSync(logFile, { recursive: true, maxRetries: 10 });
     // A failed GitHub lookup answers 502 with the same install fields.
@@ -432,6 +473,7 @@ try {
     const storage = join(dataDir, "storage");
     assert.ok(existsSync(storage) && readdirSync(storage).length > 0, `the data is in ${dataDir}`);
     assert.ok(existsSync(envFile), `the .env is in ${dataDir}`);
+    assert.ok(!existsSync(join(dataDir, "sidecar-runtime", "claude-code")), "nothing started a Claude Code download");
     const rotated = `${logFile}.1`;
     assert.ok(existsSync(rotated) && lstatSync(rotated).isFile(), "the full log became server.log.1");
     const logFiles = [rotated, logFile].filter((file) => existsSync(file));

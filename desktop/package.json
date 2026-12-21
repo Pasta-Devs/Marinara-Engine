@@ -3,7 +3,7 @@
   "productName": "Marinara Engine",
   "version": "0.0.0",
   "private": true,
-  "description": "Marinara Engine's desktop app (Electron): starts the built server and shows the client in a window.",
+  "description": "A local, AI-powered chat, roleplay and game engine.",
   "license": "AGPL-3.0",
   "author": "Pasta-Devs",
   "homepage": "https://github.com/Pasta-Devs/Marinara-Engine",
