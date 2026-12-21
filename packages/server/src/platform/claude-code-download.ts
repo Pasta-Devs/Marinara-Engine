@@ -117,9 +117,11 @@ export async function downloadClaudeCodeBuild(
   } finally {
     await rm(scratch, { recursive: true, force: true, maxRetries: 3 });
   }
-  // The new build is in place: builds for an earlier SDK, and what an interrupted download left, go.
+  // The new build is in place: builds for an earlier SDK, and what an interrupted download left, go. A file Windows
+  // still holds open stays until the next download; the new build works either way.
   for (const entry of await readdir(root)) {
-    if (entry !== folderName) await rm(join(root, entry), { recursive: true, force: true, maxRetries: 3 });
+    if (entry === folderName) continue;
+    await rm(join(root, entry), { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
   }
   return join(root, folderName, build.program);
 }
