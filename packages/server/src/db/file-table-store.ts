@@ -544,8 +544,9 @@ export abstract class FileTableStore {
   private pinnedUnits = new Set<string>([UNASSIGNED_SHARD_KEY]);
   /** Monotonic access clock for LRU eviction (#5592). */
   private unitTouchCounter = 0;
-  /** The lowest cap a trimResidentChatUnits call is waiting on; the next flush-tail sweep applies it. */
+  /** The lowest cap of the trimResidentChatUnits calls still waiting on their flushes, and how many are waiting. */
   private requestedResidentCap: number | null = null;
+  private trimsInFlight = 0;
   /** Last time an unbounded query needed a whole lazy table resident (see releaseIdleTableLeases). */
   private lastUnboundedLeaseUse = 0;
   /** One pending deferred flush that lets read-only loads and idle leases shrink memory too. */
@@ -2019,18 +2020,27 @@ export abstract class FileTableStore {
   // Unit eviction (#5592)
 
   /**
-   * Hands `keep` to the sweep at the tail of the flush this awaits, the one safe trigger point. A
-   * sweep run here after the await could find the next flush already running and skip: a flush call
-   * that waited on ours starts it as soon as ours ends, before this method resumes (#11290). A
-   * configured cap below `keep` wins, and MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
+   * Every flush-tail sweep, the one safe trigger point, uses `keep` until the flushes this awaits are
+   * done, so the last of them ends with a sweep at `keep`. A sweep run here after the await could find
+   * the next flush already running and skip: a flush call that waited on ours starts it as soon as
+   * ours ends, before this method resumes (#11290). A configured cap below `keep` wins, and
+   * MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
    */
   async trimResidentChatUnits(keep: number) {
-    if (!residentChatEvictionDisabledByConfig()) {
-      const configured = getMaxResidentChatUnits();
-      const cap = Math.max(2, configured > 0 ? Math.min(configured, keep) : keep);
-      this.requestedResidentCap = Math.min(this.requestedResidentCap ?? cap, cap);
+    if (residentChatEvictionDisabledByConfig()) {
+      await this.flush(true, true);
+      return;
     }
-    await this.flush(true, true);
+    const configured = getMaxResidentChatUnits();
+    const cap = Math.max(2, configured > 0 ? Math.min(configured, keep) : keep);
+    this.requestedResidentCap = Math.min(this.requestedResidentCap ?? cap, cap);
+    this.trimsInFlight += 1;
+    try {
+      await this.flush(true, true);
+    } finally {
+      this.trimsInFlight -= 1;
+      if (this.trimsInFlight === 0) this.requestedResidentCap = null;
+    }
   }
 
   /**
@@ -2119,14 +2129,13 @@ export abstract class FileTableStore {
    * (c) the just-flushed state means a clean unit is genuinely durable.
    * Multi-call storage flows can still lose a unit between their awaited
    * steps — that degrades to a reload (their write conditions carry a
-   * scope-resolvable conjunct), never to data loss. The cap is the one a
-   * waiting trimResidentChatUnits call asked for, else the configured one.
+   * scope-resolvable conjunct), never to data loss. The cap is the lowest one
+   * a still-waiting trimResidentChatUnits call asked for, else the configured one.
    */
   private maybeEvictUnits() {
     if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
     if (this.activeFlush || this.activeTransactionCount > 0 || this.txContext.getStore()) return;
     const cap = this.requestedResidentCap ?? getMaxResidentChatUnits();
-    this.requestedResidentCap = null;
     if (cap === 0) return;
     const evictable = [...this.loadedUnits].filter((key) => !this.pinnedUnits.has(key));
     if (evictable.length <= cap) return;

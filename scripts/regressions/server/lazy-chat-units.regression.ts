@@ -1287,6 +1287,47 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   }
 }
 
+// The same holds for a trim that joins a flush already running: chats written during that flush cannot leave at its
+// end, so the cap must still apply when the next flush, the one the trim waits for, has saved them.
+
+{
+  const dir = tempStorageDir();
+  delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+  const chatIds = ["chat-a", "chat-b", "chat-c", "chat-d"];
+  for (const chat of chatIds) {
+    writeShard(dir, "chats", chat, [chatRow(chat)]);
+    writeShard(dir, "messages", chat, [messageRow(`m-${chat}`, chat, chat)]);
+  }
+  let duringFlush: (() => Promise<void>) | null = null;
+  const db = await createFileNativeDB({
+    beforeTableWrite: async () => {
+      const step = duringFlush;
+      duringFlush = null;
+      await step?.();
+    },
+  });
+  let trim: Promise<void> | undefined;
+  try {
+    for (const chat of chatIds) await db.select().from(messages).where(eq(messages.chatId, chat));
+    await db.update(messages).set({ content: "edited" }).where(eq(messages.id, "m-chat-d"));
+    duringFlush = async () => {
+      await db
+        .update(messages)
+        .set({ content: "written during the flush" })
+        .where(inArray(messages.chatId, ["chat-a", "chat-b", "chat-c"]));
+      trim = db._fileStore.trimResidentChatUnits(2);
+    };
+    await db._fileStore.flush();
+    await trim;
+    const loaded = [...loadedUnitsOf(db)].filter((key) => chatIds.includes(key));
+    assert.ok(loaded.length <= 2, `a trim that joined a running flush still ends at its cap (loaded: ${loaded})`);
+  } finally {
+    await trim;
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ── A cold chat's shard is read through the store without loading the chat ──
 
 {
