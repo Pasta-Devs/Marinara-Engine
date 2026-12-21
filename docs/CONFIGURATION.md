@@ -213,6 +213,14 @@ Forks can point `MARINARA_NOTICES_URL` at their own file.
 
 To find the notices server, and the proxy when an [outbound proxy](#outbound-http-proxy) is on, Marinara reads the hosts file and asks the DNS servers directly. Names that only your local network knows, such as `.local` names or short names without a domain other than `localhost`, do not work. On Termux, the DNS servers are the ones in `$PREFIX/etc/resolv.conf`: Google's `8.8.8.8` and `8.8.4.4` unless you edit that file.
 
+## Background model list refresh
+
+About a minute after startup and then once a day, the server refreshes the model lists Marinara saves for online services. It skips local endpoints, connections awaiting review and connections on disabled accounts.
+
+The server skips lists it fetched in the last 12 hours. If several models share a list, it refreshes that list once. After a failed refresh, the server waits a day before trying that list again. Each further failure doubles the wait, up to a week.
+
+To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. You can still use **Refresh model list** in **Connections**.
+
 ## Optional multiplayer
 
 Share a new Conversation, Roleplay or Game Mode session with friends. Everyone runs their own Marinara. Only the host needs an AI account for replies. An existing chat can supply the setup, but its messages, notes and memories stay private.
@@ -384,6 +392,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `AUTO_UPDATE_ENABLED` | `true` | Whether Git-based launchers fetch and apply updates before startup. `false` opts out from the next launch. The launcher still checks read-only for newer releases and prints a reminder. `--skip-update` skips both checks for one start. |
 | `MARINARA_NOTICES_ENABLED` | `true` | Whether the server fetches maintainer notices. See [Marinara notices](#marinara-notices). |
 | `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. Its host must be in the hosts file or DNS. See [Marinara notices](#marinara-notices). |
+| `MODEL_CATALOG_REFRESH` | `true` | Whether the server refreshes saved model lists in the background. See [Background model list refresh](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | project-root `.env` | Path override for the `.env` file. Set before startup. |
 | `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Generations → Overall Generations**, on by default), which queues image and video jobs per account. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | How long a request waits for a free slot before it fails. `0` waits forever. |
