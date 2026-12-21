@@ -224,6 +224,16 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 공지 서버를 찾을 때, 그리고 [아웃바운드 프록시](#outbound-http-proxy)가 켜져 있으면 그 프록시를 찾을 때도 Marinara는 hosts 파일을 읽고 DNS 서버에 직접 조회합니다. `.local` 이름이나 도메인 없는 짧은 이름(`localhost` 제외)처럼 내 로컬 네트워크에서만 통하는 이름은 동작하지 않습니다. Termux에서는 `$PREFIX/etc/resolv.conf`에 적힌 DNS 서버를 씁니다. 이 파일을 수정하지 않았다면 Google의 `8.8.8.8`과 `8.8.4.4`입니다.
 
+<a id="background-model-list-refresh"></a>
+
+## 백그라운드에서 모델 목록 새로고침
+
+서버는 시작한 지 약 1분 후에, 그다음부터는 하루에 한 번씩 Marinara가 온라인 서비스별로 저장한 모델 목록을 새로 고칩니다. 검토 대기 중인 연결과 비활성화된 계정의 연결은 건너뜁니다. 로컬로 표시한 엔드포인트와 `localhost`나 사설 IP 주소처럼 주소를 보고 로컬로 판단할 수 있는 엔드포인트도 건너뜁니다.
+
+서버는 지난 12시간 동안 가져온 목록을 건너뜁니다. 여러 모델이 같은 목록을 공유하면 한 번만 새로 고칩니다. 새로고침에 실패하면 하루 뒤에 해당 목록을 다시 새로 고칩니다. 이후에도 실패할 때마다 대기 시간이 두 배로 늘어나며 최대 1주일까지 기다립니다.
+
+백그라운드 새로고침을 끄려면 `MODEL_CATALOG_REFRESH=false`로 설정하고 서버를 다시 시작하세요. 값은 정확히 `false`여야 합니다. 이 기능을 꺼도 **Connections**(연결)에서 **Refresh model list**(모델 목록 새로고침)를 눌러 직접 새로 고칠 수 있습니다.
+
 <a id="optional-multiplayer"></a>
 
 ## 선택적 멀티플레이어
@@ -409,6 +419,7 @@ Conversation 일정은 호스트가 실행합니다. 일부 명령과 도구는 
 | `AUTO_UPDATE_ENABLED` | `true` | Git 기반 런처가 시작 전에 업데이트를 받아 적용할지 정합니다. `false`로 설정하면 다음 실행부터 받지 않습니다. 이때도 런처는 새 릴리스가 있는지 읽기 전용으로 확인하고 안내를 출력합니다. `--skip-update`를 쓰면 이번 한 번만 두 확인을 모두 건너뜁니다. |
 | `MARINARA_NOTICES_ENABLED` | `true` | 서버가 메인테이너 공지를 가져올지 정합니다. [Marinara 공지](#marinara-notices)를 참고하세요. |
 | `MARINARA_NOTICES_URL` | `notices` 브랜치의 `notices.json` | 포크와 미러를 위한 공지 파일 재정의입니다. 같은 방식으로 검증되며, `https://github.com/Pasta-Devs/` 밖을 가리키는 링크는 제거됩니다. 이 URL의 호스트는 hosts 파일이나 DNS에 있어야 합니다. [Marinara 공지](#marinara-notices)를 참고하세요. |
+| `MODEL_CATALOG_REFRESH` | `true` | 서버가 저장된 모델 목록을 백그라운드에서 새로 고칠지 정합니다. [백그라운드에서 모델 목록 새로고침](#background-model-list-refresh)을 참고하세요. |
 | `MARINARA_ENV_FILE` | 프로젝트 최상위의 `.env` | `.env` 파일 경로를 재정의합니다. 시작하기 전에 설정하세요. |
 | `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | 서버 전체에서 동시에 보내는 이미지나 동영상 요청 수의 상한입니다. 로컬 ComfyUI나 SwarmUI의 VRAM이 부족하면 1-2로 낮추세요. `0`은 상한을 없앱니다. 잘못된 값은 경고를 남기고 무시합니다. 일괄 작업은 마지막 자리를 차지하지 않습니다. **Settings → Generations → Overall Generations**(설정 → 생성 → 전체 생성)에 있는 **Queue media generation requests**(미디어 생성 요청 대기열 사용) 위에 추가로 적용됩니다. 이 설정은 기본적으로 켜져 있으며 계정마다 이미지와 동영상 작업을 대기열에 넣습니다. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000`(10분) | 요청이 빈 자리를 기다리다 실패하기까지의 시간입니다. `0`이면 무한정 기다립니다. |

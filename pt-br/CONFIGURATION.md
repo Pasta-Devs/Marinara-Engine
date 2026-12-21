@@ -224,6 +224,16 @@ Forks podem apontar `MARINARA_NOTICES_URL` para o próprio arquivo.
 
 Para encontrar o servidor de avisos, e o proxy quando um [proxy de saída](#outbound-http-proxy) está ativo, Marinara lê o arquivo hosts e consulta diretamente os servidores DNS. Não funcionam nomes que só a sua rede local conhece, como os nomes `.local` ou os nomes curtos sem domínio que não sejam `localhost`. No Termux, os servidores DNS são os que estão em `$PREFIX/etc/resolv.conf`: os do Google, `8.8.8.8` e `8.8.4.4`, a menos que você edite esse arquivo.
 
+<a id="background-model-list-refresh"></a>
+
+## Atualização das listas de modelos em segundo plano
+
+Cerca de um minuto após a inicialização e depois uma vez por dia, o servidor atualiza as listas de modelos que o Marinara salva para os serviços online. Ele ignora as conexões que aguardam revisão e as de contas desativadas. Também ignora os servidores marcados como locais e os que reconhece como locais pelo endereço, como `localhost` ou um endereço IP privado.
+
+O servidor ignora as listas que buscou nas últimas 12 horas. Se vários modelos compartilham uma lista, ele a atualiza uma única vez. Se a atualização falhar, o servidor espera um dia antes de tentar atualizar essa lista de novo. A cada nova falha, o tempo de espera dobra, até o limite de uma semana.
+
+Para desativar a atualização em segundo plano, defina `MODEL_CATALOG_REFRESH=false` e reinicie o servidor. O valor precisa ser exatamente `false`. Em **Connections** (Conexões), você ainda pode atualizar a lista manualmente com **Refresh model list** (atualizar a lista de modelos).
+
 <a id="optional-multiplayer"></a>
 
 ## Multijogador opcional
@@ -409,6 +419,7 @@ As tabelas anteriores cobrem controle de acesso, armazenamento, log, tempos limi
 | `AUTO_UPDATE_ENABLED` | `true` | Define se os inicializadores baseados em Git buscam e aplicam atualizações antes de iniciar. `false` desliga isso a partir do próximo início. O inicializador ainda faz uma checagem somente leitura de versões publicadas mais novas e imprime um lembrete. `--skip-update` pula as duas checagens em um único início. |
 | `MARINARA_NOTICES_ENABLED` | `true` | Define se o servidor busca os avisos dos mantenedores. Veja [Avisos do Marinara](#marinara-notices). |
 | `MARINARA_NOTICES_URL` | `notices.json` na branch `notices` | Substitui o arquivo de avisos, para forks e espelhos. O arquivo é validado do mesmo jeito, e links fora de `https://github.com/Pasta-Devs/` são descartados. O host dessa URL precisa estar no arquivo hosts ou no DNS. Veja [Avisos do Marinara](#marinara-notices). |
+| `MODEL_CATALOG_REFRESH` | `true` | Define se o servidor atualiza em segundo plano as listas de modelos salvas. Veja [Atualização das listas de modelos em segundo plano](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | o `.env` na raiz do projeto | Caminho alternativo para o arquivo `.env`. Defina antes de iniciar. |
 | `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Número máximo de requisições de imagem ou vídeo ao mesmo tempo, no servidor inteiro. Diminua para 1-2 se um ComfyUI ou SwarmUI local ficar sem VRAM. `0` remove o teto. Valores inválidos são ignorados com um aviso. Tarefas em lote nunca ocupam a última vaga. Funciona além da opção **Queue media generation requests** (enfileirar requisições de geração de mídia), em **Settings → Generations → Overall Generations** (Configurações → Gerações → Gerações em geral), ligada por padrão, que enfileira as tarefas de imagem e de vídeo por conta. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | Quanto tempo uma requisição espera por uma vaga livre antes de falhar. `0` espera para sempre. |
