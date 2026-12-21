@@ -6,10 +6,10 @@ import type * as Web from "./env-file-watcher.js";
 export type Shape = WebVersionOf<typeof Web, typeof Platform>;
 
 /**
- * index.ts starts the watcher at start-up and stops it at shutdown. It watches nothing. A reload answers null, as it
- * does on a computer when the .env file is missing.
+ * index.ts starts the watcher at start-up and stops it at shutdown. It watches nothing. A reload finds nothing to change,
+ * as it does on a computer with no .env file (null would mean the reload failed).
  */
 export const startEnvWatcher: typeof Platform.startEnvWatcher = () => ({
   stop() {},
-  reloadNow: () => null,
+  reloadNow: () => ({ added: [], updated: [], removed: [], unchanged: [] }),
 });

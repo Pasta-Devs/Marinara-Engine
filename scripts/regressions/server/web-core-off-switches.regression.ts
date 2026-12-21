@@ -239,7 +239,8 @@ const CHECKS: Record<string, Record<string, Check>> = {
   "env-file-watcher": {
     startEnvWatcher: (value) => {
       const handle = value();
-      assert.equal(handle.reloadNow(), null);
+      // Node's reload with no .env file and no keys loaded from one; null would claim the reload failed.
+      assert.deepEqual(handle.reloadNow(), { added: [], updated: [], removed: [], unchanged: [] });
       assert.equal(handle.stop(), undefined);
     },
   },
