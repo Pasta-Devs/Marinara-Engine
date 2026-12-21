@@ -85,7 +85,6 @@ async function buildForPhone(): Promise<typeof computer> {
   );
   return import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
 }
-const phone = await buildForPhone();
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 /** What a call gives: its value, or the class and code of what it throws. */
@@ -106,6 +105,7 @@ const settled = (promise: Promise<unknown>) =>
 const TEXTS = ["", "sk-ant-api03-abc_DEF-123", "ключ 🔑 鍵 é", "\ud800 lone half", "x".repeat(70_000)];
 
 try {
+  const phone = await buildForPhone();
   await runNamedCases([
     {
       name: "utils/crypto.ts: an API key saved on a computer opens on a phone, and one saved on a phone on a computer",
