@@ -15,6 +15,7 @@ import { writeFileAtomic } from "./atomic-write.js";
 import { assertInsideDir, resolveInside } from "../utils/security.js";
 import { sleep } from "../utils/sleep.js";
 import { dataPath } from "./data-layout.js";
+import { getHostCapabilities } from "./host.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -311,6 +312,7 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
 
 /** The checkout's commit as `git rev-parse HEAD` prints it. Throws when git or the checkout is missing. */
 export async function monorepoGitHead(): Promise<string> {
+  if (!getHostCapabilities().sourceCheckout) throw new Error("This install is not a source checkout");
   const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], {
     cwd: getMonorepoRoot(),
     timeout: 5_000,

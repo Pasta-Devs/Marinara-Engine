@@ -338,6 +338,11 @@ export function isLiteBuild() {
   return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
 }
 
+/** The packaged desktop app started the server: its shell (desktop/main.mjs) sets MARINARA_PACKAGED_APP to "true". */
+export function isPackagedDesktopApp() {
+  return process.env.MARINARA_PACKAGED_APP === "true";
+}
+
 export function getGifApiKey() {
   return normalizeEnvValue(process.env.GIPHY_API_KEY);
 }
