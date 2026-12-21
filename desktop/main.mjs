@@ -1,12 +1,25 @@
 // @ts-check
 // The desktop app's main process (Electron). It starts the built server (packages/server/dist) as its child on
 // Electron's own Node, shows the built client in one window once the server is ready, and on quit stops the server
-// through its graceful shutdown so pending saves are written. Run from a checkout, the server keeps the checkout's own
-// settings: the same .env, data folder, HOST, PORT and TLS files that `pnpm start` uses. Packaged (package.mjs), the
-// app holds the Engine beside this file and keeps the data, the .env and a log file in its user-data folder.
+// through its graceful shutdown so pending saves are written. A tray icon opens the window again, opens the server's
+// address in the system browser and quits. With Keep running on, closing the window frees it (its page and renderer
+// process go) while the server stays. Run from a checkout, the server keeps the checkout's own settings: the same .env,
+// data folder, HOST, PORT and TLS files that `pnpm start` uses. Packaged (package.mjs), the app holds the Engine beside
+// this file and keeps the data, the .env and a log file in its user-data folder.
 //
 // Flags: --devtools opens the DevTools; --hidden never shows the window (the smoke test).
-import { app, BrowserWindow, dialog, session, shell } from "electron";
+import {
+  app,
+  BaseWindow,
+  BrowserWindow,
+  dialog,
+  Menu,
+  nativeImage,
+  Notification,
+  session,
+  shell,
+  Tray,
+} from "electron";
 import { fork } from "node:child_process";
 import {
   chmodSync,
@@ -17,6 +30,7 @@ import {
   openSync,
   readFileSync,
   renameSync,
+  writeFileSync,
   writeSync,
 } from "node:fs";
 import { createServer, isIP } from "node:net";
@@ -60,6 +74,70 @@ const settingsFolder = dataDir ? dirname(envFile) : root;
 // A packaged app has no terminal, so its output and its server's also go to this file.
 const logFile = dataDir ? join(dataDir, "logs", "server.log") : null;
 const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
+
+// The words the shell shows: its tray menu, the notice the first time the window closes and the app stays, and the
+// restart question.
+// ponytail: English only, because the shell has no translations yet. The upgrade path is the client's locale catalogs
+// (packages/client/src/localization/locales), read here for app.getPreferredSystemLanguages().
+const text = {
+  open: "Open Marinara Engine",
+  openInBrowser: "Open in browser",
+  keepRunning: "Keep running when the window is closed",
+  hardwareAcceleration: "Hardware acceleration",
+  quit: "Quit Marinara Engine",
+  stillRunning: "Marinara Engine is still running",
+  whereItIs:
+    process.platform === "win32"
+      ? "Its icon is in the notification area of the taskbar, under the arrow if Windows hides it. Click the icon to open the window again, or right-click it and choose Quit Marinara Engine."
+      : process.platform === "darwin"
+        ? "Its icon is in the menu bar. Click the icon to open the window again or to choose Quit Marinara Engine."
+        : "Its icon is in the system tray. Click the icon to open the window again, or open its menu and choose Quit Marinara Engine.",
+  restartQuestion: (/** @type {boolean} */ on) =>
+    `Restart Marinara Engine to turn hardware acceleration ${on ? "on" : "off"}?`,
+  restartDetail: "The change takes effect the next time Marinara Engine starts.",
+  restartNow: "Restart now",
+  restartLater: "Later",
+};
+
+// The shell's own settings, in one file in the user-data folder. They are read before the app is ready, because
+// hardware acceleration can only be turned off then; a missing, unreadable or malformed file gives the defaults. Keep
+// running is off on Linux: a desktop there may show no tray at all (stock GNOME), Electron cannot tell, and an app
+// nobody can see or quit is worse than its memory. The switch is in the tray menu, so only someone with a tray turns
+// it on.
+const settingsFile = join(app.getPath("userData"), "desktop-settings.json");
+const defaultSettings = { keepRunning: process.platform !== "linux", hardwareAcceleration: true, noticeShown: false };
+
+function readSettings() {
+  /** @type {any} */
+  let saved;
+  try {
+    saved = JSON.parse(readFileSync(settingsFile, "utf8"));
+  } catch {
+    // No file yet, or one that cannot be read or parsed: the defaults.
+  }
+  const settings = { ...defaultSettings };
+  for (const key of /** @type {(keyof typeof settings)[]} */ (Object.keys(settings))) {
+    if (typeof saved?.[key] === "boolean") settings[key] = saved[key];
+  }
+  return settings;
+}
+const settings = readSettings();
+
+/** Writes the settings to a new file and renames it over the old one, so a crash mid-write leaves the old file whole. */
+function saveSettings() {
+  const temporary = `${settingsFile}.tmp`;
+  try {
+    mkdirSync(dirname(settingsFile), { recursive: true });
+    writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`, { flush: true });
+    renameSync(temporary, settingsFile);
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] Could not save the desktop app's settings in ${settingsFile}: ${error}\n\n`);
+  }
+}
+
+// Off, Chromium draws in software and the app stays off the GPU, which leaves its memory to local models.
+const hardwareAcceleration = settings.hardwareAcceleration;
+if (!hardwareAcceleration) app.disableHardwareAcceleration();
 
 /**
  * The server's address and certificate, read before each start of the server: an in-app restart applies a changed
@@ -119,7 +197,23 @@ let window = null;
 let windowOrigin = "";
 /** @type {import("node:child_process").ChildProcess | null} */
 let server = null;
+/** Whether the running server has sent its ready message: false while it starts or restarts. */
+let serverReady = false;
+/** @type {Set<() => void>} What was asked for while the server was not ready: it runs once the server is. */
+const waitingForServer = new Set();
+/** The app is on its way out: quitting, restarting or failing. */
 let quitting = false;
+/** @type {Tray | null} */
+let tray = null;
+/**
+ * @type {Electron.Menu | null} The tray's menu, built again when a switch changes. Exported for the smoke test, which
+ * clicks its items the way a person does; only code in this process can import it.
+ */
+export let trayMenu = null;
+/** @type {Notification | null} The notice, kept so that its failure is heard. */
+let notice = null;
+/** @type {BaseWindow | null} Windows only: a hidden window that hears the session end (stopServerBeforeSessionEnds). */
+let sessionWindow = null;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -169,6 +263,7 @@ const logLocation = () => (logFile ? `Its log is in ${logFile}.` : "Its log is i
 
 /** Explains why the app cannot go on, then quits. The smoke test (--hidden) gets the text without a dialog. */
 function fail(/** @type {string} */ message) {
+  quitting = true;
   process.stderr.write(`\n  [ERROR] ${message}\n\n`);
   if (!hidden) dialog.showErrorBox("Marinara Engine could not start", message);
   app.exit(1);
@@ -179,7 +274,32 @@ function openOutside(/** @type {string} */ url) {
   if (/^https?:/u.test(url)) void shell.openExternal(url);
 }
 
+/** Runs an action now when the server is ready, or once it is (it is starting or restarting). */
+function whenServerReady(/** @type {() => void} */ action) {
+  if (serverReady) action();
+  else waitingForServer.add(action);
+}
+
+/** The tray's Open, a click on the Dock icon and a second start: shows the window, made again if it was closed. */
+function openWindow() {
+  whenServerReady(showWindow);
+}
+
+/** The tray's Open in browser: the server's address, the one the window loads, in the system browser. */
+function openInBrowser() {
+  whenServerReady(() => openOutside(connection.origin));
+}
+
 function showWindow() {
+  if (quitting) return;
+  if (!window) return createWindow();
+  if (hidden) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+}
+
+function createWindow() {
   window = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -214,9 +334,123 @@ function showWindow() {
   if (devTools) window.webContents.openDevTools({ mode: "detach" });
   window.on("closed", () => {
     window = null;
+    if (quitting) return;
+    // Keep running: the window and its page are gone, so their renderer process exits; the server and the tray stay.
+    // Without a tray (it could not be made) nobody could reach the app, so it quits.
+    if (settings.keepRunning && tray) tellStillRunningOnce();
+    else app.quit();
   });
   windowOrigin = connection.origin;
   void window.loadURL(windowOrigin);
+}
+
+/** The Engine's icon at the tray's size, from its 512 px file, with sharper copies for high-density screens. */
+function trayIcon() {
+  const source = nativeImage.createFromPath(join(root, "packages/client/dist/icon-512.png"));
+  // In points: macOS's menu bar icons are about 18 high and Windows's notification area icons 16. Linux sends the
+  // largest copy and the panel scales it.
+  const size = process.platform === "darwin" ? 18 : process.platform === "win32" ? 16 : 24;
+  const icon = nativeImage.createEmpty();
+  for (const scaleFactor of [1, 1.25, 1.5, 2]) {
+    const pixels = Math.round(size * scaleFactor);
+    icon.addRepresentation({
+      scaleFactor,
+      buffer: source.resize({ width: pixels, height: pixels, quality: "best" }).toPNG(),
+    });
+  }
+  return icon;
+}
+
+function createTray() {
+  tray = new Tray(trayIcon());
+  tray.setToolTip("Marinara Engine");
+  // Windows and Linux open the window on a click and show the menu on a right-click. On macOS a click shows the
+  // menu, as menu bar apps do.
+  if (process.platform !== "darwin") tray.on("click", openWindow);
+  updateTrayMenu();
+}
+
+/** Builds the tray's menu from the settings. Linux shows a changed menu only once it is set again. */
+function updateTrayMenu() {
+  trayMenu = Menu.buildFromTemplate([
+    { id: "open", label: text.open, click: openWindow },
+    { id: "open-in-browser", label: text.openInBrowser, click: openInBrowser },
+    { type: "separator" },
+    {
+      id: "keep-running",
+      label: text.keepRunning,
+      type: "checkbox",
+      checked: settings.keepRunning,
+      click: (item) => {
+        settings.keepRunning = item.checked;
+        saveSettings();
+        updateTrayMenu();
+      },
+    },
+    {
+      id: "hardware-acceleration",
+      label: text.hardwareAcceleration,
+      type: "checkbox",
+      checked: settings.hardwareAcceleration,
+      click: (item) => void changeHardwareAcceleration(item.checked),
+    },
+    { type: "separator" },
+    { id: "quit", label: text.quit, click: () => app.quit() },
+  ]);
+  tray?.setContextMenu(trayMenu);
+}
+
+/** Saves the hardware acceleration switch and offers the restart it needs. */
+async function changeHardwareAcceleration(/** @type {boolean} */ on) {
+  settings.hardwareAcceleration = on;
+  saveSettings();
+  updateTrayMenu();
+  // Back to what this run started with: there is nothing to restart for.
+  if (on === hardwareAcceleration) return;
+  // A menu bar menu does not bring the app forward, and its question would open behind other apps.
+  if (process.platform === "darwin" && !hidden) app.focus({ steal: true });
+  const { response } = await dialog.showMessageBox({
+    type: "question",
+    message: text.restartQuestion(on),
+    detail: text.restartDetail,
+    buttons: [text.restartNow, text.restartLater],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0 && !quitting) restart();
+}
+
+/**
+ * Starts the app again through the same graceful stop as Quit. Electron starts the new copy once this process has
+ * exited, and this process exits only after its server has (superviseServer), so the new copy finds the server's port
+ * and data folder free.
+ */
+function restart() {
+  // An AppImage runs from a mount that goes away with it, so the new copy starts from the AppImage file.
+  const { APPIMAGE, APPDIR } = process.env;
+  const appImage = APPIMAGE && APPDIR && process.execPath.startsWith(APPDIR) ? APPIMAGE : null;
+  app.relaunch(appImage ? { execPath: appImage, args: process.argv.slice(1) } : undefined);
+  app.quit();
+}
+
+/**
+ * The first time the window closes and the app stays, it says once where it went. Windows shows the tray icon's own
+ * notification, which needs no Start menu entry. macOS and Linux show a system notification, or a message box where
+ * that cannot show (macOS refuses notifications to an unsigned app, or to one they are turned off for).
+ */
+function tellStillRunningOnce() {
+  if (settings.noticeShown) return;
+  settings.noticeShown = true;
+  saveSettings();
+  if (process.platform === "win32" && tray) {
+    return tray.displayBalloon({ title: text.stillRunning, content: text.whereItIs, icon: trayIcon() });
+  }
+  const showBox = () =>
+    void dialog.showMessageBox({ type: "info", message: text.stillRunning, detail: text.whereItIs });
+  if (!Notification.isSupported()) return showBox();
+  notice = new Notification({ title: text.stillRunning, body: text.whereItIs, silent: true });
+  notice.once("failed", showBox);
+  notice.show();
 }
 
 /**
@@ -226,7 +460,9 @@ function showWindow() {
  */
 function moveWindow(attempt = 1) {
   window?.loadURL(windowOrigin).catch(() => {
-    const current = window?.webContents.getURL();
+    // Closed while it moved: the next window opens the new address.
+    if (!window || window.isDestroyed()) return;
+    const current = window.webContents.getURL();
     // On the next turn: a load started while the page's own navigation starts fails at once.
     if (attempt < 5 && current && new URL(current).origin !== windowOrigin) setImmediate(moveWindow, attempt + 1);
   });
@@ -265,22 +501,31 @@ async function superviseServer() {
     child.stdout?.on("data", (chunk) => process.stdout.write(chunk));
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
     server = child;
+    serverReady = false;
     child.on("message", (/** @type {{ type?: unknown } | null} */ message) => {
       if (message?.type !== "marinara:ready") return;
       // A quit during startup can reach the server before it listens for the stop message: ask again.
       if (quitting) return void child.send(STOP_MESSAGE);
+      serverReady = true;
       if (!ready) showWindow();
-      // A restart onto another address (a changed HOST, PORT or TLS setting) moves the window there.
-      else if (connection.origin !== windowOrigin) {
-        windowOrigin = connection.origin;
-        moveWindow();
+      // With the window closed there is nothing to move or reload: the next window opens the server's new address.
+      else if (window) {
+        // A restart onto another address (a changed HOST, PORT or TLS setting) moves the window there.
+        if (connection.origin !== windowOrigin) {
+          windowOrigin = connection.origin;
+          moveWindow();
+        }
+        // After an in-app restart the page reloads itself; after a crash it needs a reload.
+        else if (lastCode !== RESTART_EXIT_CODE) window.reload();
       }
-      // After an in-app restart the page reloads itself; after a crash it needs a reload.
-      else if (lastCode !== RESTART_EXIT_CODE) window?.reload();
       ready = true;
+      const waiting = [...waitingForServer];
+      waitingForServer.clear();
+      for (const action of waiting) action();
     });
     lastCode = await exitCode(child);
     server = null;
+    serverReady = false;
     if (quitting) return app.exit(lastCode);
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
@@ -291,13 +536,43 @@ async function superviseServer() {
   }
 }
 
-/** Quit: ask the server to stop the way SIGTERM does on every system, and kill it only if it overruns the bound. */
-function stopServer() {
-  quitting = true;
-  window?.destroy();
+/** Asks the server to stop the way SIGTERM does on every system, and kills it only if it overruns the bound. */
+function askServerToStop() {
   if (server?.connected) server.send(STOP_MESSAGE);
   else server?.kill("SIGTERM");
   setTimeout(() => server?.kill("SIGKILL"), STOP_TIMEOUT_MS).unref();
+}
+
+/** Quit: closes the window and stops the server. The app exits once the server has (superviseServer). */
+function stopServer() {
+  quitting = true;
+  window?.destroy();
+  askServerToStop();
+}
+
+/**
+ * Windows ends a session (shut down, restart, sign out) without before-quit: Electron tells every window, then ends
+ * the app and its child processes as soon as the handlers return (native_window_views_win.cc in Electron). So the
+ * server is asked to stop here and this waits for it, up to Quit's bound. The window is left alone: it may be the one
+ * whose message is being handled.
+ */
+function stopServerBeforeSessionEnds() {
+  const child = server;
+  if (!quitting) {
+    quitting = true;
+    askServerToStop();
+  }
+  /** A pid that has exited answers ESRCH, also while this process still holds its handle. */
+  const running = () => {
+    try {
+      return process.kill(/** @type {number} */ (child?.pid), 0);
+    } catch {
+      return false;
+    }
+  };
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  const deadline = Date.now() + STOP_TIMEOUT_MS;
+  while (child && running() && Date.now() < deadline) Atomics.wait(pause, 0, 0, 50);
 }
 
 /**
@@ -334,26 +609,39 @@ async function start() {
         `to another value in ${envFile}.`,
     );
   }
+  // Without a tray (a Linux desktop with no tray host can still have one made, unseen) the app keeps working, and
+  // closing the window quits it.
+  try {
+    createTray();
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] Could not show the tray icon: ${error}\n\n`);
+  }
+  if (process.platform === "win32") {
+    sessionWindow = new BaseWindow({ show: false, skipTaskbar: true, focusable: false, width: 1, height: 1 });
+    sessionWindow.on("session-end", stopServerBeforeSessionEnds);
+  }
   void superviseServer();
 }
 
 if (!app.requestSingleInstanceLock()) {
-  // Another copy is open: it comes to the front instead (second-instance below).
+  // Another copy is open: it shows its window instead (second-instance below).
   app.quit();
 } else {
-  app.on("second-instance", () => {
-    if (!window) return;
-    if (window.isMinimized()) window.restore();
-    window.show();
-    window.focus();
-  });
-  // Closing the window quits the app, and quitting stops the server first.
-  app.on("window-all-closed", () => app.quit());
+  app.on("second-instance", openWindow);
+  // macOS: a click on the Dock icon opens the window again.
+  app.on("activate", openWindow);
+  // The window's closed handler decides whether the app stays (Keep running) or quits; without this listener
+  // Electron would quit on its own.
+  app.on("window-all-closed", () => {});
+  // Quitting (the tray, the app menu, Cmd+Q, and on macOS a shutdown or sign-out) stops the server first.
   app.on("before-quit", (event) => {
     if (!server) return;
     event.preventDefault();
     if (!quitting) stopServer();
   });
+  // A server still running when the app exits without its quit gets SIGTERM, which it handles like the stop message.
+  // That is a Linux session ending: Electron exits when the display or the session bus goes away.
+  app.on("quit", () => server?.kill("SIGTERM"));
   // The checkout's own certificate (often self-signed) is trusted for the server's address only.
   app.on("certificate-error", (event, _contents, url, _error, certificate, callback) => {
     const trusted =
