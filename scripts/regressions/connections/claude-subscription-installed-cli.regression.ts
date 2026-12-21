@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { logger } from "../../../packages/server/src/lib/logger.js";
 import {
@@ -92,6 +92,46 @@ try {
   assert.deepEqual(await findClaudeCodeInstall(null, android), { path: native, version: "2.1.200" });
   versions.clear();
   assert.equal(await findClaudeCodeInstall("2.1.282", { env, home, probe, platform }), null);
+
+  // An app started from the Dock or a desktop menu has a short PATH: the folders installers use are looked in too,
+  // after PATH, and an install there still has to be new enough. Windows apps get the full PATH and look nowhere else.
+  const exe = process.platform === "win32" ? "claude.exe" : "claude";
+  const shortPath = { PATH: ["/usr/bin", "/bin"].join(delimiter) };
+  const probed: string[] = [];
+  const recordingProbe = async (path: string) => (probed.push(path), versions.get(path) ?? null);
+  versions.set(join("/usr/local/bin", exe), "2.1.200");
+  versions.set(join(home, ".bun", "bin", exe), "2.1.300");
+  assert.deepEqual(
+    await findClaudeCodeInstall("2.1.282", { env: shortPath, home, probe: recordingProbe, platform: "darwin" }),
+    { path: join(home, ".bun", "bin", exe), version: "2.1.300" },
+    "a newer install in Bun's folder is found with a short PATH; an older one in /usr/local/bin is passed over",
+  );
+  versions.set(join("/opt/homebrew/bin", exe), "2.1.290");
+  assert.deepEqual(
+    await findClaudeCodeInstall("2.1.282", { env: shortPath, home, probe: recordingProbe, platform: "linux" }),
+    { path: join("/opt/homebrew/bin", exe), version: "2.1.290" },
+  );
+  assert.deepEqual(
+    await findClaudeCodeInstall("2.1.282", {
+      env: { ...shortPath, VOLTA_HOME: join(home, "volta") },
+      home,
+      probe: async (path) => (path === join(home, "volta", "bin", exe) ? "2.1.300" : null),
+      platform: "darwin",
+    }),
+    { path: join(home, "volta", "bin", exe), version: "2.1.300" },
+    "VOLTA_HOME moves Volta's folder",
+  );
+  probed.length = 0;
+  assert.equal(
+    await findClaudeCodeInstall("2.1.282", { env: shortPath, home, probe: recordingProbe, platform: "win32" }),
+    null,
+  );
+  assert.deepEqual(
+    probed,
+    [join(home, ".local", "bin", exe), join("/usr/bin", exe), join("/bin", exe)],
+    "Windows looks only in the native installer's folder and on PATH",
+  );
+  versions.clear();
 
   // Model catalog: only the signed-in organization's newest catalog, gated by CLI version.
   const org = "11111111-2222-3333-4444-555555555555";

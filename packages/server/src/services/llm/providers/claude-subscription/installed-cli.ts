@@ -83,10 +83,24 @@ function detectSdkVersion(): string {
 
 export const SDK_VERSION: string = detectSdkVersion();
 
-/** The native installer's location first, then `claude` on PATH. */
-function candidatePaths(env: NodeJS.ProcessEnv, home: string): string[] {
+/**
+ * The native installer's location first, then `claude` on PATH. On macOS and Linux, then the folders other installers
+ * put it in, since an app started from the Dock or a desktop menu gets a short PATH without them: Homebrew's
+ * prefixes, npm's per-user prefix, Volta and Bun. Windows apps get the person's full PATH.
+ */
+function candidatePaths(env: NodeJS.ProcessEnv, home: string, platform: string): string[] {
   const exe = process.platform === "win32" ? "claude.exe" : "claude";
   const dirs = [join(home, ".local", "bin"), ...(env.PATH ?? "").split(delimiter).filter(Boolean)];
+  if (platform === "darwin" || platform === "linux") {
+    dirs.push(
+      "/opt/homebrew/bin",
+      "/usr/local/bin",
+      "/home/linuxbrew/.linuxbrew/bin",
+      join(home, ".npm-global", "bin"),
+      join(env.VOLTA_HOME || join(home, ".volta"), "bin"),
+      join(env.BUN_INSTALL || join(home, ".bun"), "bin"),
+    );
+  }
   return [...new Set(dirs.map((dir) => join(dir, exe)))];
 }
 
@@ -108,7 +122,7 @@ export async function findClaudeCodeInstall(
   // Without the bundled version there is no safe floor, so keep the bundled build.
   if (!bundledVersion && bundledRuns) return null;
   let fallback: ClaudeCodeInstall | null = null;
-  for (const path of candidatePaths(env, home)) {
+  for (const path of candidatePaths(env, home, platform)) {
     const version = await probe(path);
     if (!version) continue;
     if (bundledVersion && compareVersions(version, bundledVersion) >= 0) return { path, version };
