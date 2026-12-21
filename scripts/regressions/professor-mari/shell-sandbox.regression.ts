@@ -29,7 +29,10 @@ import {
   WorkspaceChangeReviewService,
   workspacePathAccessPolicy,
 } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
-import { ProfessorMariWorkspaceService } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
+import {
+  ProfessorMariWorkspaceService,
+  workspaceCommandProtocolPrompt,
+} from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 
 function shellQuote(value: string) {
   return `'${value.replace(/'/g, "'\\''")}'`;
@@ -67,7 +70,7 @@ assert.match(workspaceSource, /Use the dependency tool/u);
 assert.match(workspaceSource, /name: "copy"/u);
 assert.match(workspaceSource, /name: "move"/u);
 assert.match(workspaceSource, /name: "remove"/u);
-assert.match(workspaceSource, /write\|copy\|move\|remove\|bash/u);
+assert.match(workspaceCommandProtocolPrompt(), /write\|copy\|move\|remove\|bash/u);
 assert.match(workspaceSource, /Final prompt messages/u);
 assert.match(sandboxSource, /copy, move, remove/u);
 assert.doesNotMatch(workspaceSource, /spawn\(shell,\s*shellArgs/u);

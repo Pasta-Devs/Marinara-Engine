@@ -35,6 +35,7 @@ import {
 
 export {
   isBuildOutputPath,
+  isMariDataFolderPath,
   isProtectedDataPath,
   workspacePathAccessPolicy,
 } from "../../platform/workspace-change-files.js";
@@ -44,6 +45,8 @@ export {
   BUILD_OUTPUT_WRITE_REFUSAL,
   DATA_DIR_WRITE_REFUSAL,
   escapeRegExp,
+  INSTALLED_APP_COMMAND_REFUSAL,
+  INSTALLED_APP_FILE_REFUSAL,
   isPackageManagerMutationCommand,
   MARI_WRITABLE_DATA_FOLDERS,
 } from "./workspace-change-policy.js";

@@ -54,6 +54,8 @@ export function MariSeesPanel({
 }: MariSeesPanelProps) {
   const { t: localizeUi } = useTranslation();
   const sandboxAvailable = workspaceStatus?.shellSandbox.available ?? null;
+  // The installed desktop app has no program files, so her shell is off there whatever the sandbox could do.
+  const installedApp = workspaceStatus?.sourceCheckout === false;
   const renderSeesRow = ({
     key,
     Icon,
@@ -237,25 +239,32 @@ export function MariSeesPanel({
                     </button>
                   ),
                 })}
-                {renderSeesRow({
-                  key: "sandbox",
-                  Icon: sandboxAvailable === false ? ShieldOff : Lock,
-                  title: localizeUi(
-                    sandboxAvailable === false
-                      ? "ui.chat.homeprofessormarichat.sandboxUnavailable"
-                      : sandboxAvailable === null
-                        ? "ui.chat.homeprofessormarichat.sandboxUnknown"
-                        : "ui.chat.homeprofessormarichat.sandboxAvailable",
-                  ),
-                  meta:
-                    sandboxAvailable === null
-                      ? undefined
-                      : localizeUi(
-                          sandboxAvailable
-                            ? "ui.chat.homeprofessormarichat.awareOfSandboxOn"
-                            : "ui.chat.homeprofessormarichat.awareOfSandboxOff",
-                        ),
-                })}
+                {installedApp
+                  ? renderSeesRow({
+                      key: "sandbox",
+                      Icon: Lock,
+                      title: localizeUi("ui.chat.homeprofessormarichat.installedAppNoProgramFiles"),
+                      meta: localizeUi("ui.chat.homeprofessormarichat.awareOfInstalledAppShellOff"),
+                    })
+                  : renderSeesRow({
+                      key: "sandbox",
+                      Icon: sandboxAvailable === false ? ShieldOff : Lock,
+                      title: localizeUi(
+                        sandboxAvailable === false
+                          ? "ui.chat.homeprofessormarichat.sandboxUnavailable"
+                          : sandboxAvailable === null
+                            ? "ui.chat.homeprofessormarichat.sandboxUnknown"
+                            : "ui.chat.homeprofessormarichat.sandboxAvailable",
+                      ),
+                      meta:
+                        sandboxAvailable === null
+                          ? undefined
+                          : localizeUi(
+                              sandboxAvailable
+                                ? "ui.chat.homeprofessormarichat.awareOfSandboxOn"
+                                : "ui.chat.homeprofessormarichat.awareOfSandboxOff",
+                            ),
+                    })}
               </div>
             </section>
             <p className="px-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
