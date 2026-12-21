@@ -8,7 +8,17 @@
 // Flags: --devtools opens the DevTools; --hidden never shows the window (the smoke test).
 import { app, BrowserWindow, dialog, shell } from "electron";
 import { fork } from "node:child_process";
-import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from "node:fs";
+import {
+  chmodSync,
+  closeSync,
+  existsSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  writeSync,
+} from "node:fs";
 import { createServer, isIP } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { readLauncherEnvValue } from "../scripts/read-launcher-env.mjs";
@@ -121,8 +131,11 @@ function keepLog(file) {
   const append = (chunk) => {
     try {
       if (fd === undefined) {
-        // Private to its owner, like the server's own secrets: the log can hold a one-time login setup code.
+        // Private to its owner, like the server's own secrets: the log can hold a one-time login setup code. The folder
+        // is tightened even when it was already there, which keeps both log files from other accounts; while that
+        // fails, nothing is written to them.
         mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+        chmodSync(dirname(file), 0o700);
         fd = openSync(file, "a", 0o600);
         size = fstatSync(fd).size;
       }

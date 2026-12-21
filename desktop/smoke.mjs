@@ -289,12 +289,14 @@ try {
     assert.ok(existsSync(envFile), `the .env is in ${dataDir}`);
     const rotated = `${logFile}.1`;
     assert.ok(existsSync(rotated) && lstatSync(rotated).isFile(), "the full log became server.log.1");
-    if (process.platform !== "win32")
-      assert.equal(lstatSync(rotated).mode & 0o077, 0, "the log is private to its owner");
-    const log = [rotated, logFile]
-      .filter((file) => existsSync(file))
-      .map((file) => readFileSync(file, "utf8"))
-      .join("");
+    const logFiles = [rotated, logFile].filter((file) => existsSync(file));
+    // This test made the logs folder, with the usual permissions, before the app's first start.
+    if (process.platform !== "win32") {
+      for (const path of [dirname(logFile), ...logFiles]) {
+        assert.equal(lstatSync(path).mode & 0o077, 0, `${path} is private to its owner`);
+      }
+    }
+    const log = logFiles.map((file) => readFileSync(file, "utf8")).join("");
     assert.match(log, /"bootId"/u, "the server's own lines reach the log file");
     assert.match(log, /PORT 65536 do not make a valid address/u, "the app's own messages reach the log file");
     const after = snapshot(appFolder);
