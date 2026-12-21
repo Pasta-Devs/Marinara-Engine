@@ -607,8 +607,12 @@ const phoneCases = [
   {
     name: "phone: the build reaches neither undici nor Node's DNS, and platform/http-client.ts has its web version",
     run() {
+      // esbuild names its inputs with forward slashes, relative to the working folder, on every system.
       const inputs = Object.keys(built.metafile!.inputs);
-      assert.ok(inputs.includes("packages/server/src/platform-web/http-client.ts"), "the web version is in the bundle");
+      assert.ok(
+        inputs.some((input) => input.endsWith("packages/server/src/platform-web/http-client.ts")),
+        "the web version is in the bundle",
+      );
       assert.deepEqual(
         inputs.filter((input) =>
           /node_modules\/undici|platform\/(http-client|notices-host-lookup)\.ts|\bdns\b/u.test(input),
