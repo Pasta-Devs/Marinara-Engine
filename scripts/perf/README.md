@@ -165,7 +165,8 @@ How to read it:
   during the period is not counted. Headless Chromium paints in software, so animations cost more CPU here than in a
   browser that paints on the GPU.
 - The server runs with `NODE_ENV=production`, `LOG_LEVEL=info` with request lines off and JSON log lines, so the script
-  can read its start-up timeline. Everything else is the default.
+  can read its start-up timeline. It drops `FILE_STORAGE_DIR`, `MARINARA_FILE_STORAGE_DIR`, `SSL_CERT` and `SSL_KEY`
+  from the shell, so it always uses its own data folder over plain HTTP. Everything else is the default.
 - Run it on an otherwise quiet machine and compare runs on the same machine. Readings move by tens of MiB between
   runs.
 

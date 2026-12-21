@@ -235,7 +235,8 @@ async function startServer(dataDir, envFile, own) {
   const port = await freePort();
   const started = performance.now();
   // Production settings as the launchers use them. LOG_LEVEL=info (request lines off) and JSON lines only so this
-  // script can read the server's own start-up timeline; the default level, warn, does not print it.
+  // script can read the server's own start-up timeline; the default level, warn, does not print it. A storage folder or
+  // certificate from the shell would send the run to someone's real data or to https, so those are dropped.
   const child = spawn(process.execPath, [SERVER_ENTRY], {
     cwd: SERVER_ROOT,
     stdio: ["ignore", "pipe", "inherit", "ipc"],
@@ -245,6 +246,10 @@ async function startServer(dataDir, envFile, own) {
       HOST: "127.0.0.1",
       PORT: String(port),
       DATA_DIR: dataDir,
+      FILE_STORAGE_DIR: undefined,
+      MARINARA_FILE_STORAGE_DIR: undefined,
+      SSL_CERT: undefined,
+      SSL_KEY: undefined,
       MARINARA_ENV_FILE: envFile,
       LOG_LEVEL: "info",
       LOG_FORMAT: "json",
@@ -459,17 +464,21 @@ async function main(argv) {
   const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
   const report = { mode, version, commit: commit(), machine: machine(), idleSeconds };
   const tempDir = mkdtempSync(join(os.tmpdir(), "marinara-footprint-"));
-  // What the script starts (newest first) and its temporary folder go once: at the end, on an error, or on Ctrl+C or a
-  // kill. In tree mode the measured process is not the script's, so it keeps running.
+  // What the script starts (newest first) and its temporary folder go once: at the end, on an error, or on Ctrl+C, a
+  // kill or a closed terminal. In tree mode the measured process is not the script's, so it keeps running.
   const stops = [];
   const own = (stop) => stops.unshift(stop);
   let cleanedUp;
   const cleanUp = () =>
     (cleanedUp ??= (async () => {
-      for (const stop of stops) await stop();
+      // A stop registered while another runs still runs, and one that fails does not keep the rest from running.
+      while (stops.length > 0) {
+        const stop = stops.shift();
+        await stop().catch((error) => process.stderr.write(`Cleanup failed: ${error.message}\n`));
+      }
       rmSync(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     })());
-  for (const signal of ["SIGINT", "SIGTERM"]) {
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.once(signal, () => void cleanUp().finally(() => process.exit(128 + os.constants.signals[signal])));
   }
   let server;
