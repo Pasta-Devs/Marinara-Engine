@@ -3,7 +3,8 @@
 // waits for the client to render, checks /api/health, that other sites open in the system browser, that a second
 // copy hands over to the first and exits, and that the window follows an in-app restart onto a new PORT from .env.
 // Then it proves that quitting keeps pending writes: it creates a chat and closes the window at once, while the store
-// still holds the save in its debounce, starts the app again and reads the chat back. Exits non-zero on any failure.
+// still holds the save in its debounce, starts the app again and reads the chat back. Last, a restart onto an unusable
+// PORT must quit the app with its error. Exits non-zero on any failure.
 // Needs the root build (pnpm build).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -99,6 +100,17 @@ async function closeWindow() {
 }
 
 const headers = { "content-type": "application/json", "x-marinara-csrf": "1" };
+
+/** Restarts the server the way Settings → Advanced does. */
+async function restartInApp() {
+  const restart = await fetch(`${origin}/api/admin/restart`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ confirm: true }),
+  });
+  assert.equal(restart.status, 202, `the in-app restart answered ${restart.status}: ${await restart.clone().text()}`);
+}
+
 try {
   const page = await launch();
   const health = await fetch(`${origin}/api/health`);
@@ -149,14 +161,10 @@ try {
 
   // PORT changes in .env, then an in-app restart: the server comes back on the new port and the window follows it.
   const before = origin;
-  origin = `http://127.0.0.1:${await freePort()}`;
-  writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
-  const restart = await fetch(`${before}/api/admin/restart`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ confirm: true }),
-  });
-  assert.equal(restart.status, 202, `the in-app restart answered ${restart.status}: ${await restart.clone().text()}`);
+  const newPort = await freePort();
+  writeFileSync(envFile, `PORT=${newPort}\n`);
+  await restartInApp();
+  origin = `http://127.0.0.1:${newPort}`;
   for (let waited = 0; new URL(page.url()).origin !== origin && waited < 60_000; waited += 250) await sleep(250);
   assert.equal(new URL(page.url()).origin, origin, "the window follows the server to its new port");
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the restarted server answers on the new port");
@@ -178,8 +186,16 @@ try {
   const reread = await fetch(`${origin}/api/chats/${id}`, { headers });
   assert.equal(reread.status, 200, "the chat made before the quit is still there after a new start");
   assert.equal(/** @type {{ name?: string }} */ (await reread.json()).name, "Desktop smoke chat");
-  await closeWindow();
-  console.log("[smoke] After a new start the chat was still there. Desktop smoke passed.");
+  console.log("[smoke] After a new start the chat was still there.");
+
+  // A restart onto a PORT that cannot be used: the app says so and quits instead of staying open without a server.
+  writeFileSync(envFile, "PORT=65536\n");
+  await restartInApp();
+  const code = await Promise.race([exited, sleep(20_000, "still running")]);
+  assert.equal(code, 1, "the app quits with 1 when a restart finds an unusable PORT");
+  assert.match(output, /PORT 65536 do not make a valid address/u);
+  app = undefined;
+  console.log("[smoke] A restart onto an unusable PORT was reported and the app quit. Desktop smoke passed.");
 } catch (error) {
   process.exitCode = 1;
   console.error(error);

@@ -61,10 +61,23 @@ function readConnection() {
   }
   // A server on every address (0.0.0.0, ::) is reached on loopback, as the launchers open it.
   const windowHost = ["0.0.0.0", "::"].includes(host) ? "127.0.0.1" : isIP(host) === 6 ? `[${host}]` : host;
-  const origin = new URL(`${tlsCertFile ? "https" : "http"}://${windowHost}:${port}`).origin;
-  return { host, port, certificate, origin };
+  const address = `${tlsCertFile ? "https" : "http"}://${windowHost}:${port}`;
+  if (!URL.canParse(address)) throw new Error(`HOST ${host} and PORT ${port} do not make a valid address.`);
+  return { host, port, certificate, origin: new URL(address).origin };
 }
-let connection = readConnection();
+/** @type {ReturnType<typeof readConnection>} */
+let connection;
+
+/** Reads the address settings; when the app cannot use them, it says so and quits. */
+function loadConnection() {
+  try {
+    connection = readConnection();
+    return true;
+  } catch (error) {
+    fail(`${error instanceof Error ? error.message : error} Change HOST or PORT in ${envFile} or the environment.`);
+    return false;
+  }
+}
 
 /** Asks the server to stop the way SIGTERM does (packages/server/src/platform/shutdown-signals.ts, onStopMessage). */
 const STOP_MESSAGE = { type: "marinara:stop" };
@@ -141,7 +154,7 @@ async function superviseServer() {
   let lastCode = 0;
   while (true) {
     const startedAt = Date.now();
-    connection = readConnection();
+    if (!loadConnection()) return;
     // ponytail: fork with ELECTRON_RUN_AS_NODE, not utilityProcess, because the server speaks Node's IPC (its ready
     // message, the stop message) and starts process.execPath for its own Node helpers. A packaged app must keep
     // Electron's RunAsNode fuse on, or move this to utilityProcess with a parentPort bridge.
@@ -192,6 +205,7 @@ async function start() {
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(`Marinara Engine is not built yet. Run "pnpm build" in ${root}, then start the desktop app again.`);
   }
+  if (!loadConnection()) return;
   if (!(await portIsFree())) {
     return fail(
       `Port ${connection.port} on ${connection.host} is already in use, so Marinara Engine's server cannot start. ` +
