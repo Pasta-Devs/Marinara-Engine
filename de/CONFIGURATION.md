@@ -228,7 +228,7 @@ Um den Server der Hinweise zu finden, und ebenso den Proxy, wenn ein [ausgehende
 
 ## Modelllisten im Hintergrund aktualisieren
 
-Etwa eine Minute nach dem Start und danach einmal täglich aktualisiert der Server die Modelllisten, die Marinara für Onlinedienste speichert. Er überspringt lokale Endpunkte, Verbindungen, deren Prüfung noch aussteht, und Verbindungen mit deaktivierten Konten.
+Etwa eine Minute nach dem Start und danach einmal täglich aktualisiert der Server die Modelllisten, die Marinara für Onlinedienste speichert. Er überspringt Verbindungen, deren Prüfung noch aussteht oder deren Konto deaktiviert ist. Er überspringt auch Endpunkte, die als lokal markiert sind oder die er an der Adresse als lokal erkennt, etwa an `localhost` oder einer privaten IP-Adresse.
 
 Hat der Server eine Liste in den letzten 12 Stunden abgerufen, überspringt er sie. Nutzen mehrere Modelle dieselbe Liste, aktualisiert er sie nur einmal. Schlägt die Aktualisierung fehl, wartet der Server einen Tag bis zum nächsten Versuch für diese Liste. Jeder weitere Fehlschlag verdoppelt die Wartezeit auf höchstens eine Woche.
 

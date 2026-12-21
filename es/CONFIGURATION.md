@@ -228,7 +228,7 @@ Para encontrar el servidor de avisos, y también el proxy cuando hay un [proxy s
 
 ## Actualización de las listas de modelos en segundo plano
 
-Aproximadamente un minuto después del inicio y luego una vez al día, el servidor actualiza las listas de modelos que Marinara guarda para los servicios en línea. Omite los servidores locales, las conexiones pendientes de revisión y las de cuentas desactivadas.
+Aproximadamente un minuto después del inicio y luego una vez al día, el servidor actualiza las listas de modelos que Marinara guarda para los servicios en línea. Omite las conexiones pendientes de revisión y las de cuentas desactivadas. También omite los servidores marcados como locales y los que reconoce como locales por su dirección, como `localhost` o una dirección IP privada.
 
 El servidor omite las listas que obtuvo en las últimas 12 horas. Si varios modelos comparten una lista, la actualiza una sola vez. Si la actualización falla, espera un día antes de volver a intentarlo con esa lista. Cada nuevo fallo duplica la espera hasta un máximo de una semana.
 

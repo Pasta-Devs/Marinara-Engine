@@ -228,7 +228,7 @@ Pour trouver le serveur des avis, et le proxy quand un [proxy sortant](#outbound
 
 ## Actualisation des listes de modèles en arrière-plan
 
-Environ une minute après son démarrage, puis une fois par jour, le serveur actualise les listes de modèles que Marinara enregistre pour les services en ligne. Il ignore les serveurs locaux, les connexions en attente de vérification et celles des comptes désactivés.
+Environ une minute après son démarrage, puis une fois par jour, le serveur actualise les listes de modèles que Marinara enregistre pour les services en ligne. Il ignore les connexions en attente de vérification et celles des comptes désactivés. Il ignore aussi les serveurs marqués comme locaux et ceux qu'il reconnaît comme locaux à leur adresse, par exemple `localhost` ou une adresse IP privée.
 
 Le serveur ignore les listes qu'il a récupérées au cours des 12 dernières heures. Si plusieurs modèles partagent une liste, il ne l'actualise qu'une fois. En cas d'échec, il attend un jour avant de réessayer pour cette liste. Chaque nouvel échec double le délai, jusqu'à une semaine au maximum.
 

@@ -1,11 +1,11 @@
 {
   "language": "pt-br",
-  "sourceCommit": "4ac0b3b850848549d1c0b00a9d8865002cf983e8",
+  "sourceCommit": "46bfb776d3e993cb6774b671e848e584a58df360",
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "1fd0a4e72c5597a3d600949b3330b6e684113e89b2628580a1b6dc8fa8c3c758",
-      "bytes": 58914
+      "sha256": "1e3d129a9c43b4b9c64ce1e08b07e348aeba0998c805799e85eb7026701b67a5",
+      "bytes": 59034
     },
     {
       "path": "FAQ.md",

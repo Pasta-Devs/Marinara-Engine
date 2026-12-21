@@ -228,7 +228,7 @@ Forki mogą skierować `MARINARA_NOTICES_URL` na własny plik.
 
 ## Odświeżanie list modeli w tle
 
-Mniej więcej minutę po uruchomieniu serwer odświeża listy modeli zapisane dla usług online. Później robi to raz dziennie. Pomija lokalne adresy, połączenia oczekujące na sprawdzenie i połączenia przypisane do wyłączonych kont.
+Mniej więcej minutę po uruchomieniu serwer odświeża listy modeli zapisane dla usług online. Później robi to raz dziennie. Pomija połączenia oczekujące na sprawdzenie i te przypisane do wyłączonych kont. Pomija też serwery oznaczone jako lokalne lub rozpoznane jako lokalne po adresie, takim jak `localhost` czy prywatny adres IP.
 
 Serwer pomija listy pobrane w ciągu ostatnich 12 godzin. Jeśli kilka modeli korzysta z tej samej listy, odświeża ją tylko raz. Jeśli odświeżenie listy się nie uda, serwer ponawia próbę po dobie. Po każdym kolejnym niepowodzeniu czeka dwa razy dłużej, najwyżej tydzień.
 
