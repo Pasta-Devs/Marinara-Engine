@@ -194,14 +194,37 @@ function probes(app: Any, options: { appErrorHandler: boolean }) {
         reply.header("bad name", "value");
         return { sent: true };
       });
-      // Node's once() removes its own registration, not another registration of the same function.
+      // The same on a stream answer: the error answer goes out, and the stream's source is closed with the response.
+      p.get("/bad-header-stream", async (request: Any, reply: Any) => {
+        const tag = request.query.tag;
+        const source = new Readable({
+          read() {
+            this.push("chunk");
+          },
+          destroy(error, callback) {
+            lifecycle.push(`${tag} source closed`);
+            callback(error);
+          },
+        });
+        reply.header("x-bad", "line\nbreak");
+        return reply.type("text/plain").send(source);
+      });
+      // Node's once() removes its own registration, not another registration of the same function, and runs once
+      // when a listener before it emits the same event again.
       p.get("/emitter", async (_request: Any, reply: Any) => {
         let calls = 0;
         const count = () => (calls += 1);
         reply.raw.once("probe", count);
         reply.raw.on("probe", count);
         for (let index = 0; index < 3; index += 1) reply.raw.emit("probe");
-        return { calls, left: reply.raw.listenerCount("probe") };
+        const nested: string[] = [];
+        reply.raw.on("nested", () => {
+          nested.push("on");
+          if (nested.length === 1) reply.raw.emit("nested");
+        });
+        reply.raw.once("nested", () => nested.push("once"));
+        reply.raw.emit("nested");
+        return { calls, left: reply.raw.listenerCount("probe"), nested };
       });
       p.get("/redirect", async (_request: Any, reply: Any) => reply.redirect("/p/json"));
       p.get("/redirect-303", async (_request: Any, reply: Any) => reply.redirect("/p/json?x=1", 303));
@@ -561,6 +584,7 @@ const probeCases: Probe[] = [
   { url: "/p/headers" },
   { url: "/p/bad-header" },
   { url: "/p/bad-header-name" },
+  { url: "/p/bad-header-stream" },
   { url: "/p/emitter" },
   { url: "/p/redirect" },
   { url: "/p/redirect-303" },
@@ -854,6 +878,17 @@ async function streamCases(fastify: Any, router: Any) {
     const fastifyLate = await leaveBeforeStream("fastify");
     assert.deepEqual(await leaveBeforeStream("router"), fastifyLate, "a stream sent after the client left");
     assert.ok(fastifyLate.includes("host-late source closed"), "Fastify closed the source");
+
+    // A header Node refuses on a stream answer: the error answer is sent and the stream's source is closed.
+    const badHeaderStream = async (host: "fastify" | "router") => {
+      const tag = `${host}-badstream`;
+      const answer = await (host === "fastify" ? fastify : router).inject({ url: `/p/bad-header-stream?tag=${tag}` });
+      await settled(() => lifecycle.includes(`${tag} source closed`));
+      return { status: answer.statusCode, lines: linesOf(tag, host) };
+    };
+    const fastifyBadStream = await badHeaderStream("fastify");
+    assert.deepEqual(await badHeaderStream("router"), fastifyBadStream, "a stream answer with a bad header");
+    assert.deepEqual(fastifyBadStream, { status: 500, lines: ["host-badstream source closed"] });
 
     // The client leaves while its body is read: Node fails the read with "aborted", and the handler never runs.
     const leaveMidBody = async (host: "fastify" | "router") => {

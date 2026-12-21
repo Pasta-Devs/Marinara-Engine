@@ -432,16 +432,17 @@ function readerFor(source: unknown): ChunkReader {
 function sendStream(reply: HostReply, source: unknown) {
   const raw = reply.raw;
   const reader = readerFor(source);
+  let open = true;
+  const onClose = () => {
+    if (open) reader.cancel();
+  };
+  // Before the headers, as Fastify registers eos(res): a header Node refuses still closes the source with the response.
+  raw.once("close", onClose);
   if (!raw.headersSent) {
     for (const [name, value] of Object.entries(reply.headerRecord())) raw.setHeader(name, value);
   } else {
     reply.log.warn("response will send, but you shouldn't use res.writeHead in stream mode");
   }
-  let open = true;
-  const onClose = () => {
-    if (open) reader.cancel();
-  };
-  raw.once("close", onClose);
   void (async () => {
     try {
       for (;;) {

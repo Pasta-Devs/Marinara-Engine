@@ -31,7 +31,7 @@ type Listener = (...args: unknown[]) => void;
 
 /** The part of Node's EventEmitter that route code uses on req.raw and reply.raw. */
 export class Emitter {
-  #listeners = new Map<string | symbol, Array<{ listener: Listener; once: boolean }>>();
+  #listeners = new Map<string | symbol, Array<{ listener: Listener; once: boolean; fired?: boolean }>>();
 
   on(event: string | symbol, listener: Listener): this {
     const list = this.#listeners.get(event) ?? [];
@@ -80,8 +80,13 @@ export class Emitter {
     const list = this.#listeners.get(event);
     if (!list || list.length === 0) return false;
     for (const entry of [...list]) {
-      // A once() registration removes itself, not a later on() of the same function.
-      if (entry.once && list.includes(entry)) list.splice(list.indexOf(entry), 1);
+      // As Node's once wrapper: it runs one time, even when a listener before it emits the same event again, and it
+      // removes its own registration, not a later on() of the same function.
+      if (entry.once) {
+        if (entry.fired) continue;
+        entry.fired = true;
+        if (list.includes(entry)) list.splice(list.indexOf(entry), 1);
+      }
       entry.listener.apply(this, args);
     }
     return true;
