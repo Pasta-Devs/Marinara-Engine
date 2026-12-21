@@ -153,9 +153,7 @@ export function exportedNames(file) {
 /**
  * The switch for a repository at `root`. `mode` is "probe" or "build" (see the top of this file). `cut` maps
  * "importer\0target" to the names `target` lacks, so that importer's import of it counts as missing; bundleWithSwitch
- * fills it. `asyncContext: false` leaves out the async context's lowering, banner and promiseOf, which only the
- * regression that proves they are needed does. `rewrite(text, path)` changes a source file before the switch reads it,
- * since a file has one loader. Returns the plugin and what it found, with repository-relative "/" paths:
+ * fills it. `rewrite(text, path)` changes a source file before the switch reads it, since a file has one loader. Returns the plugin and what it found, with repository-relative "/" paths:
  * - webVersions: { importer, specifier, module, webVersion }, platform imports swapped for their web version;
  * - standIns: { importer, specifier, builtin, standIn }, Node built-ins swapped for their stand-in;
  * - nodeOnlyPackages: { importer, package, kind }, imports of a package a phone never loads, kind as esbuild names it;
@@ -163,14 +161,14 @@ export function exportedNames(file) {
  *   or stand-in `file` exists but lacks those names;
  * - globals: { file, names }, the Node globals supplied.
  */
-export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map(), asyncContext = true, rewrite }) {
+export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map(), rewrite }) {
   // esbuild names files by their real path, so a root behind a link (macOS's /var) is resolved first.
   const root = realpathSync.native(givenRoot);
   const platformDir = join(root, PLATFORM);
   const webDir = join(root, PLATFORM_WEB);
   const globalsFile = join(root, GLOBALS);
   const asyncFrameFile = join(root, ASYNC_FRAME);
-  const carrying = asyncContext && existsSync(asyncFrameFile);
+  const carrying = existsSync(asyncFrameFile);
   const rel = (path) => (isAbsolute(path) ? toPosix(relative(root, path)) : path);
   const found = {
     webVersions: [],
@@ -294,12 +292,12 @@ const NAME_MISS = /^No matching export in "(.+)" for import "(.+)"$/u;
 /**
  * esbuild's build() with the switch in front of `options.plugins`, run from `root`. In probe mode, an import of a name
  * a web version or stand-in lacks is recorded as missing and the bundle is made again without that import, until it
- * bundles. `asyncContext` and `rewrite` go to the switch. Returns esbuild's result and what the switch found.
+ * bundles. `rewrite` goes to the switch. Returns esbuild's result and what the switch found.
  */
-export async function bundleWithSwitch(options, { root, mode = "build", asyncContext, rewrite }) {
+export async function bundleWithSwitch(options, { root, mode = "build", rewrite }) {
   const cut = new Map();
   for (let pass = 1; ; pass += 1) {
-    const { plugin, found } = webCoreSwitch({ root, mode, cut, asyncContext, rewrite });
+    const { plugin, found } = webCoreSwitch({ root, mode, cut, rewrite });
     try {
       const result = await build({ ...options, absWorkingDir: root, plugins: [plugin, ...(options.plugins ?? [])] });
       return { result, found };
