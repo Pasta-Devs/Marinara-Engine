@@ -190,12 +190,12 @@ async function timerFacts(timers: Timers) {
   refreshedAfterRunning.refresh();
   await nodeWait(20);
   facts["runs of a timeout refreshed after it ran"] = runs;
-  // refresh() starts the time again: a 60 ms timeout refreshed at 20 ms runs after a 70 ms one.
+  // refresh() starts the time again: a 100 ms timeout refreshed at 20 ms runs after a 110 ms one.
   const order: string[] = [];
-  const late = timers.setTimeout(() => order.push("a 60 ms timeout refreshed at 20 ms"), 60);
+  const late = timers.setTimeout(() => order.push("a 100 ms timeout refreshed at 20 ms"), 100);
   timers.setTimeout(() => late.refresh(), 20);
-  timers.setTimeout(() => order.push("a 70 ms timeout"), 70);
-  await nodeWait(150);
+  timers.setTimeout(() => order.push("a 110 ms timeout"), 110);
+  await nodeWait(200);
   facts["order once refreshed"] = order;
   facts["ticks of an interval cleared in its third"] = ticks;
   facts["what ran"] = ran.sort();
@@ -771,7 +771,7 @@ try {
         const [onNode, onPhone] = await Promise.all([timerFacts(node as never), timerFacts(globals as never)]);
         assert.deepEqual(onPhone, onNode);
         assert.equal(onNode["runs of a timeout refreshed after it ran"], 2);
-        assert.deepEqual(onNode["order once refreshed"], ["a 70 ms timeout", "a 60 ms timeout refreshed at 20 ms"]);
+        assert.deepEqual(onNode["order once refreshed"], ["a 110 ms timeout", "a 100 ms timeout refreshed at 20 ms"]);
       },
     },
     {
