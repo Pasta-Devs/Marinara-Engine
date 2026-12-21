@@ -268,6 +268,10 @@ function appWindow() {
 /** Whether the app's window asks for dark status bar icons, which a light page needs. */
 const lightStatusBar = () => /LIGHT_STATUS_BARS/.test(appWindow());
 
+/** Gives the page a background color and the theme-color that names it, as the Engine does. @param {string} color */
+const themeColor = (color) =>
+  `document.querySelector('meta[name=theme-color]').content = document.body.style.background = ${JSON.stringify(color)}; true`;
+
 /** Has the page download what it made into a blob, the way the Engine's client saves an export. */
 const blobDownload = (/** @type {string} */ name, /** @type {string} */ contents) =>
   `(() => { const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([${contents}])); ` +
@@ -441,14 +445,15 @@ console.log(
 step("the status bar icons follow the page: light icons on a dark page, dark icons on a light one");
 try {
   await waitFor("light icons on the dark page", () => !lightStatusBar(), 15_000);
-  await page.run("document.querySelector('meta[name=theme-color]').content = 'rgb(250, 248, 245)'; true");
+  // The Engine sets theme-color to its background; the body follows here so the screenshot shows a light page.
+  await page.run(themeColor("rgb(250, 248, 245)"));
   await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
 } catch (error) {
   console.log(`[mobile-qc] the app's window:\n${appWindow()}`);
   throw error;
 }
 screenshot("8-light-page-bars");
-await page.run("document.querySelector('meta[name=theme-color]').content = '#121114'; true");
+await page.run(themeColor("#121114"));
 await waitFor("light icons again", () => !lightStatusBar(), 15_000);
 
 step("a 2.5 MiB blob the page downloads is saved in Downloads under the page's name, in pieces");
@@ -505,7 +510,7 @@ assert.deepEqual(
 assert.equal(dialogText(), null, "no dialog for a refused download");
 
 step("the dark connect screen gets light icons back after a light page");
-await page.run("document.querySelector('meta[name=theme-color]').content = '#ffffff'; true");
+await page.run(themeColor("#ffffff"));
 await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
 site.server.close();
 other.server.close();

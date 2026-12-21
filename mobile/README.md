@@ -88,7 +88,7 @@ The Engine's page gets one channel to the app, apart from Capacitor's bridge: `E
 
 - `pnpm --dir mobile check` type-checks `engine_page.js`, and `node scripts/run-regressions.mjs --filter scripts/regressions/native-apps/` runs it in a stand-in window: the channel's object, frames, pieces, refusals and colors.
 - The emulator check saves files and checks the status bar icons (step 5 under **Checks**).
-- The microphone needs an Engine over https with a certificate the phone trusts. Install a debug build on a phone, open the Engine, connect the phone to a computer over USB and open `chrome://inspect` there, then run `await navigator.mediaDevices.getUserMedia({ audio: true })` in the Engine page's console. Android asks, and the promise resolves with a stream when you allow it.
+- The microphone needs an Engine over https with a certificate the phone trusts. Install a debug build on a phone, open the Engine, connect the phone to a computer over USB and open `chrome://inspect` there, then run `await navigator.mediaDevices.getUserMedia({ audio: true })` in the Engine page's console. Android asks, and the promise resolves with a stream when you allow it. The Engine's speech-to-text button uses the web view's speech recognition, which the web view offers (the emulator check logs it); whether it hears anything in the app has not been tried on a phone yet.
 - Android 8 and 9 need a phone or emulator whose Android System WebView was updated from Google Play: the WebView those images ship with lacks the features the app requires.
 
 ## Engine features that do not work in the app yet

@@ -385,7 +385,9 @@ final class EngineChannel {
         String disposition = connection.getHeaderField("Content-Disposition");
         if (status == 200 && disposition != null && disposition.trim().toLowerCase(Locale.ROOT).startsWith("attachment")) {
             String name = nameFor("", address, connection);
-            main.post(() -> withStorage(() -> requests.execute(() -> save(connection, name)), () -> requests.execute(connection::disconnect)));
+            main.post(() ->
+                withStorage(() -> requests.execute(() -> save(connection, name)), () -> requests.execute(connection::disconnect))
+            );
             // No content: the web view ends the page load and keeps the page that started it.
             return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", null, new ByteArrayInputStream(new byte[0]));
         }
@@ -430,7 +432,9 @@ final class EngineChannel {
         connection.setConnectTimeout(15_000);
         connection.setReadTimeout(60_000);
         connection.setUseCaches(false);
-        if (headers != null) for (Map.Entry<String, String> header : headers.entrySet()) connection.setRequestProperty(header.getKey(), header.getValue());
+        if (headers != null) {
+            for (Map.Entry<String, String> header : headers.entrySet()) connection.setRequestProperty(header.getKey(), header.getValue());
+        }
         if (userAgent != null) connection.setRequestProperty("User-Agent", userAgent);
         String cookies = CookieManager.getInstance().getCookie(url);
         if (cookies != null) connection.setRequestProperty("Cookie", cookies);
@@ -476,7 +480,8 @@ final class EngineChannel {
     private static void open(Activity activity, SavedFile file) {
         try {
             if (file.uri == null) throw new ActivityNotFoundException();
-            activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(file.uri, file.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(file.uri, file.mime);
+            activity.startActivity(view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         } catch (ActivityNotFoundException e) {
             try {
                 activity.startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));

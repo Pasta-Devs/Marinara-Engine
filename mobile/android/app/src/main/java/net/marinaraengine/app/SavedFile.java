@@ -138,7 +138,8 @@ final class SavedFile {
      */
     static String mimeOf(String name) {
         int dot = name.lastIndexOf('.');
-        String type = dot < 0 ? null : MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(dot + 1).toLowerCase(Locale.ROOT));
+        if (dot < 0) return "application/octet-stream";
+        String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(dot + 1).toLowerCase(Locale.ROOT));
         return type == null ? "application/octet-stream" : type;
     }
 }
