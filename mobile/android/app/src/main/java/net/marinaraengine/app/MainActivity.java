@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(HostPlugin.class);
+        // MEASUREMENT ONLY (chore/phone-storage-measure, not for merge): way A3 of mobile/scripts/storage-measure.
+        registerPlugin(FilesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

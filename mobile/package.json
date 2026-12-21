@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@capacitor/android": "9.2.0",
-    "@capacitor/core": "9.2.0"
+    "@capacitor/core": "9.2.0",
+    "@capacitor/filesystem": "9.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.0",
