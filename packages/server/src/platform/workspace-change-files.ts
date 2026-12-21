@@ -106,19 +106,25 @@ export function isProtectedDataPath(dataDir: string, absolutePath: string): bool
   return rest !== null && !MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest.startsWith(`${folder}/`));
 }
 
-/** #11270: whether `absolutePath` is one of MARI_WRITABLE_DATA_FOLDERS in `dataDir`, or inside one. */
+/**
+ * #11270: whether `absolutePath` is one of MARI_WRITABLE_DATA_FOLDERS in `dataDir`, or inside one. Their names must
+ * match exactly: on a case-sensitive volume "FONTS" or "fonts." is another folder, which the app never reads.
+ */
 export function isMariDataFolderPath(dataDir: string, absolutePath: string): boolean {
-  const rest = dataDirRest(dataDir, absolutePath);
+  const rest = dataDirRest(dataDir, absolutePath, true);
   return rest !== null && MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest === folder || rest.startsWith(`${folder}/`));
 }
 
-/** `absolutePath` below `dataDir`, with "/" between names folded as the file system reads them; null outside it. */
-function dataDirRest(dataDir: string, absolutePath: string): string | null {
-  const parts = (path: string) => resolve(path).split(sep).map(fileSystemName);
-  const base = parts(dataDir);
-  const target = parts(absolutePath);
-  if (target.length < base.length || base.some((part, index) => part !== target[index])) return null;
-  return target.slice(base.length).join("/");
+/**
+ * `absolutePath` below `dataDir`, with "/" between names; null outside it. Names are folded as the file system reads
+ * them, except below `dataDir` when `exact` is set.
+ */
+function dataDirRest(dataDir: string, absolutePath: string, exact = false): string | null {
+  const base = resolve(dataDir).split(sep).map(fileSystemName);
+  const target = resolve(absolutePath).split(sep);
+  if (target.length < base.length || base.some((part, index) => part !== fileSystemName(target[index]))) return null;
+  const rest = target.slice(base.length);
+  return (exact ? rest : rest.map(fileSystemName)).join("/");
 }
 
 /**

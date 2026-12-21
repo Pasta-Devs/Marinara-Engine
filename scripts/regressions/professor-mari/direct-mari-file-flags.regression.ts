@@ -21,7 +21,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-file-flags-")));
@@ -223,7 +223,9 @@ try {
       run: async () => {
         const status = await installed.status();
         assert.equal(status.workspace, join(root, "data-link"));
-        assert.ok(relative(installFolder, dataDir).startsWith(".."), "the data folder is outside the app's folder");
+        // On Windows, another drive gives an absolute path.
+        const fromApp = relative(installFolder, dataDir);
+        assert.ok(fromApp.startsWith("..") || isAbsolute(fromApp), "the data folder is outside the app's folder");
         assert.equal(status.sourceCheckout, false, "the Context panel learns there are no program files");
         assert.ok(!status.tools.includes("dependency"), status.tools.join(", "));
       },
@@ -300,6 +302,11 @@ try {
           ["read", { path: ".env" }],
           ["read", { path: ".encryption-key" }],
           ["write", { path: ".env", content: "planted" }],
+          // Her folders' names count exactly: on a case-sensitive volume these are other folders.
+          ["write", { path: "FONTS/caps.css", content: "planted" }],
+          ["write", { path: "fonts./dot.css", content: "planted" }],
+          ["write", { path: "fonts:evil/colon.css", content: "planted" }],
+          ["read", { path: "FONTS/theme.css" }],
         ] as const) {
           const result = await runInstalled(name, args);
           refusedWith(result, INSTALLED_APP_FILE_REFUSAL, `${name} ${args.path}`);
@@ -310,7 +317,16 @@ try {
         assert.match(nested.output, /cannot access secret files/u, "a secret name stays refused in her folders");
         assert.equal(readFileSync(join(dataDir, "capability-packages", "installed.json"), "utf8"), REGISTRY);
         assert.equal(readFileSync(join(dataDir, ".env"), "utf8"), `SECRET=${ENV_SECRET}\n`);
-        for (const path of ["notes.txt", join("backgrounds", "new.png"), join("fonts", ".env")]) {
+        for (const path of [
+          "notes.txt",
+          join("backgrounds", "new.png"),
+          join("fonts", ".env"),
+          join("FONTS", "caps.css"),
+          join("fonts", "caps.css"),
+          join("fonts.", "dot.css"),
+          join("fonts", "dot.css"),
+          join("fonts", "colon.css"),
+        ]) {
           assert.equal(existsSync(join(dataDir, path)), false, `${path} was not written`);
         }
       },
