@@ -121,8 +121,9 @@ function keepLog(file) {
   const append = (chunk) => {
     try {
       if (fd === undefined) {
-        mkdirSync(dirname(file), { recursive: true });
-        fd = openSync(file, "a");
+        // Private to its owner, like the server's own secrets: the log can hold a one-time login setup code.
+        mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+        fd = openSync(file, "a", 0o600);
         size = fstatSync(fd).size;
       }
       size += writeSync(fd, typeof chunk === "string" ? Buffer.from(chunk) : chunk);

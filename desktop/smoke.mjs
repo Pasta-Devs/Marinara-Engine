@@ -289,6 +289,8 @@ try {
     assert.ok(existsSync(envFile), `the .env is in ${dataDir}`);
     const rotated = `${logFile}.1`;
     assert.ok(existsSync(rotated) && lstatSync(rotated).isFile(), "the full log became server.log.1");
+    if (process.platform !== "win32")
+      assert.equal(lstatSync(rotated).mode & 0o077, 0, "the log is private to its owner");
     const log = [rotated, logFile]
       .filter((file) => existsSync(file))
       .map((file) => readFileSync(file, "utf8"))
