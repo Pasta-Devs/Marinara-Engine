@@ -45,7 +45,7 @@ import {
   splitHistoryForResume,
 } from "./claude-subscription/jsonl-entries.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
-import { claudeCodeExecutableOption, SDK_VERSION } from "./claude-subscription/installed-cli.js";
+import { claudeCodeExecutableOption, claudeSignInAdvice, SDK_VERSION } from "./claude-subscription/installed-cli.js";
 import {
   collectSdkErrorDetails,
   extractSystemPrompt,
@@ -121,7 +121,9 @@ function formatClaudeSdkError(err: unknown): string {
   const parts = collectSdkErrorDetails(err);
   const message = parts.length > 0 ? parts.join(" | ") : err instanceof Error ? err.message : String(err);
   if (/Claude Code request failed/i.test(message)) {
-    return `${message}. Confirm \`claude login\` was run by the same OS user/HOME as the Marinara server, or set ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN in the server environment. HOME=${process.env.HOME ?? "unset"}.`;
+    return `${message}. ${claudeSignInAdvice(
+      `Confirm \`claude login\` was run by the same OS user/HOME as the Marinara server, or set ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN in the server environment. HOME=${process.env.HOME ?? "unset"}`,
+    )}.`;
   }
   return message;
 }
@@ -772,7 +774,9 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       ].join(", ");
       logger.warn("[claude-subscription] SDK completed without usable text (%s)", diagnostic);
       throw new Error(
-        `Claude (Subscription) returned no content. Check that \`claude login\` was run for the same HOME/user as the Marinara server, then retry with LOG_LEVEL=debug if needed (${diagnostic}).`,
+        `Claude (Subscription) returned no content. ${claudeSignInAdvice(
+          "Check that `claude login` was run for the same HOME/user as the Marinara server, then retry with LOG_LEVEL=debug if needed",
+        )} (${diagnostic}).`,
       );
     }
 

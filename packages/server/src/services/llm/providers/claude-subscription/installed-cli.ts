@@ -6,8 +6,9 @@
 // new as the bundled build, and read the model list Claude Code caches for the
 // signed-in account instead of relying only on the curated list. An install
 // without the bundled build (the packaged desktop app, #11270) downloads the
-// same build the first time a person tests or uses the connection.
-import type { ClaudeCodeStatus, SidecarDownloadProgress } from "@marinara-engine/shared";
+// same build the first time a person tests or uses the connection. The desktop
+// app also signs in to Claude with that Claude Code from the connection window.
+import type { ClaudeCodeStatus, ClaudeSignInStatus, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { delimiter, join } from "../../../../platform/host-path.js";
 import {
   isClaudeSubscriptionDownloadEnabled,
@@ -20,6 +21,8 @@ import {
   bundledClaudeCodeExecutable,
   readAgentSdkPackageFile,
   readCommandVersionOutput,
+  runClaudeCodeCommand,
+  type ClaudeCodeCommand,
 } from "../../../../platform/claude-code-cli.js";
 import {
   claudeCodeBuild,
@@ -30,6 +33,7 @@ import {
 import { dataPath } from "../../../../platform/data-layout.js";
 import { listFolder, readTextFile } from "../../../../platform/files.js";
 import { homeDirectory } from "../../../../platform/host-machine.js";
+import { getHostCapabilities } from "../../../../platform/host.js";
 import { DATA_DIR } from "../../../../utils/data-dir.js";
 import { catalogModels, compareVersions, parseVersion, type ClaudeCatalogModel } from "./model-catalog.js";
 
@@ -320,6 +324,216 @@ export async function claudeCodeExecutableOption(): Promise<{ pathToClaudeCodeEx
       `bundled (${BUNDLED_CLAUDE_CODE_VERSION ?? "unknown"})`,
   );
   return option;
+}
+
+const SIGN_IN_TIME_LIMIT_MS = 10 * 60_000;
+const ACCOUNT_CACHE_MS = 30_000;
+const STATUS_TIME_LIMIT_MS = 15_000;
+const SHUTDOWN_WAIT_MS = 2_000;
+const START_FAILED = "Marinara could not start Claude Code to sign in.";
+
+/** Where a sign-in gets its Claude Code and how it runs it. The regression replaces both. */
+export interface ClaudeSignInSources {
+  /** The Claude Code the chat runs. A call made as a person's action downloads it first when it is not here. */
+  program: () => Promise<string>;
+  /** Runs Claude Code without a terminal. */
+  run: typeof runClaudeCodeCommand;
+  /** How long the sign-in waits for the browser. */
+  timeLimitMs?: number;
+  /** How long a signed-in answer is reused. */
+  cacheMs?: number;
+}
+
+type ClaudeAccount = ClaudeSignInStatus["account"];
+
+/** A sign-in failure whose message may be shown: Marinara's own words, or Claude Code's with the addresses removed. */
+class SignInFailure extends Error {}
+
+/**
+ * Claude Code's reason for a failed sign-in, safe to show: without any word that holds an address, a query, an email,
+ * a path or a terminal code, and without long tokens such as one-time codes. Its last 300 characters.
+ */
+export function safeSignInReason(stderr: string): string {
+  const text = stderr
+    .split(/\s+/u)
+    .filter(
+      (word) =>
+        word &&
+        !/[/\\?=@]/u.test(word) &&
+        !/[\w+.~%-]{20,}/u.test(word) &&
+        ![...word].some((char) => char.charCodeAt(0) < 32),
+    )
+    .join(" ");
+  return text.length > 300 ? `…${text.slice(-300)}` : text;
+}
+
+/** `loggedIn` from `claude auth status --json`, the only field read; the rest (the account's email and organization) is dropped. */
+function readLoggedIn(stdout: string): ClaudeAccount {
+  try {
+    const loggedIn: unknown = (JSON.parse(stdout) as { loggedIn?: unknown } | null)?.loggedIn;
+    return loggedIn === true ? "signed_in" : loggedIn === false ? "signed_out" : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * Signing in to Claude from the connection window (#11270): `claude auth login` of the Claude Code the chat runs, which
+ * opens the browser itself and waits for its answer. One at a time; a second start joins the first. Whether Claude Code
+ * has a login is asked only when the window asks, kept for a short while, and dropped when a sign-in ends.
+ */
+export function createClaudeSignIn(sources: ClaudeSignInSources) {
+  const timeLimitMs = sources.timeLimitMs ?? SIGN_IN_TIME_LIMIT_MS;
+  const cacheMs = sources.cacheMs ?? ACCOUNT_CACHE_MS;
+  type Run = { state: "starting" | "waiting"; cancelled: boolean; command?: ClaudeCodeCommand };
+  let current: Run | null = null;
+  let failure: string | null = null;
+  let account: { at: number; value: Promise<ClaudeAccount> } | null = null;
+  let lastAccount: ClaudeAccount = "unknown";
+
+  /** Asks Claude Code whether it has a login. Never throws. */
+  async function check(program: string): Promise<ClaudeAccount> {
+    let command: ClaudeCodeCommand;
+    try {
+      command = sources.run(program, ["auth", "status", "--json"], { readStdout: true });
+    } catch {
+      return "unknown";
+    }
+    const timer = setTimeout(() => command.stop(), STATUS_TIME_LIMIT_MS);
+    try {
+      return readLoggedIn((await command.ended).stdout);
+    } catch {
+      return "unknown";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function readAccount(): Promise<ClaudeAccount> {
+    if (!account || Date.now() - account.at > cacheMs) {
+      // Without a person's action the program is not downloaded: no Claude Code yet reads as unknown.
+      const value = sources
+        .program()
+        .then(check, () => "unknown" as const)
+        .then((answer) => (lastAccount = answer));
+      account = { at: Date.now(), value };
+    }
+    return account.value;
+  }
+
+  async function signIn(run: Run): Promise<void> {
+    // The resolver's errors (download failed or turned off) are Marinara's own words.
+    const program = await sources.program();
+    if (run.cancelled) return;
+    // Someone may have signed in another way meanwhile.
+    if ((await check(program)) === "signed_in" || run.cancelled) return;
+    let command: ClaudeCodeCommand;
+    try {
+      command = sources.run(program, ["auth", "login"]);
+    } catch {
+      throw new SignInFailure(START_FAILED);
+    }
+    run.command = command;
+    run.state = "waiting";
+    logger.info("[claude-subscription] Signing in to Claude: waiting for the browser");
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      command.stop();
+    }, timeLimitMs);
+    let code: number | null;
+    let stderr: string;
+    try {
+      ({ code, stderr } = await command.ended);
+    } catch {
+      throw new SignInFailure(START_FAILED);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (run.cancelled) return;
+    if (timedOut) {
+      throw new SignInFailure(
+        `The sign-in was not finished within ${Math.round(timeLimitMs / 60_000)} minutes. Try again.`,
+      );
+    }
+    if (code !== 0) throw new SignInFailure(safeSignInReason(stderr) || `Claude Code stopped (exit code ${code}).`);
+    if ((await check(program)) !== "signed_in") {
+      throw new SignInFailure("Claude Code finished, but it reports no login. Try again.");
+    }
+    logger.info("[claude-subscription] Signed in to Claude");
+  }
+
+  function cancel(): void {
+    failure = null;
+    const run = current;
+    if (!run) return;
+    run.cancelled = true;
+    run.command?.stop();
+    current = null;
+    account = null;
+    logger.info("[claude-subscription] Sign-in to Claude cancelled");
+  }
+
+  return {
+    async status(): Promise<ClaudeSignInStatus> {
+      if (current) return { account: lastAccount, state: current.state, error: null };
+      const answer = await readAccount();
+      return { account: answer, state: failure ? "failed" : "idle", error: failure };
+    },
+
+    /** Starts the sign-in, or joins the one running. Run it as a person's action, so Claude Code may download. */
+    start(): void {
+      if (current) return;
+      failure = null;
+      const run: Run = { state: "starting", cancelled: false };
+      current = run;
+      signIn(run)
+        .catch((error: unknown) => {
+          if (run.cancelled) return;
+          failure = error instanceof Error && error.message ? error.message : START_FAILED;
+          logger.warn("[claude-subscription] Sign-in to Claude failed: %s", failure);
+        })
+        .finally(() => {
+          if (current === run) current = null;
+          account = null;
+        });
+    },
+
+    cancel,
+
+    /** Stops a running sign-in for the server's shutdown, and waits a moment for Claude Code to exit. */
+    async shutdown(): Promise<void> {
+      const ended = current?.command?.ended;
+      cancel();
+      if (!ended) return;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        ended.catch(() => undefined),
+        new Promise((done) => (timer = setTimeout(done, SHUTDOWN_WAIT_MS))),
+      ]);
+      clearTimeout(timer);
+    },
+  };
+}
+
+/** The Claude Code the chat runs: the resolver's choice, or the build this install carries. */
+async function claudeCodeProgram(): Promise<string> {
+  const program = (await resolver.executableOption()).pathToClaudeCodeExecutable ?? bundledClaudeCodeExecutable();
+  if (!program) throw new Error(`There is no Claude Code on this computer to sign in with. Please ${INSTALL_IT}.`);
+  return program;
+}
+
+/** The connection window's sign-in, for the routes. */
+export const claudeSignIn = createClaudeSignIn({ program: claudeCodeProgram, run: runClaudeCodeCommand });
+
+/**
+ * Advice on signing in for an error text, without its full stop: the connection window's button in the desktop app,
+ * `elsewhere` (a `claude login` hint) otherwise.
+ */
+export function claudeSignInAdvice(elsewhere: string): string {
+  return getHostCapabilities().browserSignIn
+    ? "Open this connection on the computer that runs Marinara and press Sign in"
+    : elsewhere;
 }
 
 /**

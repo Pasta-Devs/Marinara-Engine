@@ -968,16 +968,23 @@ export function useSubscriptionUsage(connectionId: string | null, enabled: boole
   });
 }
 
+/** A sign-in from the connection window is running: Claude Code is downloading or checked, or the browser is open. */
+export function isSigningInToClaude(status: ClaudeCodeStatus | undefined): boolean {
+  return status?.signIn?.state === "starting" || status?.signIn?.state === "waiting";
+}
+
 /**
- * Whether Claude (Subscription) has a Claude Code to run on the server's computer. Read again every second while it
- * downloads, and while `active` (a test that may start the download is running).
+ * Whether Claude (Subscription) has a Claude Code to run on the server's computer, and in the desktop app whether it
+ * is signed in. Read again every second while it downloads, while a sign-in runs, and while `active` (a test that may
+ * start the download is running).
  */
 export function useClaudeCodeStatus(enabled: boolean, active = false) {
   const query = useQuery({
     queryKey: connectionKeys.claudeCode(),
     queryFn: () => api.get<ClaudeCodeStatus>("/connections/claude-code"),
     enabled,
-    refetchInterval: (query) => (active || query.state.data?.state === "downloading" ? 1_000 : false),
+    refetchInterval: (query) =>
+      active || query.state.data?.state === "downloading" || isSigningInToClaude(query.state.data) ? 1_000 : false,
   });
   // A download can fail between two reads; read once more when the test ends so a failure shows.
   const { refetch } = query;
@@ -996,6 +1003,33 @@ export function useRetryClaudeCodeDownload() {
     mutationFn: () => api.post<ClaudeCodeStatus>("/connections/claude-code/download"),
     onSuccess: (status) => qc.setQueryData(connectionKeys.claudeCode(), status),
   });
+}
+
+/**
+ * Sign in to Claude from the connection window (desktop app): Claude Code opens the browser on this computer. `status`
+ * is the window's useClaudeCodeStatus answer: once it turns signed in, what the window read from the login (the model
+ * lists and the plan usage) is read again.
+ */
+export function useClaudeSignIn(status: ClaudeCodeStatus | undefined) {
+  const qc = useQueryClient();
+  const account = status?.signIn?.account;
+  const lastAccount = useRef(account);
+  useEffect(() => {
+    if (account === "signed_in" && lastAccount.current !== undefined && lastAccount.current !== "signed_in") {
+      void qc.invalidateQueries({ queryKey: connectionKeys.all });
+    }
+    lastAccount.current = account;
+  }, [account, qc]);
+  const onSuccess = (status: ClaudeCodeStatus) => qc.setQueryData(connectionKeys.claudeCode(), status);
+  const start = useMutation({
+    mutationFn: () => api.post<ClaudeCodeStatus>("/connections/claude-code/sign-in"),
+    onSuccess,
+  });
+  const cancel = useMutation({
+    mutationFn: () => api.post<ClaudeCodeStatus>("/connections/claude-code/sign-in/cancel"),
+    onSuccess,
+  });
+  return { start, cancel };
 }
 
 export function useSaveConnectionDefaults() {

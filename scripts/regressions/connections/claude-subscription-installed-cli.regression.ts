@@ -7,10 +7,12 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { logger } from "../../../packages/server/src/lib/logger.js";
+import { showsClaudeSignIn } from "../../../packages/shared/src/types/connection.js";
 import {
   bundledClaudeCodeExecutable,
   claudeCodePlatformPackages,
   claudeCodeProgramName,
+  runClaudeCodeCommand,
 } from "../../../packages/server/src/platform/claude-code-cli.js";
 import {
   claudeCodeBuild,
@@ -27,9 +29,11 @@ import {
   outsidePersonAction,
   compareVersions,
   createClaudeCodeResolver,
+  createClaudeSignIn,
   findClaudeCodeInstall,
   readClaudeCodeModelCatalog,
   type ClaudeCodeInstall,
+  type ClaudeSignInSources,
 } from "../../../packages/server/src/services/llm/providers/claude-subscription/installed-cli.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -540,5 +544,269 @@ await runNamedCases([
       }),
   },
 ]);
+
+// Signing in from the connection window (#11270) runs `claude auth status` and `claude auth login`. A fake Claude Code
+// stands in: a Node script run by this Node, so it works on Windows too, that records each call and its pid. Its
+// account fields and one-time values must never reach a status answer, a failure message or the log.
+const SECRET_EMAIL = "secret.person@example.test";
+const SECRET_ORG = "Secret Org Name";
+const ONE_TIME = "q1W2e3R4t5Y6u7I8o9P0aSdFgHjKlZxCvBnMqWeRtYu";
+const FAKE_CLAUDE = `import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const dir = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+appendFileSync(join(dir, "calls.log"), args.join(" ") + "\\n", "utf8");
+if (args[0] === "auth" && args[1] === "status") {
+  const loggedIn = existsSync(join(dir, "signed-in"));
+  process.stdout.write(JSON.stringify({ loggedIn, authMethod: loggedIn ? "claude.ai" : "none",
+    email: ${JSON.stringify(SECRET_EMAIL)}, orgName: ${JSON.stringify(SECRET_ORG)}, subscriptionType: "max" }));
+  process.exitCode = loggedIn ? 0 : 1;
+} else if (args[0] === "auth" && args[1] === "login") {
+  writeFileSync(join(dir, "login.pid"), String(process.pid), "utf8");
+  process.stdout.write("If the browser didn't open, visit:\\nhttps://claude.ai/oauth/authorize?${ONE_TIME}\\n");
+  const mode = readFileSync(join(dir, "mode"), "utf8").trim();
+  if (mode === "succeed") {
+    setTimeout(() => { writeFileSync(join(dir, "signed-in"), "", "utf8"); process.exit(0); }, 300);
+  } else if (mode === "fail") {
+    process.stderr.write("Couldn't log in: the code ${ONE_TIME} was refused at " +
+      "https://platform.claude.com/oauth/code/callback?code=${ONE_TIME}&state=${ONE_TIME} for ${SECRET_EMAIL}\\n");
+    process.exit(1);
+  } else {
+    setInterval(() => {}, 60_000);
+  }
+}
+`;
+const signedOutReady = { state: "ready", sizeBytes: null, downloadedBytes: 0, totalBytes: 0, error: null } as const;
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+async function until(check: () => boolean | Promise<boolean>, what: string, ms = 10_000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(20)) if (await check()) return;
+  assert.fail(`timed out waiting until ${what}`);
+}
+
+/** A sign-in over a fresh fake Claude Code; `mode` is what its `auth login` does: succeed, fail or hang. */
+async function withFakeClaude(
+  mode: "succeed" | "fail" | "hang",
+  check: (fake: {
+    signIn: ReturnType<typeof createClaudeSignIn>;
+    calls: (prefix: string) => Promise<number>;
+    loginPid: () => Promise<number>;
+  }) => Promise<void>,
+  options: Partial<ClaudeSignInSources> = {},
+) {
+  const dir = await mkdtemp(join(tmpdir(), "marinara-claude-sign-in-"));
+  const script = join(dir, "fake-claude.mjs");
+  await writeFile(script, FAKE_CLAUDE, "utf8");
+  await writeFile(join(dir, "mode"), mode, "utf8");
+  const signIn = createClaudeSignIn({
+    program: async () => script,
+    run: (fake, args, runOptions) => runClaudeCodeCommand(process.execPath, [fake, ...args], runOptions),
+    ...options,
+  });
+  const calls = async (prefix: string) =>
+    (await readFile(join(dir, "calls.log"), "utf8").catch(() => "")).split("\n").filter((l) => l.startsWith(prefix))
+      .length;
+  const readPid = async () => Number(await readFile(join(dir, "login.pid"), "utf8").catch(() => "0"));
+  // The fake writes its pid once Node has started it.
+  const loginPid = async () => {
+    await until(async () => (await readPid()) > 0, "the sign-in command starts");
+    return readPid();
+  };
+  try {
+    await check({ signIn, calls, loginPid });
+  } finally {
+    await signIn.shutdown();
+    const pid = await readPid();
+    if (pid && alive(pid)) process.kill(pid, "SIGKILL");
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+const settled = (signIn: ReturnType<typeof createClaudeSignIn>) => async () =>
+  !["starting", "waiting"].includes((await signIn.status()).state);
+const waiting = (signIn: ReturnType<typeof createClaudeSignIn>) => async () =>
+  (await signIn.status()).state === "waiting";
+
+// Everything the sign-in logs, to check that nothing from Claude Code's answers is in it.
+const logged: string[] = [];
+const levels = ["debug", "info", "warn", "error"] as const;
+const originalLog = Object.fromEntries(levels.map((level) => [level, logger[level]]));
+for (const level of levels) {
+  logger[level] = ((...args: unknown[]) => {
+    logged.push(JSON.stringify(args, (_key, value) => (value instanceof Error ? value.message : value)));
+  }) as never;
+}
+const packagedBefore = process.env.MARINARA_PACKAGED_APP;
+const serverRequire = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = serverRequire("fastify") as typeof import("fastify").default;
+const { claudeCodeRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
+try {
+  await runNamedCases([
+    {
+      name: "signed out, a press signs in once; a second press joins it; a clean exit and a login end signed in",
+      run: () =>
+        withFakeClaude("succeed", async ({ signIn, calls }) => {
+          assert.deepEqual(await signIn.status(), { account: "signed_out", state: "idle", error: null });
+          signIn.start();
+          signIn.start();
+          await until(waiting(signIn), "the browser waits");
+          signIn.start();
+          await until(settled(signIn), "the sign-in ends");
+          assert.deepEqual(await signIn.status(), { account: "signed_in", state: "idle", error: null });
+          assert.equal(await calls("auth login"), 1, "one sign-in command for three presses");
+        }),
+    },
+    {
+      name: "Cancel stops the sign-in command and nothing is left running",
+      run: () =>
+        withFakeClaude("hang", async ({ signIn, loginPid }) => {
+          signIn.start();
+          await until(waiting(signIn), "the browser waits");
+          const pid = await loginPid();
+          assert.ok(alive(pid));
+          signIn.cancel();
+          assert.deepEqual(await signIn.status(), { account: "signed_out", state: "idle", error: null });
+          await until(() => !alive(pid), "the sign-in command exits");
+        }),
+    },
+    {
+      name: "the time limit stops the sign-in command and ends as failed",
+      run: () =>
+        withFakeClaude(
+          "hang",
+          async ({ signIn, loginPid }) => {
+            signIn.start();
+            await until(waiting(signIn), "the browser waits");
+            const pid = await loginPid();
+            await until(settled(signIn), "the time limit ends the sign-in");
+            const status = await signIn.status();
+            assert.equal(status.state, "failed");
+            assert.match(status.error ?? "", /was not finished within/u);
+            await until(() => !alive(pid), "the sign-in command exits");
+          },
+          { timeLimitMs: 400 },
+        ),
+    },
+    {
+      name: "the server's shutdown stops the sign-in command",
+      run: () =>
+        withFakeClaude("hang", async ({ signIn, loginPid }) => {
+          process.env.MARINARA_PACKAGED_APP = "true";
+          const app = Fastify();
+          claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
+          const pressed = await app.inject({ method: "POST", url: "/claude-code/sign-in" });
+          assert.equal(pressed.statusCode, 200);
+          await until(waiting(signIn), "the browser waits");
+          const pid = await loginPid();
+          await app.close();
+          await until(() => !alive(pid), "the sign-in command exits");
+        }),
+    },
+    {
+      name: "a failing sign-in ends as failed, and its message holds no address and no one-time value",
+      run: () =>
+        withFakeClaude("fail", async ({ signIn }) => {
+          signIn.start();
+          await until(settled(signIn), "the sign-in ends");
+          const status = await signIn.status();
+          assert.equal(status.state, "failed");
+          assert.match(status.error ?? "", /^Couldn't log in: the code was refused at for$/u);
+          for (const secret of ["http", "claude.ai", "claude.com", ONE_TIME, "code=", "state=", SECRET_EMAIL]) {
+            assert.ok(!status.error?.includes(secret), `the message leaves out ${secret}`);
+          }
+        }),
+    },
+    {
+      name: "the signed-in check runs once for many status reads inside its cache time, and never unasked",
+      run: () =>
+        withFakeClaude(
+          "hang",
+          async ({ signIn, calls }) => {
+            await sleep(100);
+            assert.equal(await calls("auth status"), 0, "nothing runs before the window asks");
+            await Promise.all([signIn.status(), signIn.status(), signIn.status()]);
+            await signIn.status();
+            assert.equal(await calls("auth status"), 1);
+            await sleep(400);
+            await signIn.status();
+            assert.equal(await calls("auth status"), 2, "asked again once the answer is old");
+          },
+          { cacheMs: 300 },
+        ),
+    },
+    {
+      name: "only signed in or not is kept from Claude Code's answer: not in a status answer, not in the log",
+      run: () =>
+        withFakeClaude("succeed", async ({ signIn }) => {
+          logged.length = 0;
+          const answers = [JSON.stringify(await signIn.status())];
+          signIn.start();
+          await until(settled(signIn), "the sign-in ends");
+          answers.push(JSON.stringify(await signIn.status()));
+          assert.ok(logged.length > 0, "the sign-in logs its steps");
+          for (const text of [...answers, ...logged]) {
+            for (const secret of [SECRET_EMAIL, SECRET_ORG, ONE_TIME, "max"]) assert.ok(!text.includes(secret), text);
+          }
+        }),
+    },
+    {
+      name: "outside the desktop app, or from another computer, each sign-in route refuses and no sign-in is offered",
+      run: () =>
+        withFakeClaude("hang", async ({ signIn, calls }) => {
+          const app = Fastify();
+          claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
+          const refusals = [
+            { packaged: undefined, remoteAddress: "127.0.0.1", headers: {} },
+            { packaged: "true", remoteAddress: "192.168.1.20", headers: {} },
+            { packaged: "true", remoteAddress: "127.0.0.1", headers: { "x-forwarded-for": "203.0.113.9" } },
+          ];
+          try {
+            for (const { packaged, remoteAddress, headers } of refusals) {
+              if (packaged) process.env.MARINARA_PACKAGED_APP = packaged;
+              else delete process.env.MARINARA_PACKAGED_APP;
+              const read = await app.inject({ method: "GET", url: "/claude-code", remoteAddress, headers });
+              assert.deepEqual(read.json(), signedOutReady, `${remoteAddress}: no sign-in offered`);
+              for (const url of ["/claude-code/sign-in", "/claude-code/sign-in/cancel"]) {
+                const refused = await app.inject({ method: "POST", url, remoteAddress, headers });
+                assert.equal(refused.statusCode, 403, `${url} from ${remoteAddress}`);
+                assert.match(refused.json().error, /only in the desktop app/u);
+              }
+            }
+            assert.equal(await calls("auth"), 0, "a refused request runs no Claude Code");
+            process.env.MARINARA_PACKAGED_APP = "true";
+            const offered = await app.inject({ method: "GET", url: "/claude-code" });
+            assert.deepEqual(offered.json().signIn, { account: "signed_out", state: "idle", error: null });
+          } finally {
+            await app.close();
+          }
+        }),
+    },
+    {
+      name: "a connection with its own key, or a signed-in Claude Code, is not offered the sign-in",
+      run: () => {
+        const offered = (account: "signed_in" | "signed_out" | "unknown") => ({
+          ...signedOutReady,
+          signIn: { account, state: "idle" as const, error: null },
+        });
+        assert.equal(showsClaudeSignIn(offered("signed_out"), false), true);
+        assert.equal(showsClaudeSignIn(offered("unknown"), false), true);
+        assert.equal(showsClaudeSignIn(offered("signed_out"), true), false, "the connection's own key bills the API");
+        assert.equal(showsClaudeSignIn(offered("signed_in"), false), false);
+        assert.equal(showsClaudeSignIn(signedOutReady, false), false, "not offered here");
+      },
+    },
+  ]);
+} finally {
+  for (const level of levels) logger[level] = originalLog[level] as never;
+  if (packagedBefore === undefined) delete process.env.MARINARA_PACKAGED_APP;
+  else process.env.MARINARA_PACKAGED_APP = packagedBefore;
+}
 
 console.log("claude-subscription installed CLI regression passed");
