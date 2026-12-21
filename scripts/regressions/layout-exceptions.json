@@ -101,7 +101,6 @@
     "scripts/regressions/claude-sonnet55.regression.ts",
     "scripts/regressions/claude-subscription-cache.regression.ts",
     "scripts/regressions/claude-subscription-chat-context.regression.ts",
-    "scripts/regressions/claude-subscription-installed-cli.regression.ts",
     "scripts/regressions/code-scanning-character-path.regression.ts",
     "scripts/regressions/code-scanning-content-parsing.regression.ts",
     "scripts/regressions/code-scanning-prompt-parsing.regression.ts",

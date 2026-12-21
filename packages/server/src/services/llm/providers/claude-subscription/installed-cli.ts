@@ -1,16 +1,36 @@
-// Claude (Subscription) — host Claude Code install and model catalog
+// Claude (Subscription) — which Claude Code runs, and the model catalog
 //
 // The Agent SDK ships its own Claude Code build, which only changes when the
 // SDK dependency is bumped, so newly released models fail until then. The
 // native `claude` install updates itself, so prefer it when it is at least as
 // new as the bundled build, and read the model list Claude Code caches for the
-// signed-in account instead of relying only on the curated list.
+// signed-in account instead of relying only on the curated list. An install
+// without the bundled build (the packaged desktop app, #11270) downloads the
+// same build the first time a person tests or uses the connection.
+import type { ClaudeCodeStatus, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { delimiter, join } from "../../../../platform/host-path.js";
-import { isClaudeSubscriptionInstalledCliEnabled } from "../../../../config/runtime-config.js";
+import {
+  isClaudeSubscriptionDownloadEnabled,
+  isClaudeSubscriptionInstalledCliEnabled,
+} from "../../../../config/runtime-config.js";
 import { logger } from "../../../../lib/logger.js";
-import { readAgentSdkPackageFile, readCommandVersionOutput } from "../../../../platform/claude-code-cli.js";
+import { createAsyncContext } from "../../../../platform/async-context.js";
+import { linkCapabilityNativeDependencies } from "../../../../platform/capability-native-dependencies.service.js";
+import {
+  bundledClaudeCodeExecutable,
+  readAgentSdkPackageFile,
+  readCommandVersionOutput,
+} from "../../../../platform/claude-code-cli.js";
+import {
+  claudeCodeBuild,
+  downloadClaudeCodeBuild,
+  downloadedClaudeCode,
+  type ClaudeCodeBuild,
+} from "../../../../platform/claude-code-download.js";
+import { dataPath } from "../../../../platform/data-layout.js";
 import { listFolder, readTextFile } from "../../../../platform/files.js";
 import { homeDirectory } from "../../../../platform/host-machine.js";
+import { DATA_DIR } from "../../../../utils/data-dir.js";
 import { catalogModels, compareVersions, parseVersion, type ClaudeCatalogModel } from "./model-catalog.js";
 
 export { compareVersions } from "./model-catalog.js";
@@ -109,17 +129,183 @@ export function resolveClaudeCodeInstall(): Promise<ClaudeCodeInstall | null> {
   return cachedInstall.value;
 }
 
-/** SDK option pointing at the host install, or nothing to keep the bundled build. */
+const personAction = createAsyncContext<true>();
+
+/**
+ * Runs `work` as a person's own action on a Claude (Subscription) connection: a test, or a message they sent. Only
+ * such an action may download Claude Code. Start-up and background work, such as the usage meter, never do.
+ */
+export function asPersonAction<T>(work: () => T): T {
+  return personAction.run(true, work);
+}
+
+/** Runs `work`, started by a person's action but outliving it, as background work that never downloads. */
+export function outsidePersonAction<T>(work: () => T): T {
+  return personAction.exit(work);
+}
+
+const INSTALL_IT = "install Claude Code yourself (npm i -g @anthropic-ai/claude-code)";
+const DOWNLOAD_OFF = `Claude Code is not on this computer, and CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false stops Marinara from downloading it. Please ${INSTALL_IT}.`;
+
+/** Where the Claude Code to run can come from. The regression replaces each one. */
+export interface ClaudeCodeSources {
+  /** Whether this install carries the SDK's own build for this system (checkouts and Docker do). */
+  carries: () => boolean;
+  /** The computer's own Claude Code, when it may be used and is new enough. */
+  findInstall: () => Promise<ClaudeCodeInstall | null>;
+  /** The package to download for this system, or why there is none. */
+  build: () => ClaudeCodeBuild | string;
+  /** The program of a build downloaded earlier, or null. */
+  downloaded: (build: ClaudeCodeBuild) => string | null;
+  /** Downloads the build and returns its program. */
+  download: (build: ClaudeCodeBuild, onProgress: (progress: SidecarDownloadProgress) => void) => Promise<string>;
+  downloadEnabled: () => boolean;
+  /** Runs after a download, before anyone uses the new build. */
+  onDownloaded?: () => Promise<void>;
+  /** Drops a cached `findInstall` answer, so the next one looks again. */
+  forgetInstall?: () => void;
+  platform?: string;
+}
+
+/**
+ * Picks the Claude Code to run. An install that carries the SDK's build behaves as before: the computer's own Claude
+ * Code when it is at least as new, otherwise the bundled one. Without the bundled build: the computer's own when new
+ * enough, then a build downloaded earlier, then a download, which only a person's action starts. Android has no build
+ * to download and keeps its old behaviour.
+ */
+export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
+  const platform = sources.platform ?? process.platform;
+  let inFlight: Promise<string> | null = null;
+  let progress = { downloaded: 0, total: 0 };
+  let failure: string | null = null;
+
+  /** One download at a time; a second caller gets the first one's promise. */
+  function start(build: ClaudeCodeBuild): Promise<string> {
+    if (inFlight) return inFlight;
+    failure = null;
+    progress = { downloaded: 0, total: 0 };
+    logger.info("[claude-subscription] Downloading Claude Code (%s@%s)", build.name, build.version);
+    inFlight = sources
+      .download(build, (update) => {
+        progress = { downloaded: update.downloaded, total: update.total };
+      })
+      .then(
+        async (program) => {
+          logger.info("[claude-subscription] Claude Code %s@%s is ready", build.name, build.version);
+          await sources.onDownloaded?.().catch((error: unknown) => {
+            logger.warn(error, "[claude-subscription] Could not link the downloaded Claude Code for packages");
+          });
+          return program;
+        },
+        (error: unknown) => {
+          failure = error instanceof Error ? error.message : String(error);
+          logger.warn(error, "[claude-subscription] Claude Code download failed");
+          throw new Error(`Marinara could not download Claude Code (${failure}). Try again, or ${INSTALL_IT}.`);
+        },
+      )
+      .finally(() => {
+        inFlight = null;
+      });
+    return inFlight;
+  }
+
+  /** The computer's own Claude Code, looked for afresh, so one installed by hand after a failed download is found. */
+  async function lookAgain(): Promise<ClaudeCodeInstall | null> {
+    sources.forgetInstall?.();
+    return sources.findInstall();
+  }
+
+  /** The downloaded build's program; a person's action downloads it first when it is not here. */
+  async function downloadedProgram(): Promise<string> {
+    const build = sources.build();
+    if (typeof build === "string") throw new Error(`${build} Please ${INSTALL_IT}.`);
+    const program = sources.downloaded(build);
+    if (program) return program;
+    if (!sources.downloadEnabled()) throw new Error(DOWNLOAD_OFF);
+    if (personAction.getStore()) {
+      if (inFlight) return inFlight;
+      const install = await lookAgain();
+      if (install) return install.path;
+      // Another caller may have finished the download while this one looked; start() joins one still running.
+      return sources.downloaded(build) ?? start(build);
+    }
+    throw new Error(
+      inFlight
+        ? "Marinara is still downloading Claude Code. Try again when it finishes."
+        : `Claude Code is not on this computer yet. Test this connection under Connections and Marinara downloads it, or ${INSTALL_IT}.`,
+    );
+  }
+
+  return {
+    /** SDK option pointing at the Claude Code to run, or nothing for the build this install carries. */
+    async executableOption(): Promise<{ pathToClaudeCodeExecutable?: string }> {
+      const install = await sources.findInstall();
+      if (install) return { pathToClaudeCodeExecutable: install.path };
+      if (sources.carries() || platform === "android") return {};
+      return { pathToClaudeCodeExecutable: await downloadedProgram() };
+    },
+
+    async status(): Promise<ClaudeCodeStatus> {
+      const none = { sizeBytes: null, downloadedBytes: 0, totalBytes: 0, error: null };
+      if (sources.carries() || (await sources.findInstall())) return { ...none, state: "ready" };
+      const build = sources.build();
+      if (typeof build === "string") return { ...none, state: "unavailable", error: build };
+      const sized = { ...none, sizeBytes: build.sizeBytes };
+      if (inFlight) {
+        return { ...sized, state: "downloading", downloadedBytes: progress.downloaded, totalBytes: progress.total };
+      }
+      if (sources.downloaded(build)) return { ...sized, state: "ready" };
+      if (failure) return { ...sized, state: "failed", error: failure };
+      if (!sources.downloadEnabled()) return { ...sized, state: "unavailable", error: DOWNLOAD_OFF };
+      return { ...sized, state: "missing" };
+    },
+
+    /** Try again in the connection editor: looks for Claude Code again, then starts the download. */
+    async retry(): Promise<void> {
+      if (inFlight) return;
+      if (await lookAgain()) {
+        failure = null;
+        return;
+      }
+      const build = sources.build();
+      if (typeof build === "string" || sources.downloaded(build) || !sources.downloadEnabled()) return;
+      start(build).catch(() => undefined);
+    },
+  };
+}
+
+let carries: boolean | undefined;
+
+const resolver = createClaudeCodeResolver({
+  carries: () => (carries ??= bundledClaudeCodeExecutable() !== null),
+  findInstall: resolveClaudeCodeInstall,
+  build: () => claudeCodeBuild(),
+  downloaded: (build) => downloadedClaudeCode(build),
+  download: (build, onProgress) => downloadClaudeCodeBuild(build, { onProgress }),
+  downloadEnabled: () => isClaudeSubscriptionDownloadEnabled(),
+  // Package code that bundles the SDK finds the platform package beside its runtime copies.
+  onDownloaded: () => linkCapabilityNativeDependencies(dataPath(DATA_DIR, "capabilityRuntimeSnapshots")),
+  forgetInstall: () => {
+    cachedInstall = null;
+  },
+});
+
+/** Whether Claude (Subscription) has a Claude Code to run here, for the connection editor. */
+export const claudeCodeStatus = () => resolver.status();
+
+/** The connection editor's Try again. */
+export const retryClaudeCodeDownload = () => resolver.retry();
+
+/** SDK option pointing at the Claude Code to run, or nothing to keep the bundled build. */
 export async function claudeCodeExecutableOption(): Promise<{ pathToClaudeCodeExecutable?: string }> {
-  const install = await resolveClaudeCodeInstall();
+  const option = await resolver.executableOption();
   // Shorten the home directory so debug logs don't carry the username.
   logger.debug(
     "[claude-subscription] Claude Code executable: %s",
-    install
-      ? `${install.path.replace(homeDirectory(), "~")} (${install.version})`
-      : `bundled (${BUNDLED_CLAUDE_CODE_VERSION ?? "unknown"})`,
+    option.pathToClaudeCodeExecutable?.replace(homeDirectory(), "~") ??
+      `bundled (${BUNDLED_CLAUDE_CODE_VERSION ?? "unknown"})`,
   );
-  return install ? { pathToClaudeCodeExecutable: install.path } : {};
+  return option;
 }
 
 /**

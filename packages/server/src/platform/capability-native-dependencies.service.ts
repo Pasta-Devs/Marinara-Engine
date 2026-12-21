@@ -2,22 +2,29 @@ import { createRequire, findPackageJSON } from "node:module";
 import { lstat, mkdir, readFile, realpath, symlink, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { logger } from "../lib/logger.js";
+import { CLAUDE_CODE_DOWNLOADS, downloadedClaudeCodeFolder } from "./claude-code-cli.js";
 
-/** Bundled SDK code resolves native helpers from the package entrypoint, outside pnpm's dependency tree. */
+/**
+ * Bundled SDK code resolves native helpers from the package entrypoint, outside pnpm's dependency tree. An install
+ * without the SDK's platform package links the build Marinara downloaded instead, once there is one.
+ */
 export async function linkCapabilityNativeDependencies(
   snapshotsRoot: string,
   sdkEntry = createRequire(import.meta.url).resolve("@anthropic-ai/claude-agent-sdk"),
+  downloads = CLAUDE_CODE_DOWNLOADS,
 ) {
   const sdkRequire = createRequire(sdkEntry);
   const manifest = JSON.parse(await readFile(join(dirname(sdkEntry), "package.json"), "utf8"));
-  for (const name of Object.keys(manifest.optionalDependencies ?? {})) {
+  for (const [name, version] of Object.entries<string>(manifest.optionalDependencies ?? {})) {
     if (!name.startsWith("@anthropic-ai/claude-agent-sdk-")) continue;
     let target: string;
     try {
       target = dirname(sdkRequire.resolve(`${name}/package.json`));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND") continue;
-      throw error;
+      if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error;
+      const downloaded = downloadedClaudeCodeFolder(name, version, downloads);
+      if (!downloaded) continue;
+      target = downloaded;
     }
     const link = join(snapshotsRoot, "node_modules", name);
     await mkdir(dirname(link), { recursive: true });

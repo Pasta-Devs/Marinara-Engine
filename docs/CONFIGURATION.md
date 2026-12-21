@@ -459,7 +459,8 @@ All are off by default, which keeps the old behavior, except `STORAGE_YIELDING_S
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Whether **Claude (Subscription)** accounts use the Claude Code on this computer when it is at least as new as the bundled copy. Android has no bundled copy and needs this on. `false` always uses the bundled copy. Applies within five minutes. |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | Whether Marinara may download its own Claude Code for **Claude (Subscription)** accounts. It does so only where Marinara has no bundled copy, as in the desktop app, and the computer has no Claude Code as new as Marinara needs. The download starts the first time you test the account or send a message with it. `false` never downloads; install Claude Code yourself. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Whether **Claude (Subscription)** accounts use the Claude Code on this computer when it is at least as new as the bundled copy. Android has no bundled copy and needs this on. `false` always uses the bundled copy, or in the desktop app the copy Marinara downloads. Applies within five minutes. |
 | `DOCS_I18N_BASE_URL` | official `docs-i18n` branch | Where documentation and UI language packs download from. UI packs use its `ui/` subtree. Must be a public `https://` host. |
 | `GIPHY_API_KEY` | empty | Giphy key for GIF search in Conversation mode. Search stays off until you set it and restart. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Default address of the Intiface haptic app. |

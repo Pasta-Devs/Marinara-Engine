@@ -1123,6 +1123,7 @@ export function CreateConnectionModalContent({
               setBaseUrl={setBaseUrl}
               resetTest={resetTest}
               tested={tested}
+              testing={testConnection.isPending}
               check={check}
               onRecheck={() => void accessCheck.recheck()}
               maxRpm={maxRpm}

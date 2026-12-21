@@ -29,6 +29,7 @@ packages/server/src/platform/capability-runtime-snapshots.ts
 packages/server/src/platform/card-folder-moves.ts
 packages/server/src/platform/card-media-files.ts
 packages/server/src/platform/claude-code-cli.ts
+packages/server/src/platform/claude-code-download.ts
 packages/server/src/platform/clear-data-files.ts
 packages/server/src/platform/client-static-config.ts
 packages/server/src/platform/codex-auth-file.ts

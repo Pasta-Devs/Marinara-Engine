@@ -5,6 +5,7 @@ import { type APIProvider, type ProviderDefinition } from "@marinara-engine/shar
 import { cn } from "../../../lib/utils";
 import { SECTION_HEADING_CLASS } from "../../connections/ConnectionBalance";
 import { CheckIcon, CheckLine, checkBorderClass, type FieldCheck } from "../../connections/AccessCheck";
+import { ClaudeCodeNotice } from "../../connections/ClaudeCodeNotice";
 import {
   type MediaBackend,
   type ServiceId,
@@ -38,6 +39,8 @@ export interface AccessStepProps {
   setBaseUrl: (value: string) => void;
   resetTest: () => void;
   tested: TestResult | null;
+  /** A test is running; for Claude (Subscription) it may be downloading Claude Code. */
+  testing: boolean;
   /** Live address and key status while the user types. */
   check: { address: FieldCheck; key: FieldCheck };
   onRecheck: () => void;
@@ -175,6 +178,7 @@ export function AccessStep(props: AccessStepProps) {
               {t("connections.add.signInFirst", { command: loginCommand })}
             </p>
           )}
+          {props.provider === "claude_subscription" && <ClaudeCodeNotice active={props.testing} />}
           {props.isLocal && (
             <div className="flex flex-col gap-1">
               <label htmlFor="add-connection-url" className={labelClass}>
