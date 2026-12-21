@@ -10,6 +10,8 @@ const { BaseLLMProvider, markLlmRequestActivity, waitInLlmQueue } =
   await import("../../../packages/server/src/services/llm/base-provider.js");
 const { FirstOutputDeadline, withConnectionFallbackProvider } =
   await import("../../../packages/server/src/services/llm/connection-fallback-provider.js");
+const { AnthropicProvider } = await import("../../../packages/server/src/services/llm/providers/anthropic.provider.js");
+const { startFakeProvider } = await import("../fixtures/fake-provider.js");
 type ChatMessage = import("../../../packages/server/src/services/llm/base-provider.js").ChatMessage;
 type ChatOptions = import("../../../packages/server/src/services/llm/base-provider.js").ChatOptions;
 type ChatCompletionResult = import("../../../packages/server/src/services/llm/base-provider.js").ChatCompletionResult;
@@ -216,6 +218,74 @@ const runSlow = async (kind: "chat" | "chatNotStreamed" | "chatComplete" | "chat
   assert.equal(notices.length, 0, `${kind}: no fallback for a primary at work`);
 };
 
+/**
+ * Claude Opus 5.6 and Sonnet 5.6 write each thinking summary only after they finish reasoning. Until then the stream
+ * carries empty thinking deltas, about once a second: the model at work, which keeps the turn past the deadline.
+ */
+const silentReasoning = await startFakeProvider((_request, response) => {
+  response.writeHead(200, { "content-type": "text/event-stream" });
+  const send = (event: Record<string, unknown>) => response.write(`data: ${JSON.stringify(event)}\n\n`);
+  send({ type: "message_start", message: { usage: { input_tokens: 5 } } });
+  send({ type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "" } });
+  const beat = setInterval(
+    () => send({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "" } }),
+    1_000,
+  );
+  const answer = setTimeout(() => {
+    clearInterval(beat);
+    send({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "Weighed it." } });
+    send({ type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "sig" } });
+    send({ type: "content_block_stop", index: 0 });
+    send({ type: "content_block_start", index: 1, content_block: { type: "text", text: "" } });
+    send({ type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "Hello." } });
+    send({ type: "content_block_stop", index: 1 });
+    send({ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 3 } });
+    send({ type: "message_stop" });
+    response.end();
+  }, 11_000);
+  response.on("close", () => {
+    clearInterval(beat);
+    clearTimeout(answer);
+  });
+});
+const runSilentReasoning = async (model: string, kind: "chat" | "chatComplete" | "tools") => {
+  const notices: GenerationFallbackNotice[] = [];
+  const provider = withConnectionFallbackProvider({
+    primary: new AnthropicProvider(`${silentReasoning.origin}/v1`, "fixture"),
+    primaryConnectionId: "primary",
+    primaryConnectionName: "Primary",
+    fallbackConnection: backup,
+    fallbackBaseUrl: backup.baseUrl,
+    category: "feature",
+    onFallback: async (notice) => {
+      notices.push(notice);
+    },
+  });
+  const messages: ChatMessage[] = [{ role: "user", content: "Hi" }];
+  const thoughts: string[] = [];
+  const options: ChatOptions = {
+    model,
+    stream: true,
+    captureReasoning: true,
+    onThinking: (chunk) => void thoughts.push(chunk),
+  };
+  const tools = [{ type: "function" as const, function: { name: "read", description: "", parameters: {} } }];
+  let text = "";
+  if (kind === "chat") for await (const chunk of provider.chat(messages, options)) text += chunk;
+  else
+    text =
+      (
+        await provider.chatComplete(messages, {
+          ...options,
+          ...(kind === "tools" ? { tools } : {}),
+          onToken: () => undefined,
+        })
+      ).content ?? "";
+  assert.equal(text, "Hello.", `${model} ${kind}: the reasoning primary answered`);
+  assert.equal(notices.length, 0, `${model} ${kind}: no fallback while the primary reasons without text`);
+  assert.deepEqual(thoughts, ["Weighed it."], `${model} ${kind}: the summary arrives, the empty deltas show nothing`);
+};
+
 const run = async (kind: "chat" | "chatComplete" | "keepaliveOnly" | "queuedSilent") => {
   const notices: GenerationFallbackNotice[] = [];
   const controller = new AbortController();
@@ -279,7 +349,11 @@ await Promise.all([
   runSlow("chatCompleteNotStreamed"),
   runQueued("chat"),
   runQueued("chatComplete"),
+  ...["claude-opus-5-6", "claude-sonnet-5-6"].flatMap((model) =>
+    (["chat", "chatComplete", "tools"] as const).map((kind) => runSilentReasoning(model, kind)),
+  ),
 ]);
+await silentReasoning.close();
 clearInterval(keepAlive);
 
 console.info("Fallback first-output deadline: a silent primary gives way to its If it fails model.");

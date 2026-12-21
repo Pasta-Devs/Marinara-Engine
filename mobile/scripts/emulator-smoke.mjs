@@ -8,6 +8,11 @@
 // --remote: an Engine with BASIC_AUTH_USER and BASIC_AUTH_PASS set, at an address it counts as another device. The
 //   check connects to it, relaunches, tries Back and a link to another site on its login page, then signs in through
 //   the app's dialog for an HTTP Basic challenge.
+// Then it connects to a small site this script serves, as if it were an Engine, and saves files from it: a blob, the
+//   same name twice, a link, a page load under /api/ that answers once, a name with a path in it and a data: address.
+//   Each must end up in the emulator's Downloads folder with the right name and bytes. A save whose page stops
+//   sending pieces must be given up and leave nothing there. Downloads offered by a frame on the same origin and by a
+//   frame on another origin must not be saved. The status bar icons must follow the page.
 // --engine: the same Engine at an address that needs no login, for the last step: Change server, then the Engine's
 //   Home. The emulator reaches this machine at 10.0.2.2, which the Engine sees as a loopback connection relayed with
 //   another Host: start it with REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false so that counts as this computer. Home comes last
@@ -131,6 +136,28 @@ async function openWebView() {
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
     },
+    /**
+     * Runs an expression in the frame whose address starts with `start`, in a world of its own, as if the user had
+     * tapped in that frame.
+     * @param {string} start @param {string} expression
+     */
+    async inFrame(start, expression) {
+      const { frameTree } = await send("Page.getFrameTree", {});
+      /** @type {{ frame: { id: string, url: string } }[]} */
+      const children = frameTree.childFrames ?? [];
+      const frame = children.map((child) => child.frame).find((child) => child.url.startsWith(start));
+      if (!frame) throw new Error(`No frame at ${start}`);
+      const world = await send("Page.createIsolatedWorld", { frameId: frame.id, worldName: "mobile-qc" });
+      const { result, exceptionDetails } = await send("Runtime.evaluate", {
+        expression,
+        contextId: world.executionContextId,
+        returnByValue: true,
+        awaitPromise: true,
+        userGesture: true,
+      });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+      return result.value;
+    },
     /** Types into the focused field like the keyboard does. @param {string} text */
     type: (text) => send("Input.insertText", { text }),
     close() {
@@ -192,6 +219,83 @@ function findView(id) {
 async function tapView(id) {
   const [x, y] = await waitFor(`the view ${id}`, () => findView(id), 30_000);
   adb("shell", "input", "tap", x, y);
+}
+
+/** The message of the app's dialog, or null when none shows. */
+function dialogText() {
+  // A dump that fails leaves no file, rather than the last screen's.
+  const xml = adb(
+    "shell",
+    "rm -f /sdcard/mobile-qc.xml; uiautomator dump /sdcard/mobile-qc.xml >/dev/null; cat /sdcard/mobile-qc.xml",
+  );
+  if (!xml.includes("<hierarchy")) throw new Error("no screen dump");
+  return /text="([^"]*)" resource-id="android:id\/message"/.exec(xml)?.[1] ?? null;
+}
+
+/** The files in the emulator's Downloads folder. */
+const downloads = () =>
+  adb("shell", "ls -1 /sdcard/Download/")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+/** A file's bytes from the emulator's Downloads folder. @param {string} name */
+const downloaded = (name) =>
+  execFileSync(ADB, ["exec-out", `cat '/sdcard/Download/${name}'`], { maxBuffer: 64e6, timeout: 60_000 });
+
+/**
+ * Waits for the app's "Saved" dialog naming a file, checks the file's bytes, then closes the dialog with Close (or
+ * opens the file with Open).
+ * @param {string} name the name the file should get @param {Buffer} bytes @param {{ open?: boolean }} [options]
+ */
+async function expectSaved(name, bytes, { open = false } = {}) {
+  await waitFor(`the dialog that says ${name} was saved`, () => dialogText()?.includes(name), 60_000);
+  const saved = downloaded(name);
+  assert.ok(saved.equals(bytes), `${name} holds ${saved.length} bytes that differ from the ${bytes.length} sent`);
+  await tapView(open ? "android:id/button1" : "android:id/button2");
+  if (!open) await waitFor("the dialog to close", () => dialogText() === null, 15_000);
+}
+
+/** How many downloads the app has refused so far (its log). */
+/** How many of the app's log lines so far hold a text. @param {string} text */
+const logged = (text) => adb("logcat", "-d", "-s", "MarinaraHost:I").split(text).length - 1;
+/** How many downloads the app has refused so far. */
+const refusals = () => logged("Refused a download");
+
+/** The app's window in the window manager's dump. */
+function appWindow() {
+  const dump = adb("shell", "dumpsys", "window", "windows");
+  const start = dump.indexOf(`${ACTIVITY.replace("/.", `/${PACKAGE}.`)}}`);
+  assert.ok(start >= 0, "the app's window is in the window dump");
+  const end = dump.indexOf("Window #", start);
+  return dump.slice(start, end < 0 ? undefined : end);
+}
+/** Whether the app's window asks for dark status bar icons, which a light page needs. */
+const lightStatusBar = () => /LIGHT_STATUS_BARS/.test(appWindow());
+
+/** Gives the page a background color and the theme-color that names it, as the Engine does. @param {string} color */
+const themeColor = (color) =>
+  `document.querySelector('meta[name=theme-color]').content = document.body.style.background = ${JSON.stringify(color)}; true`;
+
+/** Has the page download what it made into a blob, the way the Engine's client saves an export. */
+const blobDownload = (/** @type {string} */ name, /** @type {string} */ contents) =>
+  `(() => { const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([${contents}])); ` +
+  `link.download = ${JSON.stringify(name)}; link.target = '_blank'; document.body.append(link); link.click(); ` +
+  `link.remove(); return true; })()`;
+/** Has the page download an address through a link with a download name. */
+const linkDownload = (/** @type {string} */ href, /** @type {string} */ name) =>
+  `(() => { const link = document.createElement('a'); link.href = ${JSON.stringify(href)}; ` +
+  `link.download = ${JSON.stringify(name)}; document.body.append(link); link.click(); link.remove(); return true; })()`;
+
+/**
+ * A server on this machine, which the emulator reaches at --engine's host.
+ * @param {import("node:http").RequestListener} handler
+ */
+async function serve(handler) {
+  const server = createServer(handler);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(undefined)));
+  server.unref();
+  const port = /** @type {import("node:net").AddressInfo} */ (server.address()).port;
+  return { server, origin: `http://${new URL(/** @type {string} */ (engine)).hostname}:${port}` };
 }
 
 step(`installing ${apk}`);
@@ -284,15 +388,181 @@ await waitFor("the connect screen", () => connectScreenReady(page));
 assert.equal(await page.run("document.getElementById('address').value"), remote);
 screenshot("7-change-server");
 
+// Saving files, on a site that stands in for an Engine. Each run's files get new names.
+const tag = `mobile-qc-${Date.now()}`;
+const blobBytes = Buffer.from(Array.from({ length: 2.5 * 2 ** 20 }, (_, index) => (index * 7 + 3) % 256));
+const linkBytes = Buffer.from(Array.from({ length: 300_000 }, (_, index) => (index * 13 + 5) % 256));
+const onceBytes = Buffer.from(`${tag}: a file this address gives once`);
+let onceRequests = 0;
+const other = await serve((_request, response) =>
+  response.writeHead(200, { "Content-Type": "text/html" }).end("<!doctype html><p>a frame on another origin</p>"),
+);
+const site = await serve((request, response) => {
+  const path = new URL(request.url ?? "/", "http://site").pathname;
+  if (path === "/api/health") return response.writeHead(200, { "Content-Type": "application/json" }).end("{}");
+  if (path === "/") {
+    return response
+      .writeHead(200, { "Content-Type": "text/html" })
+      .end(
+        '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+          '<meta name="theme-color" content="#121114"><body style="background:#121114">' +
+          `<p>save checks</p><iframe src="/frame"></iframe><iframe src="${other.origin}/frame"></iframe>`,
+      );
+  }
+  if (path === "/frame")
+    return response.writeHead(200, { "Content-Type": "text/html" }).end("<!doctype html><p>a frame</p>");
+  if (path === "/files/link.bin") {
+    return response.writeHead(200, { "Content-Type": "application/octet-stream" }).end(linkBytes);
+  }
+  if (path === "/api/once") {
+    onceRequests++;
+    if (onceRequests > 1) return response.writeHead(404).end("used up");
+    return response
+      .writeHead(200, {
+        "Content-Type": "application/zip",
+        "Content-Disposition": `attachment; filename="${tag}-once.zip"`,
+      })
+      .end(onceBytes);
+  }
+  response.writeHead(404).end();
+});
+
+step(`connecting to ${site.origin}, a site that stands in for an Engine, to save files from it`);
+await typeAddress(page, site.origin);
+await waitFor(
+  "the site's page and its frames",
+  () =>
+    page.run(
+      `location.origin === ${JSON.stringify(site.origin)} && document.readyState === 'complete' && ` +
+        "[...document.querySelectorAll('iframe')].length === 2",
+    ),
+  60_000,
+);
+await sleep(2000);
+
+step("the page has neither Capacitor's bridge nor the app's channel object");
+assert.equal(await page.run("typeof window.Capacitor + ' ' + typeof window.androidBridge"), "undefined undefined");
+assert.equal(await page.run("'marinaraAppChannel' in window"), false);
+console.log(
+  `[mobile-qc] speech recognition in the web view: ${await page.run("typeof (window.SpeechRecognition ?? window.webkitSpeechRecognition)")}`,
+);
+
+// The page asks to draw under the bars (viewport-fit=cover), as the Engine does. SystemBars lets it from WebView 140;
+// an older one pads the page below the bars, which then sit on the app's dark background and keep light icons.
+const webView = Number(/Chrome\/(\d+)/.exec(await page.run("navigator.userAgent"))?.[1]);
+const underBars = webView >= 140;
+step(
+  `the status bar icons follow the page where it draws under them (WebView ${webView}: ${underBars ? "it does" : "it does not"})`,
+);
+try {
+  await waitFor("light icons on the dark page", () => !lightStatusBar(), 15_000);
+  const heard = logged("The Engine page is light");
+  // The Engine sets theme-color to its background; the body follows here so the screenshot shows a light page.
+  await page.run(themeColor("rgb(250, 248, 245)"));
+  await waitFor("the app to hear that the page is light", () => logged("The Engine page is light") > heard, 15_000);
+  if (underBars) await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
+  else {
+    await sleep(1000);
+    assert.equal(lightStatusBar(), false, "light icons on the app's background above the page");
+  }
+} catch (error) {
+  console.log(`[mobile-qc] the app's window:\n${appWindow()}`);
+  throw error;
+}
+screenshot("8-light-page-bars");
+await page.run(themeColor("#121114"));
+await waitFor("light icons again", () => !lightStatusBar(), 15_000);
+
+step("a 2.5 MiB blob the page downloads is saved in Downloads under the page's name, in pieces");
+const blobContents = `Uint8Array.from({ length: ${blobBytes.length} }, (_, index) => (index * 7 + 3) % 256)`;
+await page.run(blobDownload(`${tag}-blob.bin`, blobContents));
+await waitFor("the saved dialog", () => dialogText(), 60_000);
+screenshot("9-saved-dialog");
+await expectSaved(`${tag}-blob.bin`, blobBytes);
+
+step("a second file with the same name gets a new name, and the first stays as it was");
+await page.run(blobDownload(`${tag}-same.txt`, "'first'"));
+await expectSaved(`${tag}-same.txt`, Buffer.from("first"));
+await page.run(blobDownload(`${tag}-same.txt`, "'second'"));
+await expectSaved(`${tag}-same (1).txt`, Buffer.from("second"));
+assert.equal(downloaded(`${tag}-same.txt`).toString(), "first");
+
+step("a link on the Engine's origin downloads with the app's own request, and Open leaves the app for the file");
+await page.run(linkDownload("/files/link.bin", `${tag}-link.bin`));
+await expectSaved(`${tag}-link.bin`, linkBytes, { open: true });
+await waitFor("another app showing the file", () => !appInFront(), 15_000);
+adb("shell", "am", "start", "-n", ACTIVITY);
+await waitFor("the app back in front", () => appInFront(), 30_000);
+
+step("a page load under /api/ that answers with a file once is saved from that one answer, and the page stays");
+await page.run("location.assign('/api/once'); true");
+await expectSaved(`${tag}-once.zip`, onceBytes);
+assert.equal(onceRequests, 1, "the address was requested once");
+assert.equal(await page.run("location.origin + location.pathname"), `${site.origin}/`);
+
+step("a name with a path in it is saved as a plain name in Downloads");
+await page.run(blobDownload(`../${tag}-path.txt`, "'path'"));
+await expectSaved(`_${tag}-path.txt`, Buffer.from("path"));
+
+step("a data: address the page downloads is saved");
+await page.run(linkDownload(`data:text/plain;base64,${Buffer.from("data").toString("base64")}`, `${tag}-data.txt`));
+await expectSaved(`${tag}-data.txt`, Buffer.from("data"));
+
+step("a save whose page stops sending pieces is given up after 30 seconds, and nothing of it stays in Downloads");
+const gaveUp = logged("Gave up a save");
+// The page script reads each piece with FileReader: one that never reads stalls the save after the app opened its file.
+await page.run(
+  "window.qcReadAsDataURL = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = () => {}; true",
+);
+await page.run(blobDownload(`${tag}-stalled.bin`, "'stalled'"));
+await waitFor("the app to give the save up", () => logged("Gave up a save") > gaveUp, 60_000);
+await page.run("FileReader.prototype.readAsDataURL = window.qcReadAsDataURL; true");
+await waitFor(
+  "nothing of the save in Downloads",
+  () => !adb("shell", "ls -1a /sdcard/Download/").includes(`${tag}-stalled`),
+  15_000,
+);
+assert.equal(dialogText(), null, "no Saved dialog for a save that was given up");
+
+step("downloads offered by a frame on the same origin and by a frame on another origin are not saved");
+const refusedBefore = refusals();
+for (const frame of [`${site.origin}/frame`, `${other.origin}/frame`]) {
+  await page.inFrame(frame, blobDownload(`${tag}-frame-blob.txt`, "'frame'"));
+  await sleep(1000);
+  await page.inFrame(frame, linkDownload("/files/link.bin", `${tag}-frame-link.bin`));
+  await sleep(1000);
+}
+// The same-origin frame's two downloads reach the app, which refuses them; Chromium may stop the other frame's first.
+await waitFor("the app to refuse the same-origin frame's downloads", () => refusals() - refusedBefore >= 2, 30_000);
+await sleep(5000);
+console.log(`[mobile-qc] downloads refused: ${refusals() - refusedBefore} of 4 offered by frames`);
+assert.deepEqual(
+  downloads().filter((name) => name.includes(`${tag}-frame`)),
+  [],
+);
+assert.equal(dialogText(), null, "no dialog for a refused download");
+
+step("the dark connect screen gets light icons back after a light page");
+const heardWhite = logged("The Engine page is light");
+await page.run(themeColor("#ffffff"));
+await waitFor("the app to hear that the page is light", () => logged("The Engine page is light") > heardWhite, 15_000);
+if (underBars) await waitFor("dark icons on the light page", () => lightStatusBar(), 15_000);
+site.server.close();
+other.server.close();
+adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
+await waitFor("the connect screen", () => connectScreenReady(page));
+assert.equal(await page.run("document.getElementById('address').value"), site.origin);
+await waitFor("light icons on the connect screen", () => !lightStatusBar(), 15_000);
+
 step(`connecting to ${engine}, which needs no login, and seeing the Engine's Home`);
 await typeAddress(page, engine);
 await waitFor("the Engine's Home", () => engineHomeLoaded(page, engine), 180_000);
-screenshot("8-engine-home");
+screenshot("10-engine-home");
 // The emulator's software GPU takes seconds to draw the first frames of Home. A later screenshot, if the emulator
 // is still up.
 await sleep(15_000);
 try {
-  screenshot("9-engine-home-later");
+  screenshot("11-engine-home-later");
 } catch (error) {
   console.log(`[mobile-qc] no later screenshot: ${error instanceof Error ? error.message : error}`);
 }

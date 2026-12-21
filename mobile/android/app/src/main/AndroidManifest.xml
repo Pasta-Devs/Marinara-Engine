@@ -4,6 +4,18 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!--
+      RECORD_AUDIO: asked for only when the Engine's page (over https) asks for the microphone, never at install or at
+      start-up. MODIFY_AUDIO_SETTINGS needs no dialog; the web view uses it to set up audio capture.
+      WRITE_EXTERNAL_STORAGE: Android 8 and 9 only, asked for the first time the app saves a file to Downloads. From
+      Android 10 the app adds new files there through MediaStore, which needs no permission.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <!--
       usesCleartextTraffic: an Engine on a home network is reached over plain http (for example
       http://192.168.1.50:7860), because a local address cannot get a certificate the phone trusts. Android refuses
       http unless the app allows it. https hosts still need a certificate the system trusts.

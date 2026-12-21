@@ -2,7 +2,6 @@
 // GET /api/notices — notices that match this version, for the owner only.
 // The file is remote content: validate it strictly and keep it plain text.
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { Dispatcher1Wrapper, type Dispatcher } from "undici";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { getMarinaraNoticesUrlSetting, isMarinaraNoticesEnabled } from "../config/runtime-config.js";
@@ -11,8 +10,7 @@ import { getRequestAccess } from "../middleware/ip-allowlist.js";
 import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";
 import { compareVersions } from "../services/updates/update-check.js";
 import { MARINARA_NOTICES_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { createDispatcher } from "../utils/security.js";
-import { createNoticesHostLookup } from "../platform/notices-host-lookup.js";
+import { withNoticesResponse } from "../platform/http-client.js";
 
 const DEFAULT_NOTICES_URL = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Engine/notices/notices.json";
 const REFRESH_MS = 60 * 60_000;
@@ -126,33 +124,19 @@ export async function noticesRoutes(app: FastifyInstance) {
   const refresh = async () => {
     if (!isMarinaraNoticesEnabled()) return;
     const url = getMarinaraNoticesUrlSetting() || DEFAULT_NOTICES_URL;
-    let hostLookup: ReturnType<typeof createNoticesHostLookup> | undefined;
-    let dispatcher: Dispatcher | undefined;
     try {
-      hostLookup = createNoticesHostLookup();
-      const { lookup } = hostLookup;
-      // An env proxy looks the notices host up itself, so `connect` only reaches NO_PROXY and direct requests. The
-      // proxy's own name is looked up here too (`proxyTls`). A malformed proxy URL throws, and is caught below.
-      dispatcher = createDispatcher(URL.parse(url)?.hostname ?? "", { connect: { lookup }, proxyTls: { lookup } });
-      const res = await fetch(url, {
-        redirect: "error",
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-        // Node's bundled fetch still uses legacy handlers (see safeFetch).
-        dispatcher: new Dispatcher1Wrapper(dispatcher),
-      } as unknown as RequestInit);
-      if (res.status === 404) {
-        cached = [];
-        logger.debug("[notices] No notices file at %s", url);
-        return;
-      }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      cached = JSON.parse(await readCapped(res));
+      await withNoticesResponse(url, FETCH_TIMEOUT_MS, async (res) => {
+        if (res.status === 404) {
+          cached = [];
+          logger.debug("[notices] No notices file at %s", url);
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        cached = JSON.parse(await readCapped(res));
+      });
     } catch (err) {
       // Keep the last good file; a failed fetch never blocks startup.
       logger.warn(err, "[notices] Could not fetch Marinara notices");
-    } finally {
-      hostLookup?.cancel();
-      void dispatcher?.destroy().catch(() => undefined);
     }
   };
 

@@ -7,8 +7,9 @@ import { makeTempStore } from "./fixtures/temp-store.js";
 // section, a post-history section and a generation guide, under every Post-Processing mode, after Conversation's group
 // reply format and after an earlier in-turn reply in an individual group. Under Apply, a chat ending on a reply gets
 // the prefill at the end of that reply, in one request a llama.cpp template accepts. A connection that refuses a
-// request ending on an assistant message (Claude Opus 5.5, strict Gemini, Claude (Subscription)) reads it at the start
-// of its last reply in the history instead, and the request gains no trailing assistant message or continuation prompt.
+// request ending on an assistant message (Claude Opus 5.5 and 5.6, Sonnet 5.6, strict Gemini, Claude (Subscription))
+// reads it at the start of its last reply in the history instead, and the request gains no trailing assistant message
+// or continuation prompt.
 const started = performance.now();
 const store = makeTempStore("assistant-prefill");
 process.env.NODE_ENV = "test";
@@ -140,6 +141,9 @@ try {
     ["google", "google", "gemini-3.5-flash", false],
     ["openrouter", "openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct", true],
     ["anthropic", "v1", "claude-opus-5-5", false],
+    ["anthropic", "v1", "claude-opus-5-6", false],
+    ["anthropic", "v1", "claude-sonnet-5-6", false],
+    ["openrouter", "openrouter.ai/api/v1", "anthropic/claude-sonnet-5.6", false],
     ["google", "google", "gemini-4-argon", false],
     ["google", "google", "gemini-4-carbon", false],
     ["google", "google", "gemini-4-hydrogen", false],

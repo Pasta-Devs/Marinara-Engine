@@ -10,4 +10,9 @@
     <string name="sign_in_remember">Remember on this phone</string>
     <string name="sign_in_button">Sign in</string>
     <string name="sign_in_cancel">Cancel</string>
+    <string name="saved_message">Saved %1$s to Downloads.</string>
+    <string name="saved_open">Open</string>
+    <string name="saved_close">Close</string>
+    <string name="save_failed">Could not save %1$s.</string>
+    <string name="save_needs_storage">To save files to Downloads, allow the app to use storage.</string>
 </resources>

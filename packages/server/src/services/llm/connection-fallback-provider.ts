@@ -6,6 +6,7 @@ import {
   isRateLimitError,
   withLlmQueueListener,
   withLlmRequestActivityListener,
+  withLlmThinkingListener,
 } from "./base-provider.js";
 import { getFallbackFirstOutputTimeoutMs } from "../../config/runtime-config.js";
 import { createLLMProvider } from "./provider-registry.js";
@@ -189,9 +190,16 @@ export class FirstOutputDeadline {
     this.start(left);
   }
 
-  /** Stops and starts the clock while a call made in `operation` waits in its account's queue. */
-  outsideQueue<T>(operation: () => T): T {
-    return withLlmQueueListener((waiting) => (waiting ? this.pause() : this.resume()), operation);
+  /**
+   * Runs a primary call under the deadline. The clock stops while the call waits in its account's queue, and a
+   * thinking event meets the deadline even without text: Opus 5.6 and Sonnet 5.6 can reason for minutes before their
+   * first summary.
+   */
+  watchPrimary<T>(operation: () => T): T {
+    return withLlmThinkingListener(
+      () => this.met(),
+      () => withLlmQueueListener((waiting) => (waiting ? this.pause() : this.resume()), operation),
+    );
   }
 
   /** The primary said something: from here on only the ordinary timeouts apply. */
@@ -423,7 +431,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       );
       try {
         const next = () => {
-          const step = deadline.outsideQueue(() => generation.next());
+          const step = deadline.watchPrimary(() => generation.next());
           // A step still running when the deadline passed may fail later: that failure is no one's to report.
           step.catch(() => undefined);
           return Promise.race([step, deadline.expired]);
@@ -556,7 +564,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         },
       };
       const call = () =>
-        deadline.outsideQueue(() =>
+        deadline.watchPrimary(() =>
           this.primary.chatComplete(
             prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
             primaryOptions,
