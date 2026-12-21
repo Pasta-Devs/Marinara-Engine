@@ -201,9 +201,12 @@ function showWindow() {
   // The window never leaves the server's origin, by a link or by a redirect.
   /** @param {Electron.Event<Electron.WebContentsWillNavigateEventParams | Electron.WebContentsWillRedirectEventParams>} navigation */
   const stayOnOrigin = (navigation) => {
-    if (!navigation.isMainFrame || new URL(navigation.url).origin === windowOrigin) return;
+    const target = new URL(navigation.url).origin;
+    if (!navigation.isMainFrame || target === windowOrigin) return;
     navigation.preventDefault();
-    openOutside(navigation.url);
+    // The page from the server's old address reloading itself while the window moves is not a link to open.
+    const current = window?.webContents.getURL();
+    if (!current || new URL(current).origin !== target) openOutside(navigation.url);
   };
   window.webContents.on("will-navigate", stayOnOrigin);
   window.webContents.on("will-redirect", stayOnOrigin);
@@ -214,6 +217,19 @@ function showWindow() {
   });
   windowOrigin = connection.origin;
   void window.loadURL(windowOrigin);
+}
+
+/**
+ * Moves the window to the server's new address. The page from the old address can cancel the move with a navigation
+ * of its own while its server is gone (a reload, as the client's chunk recovery does), so a cancelled move is tried
+ * again.
+ */
+function moveWindow(attempt = 1) {
+  window?.loadURL(windowOrigin).catch(() => {
+    const current = window?.webContents.getURL();
+    // On the next turn: a load started while the page's own navigation starts fails at once.
+    if (attempt < 5 && current && new URL(current).origin !== windowOrigin) setImmediate(moveWindow, attempt + 1);
+  });
 }
 
 /** Whether the server could listen on its address: anything already there (another Marinara, too) blocks it. */
@@ -257,7 +273,7 @@ async function superviseServer() {
       // A restart onto another address (a changed HOST, PORT or TLS setting) moves the window there.
       else if (connection.origin !== windowOrigin) {
         windowOrigin = connection.origin;
-        void window?.loadURL(windowOrigin);
+        moveWindow();
       }
       // After an in-app restart the page reloads itself; after a crash it needs a reload.
       else if (lastCode !== RESTART_EXIT_CODE) window?.reload();
