@@ -165,6 +165,16 @@ const readTableIds = (dir: string, table: string) =>
       (JSON.parse(realReadFileSync(join(dir, "tables", table, name), "utf8")) as Row[]).map((row) => row.id),
     )
     .sort();
+/** Every row a reopened store would load from the table: each shard's primary, or its .bak when there is none. */
+const readTableIdsAsLoaded = (dir: string, table: string) =>
+  [...new Set(readdirSync(join(dir, "tables", table)).map((name) => name.replace(/\.bak$/u, "")))]
+    .filter((name) => name.endsWith(".json"))
+    .flatMap((name) => {
+      const primary = join(dir, "tables", table, name);
+      const path = existsSync(primary) ? primary : `${primary}.bak`;
+      return (JSON.parse(realReadFileSync(path, "utf8")) as Row[]).map((row) => row.id);
+    })
+    .sort();
 
 /**
  * Chats a, b, c, d and x with their rows in several lazy tables; with `strays`, chats whose rows sit in other files,
@@ -549,27 +559,38 @@ await runNamedCases([
       });
     },
   },
-  {
-    name: "a flush that is writing when a stray turns up does not write the stray chat's shard from that row alone",
+  ...[false, true].map((loadsMidTable) => ({
+    name: loadsMidTable
+      ? "a stray's chat that loads while the flush writes its table still waits for the next flush"
+      : "a flush that is writing when a stray turns up does not write the stray chat's shard from that row alone",
     run: async () => {
-      let pause: Promise<void> | null = null;
-      let paused = false;
+      // The flush stops before the labelled writes until the case lets it go on.
+      const pauses = new Map<string, { reached: boolean; go: () => void; gate: Promise<void> }>();
+      const pauseAt = (label: string) => {
+        let go!: () => void;
+        const entry = { reached: false, go: () => go(), gate: new Promise<void>((resolve) => (go = resolve)) };
+        pauses.set(label, entry);
+        return entry;
+      };
       const testHooks: FileNativeStoreTestHooks = {
         beforeTableWrite: async (label) => {
-          if (label !== fileKey("messages", "a") || !pause) return;
-          paused = true;
-          await pause;
+          const entry = pauses.get(label);
+          if (!entry) return;
+          pauses.delete(label);
+          entry.reached = true;
+          await entry.gate;
         },
       };
-      const options = { strays: true, strayBackupOnly: true, testHooks };
-      await withWaitingStore("stray-mid-flush", options, async ({ db, dir, store }) => {
+      const name = loadsMidTable ? "stray-loads-mid-table" : "stray-mid-flush";
+      await withWaitingStore(name, { strays: true, strayBackupOnly: true, testHooks }, async ({ db, dir, store }) => {
         // Chat a has changes in messages (written before memory_chunks) and in memory_chunks, so the flush writes both.
         await db.update(messages).set({ content: "edited" }).where(eq(messages.chatId, "a"));
         await db.update(memoryChunks).set({ content: "edited" }).where(eq(memoryChunks.chatId, "a"));
-        let release!: () => void;
-        pause = new Promise<void>((resolve) => (release = resolve));
+        const atMessages = pauseAt(fileKey("messages", "a"));
+        // Chat a's memory group comes before s2's, so this stop falls after the flush grouped memory_chunks' rows.
+        const atChunks = loadsMidTable ? pauseAt(fileKey("memory_chunks", "a")) : null;
         const flushing = db._fileStore.flush();
-        await waitUntil(() => paused, "the flush is writing chat a's messages file");
+        await waitUntil(() => atMessages.reached, "the flush is writing chat a's messages file");
         // While it writes, s1 loads: its file holds a row of s2, whose own memory file is only a .bak, held back here.
         const s2File = fileKey("memory_chunks", "s2");
         const releaseS2 = store.hold(s2File);
@@ -579,11 +600,22 @@ await runNamedCases([
           .where(eq(memoryChunks.chatId, "s1"))
           .then((rows) => rows);
         await waitUntil(() => count(store.prepared, s2File) >= 1, "the second round waits for s2's file");
-        pause = null;
-        release();
-        await flushing;
-        releaseS2();
-        assert.deepEqual(ids(await reading), ["c-s1"]);
+        atMessages.go();
+        if (atChunks) {
+          // The flush grouped s2's stray alone; s2 then loads whole before the flush reaches that group.
+          await waitUntil(() => atChunks.reached, "the flush is writing chat a's memory file");
+          releaseS2();
+          assert.deepEqual(ids(await reading), ["c-s1"]);
+          assert.ok(resident(db).has("s2"));
+          atChunks.go();
+          await flushing;
+        } else {
+          await flushing;
+          releaseS2();
+          assert.deepEqual(ids(await reading), ["c-s1"]);
+        }
+        // A store reopened now would load every row: s2's .bak was not hidden behind a primary with the stray alone.
+        assert.deepEqual(readTableIdsAsLoaded(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
         assert.deepEqual(ids(await db.select().from(memoryChunks).where(eq(memoryChunks.chatId, "s2"))), [
           "c-s2",
           "c-s2x",
@@ -591,10 +623,10 @@ await runNamedCases([
         await db._fileStore.flush();
         assert.deepEqual(readShardIds(dir, "memory_chunks", "s2"), ["c-s2", "c-s2x"]);
         assert.deepEqual(readTableIds(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
-        assertWaitedForExactlyWhatWasRead(store, "stray-mid-flush");
+        assertWaitedForExactlyWhatWasRead(store, name);
       });
     },
-  },
+  })),
   {
     name: "a flush that waits for a stray's chat while the store closes joins the close instead of failing",
     run: () =>

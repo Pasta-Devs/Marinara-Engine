@@ -1695,6 +1695,14 @@ export class FileTableDiskStore extends FileTableStore {
       if (bucket) bucket.push(row);
       else rowsByShard.set(key, [row]);
     }
+    // With waitForShardFiles, a load round that runs during this flush's writes can bring in a stray row of a chat
+    // whose own files load in the next round (#11270). A chat not loaded at this grouping keeps its shard for a later
+    // flush, even if it loads before its group is reached: written from this group, its shard would hold the stray
+    // alone, and over a shard that only has its .bak left, the next load would read it, not the .bak.
+    const unloadedAtGrouping =
+      this.waitForShardFiles && LAZY_UNIT_TABLES.has(table) && !this.fullyResidentTables.has(table)
+        ? new Set([...rowsByShard.keys()].filter((key) => !this.loadedUnits.has(key)))
+        : null;
     if (!this.shardDirsCreated.has(table)) {
       mkdirSync(shardDirPath(this.rootDir, table), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
       this.shardDirsCreated.add(table);
@@ -1719,18 +1727,7 @@ export class FileTableDiskStore extends FileTableStore {
     for (const [key, shardRows] of rowsByShard) {
       const encoded = encodeShardKey(key);
       if (!effectiveDirty.has(key) && known.has(encoded)) continue;
-      // With waitForShardFiles, a load round that runs during this flush's writes can bring in a stray row of a chat
-      // whose own files load in the next round (#11270). Its shard waits until the chat loads: written now, it would
-      // hold the stray alone, and over a shard that only has its .bak left, the next load would read it, not the .bak.
-      if (
-        this.waitForShardFiles &&
-        !effectiveDirty.has(key) &&
-        LAZY_UNIT_TABLES.has(table) &&
-        !this.fullyResidentTables.has(table) &&
-        !this.loadedUnits.has(key)
-      ) {
-        continue;
-      }
+      if (unloadedAtGrouping?.has(key) && !effectiveDirty.has(key)) continue;
       // With skip-unchanged off and yielding set to false this is the plain
       // serializeTableRows + atomicWriteFile it always was.
       const saveStartedAt = performance.now();
