@@ -1242,6 +1242,51 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   }
 }
 
+// ── A trim keeps its cap when another flush starts right after its own (#11290) ──
+// A write landed during the trim's flush while another flush call (the save debounce timer, say) waited on it. That
+// call started a new flush as soon as the trim's ended, the trim's sweep then found a flush running and gave up, and
+// the cap the importer or a backup asked for was lost.
+
+{
+  const dir = tempStorageDir();
+  delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+  for (const chat of ["chat-a", "chat-b", "chat-c"]) {
+    writeShard(dir, "chats", chat, [chatRow(chat)]);
+    writeShard(dir, "messages", chat, [messageRow(`m-${chat}`, chat, chat)]);
+  }
+  let duringFlush: (() => Promise<void>) | null = null;
+  const db = await createFileNativeDB({
+    beforeTableWrite: async () => {
+      const step = duringFlush;
+      duringFlush = null;
+      await step?.();
+    },
+  });
+  let waitingFlush: Promise<void> | undefined;
+  try {
+    for (const chat of ["chat-a", "chat-b", "chat-c"]) {
+      await db.select().from(messages).where(eq(messages.chatId, chat));
+    }
+    await db.update(messages).set({ content: "edited" }).where(eq(messages.id, "m-chat-c"));
+    duringFlush = async () => {
+      await db.update(chats).set({ name: "renamed during the trim" }).where(eq(chats.id, "chat-c"));
+      waitingFlush = db._fileStore.flush();
+    };
+    await db._fileStore.trimResidentChatUnits(2);
+    assert.equal(loadedUnitsOf(db).has("chat-a"), false, "the trim evicts the oldest chat down to its cap");
+    await waitingFlush;
+    assert.equal(
+      readShard(dir, "chats", "chat-c")[0]?.name,
+      "renamed during the trim",
+      "the write made meanwhile is saved",
+    );
+  } finally {
+    await waitingFlush;
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ── A cold chat's shard is read through the store without loading the chat ──
 
 {
