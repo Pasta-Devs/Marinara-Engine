@@ -1,10 +1,80 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { crc32 } from "node:zlib";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const cardName = "Download regression card";
+const avatar = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlfsAAAAASUVORK5CYII=",
+  "base64",
+);
+
+/** The avatar with a V2 card in its `chara` text chunk, as Chub serves a download. */
+function cardPng(data: Record<string, unknown>) {
+  const json = { spec: "chara_card_v2", spec_version: "2.0", data };
+  const metadata = Buffer.from(`chara\0${Buffer.from(JSON.stringify(json)).toString("base64")}`);
+  const chunk = Buffer.alloc(metadata.length + 12);
+  chunk.writeUInt32BE(metadata.length);
+  chunk.write("tEXt", 4, "ascii");
+  metadata.copy(chunk, 8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4);
+  return Buffer.concat([avatar.subarray(0, 33), chunk, avatar.subarray(33)]);
+}
+
+/** Opens the Card Browser on one synthetic Chub card; every other external call answers 404. */
+async function openChubCard(
+  page: Page,
+  card: { name: string; png: Buffer; tags?: string[]; definition?: Record<string, unknown> },
+) {
+  await isolateSyncedUISettings(page);
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    appAccentPulseMode: false,
+  });
+  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
+  // The external source is fully synthetic; persona creation and persistence use the real server.
+  await page.route("**/api/bot-browser/**", (route) =>
+    route.fulfill({ status: 404, json: { error: "No external fixture route" } }),
+  );
+  await page.route("**/api/bot-browser/chub/search?*", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          count: 1,
+          nodes: [
+            {
+              fullPath: "fixture/persona-import",
+              name: card.name,
+              tagline: "A listing blurb is not an authored summary.",
+              topics: card.tags ?? [],
+              nTokens: 80,
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await page.route("**/api/bot-browser/chub/character/fixture/persona-import", (route) =>
+    route.fulfill({ json: { data: { node: { definition: card.definition ?? {} } } } }),
+  );
+  await page.route("**/api/bot-browser/chub/avatar/fixture/persona-import", (route) =>
+    route.fulfill({ contentType: "image/png", body: avatar }),
+  );
+  await page.route("**/api/bot-browser/chub/download/fixture/persona-import", (route) =>
+    route.fulfill({ contentType: "image/png", body: card.png }),
+  );
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().openBotBrowser();
+  });
+  const browser = page.locator('[data-component="BotBrowserView"]');
+  await browser.getByRole("button", { name: new RegExp(card.name, "u") }).click();
+  return browser;
+}
 
 for (const authoredSummary of [true, false]) {
   test(`import as Persona preserves downloaded dialogue and ${authoredSummary ? "authored summary" : "an absent summary"} @desktop-only`, async ({
@@ -15,36 +85,27 @@ for (const authoredSummary of [true, false]) {
     const description = "A full card description that must never become the metadata summary.";
     const summary = authoredSummary ? "  An authored metadata summary from the downloaded card.\n" : "";
     const dialogue = " \n<START>\n{{char}}: Observe the stars, {{user}}.\n{{user}}: I will record every result.\n  ";
-    const avatar = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlfsAAAAASUVORK5CYII=",
-      "base64",
-    );
-    const json = {
-      spec: "chara_card_v2",
-      spec_version: "2.0",
-      data: {
-        name,
-        description,
-        ...(authoredSummary ? { summary } : {}),
-        mes_example: dialogue,
-        personality: "Curious and careful.",
-        scenario: "An observatory.",
-        creator: "Fixture author",
-        tags: [],
-        extensions: {
-          cardFieldAlternatives: [
-            {
-              id: "imported-description",
-              field: "description",
-              value: "An alternate authored description.",
-              chatIds: ["foreign-chat"],
-            },
-            { id: "imported-appearance", field: "appearance", value: "", chatIds: ["foreign-chat", "another-chat"] },
-          ],
-        },
+    const png = cardPng({
+      name,
+      description,
+      ...(authoredSummary ? { summary } : {}),
+      mes_example: dialogue,
+      personality: "Curious and careful.",
+      scenario: "An observatory.",
+      creator: "Fixture author",
+      tags: [],
+      extensions: {
+        cardFieldAlternatives: [
+          {
+            id: "imported-description",
+            field: "description",
+            value: "An alternate authored description.",
+            chatIds: ["foreign-chat"],
+          },
+          { id: "imported-appearance", field: "appearance", value: "", chatIds: ["foreign-chat", "another-chat"] },
+        ],
       },
-    };
-    const metadata = Buffer.from(`chara\0${Buffer.from(JSON.stringify(json)).toString("base64")}`);
+    });
     const portableAlternatives = [
       {
         id: "imported-description",
@@ -54,61 +115,6 @@ for (const authoredSummary of [true, false]) {
       },
       { id: "imported-appearance", field: "appearance", value: "", chatIds: [] },
     ];
-    const chunk = Buffer.alloc(metadata.length + 12);
-    chunk.writeUInt32BE(metadata.length);
-    chunk.write("tEXt", 4, "ascii");
-    metadata.copy(chunk, 8);
-    chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4);
-    const png = Buffer.concat([avatar.subarray(0, 33), chunk, avatar.subarray(33)]);
-    await isolateSyncedUISettings(page);
-    await seedUIState(page, {
-      hasCompletedOnboarding: true,
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      appAccentPulseMode: false,
-    });
-    await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
-    // The external source is fully synthetic; persona creation and persistence use the real server.
-    await page.route("**/api/bot-browser/**", (route) =>
-      route.fulfill({ status: 404, json: { error: "No external fixture route" } }),
-    );
-    await page.route("**/api/bot-browser/chub/search?*", (route) =>
-      route.fulfill({
-        json: {
-          data: {
-            count: 1,
-            nodes: [
-              {
-                fullPath: "fixture/persona-import",
-                name,
-                tagline: "A listing blurb is not an authored summary.",
-                topics: [],
-                nTokens: 80,
-              },
-            ],
-          },
-        },
-      }),
-    );
-    await page.route("**/api/bot-browser/chub/character/fixture/persona-import", (route) =>
-      route.fulfill({
-        json: {
-          data: {
-            node: {
-              definition: {
-                personality: description,
-              },
-            },
-          },
-        },
-      }),
-    );
-    await page.route("**/api/bot-browser/chub/avatar/fixture/persona-import", (route) =>
-      route.fulfill({ contentType: "image/png", body: avatar }),
-    );
-    await page.route("**/api/bot-browser/chub/download/fixture/persona-import", (route) =>
-      route.fulfill({ contentType: "image/png", body: png }),
-    );
     let posted: Record<string, unknown> | undefined;
     await page.route("**/api/characters/personas", async (route) => {
       if (route.request().method() === "POST") posted = route.request().postDataJSON() as Record<string, unknown>;
@@ -116,13 +122,7 @@ for (const authoredSummary of [true, false]) {
     });
     let personaId: string | undefined;
     try {
-      await page.goto("/");
-      await page.evaluate(async () => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        useUIStore.getState().openBotBrowser();
-      });
-      const browser = page.locator('[data-component="BotBrowserView"]');
-      await browser.getByRole("button", { name: new RegExp(name, "u") }).click();
+      const browser = await openChubCard(page, { name, png, definition: { personality: description } });
       await browser.getByRole("button", { name: "Import", exact: true }).click();
       const responsePromise = page.waitForResponse(
         (response) =>
@@ -146,6 +146,52 @@ for (const authoredSummary of [true, false]) {
     }
   });
 }
+
+test("import as Persona with Existing only keeps the tags a character or persona already has @desktop-only", async ({
+  page,
+  request,
+}, info) => {
+  const name = `Persona tags ${info.testId}`;
+  const characterTag = `Character tag ${info.testId}`;
+  const personaTag = `Persona tag ${info.testId}`;
+  const newTag = `New tag ${info.testId}`;
+  const tags = [newTag, characterTag.toUpperCase(), personaTag];
+  const characterIds: string[] = [];
+  const personaIds: string[] = [];
+  try {
+    // A stored tag can keep spaces around it; it still matches.
+    const character = await request.post("/api/characters", {
+      data: { data: { name: `${name} character`, tags: [` ${characterTag}  `] } },
+    });
+    expect(character.ok(), await character.text()).toBeTruthy();
+    characterIds.push(((await character.json()) as { id: string }).id);
+    const persona = await request.post("/api/characters/personas", {
+      data: { name: `${name} persona`, tags: [personaTag] },
+    });
+    expect(persona.ok(), await persona.text()).toBeTruthy();
+    personaIds.push(((await persona.json()) as { id: string }).id);
+
+    const browser = await openChubCard(page, { name, tags, png: cardPng({ name, description: "A persona.", tags }) });
+    await browser.getByText("Existing only", { exact: true }).click();
+    await browser.getByRole("button", { name: "Import", exact: true }).click();
+    const responsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/characters/personas" && response.request().method() === "POST",
+    );
+    await page
+      .locator('[data-component="BotBrowserImportDialog"]')
+      .getByRole("button", { name: /Import as Persona/u })
+      .click();
+    const response = await responsePromise;
+    expect(response.ok(), await response.text()).toBeTruthy();
+    personaIds.push(((await response.json()) as { id: string }).id);
+    // Matching ignores case; the kept tags are spelled as the source card spells them.
+    expect(response.request().postDataJSON()).toMatchObject({ tags: [characterTag.toUpperCase(), personaTag] });
+  } finally {
+    for (const id of characterIds) await request.delete(`/api/characters/${id}`);
+    for (const id of personaIds) await request.delete(`/api/characters/personas/${id}`);
+  }
+});
 
 // Browser translators replace React's text nodes with their own markup.
 async function translateButton(button: Locator) {
