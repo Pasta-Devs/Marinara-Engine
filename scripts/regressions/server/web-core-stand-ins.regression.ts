@@ -5,7 +5,7 @@
 // the other way round.
 import assert from "node:assert/strict";
 import * as nodeCrypto from "node:crypto";
-import { posix } from "node:path";
+import { posix, resolve } from "node:path";
 import * as nodeUrl from "node:url";
 import * as nodeUtil from "node:util";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
@@ -35,28 +35,26 @@ const computer = {
 };
 
 /**
- * The same three files built for a phone: through the switch, with the stand-ins and the globals, and with the phone's
- * own process.env. Storage is a later slice, so the platform modules without a web version (files, the key file,
- * runtime settings) stay Node's: the bundle imports them from their files.
+ * The same three files built for a phone: through the switch, with the stand-ins and the globals. Storage is a later
+ * slice, so the platform modules without a web version (files, the key file) stay Node's: the bundle imports them from
+ * their files. So do the runtime settings, read from this process, because the phone's version takes POSIX paths only
+ * and this test's data folder is a Windows path on Windows. web-core-host-facts.regression.ts covers the phone's
+ * settings.
  */
 async function buildForPhone(): Promise<typeof computer> {
   const root = nodeUrl.fileURLToPath(new URL("../../../", import.meta.url));
-  const env = { ENCRYPTION_KEY: KEY, DATA_DIR: store.dir, LOG_LEVEL: "silent" };
-  const phoneEnv = {
-    name: "phone-env",
+  const computerSettings = {
+    name: "computer-settings",
     setup(build: {
-      onResolve: (options: object, run: () => object) => void;
-      onLoad: (options: object, run: () => object) => void;
+      onResolve: (options: object, run: (args: { path: string; resolveDir: string }) => object) => void;
     }) {
-      build.onResolve({ filter: /^phone-env$/ }, () => ({ path: "phone-env", namespace: "phone-env" }));
-      build.onLoad({ filter: /.*/, namespace: "phone-env" }, () => ({
-        contents: `Object.assign(process.env, ${JSON.stringify(env)});`,
-        loader: "js",
+      build.onResolve({ filter: /(?:^|\/)runtime-config\.js$/ }, (args) => ({
+        path: nodeUrl.pathToFileURL(resolve(args.resolveDir, args.path).replace(/\.js$/u, ".ts")).href,
+        external: true,
       }));
     },
   };
   const entry = [
-    'import "phone-env";',
     ...Object.entries({
       crypto: "utils/crypto.ts",
       sha256: "utils/sha256.ts",
@@ -71,7 +69,7 @@ async function buildForPhone(): Promise<typeof computer> {
       format: "esm",
       platform: "browser",
       logLevel: "silent",
-      plugins: [phoneEnv],
+      plugins: [computerSettings],
     },
     { root, mode: "probe" },
   );
