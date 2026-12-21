@@ -66,15 +66,12 @@ const LOWERED = { "async-await": false, "async-generator": false, "for-await": f
 const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
 // A quick look for a call that may need promiseOf, before the file is parsed.
 const PROMISE_CALL = /\.\s*(?:then|catch|finally)\b|\[\s*["'`](?:then|catch|finally)["'`]/u;
-// The same call with comments before the name, or with an escape in the name or string key, which the parse reads as
-// one too. A comment is matched whole, so a word inside one never counts. This look is slow, so it is taken only in a
-// file with a comment after a "." or "[", or an escape.
-const GAP = String.raw`(?:\s|/\*(?:[^*]|\*(?!/))*\*/|//[^\n]*\n)*`;
-const ODD_PROMISE_CALL = new RegExp(
-  String.raw`\.${GAP}(?:(?:then|catch|finally)\b|[a-z]*\\u)|\[${GAP}["'\x60](?:(?:then|catch|finally)["'\x60]|[a-z]*\\[ux0-7])`,
-  "u",
-);
+// The parse also reads such a call with comments before the name, or with an escape in the name or string key. In a
+// file with a comment right after a "." or "[", or an escape, a second look takes the name or key after the end of a
+// comment or at the start of a line, and an escaped one. Both run in linear time.
 const MAY_BE_ODD = /[.[]\s*\/[*/]|\\[ux0-7]/u;
+const ODD_PROMISE_CALL =
+  /(?:\*\/|^)[^\S\r\n\u2028\u2029]*(?:(?:then|catch|finally)\b|[a-z]*\\u|["'`](?:(?:then|catch|finally)["'`]|[a-z]*\\[ux0-7]))|\.\s*[a-z]*\\u|\[\s*["'`][a-z]*\\[ux0-7]/mu;
 const LOADERS = { ".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".jsx": "jsx" };
 const SCRIPT_KINDS = { ts: ts.ScriptKind.TS, tsx: ts.ScriptKind.TSX, jsx: ts.ScriptKind.JSX, js: ts.ScriptKind.JS };
 

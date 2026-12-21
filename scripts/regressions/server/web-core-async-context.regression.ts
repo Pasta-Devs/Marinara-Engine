@@ -263,6 +263,8 @@ try {
         const spellings = [
           "p./* a comment */then(f);",
           "p. // a comment\n  catch(f);",
+          "p. // a comment that ends with a lone CR\r  then(f);",
+          "p. // a comment that ends with a line separator\u2028finally(f);",
           "p.\\u0074hen(f);",
           "p.fin\\u0061lly(f);",
           'p[/* a comment */ "then"](f);',
@@ -270,8 +272,13 @@ try {
           'p["then" /* a comment */](f);',
         ];
         for (const text of spellings) {
-          assert.match(carryPromiseCalls(text, "spelling.js"), /^__webCorePromiseOf\(p\)/u, text);
+          assert.match(carryPromiseCalls(text, "spelling.js"), /^__webCorePromiseOf\(p\)/u, JSON.stringify(text));
         }
+        // The look before the parse takes linear time: this took seconds when it scanned the comment from every ".".
+        const overlapping = `/*${"./*".repeat(32_000)}*/`;
+        const started = performance.now();
+        assert.equal(carryPromiseCalls(overlapping, "overlapping.js"), overlapping);
+        assert.ok(performance.now() - started < 500, `${Math.round(performance.now() - started)} ms`);
       },
     },
     {
