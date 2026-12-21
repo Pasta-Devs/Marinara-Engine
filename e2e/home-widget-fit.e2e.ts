@@ -304,29 +304,33 @@ test("Home: the decorative loops rest after 30 seconds without input and run aga
       }
       return decorative.filter((name) => running.includes(name));
     });
+  // The first star's twinkle: its play state and how far it has run.
+  const twinkle = () =>
+    page.evaluate(() => {
+      const animation = document
+        .getAnimations()
+        .find(
+          (item): item is CSSAnimation =>
+            item instanceof CSSAnimation && item.animationName === "mari-home-browser-twinkle",
+        );
+      return animation && { playState: animation.playState, time: Number(animation.currentTime) };
+    });
   const html = page.locator("html");
 
   await page.mouse.move(2, 2);
   await expect.poll(decorativeLoops).toEqual(expect.arrayContaining(["mari-home-professor-blink", "logo-splash.gif"]));
   const awake = await decorativeLoops();
+  await expect.poll(async () => (await twinkle())?.time).toBeGreaterThan(0);
+  const awakeTwinkle = (await twinkle())!;
   await expect(html).not.toHaveAttribute("data-marinara-idle-rest");
 
   await page.clock.runFor(31_000);
   await expect(html).toHaveAttribute("data-marinara-idle-rest", "true");
   await expect.poll(decorativeLoops).toEqual([]);
-  // The stars hold the frame they were on, like the other loops, rather than dropping their twinkle.
-  expect(
-    await page.evaluate(() =>
-      document
-        .getAnimations()
-        .some(
-          (animation) =>
-            animation instanceof CSSAnimation &&
-            animation.animationName === "mari-home-browser-twinkle" &&
-            animation.playState === "paused",
-        ),
-    ),
-  ).toBe(true);
+  // The stars hold the frame they were on, like the other loops: the same twinkle paused, not dropped or restarted.
+  const restedTwinkle = await twinkle();
+  expect(restedTwinkle?.playState).toBe("paused");
+  expect(restedTwinkle?.time).toBeGreaterThanOrEqual(awakeTwinkle.time);
 
   await page.mouse.move(240, 320);
   await expect(html).not.toHaveAttribute("data-marinara-idle-rest");
