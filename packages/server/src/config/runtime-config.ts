@@ -192,6 +192,15 @@ export function isClaudeSubscriptionInstalledCliEnabled(value = process.env.CLAU
 }
 
 /**
+ * Whether Marinara may download Claude Code when its install carries no build of its own (the packaged desktop app)
+ * and the computer has no usable one. Default `true`; `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` never downloads it.
+ */
+export function isClaudeSubscriptionDownloadEnabled(value = process.env.CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI) {
+  const raw = normalizeEnvValue(value);
+  return raw === null || !isDisabledFlag(raw);
+}
+
+/**
  * Kill switch for the `claude_subscription` provider's resume code path.
  * Default `true`; set `CLAUDE_SUBSCRIPTION_USE_RESUME=false` (or `0`/`off`/`no`)
  * to revert to the legacy transcript-fold path. When enabled, prior turns are

@@ -426,3 +426,17 @@ export interface PlanUsage {
   plan: string | null;
   windows: PlanUsageWindow[];
 }
+
+/**
+ * Whether Claude (Subscription) has a Claude Code to run on the server's computer. `ready`: the install's own build,
+ * the computer's own Claude Code or a downloaded build. `missing`: Marinara downloads it the first time a person tests
+ * or uses the connection. `unavailable`: there is none and Marinara does not download one here (`error` says why).
+ */
+export interface ClaudeCodeStatus {
+  state: "ready" | "missing" | "downloading" | "failed" | "unavailable";
+  /** The build's size on disk, when known. */
+  sizeBytes: number | null;
+  downloadedBytes: number;
+  totalBytes: number;
+  error: string | null;
+}

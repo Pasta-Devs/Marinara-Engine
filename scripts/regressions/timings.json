@@ -389,7 +389,7 @@
   "scripts/regressions/claude-sonnet55.regression.ts": 1.7,
   "scripts/regressions/claude-subscription-cache.regression.ts": 1.5,
   "scripts/regressions/claude-subscription-chat-context.regression.ts": 1.6,
-  "scripts/regressions/claude-subscription-installed-cli.regression.ts": 1.9,
+  "scripts/regressions/connections/claude-subscription-installed-cli.regression.ts": 1.9,
   "scripts/regressions/code-scanning-character-path.regression.ts": 4.6,
   "scripts/regressions/code-scanning-content-parsing.regression.ts": 2.4,
   "scripts/regressions/code-scanning-prompt-parsing.regression.ts": 1.8,

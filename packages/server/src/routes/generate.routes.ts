@@ -11,6 +11,7 @@ import { registerParameterPreviewRoute } from "./generate/parameter-preview-rout
 import { registerDryRunRoute } from "./generate/dry-run-route.js";
 import { registerRawRoute } from "./generate/raw-route.js";
 import { registerRetryAgentsRoute, type ActiveAgentRun } from "./generate/retry-agents-route.js";
+import { asPersonAction } from "../services/llm/providers/claude-subscription/installed-cli.js";
 
 export interface GenerateRouteOptions {
   onRunnerReady?: (runner: GenerationRunner) => void;
@@ -41,7 +42,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
    * POST /api/generate
    * Streams AI generation via Server-Sent Events.
    */
-  app.post("/", async (req, reply) => runGeneration(generateRequestSchema.parse(req.body), reply));
+  app.post("/", async (req, reply) => {
+    const input = generateRequestSchema.parse(req.body);
+    // A message a person sent may download Claude Code for Claude (Subscription); an autonomous one may not.
+    return input.autonomous ? runGeneration(input, reply) : asPersonAction(() => runGeneration(input, reply));
+  });
   options.onRunnerReady?.(runGeneration);
 
   // Expose the active generation registry for status/abort routes and other

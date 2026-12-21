@@ -66,6 +66,11 @@ import { decryptApiKey } from "../utils/crypto.js";
 import { fetchNanoGptSubscriptionUsage } from "../services/nanogpt/subscription-usage.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { fetchClaudePlanUsage } from "../services/llm/providers/claude-subscription/plan-usage.js";
+import {
+  asPersonAction,
+  claudeCodeStatus,
+  retryClaudeCodeDownload,
+} from "../services/llm/providers/claude-subscription/installed-cli.js";
 import { fetchOpenAIChatGPTPlanUsage } from "../services/llm/openai-chatgpt-usage.js";
 import { modelUsage } from "../services/connections/model-stars.js";
 import {
@@ -315,7 +320,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
           error: "Test this connection by generating audio in a mode. No chat or model-list test is supported.",
         });
       }
-      return testConnection(storage, conn, readDebugMode(req.body));
+      // A person pressed Test, so a Claude (Subscription) test may download Claude Code first.
+      return asPersonAction(() => testConnection(storage, conn, readDebugMode(req.body)));
     },
   );
 
@@ -430,6 +436,17 @@ export async function connectionsRoutes(app: FastifyInstance) {
   });
 
   app.get("/local-servers", async () => probeLocalModelServers());
+
+  // Whether Claude (Subscription) has a Claude Code to run on this computer, and the download's progress.
+  app.get("/claude-code", async () => claudeCodeStatus());
+
+  // Try again after a failed download, from the connection editor.
+  app.post("/claude-code/download", async () => {
+    const status = await claudeCodeStatus();
+    if (status.state !== "failed" && status.state !== "missing") return status;
+    retryClaudeCodeDownload();
+    return claudeCodeStatus();
+  });
 
   const accounts = createConnectionAccountsStorage(app.db);
   app.post("/check", { config: { rateLimit: CONNECTION_TEST_RATE_LIMIT } }, async (req, reply) => {
@@ -552,7 +569,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     if (!conn.model) {
       return reply.status(400).send({ error: "No model configured. Pick a model first." });
     }
-    return diagnoseClaudeSubscription(conn);
+    return asPersonAction(() => diagnoseClaudeSubscription(conn));
   });
 
   app.post<{ Params: { id: string } }>(
@@ -593,7 +610,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "No base URL configured" });
       }
       if (cancelled.signal.aborted) return reply;
-      return testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal);
+      return asPersonAction(() => testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal));
     },
   );
 }

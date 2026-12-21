@@ -147,11 +147,11 @@ export function stopIfClaudeCodeExposesMcp(
     "[claude-subscription] Claude Code exposed MCP servers/tools (likely claude.ai connectors) with permission checks off; request stopped",
   );
   const names = init.mcp_servers.length > 0 ? init.mcp_servers.map((server) => server.name) : mcpTools;
-  // Android has no bundled copy to fall back to.
+  // Android has no copy of Marinara's own to fall back to.
   const bundledFallback =
     process.platform === "android"
       ? ""
-      : ", or set CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI=false to use the copy bundled with Marinara";
+      : ", or set CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI=false to use Marinara's own copy";
   throw new Error(
     `Claude Code turned on claude.ai connectors (${names.join(", ")}). Marinara runs Claude Code with permission checks off, so it stopped the request. The installed Claude Code is likely too old to turn connectors off: update it${bundledFallback}.`,
   );
@@ -446,8 +446,16 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       ...(this.apiKey ? { ANTHROPIC_API_KEY: this.apiKey } : {}),
     };
     // Run the host's self-updating Claude Code when it is at least as new as the
-    // SDK's bundled build, so new models work without an SDK bump.
-    Object.assign(sdkOptions, await claudeCodeExecutableOption());
+    // SDK's bundled build, so new models work without an SDK bump. Without a
+    // bundled build, a person's first message may wait for Claude Code to
+    // download, so keep the request's inactivity limit from ending it meanwhile.
+    const keepAlive = setInterval(markLlmRequestActivity, 10_000);
+    keepAlive.unref?.();
+    try {
+      Object.assign(sdkOptions, await claudeCodeExecutableOption());
+    } finally {
+      clearInterval(keepAlive);
+    }
 
     const sdkOptionRecord = sdkOptions as Record<string, unknown>;
     const customGenerationOptions: Record<string, unknown> = {};
