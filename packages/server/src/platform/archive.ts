@@ -118,7 +118,8 @@ async function unpackTarEntries(chunks: AsyncIterator<Buffer>, targetDir: string
     await mkdir(dirname(output), { recursive: true });
     const file = await open(output, "wx", 0o644);
     try {
-      await read(size, (part) => file.write(part));
+      // writeFile writes the whole chunk at the current position; write() may stop short.
+      await read(size, (part) => file.writeFile(part));
     } finally {
       await file.close();
     }

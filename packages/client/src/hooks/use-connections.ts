@@ -973,12 +973,20 @@ export function useSubscriptionUsage(connectionId: string | null, enabled: boole
  * downloads, and while `active` (a test that may start the download is running).
  */
 export function useClaudeCodeStatus(enabled: boolean, active = false) {
-  return useQuery({
+  const query = useQuery({
     queryKey: connectionKeys.claudeCode(),
     queryFn: () => api.get<ClaudeCodeStatus>("/connections/claude-code"),
     enabled,
     refetchInterval: (query) => (active || query.state.data?.state === "downloading" ? 1_000 : false),
   });
+  // A download can fail between two reads; read once more when the test ends so a failure shows.
+  const { refetch } = query;
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (wasActive.current && !active && enabled) void refetch();
+    wasActive.current = active;
+  }, [active, enabled, refetch]);
+  return query;
 }
 
 /** Try again after a failed Claude Code download. */

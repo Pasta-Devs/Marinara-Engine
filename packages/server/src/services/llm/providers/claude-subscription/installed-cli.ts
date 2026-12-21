@@ -139,6 +139,11 @@ export function asPersonAction<T>(work: () => T): T {
   return personAction.run(true, work);
 }
 
+/** Runs `work`, started by a person's action but outliving it, as background work that never downloads. */
+export function outsidePersonAction<T>(work: () => T): T {
+  return personAction.exit(work);
+}
+
 const INSTALL_IT = "install Claude Code yourself (npm i -g @anthropic-ai/claude-code)";
 const DOWNLOAD_OFF = `Claude Code is not on this computer, and CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false stops Marinara from downloading it. Please ${INSTALL_IT}.`;
 
@@ -157,6 +162,8 @@ export interface ClaudeCodeSources {
   downloadEnabled: () => boolean;
   /** Runs after a download, before anyone uses the new build. */
   onDownloaded?: () => Promise<void>;
+  /** Runs after a failed download, so a Claude Code installed by hand meanwhile is found at once. */
+  onFailed?: () => void;
   platform?: string;
 }
 
@@ -193,6 +200,7 @@ export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
         (error: unknown) => {
           failure = error instanceof Error ? error.message : String(error);
           logger.warn(error, "[claude-subscription] Claude Code download failed");
+          sources.onFailed?.();
           throw new Error(`Marinara could not download Claude Code (${failure}). Try again, or ${INSTALL_IT}.`);
         },
       )
@@ -261,6 +269,9 @@ const resolver = createClaudeCodeResolver({
   downloadEnabled: () => isClaudeSubscriptionDownloadEnabled(),
   // Package code that bundles the SDK finds the platform package beside its runtime copies.
   onDownloaded: () => linkCapabilityNativeDependencies(dataPath(DATA_DIR, "capabilityRuntimeSnapshots")),
+  onFailed: () => {
+    cachedInstall = null;
+  },
 });
 
 /** Whether Claude (Subscription) has a Claude Code to run here, for the connection editor. */

@@ -115,7 +115,8 @@ export async function downloadClaudeCodeBuild(
     await rm(join(root, folderName), { recursive: true, force: true });
     await rename(unpacked, join(root, folderName));
   } finally {
-    await rm(scratch, { recursive: true, force: true, maxRetries: 3 });
+    // Never let cleanup hide the download's own error, or fail a build that is already in place.
+    await rm(scratch, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
   }
   // The new build is in place: builds for an earlier SDK, and what an interrupted download left, go. A file Windows
   // still holds open stays until the next download; the new build works either way.

@@ -449,11 +449,22 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     // SDK's bundled build, so new models work without an SDK bump. Without a
     // bundled build, a person's first message may wait for Claude Code to
     // download, so keep the request's inactivity limit from ending it meanwhile.
+    // Cancelling stops this wait; the shared download goes on for the next caller.
     const keepAlive = setInterval(markLlmRequestActivity, 10_000);
     keepAlive.unref?.();
+    let stopWaiting = () => {};
     try {
-      Object.assign(sdkOptions, await claudeCodeExecutableOption());
+      const cancelled = new Promise<never>((_, reject) => {
+        stopWaiting = () => reject(abortController.signal.reason);
+        if (abortController.signal.aborted) stopWaiting();
+        else abortController.signal.addEventListener("abort", stopWaiting, { once: true });
+      });
+      Object.assign(sdkOptions, await Promise.race([claudeCodeExecutableOption(), cancelled]));
+    } catch (error) {
+      options.signal?.removeEventListener("abort", onUpstreamAbort);
+      throw error;
     } finally {
+      abortController.signal.removeEventListener("abort", stopWaiting);
       clearInterval(keepAlive);
     }
 

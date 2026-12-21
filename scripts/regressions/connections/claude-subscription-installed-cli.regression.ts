@@ -24,6 +24,7 @@ import {
 } from "../../../packages/server/src/services/llm/providers/claude-subscription.provider.js";
 import {
   asPersonAction,
+  outsidePersonAction,
   compareVersions,
   createClaudeCodeResolver,
   findClaudeCodeInstall,
@@ -260,6 +261,7 @@ function setup(
     build?: ClaudeCodeBuild;
     gate?: Promise<void>;
     downloadEnabled?: boolean;
+    onFailed?: () => void;
   } = {},
 ) {
   const archive = options.archive ?? goodArchive;
@@ -281,6 +283,7 @@ function setup(
         },
       }),
     downloadEnabled: () => options.downloadEnabled ?? true,
+    onFailed: options.onFailed,
     platform: "linux",
   });
   return { resolver, requests, build };
@@ -359,8 +362,10 @@ await runNamedCases([
         const old = join(root, "claude-agent-sdk-test-platform-1.0.0");
         await mkdir(old, { recursive: true });
         await writeFile(join(old, "package.json"), "{}");
-        const { resolver } = setup(root, { build: buildOf(tgz(packageJson)) });
+        let scansForgotten = 0;
+        const { resolver } = setup(root, { build: buildOf(tgz(packageJson)), onFailed: () => scansForgotten++ });
         await assert.rejects(asPerson(resolver), /SHA-512 mismatch.*Try again, or install Claude Code yourself/su);
+        assert.equal(scansForgotten, 1, "a Claude Code installed by hand after the failure is looked for again");
         assert.deepEqual(await entries(root), ["claude-agent-sdk-test-platform-1.0.0"], "only what was there before");
         const status = await resolver.status();
         assert.equal(status.state, "failed");
@@ -386,6 +391,11 @@ await runNamedCases([
       withDownloads(async (root) => {
         const { resolver, requests } = setup(root);
         await assert.rejects(resolver.executableOption(), /not on this computer yet\. Test this connection/u);
+        await assert.rejects(
+          asPersonAction(() => outsidePersonAction(() => resolver.executableOption())),
+          /not on this computer yet/u,
+          "work a person's action leaves behind, such as automatic translation, is background work",
+        );
         assert.equal((await resolver.status()).state, "missing");
         const off = setup(root, { downloadEnabled: false });
         await assert.rejects(asPerson(off.resolver), /CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false/u);
