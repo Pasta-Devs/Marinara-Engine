@@ -80,7 +80,8 @@ export class Emitter {
     const list = this.#listeners.get(event);
     if (!list || list.length === 0) return false;
     for (const entry of [...list]) {
-      if (entry.once) this.off(event, entry.listener);
+      // A once() registration removes itself, not a later on() of the same function.
+      if (entry.once && list.includes(entry)) list.splice(list.indexOf(entry), 1);
       entry.listener.apply(this, args);
     }
     return true;

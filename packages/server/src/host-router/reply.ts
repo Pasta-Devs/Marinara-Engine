@@ -445,8 +445,13 @@ function sendStream(reply: HostReply, source: unknown) {
   void (async () => {
     try {
       for (;;) {
+        // A response that closed before or while the source was read closes the source, as Fastify's eos(res) does.
+        if (raw.destroyed) {
+          reader.cancel();
+          break;
+        }
         const { done, value } = await reader.next();
-        if (done || raw.destroyed) break;
+        if (done) break;
         if (!raw.write(typeof value === "string" ? value : (value as Uint8Array))) await raw.drained();
       }
       open = false;
@@ -519,7 +524,17 @@ export function handleError(reply: HostReply, error: unknown) {
       reply.raw.destroy(error);
       return;
     }
-    reply.raw.writeHead(reply.raw.statusCode, reply.headerRecord());
+    try {
+      reply.raw.writeHead(reply.raw.statusCode, reply.headerRecord());
+    } catch (writeError) {
+      reply.log.warn({ req: reply.request, res: reply, err: writeError }, (writeError as Error | null)?.message);
+      if (reply.raw.headersSent || reply.raw.destroyed) {
+        reply.raw.destroy(writeError);
+        return;
+      }
+      // A header Node refuses (an invalid character): the answer goes out without the reply's headers, as on Fastify.
+      reply.raw.writeHead(reply.raw.statusCode);
+    }
     reply.raw.end(payload);
     return;
   }

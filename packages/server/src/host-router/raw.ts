@@ -28,6 +28,25 @@ export interface ExchangeSink {
 
 const encoder = new TextEncoder();
 
+// Node's checks (checkIsHttpToken, checkInvalidHeaderChar). The web Headers the Response is built from accept what
+// they let through, so a bad header fails where it is set, as on Node, and never while the Response is built.
+const HTTP_TOKEN = /^[\^_`a-zA-Z\-0-9!#$%&'*+.|~]+$/u;
+const INVALID_HEADER_CHAR = /[^\t\x20-\x7e\x80-\xff]/u;
+
+function nodeError(code: string, message: string) {
+  return Object.assign(new TypeError(message), { code });
+}
+
+function validateHeader(name: string, value: HeaderValue) {
+  if (!HTTP_TOKEN.test(name))
+    throw nodeError("ERR_INVALID_HTTP_TOKEN", `Header name must be a valid HTTP token ["${name}"]`);
+  for (const item of Array.isArray(value) ? value : [value]) {
+    if (INVALID_HEADER_CHAR.test(String(item))) {
+      throw nodeError("ERR_INVALID_CHAR", `Invalid character in header content ["${name}"]`);
+    }
+  }
+}
+
 function toBytes(chunk: unknown, encoding?: unknown): Uint8Array {
   if (chunk instanceof Uint8Array) return chunk;
   if (typeof chunk === "string") {
@@ -41,10 +60,15 @@ function toBytes(chunk: unknown, encoding?: unknown): Uint8Array {
   throw new TypeError(`The "chunk" argument must be of type string or an instance of Buffer or Uint8Array`);
 }
 
-/** Request bodies are read once: by a parser, by request.file()/parts(), or by iterating req.raw. */
+/**
+ * Request bodies are read once: by a parser, by request.file()/parts(), or by iterating req.raw. A client that leaves
+ * fails the read, as Node's IncomingMessage fails with "aborted", whether or not the page's body stream goes on.
+ */
 export class BodySource {
   #stream: ReadableStream<Uint8Array> | null;
   #taken = false;
+  #aborted: Error | null = null;
+  #failRead: ((error: Error) => void) | null = null;
 
   constructor(stream: ReadableStream<Uint8Array> | null) {
     this.#stream = stream;
@@ -53,7 +77,29 @@ export class BodySource {
   take(): ReadableStream<Uint8Array> | null {
     if (this.#taken) unsupported("Reading the request body twice");
     this.#taken = true;
-    return this.#stream;
+    const source = this.#stream;
+    const aborted = this.#aborted;
+    if (!source) return null;
+    if (aborted) return new ReadableStream({ start: (controller) => controller.error(aborted) });
+    const reader = source.getReader();
+    return new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        this.#failRead = (error) => {
+          controller.error(error);
+          void reader.cancel(error).catch(() => undefined);
+        };
+      },
+      async pull(controller) {
+        const next = await reader.read();
+        try {
+          if (next.done) controller.close();
+          else controller.enqueue(next.value);
+        } catch {
+          // The client left while this chunk was read: the stream has already failed.
+        }
+      },
+      cancel: (reason) => reader.cancel(reason),
+    });
   }
 
   /** The body as a payload stream; the body is taken when it is first read, so an unread payload leaves it. */
@@ -85,9 +131,12 @@ export class BodySource {
     };
   }
 
-  cancel() {
-    if (!this.#taken) void this.#stream?.cancel().catch(() => undefined);
-    this.#taken = true;
+  /** The client left: a read in progress or still to come fails. */
+  abort() {
+    if (this.#aborted) return;
+    this.#aborted = Object.assign(new Error("aborted"), { code: "ECONNRESET" });
+    if (this.#taken) this.#failRead?.(this.#aborted);
+    else void this.#stream?.cancel().catch(() => undefined);
   }
 }
 
@@ -171,6 +220,7 @@ export class RawResponse extends Emitter {
 
   setHeader(name: string, value: HeaderValue): this {
     if (this.headersSent) throw errors.headersSent();
+    validateHeader(name, value);
     this.#headers.set(name.toLowerCase(), Array.isArray(value) ? [...value] : value);
     return this;
   }
@@ -208,11 +258,12 @@ export class RawResponse extends Emitter {
     if (!Number.isInteger(statusCode) || statusCode < 100 || statusCode > 999) {
       throw fastifyError("ERR_HTTP_INVALID_STATUS_CODE", `Invalid status code: ${statusCode}`);
     }
-    if (statusCode < 200) unsupported(`A response status below 200 (${statusCode})`);
     let headers = maybeHeaders;
     if (typeof reasonOrHeaders === "string") this.statusMessage = reasonOrHeaders;
     else headers = reasonOrHeaders;
     this.statusCode = statusCode;
+    // One at a time, so a header Node refuses leaves the ones before it, as on a response whose setHeader() was called
+    // first (the Engine's security headers, light-my-request).
     if (Array.isArray(headers)) {
       // [name, value, name, value] or [[name, value], ...], as Node takes them.
       const pairs = Array.isArray(headers[0]) ? (headers as [string, HeaderValue][]) : [];
@@ -344,6 +395,12 @@ export class RawResponse extends Emitter {
   uncork(): void {}
 
   #startHead() {
+    // A web Response carries a status from 200 to 599 and a reason without control characters; Node sends 100 to 999.
+    if (this.statusCode < 200 || this.statusCode > 599) {
+      unsupported(`A response status of ${this.statusCode}`, "a web Response carries 200 to 599");
+    }
+    if (INVALID_HEADER_CHAR.test(this.statusMessage))
+      throw nodeError("ERR_INVALID_CHAR", "Invalid character in statusMessage");
     this.headersSent = true;
     // The Response is built a microtask later, so a head written just before end() ships with its whole body.
     queueMicrotask(() => this.#respond());

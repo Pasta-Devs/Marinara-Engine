@@ -64,6 +64,7 @@ type RootState = {
   entries: RouteEntry<RouteContext>[];
   shapes: Set<string>;
   onClose: Array<{ fn: HookFn; instance: HostRouter }>;
+  starting: Promise<void> | null;
   started: boolean;
   closed: boolean;
   notFound: RouteContext | null;
@@ -199,6 +200,7 @@ export class HostRouter {
       entries: [],
       shapes: new Set(),
       onClose: [],
+      starting: null,
       started: false,
       closed: false,
       notFound: null,
@@ -219,7 +221,7 @@ export class HostRouter {
    */
   async handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    const { stream, empty } = await peekBody(request.body);
+    const { stream, empty } = await peekBody(request.body, request.signal);
     const headers: Record<string, string | string[]> = {};
     request.headers.forEach((value, name) => {
       headers[name] = value;
@@ -426,13 +428,15 @@ export class HostRouter {
     return { listening: root.started, address: () => null };
   }
 
-  /** Waits for every plugin to load; after this, routes, hooks and plugins can no longer be added. */
+  /**
+   * Waits for every plugin to load; after this, routes, hooks and plugins can no longer be added. Every caller waits for
+   * the same start, as on Fastify, and a plugin that failed to load fails each later call too.
+   */
   async ready(): Promise<this> {
     const root = this[ROOT];
-    if (!root.started) {
-      await settle(root.app[SCOPE].pending);
+    await (root.starting ??= settle(root.app[SCOPE].pending).then(() => {
       root.started = true;
-    }
+    }));
     return this;
   }
 
@@ -615,13 +619,24 @@ function addRoute(
   }
 }
 
-/** Awaits the first chunk, so an empty body can be told from a body of unknown length; the chunk is kept. */
+/**
+ * Awaits the first chunk, so an empty body can be told from a body of unknown length; the chunk is kept. A request
+ * that aborts first stops the wait: aborting a Request does not cancel a body stream the page supplied.
+ */
 async function peekBody(
   body: ReadableStream<Uint8Array> | null,
+  signal: AbortSignal,
 ): Promise<{ stream: ReadableStream<Uint8Array> | null; empty: boolean }> {
   if (!body) return { stream: null, empty: true };
   const reader = body.getReader();
-  const first = await reader.read();
+  const stop = () => void reader.cancel(signal.reason).catch(() => undefined);
+  signal.addEventListener("abort", stop, { once: true });
+  const first = signal.aborted ? { done: true as const } : await reader.read();
+  signal.removeEventListener("abort", stop);
+  if (signal.aborted) {
+    stop();
+    throw signal.reason;
+  }
   if (first.done) return { stream: null, empty: true };
   let held: Uint8Array | null = first.value;
   const stream = new ReadableStream<Uint8Array>({
@@ -712,7 +727,7 @@ function answer(
       settled = true;
       reject(reason ?? new DOMException("The client closed the request", "AbortError"));
     }
-    body.cancel();
+    body.abort();
     res.clientGone();
     req.emit("aborted");
     req.emit("close");

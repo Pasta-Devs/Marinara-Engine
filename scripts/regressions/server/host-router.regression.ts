@@ -3,6 +3,7 @@
 // up, and on the router; status, headers and body bytes must match. Then the Engine's whole route table registers on
 // the router, and real requests get the same answers from both hosts.
 import assert from "node:assert/strict";
+import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
 import { makeTempStore } from "../fixtures/temp-store.js";
@@ -102,6 +103,9 @@ async function same(fastify: Any, router: Any, probe: Probe, ignore: string[] = 
   };
   assert.deepEqual(strip(handled), strip(fastifyAnswer), `handle(): ${label}`);
   assert.deepEqual(strip(injected), strip(fastifyAnswer), `inject(): ${label}`);
+  // The text above reads well in a failure; the bytes decide, since bytes that are not UTF-8 all decode to U+FFFD.
+  assert.equal(handled.body, fastifyAnswer.body, `handle() body bytes: ${label}`);
+  assert.equal(injected.body, fastifyAnswer.body, `inject() body bytes: ${label}`);
   return readable(fastifyAnswer);
 }
 
@@ -124,6 +128,7 @@ function stepper() {
 }
 
 const streamSteps = stepper();
+const lateSend = stepper();
 const lifecycle: string[] = [];
 
 // ── Probe routes: the same code on both hosts ───────────────────────────────
@@ -179,6 +184,24 @@ function probes(app: Any, options: { appErrorHandler: boolean }) {
           got: reply.getHeader("X-MIXED-CASE"),
           raw: reply.getHeader("x-robots-tag"),
         };
+      });
+      // Node refuses a header it cannot send and keeps the ones set before it; the error answer goes out with those.
+      p.get("/bad-header", async (_request: Any, reply: Any) => {
+        reply.header("x-bad", "line\nbreak");
+        return { sent: true };
+      });
+      p.get("/bad-header-name", async (_request: Any, reply: Any) => {
+        reply.header("bad name", "value");
+        return { sent: true };
+      });
+      // Node's once() removes its own registration, not another registration of the same function.
+      p.get("/emitter", async (_request: Any, reply: Any) => {
+        let calls = 0;
+        const count = () => (calls += 1);
+        reply.raw.once("probe", count);
+        reply.raw.on("probe", count);
+        for (let index = 0; index < 3; index += 1) reply.raw.emit("probe");
+        return { calls, left: reply.raw.listenerCount("probe") };
       });
       p.get("/redirect", async (_request: Any, reply: Any) => reply.redirect("/p/json"));
       p.get("/redirect-303", async (_request: Any, reply: Any) => reply.redirect("/p/json?x=1", 303));
@@ -352,6 +375,44 @@ function probes(app: Any, options: { appErrorHandler: boolean }) {
         sse.endGenerationOutput(reply);
         lifecycle.push(`${tag} ended`);
       });
+      // game-assets' shape: the client leaves while the route opens its file, and the stream it then sends is closed.
+      p.get("/late-stream", async (request: Any, reply: Any) => {
+        const tag = request.query.tag;
+        request.raw.on("close", () => lifecycle.push(`${tag} req close`));
+        lifecycle.push(`${tag} waiting`);
+        await lateSend.wait();
+        lifecycle.push(`${tag} sending destroyed=${reply.raw.destroyed}`);
+        const source = new Readable({
+          read() {
+            this.push("chunk");
+          },
+          destroy(error, callback) {
+            lifecycle.push(`${tag} source closed`);
+            callback(error);
+          },
+        });
+        reply.type("text/plain").send(source);
+      });
+      // A client that leaves while its body is read: the read fails, so the handler never runs.
+      p.register(async (scope: Any) => {
+        scope.setErrorHandler((error: Any, request: Any, reply: Any) => {
+          lifecycle.push(`${request.query.tag} error ${error.code} ${error.message} ${error.statusCode}`);
+          reply.send(error);
+        });
+        scope.post(
+          "/abort-body",
+          {
+            preParsing: async (request: Any, _reply: Any, payload: Any) => {
+              lifecycle.push(`${request.query.tag} reading`);
+              return payload;
+            },
+          },
+          async (request: Any) => {
+            lifecycle.push(`${request.query.tag} handler ${JSON.stringify(request.body)}`);
+            return request.body;
+          },
+        );
+      });
       p.post("/upload", async (request: Any) => {
         const file = await request.file();
         if (!file) return { file: null };
@@ -498,6 +559,9 @@ const probeCases: Probe[] = [
   { url: "/p/html" },
   { url: "/p/string-json" },
   { url: "/p/headers" },
+  { url: "/p/bad-header" },
+  { url: "/p/bad-header-name" },
+  { url: "/p/emitter" },
   { url: "/p/redirect" },
   { url: "/p/redirect-303" },
   { url: "/p/items/42" },
@@ -763,6 +827,108 @@ async function streamCases(fastify: Any, router: Any) {
       fastifyAbort.lines.some((line) => line.includes("onRequestAbort")),
       "Fastify ran onRequestAbort",
     );
+
+    const linesOf = (tag: string, host: string) =>
+      lifecycle
+        .filter((line) => line.startsWith(tag) || line.endsWith(`tag=${tag}`))
+        .map((line) => line.replace(host, "host"))
+        .sort();
+
+    // The client leaves while the route waits, then the route sends a stream: its source is closed, not left open.
+    const leaveBeforeStream = async (host: "fastify" | "router") => {
+      const tag = `${host}-late`;
+      const url = `/p/late-stream?tag=${tag}`;
+      const controller = new AbortController();
+      const answer =
+        host === "fastify"
+          ? fetch(`${origin}${url}`, { signal: controller.signal })
+          : router.handle(new Request(`http://localhost${url}`, { signal: controller.signal }));
+      await settled(() => lifecycle.includes(`${tag} waiting`));
+      controller.abort();
+      await assert.rejects(answer);
+      await settled(() => lifecycle.includes(`${tag} req close`));
+      lateSend.next();
+      await settled(() => lifecycle.includes(`${tag} source closed`));
+      return linesOf(tag, host);
+    };
+    const fastifyLate = await leaveBeforeStream("fastify");
+    assert.deepEqual(await leaveBeforeStream("router"), fastifyLate, "a stream sent after the client left");
+    assert.ok(fastifyLate.includes("host-late source closed"), "Fastify closed the source");
+
+    // The client leaves while its body is read: Node fails the read with "aborted", and the handler never runs.
+    const leaveMidBody = async (host: "fastify" | "router") => {
+      const tag = `${host}-body`;
+      const url = `/p/abort-body?tag=${tag}`;
+      if (host === "fastify") {
+        const request = http.request(`${origin}${url}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "transfer-encoding": "chunked" },
+        });
+        request.on("error", () => undefined);
+        request.write('{"a":1}');
+        await settled(() => lifecycle.includes(`${tag} reading`));
+        request.destroy();
+      } else {
+        let source!: ReadableStreamDefaultController<Uint8Array>;
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            source = controller;
+            controller.enqueue(encoder.encode('{"a":1}'));
+          },
+        });
+        const controller = new AbortController();
+        const answer = router.handle(
+          new Request(`http://localhost${url}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body,
+            signal: controller.signal,
+            duplex: "half",
+          } as RequestInit),
+        );
+        await settled(() => lifecycle.includes(`${tag} reading`));
+        controller.abort();
+        await assert.rejects(answer);
+        // A page's body stream may still end after the client left, unless the router has cancelled it.
+        try {
+          source.close();
+        } catch {
+          // Cancelled.
+        }
+      }
+      await settled(
+        () =>
+          lifecycle.some((line) => line.startsWith(`${tag} error`) || line.startsWith(`${tag} handler`)) &&
+          lifecycle.includes(`onRequestAbort ${url}`),
+      );
+      return linesOf(tag, host);
+    };
+    const fastifyBody = await leaveMidBody("fastify");
+    assert.deepEqual(await leaveMidBody("router"), fastifyBody, "a client leaving while its body is read");
+    assert.ok(fastifyBody.includes("host-body error ECONNRESET aborted 400"), "Fastify failed the body read");
+
+    // A body that never starts: handle() still settles when the request's signal aborts.
+    const silent = new ReadableStream<Uint8Array>({ pull: () => new Promise<void>(() => undefined) });
+    const leaving = new AbortController();
+    const waiting = router.handle(
+      new Request("http://localhost/p/echo", {
+        method: "POST",
+        body: silent,
+        signal: leaving.signal,
+        duplex: "half",
+      } as RequestInit),
+    );
+    leaving.abort();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const outcome = await Promise.race([
+      waiting.then(
+        () => "answered",
+        (error: Any) => error.name,
+      ),
+      new Promise((resolve) => (timer = setTimeout(() => resolve("still waiting"), 1000))),
+    ]);
+    clearTimeout(timer);
+    assert.equal(outcome, "AbortError", "handle() for a body that never started");
   } finally {
     await fastify.close();
   }
@@ -1089,6 +1255,51 @@ const cases = [
     run: () => streamCases(bare.fastify, bare.router),
   },
   {
+    name: "ready() calls share one start: plugins finish first, and a failed load fails every call",
+    run: async () => {
+      const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+      const start = async (make: () => Any) => {
+        const app = make();
+        app.register(async (late: Any) => {
+          await tick();
+          late.get("/late", async () => ({ late: true }));
+        });
+        const calls = await Promise.allSettled([app.ready(), app.ready()]);
+        const answer = await app.inject({ url: "/late" });
+        await app.close();
+        const failing = make();
+        failing.register(async () => {
+          await tick();
+          throw new Error("plugin failed");
+        });
+        const outcome = () =>
+          failing.ready().then(
+            () => "ready",
+            (error: Any) => error.message,
+          );
+        const first = await outcome();
+        const second = await outcome();
+        await failing.close();
+        return {
+          calls: calls.map((call) => call.status),
+          status: answer.statusCode,
+          body: answer.payload,
+          first,
+          second,
+        };
+      };
+      const onFastify = await start(() => Fastify());
+      assert.deepEqual(await start(() => new HostRouter()), onFastify);
+      assert.deepEqual(onFastify, {
+        calls: ["fulfilled", "fulfilled"],
+        status: 200,
+        body: '{"late":true}',
+        first: "plugin failed",
+        second: "plugin failed",
+      });
+    },
+  },
+  {
     name: "the Engine's whole route table registers on the router as on Fastify",
     run: async () => {
       const fastify = Fastify();
@@ -1132,9 +1343,17 @@ const cases = [
       }
       refused(() => pageBytes.toString(), /toString\(\)/u);
       router.get("/send-file", (_request: Any, reply: Any) => reply.sendFile("x.png"));
+      // Node sends any status up to 999; a web Response only 200 to 599, so the router refuses the rest where it is set.
+      router.get("/status-600", (_request: Any, reply: Any) => {
+        reply.raw.writeHead(600);
+        reply.raw.end();
+      });
       const answer = await router.inject({ url: "/send-file" });
       assert.equal(answer.statusCode, 500);
       assert.match(answer.json().message, /reply\.sendFile\(\)/u);
+      const status600 = await router.inject({ url: "/status-600" });
+      assert.equal(status600.statusCode, 500);
+      assert.match(status600.json().message, /status of 600/u);
     },
   },
 ];
