@@ -11,8 +11,9 @@
 // Then it connects to a small site this script serves, as if it were an Engine, and saves files from it: a blob, the
 //   same name twice, a link, a page load under /api/ that answers once, a name with a path in it and a data: address.
 //   Each must end up in the emulator's Downloads folder with the right name and bytes. A save whose page stops
-//   sending pieces must be given up and leave nothing there. Downloads offered by a frame on the same origin and by a
-//   frame on another origin must not be saved. The status bar icons must follow the page.
+//   sending pieces must be given up and leave nothing there, and a save must go on after the app was frozen past that
+//   deadline. Downloads offered by a frame on the same origin and by a frame on another origin must not be saved. The
+//   status bar icons must follow the page.
 // --engine: the same Engine at an address that needs no login, for the last step: Change server, then the Engine's
 //   Home. The emulator reaches this machine at 10.0.2.2, which the Engine sees as a loopback connection relayed with
 //   another Host: start it with REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false so that counts as this computer. Home comes last
@@ -523,6 +524,26 @@ await waitFor(
   15_000,
 );
 assert.equal(dialogText(), null, "no Saved dialog for a save that was given up");
+
+step("a save goes on after the app was frozen past the deadline, as Android freezes an app in the background");
+// The page holds its first read until the test lets it go; later reads go through.
+await page.run(
+  "(() => { const read = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (blob) { " +
+    "FileReader.prototype.readAsDataURL = read; window.qcRead = () => read.call(this, blob); }; return true; })()",
+);
+await page.run(blobDownload(`${tag}-frozen.txt`, "'frozen'"));
+await waitFor("the app to ask for the first piece", () => page.run("typeof window.qcRead === 'function'"), 30_000);
+const app = adb("shell", "pidof", PACKAGE);
+adb("shell", "su", "0", "kill", "-STOP", app);
+try {
+  await sleep(40_000);
+} finally {
+  adb("shell", "su", "0", "kill", "-CONT", app);
+}
+await sleep(3000);
+assert.equal(logged("Gave up a save"), gaveUp + 1, "the save is still on after the app thawed");
+await page.run("window.qcRead(); true");
+await expectSaved(`${tag}-frozen.txt`, Buffer.from("frozen"));
 
 step("downloads offered by a frame on the same origin and by a frame on another origin are not saved");
 const refusedBefore = refusals();

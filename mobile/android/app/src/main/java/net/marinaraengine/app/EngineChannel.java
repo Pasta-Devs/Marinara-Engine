@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -60,6 +61,8 @@ final class EngineChannel {
     private static final String CHANNEL = "marinaraAppChannel";
     /** How long the app waits for the page: its answer about a download, and each piece the app asked for. */
     private static final long ANSWER_MS = 30_000;
+    /** A piece's deadline that runs this late ran after Android froze the app in the background, page included. */
+    private static final long LATE_MS = 5_000;
 
     private final HostPlugin host;
     private final String pageScript;
@@ -217,13 +220,26 @@ final class EngineChannel {
     private void askForPiece(String id, Download download) {
         int turn = ++download.turn;
         tell("next", id);
-        main.postDelayed(
+        waitForPiece(id, download, turn);
+    }
+
+    /**
+     * Gives the save up when the page sends nothing by the deadline. A deadline that runs late by seconds means the app
+     * was frozen in the background, and the page with it, so the wait starts again.
+     */
+    private void waitForPiece(String id, Download download, int turn) {
+        long due = SystemClock.uptimeMillis() + ANSWER_MS;
+        main.postAtTime(
             () -> {
                 if (downloads.get(id) != download || download.turn != turn) return;
+                if (SystemClock.uptimeMillis() - due > LATE_MS) {
+                    waitForPiece(id, download, turn);
+                    return;
+                }
                 Log.w(TAG, "Gave up a save: the Engine page sent nothing for 30 seconds");
                 failed(id, download);
             },
-            ANSWER_MS
+            due
         );
     }
 
