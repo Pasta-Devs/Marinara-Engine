@@ -776,3 +776,13 @@ Terms in `chats/connected-chats.md`:
 - *Out of character* (OOC) is **hors personnage** everywhere in this file, also in the gloss of the label.
 
 These are translation choices, not a new native-reader review.
+
+## Claude Code download (#11285)
+
+Terms in `connections/subscription-clis.md` and `CONFIGURATION.md`:
+
+- The *desktop app* (Marinara's packaged app) is **application de bureau**; the *npm registry* is **registre npm**.
+- Glosses: **Provider tests** (tests de connexion), which follows the shipped UI pack string, and **Try again** (réessayer).
+- `CONFIGURATION.md` has `<a id="integrations-and-extras"></a>` above the translated heading, so the guide's link to `#integrations-and-extras` lands there.
+
+These are translation choices, not a new native-reader review.

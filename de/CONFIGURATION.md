@@ -484,11 +484,14 @@ Standardmäßig ist nur `STORAGE_YIELDING_SERIALIZE` an. Alle übrigen Einstellu
 | `SHUTDOWN_EARLY_FLUSH` | `false` | Beginnt beim Eintreffen eines Stoppsignals mit dem Schreiben ausstehender Speicherungen, während Verbindungen noch schließen. Der Neustart über Advanced Settings nutzt das nicht. |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Wie lange ein Stoppsignal auf Hintergrund-Runtimes (Pakete, Erweiterungen, eingebautes Modell) wartet, bevor es den Datenspeicher schließt. `0` wartet auf alle. Höchstens `2500`, damit der Datenspeicher innerhalb der Frist von 8 s schließt. Der Neustart über Advanced Settings wartet weiterhin auf alle. |
 
+<a id="integrations-and-extras"></a>
+
 ### Integrationen und Extras
 
 | Variable | Standard | Wirkung |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Ob Konten vom Typ **Claude (Subscription)** das auf diesem Rechner installierte Claude Code verwenden, sofern es mindestens so neu ist wie die mitgelieferte Kopie. Unter Android gibt es keine mitgelieferte Kopie, dort muss die Einstellung an bleiben. `false` verwendet immer die mitgelieferte Kopie. Greift innerhalb von fünf Minuten. |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | Ob Marinara für Konten vom Typ **Claude (Subscription)** ein eigenes Claude Code herunterladen darf. Das passiert nur, wo Marinara keine mitgelieferte Kopie hat, etwa in der Desktop-App, und der Rechner kein ausreichend neues Claude Code hat. Der Download startet, wenn du das Konto zum ersten Mal testest oder damit eine Nachricht sendest. `false` lädt nie herunter; installier Claude Code dann selbst. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Ob Konten vom Typ **Claude (Subscription)** das auf diesem Rechner installierte Claude Code verwenden, sofern es mindestens so neu ist wie die mitgelieferte Kopie. Unter Android gibt es keine mitgelieferte Kopie, dort muss die Einstellung an bleiben. `false` verwendet immer die mitgelieferte Kopie, in der Desktop-App die Kopie, die Marinara herunterlädt. Greift innerhalb von fünf Minuten. |
 | `DOCS_I18N_BASE_URL` | offizieller `docs-i18n`-Branch | Woher die Sprachpakete für Dokumentation und Oberfläche geladen werden. Oberflächenpakete nutzen das Unterverzeichnis `ui/`. Muss ein öffentlicher `https://`-Host sein. |
 | `GIPHY_API_KEY` | leer | Giphy-Key für die GIF-Suche in Conversation. Die Suche bleibt aus, bis du ihn setzt und neu startest. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Standardadresse der Intiface-Haptik-App. |

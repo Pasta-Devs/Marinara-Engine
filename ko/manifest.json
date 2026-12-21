@@ -1,11 +1,11 @@
 {
   "language": "ko",
-  "sourceCommit": "46bfb776d3e993cb6774b671e848e584a58df360",
+  "sourceCommit": "d2fad4c6367ec609ce62f8b2b870b9babd6952fb",
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "b2b0c14698e9db00bfa8c4bd40bbd1df5fd5569bdd67a9a563ff581551350c69",
-      "bytes": 64495
+      "sha256": "471b118d4d7cff1906699057502173d0679402b576c6e24b1c685d7b60b7b538",
+      "bytes": 65118
     },
     {
       "path": "FAQ.md",
@@ -254,8 +254,8 @@
     },
     {
       "path": "connections/subscription-clis.md",
-      "sha256": "e015da3e4ebc15d2108d4c1b3fbde2049c81a1928ae0f6787bd0eb7ba9bbbb1f",
-      "bytes": 10575
+      "sha256": "b8dce1359c75c067393fe07eeb858ff01d0197972578e3774e6730cc19257cdb",
+      "bytes": 12503
     },
     {
       "path": "contrib/engine-foundations-overview.md",

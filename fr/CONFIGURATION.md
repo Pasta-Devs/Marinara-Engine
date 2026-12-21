@@ -486,11 +486,14 @@ Par défaut, seul `STORAGE_YIELDING_SERIALIZE` est activé. Les autres réglages
 | `SHUTDOWN_EARLY_FLUSH` | `false` | Commence à écrire les enregistrements en attente dès qu'un signal d'arrêt arrive, pendant que les connexions se ferment encore. Le redémarrage depuis Advanced Settings ne l'utilise pas. |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Durée pendant laquelle un signal d'arrêt attend les runtimes d'arrière-plan (packages, extensions, modèle intégré) avant de fermer le stockage. `0` les attend tous. `2500` au maximum, pour que le stockage se ferme dans la limite de 8 s. Le redémarrage depuis Advanced Settings attend toujours tous les runtimes. |
 
+<a id="integrations-and-extras"></a>
+
 ### Intégrations et extras
 
 | Variable | Par défaut | Ce que ça fait |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Indique si les comptes **Claude (Subscription)** utilisent le Claude Code de cet ordinateur quand il est au moins aussi récent que la copie fournie. Android n'a pas de copie fournie et a besoin que ce réglage reste activé. `false` utilise toujours la copie fournie. S'applique en moins de cinq minutes. |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | Indique si Marinara peut télécharger son propre Claude Code pour les comptes **Claude (Subscription)**. Il ne le fait que là où Marinara n'a pas de copie fournie, comme dans l'application de bureau, et quand l'ordinateur n'a pas de Claude Code assez récent. Le téléchargement démarre la première fois que tu testes le compte ou que tu envoies un message avec. `false` ne télécharge jamais ; installe alors Claude Code toi-même. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Indique si les comptes **Claude (Subscription)** utilisent le Claude Code de cet ordinateur quand il est au moins aussi récent que la copie fournie. Android n'a pas de copie fournie et a besoin que ce réglage reste activé. `false` utilise toujours la copie fournie ou, dans l'application de bureau, la copie que Marinara télécharge. S'applique en moins de cinq minutes. |
 | `DOCS_I18N_BASE_URL` | branche `docs-i18n` officielle | Source de téléchargement des packs de langue de la documentation et de l'interface. Les packs de l'interface utilisent son sous-arbre `ui/`. Doit être un hôte public `https://`. |
 | `GIPHY_API_KEY` | vide | Clé Giphy pour la recherche de GIF en mode Conversation. La recherche reste désactivée tant que tu ne l'as pas définie et que tu n'as pas redémarré. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Adresse par défaut de l'application haptique Intiface. |

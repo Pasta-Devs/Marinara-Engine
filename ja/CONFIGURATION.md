@@ -486,11 +486,14 @@ Conversationのスケジュールはホストが実行します。一部のコ�
 | `SHUTDOWN_EARLY_FLUSH` | `false` | 停止シグナルを受け取ると、接続を閉じている途中でも保留中の保存を書き始めます。Advanced Settingsの再起動では使いません。 |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 停止シグナルを受け取ったとき、ストレージを閉じる前にバックグラウンドのランタイム(パッケージ、拡張機能、内蔵モデル)を待つ時間。`0`にするとすべてを待ちます。最大は`2500`で、8秒の期限内にストレージを閉じます。Advanced Settingsの再起動は、引き続きすべてを待ちます。 |
 
+<a id="integrations-and-extras"></a>
+
 ### 連携とその他
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | **Claude (Subscription)**のアカウントで、このコンピューターのClaude Codeが同梱版と同じかそれより新しい場合に、そちらを使うかどうか。Androidには同梱版がないため、オンにしておく必要があります。`false`にすると、常に同梱版を使います。5分以内に反映されます。 |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | **Claude (Subscription)**のアカウント用に、MarinaraがClaude Codeのコピーをダウンロードしてよいかどうか。ダウンロードするのは、デスクトップアプリのように同梱版がなく、このコンピューターに十分新しいClaude Codeもない場合だけです。アカウントを初めてテストしたとき、またはそのアカウントで初めてメッセージを送ったときに始まります。`false`にすると一切ダウンロードしません。その場合はClaude Codeを自分でインストールしてください。 |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | **Claude (Subscription)**のアカウントで、このコンピューターのClaude Codeが同梱版と同じかそれより新しい場合に、そちらを使うかどうか。Androidには同梱版がないため、オンにしておく必要があります。`false`にすると、常に同梱版を使います。デスクトップアプリでは、Marinaraがダウンロードしたコピーを使います。5分以内に反映されます。 |
 | `DOCS_I18N_BASE_URL` | 公式の`docs-i18n`ブランチ | ドキュメントとUIの言語パックのダウンロード元。UIパックは、その`ui/`配下を使います。公開された`https://`ホストでなければなりません。 |
 | `GIPHY_API_KEY` | 空 | ConversationモードのGIF検索に使うGiphyのキー。設定して再起動するまで、検索はオフのままです。 |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Intifaceの触覚アプリのデフォルトのアドレス。 |

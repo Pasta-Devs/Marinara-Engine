@@ -484,11 +484,14 @@ Todos están desactivados de forma predeterminada para conservar el comportamien
 | `SHUTDOWN_EARLY_FLUSH` | `false` | Empieza a escribir los guardados pendientes cuando llega una señal de parada, mientras las conexiones aún se cierran. El reinicio de Advanced Settings no lo usa. |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Cuánto espera una señal de parada a los runtimes en segundo plano (paquetes, extensiones, modelo integrado) antes de cerrar el almacenamiento. `0` espera a todos. Como máximo `2500`, para que el almacenamiento se cierre dentro del límite de 8 s. El reinicio de Advanced Settings sigue esperando a todos. |
 
+<a id="integrations-and-extras"></a>
+
 ### Integraciones y extras
 
 | Variable | Predeterminado | Qué hace |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Si las cuentas **Claude (Subscription)** usan el Claude Code de esta computadora cuando es al menos tan reciente como la copia incluida. Android no tiene copia incluida y necesita que esté activado. `false` usa siempre la copia incluida. Se aplica en un máximo de cinco minutos. |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | Si Marinara puede descargar su propio Claude Code para las cuentas **Claude (Subscription)**. Solo lo hace donde Marinara no tiene copia incluida, como en la app de escritorio, y la computadora no tiene un Claude Code lo bastante reciente. La descarga empieza la primera vez que pruebas la cuenta o envías un mensaje con ella. `false` nunca descarga; instala Claude Code por tu cuenta. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Si las cuentas **Claude (Subscription)** usan el Claude Code de esta computadora cuando es al menos tan reciente como la copia incluida. Android no tiene copia incluida y necesita que esté activado. `false` usa siempre la copia incluida o, en la app de escritorio, la copia que descarga Marinara. Se aplica en un máximo de cinco minutos. |
 | `DOCS_I18N_BASE_URL` | rama `docs-i18n` oficial | Origen de las descargas de los paquetes de idioma de la documentación y la interfaz. Los paquetes de interfaz usan su subárbol `ui/`. Debe ser un host público `https://`. |
 | `GIPHY_API_KEY` | vacío | Clave de Giphy para la búsqueda de GIFs en el modo Conversation. La búsqueda sigue desactivada hasta que la establezcas y reinicies. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Dirección predeterminada de la app háptica Intiface. |

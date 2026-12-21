@@ -40,9 +40,20 @@ Si ça n'a pas marché :
 
 ## Claude (Subscription)
 
-À partir d'ici, les sections décrivent des réglages facultatifs. Tu n'en as pas besoin pour discuter.
+Ce service utilise ton forfait Claude via Claude Code. Marinara utilise le Claude Code de ton ordinateur quand il est au moins aussi récent que la version dont Marinara a besoin. Sinon, Marinara utilise sa propre copie de Claude Code.
 
-Ce service utilise ton forfait Claude via Claude Code. Il propose trois contrôles supplémentaires dans l'éditeur de modèle, **Edit model** (modifier le modèle) : le cache de prompts, **Fast mode** (mode rapide) et **Diagnose model routing** (diagnostiquer le routage du modèle).
+L'éditeur de modèle, **Edit model** (modifier le modèle), propose trois contrôles supplémentaires pour ce service : le cache de prompts, **Fast mode** (mode rapide) et **Diagnose model routing** (diagnostiquer le routage du modèle). Ils sont décrits plus bas. Tu n'en as pas besoin pour discuter.
+
+### Quand Marinara télécharge Claude Code
+
+Marinara installé depuis le code source sur un ordinateur, ou dans Docker, inclut sa propre copie de Claude Code. L'application de bureau ne l'inclut pas, ce qui la rend environ 400 Mo plus légère. Si l'application de bureau ne trouve pas de Claude Code assez récent sur ton ordinateur, elle télécharge sa copie la première fois que tu testes le compte ou que tu envoies un message avec. Sur Android, il n'y a pas de copie à télécharger : Marinara utilise le Claude Code installé dans Termux.
+
+- Le téléchargement pèse environ 190 Mo et occupe environ 400 Mo d'espace disque dans le dossier de données.
+- Il vient du registre npm, en passant par ton [proxy sortant](../CONFIGURATION.md#outbound-http-proxy) si tu en as configuré un. Marinara vérifie le fichier avant de l'utiliser.
+- D'ici là, la fenêtre où tu ajoutes le compte et **Provider tests** (tests de connexion) dans l'éditeur de modèle indiquent que Marinara va télécharger Claude Code, avec sa taille. Pendant le téléchargement, ils affichent sa progression. Un message que tu envoies attend la fin du téléchargement.
+- Tu dois quand même te connecter une fois avec `claude login`, comme à l'étape 2 de l'ajout du compte.
+
+Si le téléchargement échoue, l'éditeur de modèle affiche la cause de l'échec. Clique sur **Try again** (réessayer), ou installe toi-même Claude Code avec `npm i -g @anthropic-ai/claude-code` et teste à nouveau. Pour désactiver le téléchargement, mets `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (voir [Intégrations et extras](../CONFIGURATION.md#integrations-and-extras)).
 
 ### Cache de tokens étendu
 

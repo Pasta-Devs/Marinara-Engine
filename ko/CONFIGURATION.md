@@ -486,11 +486,14 @@ Conversation 일정은 호스트가 실행합니다. 일부 명령과 도구는 
 | `SHUTDOWN_EARLY_FLUSH` | `false` | 중지 신호가 오면 연결이 아직 닫히는 중에도 대기 중인 저장을 쓰기 시작합니다. Advanced Settings의 재시작에는 쓰지 않습니다. |
 | `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 중지 신호가 저장소를 닫기 전에 백그라운드 런타임(패키지, 확장, 내장 모델)을 기다리는 시간입니다. `0`은 모두 기다립니다. 최대 `2500`이므로 저장소는 8초 제한 안에 닫힙니다. Advanced Settings의 재시작은 여전히 모두 기다립니다. |
 
+<a id="integrations-and-extras"></a>
+
 ### 연동과 기타
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | **Claude (Subscription)** 계정이 이 컴퓨터에 설치된 Claude Code를 쓸지 정합니다. 설치된 버전이 Marinara에 포함된 사본과 같거나 더 새로울 때 사용합니다. Android에는 포함된 사본이 없으므로 이 값을 켜 두어야 합니다. `false`로 설정하면 항상 포함된 사본을 씁니다. 5분 안에 적용됩니다. |
+| `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | **Claude (Subscription)** 계정용으로 Marinara가 자체 Claude Code 사본을 다운로드할 수 있는지 정합니다. 데스크톱 앱처럼 포함된 사본이 없고, 이 컴퓨터에 충분히 새로운 Claude Code도 없을 때만 다운로드합니다. 계정을 처음 테스트하거나 그 계정으로 처음 메시지를 보낼 때 시작됩니다. `false`로 설정하면 다운로드하지 않으므로 Claude Code를 직접 설치하세요. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | **Claude (Subscription)** 계정이 이 컴퓨터에 설치된 Claude Code를 쓸지 정합니다. 설치된 버전이 Marinara에 포함된 사본과 같거나 더 새로울 때 사용합니다. Android에는 포함된 사본이 없으므로 이 값을 켜 두어야 합니다. `false`로 설정하면 항상 포함된 사본을 쓰고, 데스크톱 앱에서는 Marinara가 다운로드한 사본을 씁니다. 5분 안에 적용됩니다. |
 | `DOCS_I18N_BASE_URL` | 공식 `docs-i18n` 브랜치 | 문서와 UI 언어 팩을 내려받는 위치입니다. UI 팩은 그 안의 `ui/` 하위 트리를 씁니다. 공개 `https://` 호스트여야 합니다. |
 | `GIPHY_API_KEY` | 비어 있음 | Conversation 모드에서 GIF를 검색할 때 쓰는 Giphy 키입니다. 설정하고 재시작하기 전까지 검색이 꺼져 있습니다. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Intiface 햅틱 앱의 기본 주소입니다. |
