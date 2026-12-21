@@ -90,6 +90,38 @@ const cases = [
   },
 
   {
+    name: "platform-web/ is the phone build's: it may name a Node module as a type, never import one to run",
+    run: () => {
+      const web = (text) => [{ path: `${SERVER}platform-web/node/crypto.ts`, text }];
+      for (const text of [
+        'import type * as NodeCrypto from "node:crypto";\nexport type Shape = typeof NodeCrypto;\n',
+        'import type { BinaryLike } from "node:crypto";\nexport type { Hash } from "node:crypto";\n',
+        'export type Path = typeof import("node:path");\n',
+      ]) {
+        assert.deepEqual(checkNodeImports(web(text), []), [], text);
+      }
+      for (const [text, imported] of [
+        ['import { createHash } from "node:crypto";\n', "node:crypto"],
+        ['import { type Hash, createHash } from "node:crypto";\n', "node:crypto"],
+        ['export { sep } from "node:path";\n', "node:path"],
+        ['const fs = await import("node:fs");\n', "node:fs"],
+      ]) {
+        const problems = checkNodeImports(web(text), []);
+        assert.equal(problems.length, 1, text);
+        assert.match(
+          problems[0],
+          new RegExp(`crypto\\.ts: imports ${imported} at run time\\. platform-web/ is the`, "u"),
+        );
+      }
+      // Listing a platform-web file does not let it import Node: the line is reported as wrong instead.
+      const listed = [`${SERVER}platform-web/node/crypto.ts`];
+      const problems = checkNodeImports(web('import { createHash } from "node:crypto";\n'), listed);
+      assert.equal(problems.length, 2);
+      assert.match(problems[1], /crypto\.ts" is gone or no longer imports a Node built-in; remove its line/u);
+    },
+  },
+
+  {
     name: "only config/runtime-config.ts imports platform/env.ts, which loads .env when it is imported",
     run: () => {
       const env = { path: `${SERVER}platform/env.ts`, text: usesNode };
