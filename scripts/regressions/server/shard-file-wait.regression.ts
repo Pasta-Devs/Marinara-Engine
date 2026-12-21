@@ -13,7 +13,7 @@ import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSy
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
-import { eq } from "../../../packages/server/src/db/file-query.js";
+import { eq, inArray } from "../../../packages/server/src/db/file-query.js";
 import {
   createFileNativeDB,
   encodeShardKey,
@@ -76,6 +76,7 @@ syncBuiltinESMExports();
 /** The step's test double: records the files, waits a tick, then lets them be read until the next tick. */
 class WaitingStore extends FileTableDiskStore {
   readonly prepared: string[] = [];
+  waits = 0;
   readonly leftOut = new Set<string>();
   rejectNext: Error | null = null;
   private readonly holds = new Map<string, Promise<void>>();
@@ -100,6 +101,7 @@ class WaitingStore extends FileTableDiskStore {
   protected override async waitForShardFiles(files: readonly ShardFileRef[]): Promise<void> {
     const keys = files.map((file) => `${file.table}/${file.name}`);
     this.prepared.push(...keys);
+    this.waits += 1;
     await new Promise<void>((resolve) => setImmediate(resolve));
     await Promise.all(keys.map((key) => this.holds.get(key)));
     if (this.rejectNext) {
@@ -165,9 +167,11 @@ const readTableIds = (dir: string, table: string) =>
     .sort();
 
 /** Chats a, b, c, d and x with their rows in several lazy tables; with `strays`, chats whose rows sit in other files. */
-function seed(dir: string, options: { strays?: boolean } = {}) {
-  const chatIds = ["a", "b", "c", "d", "x", ...(options.strays ? ["s1", "s2", "m1", "m2"] : [])];
+function seed(dir: string, options: { strays?: boolean; manyChats?: number } = {}) {
+  const many = Array.from({ length: options.manyChats ?? 0 }, (_, index) => `many-${index}`);
+  const chatIds = ["a", "b", "c", "d", "x", ...(options.strays ? ["s1", "s2", "m1", "m2"] : []), ...many];
   for (const id of chatIds) writeShard(dir, "chats", id, [{ id, name: id, mode: "conversation" }]);
+  for (const id of many) writeShard(dir, "messages", id, [messageRow(`m-${id}`, id, id)]);
   writeShard(dir, "messages", "a", [messageRow("m-a1", "a", "a one"), messageRow("m-a2", "a", "a two")]);
   writeShard(dir, "messages", "b", [messageRow("m-b1", "b", "b one")]);
   writeShard(dir, "messages", "c", [messageRow("m-c1", "c", "c one")]);
@@ -220,7 +224,7 @@ function seed(dir: string, options: { strays?: boolean } = {}) {
 
 type Opened = { dir: string; store: WaitingStore; db: FileNativeDB; close: () => Promise<void> };
 
-type OpenOptions = { strays?: boolean; testHooks?: FileNativeStoreTestHooks };
+type OpenOptions = { strays?: boolean; manyChats?: number; testHooks?: FileNativeStoreTestHooks };
 
 async function openWaitingStore(name: string, options: OpenOptions = {}): Promise<Opened> {
   const dir = mkdtempSync(join(tmpdir(), `marinara-shard-wait-${name}-`));
@@ -301,6 +305,17 @@ await runNamedCases([
       }),
   },
   {
+    name: "a read over many chats waits for all of their files in one round",
+    run: () =>
+      withWaitingStore("many", { manyChats: 12 }, async ({ db, store }) => {
+        const chatIds = Array.from({ length: 12 }, (_, index) => `many-${index}`);
+        const rows = await db.select().from(messages).where(inArray(messages.chatId, chatIds));
+        assert.equal(rows.length, 12);
+        assert.equal(store.waits, 1, "one wait covered every chat");
+        assertWaitedForExactlyWhatWasRead(store, "many");
+      }),
+  },
+  {
     name: "joins wait for the files of the chat they name, on either side",
     run: () =>
       withWaitingStore("join", {}, async ({ db, store }) => {
@@ -336,15 +351,17 @@ await runNamedCases([
     run: () =>
       withWaitingStore("update-move", {}, async ({ db, dir, store }) => {
         await db.update(messages).set({ chatId: "d" }).where(eq(messages.id, "m-a1"));
+        await db._fileStore.flush();
+        assert.deepEqual(readShardIds(dir, "messages", "d"), ["m-a1", "m-d1"], "chat d keeps its own message");
+        assert.deepEqual(readShardIds(dir, "messages", "a"), ["m-a2"], "the moved message left chat a's file");
         // An upsert whose conflict update moves the existing row: chat a is loaded, chat c is not.
         await db
           .insert(messages)
           .values(messageRow("m-a2", "a", "a two"))
           .onConflictDoUpdate({ target: messages.id, set: { chatId: "c" } });
         await db._fileStore.flush();
-        assert.deepEqual(readShardIds(dir, "messages", "d"), ["m-a1", "m-d1"], "chat d keeps its own message");
         assert.deepEqual(readShardIds(dir, "messages", "c"), ["m-a2", "m-c1"], "chat c keeps its own message");
-        assert.deepEqual(readShardIds(dir, "messages", "a"), []);
+        assert.deepEqual(readShardIds(dir, "messages", "a"), [], "the moved message left chat a's file");
         assertWaitedForExactlyWhatWasRead(store, "update-move");
       }),
   },

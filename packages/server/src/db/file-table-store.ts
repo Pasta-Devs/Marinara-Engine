@@ -1687,10 +1687,11 @@ export abstract class FileTableStore {
   }
 
   /**
-   * Runs `operation`, and when it stops on files it has to wait for (a ShardFilesNotReadyError that names them,
-   * thrown before the operation changes anything), loads them and runs it again from the start. Anything else,
-   * including a ShardFilesNotReadyError that names nothing (a file read the host was not asked to prepare), reaches
-   * the caller.
+   * Runs `operation`, and when it stops on files it has to wait for (a ShardFilesNotReadyError that names them),
+   * loads them and runs it again from the start. Anything else, including a ShardFilesNotReadyError that names
+   * nothing (a file read the host was not asked to prepare), reaches the caller. Running again is safe because an
+   * operation stops before its first change: reads and the first load of a write come first, and insert, update and
+   * delete check every chat they load later (requireNoShardFileWait, requireDeleteLoaded) before they change a row.
    */
   private async retryWhenShardFilesReady<T>(operation: () => T | Promise<T>): Promise<T> {
     for (let attempt = 1; ; attempt += 1) {
