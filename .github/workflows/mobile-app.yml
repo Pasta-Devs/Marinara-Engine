@@ -158,6 +158,7 @@ jobs:
         run: scripts/perf/setup-android.sh --no-smoke
 
       - name: Connect, relaunch and sign in on the emulator
+        timeout-minutes: 15
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
         run: |

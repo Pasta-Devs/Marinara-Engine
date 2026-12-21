@@ -87,16 +87,27 @@ async function openWebView() {
   let nextId = 0;
   socket.onmessage = (event) => {
     const message = JSON.parse(String(event.data));
-    pending.get(message.id)?.(message);
+    const settle = pending.get(message.id);
     pending.delete(message.id);
+    if (typeof settle === "function") settle(message);
   };
-  /** @param {string} method @param {object} params @returns {Promise<any>} */
+  /**
+   * A DevTools call. It fails after 20 seconds: Android freezes an app in the background, page included, and its
+   * answer would never come.
+   * @param {string} method @param {object} params @returns {Promise<any>}
+   */
   const send = (method, params) =>
     new Promise((resolve, reject) => {
       const id = ++nextId;
-      pending.set(id, (message) =>
-        message.error ? reject(new Error(message.error.message)) : resolve(message.result),
-      );
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`${method} got no answer`));
+      }, 20_000);
+      pending.set(id, (message) => {
+        clearTimeout(timer);
+        if (message.error) reject(new Error(message.error.message));
+        else resolve(message.result);
+      });
       socket.send(JSON.stringify({ id, method, params }));
     });
   return {
@@ -206,9 +217,9 @@ screenshot("4-relaunch");
 step("a link to another site opens in the system browser, and the app stays on the Engine");
 await page.run("location.href = 'https://example.com/'; true");
 await waitFor("another app in front", () => !appInFront(), 15_000);
-assert.equal(await page.run("location.origin"), engine);
 adb("shell", "am", "start", "-W", "-n", ACTIVITY);
 await waitFor("the app back in front", () => appInFront(), 15_000);
+assert.equal(await page.run("location.origin"), engine);
 
 if (values.remote) {
   const remote = values.remote;
