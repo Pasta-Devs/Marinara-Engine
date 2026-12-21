@@ -1,0 +1,8 @@
+// Read by the app and by the Capacitor library, which has its own defaults for the AndroidX versions not set here.
+ext {
+    minSdkVersion = 26
+    compileSdkVersion = 37
+    targetSdkVersion = 37
+    androidxAppCompatVersion = '1.8.0'
+    androidxWebkitVersion = '1.17.1'
+}

@@ -1,0 +1,141 @@
+/* The look of the Engine's own sign-in page (packages/server/src/lib/standalone-page-theme.ts), dark only like the
+   app's window. */
+:root {
+  color-scheme: dark;
+  --bg: #121114;
+  --text: #eee;
+  --muted: #bbb;
+  --accent: #f4a35d;
+  --accent-soft: rgba(244, 163, 93, 0.12);
+  --error: #f8a5a5;
+  --panel: #1b1a1e;
+  --border: #77737b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font:
+    15px/1.55 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: calc(32px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+
+main {
+  width: 100%;
+  max-width: 400px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: 26px;
+  line-height: 1.25;
+  margin: 12px 0 24px;
+  font-weight: 600;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+input {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+input:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  margin-top: 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  border: 0;
+  border-radius: 8px;
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.6;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--error);
+}
+
+.error:empty {
+  display: none;
+}
+
+.hint {
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+a {
+  color: var(--accent);
+}
+
+.status {
+  margin: 16px 0 0;
+  color: var(--muted);
+}
