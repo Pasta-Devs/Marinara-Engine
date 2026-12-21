@@ -68,10 +68,13 @@ const dependenciesLeftOut = [
   // Claude Code, or downloads this build the first time someone needs it (#11285). The SDK itself stays.
   "!**/@anthropic-ai/claude-agent-sdk-*{,/**}",
   // ONNX Runtime for other systems and processors, and on macOS the second copy of the library under its full
-  // version, which the add-on does not load (it links libonnxruntime.1.dylib).
+  // version, which the add-on does not load (it links libonnxruntime.1.dylib). On Windows, the DirectML and WebGPU
+  // libraries: the server runs every ONNX model on the processor (transformers.js's default device in Node, and the
+  // Supertonic voice asks for "cpu"), and ONNX Runtime loads them only for those execution providers.
   `!onnxruntime-node/bin/napi-v6/!(${process.platform}){,/**}`,
   `!onnxruntime-node/bin/napi-v6/${process.platform}/!(${process.arch}){,/**}`,
   "!onnxruntime-node/bin/napi-v6/darwin/*/libonnxruntime.*.*.*.dylib",
+  "!onnxruntime-node/bin/napi-v6/win32/*/{DirectML,dxcompiler,dxil}.dll",
   // Nothing turns source maps on (no --enable-source-maps). TypeScript files are type declarations for editors and the
   // sources the maps point to: Node does not run TypeScript inside node_modules, a package names one as an entry point
   // only under a condition nothing sets ("source", "@zod/source"), and Professor Mari loads no pi extensions.
