@@ -397,9 +397,14 @@ try {
           "Use the `dependency` tool",
           "Ordinary source files can still be edited",
           "- `mari code`:",
+          "code/workspace tasks",
+          "Inspect source only when",
+          "Use other workspace files",
         ]) {
           assert.ok(!rules.includes(line), `the rules leave out: ${line}`);
         }
+        assert.match(rules, /answer questions about internals from the guides/u, "the guides answer internals");
+        assert.match(rules, /use `docs_search` and then `docs_read`/u);
         const path = process.env.PATH;
         assert.equal(await commandsOf(installed).ensureMariCliShim(), null);
         assert.equal(existsSync(shimDir), false, "no shim is installed where nothing can run it");
@@ -418,7 +423,15 @@ try {
         assert.equal((await service.status()).sourceCheckout, true);
         assert.equal(workspaceToolDefinitions(), WORKSPACE_TOOL_DEFINITIONS, "every tool, as written");
         const rules = buildMariSystemPrompt("catalog");
-        assert.ok(rules.includes("Use the `dependency` tool") && rules.includes("- `mari code`:"));
+        for (const line of [
+          "Use the `dependency` tool",
+          "- `mari code`:",
+          "code/workspace tasks",
+          "Inspect source only when",
+          "Use other workspace files",
+        ]) {
+          assert.ok(rules.includes(line), `the rules keep: ${line}`);
+        }
         assert.ok(!rules.includes("installed app"));
         assert.ok(workspaceCommandProtocolPrompt().includes("|remove|bash|dependency|app_data|"));
         const read = await runCheckout("read", { path: "payloads/theme.css" });
