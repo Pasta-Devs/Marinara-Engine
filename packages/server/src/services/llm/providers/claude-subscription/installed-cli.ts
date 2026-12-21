@@ -209,7 +209,7 @@ export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
     return inFlight;
   }
 
-  /** Whether a Claude Code installed by hand since the last look, say after a failed download, is there now. */
+  /** The computer's own Claude Code, looked for afresh, so one installed by hand after a failed download is found. */
   async function lookAgain(): Promise<ClaudeCodeInstall | null> {
     sources.forgetInstall?.();
     return sources.findInstall();
@@ -260,7 +260,11 @@ export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
 
     /** Try again in the connection editor: looks for Claude Code again, then starts the download. */
     async retry(): Promise<void> {
-      if (inFlight || (await lookAgain())) return;
+      if (inFlight) return;
+      if (await lookAgain()) {
+        failure = null;
+        return;
+      }
       const build = sources.build();
       if (typeof build === "string" || sources.downloaded(build) || !sources.downloadEnabled()) return;
       start(build).catch(() => undefined);
