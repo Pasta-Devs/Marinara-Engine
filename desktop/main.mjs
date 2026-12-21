@@ -8,7 +8,7 @@
 // Flags: --devtools opens the DevTools; --hidden never shows the window (the smoke test).
 import { app, BrowserWindow, dialog, shell } from "electron";
 import { fork } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, writeSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from "node:fs";
 import { createServer, isIP } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { readLauncherEnvValue } from "../scripts/read-launcher-env.mjs";
@@ -31,15 +31,18 @@ const hidden = process.argv.includes("--hidden");
 
 // A packaged app writes nothing inside its own folder, which each update replaces and which is read-only once signed.
 // Its data and .env go to a data folder in the user-data folder, unless the environment names others, and
-// MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts).
-if (app.isPackaged) {
-  process.env.DATA_DIR ||= join(app.getPath("userData"), "data");
-  process.env.MARINARA_ENV_FILE ||= join(process.env.DATA_DIR ?? "", ".env");
+// MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts). A relative DATA_DIR
+// is resolved from the server's package folder, as the server does (packages/server/src/platform/env.ts), before the
+// .env beside it is chosen.
+const dataDir = app.isPackaged
+  ? resolve(root, "packages/server", process.env.DATA_DIR?.trim() || join(app.getPath("userData"), "data"))
+  : null;
+if (dataDir) {
+  process.env.DATA_DIR = dataDir;
+  process.env.MARINARA_ENV_FILE ||= join(dataDir, ".env");
   process.env.NODE_ENV ||= "production";
   process.env.MARINARA_PACKAGED_APP = "true";
 }
-// The server resolves a relative DATA_DIR from its package folder (packages/server/src/platform/env.ts).
-const dataDir = app.isPackaged ? resolve(root, "packages/server", process.env.DATA_DIR ?? "") : null;
 const envFile = resolve(root, process.env.MARINARA_ENV_FILE?.trim() || ".env");
 // A packaged app has no terminal, so its output and its server's also go to this file.
 const logFile = dataDir ? join(dataDir, "logs", "server.log") : null;
@@ -111,21 +114,27 @@ let quitting = false;
  * @param {string} file
  */
 function keepLog(file) {
-  mkdirSync(dirname(file), { recursive: true });
-  let size = existsSync(file) ? statSync(file).size : 0;
-  let fd = openSync(file, "a");
+  /** @type {number | undefined} The open log file; none until a line opens it, and none again after a rotation. */
+  let fd;
+  let size = 0;
   /** @param {string | Uint8Array} chunk */
   const append = (chunk) => {
     try {
-      if (size >= LOG_LIMIT_BYTES) {
-        closeSync(fd);
-        renameSync(file, `${file}.1`);
+      if (fd === undefined) {
+        mkdirSync(dirname(file), { recursive: true });
         fd = openSync(file, "a");
-        size = 0;
+        size = fstatSync(fd).size;
       }
       size += writeSync(fd, typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+      if (size >= LOG_LIMIT_BYTES) {
+        const full = fd;
+        fd = undefined;
+        closeSync(full);
+        renameSync(file, `${file}.1`);
+      }
     } catch {
-      // A full disk or a locked file must not stop the app; its output still reaches stdout and stderr.
+      // A full disk, a locked file or a log that cannot be opened or rotated must not stop the app: its output still
+      // reaches stdout and stderr, and the next line opens the file again.
     }
   };
   for (const stream of [process.stdout, process.stderr]) {

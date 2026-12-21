@@ -8,12 +8,14 @@
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
 // app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
-// modules load (native-modules.mjs), that its data, .env and log are in that user-data folder, that the update check
+// modules load (native-modules.mjs), that its data, .env and log are in that user-data folder, that the app starts
+// while its log file cannot be opened, that a full log keeps taking lines until it can rotate, that the update check
 // reports an install that is not a git checkout, and that nothing inside the app's folder was created or changed. Put
 // the packaged folder outside the repository, so a path into the checkout fails.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
+  appendFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -68,6 +70,9 @@ let origin = `http://127.0.0.1:${await freePort()}`;
 // A packaged app keeps its data and .env in its user-data folder; the checkout's build gets them from the environment.
 const dataDir = join(packaged ? profile : scratch, "data");
 const envFile = packaged ? join(dataDir, ".env") : join(scratch, ".env");
+// A packaged app's log, which becomes server.log.1 at main.mjs's LOG_LIMIT_BYTES.
+const logFile = join(dataDir, "logs", "server.log");
+const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
 // PORT comes from the .env file, not the environment: the in-app restart below changes it.
 mkdirSync(dataDir, { recursive: true });
 writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
@@ -173,6 +178,8 @@ try {
     console.log("[smoke] The server's native modules load on the packaged app's Node.");
   }
 
+  // A log file that cannot be opened (a folder in its place) must not keep the packaged app from starting.
+  if (packaged) mkdirSync(logFile, { recursive: true });
   const page = await launch();
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
@@ -180,6 +187,8 @@ try {
   console.log(`[smoke] The window rendered the client from ${origin} and /api/health answered ok.`);
 
   if (packaged) {
+    // From here the app's lines reach the log file again (checked at the end).
+    rmSync(logFile, { recursive: true, maxRetries: 10 });
     // A failed GitHub lookup answers 502 with the same install fields.
     const updates = /** @type {{ installType?: string, applyUnavailableReason?: string }} */ (
       await (await fetch(`${origin}/api/updates/check`)).json()
@@ -253,11 +262,17 @@ try {
   await closeWindow();
   console.log("[smoke] Closed the window right after creating a chat; the app and its server exited cleanly.");
 
+  // A full log whose rotation fails (a folder in server.log.1's place) keeps taking lines, and rotates once it can.
+  if (packaged) {
+    appendFileSync(logFile, Buffer.alloc(LOG_LIMIT_BYTES, "\n"));
+    mkdirSync(`${logFile}.1`);
+  }
   await launch();
   const reread = await fetch(`${origin}/api/chats/${id}`, { headers });
   assert.equal(reread.status, 200, "the chat made before the quit is still there after a new start");
   assert.equal(/** @type {{ name?: string }} */ (await reread.json()).name, "Desktop smoke chat");
   console.log("[smoke] After a new start the chat was still there.");
+  if (packaged) rmSync(`${logFile}.1`, { recursive: true, maxRetries: 10 });
 
   // A restart onto a PORT that cannot be used: the app says so and quits instead of staying open without a server.
   writeFileSync(envFile, "PORT=65536\n");
@@ -272,7 +287,12 @@ try {
     const storage = join(dataDir, "storage");
     assert.ok(existsSync(storage) && readdirSync(storage).length > 0, `the data is in ${dataDir}`);
     assert.ok(existsSync(envFile), `the .env is in ${dataDir}`);
-    const log = readFileSync(join(dataDir, "logs", "server.log"), "utf8");
+    const rotated = `${logFile}.1`;
+    assert.ok(existsSync(rotated) && lstatSync(rotated).isFile(), "the full log became server.log.1");
+    const log = [rotated, logFile]
+      .filter((file) => existsSync(file))
+      .map((file) => readFileSync(file, "utf8"))
+      .join("");
     assert.match(log, /"bootId"/u, "the server's own lines reach the log file");
     assert.match(log, /PORT 65536 do not make a valid address/u, "the app's own messages reach the log file");
     const after = snapshot(appFolder);

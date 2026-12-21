@@ -51,7 +51,15 @@ try {
   }
 
   // The packaged desktop app is never a git install, even when its folder sits in a checkout like this one: the
-  // update screen shows an install that cannot update itself, and the check needs no git (none is on PATH here).
+  // update screen shows an install that cannot update itself, and the check needs no git (none is on PATH here). No
+  // /.dockerenv and no Docker variables, so the case also holds when the regressions run in a container.
+  const dockerVariables = ["MARINARA_DOCKER", "MARINARA_DOCKER_USER", "MARINARA_DOCKER_GROUP"].map(
+    (name) => [name, process.env[name]] as const,
+  );
+  for (const [name] of dockerVariables) delete process.env[name];
+  fs.existsSync = ((path: Parameters<typeof existsSync>[0]) =>
+    String(path) !== "/.dockerenv" && existsSync(path)) as typeof existsSync;
+  syncBuiltinESMExports();
   process.env.MARINARA_PACKAGED_APP = "true";
   process.env.PATH = "";
   try {
@@ -65,6 +73,9 @@ try {
   } finally {
     process.env.PATH = searchPath;
     delete process.env.MARINARA_PACKAGED_APP;
+    fs.existsSync = existsSync;
+    syncBuiltinESMExports();
+    for (const [name, value] of dockerVariables) if (value !== undefined) process.env[name] = value;
   }
 } finally {
   globalThis.fetch = originalFetch;
