@@ -3,11 +3,7 @@
 // loads, saves, storage-format migrations and the writer lease; file-backed-store.ts opens the store and re-exports
 // these names.
 import { logger } from "../lib/logger.js";
-import {
-  getMaxResidentChatUnits,
-  residentChatEvictionDisabledByConfig,
-  isEagerStorageEnabled,
-} from "../config/runtime-config.js";
+import { getMaxResidentChatUnits, isEagerStorageEnabled } from "../config/runtime-config.js";
 import { takeRateLimitedSlot } from "../lib/log-rate-limit.js";
 import { inArray, isFileCondition, type FileCondition } from "./file-query.js";
 import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
@@ -544,9 +540,8 @@ export abstract class FileTableStore {
   private pinnedUnits = new Set<string>([UNASSIGNED_SHARD_KEY]);
   /** Monotonic access clock for LRU eviction (#5592). */
   private unitTouchCounter = 0;
-  /** The lowest cap of the trimResidentChatUnits calls still waiting on their flushes, and how many are waiting. */
-  private requestedResidentCap: number | null = null;
-  private trimsInFlight = 0;
+  /** The caps asked for by the trimResidentChatUnits calls still waiting on their flushes. */
+  private waitingTrimCaps: number[] = [];
   /** Last time an unbounded query needed a whole lazy table resident (see releaseIdleTableLeases). */
   private lastUnboundedLeaseUse = 0;
   /** One pending deferred flush that lets read-only loads and idle leases shrink memory too. */
@@ -2027,19 +2022,12 @@ export abstract class FileTableStore {
    * MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
    */
   async trimResidentChatUnits(keep: number) {
-    if (residentChatEvictionDisabledByConfig()) {
-      await this.flush(true, true);
-      return;
-    }
-    const configured = getMaxResidentChatUnits();
-    const cap = Math.max(2, configured > 0 ? Math.min(configured, keep) : keep);
-    this.requestedResidentCap = Math.min(this.requestedResidentCap ?? cap, cap);
-    this.trimsInFlight += 1;
+    const cap = Math.max(2, keep);
+    this.waitingTrimCaps.push(cap);
     try {
       await this.flush(true, true);
     } finally {
-      this.trimsInFlight -= 1;
-      if (this.trimsInFlight === 0) this.requestedResidentCap = null;
+      this.waitingTrimCaps.splice(this.waitingTrimCaps.indexOf(cap), 1);
     }
   }
 
@@ -2129,14 +2117,16 @@ export abstract class FileTableStore {
    * (c) the just-flushed state means a clean unit is genuinely durable.
    * Multi-call storage flows can still lose a unit between their awaited
    * steps — that degrades to a reload (their write conditions carry a
-   * scope-resolvable conjunct), never to data loss. The cap is the lowest one
-   * a still-waiting trimResidentChatUnits call asked for, else the configured one.
+   * scope-resolvable conjunct), never to data loss. The cap is the configured
+   * one, read at each sweep, or the lowest one a still-waiting
+   * trimResidentChatUnits call asked for when that is lower.
    */
   private maybeEvictUnits() {
     if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
     if (this.activeFlush || this.activeTransactionCount > 0 || this.txContext.getStore()) return;
-    const cap = this.requestedResidentCap ?? getMaxResidentChatUnits();
-    if (cap === 0) return;
+    const configured = getMaxResidentChatUnits();
+    if (configured === 0) return; // MARINARA_MAX_RESIDENT_CHATS=0: load and keep
+    const cap = Math.min(configured, ...this.waitingTrimCaps);
     const evictable = [...this.loadedUnits].filter((key) => !this.pinnedUnits.has(key));
     if (evictable.length <= cap) return;
     evictable.sort((a, b) => (this.unitLastTouch.get(a) ?? 0) - (this.unitLastTouch.get(b) ?? 0));

@@ -1328,6 +1328,39 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   }
 }
 
+// A .env reload to MARINARA_MAX_RESIDENT_CHATS=0 during a trim's flush turns eviction off for that trim too.
+
+{
+  const dir = tempStorageDir();
+  delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+  const chatIds = ["chat-a", "chat-b", "chat-c"];
+  for (const chat of chatIds) {
+    writeShard(dir, "chats", chat, [chatRow(chat)]);
+    writeShard(dir, "messages", chat, [messageRow(`m-${chat}`, chat, chat)]);
+  }
+  let duringFlush: (() => void) | null = null;
+  const db = await createFileNativeDB({
+    beforeTableWrite: () => {
+      const step = duringFlush;
+      duringFlush = null;
+      step?.();
+    },
+  });
+  try {
+    for (const chat of chatIds) await db.select().from(messages).where(eq(messages.chatId, chat));
+    await db.update(messages).set({ content: "edited" }).where(eq(messages.id, "m-chat-c"));
+    duringFlush = () => {
+      process.env.MARINARA_MAX_RESIDENT_CHATS = "0";
+    };
+    await db._fileStore.trimResidentChatUnits(2);
+    assert.equal(loadedUnitsOf(db).has("chat-a"), true, "a trim evicts nothing once eviction is turned off");
+  } finally {
+    delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ── A cold chat's shard is read through the store without loading the chat ──
 
 {
