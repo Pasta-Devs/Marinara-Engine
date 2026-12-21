@@ -1,7 +1,8 @@
 name: Desktop Shell
 
 # The Electron desktop app (desktop/). On Linux: its type-check and Prettier, and its smoke test on a built checkout,
-# which starts the app, quits it right after a change and checks the change was saved. On Linux, Windows and macOS: the
+# which starts the app, runs a server-side Personal Extension in its sandbox (Bubblewrap on Linux, Seatbelt on macOS),
+# quits it right after a change and checks the change was saved. On Linux, Windows and macOS: the
 # app packaged as a folder (desktop/package.mjs) outside the checkout, and the same smoke test on it, which also loads
 # the server's native modules on the app's Node and checks that the app writes nothing inside its own folder. The
 # package step reports the folder's size in the job summary; nothing is uploaded.
@@ -15,6 +16,12 @@ on:
       - desktop/**
       - scripts/server-supervisor.mjs
       - scripts/read-launcher-env.mjs
+      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox and the
+      # packaged app's relative path settings.
+      - packages/server/src/platform/process.ts
+      - packages/server/src/platform/personal-extension-sandbox.ts
+      - packages/server/src/assets/personal-extension-runner.mjs
+      - packages/server/src/platform/env.ts
       - packages/server/package.json
       - pnpm-lock.yaml
       - .github/workflows/desktop-shell.yml
@@ -86,6 +93,11 @@ jobs:
       - name: Let Electron's sandbox start
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # The smoke test's server-side Personal Extension runs inside Bubblewrap, which needs the same namespaces.
+      - name: Install Bubblewrap
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends bubblewrap
 
       - name: Run the desktop smoke test
         if: runner.os == 'Linux'

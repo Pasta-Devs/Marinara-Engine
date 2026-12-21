@@ -1,17 +1,20 @@
 // @ts-check
 // The desktop app's smoke test. It starts the shell with a hidden window, a temporary data folder and a free port,
-// waits for the client to render, checks /api/health, that other sites open in the system browser, that a second
-// copy hands over to the first and exits, and that the window follows an in-app restart onto a new PORT from .env.
-// Then it proves that quitting keeps pending writes: it creates a chat and closes the window at once, while the store
-// still holds the save in its debounce, starts the app again and reads the chat back. Last, a restart onto an unusable
-// PORT must quit the app with its error. Exits non-zero on any failure.
+// waits for the client to render, checks /api/health, that a server-side Personal Extension runs in its OS sandbox on
+// the app's Node and answers (macOS and Linux; Windows has no sandbox for them), that other sites open in the system
+// browser, that a second copy hands over to the first and exits, and that the window follows an in-app restart onto a
+// new PORT from .env. Then it proves that quitting keeps pending writes: it creates a chat and closes the window at
+// once, while the store still holds the save in its debounce, starts the app again and reads the chat back. Last, a
+// restart onto an unusable PORT must quit the app with its error. Exits non-zero on any failure.
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
 // app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
 // modules load (native-modules.mjs), that its data, .env and log are in that user-data folder, that the app starts
 // while its log file cannot be opened, that a full log keeps taking lines until it can rotate, that the update check
-// reports an install that is not a git checkout, and that nothing inside the app's folder was created or changed. Put
-// the packaged folder outside the repository, so a path into the checkout fails.
+// reports an install that is not a git checkout, that TLS files named by relative paths in its .env are read from the
+// .env's folder by the server and by the window (when openssl can make a certificate), and that nothing inside the
+// app's folder was created or changed. Put the packaged folder outside the repository, so a path into the checkout
+// fails.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -76,14 +79,22 @@ const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
 // PORT comes from the .env file, not the environment: the in-app restart below changes it.
 mkdirSync(dataDir, { recursive: true });
 writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
-const { PORT: _port, DATA_DIR: _dataDir, MARINARA_ENV_FILE: _envFile, ...inherited } = process.env;
+// TLS comes from the .env file only: the packaged run turns it on there.
+const {
+  PORT: _port,
+  DATA_DIR: _dataDir,
+  MARINARA_ENV_FILE: _envFile,
+  SSL_CERT: _sslCert,
+  SSL_KEY: _sslKey,
+  ...inherited
+} = process.env;
 const env = {
   ...inherited,
   ...(packaged ? { LOG_LEVEL: "info" } : { DATA_DIR: dataDir, MARINARA_ENV_FILE: envFile }),
   HOST: "127.0.0.1",
-  SSL_CERT: "",
-  SSL_KEY: "",
   AUTO_CREATE_DEFAULT_CONNECTION: "false",
+  // The first step of the gate that lets this test add a Personal Extension (runServerExtension).
+  ENABLE_EXTERNAL_EXTENSIONS: "true",
   // A notices lookup still waiting on DNS holds the server's exit (#8947).
   MARINARA_NOTICES_ENABLED: "false",
   UPDATES_APPLY_DISABLED: "true",
@@ -155,14 +166,126 @@ async function closeWindow() {
 
 const headers = { "content-type": "application/json", "x-marinara-csrf": "1" };
 
-/** Restarts the server the way Settings → Advanced does. */
-async function restartInApp() {
-  const restart = await fetch(`${origin}/api/admin/restart`, {
-    method: "POST",
+/**
+ * Restarts the server the way Settings → Advanced does, from the window's page, which also reaches a server on TLS
+ * with a certificate only the window trusts.
+ * @param {import("playwright-core").Page} page
+ */
+async function restartInApp(page) {
+  const restart = await page.evaluate(async (requestHeaders) => {
+    const response = await fetch("/api/admin/restart", {
+      method: "POST",
+      headers: requestHeaders,
+      body: JSON.stringify({ confirm: true }),
+    });
+    return { status: response.status, text: await response.text() };
+  }, headers);
+  assert.equal(restart.status, 202, `the in-app restart answered ${restart.status}: ${restart.text}`);
+}
+
+/**
+ * Sends one request to the server's API and returns its JSON answer, failing on an error status.
+ * @param {string} path
+ * @param {string} [method]
+ * @param {unknown} [body]
+ * @returns {Promise<any>}
+ */
+async function api(path, method = "GET", body = undefined) {
+  const response = await fetch(`${origin}/api${path}`, {
+    method,
     headers,
-    body: JSON.stringify({ confirm: true }),
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
-  assert.equal(restart.status, 202, `the in-app restart answered ${restart.status}: ${await restart.clone().text()}`);
+  assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${await response.clone().text()}`);
+  return response.json();
+}
+
+const EXTENSION_NAME = "Desktop smoke extension";
+// It asks the server for a value through its storage, then logs it with what it found about the process it runs in.
+const EXTENSION_SOURCE = `
+  const host = globalThis.constructor.constructor("return process")();
+  const saved = await marinara.storage.patch({ asked: 6 * 7 });
+  let envReadable = true;
+  try { host.getBuiltinModule("node:fs").readFileSync(${JSON.stringify(envFile)}); } catch { envReadable = false; }
+  marinara.log.warn("desktop smoke answer", {
+    answer: saved.asked,
+    electron: typeof host.versions.electron,
+    permissionModel: typeof host.permission?.has,
+    envReadable,
+  });
+`;
+
+/**
+ * Adds and approves a server-side Personal Extension, the way a person does after turning on External Extensions,
+ * and waits for its answer in the server console (Settings → Advanced). It must run on the app's own Node in its OS
+ * sandbox: Electron's Node, Node's permission model on, and the .env out of reach. Windows has no sandbox for them.
+ */
+async function runServerExtension() {
+  const policy = await api("/personal-extensions/policy");
+  if (process.platform === "win32") {
+    assert.equal(policy.serverSandboxAvailable, false, "Windows has no sandbox for server-side extensions");
+    console.log("[smoke] Skipped the server-side Personal Extension: Windows has no sandbox for them.");
+    return;
+  }
+  assert.ok(policy.serverSandboxAvailable, `the extension sandbox is unavailable: ${policy.serverSandboxReason}`);
+  await api("/personal-extensions/policy/external", "PATCH", { enabled: true });
+  const draft = await api("/personal-extensions", "POST", {
+    name: EXTENSION_NAME,
+    runtime: "server",
+    serverJs: EXTENSION_SOURCE,
+  });
+  const approved = await api(`/personal-extensions/${draft.id}/approve`, "POST", {
+    contentHash: draft.contentHash,
+    acknowledgeSandboxedCode: true,
+  });
+  assert.equal(approved.serverStatus, "running", `the extension did not start: ${approved.serverError}`);
+  let answer;
+  for (let waited = 0; answer === undefined && waited < 15_000; waited += 250) {
+    const { entries } = await api("/admin/logs");
+    answer = entries.find((/** @type {any} */ entry) => entry.fields?.extensionName === EXTENSION_NAME)?.fields.args[1];
+    if (answer === undefined) await sleep(250);
+  }
+  assert.deepEqual(
+    answer,
+    { answer: 42, electron: "string", permissionModel: "function", envReadable: false },
+    "the extension ran on Electron's Node in its sandbox and answered",
+  );
+  console.log("[smoke] A server-side Personal Extension ran in its sandbox on the app's Node and answered.");
+}
+
+/**
+ * Turns on TLS with relative paths in the packaged app's .env and restarts. The server must read the files from the
+ * .env's folder, and the window must trust the same certificate (desktop/main.mjs), or the page never renders. The
+ * certificate comes from openssl; without it the step is skipped.
+ * @param {import("playwright-core").Page} page
+ */
+async function useTlsFromRelativePaths(page) {
+  const tls = join(dataDir, "tls");
+  mkdirSync(tls, { recursive: true });
+  const request = ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1"];
+  const made = spawnSync("openssl", [...request, "-keyout", join(tls, "key.pem"), "-out", join(tls, "cert.pem")], {
+    encoding: "utf8",
+    timeout: 60_000,
+  });
+  if (made.error || made.status !== 0) {
+    console.log(`[smoke] Skipped TLS from relative paths: openssl failed. ${made.error ?? made.stderr}`);
+    return;
+  }
+  const tlsPort = await freePort();
+  writeFileSync(envFile, `PORT=${tlsPort}\nSSL_CERT=tls/cert.pem\nSSL_KEY=tls/key.pem\n`);
+  await restartInApp(page);
+  origin = `https://127.0.0.1:${tlsPort}`;
+  for (let waited = 0; new URL(page.url()).origin !== origin && waited < 60_000; waited += 250) await sleep(250);
+  assert.equal(new URL(page.url()).origin, origin, "the window follows the server onto TLS");
+  await page.waitForFunction(() => (document.getElementById("root")?.childElementCount ?? 0) > 0, null, {
+    polling: 250,
+    timeout: 60_000,
+  });
+  const health = await page.evaluate(async () => (await fetch("/api/health")).status);
+  assert.equal(health, 200, "the server answers on TLS");
+  console.log(
+    "[smoke] TLS files named relative to the .env's folder: the server serves them and the window trusts them.",
+  );
 }
 
 try {
@@ -185,6 +308,7 @@ try {
   assert.equal(health.status, 200);
   assert.equal(/** @type {{ status?: string }} */ (await health.json()).status, "ok");
   console.log(`[smoke] The window rendered the client from ${origin} and /api/health answered ok.`);
+  await runServerExtension();
 
   if (packaged) {
     // From here the app's lines reach the log file again (checked at the end).
@@ -243,7 +367,7 @@ try {
   const before = origin;
   const newPort = await freePort();
   writeFileSync(envFile, `PORT=${newPort}\n`);
-  await restartInApp();
+  await restartInApp(page);
   origin = `http://127.0.0.1:${newPort}`;
   for (let waited = 0; new URL(page.url()).origin !== origin && waited < 60_000; waited += 250) await sleep(250);
   assert.equal(new URL(page.url()).origin, origin, "the window follows the server to its new port");
@@ -267,16 +391,18 @@ try {
     appendFileSync(logFile, Buffer.alloc(LOG_LIMIT_BYTES, "\n"));
     mkdirSync(`${logFile}.1`);
   }
-  await launch();
+  const reopened = await launch();
   const reread = await fetch(`${origin}/api/chats/${id}`, { headers });
   assert.equal(reread.status, 200, "the chat made before the quit is still there after a new start");
   assert.equal(/** @type {{ name?: string }} */ (await reread.json()).name, "Desktop smoke chat");
   console.log("[smoke] After a new start the chat was still there.");
   if (packaged) rmSync(`${logFile}.1`, { recursive: true, maxRetries: 10 });
 
+  if (packaged) await useTlsFromRelativePaths(reopened);
+
   // A restart onto a PORT that cannot be used: the app says so and quits instead of staying open without a server.
   writeFileSync(envFile, "PORT=65536\n");
-  await restartInApp();
+  await restartInApp(reopened);
   const code = await Promise.race([exited, sleep(20_000, "still running")]);
   assert.equal(code, 1, "the app quits with 1 when a restart finds an unusable PORT");
   assert.match(output, /PORT 65536 do not make a valid address/u);

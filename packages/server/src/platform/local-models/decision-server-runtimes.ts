@@ -43,6 +43,7 @@ import { pipeline } from "node:stream/promises";
 import type { DecisionRuntimeKind, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { extractArchive } from "../archive.js";
+import { nodeProgram } from "../process.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
@@ -310,7 +311,7 @@ function valenOnnxInstall(): DecisionServerInstall | null {
   const ffmpeg = pinnedFfmpeg() ?? ffmpegOnPath();
   if (!ffmpeg) return null;
   return {
-    executable: process.execPath,
+    executable: nodeProgram().executable,
     directory: join(VALEN_ONNX_SCRIPT, ".."),
     variant: `onnx-cpu-${process.platform}-${process.arch}`,
     gpu: false,

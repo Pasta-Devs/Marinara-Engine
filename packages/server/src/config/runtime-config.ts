@@ -23,7 +23,7 @@ export {
   saveRequestTimeoutSettings,
   type EnvReloadResult,
 } from "../platform/env.js";
-export { isDockerRuntime, normalizeRuntimeTimezoneEnv } from "./env-values.js";
+export { isDockerRuntime, isPackagedDesktopApp, normalizeRuntimeTimezoneEnv } from "./env-values.js";
 
 const DEFAULT_PORT = 7860;
 const DEFAULT_HOST = "127.0.0.1";
@@ -336,11 +336,6 @@ export function isDebugAgentsEnabled() {
 /** The lite build: MARINARA_LITE is exactly "true" or "1", with no trimming and no other spellings. */
 export function isLiteBuild() {
   return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
-}
-
-/** The packaged desktop app started the server: its shell (desktop/main.mjs) sets MARINARA_PACKAGED_APP to "true". */
-export function isPackagedDesktopApp() {
-  return process.env.MARINARA_PACKAGED_APP === "true";
 }
 
 export function getGifApiKey() {

@@ -11,7 +11,12 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { createSecureContext } from "node:tls";
 import { fileURLToPath } from "node:url";
 import { writeFileAtomicSync } from "./atomic-write.js";
-import { isDockerRuntime, normalizeEnvValue, normalizeRuntimeTimezoneEnv } from "../config/env-values.js";
+import {
+  isDockerRuntime,
+  isPackagedDesktopApp,
+  normalizeEnvValue,
+  normalizeRuntimeTimezoneEnv,
+} from "../config/env-values.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -27,15 +32,21 @@ let envLoaded = false;
 // reload can remove keys that were deleted from the file.
 let envFileKeys = new Set<string>();
 
+/** A path from `base` unless it is absolute. */
+function fromBase(base: string, targetPath: string) {
+  return isAbsolute(targetPath) ? targetPath : resolve(base, targetPath);
+}
+
 export function getEnvFilePath() {
+  // Always from the checkout root: the .env's own folder is where the packaged app's other relative paths start.
   const explicit = normalizeEnvValue(process.env.MARINARA_ENV_FILE);
-  if (explicit) return resolveFromRepoRoot(explicit);
+  if (explicit) return fromBase(MONOREPO_ROOT, explicit);
 
   const repoEnvPath = resolve(MONOREPO_ROOT, ".env");
   if (!isDockerRuntime()) return repoEnvPath;
 
   const dataEnvPath = resolve(
-    resolveFromServerRoot(normalizeEnvValue(STARTUP_DATA_DIR) ?? DEFAULT_DOCKER_DATA_DIR),
+    fromBase(SERVER_ROOT, normalizeEnvValue(STARTUP_DATA_DIR) ?? DEFAULT_DOCKER_DATA_DIR),
     ".env",
   );
   if (existsSync(repoEnvPath) && !existsSync(dataEnvPath)) {
@@ -186,14 +197,25 @@ export function reloadRuntimeEnv(): EnvReloadResult {
   return { added, updated, removed, unchanged };
 }
 
-export function resolveFromRepoRoot(targetPath: string) {
-  if (isAbsolute(targetPath)) return targetPath;
-  return resolve(MONOREPO_ROOT, targetPath);
+/**
+ * Where a relative path in a setting starts (#11270). A checkout resolves it from `checkoutBase`, as it always has. The
+ * packaged desktop app's folder holds no settings and each update replaces it, so there it starts at the folder that
+ * holds the .env.
+ */
+function settingsBase(checkoutBase: string) {
+  return isPackagedDesktopApp() ? dirname(getEnvFilePath()) : checkoutBase;
 }
 
+/** A path setting (the TLS files, the import roots): from the checkout root, or the packaged app's .env folder. */
+export function resolveFromRepoRoot(targetPath: string) {
+  if (isAbsolute(targetPath)) return targetPath;
+  return resolve(settingsBase(MONOREPO_ROOT), targetPath);
+}
+
+/** A data folder setting (DATA_DIR, FILE_STORAGE_DIR): from the server's folder, or the packaged app's .env folder. */
 export function resolveFromServerRoot(targetPath: string) {
   if (isAbsolute(targetPath)) return targetPath;
-  return resolve(SERVER_ROOT, targetPath);
+  return resolve(settingsBase(SERVER_ROOT), targetPath);
 }
 
 /** node:path's resolve, for the getters in config/runtime-config.ts, which import no Node built-in. */
