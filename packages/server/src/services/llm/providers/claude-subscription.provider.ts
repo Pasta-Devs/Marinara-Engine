@@ -30,6 +30,7 @@ import {
 import {
   BaseLLMProvider,
   markLlmRequestActivity,
+  markLlmThinking,
   type ChatMessage,
   type ChatOptions,
   type LLMUsage,
@@ -551,8 +552,10 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
             if (event.delta.type === "text_delta" && event.delta.text) {
               yield event.delta.text;
               emittedText = true;
-            } else if (event.delta.type === "thinking_delta" && event.delta.thinking && options.onThinking) {
-              options.onThinking(event.delta.thinking);
+            } else if (event.delta.type === "thinking_delta") {
+              // Opus 5.6 and Sonnet 5.6 send empty thinking deltas until each summary is written.
+              markLlmThinking();
+              if (event.delta.thinking) options.onThinking?.(event.delta.thinking);
             }
           }
         } else if (message.type === "system" && message.subtype === "init") {

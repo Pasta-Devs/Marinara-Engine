@@ -28,6 +28,24 @@ export const ASSISTANT_CONTINUATION_PROMPT =
   "Continue the assistant's reply from where it stopped, without repeating existing text.";
 
 /**
+ * Puts `continuation` after a partial assistant reply that ends the prompt. With `toolRounds`, it also stays after that
+ * reply on the tool rounds that continued it, where the round's tool-call turn follows the reply: thinking blocks sent
+ * back must follow the messages they were written after, and the first round had the continuation there.
+ */
+export function insertAssistantContinuation<T extends { role: string; tool_calls?: unknown[] }>(
+  messages: T[],
+  continuation: T,
+  toolRounds: boolean,
+): T[] {
+  return messages.flatMap((message, index) => {
+    const next = messages[index + 1];
+    const partial = message.role === "assistant" && !message.tool_calls?.length;
+    const continued = !next || (toolRounds && next.role === "assistant" && !!next.tool_calls?.length);
+    return partial && continued ? [message, continuation] : [message];
+  });
+}
+
+/**
  * Shared undici Agent settings. Both the headers timeout (time to first byte) and the
  * wait between streamed chunks follow CHAT_GENERATION_TIMEOUT_MS, so slow local models
  * get the same budget on background generation (Professor Mari, Noodle, agents) as on
@@ -75,6 +93,26 @@ export function withLlmRequestActivityListener<T>(onActivity: () => void, operat
 /** Real provider data, including subprocess events and text from non-HTTP providers. */
 export function markLlmRequestActivity(): void {
   llmRequestTimeout.getStore()?.onActivity?.();
+}
+
+const llmThinkingListener = createAsyncContext<() => void>();
+
+/**
+ * Hears the model think in the calls made inside `operation`, also when a thinking event carries no text: Claude Opus
+ * 5.6 and Sonnet 5.6 send empty thinking deltas while they reason and write each summary only afterwards. The fallback
+ * chain counts it as the primary answering, which bytes alone (SSE keep-alives) do not.
+ */
+export function withLlmThinkingListener<T>(onThinking: () => void, operation: () => T): T {
+  const parent = llmThinkingListener.getStore();
+  return llmThinkingListener.run(() => {
+    onThinking();
+    parent?.();
+  }, operation);
+}
+
+/** A thinking event from the model, with or without text. */
+export function markLlmThinking(): void {
+  llmThinkingListener.getStore()?.();
 }
 
 const llmQueueListener = createAsyncContext<(waiting: boolean) => void>();

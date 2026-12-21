@@ -3,6 +3,7 @@ import { historyCacheBreakpointDepth } from "../history-cache-breakpoint.js";
 import {
   BaseLLMProvider,
   ASSISTANT_CONTINUATION_PROMPT,
+  insertAssistantContinuation,
   llmFetch,
   llmHttpErrorFromResponse,
   LLMHttpError,
@@ -137,12 +138,13 @@ export function extractOpenAICompatibleContentBlocks(
 }
 
 /** Keep a final assistant message as history and ask for only the rest of the reply, for models that reject a prefill. */
-function appendAssistantContinuation(body: Record<string, unknown>): void {
+function appendAssistantContinuation(body: Record<string, unknown>, toolRounds = false): void {
   if (!Array.isArray(body.messages)) return;
-  const last = body.messages.at(-1);
-  if (last?.role === "assistant" && !last.tool_calls?.length) {
-    body.messages.push({ role: "user", content: ASSISTANT_CONTINUATION_PROMPT });
-  }
+  body.messages = insertAssistantContinuation(
+    body.messages,
+    { role: "user", content: ASSISTANT_CONTINUATION_PROMPT },
+    toolRounds,
+  );
 }
 
 /** The text of the final `prefix: true` assistant message actually sent, after any role-alternation retry merged it. */
@@ -1935,7 +1937,8 @@ export class OpenAIProvider extends BaseLLMProvider {
     if (body.tool_choice === "required" || (body.tool_choice && typeof body.tool_choice === "object")) {
       body.tool_choice = "auto";
     }
-    appendAssistantContinuation(body);
+    // Signed reasoning goes back on a gateway's tool rounds too, so the continuation stays where the first round had it.
+    appendAssistantContinuation(body, true);
   }
 
   /** Mistral request rules, applied after Custom Parameters. */
