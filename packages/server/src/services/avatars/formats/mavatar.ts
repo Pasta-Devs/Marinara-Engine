@@ -7,7 +7,7 @@
 // larger than the rig's image. The stored copy is repacked with only the files the player reads, as stored
 // (uncompressed) entries, which is what the runtime opens.
 import { sha256Hex } from "../../../utils/sha256.js";
-import AdmZip from "adm-zip";
+import { MemoryZip } from "../../../lib/zip-writer.js";
 import { z } from "zod";
 import {
   AVATAR_EMOTIONS,
@@ -497,12 +497,11 @@ function readCheckedArchive(
 /** A `.mavatar` the runtime opens: stored (uncompressed) entries, `avatar.json` first. The generation lane
  *  packs its rigs with this too. */
 export function packMeshAvatarArchive(files: ReadonlyMap<string, Buffer>): Buffer {
-  const zip = new AdmZip();
+  const zip = new MemoryZip("store");
   const names = [...files.keys()].sort(
     (left, right) => Number(right === "avatar.json") - Number(left === "avatar.json"),
   );
   for (const name of names) zip.addFile(name, files.get(name)!);
-  for (const entry of zip.getEntries()) entry.header.method = 0;
   return zip.toBuffer();
 }
 

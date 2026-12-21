@@ -4,12 +4,31 @@ import { createReadStream } from "node:fs";
 import type { WriteStream } from "node:fs";
 import { open, stat } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
+import {
+  ZIP16_MAX_VALUE,
+  ZIP32_MAX_VALUE,
+  ZIP_EOCD_SIGNATURE,
+  ZIP64_EOCD_SIGNATURE,
+  ZIP64_EOCD_LOCATOR_SIGNATURE,
+  ZIP_CENTRAL_DIRECTORY_SIGNATURE,
+  ZIP_LOCAL_FILE_HEADER_SIGNATURE,
+  ZIP64_EXTRA_FIELD_ID,
+  ZIP_EOCD_MIN_SIZE,
+  ZIP64_EOCD_MIN_SIZE,
+  ZIP64_EOCD_LOCATOR_SIZE,
+  type ZipEntryRecord,
+  getZipDosTimeDate,
+  assertZipSafeInteger,
+  buildLocalFileHeader,
+  buildCentralDirectoryHeader,
+  buildStoredZipDataDescriptor,
+  buildEndOfCentralDirectory,
+} from "../../lib/zip-headers.js";
 import { logger } from "../../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../../utils/crc32.js";
 import { ProfileImportRequestError } from "../../services/import/profile-import-errors.js";
 
-const ZIP16_MAX_VALUE = 0xffff;
-const ZIP32_MAX_VALUE = 0xffffffff;
+export { ZIP_EOCD_MIN_SIZE, ZIP64_EOCD_MIN_SIZE, ZIP64_EOCD_LOCATOR_SIZE };
 
 const PROFILE_IMPORT_ARCHIVE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024;
 export const PROFILE_ARCHIVE_ENTRY_LIMIT_BYTES = 256 * 1024 * 1024;
@@ -21,15 +40,6 @@ const PROFILE_ARCHIVE_TOTAL_UNCOMPRESSED_LIMIT_BYTES = 2 * 1024 * 1024 * 1024;
 
 export const PRIVATE_FILE_MODE = 0o600;
 
-const ZIP_EOCD_SIGNATURE = 0x06054b50;
-const ZIP64_EOCD_SIGNATURE = 0x06064b50;
-const ZIP64_EOCD_LOCATOR_SIGNATURE = 0x07064b50;
-const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;
-const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50;
-const ZIP64_EXTRA_FIELD_ID = 0x0001;
-export const ZIP_EOCD_MIN_SIZE = 22;
-export const ZIP64_EOCD_MIN_SIZE = 56;
-export const ZIP64_EOCD_LOCATOR_SIZE = 20;
 const ZIP_EOCD_MAX_COMMENT_BYTES = 0xffff;
 const ZIP_ENCRYPTED_FLAG = 0x0001;
 
@@ -61,16 +71,6 @@ export type StoredZipEntrySource =
       tolerateSourceChanges?: boolean;
       allowLargeStoredEntry?: boolean;
     };
-type StoredZipEntryRecord = {
-  entryName: string;
-  crc32: number;
-  size: number;
-  localHeaderOffset: number;
-  dosTime: number;
-  dosDate: number;
-  usesDataDescriptor: boolean;
-  forceZip64: boolean;
-};
 
 export class ProfileArchiveTooLargeError extends Error {}
 
@@ -98,16 +98,6 @@ export function profileArchiveBasePath(profileEntryName: string) {
   return slashIndex >= 0 ? normalized.slice(0, slashIndex) : "";
 }
 
-function getZipDosTimeDate(mtime?: Date) {
-  const date = mtime ?? new Date();
-  const year = Math.min(2107, Math.max(1980, date.getFullYear()));
-  const month = Math.min(12, Math.max(1, date.getMonth() + 1));
-  const day = Math.min(31, Math.max(1, date.getDate()));
-  const dosTime = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
-  const dosDate = ((year - 1980) << 9) | (month << 5) | day;
-  return { dosTime, dosDate };
-}
-
 function normalizeStoredZipEntryName(entryName: string) {
   const normalized = normalizeProfileArchiveEntryPath(entryName);
   const parts = normalized.split("/").filter(Boolean);
@@ -123,17 +113,6 @@ function normalizeStoredZipEntryName(entryName: string) {
   return parts.join("/");
 }
 
-function assertZipSafeInteger(value: number, label: string) {
-  if (!Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`Profile ZIP ${label} exceeds the supported size limit.`);
-  }
-}
-
-function writeZip64Value(buffer: Buffer, value: number, offset: number, label: string) {
-  assertZipSafeInteger(value, label);
-  buffer.writeBigUInt64LE(BigInt(value), offset);
-}
-
 function readZip64Value(buffer: Buffer, offset: number, label: string) {
   if (offset < 0 || offset + 8 > buffer.length) {
     throw new ProfileImportRequestError(`Profile archive ${label} has damaged ZIP64 metadata.`);
@@ -143,17 +122,6 @@ function readZip64Value(buffer: Buffer, offset: number, label: string) {
     throw new ProfileImportRequestError(`Profile archive ${label} exceeds the supported size limit.`);
   }
   return Number(value);
-}
-
-function buildZip64ExtraField(values: Array<{ value: number; label: string }>) {
-  if (values.length === 0) return Buffer.alloc(0);
-  const extra = Buffer.alloc(4 + values.length * 8);
-  extra.writeUInt16LE(ZIP64_EXTRA_FIELD_ID, 0);
-  extra.writeUInt16LE(values.length * 8, 2);
-  for (const [index, item] of values.entries()) {
-    writeZip64Value(extra, item.value, 4 + index * 8, item.label);
-  }
-  return extra;
 }
 
 async function waitForWritableDrain(stream: WriteStream) {
@@ -181,125 +149,6 @@ export async function writeZipBuffer(stream: WriteStream, buffer: Buffer) {
   }
 }
 
-function buildLocalFileHeader(record: StoredZipEntryRecord) {
-  const filename = Buffer.from(record.entryName, "utf8");
-  if (filename.length > 0xffff) throw new Error(`Profile ZIP entry name is too long: ${record.entryName}`);
-  const usesZip64Size = record.forceZip64 || record.size >= ZIP32_MAX_VALUE;
-  const extra = usesZip64Size
-    ? buildZip64ExtraField([
-        { value: record.size, label: `${record.entryName} size` },
-        { value: record.size, label: `${record.entryName} compressed size` },
-      ])
-    : Buffer.alloc(0);
-  const header = Buffer.alloc(30);
-  header.writeUInt32LE(0x04034b50, 0);
-  header.writeUInt16LE(usesZip64Size ? 45 : 20, 4);
-  header.writeUInt16LE(record.usesDataDescriptor ? 0x0808 : 0x0800, 6);
-  header.writeUInt16LE(0, 8);
-  header.writeUInt16LE(record.dosTime, 10);
-  header.writeUInt16LE(record.dosDate, 12);
-  header.writeUInt32LE(record.usesDataDescriptor ? 0 : record.crc32, 14);
-  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.usesDataDescriptor ? 0 : record.size, 18);
-  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.usesDataDescriptor ? 0 : record.size, 22);
-  header.writeUInt16LE(filename.length, 26);
-  header.writeUInt16LE(extra.length, 28);
-  return Buffer.concat([header, filename, extra]);
-}
-
-function buildCentralDirectoryHeader(record: StoredZipEntryRecord) {
-  const filename = Buffer.from(record.entryName, "utf8");
-  const usesZip64Size = record.forceZip64 || record.size >= ZIP32_MAX_VALUE;
-  const usesZip64Offset = record.forceZip64 || record.localHeaderOffset >= ZIP32_MAX_VALUE;
-  const extraValues: Array<{ value: number; label: string }> = [];
-  if (usesZip64Size) {
-    extraValues.push(
-      { value: record.size, label: `${record.entryName} size` },
-      { value: record.size, label: `${record.entryName} compressed size` },
-    );
-  }
-  if (usesZip64Offset) {
-    extraValues.push({ value: record.localHeaderOffset, label: `${record.entryName} offset` });
-  }
-  const extra = buildZip64ExtraField(extraValues);
-  const header = Buffer.alloc(46);
-  header.writeUInt32LE(0x02014b50, 0);
-  header.writeUInt16LE(usesZip64Size || usesZip64Offset ? 45 : 20, 4);
-  header.writeUInt16LE(usesZip64Size || usesZip64Offset ? 45 : 20, 6);
-  header.writeUInt16LE(record.usesDataDescriptor ? 0x0808 : 0x0800, 8);
-  header.writeUInt16LE(0, 10);
-  header.writeUInt16LE(record.dosTime, 12);
-  header.writeUInt16LE(record.dosDate, 14);
-  header.writeUInt32LE(record.crc32, 16);
-  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.size, 20);
-  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.size, 24);
-  header.writeUInt16LE(filename.length, 28);
-  header.writeUInt16LE(extra.length, 30);
-  header.writeUInt16LE(0, 32);
-  header.writeUInt16LE(0, 34);
-  header.writeUInt16LE(0, 36);
-  header.writeUInt32LE(0, 38);
-  header.writeUInt32LE(usesZip64Offset ? ZIP32_MAX_VALUE : record.localHeaderOffset, 42);
-  return Buffer.concat([header, filename, extra]);
-}
-
-function buildStoredZipDataDescriptor(record: StoredZipEntryRecord) {
-  const usesZip64Size = record.forceZip64 || record.size >= ZIP32_MAX_VALUE;
-  const descriptor = Buffer.alloc(usesZip64Size ? 24 : 16);
-  descriptor.writeUInt32LE(0x08074b50, 0);
-  descriptor.writeUInt32LE(record.crc32, 4);
-  if (usesZip64Size) {
-    writeZip64Value(descriptor, record.size, 8, `${record.entryName} descriptor size`);
-    writeZip64Value(descriptor, record.size, 16, `${record.entryName} descriptor compressed size`);
-  } else {
-    descriptor.writeUInt32LE(record.size, 8);
-    descriptor.writeUInt32LE(record.size, 12);
-  }
-  return descriptor;
-}
-
-function buildEndOfCentralDirectory(
-  entryCount: number,
-  centralDirectorySize: number,
-  centralDirectoryOffset: number,
-  zip64RecordOffset: number,
-  forceZip64 = false,
-) {
-  const usesZip64 =
-    forceZip64 ||
-    entryCount >= ZIP16_MAX_VALUE ||
-    centralDirectorySize >= ZIP32_MAX_VALUE ||
-    centralDirectoryOffset >= ZIP32_MAX_VALUE;
-  const header = Buffer.alloc(ZIP_EOCD_MIN_SIZE);
-  header.writeUInt32LE(0x06054b50, 0);
-  header.writeUInt16LE(0, 4);
-  header.writeUInt16LE(0, 6);
-  header.writeUInt16LE(usesZip64 ? ZIP16_MAX_VALUE : entryCount, 8);
-  header.writeUInt16LE(usesZip64 ? ZIP16_MAX_VALUE : entryCount, 10);
-  header.writeUInt32LE(usesZip64 ? ZIP32_MAX_VALUE : centralDirectorySize, 12);
-  header.writeUInt32LE(usesZip64 ? ZIP32_MAX_VALUE : centralDirectoryOffset, 16);
-  header.writeUInt16LE(0, 20);
-  if (!usesZip64) return header;
-
-  const zip64End = Buffer.alloc(ZIP64_EOCD_MIN_SIZE);
-  zip64End.writeUInt32LE(ZIP64_EOCD_SIGNATURE, 0);
-  writeZip64Value(zip64End, ZIP64_EOCD_MIN_SIZE - 12, 4, "ZIP64 end record size");
-  zip64End.writeUInt16LE(45, 12);
-  zip64End.writeUInt16LE(45, 14);
-  zip64End.writeUInt32LE(0, 16);
-  zip64End.writeUInt32LE(0, 20);
-  writeZip64Value(zip64End, entryCount, 24, "ZIP64 entries on disk");
-  writeZip64Value(zip64End, entryCount, 32, "ZIP64 entry count");
-  writeZip64Value(zip64End, centralDirectorySize, 40, "ZIP64 central directory size");
-  writeZip64Value(zip64End, centralDirectoryOffset, 48, "ZIP64 central directory offset");
-
-  const locator = Buffer.alloc(ZIP64_EOCD_LOCATOR_SIZE);
-  locator.writeUInt32LE(ZIP64_EOCD_LOCATOR_SIGNATURE, 0);
-  locator.writeUInt32LE(0, 4);
-  writeZip64Value(locator, zip64RecordOffset, 8, "ZIP64 end record offset");
-  locator.writeUInt32LE(1, 16);
-  return Buffer.concat([zip64End, locator, header]);
-}
-
 async function writeStoredZipFileEntry(
   output: FileHandle,
   source: StoredZipEntrySource,
@@ -308,7 +157,7 @@ async function writeStoredZipFileEntry(
   skipFailedFileEntries: boolean,
   forceZip64: boolean,
   onOmittedEntry?: (entryName: string) => void,
-): Promise<{ record: StoredZipEntryRecord; position: number } | null> {
+): Promise<{ record: ZipEntryRecord; position: number } | null> {
   const fileSource = "filePath" in source ? source : null;
   const tolerateSourceChanges = fileSource?.tolerateSourceChanges === true;
   const entryStart = position;
@@ -341,7 +190,7 @@ async function writeStoredZipFileEntry(
     assertZipSafeInteger(position, `${entryName} offset`);
 
     const crc32 = sourceData ? crc32Buffer(sourceData) : 0;
-    const record: StoredZipEntryRecord = {
+    const record: ZipEntryRecord = {
       entryName,
       crc32,
       size,
@@ -456,7 +305,7 @@ export async function writeStoredZipArchive(
   } = {},
 ) {
   const output = await open(outputPath, "w", PRIVATE_FILE_MODE);
-  const records: StoredZipEntryRecord[] = [];
+  const records: ZipEntryRecord[] = [];
   const omittedEntries: string[] = [];
   const recordOmission = (entryName: string) => {
     omittedEntries.push(entryName);
