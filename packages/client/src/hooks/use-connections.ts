@@ -1005,6 +1005,9 @@ export function useRetryClaudeCodeDownload() {
   });
 }
 
+/** The last login the connection window saw, kept while it is closed, so a sign-in that ends meanwhile is noticed. */
+let lastClaudeAccount: NonNullable<ClaudeCodeStatus["signIn"]>["account"] | undefined;
+
 /**
  * Sign in to Claude from the connection window (desktop app): Claude Code opens the browser on this computer. `status`
  * is the window's useClaudeCodeStatus answer: once it turns signed in, what the window read from the login (the model
@@ -1013,22 +1016,21 @@ export function useRetryClaudeCodeDownload() {
 export function useClaudeSignIn(status: ClaudeCodeStatus | undefined) {
   const qc = useQueryClient();
   const account = status?.signIn?.account;
-  const lastAccount = useRef(account);
   useEffect(() => {
-    if (account === "signed_in" && lastAccount.current !== undefined && lastAccount.current !== "signed_in") {
+    if (!account) return;
+    if (account === "signed_in" && lastClaudeAccount !== undefined && lastClaudeAccount !== "signed_in") {
       void qc.invalidateQueries({ queryKey: connectionKeys.all });
     }
-    lastAccount.current = account;
+    lastClaudeAccount = account;
   }, [account, qc]);
-  const onSuccess = (status: ClaudeCodeStatus) => qc.setQueryData(connectionKeys.claudeCode(), status);
-  const start = useMutation({
-    mutationFn: () => api.post<ClaudeCodeStatus>("/connections/claude-code/sign-in"),
-    onSuccess,
+  const press = (path: string) => ({
+    // A status read already on its way must not land after this answer and undo it.
+    onMutate: () => qc.cancelQueries({ queryKey: connectionKeys.claudeCode() }),
+    mutationFn: () => api.post<ClaudeCodeStatus>(path),
+    onSuccess: (status: ClaudeCodeStatus) => qc.setQueryData(connectionKeys.claudeCode(), status),
   });
-  const cancel = useMutation({
-    mutationFn: () => api.post<ClaudeCodeStatus>("/connections/claude-code/sign-in/cancel"),
-    onSuccess,
-  });
+  const start = useMutation(press("/connections/claude-code/sign-in"));
+  const cancel = useMutation(press("/connections/claude-code/sign-in/cancel"));
   return { start, cancel };
 }
 

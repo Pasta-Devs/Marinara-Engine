@@ -27,6 +27,7 @@ import {
 import {
   asPersonAction,
   outsidePersonAction,
+  claudeSignInAdvice,
   compareVersions,
   createClaudeCodeResolver,
   createClaudeSignIn,
@@ -573,6 +574,8 @@ if (args[0] === "auth" && args[1] === "status") {
       "https://platform.claude.com/oauth/code/callback?code=${ONE_TIME}&state=${ONE_TIME} for ${SECRET_EMAIL}\\n");
     process.exit(1);
   } else {
+    // Windows ends a process outright, so there this exits at once.
+    if (mode === "slow-stop") process.on("SIGTERM", () => setTimeout(() => process.exit(143), 800));
     setInterval(() => {}, 60_000);
   }
 }
@@ -592,9 +595,12 @@ async function until(check: () => boolean | Promise<boolean>, what: string, ms =
   assert.fail(`timed out waiting until ${what}`);
 }
 
-/** A sign-in over a fresh fake Claude Code; `mode` is what its `auth login` does: succeed, fail or hang. */
+/**
+ * A sign-in over a fresh fake Claude Code; `mode` is what its `auth login` does: succeed, fail or hang (slow-stop:
+ * hang, and take a moment to exit when asked to stop).
+ */
 async function withFakeClaude(
-  mode: "succeed" | "fail" | "hang",
+  mode: "succeed" | "fail" | "hang" | "slow-stop",
   check: (fake: {
     signIn: ReturnType<typeof createClaudeSignIn>;
     calls: (prefix: string) => Promise<number>;
@@ -675,6 +681,54 @@ try {
           assert.deepEqual(await signIn.status(), { account: "signed_out", state: "idle", error: null });
           await until(() => !alive(pid), "the sign-in command exits");
         }),
+    },
+    {
+      name: "a press right after Cancel starts no second sign-in command until the cancelled one has exited",
+      run: () =>
+        withFakeClaude("slow-stop", async ({ signIn, calls, loginPid }) => {
+          signIn.start();
+          await until(waiting(signIn), "the browser waits");
+          const first = await loginPid();
+          signIn.cancel();
+          signIn.start();
+          while (alive(first)) {
+            assert.equal(await calls("auth login"), 1, "no second sign-in command while the first one runs");
+            await sleep(20);
+          }
+          await until(async () => (await calls("auth login")) === 2, "the second sign-in command starts");
+          await until(waiting(signIn), "the browser waits again");
+        }),
+    },
+    {
+      name: "a status read that overlaps a press reports the sign-in, not idle",
+      run: () =>
+        withFakeClaude("hang", async ({ signIn }) => {
+          const read = signIn.status();
+          signIn.start();
+          assert.notEqual((await read).state, "idle");
+        }),
+    },
+    {
+      name: "a cut stderr tail drops the piece of a word at its start",
+      run: async () => {
+        const script = "process.stderr.write('x'.repeat(5000) + ' the reason')";
+        const { stderr } = await runClaudeCodeCommand(process.execPath, ["-e", script]).ended;
+        assert.equal(stderr.trim(), "the reason");
+      },
+    },
+    {
+      name: "the error advice names the Sign in button only in the desktop app, and not for a connection with its own key",
+      run: () => {
+        try {
+          process.env.MARINARA_PACKAGED_APP = "true";
+          assert.match(claudeSignInAdvice("run claude login", false), /press Sign in$/u);
+          assert.equal(claudeSignInAdvice("run claude login", true), "run claude login");
+          delete process.env.MARINARA_PACKAGED_APP;
+          assert.equal(claudeSignInAdvice("run claude login", false), "run claude login");
+        } finally {
+          delete process.env.MARINARA_PACKAGED_APP;
+        }
+      },
     },
     {
       name: "the time limit stops the sign-in command and ends as failed",

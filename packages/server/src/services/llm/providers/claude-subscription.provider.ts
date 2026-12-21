@@ -117,12 +117,13 @@ export function loadSdk(): Promise<SdkModule> {
   return cachedSdk;
 }
 
-function formatClaudeSdkError(err: unknown): string {
+function formatClaudeSdkError(err: unknown, ownKey: boolean): string {
   const parts = collectSdkErrorDetails(err);
   const message = parts.length > 0 ? parts.join(" | ") : err instanceof Error ? err.message : String(err);
   if (/Claude Code request failed/i.test(message)) {
     return `${message}. ${claudeSignInAdvice(
       `Confirm \`claude login\` was run by the same OS user/HOME as the Marinara server, or set ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN in the server environment. HOME=${process.env.HOME ?? "unset"}`,
+      ownKey,
     )}.`;
   }
   return message;
@@ -726,7 +727,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
         options.model,
         resumeSessionId ?? "fold-path",
       );
-      const friendly = formatClaudeSdkError(err);
+      const friendly = formatClaudeSdkError(err, !!this.apiKey);
       throw new Error(`Claude (Subscription) request failed: ${friendly}`);
     } finally {
       if (options.signal) options.signal.removeEventListener("abort", onUpstreamAbort);
@@ -776,6 +777,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       throw new Error(
         `Claude (Subscription) returned no content. ${claudeSignInAdvice(
           "Check that `claude login` was run for the same HOME/user as the Marinara server, then retry with LOG_LEVEL=debug if needed",
+          !!this.apiKey,
         )} (${diagnostic}).`,
       );
     }

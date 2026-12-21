@@ -79,7 +79,9 @@ export function runClaudeCodeCommand(
     if (stdout.length < STDOUT_LIMIT) stdout += chunk.slice(0, STDOUT_LIMIT - stdout.length);
   });
   child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
-    stderr = (stderr + chunk).slice(-STDERR_TAIL);
+    const text = stderr + chunk;
+    // A cut can start inside a word; drop that piece, so no part of a long code survives it.
+    stderr = text.length > STDERR_TAIL ? text.slice(-STDERR_TAIL).replace(/^\S*/u, "") : text;
   });
   let exited = false;
   const ended = new Promise<ClaudeCodeCommandEnd>((resolve, reject) => {

@@ -390,6 +390,8 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
   let failure: string | null = null;
   let account: { at: number; value: Promise<ClaudeAccount> } | null = null;
   let lastAccount: ClaudeAccount = "unknown";
+  /** Settles once a cancelled sign-in's Claude Code has exited; the next login waits for it. */
+  let stopping: Promise<unknown> = Promise.resolve();
 
   /** Asks Claude Code whether it has a login. Never throws. */
   async function check(program: string): Promise<ClaudeAccount> {
@@ -412,10 +414,14 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
   function readAccount(): Promise<ClaudeAccount> {
     if (!account || Date.now() - account.at > cacheMs) {
       // Without a person's action the program is not downloaded: no Claude Code yet reads as unknown.
-      const value = sources
+      const value: Promise<ClaudeAccount> = sources
         .program()
         .then(check, () => "unknown" as const)
-        .then((answer) => (lastAccount = answer));
+        .then((answer) => {
+          // A read that a sign-in dropped from the cache says nothing about that sign-in.
+          if (account?.value === value) lastAccount = answer;
+          return answer;
+        });
       account = { at: Date.now(), value };
     }
     return account.value;
@@ -427,6 +433,9 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
     if (run.cancelled) return;
     // Someone may have signed in another way meanwhile.
     if ((await check(program)) === "signed_in" || run.cancelled) return;
+    // A cancelled sign-in's Claude Code may still be exiting.
+    await stopping;
+    if (run.cancelled) return;
     let command: ClaudeCodeCommand;
     try {
       command = sources.run(program, ["auth", "login"]);
@@ -468,7 +477,10 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
     const run = current;
     if (!run) return;
     run.cancelled = true;
-    run.command?.stop();
+    if (run.command) {
+      stopping = run.command.ended.catch(() => undefined);
+      run.command.stop();
+    }
     current = null;
     account = null;
     logger.info("[claude-subscription] Sign-in to Claude cancelled");
@@ -476,15 +488,18 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
 
   return {
     async status(): Promise<ClaudeSignInStatus> {
-      if (current) return { account: lastAccount, state: current.state, error: null };
-      const answer = await readAccount();
-      return { account: answer, state: failure ? "failed" : "idle", error: failure };
+      const answer = current ? null : await readAccount();
+      // A sign-in may have started while Claude Code was asked.
+      const run = current;
+      if (run) return { account: lastAccount, state: run.state, error: null };
+      return { account: answer ?? lastAccount, state: failure ? "failed" : "idle", error: failure };
     },
 
     /** Starts the sign-in, or joins the one running. Run it as a person's action, so Claude Code may download. */
     start(): void {
       if (current) return;
       failure = null;
+      account = null;
       const run: Run = { state: "starting", cancelled: false };
       current = run;
       signIn(run)
@@ -528,11 +543,11 @@ export const claudeSignIn = createClaudeSignIn({ program: claudeCodeProgram, run
 
 /**
  * Advice on signing in for an error text, without its full stop: the connection window's button in the desktop app,
- * `elsewhere` (a `claude login` hint) otherwise.
+ * `elsewhere` (a `claude login` hint) otherwise. A connection with its own key gets no button, so `elsewhere` too.
  */
-export function claudeSignInAdvice(elsewhere: string): string {
-  return getHostCapabilities().browserSignIn
-    ? "Open this connection on the computer that runs Marinara and press Sign in"
+export function claudeSignInAdvice(elsewhere: string, ownKey: boolean): string {
+  return getHostCapabilities().browserSignIn && !ownKey
+    ? "If Claude Code is not signed in, open this connection on the computer that runs Marinara and press Sign in"
     : elsewhere;
 }
 
