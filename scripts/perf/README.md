@@ -128,9 +128,9 @@ scripts the launcher runs or the storage format run the two `termux` jobs on the
 
 ## Footprint
 
-`footprint.mjs` records what the Engine costs a machine: the time from start to ready, the number of processes, memory
-per process and in total when ready and again after an idle period, and CPU use averaged over that period. It is the
-baseline for the desktop app in #11270. It runs on macOS, Linux and Windows and needs a production build (`pnpm build`).
+`footprint.mjs` records what the Engine costs a machine: the time from start to ready, the number of processes and
+their total memory when ready and again after an idle period, memory per process after that period, and CPU use
+averaged over it. It is the baseline for the desktop app in #11270. It runs on macOS, Linux and Windows and needs a production build (`pnpm build`).
 
 ```sh
 node scripts/perf/footprint.mjs server                  # the built server alone
@@ -161,8 +161,9 @@ How to read it:
 
 - Memory at ready includes start-up garbage that the next collection frees, so the reading after the idle period is the
   one to compare.
-- Idle CPU is a percentage of one core. Headless Chromium paints in software, so animations cost more CPU here than in
-  a browser that paints on the GPU.
+- Idle CPU is a percentage of one core, from each process's CPU time at the two readings, so a process that exits
+  during the period is not counted. Headless Chromium paints in software, so animations cost more CPU here than in a
+  browser that paints on the GPU.
 - The server runs with `NODE_ENV=production`, `LOG_LEVEL=info` with request lines off and JSON log lines, so the script
   can read its start-up timeline. Everything else is the default.
 - Run it on an otherwise quiet machine and compare runs on the same machine. Readings move by tens of MiB between

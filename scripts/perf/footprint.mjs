@@ -129,11 +129,16 @@ function memoryTotals(processes) {
 
 /**
  * One group of processes at ready and after the idle period: counts, memory totals, and CPU used between the two
- * listings as a percentage of one core. A process that started during the period counts all of its CPU time.
+ * listings as a percentage of one core. A process that started during the period counts all of its CPU time, and so
+ * does one whose counter went down (another process took the pid). One that exited before the second listing drops out.
  */
 export function summarizeGroup(ready, idle, elapsedMs) {
   const cpuAtReady = new Map(ready.map((proc) => [proc.pid, proc.cpuMs]));
-  const cpuPercent = (proc) => (Math.max(0, proc.cpuMs - (cpuAtReady.get(proc.pid) ?? 0)) / elapsedMs) * 100;
+  const cpuUsed = (proc) => {
+    const before = cpuAtReady.get(proc.pid) ?? 0;
+    return proc.cpuMs >= before ? proc.cpuMs - before : proc.cpuMs;
+  };
+  const cpuPercent = (proc) => (cpuUsed(proc) / elapsedMs) * 100;
   const round = (value) => Math.round(value * 100) / 100;
   return {
     atReady: { processes: ready.length, memory: memoryTotals(ready) },
@@ -225,7 +230,7 @@ async function freePort() {
   return port;
 }
 
-async function startServer(dataDir, envFile) {
+async function startServer(dataDir, envFile, own) {
   if (!existsSync(SERVER_ENTRY)) throw new Error(`No server build at ${SERVER_ENTRY}. Run pnpm build first.`);
   const port = await freePort();
   const started = performance.now();
@@ -257,6 +262,13 @@ async function startServer(dataDir, envFile) {
     }
   });
   const exited = new Promise((done) => child.once("exit", done));
+  own(async () => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    child.kill("SIGTERM");
+    const timer = setTimeout(() => child.kill("SIGKILL"), 15_000);
+    await exited;
+    clearTimeout(timer);
+  });
   await new Promise((done, fail) => {
     const timer = setTimeout(() => fail(new Error("The server was not ready within 3 minutes")), 180_000);
     child.on("message", (message) => {
@@ -269,41 +281,34 @@ async function startServer(dataDir, envFile) {
       fail(new Error(`The server exited (code ${code}) before it was ready`));
     });
   });
-  return {
-    pid: child.pid,
-    port,
-    readyMs: Math.round(performance.now() - started),
-    timeline: () => timeline,
-    async stop() {
-      if (child.exitCode !== null || child.signalCode !== null) return;
-      child.kill("SIGTERM");
-      const timer = setTimeout(() => child.kill("SIGKILL"), 15_000);
-      await exited;
-      clearTimeout(timer);
-    },
-  };
+  return { pid: child.pid, port, readyMs: Math.round(performance.now() - started), timeline: () => timeline };
 }
 
-async function openBrowser(url) {
+async function openBrowser(url, own) {
   if (!existsSync(CLIENT_INDEX)) throw new Error(`No client build at ${CLIENT_INDEX}. Run pnpm build first.`);
   const { chromium } = await import("@playwright/test");
   const started = performance.now();
   // The full Chromium build in its new headless mode, which keeps a real browser's process layout. launchServer
-  // gives the browser's pid; a plain launch() hides it.
-  const server = await chromium.launchServer({ channel: "chromium", headless: true });
-  const browser = await chromium.connect(server.wsEndpoint());
+  // gives the browser's pid; a plain launch() hides it. Signals are main's: Playwright's own Ctrl+C handler exits
+  // before the server is stopped.
+  const server = await chromium.launchServer({
+    channel: "chromium",
+    headless: true,
+    handleSIGINT: false,
+    handleSIGTERM: false,
+    handleSIGHUP: false,
+  });
+  let browser;
+  own(async () => {
+    await browser?.close().catch(() => {});
+    await server.close();
+  });
+  browser = await chromium.connect(server.wsEndpoint());
   const page = await browser.newPage();
   await page.goto(url, { waitUntil: "load" });
   // The first screen fetches its data after load; stop waiting after 15 s if the page keeps polling.
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-  return {
-    pid: server.process().pid,
-    loadMs: Math.round(performance.now() - started),
-    async close() {
-      await browser.close().catch(() => {});
-      await server.close();
-    },
-  };
+  return { pid: server.process().pid, loadMs: Math.round(performance.now() - started) };
 }
 
 function machine() {
@@ -443,7 +448,7 @@ async function main(argv) {
   if (
     values.help ||
     !["server", "browser", "tree"].includes(mode) ||
-    !(idleSeconds >= 1) ||
+    !(idleSeconds >= 1 && idleSeconds * 1000 <= 2 ** 31 - 1) || // setTimeout's longest delay
     (mode === "tree" && !Number.isSafeInteger(rootPid))
   ) {
     (values.help ? process.stdout : process.stderr).write(`${USAGE}\n`);
@@ -454,8 +459,20 @@ async function main(argv) {
   const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
   const report = { mode, version, commit: commit(), machine: machine(), idleSeconds };
   const tempDir = mkdtempSync(join(os.tmpdir(), "marinara-footprint-"));
+  // What the script starts (newest first) and its temporary folder go once: at the end, on an error, or on Ctrl+C or a
+  // kill. In tree mode the measured process is not the script's, so it keeps running.
+  const stops = [];
+  const own = (stop) => stops.unshift(stop);
+  let cleanedUp;
+  const cleanUp = () =>
+    (cleanedUp ??= (async () => {
+      for (const stop of stops) await stop();
+      rmSync(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    })());
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, () => void cleanUp().finally(() => process.exit(128 + os.constants.signals[signal])));
+  }
   let server;
-  let browser;
   try {
     const roots = {};
     if (mode === "tree") {
@@ -465,12 +482,13 @@ async function main(argv) {
       server = await startServer(
         values["data-dir"] ? resolve(values["data-dir"]) : join(tempDir, "data"),
         join(tempDir, ".env"),
+        own,
       );
       roots.server = server.pid;
       report.startup = { serverReadyMs: server.readyMs };
       if (mode === "browser") {
         process.stderr.write("Opening the app in headless Chromium...\n");
-        browser = await openBrowser(`http://127.0.0.1:${server.port}/`);
+        const browser = await openBrowser(`http://127.0.0.1:${server.port}/`, own);
         roots.browser = browser.pid;
         report.startup.pageLoadMs = browser.loadMs;
       }
@@ -497,9 +515,7 @@ async function main(argv) {
     );
     if (server) report.startup.serverTimeline = server.timeline();
   } finally {
-    await browser?.close();
-    await server?.stop();
-    rmSync(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    await cleanUp();
   }
 
   process.stdout.write(`${formatReport(report)}\n`);

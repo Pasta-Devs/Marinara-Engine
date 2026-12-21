@@ -125,16 +125,16 @@ await runNamedCases([
         { pid: 1, name: "a", rss: 150, footprint: 60, cpuMs: 1_600 },
         // Started during the idle period: all of its CPU time counts.
         { pid: 3, name: "c", rss: 10, footprint: 5, cpuMs: 400 },
-        // Less CPU time than before means another process took the pid: never negative.
+        // Less CPU time than before means another process took the pid: it started in the period, so all of it counts.
         { pid: 4, name: "e", rss: 10, footprint: 5, cpuMs: 10 },
       ];
       const group = summarizeGroup(ready, idle, 2_000);
       assert.deepEqual(group.atReady, { processes: 3, memory: { rss: 310 } });
       assert.deepEqual(group.afterIdle, { processes: 3, memory: { rss: 170, footprint: 70 } });
-      assert.equal(group.idleCpuPercent, 50);
+      assert.equal(group.idleCpuPercent, 50.5);
       assert.deepEqual(
         group.processes.map((proc) => proc.idleCpuPercent),
-        [30, 20, 0],
+        [30, 20, 0.5],
       );
     },
   },
