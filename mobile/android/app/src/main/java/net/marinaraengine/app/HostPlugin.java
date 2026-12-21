@@ -1,0 +1,376 @@
+package net.marinaraengine.app;
+
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.net.http.SslError;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.HttpAuthHandler;
+import android.webkit.SslErrorHandler;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebViewDatabase;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
+import androidx.webkit.WebViewFeature;
+import com.getcapacitor.Bridge;
+import com.getcapacitor.BridgeWebViewClient;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
+import java.net.URL;
+import java.net.UnknownHostException;
+import javax.net.ssl.SSLException;
+
+/**
+ * The Engine the app shows, and the connect screen's native half.
+ *
+ * <p>Capacitor's bridge serves only the app's own origin (https://localhost), where the connect screen runs. The app's
+ * capacitor.config.json names no server.url and no allowNavigation, so Bridge.setAllowedOriginRules gives the bridge
+ * script and its message listener to that origin alone. The chosen Engine loads into the same web view without the
+ * bridge. The web view's pages stay on those two origins: any other page opens in the system browser.
+ */
+@CapacitorPlugin(name = "Host")
+public class HostPlugin extends Plugin {
+
+    /** The launcher shortcut's action (res/xml/shortcuts.xml): show the connect screen. */
+    static final String ACTION_CHANGE_SERVER = "net.marinaraengine.app.CHANGE_SERVER";
+
+    private static final String PREFERENCES = "host";
+    private static final String ADDRESS = "address";
+    private static final int TIMEOUT_MS = 8000;
+    private static final int MAX_REDIRECTS = 3;
+
+    /** The saved Engine origin, such as http://192.168.1.50:7860, or null before the first connection. */
+    private volatile String saved;
+    /** Whether the connect screen opens the saved Engine without waiting for a tap. */
+    private volatile boolean autoConnect;
+    /** Why the connect screen is showing: an error code that mobile/connect/strings.mjs explains, or null. */
+    private volatile String reason;
+    /** Whether the web view shows, or is loading, the Engine rather than the connect screen. */
+    private volatile boolean onHost;
+    /** Set when the web view switches between the connect screen and the Engine: that page starts a new history. */
+    private volatile boolean resetHistory;
+
+    private OnBackPressedCallback back;
+
+    @Override
+    public void load() {
+        saved = preferences().getString(ADDRESS, null);
+        autoConnect = saved != null;
+        getBridge().setWebViewClient(new HostWebViewClient(getBridge()));
+        // Back goes through the web view's history, then leaves the app.
+        back = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = getBridge().getWebView();
+                if (webView.canGoBack()) webView.goBack();
+            }
+        };
+        getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), back);
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        if (ACTION_CHANGE_SERVER.equals(intent.getAction())) showConnectScreen(null);
+    }
+
+    @Override
+    protected void handleOnPause() {
+        // The Engine's sign-in cookie lasts a year: write it to disk before Android may stop the app.
+        CookieManager.getInstance().flush();
+    }
+
+    /** What the connect screen shows when it opens: the saved address, whether to open it, and why it is showing. */
+    @PluginMethod
+    public void state(PluginCall call) {
+        JSObject state = new JSObject();
+        state.put("address", saved == null ? "" : saved);
+        state.put("autoConnect", autoConnect);
+        if (reason != null) state.put("error", reason);
+        // Once: when the screen opens again (Change server, a reload) it waits for a tap.
+        autoConnect = false;
+        reason = null;
+        call.resolve(state);
+    }
+
+    /** Checks that an address answers, then saves and opens it. Resolves with an error code when it does not. */
+    @PluginMethod
+    public void connect(PluginCall call) {
+        // Capacitor runs plugin methods on its own thread, so the check can wait for the network here.
+        String origin = toOrigin(call.getString("address", ""));
+        Check check;
+        if (!bridgeStaysHome()) check = Check.failed("webview", 0);
+        else if (origin == null) check = Check.failed("invalid", 0);
+        else check = check(origin);
+        JSObject result = new JSObject();
+        if (check.error != null) {
+            result.put("error", check.error);
+            if (check.status != 0) result.put("status", check.status);
+            call.resolve(result);
+            return;
+        }
+        preferences().edit().putString(ADDRESS, check.origin).apply();
+        call.resolve(result);
+        getBridge()
+            .executeOnMainThread(() -> {
+                saved = check.origin;
+                onHost = true;
+                resetHistory = true;
+                getBridge().getWebView().loadUrl(check.origin + "/");
+            });
+    }
+
+    /** Shows the connect screen, with the reason it is showing (an error code) or null when the user asked for it. */
+    void showConnectScreen(String why) {
+        reason = why;
+        autoConnect = false;
+        onHost = false;
+        resetHistory = true;
+        getBridge().getWebView().loadUrl(getBridge().getLocalUrl() + "/");
+    }
+
+    /**
+     * Whether Capacitor could keep its bridge to the app's origin. An old Android System WebView (it updates from
+     * Google Play) without these features gets the bridge as addJavascriptInterface, which every page and frame can
+     * call, so the app never opens an Engine in it.
+     */
+    private static boolean bridgeStaysHome() {
+        return (
+            WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        );
+    }
+
+    private SharedPreferences preferences() {
+        return getContext().getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+    }
+
+    private void openOutside(Uri url) {
+        try {
+            getContext().startActivity(new Intent(Intent.ACTION_VIEW, url));
+        } catch (ActivityNotFoundException ignored) {
+            // No app opens web pages: the link does nothing.
+        }
+    }
+
+    // The address check
+
+    static final class Check {
+
+        String origin;
+        String error;
+        int status;
+
+        static Check failed(String error, int status) {
+            Check check = new Check();
+            check.error = error;
+            check.status = status;
+            return check;
+        }
+    }
+
+    /**
+     * Whether an Engine answers at an origin. Any HTTP answer below 500 counts: a 401 or 403 means the host wants a
+     * sign-in, which the web view then shows. /api/health answers even a device the Engine refuses. A redirect to the
+     * same host (http to https, another port) moves the origin, so the web view does not leave it on the first page.
+     */
+    static Check check(String origin) {
+        String current = origin;
+        for (int redirects = 0; ; redirects++) {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(current + "/api/health").openConnection();
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(TIMEOUT_MS);
+                connection.setReadTimeout(TIMEOUT_MS);
+                connection.setUseCaches(false);
+                int status = connection.getResponseCode();
+                String moved = status >= 300 && status < 400 ? movedOrigin(current, connection.getHeaderField("Location")) : null;
+                if (moved != null && !moved.equals(current) && redirects < MAX_REDIRECTS) {
+                    current = moved;
+                    continue;
+                }
+                if (status >= 500) return Check.failed("server", status);
+                Check check = new Check();
+                check.origin = current;
+                return check;
+            } catch (UnknownHostException e) {
+                return Check.failed("not_found", 0);
+            } catch (SocketTimeoutException e) {
+                return Check.failed("timeout", 0);
+            } catch (SSLException e) {
+                return Check.failed("certificate", 0);
+            } catch (IOException | RuntimeException e) {
+                return Check.failed("unreachable", 0);
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }
+    }
+
+    /** The origin of an http or https address that holds nothing else, or null. The page sends URL.origin. */
+    static String toOrigin(String address) {
+        Uri uri = Uri.parse(address.trim());
+        String scheme = uri.getScheme();
+        String path = uri.getPath();
+        boolean bare =
+            uri.getHost() != null &&
+            !uri.getHost().isEmpty() &&
+            uri.getUserInfo() == null &&
+            (path == null || path.isEmpty() || path.equals("/")) &&
+            uri.getQuery() == null &&
+            uri.getFragment() == null;
+        return bare && ("http".equals(scheme) || "https".equals(scheme)) ? scheme + "://" + uri.getEncodedAuthority() : null;
+    }
+
+    /** Where a redirect from origin/api/health goes, as an origin, when it stays on the same host; else null. */
+    static String movedOrigin(String origin, String location) {
+        if (location == null) return null;
+        try {
+            URL from = new URL(origin);
+            URL to = new URL(new URL(origin + "/api/health"), location);
+            boolean web = to.getProtocol().equals("http") || to.getProtocol().equals("https");
+            if (!web || to.getUserInfo() != null || !to.getHost().equalsIgnoreCase(from.getHost())) return null;
+            return to.getProtocol() + "://" + to.getAuthority();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Whether a URL has an origin's scheme, host and port. */
+    static boolean sameOrigin(Uri url, String origin) {
+        if (url == null || origin == null || url.getScheme() == null || url.getHost() == null) return false;
+        Uri other = Uri.parse(origin);
+        return (
+            url.getScheme().equalsIgnoreCase(other.getScheme()) &&
+            url.getHost().equalsIgnoreCase(other.getHost()) &&
+            port(url) == port(other)
+        );
+    }
+
+    private static int port(Uri uri) {
+        if (uri.getPort() != -1) return uri.getPort();
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+    }
+
+    // Sign-in for a host that answers with an HTTP Basic challenge
+
+    private void askForSignIn(HttpAuthHandler handler, String host, String realm) {
+        // Only the chosen Engine may ask; another site's challenge is refused without a dialog.
+        String engineHost = saved == null ? null : Uri.parse(saved).getHost();
+        if (host == null || !host.equalsIgnoreCase(engineHost)) {
+            handler.cancel();
+            return;
+        }
+        // Android's own store for web view sign-ins, in the app's private data. The app never logs them.
+        WebViewDatabase passwords = WebViewDatabase.getInstance(getContext());
+        if (handler.useHttpAuthUsernamePassword()) {
+            String[] remembered = passwords.getHttpAuthUsernamePassword(host, realm);
+            if (remembered != null && remembered[0] != null && remembered[1] != null) {
+                handler.proceed(remembered[0], remembered[1]);
+                return;
+            }
+        }
+        View form = View.inflate(getContext(), R.layout.sign_in, null);
+        EditText user = form.findViewById(R.id.sign_in_user);
+        EditText password = form.findViewById(R.id.sign_in_password);
+        CheckBox remember = form.findViewById(R.id.sign_in_remember);
+        new AlertDialog.Builder(getActivity())
+            .setTitle(R.string.sign_in_title)
+            .setMessage(getContext().getString(R.string.sign_in_message, host))
+            .setView(form)
+            .setPositiveButton(R.string.sign_in_button, (dialog, which) -> {
+                String name = user.getText().toString();
+                String secret = password.getText().toString();
+                if (remember.isChecked()) passwords.setHttpAuthUsernamePassword(host, realm, name, secret);
+                else passwords.clearHttpAuthUsernamePassword();
+                handler.proceed(name, secret);
+            })
+            .setNegativeButton(R.string.sign_in_cancel, (dialog, which) -> handler.cancel())
+            .setOnCancelListener(dialog -> handler.cancel())
+            .show();
+    }
+
+    private static String reasonFor(int errorCode) {
+        switch (errorCode) {
+            case WebViewClient.ERROR_HOST_LOOKUP:
+                return "not_found";
+            case WebViewClient.ERROR_TIMEOUT:
+                return "timeout";
+            case WebViewClient.ERROR_FAILED_SSL_HANDSHAKE:
+                return "certificate";
+            case WebViewClient.ERROR_CONNECT:
+                return "unreachable";
+            default:
+                return "load_failed";
+        }
+    }
+
+    private class HostWebViewClient extends BridgeWebViewClient {
+
+        HostWebViewClient(Bridge bridge) {
+            super(bridge);
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri url = request.getUrl();
+            String scheme = url.getScheme();
+            boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+            // Frames inside a page load as in a browser (they never get the bridge); so does the Engine itself.
+            if (web && (!request.isForMainFrame() || sameOrigin(url, saved))) return false;
+            // Capacitor's own rules for its origin and for other schemes: data: and blob: stay, mailto: and the
+            // like go to the app that handles them.
+            if (!web || sameOrigin(url, getBridge().getLocalUrl())) return super.shouldOverrideUrlLoading(view, request);
+            openOutside(url);
+            return true;
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            super.onReceivedError(view, request, error);
+            // The Engine's page did not load: the connect screen explains why, never the web view's error page.
+            // ERR_ABORTED is a load that another navigation replaced, not a failure.
+            boolean aborted = String.valueOf(error.getDescription()).contains("ERR_ABORTED");
+            if (request.isForMainFrame() && onHost && !aborted && sameOrigin(request.getUrl(), saved)) {
+                showConnectScreen(reasonFor(error.getErrorCode()));
+            }
+        }
+
+        @Override
+        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+            // The app never loads past a certificate the system does not trust, and has no way to accept one.
+            handler.cancel();
+            if (onHost && sameOrigin(Uri.parse(error.getUrl()), saved)) showConnectScreen("certificate");
+        }
+
+        @Override
+        public void onReceivedHttpAuthRequest(WebView view, HttpAuthHandler handler, String host, String realm) {
+            askForSignIn(handler, host, realm);
+        }
+
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            super.doUpdateVisitedHistory(view, url, isReload);
+            if (resetHistory && sameOrigin(Uri.parse(url), onHost ? saved : getBridge().getLocalUrl())) {
+                // The first page after a switch starts the history, so Back from it leaves the app.
+                resetHistory = false;
+                view.clearHistory();
+            }
+            back.setEnabled(view.canGoBack());
+        }
+    }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Only this page gets Capacitor's bridge, so it runs nothing but its own files. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Marinara Engine</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="connect.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="badge" id="heading"></span>
+        <h1 id="title"></h1>
+      </header>
+      <!-- Hidden until the app says what to show, so opening the saved Engine shows only "Connecting". -->
+      <form class="panel" novalidate hidden>
+        <label for="address" id="address-label"></label>
+        <input
+          id="address"
+          type="text"
+          inputmode="url"
+          autocomplete="url"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          aria-describedby="hint error"
+        />
+        <p class="error" id="error" role="alert"></p>
+        <button type="submit"></button>
+        <p class="hint" id="hint"><span></span> <a target="_blank" rel="noopener noreferrer"></a></p>
+      </form>
+      <p class="status" id="status" role="status"></p>
+    </main>
+  </body>
+</html>

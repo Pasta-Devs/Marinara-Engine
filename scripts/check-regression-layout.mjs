@@ -34,6 +34,7 @@ export const REGRESSION_AREAS = {
   lorebook: "lorebooks and their keyword matching",
   mari: "Mari's app-data tools: the handbooks and the reads and edits Mari makes to characters, chats, presets and more",
   multiplayer: "multiplayer rooms shared between peers: seats, rosters and shared Game sessions",
+  "native-apps": "the desktop and phone apps in desktop/ and mobile/: their windows, web views and connections",
   noodle: "Noodle, the creator and fan feed: posts, polls, mentions and the autopost scheduler",
   "professor-mari": "Professor Mari's workspace agent: its queue, skills, sandbox, file access and round reviews",
   prompt: "prompt assembly, macros, presets, context fit and regex scripts",

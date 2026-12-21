@@ -1,0 +1,19 @@
+# mobile/ is its own pnpm project, outside the root workspace, so a root install (start scripts, Docker, Termux, the
+# Windows installer) never downloads Capacitor. Install it with: pnpm --dir mobile install
+
+# Like the root, let pnpm fetch the exact packageManager pin.
+pmOnFail: download
+
+# The root workspace's supply-chain guardrails (see ../pnpm-workspace.yaml): delay newly published versions, keep
+# installs reproducible, refuse exotic transitive sources.
+minimumReleaseAge: 1440
+minimumReleaseAgeIgnoreMissingTime: false
+trustPolicy: off
+blockExoticSubdeps: true
+
+# No dependency here runs an install script. Gradle downloads the Android build's own dependencies when it builds.
+allowBuilds: {}
+
+autoInstallPeers: false
+# Share the root checkout's store, so a package both use is stored once.
+storeDir: ../.pnpm-store
