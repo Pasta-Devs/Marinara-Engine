@@ -17,6 +17,7 @@
 //   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0).
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
   appendFileSync,
@@ -111,7 +112,9 @@ async function windows() {
 
   const startMenuEntry = join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Marinara Engine.lnk");
   assert.ok(existsSync(startMenuEntry), `the Start menu entry is at ${startMenuEntry}`);
-  const program = powershell(`(New-Object -ComObject WScript.Shell).CreateShortcut('${startMenuEntry}').TargetPath`);
+  // A quote in a PowerShell string is written twice, for a user name such as O'Brien.
+  const quoted = startMenuEntry.replaceAll("'", "''");
+  const program = powershell(`(New-Object -ComObject WScript.Shell).CreateShortcut('${quoted}').TargetPath`);
   assert.ok(existsSync(program), `the Start menu entry opens ${program}`);
   const entry = uninstallEntry();
   assert.ok(entry?.QuietUninstallString, "Installed apps lists Marinara Engine with a quiet uninstall command");
@@ -139,17 +142,22 @@ async function windows() {
 }
 
 /**
- * Every file, link and folder below a folder: each file's size and each link's target.
+ * Every file, link and folder below a folder: each file's permissions and a digest of its bytes, and each link's
+ * target.
  * @param {string} top
  * @param {string} [at]
- * @param {Record<string, string | number>} [entries]
+ * @param {Record<string, string>} [entries]
  */
 function contents(top, at = top, entries = {}) {
   for (const entry of readdirSync(at, { withFileTypes: true })) {
     const path = join(at, entry.name);
     if (entry.isSymbolicLink()) entries[relative(top, path)] = `link to ${readlinkSync(path)}`;
     else if (entry.isDirectory()) contents(top, path, Object.assign(entries, { [relative(top, path)]: "folder" }));
-    else entries[relative(top, path)] = lstatSync(path).size;
+    else {
+      const mode = (lstatSync(path).mode & 0o7777).toString(8);
+      const digest = createHash("sha256").update(readFileSync(path)).digest("hex");
+      entries[relative(top, path)] = `mode ${mode}, sha256 ${digest}`;
+    }
   }
   return entries;
 }
