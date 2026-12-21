@@ -14,9 +14,11 @@
 // reports an install that is not a git checkout, that TLS files named by relative paths in its .env are read from the
 // .env's folder by the server and by the window (when openssl can make a certificate), and that nothing inside the
 // app's folder was created or changed. Put the packaged folder outside the repository, so a path into the checkout
-// fails.
+// fails. The executable can be an AppImage: the app then starts through its launcher, and the files are read from a
+// mount of it. Every start must keep Chromium's sandbox, which a launcher could turn off with --no-sandbox.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import {
   appendFileSync,
   existsSync,
@@ -40,8 +42,19 @@ const packagedAt = process.argv.indexOf("--packaged");
 const packaged = packagedAt === -1 ? null : resolve(process.argv[packagedAt + 1] ?? "");
 /** @type {string} Outside Electron, the electron package exports the path of its binary. */
 const electronPath = packaged ?? createRequire(import.meta.url)("electron");
-// The packaged app's folder (the .app bundle on macOS) and the resources folder that holds the Engine.
-const appFolder = packaged ? (process.platform === "darwin" ? resolve(packaged, "../../..") : dirname(packaged)) : null;
+// An AppImage prints where it mounted itself and keeps the mount until it is stopped.
+const appImageMount = packaged?.endsWith(".AppImage")
+  ? spawn(packaged, ["--appimage-mount"], { stdio: ["ignore", "pipe", "inherit"] })
+  : null;
+// The packaged app's folder (the .app bundle on macOS, an AppImage's mount) and the resources folder that holds the
+// Engine.
+const appFolder = appImageMount
+  ? String((await once(appImageMount.stdout, "data"))[0]).trim()
+  : packaged
+    ? process.platform === "darwin"
+      ? resolve(packaged, "../../..")
+      : dirname(packaged)
+    : null;
 const root = appFolder
   ? join(appFolder, ...(process.platform === "darwin" ? ["Contents", "Resources"] : ["resources"]))
   : join(desktop, "..");
@@ -52,6 +65,7 @@ for (const file of ["packages/server/dist/index.js", "packages/client/dist/index
         ? `Missing ${file} in ${root}. Is ${packaged} a packaged Marinara Engine (node package.mjs)?\n`
         : `Missing ${file}. Build Marinara Engine first: pnpm build (in ${root})\n`,
     );
+    appImageMount?.kill();
     process.exit(1);
   }
 }
@@ -152,6 +166,11 @@ async function launch() {
     polling: 250,
     timeout: 120_000,
   });
+  assert.equal(
+    await app.evaluate(({ app: shell }) => shell.commandLine.hasSwitch("no-sandbox")),
+    false,
+    "the window runs in Chromium's sandbox (the app did not start with --no-sandbox)",
+  );
   return page;
 }
 
@@ -443,6 +462,7 @@ try {
     if ((await Promise.race([closing, sleep(20_000, "still running")])) === "still running")
       app.process().kill("SIGKILL");
   }
+  appImageMount?.kill();
   rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   // Playwright's connection can keep this process alive after a failure.
   process.exit();

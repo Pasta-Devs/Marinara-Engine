@@ -46,8 +46,12 @@ const addons = readdirSync(modules, { recursive: true, withFileTypes: true })
   .map((entry) => relative(modules, join(entry.parentPath, entry.name)))
   .filter(forThisSystem)
   .sort();
+// onnxruntime-node ships no add-on for Intel Macs (1.30.0 has darwin/arm64 only). The server turns its local models
+// off when the add-on is missing, as on Termux.
+const onnxruntime = !(process.platform === "darwin" && process.arch === "x64");
+if (!onnxruntime) process.stdout.write("[native] skip onnxruntime-node, which ships no add-on for Intel Macs\n");
 for (const addon of addons) await verify(addon.split(sep).join("/"), () => serverRequire(join(modules, addon)));
-for (const expected of ["@img/sharp-", "onnxruntime-node/", "@napi-rs/canvas-"]) {
+for (const expected of ["@img/sharp-", ...(onnxruntime ? ["onnxruntime-node/"] : []), "@napi-rs/canvas-"]) {
   await verify(`an add-on from ${expected}`, () => {
     if (!addons.some((addon) => addon.split(sep).join("/").startsWith(expected))) throw new Error("none was found");
   });
@@ -58,10 +62,12 @@ await verify("sharp converts an image", async () => {
   const image = { create: { width: 2, height: 2, channels: 3, background: "#c0392b" } };
   if (!(await sharp(image).png().toBuffer()).length) throw new Error("empty image");
 });
-await verify("onnxruntime-node lists its CPU backend", () => {
-  const backends = serverRequire("onnxruntime-node").listSupportedBackends();
-  if (!backends.some((/** @type {{ name: string }} */ backend) => backend.name === "cpu")) throw new Error("no cpu");
-});
+if (onnxruntime) {
+  await verify("onnxruntime-node lists its CPU backend", () => {
+    const backends = serverRequire("onnxruntime-node").listSupportedBackends();
+    if (!backends.some((/** @type {{ name: string }} */ backend) => backend.name === "cpu")) throw new Error("no cpu");
+  });
+}
 await verify("@napi-rs/canvas draws", () => {
   const canvas = serverRequire("@napi-rs/canvas").createCanvas(2, 2);
   canvas.getContext("2d").fillRect(0, 0, 2, 2);

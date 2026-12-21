@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, prepareApp, seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -59,5 +59,85 @@ test("AND tags work in character and persona sidebars and libraries without extr
     }
   } finally {
     for (const endpoint of created) await request.delete(endpoint);
+  }
+});
+
+// The Tags dropdown's delete reaches every character, one in a closed folder too, and never fails silently.
+test("the Characters sidebar removes a tag from every character, or says why not @desktop-only", async ({
+  page,
+  request,
+}, info) => {
+  const name = `Remove tag ${info.testId}`;
+  const [tag, kept, phantom] = [`Drop ${info.testId}`, `Keep ${info.testId}`, `Gone ${info.testId}`];
+  const ids: string[] = [];
+  let folder = "";
+  const tagsOf = async (id: string) => {
+    const card = (await (await request.get(`/api/characters/${id}`)).json()) as { data: string };
+    return (JSON.parse(card.data) as { tags: string[] }).tags;
+  };
+  try {
+    for (const [suffix, tags] of [
+      ["Loose", [tag, kept]],
+      ["Filed", [kept, tag]],
+      ["Other", [kept]],
+    ] as const) {
+      const response = await request.post("/api/characters", { data: { data: { name: `${name} ${suffix}`, tags } } });
+      expect(response.ok(), await response.text()).toBeTruthy();
+      ids.push(((await response.json()) as { id: string }).id);
+    }
+    const group = await request.post("/api/characters/groups", { data: { name, characterIds: [ids[1]] } });
+    expect(group.ok(), await group.text()).toBeTruthy();
+    folder = ((await group.json()) as { id: string }).id;
+
+    await prepareApp(page);
+    await page.goto("/");
+    await clickTopbarPanel(page, "characters");
+    await expect(page.getByText(`${name} Loose`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`${name} Filed`, { exact: true })).toHaveCount(0);
+    const deleteButton = (value: string) => page.getByRole("button", { name: `Delete tag "${value}"`, exact: true });
+    const toast = (text: string) => page.locator("[data-sonner-toast]").filter({ hasText: text });
+    const trigger = page.locator("[data-character-tag-filter-trigger]");
+    // Confirming closes the Tags dropdown, so each check opens it again.
+    const openTags = async () => {
+      if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+    };
+    const removeTag = async (value: string) => {
+      await openTags();
+      await deleteButton(value).click();
+      await page
+        .getByRole("dialog")
+        .filter({ hasText: `Remove tag "${value}" from all characters?` })
+        .getByRole("button", { name: "Remove", exact: true })
+        .click();
+    };
+
+    await removeTag(tag);
+    await expect.poll(() => Promise.all(ids.map(tagsOf))).toEqual([[kept], [kept], [kept]]);
+    await openTags();
+    await expect(deleteButton(kept)).toBeVisible();
+    await expect(deleteButton(tag)).toHaveCount(0);
+
+    // A card that could not change: the person is told, and the tag stays listed.
+    await page.route("**/api/characters/bulk-tags", (route) =>
+      route.fulfill({ json: { updatedIds: [ids[0]], unchangedIds: [], failedIds: [ids[1]] } }),
+    );
+    await removeTag(kept);
+    await expect(toast("Failed to remove tag from some characters")).toBeVisible();
+    await openTags();
+    await expect(deleteButton(kept)).toBeVisible();
+    await page.unroute("**/api/characters/bulk-tags");
+
+    // A listed tag that no card carries (a stale list) is said too, not passed over.
+    await page.route("**/api/characters/catalog/tags", async (route) =>
+      route.fulfill({ json: [...((await (await route.fetch()).json()) as string[]), phantom] }),
+    );
+    await page.reload();
+    await clickTopbarPanel(page, "characters");
+    await removeTag(phantom);
+    await expect(toast(`No character has the tag "${phantom}".`)).toBeVisible();
+    expect(await Promise.all(ids.map(tagsOf))).toEqual([[kept], [kept], [kept]]);
+  } finally {
+    if (folder) await request.delete(`/api/characters/groups/${folder}`);
+    for (const id of ids) await request.delete(`/api/characters/${id}`);
   }
 });

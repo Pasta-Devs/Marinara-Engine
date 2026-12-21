@@ -16,6 +16,7 @@ import {
 import { chmod, copyFile, open, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isStorageYieldingSerializeEnabled } from "../config/runtime-config.js";
+import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { logger } from "../lib/logger.js";
 import { writerLeaseLivenessPath, writerLeasePath } from "./writer-lease.js";
 
@@ -382,6 +383,10 @@ function preserveMalformedRowSourceSync(path: string, table: string): Quarantine
  * read step, so the existing recovery ladder (backup fallback, then
  * fallback-with-unreadablePaths for the quarantine machinery downstream)
  * applies to shape corruption identically.
+ *
+ * A ShardFilesNotReadyError from a read is passed on, never recovered from: a host that reads files asynchronously
+ * throws it for a file the store did not wait for (#11270). Treated as corruption, it would quarantine a sound file
+ * and load it as empty. Node's file reads never throw it.
  */
 function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unknown) => boolean): ParseResult<T> {
   const read = (filePath: string): T => {
@@ -408,6 +413,7 @@ function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unkn
           unreadablePaths: [],
         };
       } catch (backupErr) {
+        if (backupErr instanceof ShardFilesNotReadyError) throw backupErr;
         logger.error(
           backupErr,
           "[file-storage] %s is missing and backup %s could not be used; continuing with fallback data.",
@@ -432,6 +438,7 @@ function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unkn
       unreadablePaths: [],
     };
   } catch (err) {
+    if (err instanceof ShardFilesNotReadyError) throw err;
     const backupPath = `${path}.bak`;
     if (existsSync(backupPath)) {
       const staleness = describeStaleness(path, backupPath);
@@ -451,6 +458,7 @@ function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unkn
           unreadablePaths: [],
         };
       } catch (backupErr) {
+        if (backupErr instanceof ShardFilesNotReadyError) throw backupErr;
         logger.error(
           err,
           "[file-storage] %s is corrupt and backup %s could not be used (backup is %s older); continuing with fallback data. Data in the primary and backup files is unrecoverable.",
