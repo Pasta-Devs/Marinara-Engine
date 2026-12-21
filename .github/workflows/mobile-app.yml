@@ -2,8 +2,8 @@ name: Mobile App
 
 # The Android app (mobile/): its type-check and Prettier, then a debug APK uploaded to the run (never to a release),
 # then a check on an Android emulator: connect to an Engine started on the runner, relaunch straight into it, sign in
-# through the app's own dialog, then change server and see the Engine's Home. Runs when the app or this workflow
-# changes; the manual run picks the branch under "Use workflow from".
+# through the app's own dialog, save files from a stand-in site into Downloads, then change server and see the Engine's
+# Home. Runs when the app or this workflow changes; the manual run picks the branch under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -159,7 +159,7 @@ jobs:
       - name: Boot the emulator
         run: scripts/perf/setup-android.sh --no-smoke
 
-      - name: Connect, relaunch and sign in on the emulator
+      - name: Connect, relaunch, sign in and save files on the emulator
         timeout-minutes: 15
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}

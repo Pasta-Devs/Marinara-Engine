@@ -1,7 +1,6 @@
 package net.marinaraengine.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -17,6 +16,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.ScriptHandler;
 import androidx.webkit.WebMessageCompat;
@@ -227,10 +227,11 @@ final class EngineChannel {
         } catch (JSONException ignored) {
             // A string and a string always make JSON.
         }
+        // A page that never answers does not hold the download; one that answered may still wait for the storage prompt.
         main.postDelayed(
             () -> {
                 Download waiting = downloads.get(id);
-                if (waiting != null && waiting.file == null) downloads.remove(id);
+                if (waiting != null && waiting.name == null) downloads.remove(id);
             },
             ANSWER_MS
         );

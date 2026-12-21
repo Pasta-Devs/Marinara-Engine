@@ -48,23 +48,22 @@
     started.set(url, { name: name ?? "", at: Date.now() });
     if (started.size > 50) started.delete(/** @type {string} */ (started.keys().next().value));
   };
-  if (page.navigation) {
-    page.navigation.addEventListener("navigate", (/** @type {any} */ event) => {
-      if (event.downloadRequest !== null || !event.destination.sameDocument) {
-        remember(event.destination.url, event.downloadRequest);
-      }
-    });
-  } else {
-    // A web view without the Navigation API (Chromium before 102): links in the page that are tapped or clicked.
-    addEventListener(
-      "click",
-      (event) => {
-        const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.href !== "");
-        if (link instanceof HTMLAnchorElement) remember(link.href, link.getAttribute("download"));
-      },
-      true,
-    );
-  }
+  // Page loads and downloads, where the web view has the Navigation API (Chromium 102 and later).
+  page.navigation?.addEventListener("navigate", (/** @type {any} */ event) => {
+    if (event.downloadRequest !== null || !event.destination.sameDocument) {
+      remember(event.destination.url, event.downloadRequest);
+    }
+  });
+  // Links in the page that are tapped or clicked, for web views without it and for a link that downloads into a new
+  // tab (target=_blank, as the Engine's own save does), which may not count as a navigation of this page.
+  addEventListener(
+    "click",
+    (event) => {
+      const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.href !== "");
+      if (link instanceof HTMLAnchorElement) remember(link.href, link.getAttribute("download"));
+    },
+    true,
+  );
 
   /** The app's go-ahead before each piece, by download id: true for the next piece, false to stop. */
   /** @type {Map<string, (go: boolean) => void>} */
