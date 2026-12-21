@@ -172,5 +172,7 @@ How to read it:
 
 ## Other scripts
 
-- `idle-animation-guard.mjs`: fails when an endless animation keeps running on something nobody can see (phone
-  battery). `node scripts/perf/idle-animation-guard.mjs [baseUrl]`.
+- `idle-animation-guard.mjs`: fails when an endless animation keeps running on something nobody can see on a phone or
+  tablet (battery). Then it leaves Home untouched on a computer (1280 by 860, a mouse) for 30 seconds, prints the
+  endless animations still running, and fails if a decorative loop is among them (the idle rest) or does not start
+  again after a pointer move. It needs a character on the server. `node scripts/perf/idle-animation-guard.mjs [baseUrl]`.
