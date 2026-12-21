@@ -1,14 +1,17 @@
 // @ts-check
-// Packages the desktop app for this system as a folder (electron-builder's dir target; no installer). The shell's own
-// code goes into app.asar. Beside it, in the resources folder, the Engine keeps the checkout's layout as plain files,
-// because the server reads its files by path and starts helper processes: the built server and client, the server's
-// production dependencies (with the built shared package among them), the two scripts main.mjs imports, and the
-// guides the in-app documentation serves. Needs the root build (pnpm build).
+// Packages the desktop app for this system as a folder (electron-builder's dir target), and with --installers also
+// as this system's installers. The shell's own code goes into app.asar. Beside it, in the resources folder, the Engine
+// keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
+// the built server and client, the server's production dependencies (with the built shared package among them), the
+// two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
 //
-// Usage: node package.mjs [--out <folder>] [-- <extra pnpm deploy options>]
-// --out puts the packaged folder somewhere other than desktop/dist. Options after -- go to the pnpm deploy that
-// installs the server's dependencies, for example --offline or --store-dir. It prints the folder's size and its ten
-// largest parts.
+// Usage: node package.mjs [--installers] [--out <folder>] [-- <extra pnpm deploy options>]
+// --installers also builds this system's installers from the same folder, for this machine's architecture (no
+// cross-builds: the server's native modules are installed for it): an NSIS installer on Windows, a dmg and a zip on
+// macOS, an AppImage and a deb on Linux, named Marinara-Engine-<version>-<system>-<arch>.<ext>. They are unsigned and
+// nothing is published. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
+// after -- go to the pnpm deploy that installs the server's dependencies, for example --offline or --store-dir. It
+// prints the folder's size and its ten largest parts, and the installers' sizes.
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -22,7 +25,7 @@ import {
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
+import { basename, join, relative, resolve, sep } from "node:path";
 import { build } from "electron-builder";
 
 const desktop = import.meta.dirname;
@@ -31,6 +34,14 @@ const args = process.argv.slice(2);
 const passThrough = args.includes("--") ? args.splice(args.indexOf("--")).slice(1) : [];
 const outIndex = args.indexOf("--out");
 const out = resolve(outIndex === -1 ? join(desktop, "dist") : (args[outIndex + 1] ?? ""));
+const installers = args.includes("--installers");
+// The app carries the Engine's version (the root package.json), not the desktop project's placeholder.
+const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+/**
+ * Plain, stable installer names: the website will link them and the updater read them.
+ * @param {"windows" | "macos" | "linux"} system
+ */
+const artifactName = (system) => `Marinara-Engine-${version}-${system}-${process.arch}.\${ext}`;
 
 for (const file of [
   "packages/server/dist/index.js",
@@ -80,15 +91,22 @@ try {
 
   /** @type {string | null} */
   let appOutDir = null;
-  await build({
+  const artifacts = await build({
     projectDir: desktop,
-    dir: true,
+    // The folder alone (electron-builder's dir target), or the folder and the installers made from it.
+    dir: !installers,
+    publish: "never",
     config: {
+      // The uninstall entry and the data folder follow from these two: they never change once people have installed.
       appId: "net.marinaraengine.desktop",
       productName: "Marinara Engine",
-      // The app carries the Engine's version (the root package.json), not the desktop project's placeholder.
-      extraMetadata: { version: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version },
+      extraMetadata: { version },
       directories: { output: out },
+      // electron-builder makes each system's icon from it: an icns needs at least 512 px, an ico 256 px.
+      icon: join(root, "packages/client/public/icon-512.png"),
+      // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
+      // and in CI on a tag it would look for a release to publish to.
+      publish: null,
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       files: ["main.mjs"],
@@ -121,14 +139,31 @@ try {
         // Silicon needs to run the binary at all.
         resetAdHocDarwinSignature: process.platform === "darwin",
       },
-      mac: { identity: null },
-      linux: { executableName: "marinara-engine" },
+      mac: { identity: null, target: ["dmg", "zip"], artifactName: artifactName("macos") },
+      win: { target: "nsis", artifactName: artifactName("windows") },
+      // One click for the current user: no administrator prompt and no questions. The uninstaller removes the program
+      // and keeps the data folder (%APPDATA%\Marinara Engine).
+      nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false },
+      linux: {
+        executableName: "marinara-engine",
+        // The deb installs an AppArmor profile that lets Chromium's sandbox start on Ubuntu 24.04. An AppImage cannot
+        // install one, so there its launcher turns the sandbox off (desktop/README.md).
+        target: ["AppImage", "deb"],
+        artifactName: artifactName("linux"),
+        maintainer: "Pasta-Devs",
+      },
+      // The static AppImage runtime, which needs no libfuse2 (Ubuntu 22.04 and later do not install it).
+      toolsets: { appimage: "1.0.3" },
       afterPack: async (context) => {
         appOutDir = context.appOutDir;
       },
     },
   });
-  if (appOutDir) reportSize(appOutDir);
+  // Not the update block maps electron-builder writes beside some installers.
+  const installerFiles = artifacts.filter((file) =>
+    /^Marinara-Engine-.+\.(exe|dmg|zip|AppImage|deb)$/u.test(basename(file)),
+  );
+  if (appOutDir) reportSize(appOutDir, installerFiles);
 } finally {
   rmSync(stage, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
@@ -149,10 +184,12 @@ function* filesIn(folder) {
 
 /**
  * Prints the packaged folder's size and its ten largest parts: each dependency of the server, every other item in
- * the resources folder, and Electron's own files as one part. In GitHub Actions it also goes to the job summary.
+ * the resources folder, and Electron's own files as one part. Then the installers' sizes: installed, the app takes the
+ * folder's size. In GitHub Actions it also goes to the job summary.
  * @param {string} folder
+ * @param {string[]} installerFiles
  */
-function reportSize(folder) {
+function reportSize(folder, installerFiles) {
   const bundle = readdirSync(folder).find((name) => name.endsWith(".app"));
   const resources = bundle ? join(folder, bundle, "Contents", "Resources") : join(folder, "resources");
   /** @type {Map<string, number>} */
@@ -173,19 +210,25 @@ function reportSize(folder) {
     parts.set(part, (parts.get(part) ?? 0) + size);
   }
   const mib = (/** @type {number} */ bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
-  const lines = [
-    `Packaged folder ${folder}: ${mib(total)}`,
-    ...[...parts]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([part, size]) => `  ${mib(size).padStart(10)}  ${part}`),
-  ];
-  process.stdout.write(`${lines.join("\n")}\n`);
+  const largest = [...parts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([part, size]) => `  ${mib(size).padStart(10)}  ${part}`);
+  const installed = installerFiles.map((file) => `  ${mib(lstatSync(file).size).padStart(10)}  ${basename(file)}`);
+  const installedHeading = `Installers (installed, the app takes ${mib(total)}):`;
+  process.stdout.write(
+    `${[`Packaged folder ${folder}: ${mib(total)}`, ...largest, ...(installed.length > 0 ? [installedHeading, ...installed] : [])].join("\n")}\n`,
+  );
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const rows = lines.slice(1).map((line) => `| ${line.trim().replace(/ {2,}/u, " | ")} |`);
+    /** @param {string[]} lines */
+    const rows = (lines) => lines.map((line) => `| ${line.trim().replace(/ {2,}/u, " | ")} |`).join("\n");
+    const installerTable =
+      installed.length > 0
+        ? `| Size | Installer |\n| --- | --- |\n${rows(installed)}\n\nInstalled, the app takes ${mib(total)}.\n\n`
+        : "";
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `### Packaged app on ${process.platform}-${process.arch}: ${mib(total)}\n\n| Size | Part |\n| --- | --- |\n${rows.join("\n")}\n\n`,
+      `### Packaged app on ${process.platform}-${process.arch}: ${mib(total)}\n\n| Size | Part |\n| --- | --- |\n${rows(largest)}\n\n${installerTable}`,
     );
   }
 }
