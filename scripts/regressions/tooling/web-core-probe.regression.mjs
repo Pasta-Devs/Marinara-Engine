@@ -33,7 +33,10 @@ const FILES = {
     'import type { FileInfo } from "../platform/files.js";',
     'export const readB = (info?: FileInfo) => readTextFile(info?.path ?? "b");',
   ],
-  "services/uses-buffer.ts": ['export const encodeC = () => Buffer.from("c").toString("base64") + process.platform;'],
+  "services/uses-buffer.ts": [
+    'export const encodeC = () => Buffer.from("c").toString("base64") + process.platform;',
+    "export const waitC = () => setTimeout(() => undefined, 1).unref();",
+  ],
   "services/uses-uuid.ts": ['import { randomUUID } from "node:crypto";', "export const idD = () => randomUUID();"],
   "services/uses-sharp.ts": [
     "export async function resizeE() {",
@@ -217,7 +220,7 @@ try {
       },
     },
     {
-      name: "a Node global is counted for the file that reads it, and one the switch does not supply is counted apart",
+      name: "a Node global or a timer handle's method is counted for the file that uses it, and apart when the switch does not supply it",
       run: () => {
         assert.deepEqual(report.nodeGlobals.files, [
           { file: at("services/uses-buffer.ts"), total: 2, counts: { Buffer: 1, process: 1 }, offCapability: null },
@@ -225,6 +228,12 @@ try {
         assert.deepEqual(report.nodeGlobals.supplied, ["process"]);
         assert.equal(report.nodeGlobals.notSupplied.Buffer, 1);
         assert.equal(report.totals.nodeGlobalsNotSupplied, 1);
+        // The tree's globals.ts supplies no setTimeout, so its unref() would throw in a page.
+        assert.deepEqual(report.nodeGlobals.timerHandles, {
+          supplied: false,
+          files: [{ file: at("services/uses-buffer.ts"), calls: 1, offCapability: null }],
+        });
+        assert.equal(report.totals.timerHandleCallsNotSupplied, 1);
       },
     },
     {

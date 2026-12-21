@@ -2,6 +2,7 @@
 // injects these exports into every bundled file in place of the global of the same name, so no file changes and
 // nothing is added to globalThis. The stand-ins beside this file import them from here for the same reason.
 import { Buffer as PackageBuffer } from "buffer/index.js";
+import { carry } from "../async-frame.js";
 import type { StandsInFor } from "../shape.js";
 import type * as Web from "./globals.js";
 
@@ -77,8 +78,161 @@ export const process: Pick<
   version: "",
 };
 
+// The timers. Each callback runs in the async context it was set in (../async-frame.ts), and setTimeout and setInterval
+// return Node's handle: unref() and ref() change nothing in a web view, which has no event loop to keep alive (they
+// reach the timer underneath when it has them, as on Node in the regressions), and hasRef() reports them as Node does;
+// refresh() starts the wait again, also after the callback ran, but not after clearTimeout; the handle's number clears
+// it until it runs. A callback that is not a function, or a string of code, throws as on Node, and a delay below 1 ms,
+// past 2^31 - 1 ms or not a number is 1 ms.
+const nativeSetTimeout = globalThis.setTimeout;
+const nativeSetInterval = globalThis.setInterval;
+const nativeClearTimeout = globalThis.clearTimeout;
+const nativeQueueMicrotask = globalThis.queueMicrotask;
+const TIMEOUT_MAX = 2 ** 31 - 1;
+type Callback = (this: unknown, ...args: unknown[]) => void;
+/** The part of NodeJS.Timeout the stand-in offers. */
+interface TimerHandle {
+  hasRef(): boolean;
+  ref(): this;
+  refresh(): this;
+  unref(): this;
+  [Symbol.toPrimitive](): number;
+}
+
+function checkCallback(callback: unknown): asserts callback is Callback {
+  if (typeof callback === "function") return;
+  const received = typeof callback === "string" ? `type string ('${callback}')` : `${callback}`;
+  const error = new TypeError(`The "callback" argument must be of type function. Received ${received}`);
+  throw Object.assign(error, { code: "ERR_INVALID_ARG_TYPE" });
+}
+
+/** Timers whose number was asked for, by that number, until they run or are cleared. */
+const timersByNumber = new Map<number, Timer>();
+
+class Timer implements TimerHandle {
+  #native: unknown;
+  #number: number | undefined;
+  #referenced = true;
+  #cleared = false;
+  readonly #fire: () => void;
+  readonly #delay: number;
+  readonly #repeat: boolean;
+
+  constructor(callback: unknown, delay: unknown, args: unknown[], repeat: boolean) {
+    checkCallback(callback);
+    const run = carry(callback);
+    const after = Number(delay);
+    this.#delay = after >= 1 && after <= TIMEOUT_MAX ? after : 1;
+    this.#repeat = repeat;
+    this.#fire = () => {
+      if (!repeat && this.#number !== undefined) timersByNumber.delete(this.#number);
+      run.apply(this, args);
+    };
+    this.#arm();
+  }
+
+  #arm() {
+    this.#native = (this.#repeat ? nativeSetInterval : nativeSetTimeout)(this.#fire, this.#delay);
+    if (!this.#referenced) this.#passReference();
+  }
+
+  #passReference() {
+    const native = this.#native as { ref?: () => void; unref?: () => void } | undefined;
+    if (this.#referenced) native?.ref?.();
+    else native?.unref?.();
+  }
+
+  clear() {
+    this.#cleared = true;
+    nativeClearTimeout(this.#native as never);
+    if (this.#number !== undefined) timersByNumber.delete(this.#number);
+  }
+
+  hasRef() {
+    return this.#referenced;
+  }
+
+  ref() {
+    this.#referenced = true;
+    this.#passReference();
+    return this;
+  }
+
+  unref() {
+    this.#referenced = false;
+    this.#passReference();
+    return this;
+  }
+
+  refresh() {
+    if (!this.#cleared) {
+      nativeClearTimeout(this.#native as never);
+      this.#arm();
+    }
+    return this;
+  }
+
+  [Symbol.toPrimitive]() {
+    if (this.#number === undefined) {
+      // The page's own number for the timer, which it never gives to another; on Node, its Timeout's number.
+      this.#number = Number(this.#native);
+      timersByNumber.set(this.#number, this);
+    }
+    return this.#number;
+  }
+}
+
+export const setTimeout: <Args extends unknown[]>(
+  callback: (...args: Args) => void,
+  delay?: number,
+  ...args: Args
+) => TimerHandle = (callback, delay, ...args) => new Timer(callback, delay, args, false);
+
+export const setInterval: <Args extends unknown[]>(
+  callback: (...args: Args) => void,
+  delay?: number,
+  ...args: Args
+) => TimerHandle = (callback, delay, ...args) => new Timer(callback, delay, args, true);
+
+/** Takes a handle, its number, or a number the page gave (a package that calls globalThis.setTimeout itself). */
+export const clearTimeout: (timeout: NodeJS.Timeout | string | number | undefined) => void = (timeout) => {
+  const timer =
+    timeout instanceof Timer
+      ? timeout
+      : typeof timeout === "number" || typeof timeout === "string"
+        ? timersByNumber.get(Number(timeout))
+        : undefined;
+  if (timer) timer.clear();
+  else nativeClearTimeout(timeout as never);
+};
+export const clearInterval: typeof clearTimeout = clearTimeout;
+
 // setImmediate: the code only yields to the event loop with it.
 // ponytail: a browser clamps a timeout set from inside another to 4 ms after five levels, so a loop that yields this
 // way slows down. Upgrade path: a MessageChannel queue, if a measurement shows such a loop.
-export const setImmediate = <Args extends unknown[]>(callback: (...args: Args) => void, ...args: Args): unknown =>
-  setTimeout(callback, 0, ...args);
+/** The part of NodeJS.Immediate the stand-in offers. */
+interface ImmediateHandle {
+  hasRef(): boolean;
+  ref(): this;
+  unref(): this;
+}
+export const setImmediate = <Args extends unknown[]>(
+  callback: (...args: Args) => void,
+  ...args: Args
+): ImmediateHandle => {
+  checkCallback(callback);
+  const run = carry(callback);
+  let referenced = true;
+  const immediate: ImmediateHandle = {
+    hasRef: () => referenced,
+    ref: () => ((referenced = true), immediate),
+    unref: () => ((referenced = false), immediate),
+  };
+  nativeSetTimeout(() => run.apply(immediate, args), 0);
+  return immediate;
+};
+
+export const queueMicrotask = (callback: () => void): void => {
+  checkCallback(callback);
+  nativeQueueMicrotask(carry(callback));
+};

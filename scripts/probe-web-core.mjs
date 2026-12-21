@@ -31,6 +31,9 @@ const START_FILES = [`${SERVER}app.ts`, `${SERVER}index.ts`];
 const CODE_FILE = /\.[cm]?[jt]sx?$/u;
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs", ".cjs"];
 const NODE_GLOBALS = ["process", "Buffer", "__dirname", "__filename", "setImmediate", "global", "require"];
+// Methods of Node's timer handles. In a page a timer is a number, so such a call throws unless the switch supplies
+// setTimeout and setInterval with Node's handles.
+const TIMER_HANDLE_METHODS = new Set(["unref", "ref", "hasRef", "refresh"]);
 const BUILTINS = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 const isBuiltin = (specifier) => specifier.startsWith("node:") || BUILTINS.has(specifier);
 const toPosix = (path) => path.split(sep).join("/");
@@ -475,7 +478,9 @@ function resolveSourceFile(root, fromFile, specifier) {
 
 /**
  * What the probe reads from one source file's syntax tree: its value imports with the names they bring in (type-only
- * imports are erased and left out), the Node globals it reads, and the code loading a page cannot do as is.
+ * imports are erased and left out), the Node globals it reads, its calls of a timer handle's methods (any call of
+ * unref(), ref(), hasRef() or refresh() without arguments; `timer.unref?.()` is left out, since it copes with a number),
+ * and the code loading a page cannot do as is.
  */
 export function readSourceFacts(text, path) {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
@@ -483,6 +488,7 @@ export function readSourceFacts(text, path) {
   const globals = {};
   const guarded = {};
   const loading = [];
+  let timerHandleCalls = 0;
   const declared = new Set();
   const lineOf = (node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
   const snippet = (node) => node.getText(source).replace(/\s+/gu, " ").slice(0, 120);
@@ -563,6 +569,16 @@ export function readSourceFacts(text, path) {
       load(`import.meta.${node.name.text}`, node, node.parent ?? node);
     }
 
+    if (
+      ts.isCallExpression(node) &&
+      !node.questionDotToken &&
+      node.arguments.length === 0 &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      TIMER_HANDLE_METHODS.has(node.expression.name.text)
+    ) {
+      timerHandleCalls += 1;
+    }
+
     if (ts.isIdentifier(node) && NODE_GLOBALS.includes(node.text) && node.parent) {
       const parent = node.parent;
       const declaresName =
@@ -592,7 +608,7 @@ export function readSourceFacts(text, path) {
     delete globals[name];
     delete guarded[name];
   }
-  return { imports, globals, guarded, loading };
+  return { imports, globals, guarded, loading, timerHandleCalls };
 }
 
 /**
@@ -649,6 +665,16 @@ function hasBrowserBuild(manifest) {
 }
 
 /**
+ * esbuild reads import(`./x/${name}.js`) as a glob and fails when nothing matches. The probe reports computed imports
+ * from the syntax tree instead, so in first-party TypeScript a tag keeps esbuild from expanding them. The switch runs
+ * it as it reads each file.
+ */
+function tagComputedImports(text, path) {
+  if (!/\.[cm]?tsx?$/u.test(path) || path.includes("node_modules")) return text;
+  return /\b(?:import|require)\(\s*`/u.test(text) ? text.replace(/\b(import|require)\(\s*`/gu, "$1(String.raw`") : text;
+}
+
+/**
  * Bundles the entries for a browser with esbuild and the switch in probe mode. A package that is not installed and a
  * native file become externals the analysis reads back.
  */
@@ -662,15 +688,6 @@ async function bundleCore(root, entries, aliases) {
       // bundleWithSwitch may bundle again, which runs setup again: only the last bundle's list counts.
       unresolved.length = 0;
       probe.onResolve({ filter: /\.(?:node|wasm)$/ }, (args) => ({ path: `native:${args.path}`, external: true }));
-      // esbuild reads import(`./x/${name}.js`) as a glob and fails when nothing matches. The probe reports computed
-      // imports from the syntax tree instead, so a tag keeps esbuild from expanding them.
-      probe.onLoad({ filter: /\.[cm]?tsx?$/ }, (args) => {
-        if (args.path.includes("node_modules")) return undefined;
-        const text = readFileSync(args.path, "utf8");
-        if (!/\b(?:import|require)\(\s*`/u.test(text)) return undefined;
-        const contents = text.replace(/\b(import|require)\(\s*`/gu, "$1(String.raw`");
-        return { contents, loader: args.path.endsWith("x") ? "tsx" : "ts" };
-      });
       probe.onResolve({ filter: /^[^./]/ }, async (args) => {
         // The switch decides Node built-ins.
         if (args.pluginData?.probeSkip || args.kind === "entry-point" || isBuiltin(args.path)) return undefined;
@@ -709,7 +726,7 @@ async function bundleCore(root, entries, aliases) {
       define: { "process.env.NODE_ENV": '"production"' },
       plugins: [plugin],
     },
-    { root, mode: "probe" },
+    { root, mode: "probe", rewrite: tagComputedImports },
   );
   return { result, unresolved, found };
 }
@@ -963,6 +980,17 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
   }
   globalFiles.sort((a, b) => b.total - a.total || compare(a.file, b.file));
   const notSupplied = Object.entries(globalCounts).filter(([name]) => !supplied.has(name));
+  // The web versions in platform-web/ are left out: they are what answers these calls.
+  const timerHandleFiles = [...facts]
+    .filter(([file, { timerHandleCalls }]) => timerHandleCalls > 0 && !file.startsWith(PLATFORM_WEB))
+    .map(([file, { timerHandleCalls }]) => ({
+      file,
+      calls: timerHandleCalls,
+      offCapability: capabilityOf(file)?.id ?? null,
+    }))
+    .sort((a, b) => b.calls - a.calls || compare(a.file, b.file));
+  const timerHandleCalls = timerHandleFiles.reduce((sum, entry) => sum + entry.calls, 0);
+  const timerHandlesSupplied = supplied.has("setTimeout") && supplied.has("setInterval");
 
   // e. Code loading a page cannot do as is.
   const codeLoading = [];
@@ -1072,6 +1100,8 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
       nodeGlobals: Object.values(globalCounts).reduce((sum, count) => sum + count, 0),
       nodeGlobalFiles: globalFiles.length,
       nodeGlobalsNotSupplied: notSupplied.reduce((sum, [, count]) => sum + count, 0),
+      timerHandleCalls,
+      timerHandleCallsNotSupplied: timerHandlesSupplied ? 0 : timerHandleCalls,
       stubbedPackages: stubbed.size,
       codeLoading: codeLoading.length,
       minifiedBytes: bundle.minifiedBytes,
@@ -1107,6 +1137,7 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
       supplied: sorted(supplied),
       notSupplied: Object.fromEntries(notSupplied),
       files: globalFiles,
+      timerHandles: { supplied: timerHandlesSupplied, files: timerHandleFiles },
     },
     codeLoading: { firstParty: codeLoading, packages: packageCodeLoading, bundlerWarnings },
     bundle,
@@ -1170,6 +1201,9 @@ export function formatSummary(report) {
     `Node globals outside platform/: ${totals.nodeGlobals} uses in ${totals.nodeGlobalFiles} files ` +
       `(${countList(report.nodeGlobals.counts)}); ${totals.nodeGlobalsNotSupplied} of the uses read a global the ` +
       `switch does not supply.`,
+    `Calls of a timer handle's unref(), ref(), hasRef() or refresh() outside platform/: ${totals.timerHandleCalls} ` +
+      `in ${report.nodeGlobals.timerHandles.files.length} files; ${totals.timerHandleCallsNotSupplied} on a timer ` +
+      "the switch does not supply.",
     `Code loading a page cannot do as is: ${totals.codeLoading} in first-party files, ` +
       `${report.codeLoading.packages.length} packages.`,
     `Bundle: ${megabytes(totals.minifiedBytes)} minified, ${megabytes(totals.gzipBytes)} gzip; ` +
@@ -1264,6 +1298,17 @@ export function formatSummary(report) {
   for (const entry of report.nodeGlobals.files.slice(0, 15)) {
     const off = entry.offCapability ? ` [off: ${entry.offCapability}]` : "";
     lines.push(`    ${entry.total} ${short(entry.file)}${off} (${countList(entry.counts)})`);
+  }
+  const { timerHandles } = report.nodeGlobals;
+  lines.push(
+    `Calls of a timer handle's unref(), ref(), hasRef() or refresh(): ${report.totals.timerHandleCalls}; ` +
+      (timerHandles.supplied
+        ? "the switch supplies setTimeout and setInterval with Node's handles."
+        : "a timer in a page is a number, so each throws."),
+  );
+  for (const entry of timerHandles.files.slice(0, 15)) {
+    const off = entry.offCapability ? ` [off: ${entry.offCapability}]` : "";
+    lines.push(`    ${entry.calls} ${short(entry.file)}${off}`);
   }
 
   section("e. Code loading a page cannot do as is");
