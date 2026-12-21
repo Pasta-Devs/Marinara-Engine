@@ -3,8 +3,14 @@
 // waits for the client to render, checks /api/health, that a server-side Personal Extension runs in its OS sandbox on
 // the app's Node and answers (macOS and Linux; Windows has no sandbox for them), that other sites open in the system
 // browser, that a second copy hands over to the first and exits, and that the window follows an in-app restart onto a
-// new PORT from .env. Then it proves that quitting keeps pending writes: it creates a chat and closes the window at
-// once, while the store still holds the save in its debounce, starts the app again and reads the chat back. Last, a
+// new PORT from .env. The first start finds a malformed settings file and must use the defaults. Then the tray, through
+// the menu main.mjs exports: with Keep running on, closing the window leaves the server answering and no page process,
+// and says once where the app went; a second copy, and the tray's Open after an in-app restart onto another PORT, bring
+// the window back on the server's address; Open in browser asks the system browser for it; Quit with the window closed
+// keeps a save made just before. Then it proves that quitting keeps pending writes: with Keep running off, it creates a
+// chat and closes the window at once, while the store still holds the save in its debounce, starts the app again and
+// reads the chat back. Turning hardware acceleration off asks to restart, restarts through the same graceful stop, and
+// the next start runs without it (on Windows, a session that ends with the window closed keeps a save first). Last, a
 // restart onto an unusable PORT must quit the app with its error. Exits non-zero on any failure.
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
@@ -128,6 +134,9 @@ const env = {
 const appArgs = [...(packaged ? [] : [desktop]), "--hidden", `--user-data-dir=${profile}`];
 // Run outside the checkout, so a packaged app that reaches into it fails.
 const appCwd = packaged ? scratch : desktop;
+// The shell's own settings (main.mjs): Keep running, hardware acceleration, and whether its notice was shown.
+const settingsFile = join(profile, "desktop-settings.json");
+const readSettings = () => JSON.parse(readFileSync(settingsFile, "utf8"));
 
 /**
  * Every file and folder below a folder, with each file's size and modification time, to tell whether anything inside
@@ -171,12 +180,7 @@ async function launch() {
   // "close", not "exit": it comes after the app's output has been read to the end.
   exited = new Promise((done) => child.once("close", (code) => done(code)));
   const page = await app.firstWindow({ timeout: 120_000 });
-  assert.equal(new URL(page.url()).origin, origin, "the window shows the server's own address");
-  // A hidden window gets no animation frames, so poll on a timer.
-  await page.waitForFunction(() => (document.getElementById("root")?.childElementCount ?? 0) > 0, null, {
-    polling: 250,
-    timeout: 120_000,
-  });
+  await clientRendered(page);
   assert.equal(
     await app.evaluate(({ app: shell }) => shell.commandLine.hasSwitch("no-sandbox")),
     false,
@@ -185,13 +189,119 @@ async function launch() {
   return page;
 }
 
+/**
+ * Waits until a window shows the rendered client from the server's address.
+ * @param {import("playwright-core").Page} page
+ */
+async function clientRendered(page) {
+  assert.equal(new URL(page.url()).origin, origin, "the window shows the server's own address");
+  // A hidden window gets no animation frames, so poll on a timer.
+  await page.waitForFunction(() => (document.getElementById("root")?.childElementCount ?? 0) > 0, null, {
+    polling: 250,
+    timeout: 120_000,
+  });
+}
+
+/**
+ * Waits until the app has exited with the expected code.
+ * @param {number} expected
+ * @param {string} message
+ */
+async function appExits(expected, message) {
+  const code = await Promise.race([exited, sleep(20_000, "still running")]);
+  assert.equal(code, expected, message);
+  app = undefined;
+}
+
 /** Closes the window the way a person does, and waits until the app and its server have exited. */
 async function closeWindow() {
   await app?.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close()).catch(() => undefined);
-  const code = await Promise.race([exited, sleep(20_000, "still running")]);
-  assert.equal(code, 0, "the app exits with 0 once its server has shut down gracefully");
-  app = undefined;
+  await appExits(0, "the app exits with 0 once its server has shut down gracefully");
   await assert.rejects(fetch(`${origin}/api/health`), "no server is left on the port");
+}
+
+/**
+ * Clicks an item of the tray's menu the way a person does (Electron flips a checkbox before its handler runs), and
+ * returns whether the item is checked in the menu the app then shows. The menu comes from main.mjs's export, which
+ * only code running in the app's own process can import; the window cannot.
+ * @param {string} id
+ * @param {{ click?: boolean }} [options] click: false only reads the item.
+ */
+async function trayItem(id, { click = true } = {}) {
+  return app?.evaluate(({ app: shell }, [itemId, press]) => {
+    const main = process.getBuiltinModule("node:path").join(shell.getAppPath(), "main.mjs");
+    // The module's live exports: a click can set a new menu.
+    const exports = process.getBuiltinModule("node:module").createRequire(main)(main);
+    if (press) exports.trayMenu.getMenuItemById(itemId).click();
+    return exports.trayMenu.getMenuItemById(itemId).checked;
+  }, /** @type {[string, boolean]} */ ([id, click]));
+}
+
+/**
+ * Records what the app would show instead of showing it: the tray icon's notification (Windows), a system
+ * notification and a message box, which answers with globalThis.answer (0 is its first button).
+ */
+async function catchNotices() {
+  await app?.evaluate(({ dialog, Notification, Tray }) => {
+    /** @type {string[]} */
+    const shown = [];
+    /** @type {any} */ (globalThis).shown = shown;
+    Tray.prototype.displayBalloon = function (/** @type {{ title: string }} */ options) {
+      shown.push(options.title);
+    };
+    Notification.prototype.show = function () {
+      shown.push(this.title);
+    };
+    /** @type {any} */ (dialog).showMessageBox = async (/** @type {any[]} */ ...args) => {
+      shown.push(args.at(-1).message);
+      return { response: /** @type {any} */ (globalThis).answer ?? 1, checkboxChecked: false };
+    };
+  });
+}
+const shown = async () => /** @type {string[]} */ (await app?.evaluate(() => /** @type {any} */ (globalThis).shown));
+
+/** Closes the window the way a person does while Keep running is on, and waits until it is gone. */
+async function closeWindowToTray() {
+  await app?.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
+  let left = Infinity;
+  for (let waited = 0; left > 0 && waited < 15_000; waited += 250) {
+    await sleep(250);
+    left = /** @type {number} */ (await app?.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length));
+  }
+  assert.equal(left, 0, "the window is gone");
+}
+
+/** Waits until the server answers /api/health on the current origin. */
+async function serverAnswers() {
+  let status = 0;
+  for (let waited = 0; status !== 200 && waited < 60_000; waited += 250) {
+    status = await fetch(`${origin}/api/health`).then(
+      (response) => response.status,
+      () => 0,
+    );
+    if (status !== 200) await sleep(250);
+  }
+  assert.equal(status, 200, `the server answers on ${origin}`);
+}
+
+/**
+ * Creates a chat and returns its id. Right after it the store still holds the save in its 750 ms debounce.
+ * @param {string} name
+ */
+async function createChat(name) {
+  const { id } = await api("/chats", "POST", { name, mode: "conversation", characterIds: [] });
+  return /** @type {string} */ (id);
+}
+
+/**
+ * Checks that a chat saved before the last quit is there after a new start.
+ * @param {string} id
+ * @param {string} name
+ */
+async function chatIsThere(id, name) {
+  const reread = await fetch(`${origin}/api/chats/${id}`, { headers });
+  assert.equal(reread.status, 200, `the chat "${name}" made before the quit is still there after a new start`);
+  assert.equal(/** @type {{ name?: string }} */ (await reread.json()).name, name);
 }
 
 const headers = { "content-type": "application/json", "x-marinara-csrf": "1" };
@@ -318,6 +428,48 @@ async function useTlsFromRelativePaths(page) {
   );
 }
 
+/**
+ * Windows only. Windows ends a session (a shut down, a restart, a sign-out) without a quit: it sends
+ * WM_QUERYENDSESSION and WM_ENDSESSION to every top-level window, and Electron ends the app and its server as soon as
+ * the handlers return. With the window closed the app hears it through a hidden window, which gets the same messages
+ * here from PowerShell, and the server must still shut down gracefully: a chat made right before, whose save is still
+ * pending, must be there after a new start.
+ * @returns {Promise<string>} the chat's id
+ */
+async function endSessionWithWindowClosed() {
+  await launch();
+  if (!(await trayItem("keep-running", { click: false }))) assert.equal(await trayItem("keep-running"), true);
+  await closeWindowToTray();
+  const handle = await app?.evaluate(({ BaseWindow, BrowserWindow }) =>
+    BaseWindow.getAllWindows()
+      .find((window) => !(window instanceof BrowserWindow))
+      ?.getNativeWindowHandle()
+      .readBigUInt64LE(0)
+      .toString(),
+  );
+  assert.ok(handle, "the app keeps a hidden window that hears the session end");
+  // Compiled first and waiting for a line, so the messages go out well inside the store's 750 ms debounce.
+  const sendMessage =
+    'Add-Type -Name User32 -Namespace Smoke -MemberDefinition \'[DllImport("user32.dll")] public static extern ' +
+    "IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);'";
+  const endSession =
+    `${sendMessage}; 'ready'; [void][Console]::In.ReadLine(); $window = [IntPtr][long]${handle}; ` +
+    "[void][Smoke.User32]::SendMessage($window, 0x11, [IntPtr]::Zero, [IntPtr]::Zero); " +
+    "[void][Smoke.User32]::SendMessage($window, 0x16, [IntPtr]1, [IntPtr]::Zero)";
+  const sender = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", endSession], {
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const senderExit = once(sender, "exit");
+  await once(sender.stdout, "data");
+  const chat = await createChat("Desktop smoke session chat");
+  sender.stdin.end("\n");
+  assert.equal((await senderExit)[0], 0, "PowerShell sent the session's end");
+  await appExits(0, "Electron ends the app with 0 once its session-end handler returns");
+  await assert.rejects(fetch(`${origin}/api/health`), "no server is left on the port");
+  console.log("[smoke] Windows ended the session with the window closed; the server shut down first.");
+  return chat;
+}
+
 try {
   if (packaged) {
     const check = spawnSync(packaged, [join(desktop, "native-modules.mjs"), root], {
@@ -333,11 +485,25 @@ try {
 
   // A log file that cannot be opened (a folder in its place) must not keep the packaged app from starting.
   if (packaged) mkdirSync(logFile, { recursive: true });
+  // A malformed settings file must not stop the app: it starts with the defaults.
+  mkdirSync(profile, { recursive: true });
+  writeFileSync(settingsFile, '{ "keepRunning": ');
   const page = await launch();
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
   assert.equal(/** @type {{ status?: string }} */ (await health.json()).status, "ok");
   console.log(`[smoke] The window rendered the client from ${origin} and /api/health answered ok.`);
+  assert.equal(
+    await trayItem("keep-running", { click: false }),
+    process.platform !== "linux",
+    "Keep running starts on, except on Linux",
+  );
+  assert.equal(await trayItem("hardware-acceleration", { click: false }), true, "hardware acceleration starts on");
+  // Whether this machine draws on its GPU at all: a runner without one draws in software either way.
+  const acceleratedByDefault = await app?.evaluate(({ app: shell }) => shell.isHardwareAccelerationEnabled());
+  console.log(
+    `[smoke] A malformed settings file gave the defaults (hardware acceleration enabled: ${acceleratedByDefault}).`,
+  );
   await runServerExtension();
 
   if (packaged) {
@@ -435,13 +601,95 @@ try {
   await assert.rejects(fetch(`${before}/api/health`), "nothing is left on the old port");
   console.log("[smoke] After PORT changed and an in-app restart, the window followed the server to the new port.");
 
-  const created = await fetch(`${origin}/api/chats`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ name: "Desktop smoke chat", mode: "conversation", characterIds: [] }),
-  });
-  assert.ok(created.ok, `creating a chat answered ${created.status}: ${await created.clone().text()}`);
-  const { id } = /** @type {{ id: string }} */ (await created.json());
+  // Keep running on: closing the window frees it (no page process) while the server keeps answering, and the app says
+  // once where it went.
+  if (!(await trayItem("keep-running", { click: false }))) {
+    assert.equal(await trayItem("keep-running"), true);
+    assert.equal(readSettings().keepRunning, true, "the tray's Keep running is saved");
+  }
+  await catchNotices();
+  const pageProcess = await app?.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId(),
+  );
+  await closeWindowToTray();
+  assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the server still answers with the window closed");
+  // The window's page process exits with it. A service worker keeps a process of its own until Chromium stops it
+  // after 30 idle seconds, which it never does while DevTools (Playwright here) is attached to the worker.
+  /** @type {{ renderers: number[], pages: number, workers: number } | undefined} */
+  let left;
+  for (let waited = 0; waited < 15_000; waited += 250) {
+    await sleep(250);
+    left = await app?.evaluate(({ app: shell, session, webContents }) => ({
+      renderers: shell
+        .getAppMetrics()
+        .filter(({ type }) => type === "Tab")
+        .map(({ pid }) => pid),
+      pages: webContents.getAllWebContents().length,
+      workers: Object.keys(session.defaultSession.serviceWorkers.getAllRunning()).length,
+    }));
+    if (!left?.renderers.includes(/** @type {number} */ (pageProcess))) break;
+  }
+  assert.ok(pageProcess && !left?.renderers.includes(pageProcess), "the window's page process exited");
+  assert.equal(left?.pages, 0, "no page is left");
+  assert.ok(
+    (left?.renderers.length ?? 0) <= (left?.workers ?? 0),
+    `no renderer is left but the service workers': ${JSON.stringify(left)}`,
+  );
+  assert.deepEqual(await shown(), ["Marinara Engine is still running"], "the app said once that it is still running");
+  assert.equal(readSettings().noticeShown, true, "the notice is recorded as shown");
+  console.log("[smoke] With Keep running on, closing the window left the server answering and no page process.");
+
+  // Starting the app again brings the window back, with the client rendered.
+  const windowAgain = app?.waitForEvent("window", { timeout: 120_000 });
+  const again = spawn(electronPath, appArgs, { cwd: appCwd, env, stdio: "ignore" });
+  const againCode = await Promise.race([
+    new Promise((done) => again.once("exit", done)),
+    sleep(30_000, "still running"),
+  ]);
+  if (againCode === "still running") again.kill("SIGKILL");
+  assert.equal(againCode, 0, "a second copy exits at once");
+  const broughtBack = await windowAgain;
+  assert.ok(broughtBack, "starting the app again opened a window");
+  await clientRendered(broughtBack);
+  await closeWindowToTray();
+  assert.deepEqual(await shown(), ["Marinara Engine is still running"], "the notice is not shown again");
+  console.log("[smoke] Starting the app again brought the window back; closing it again showed no second notice.");
+
+  // An in-app restart onto another PORT while the window is closed: Open in browser and Open use the new address.
+  const trayPort = await freePort();
+  writeFileSync(envFile, `PORT=${trayPort}\n`);
+  await api("/admin/restart", "POST", { confirm: true });
+  const beforeTray = origin;
+  origin = `http://127.0.0.1:${trayPort}`;
+  await serverAnswers();
+  await assert.rejects(fetch(`${beforeTray}/api/health`), "nothing is left on the old port");
+  await trayItem("open-in-browser");
+  for (let waited = 0; !opened.includes(origin) && waited < 10_000; waited += 100) {
+    await sleep(100);
+    opened = (await app?.evaluate(() => /** @type {any} */ (globalThis).openedOutside)) ?? [];
+  }
+  assert.ok(opened.includes(origin), `Open in browser asked for ${origin}: ${opened}`);
+  const windowFromTray = app?.waitForEvent("window", { timeout: 120_000 });
+  await trayItem("open");
+  const fromTray = await windowFromTray;
+  assert.ok(fromTray, "the tray's Open made a window");
+  await clientRendered(fromTray);
+  await closeWindowToTray();
+  console.log("[smoke] After a restart onto another PORT with the window closed, Open in browser and Open used it.");
+
+  // Quit with the window closed stops the server gracefully: a save made just before it is there after a new start.
+  const trayChat = await createChat("Desktop smoke tray chat");
+  await trayItem("quit");
+  await appExits(0, "the tray's Quit exits with 0 once the server has shut down gracefully");
+  await assert.rejects(fetch(`${origin}/api/health`), "no server is left on the port");
+  await launch();
+  await chatIsThere(trayChat, "Desktop smoke tray chat");
+  console.log("[smoke] The tray's Quit with the window closed kept a save made just before it.");
+
+  // Keep running off: closing the window quits.
+  assert.equal(await trayItem("keep-running"), false);
+  assert.equal(readSettings().keepRunning, false, "the tray's Keep running is saved");
+  const id = await createChat("Desktop smoke chat");
   // At once: the store writes a change 750 ms after it, so the save is still pending when the quit starts.
   await closeWindow();
   console.log("[smoke] Closed the window right after creating a chat; the app and its server exited cleanly.");
@@ -451,12 +699,64 @@ try {
     appendFileSync(logFile, Buffer.alloc(LOG_LIMIT_BYTES, "\n"));
     mkdirSync(`${logFile}.1`);
   }
-  const reopened = await launch();
-  const reread = await fetch(`${origin}/api/chats/${id}`, { headers });
-  assert.equal(reread.status, 200, "the chat made before the quit is still there after a new start");
-  assert.equal(/** @type {{ name?: string }} */ (await reread.json()).name, "Desktop smoke chat");
+  await launch();
+  await chatIsThere(id, "Desktop smoke chat");
   console.log("[smoke] After a new start the chat was still there.");
   if (packaged) rmSync(`${logFile}.1`, { recursive: true, maxRetries: 10 });
+
+  // Hardware acceleration off: the switch is saved and asks to restart. Later keeps the app running; turned back on
+  // to what this run started with, there is nothing to ask; Restart now goes through Quit's graceful stop and asks
+  // Electron to start the app again (recorded here, so the test starts the next copy itself).
+  await catchNotices();
+  await app?.evaluate(({ app: shell }) => {
+    shell.relaunch = (options) => void process.stdout.write(`[smoke] relaunch requested ${JSON.stringify(options)}\n`);
+  });
+  // A switch that cannot be saved (a folder in the way of the new file) is set back and says so, with no restart.
+  mkdirSync(`${settingsFile}.tmp`);
+  assert.equal(await trayItem("hardware-acceleration"), true, "a switch that cannot be saved is set back");
+  for (let waited = 0; (await shown()).length === 0 && waited < 10_000; waited += 100) await sleep(100);
+  await sleep(500);
+  assert.deepEqual(await shown(), ["Marinara Engine could not save this setting, so it is unchanged."]);
+  assert.equal(readSettings().hardwareAcceleration, true, "the saved switch is unchanged");
+  rmSync(`${settingsFile}.tmp`, { recursive: true, maxRetries: 10 });
+  console.log("[smoke] A switch that could not be saved was set back with a message and asked for no restart.");
+  await catchNotices();
+  assert.equal(await trayItem("hardware-acceleration"), false);
+  assert.equal(readSettings().hardwareAcceleration, false, "the hardware acceleration switch is saved");
+  for (let waited = 0; (await shown()).length === 0 && waited < 10_000; waited += 100) await sleep(100);
+  assert.deepEqual(await shown(), ["Restart Marinara Engine to turn hardware acceleration off?"]);
+  await sleep(500);
+  assert.equal((await fetch(`${origin}/api/health`)).status, 200, "Later keeps the app running");
+  assert.equal(await trayItem("hardware-acceleration"), true);
+  await sleep(500);
+  assert.equal((await shown()).length, 1, "back to the setting this run started with, nothing was asked");
+  await app?.evaluate(() => {
+    /** @type {any} */ (globalThis).answer = 0;
+  });
+  const restartChat = await createChat("Desktop smoke restart chat");
+  assert.equal(await trayItem("hardware-acceleration"), false);
+  await appExits(0, "Restart now exits with 0 once the server has shut down gracefully");
+  assert.match(output, /\[smoke\] relaunch requested/u, "Restart now asked Electron to start the app again");
+  assert.equal(readSettings().hardwareAcceleration, false);
+  await assert.rejects(fetch(`${origin}/api/health`), "no server is left on the port");
+  console.log("[smoke] Turning hardware acceleration off asked to restart, and Restart now stopped the app cleanly.");
+
+  const sessionChat = process.platform === "win32" ? await endSessionWithWindowClosed() : null;
+
+  const reopened = await launch();
+  await chatIsThere(restartChat, "Desktop smoke restart chat");
+  if (sessionChat) await chatIsThere(sessionChat, "Desktop smoke session chat");
+  assert.equal(await trayItem("hardware-acceleration", { click: false }), false);
+  const gpu = await app?.evaluate(({ app: shell }) => ({
+    accelerated: shell.isHardwareAccelerationEnabled(),
+    compositing: shell.getGPUFeatureStatus().gpu_compositing,
+  }));
+  assert.equal(gpu?.accelerated, false, "the app runs without hardware acceleration");
+  assert.doesNotMatch(gpu?.compositing ?? "", /^enabled/u, `Chromium composites without the GPU: ${gpu?.compositing}`);
+  console.log(
+    `[smoke] With hardware acceleration off the client rendered and Chromium reports gpu_compositing ${gpu?.compositing}` +
+      (acceleratedByDefault ? "." : " (this machine draws in software either way)."),
+  );
 
   if (packaged) await useTlsFromRelativePaths(reopened);
 
