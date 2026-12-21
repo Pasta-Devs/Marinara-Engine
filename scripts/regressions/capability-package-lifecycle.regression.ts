@@ -104,7 +104,7 @@ try {
   const legacyManifest = capabilityPackageManifestSchema.parse(installedPackage("legacy", ["agent"]).manifest);
   assert.equal(legacyManifest.schemaVersion, 1, "Existing manifest v1 packages must remain readable");
   assert.equal(getCapabilityApiCompatibilityIssue(legacyManifest), null);
-  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 875 });
+  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 876 });
 
   const manifestV2 = capabilityPackageManifestSchema.parse({
     ...legacyManifest,
@@ -140,7 +140,7 @@ try {
   });
   assert.match(
     getCapabilityApiCompatibilityIssue(unsupportedMajorManifest) ?? "",
-    /requires capability API 2\.0; this Engine supports 1\.875/,
+    /requires capability API 2\.0; this Engine supports 1\.876/,
   );
   const currentMinorManifest = capabilityPackageManifestSchema.parse({
     ...manifestV2,
@@ -690,7 +690,8 @@ try {
     server: routeServer,
     hasRoute: () => false,
     addContentTypeParser: () => routeApp,
-    route: () => {
+    get: (path: string) => {
+      assert.equal(path, "/api/long-term-memory/status");
       registeredRoutes++;
     },
   } as Parameters<typeof registerCapabilityPrivilegedRoutes>[0];
@@ -729,7 +730,7 @@ try {
     server: { listening: false },
     hasRoute: () => false,
     addContentTypeParser: () => rootRouteApp,
-    route: (definition: { url: string }) => assert.equal(definition.url, "/api/root-package"),
+    get: (path: string) => assert.equal(path, "/api/root-package"),
   } as Parameters<typeof registerCapabilityPrivilegedRoutes>[0];
   const rootRoutePackage = installedPackage("root-package", ["agent"]);
   rootRoutePackage.manifest.permissions = ["routes"];

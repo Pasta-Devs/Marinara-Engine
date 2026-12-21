@@ -90,7 +90,7 @@ export function MultiplayerGuestCharacter({
   return (
     <section aria-label={labels.character} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
       <div className="mx-auto max-w-2xl space-y-3 text-sm [overflow-wrap:anywhere]">
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--background)] py-2">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--marinara-editor-bg)] py-2">
           <h2 className="mr-auto min-w-0 font-semibold">{players.find((p) => p.id === selfId)?.personaName}</h2>
           {hasSheet && (
             <button type="button" className={BUTTON} aria-pressed={!bagOpen} onClick={() => setBagOpen(false)}>
@@ -186,7 +186,7 @@ export function MultiplayerGuestCharacter({
                 );
               })}
             </fieldset>
-            <div className="sticky bottom-0 space-y-2 border-t border-[var(--border)] bg-[var(--background)] pt-2 pb-[calc(0.5rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
+            <div className="sticky bottom-0 space-y-2 border-t border-[var(--border)] bg-[var(--marinara-editor-bg)] pt-2 pb-[calc(0.5rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
               {stale ? (
                 <p role="alert">{labels.sheetChanged}</p>
               ) : (

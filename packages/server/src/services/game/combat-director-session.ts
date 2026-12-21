@@ -589,10 +589,31 @@ export function createCombatDirectorSessions(
     const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
     return { states, visibleAnchor, row };
   };
+  type OpeningSheetSeed = {
+    messageId?: string;
+    swipeIndex?: number;
+    rowId?: string;
+    rulesetLive?: string | null;
+  };
   /** The party's live sheet state, written where the sheet reads it. Inside the ledger's own save,
    *  so a step either changes both or changes neither. */
-  const writeRulesetLive = async (chatId: string, anchor: string, fight: RulesetFightState) => {
+  const writeRulesetLive = async (
+    chatId: string,
+    anchor: string,
+    fight: RulesetFightState,
+    opening?: OpeningSheetSeed,
+  ) => {
     const { states, visibleAnchor, row } = await visibleLiveRow(chatId);
+    // A rest or a swipe can land while the opening is prepared outside the transaction.
+    if (
+      opening &&
+      (opening.messageId !== visibleAnchor?.messageId ||
+        opening.swipeIndex !== visibleAnchor?.swipeIndex ||
+        opening.rowId !== row?.id ||
+        opening.rulesetLive !== row?.rulesetLive)
+    ) {
+      throw new Error("The party's sheets changed while the fight was starting. Start the fight again.");
+    }
     const next: RulesetLiveStates = { ...(parseStoredRulesetLive(row?.rulesetLive) ?? {}) };
     for (const [name, live] of Object.entries(rulesetFightLiveStates(fight))) {
       // A member back at their defaults drops out of the store, exactly as the in-game sheet leaves
@@ -859,6 +880,11 @@ export function createCombatDirectorSessions(
                 })
               : null;
           s.loot = previous.state.loot ?? dropped?.value ?? [];
+          // Picking up loot can damage its holder and spend a rescue after the fight wrote the sheets.
+          if (live && dropped) {
+            const { row } = await visibleLiveRow(chatId);
+            live = parseStoredRulesetLive(row?.rulesetLive) ?? {};
+          }
         }
         await store.updateStateById(rowId, JSON.stringify(s), true, chatId);
       }),
@@ -1142,6 +1168,7 @@ export function createCombatDirectorSessions(
         if (seats) roomSeats.set(state, seats);
         let session: RulesetSession | null = null;
         let sheetsChanged = false;
+        let opening: OpeningSheetSeed | undefined;
         if (input.style === "ruleset" && resolved) {
           if (resolved.status !== "ok")
             return { code: 400, body: { error: "This game does not pin a ruleset this install can read." } };
@@ -1174,7 +1201,8 @@ export function createCombatDirectorSessions(
             [...builds.values()].flatMap((build) => rulesetCatalogIdsForBuild(definition, build)),
           );
           // One read of the visible game state, for both its live sheets and its time of day.
-          const liveRow = (await visibleLiveRow(input.chatId)).row;
+          const { row: liveRow, visibleAnchor } = await visibleLiveRow(input.chatId);
+          opening = { ...visibleAnchor, rowId: liveRow?.id, rulesetLive: liveRow?.rulesetLive };
           // How the story fight the latest reply started has its opponents (1.363), by their names.
           // A creature changed from a party level up (1.371) reads the party's level as the Experience counts it.
           const adjusts = await latestStoryFightAdjusts(
@@ -1452,7 +1480,7 @@ export function createCombatDirectorSessions(
           sheetsChanged = built.sheetsChanged === true;
           // A party the Engine plays all of has nobody for the player to set down.
           if (built.fight.deploy && rulesetDeployers(state, built.fight).length === 0)
-            sheetsChanged = rulesetBeginFight(definition, state, built.fight);
+            sheetsChanged = rulesetBeginFight(definition, state, built.fight) || sheetsChanged;
           syncRulesetCombatants(definition, state);
           state.stage = rulesetDirectorStage(state);
           session = { definition, packageId: resolved.packageId };
@@ -1494,12 +1522,12 @@ export function createCombatDirectorSessions(
             committed: true,
           });
         let live: RulesetLiveStates | undefined;
-        // A first turn that changed a sheet changes the stored one with the fight, or neither is kept.
+        // Store any sheet changes from the opening with the fight, or keep neither.
         const rowId =
           sheetsChanged && state.rulesetFight
             ? await withChatMetadataPatchQueue(input.chatId, () =>
                 db.transaction(async () => {
-                  live = await writeRulesetLive(input.chatId, input.anchor, state.rulesetFight!);
+                  live = await writeRulesetLive(input.chatId, input.anchor, state.rulesetFight!, opening);
                   return create();
                 }),
               )

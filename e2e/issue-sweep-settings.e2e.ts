@@ -189,3 +189,30 @@ for (const theme of ONE_THEME) {
     });
   }
 }
+
+for (const theme of ["dark", "light"] as const) {
+  test(`Home keeps its page color while the main pane loads (${theme})`, async ({ page }) => {
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme });
+    await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/chat\/ChatArea\.tsx(?:\?|$)/u, async (route) => {
+      await gate;
+      await route.continue();
+    });
+
+    const loading = page.locator('[data-component="Home.Loading"]');
+    let color: string;
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(loading).toBeVisible();
+      color = await loading.evaluate((element) => getComputedStyle(element).backgroundColor);
+    } finally {
+      release();
+    }
+    await expect(page.locator(".mari-home-page")).toHaveCSS("background-color", color);
+    await expect(loading).toHaveCount(0);
+  });
+}

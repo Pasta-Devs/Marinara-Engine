@@ -664,6 +664,13 @@ export function usePrefetchChatMessages() {
   );
 }
 
+export function usePendingMessageDeleteIds(chatId: string | null): string[] {
+  return useMutationState({
+    filters: { mutationKey: chatMessageDeleteKey(chatId), status: "pending" },
+    select: (mutation) => deletedMessageIds(mutation.state.variables),
+  }).flat();
+}
+
 export function useChatMessages(chatId: string | null, pageSize: number = 0, enabled = true) {
   const queryClient = useQueryClient();
   const previousWindow = useRef({ chatId, pageSize });
@@ -718,10 +725,7 @@ export function useChatMessages(chatId: string | null, pageSize: number = 0, ena
     generationStatus?.translating,
     queryClient,
   ]);
-  const pendingDeleteIds = useMutationState({
-    filters: { mutationKey: chatMessageDeleteKey(chatId), status: "pending" },
-    select: (mutation) => deletedMessageIds(mutation.state.variables),
-  }).flat();
+  const pendingDeleteIds = usePendingMessageDeleteIds(chatId);
   const confirmedDeletes = useDeletedMessages((state) => (chatId ? state.byChat[chatId] : undefined));
   const pendingDeleteKey = pendingDeleteIds.join(",");
   const hidePendingDeletes = useCallback(

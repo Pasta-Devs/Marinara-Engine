@@ -283,7 +283,7 @@ export function createConversationPresence(db: DB) {
     const characterIds: string[] =
       typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
-    // "Roleplay counts as time together" (#10811): a character's messages in it count as contact too.
+    // "Time together" (#10811): a character's messages in it count as contact too.
     const storySource = await resolveStoryClockSource(chat, meta, chats);
     const lastContactMap = storySource
       ? mergeLastContact(ownLastContact, await readFollowedChatLastContact(storySource, chats), characterIds)
@@ -461,7 +461,7 @@ export function createConversationPresence(db: DB) {
       }
     }
 
-    // "Roleplay counts as time together" (#10811): your latest turn there or in the followed Game counts as contact. Only
+    // "Time together" (#10811): your latest turn there or in the followed Game counts as contact. Only
     // a row read per check; the cached lookup reads that chat's messages again only after they change (#5592).
     // ponytail: a client that delays its own request after this check (presence delay, minutes) is not rechecked, so a
     // Roleplay turn inside that window can still let one check-in through. The server's busy-delay timer rechecks;

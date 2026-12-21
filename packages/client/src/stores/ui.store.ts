@@ -268,6 +268,11 @@ export function normalizeMariWindowHeightRem(value: unknown): number {
     : MARI_WINDOW_HEIGHT_DEFAULT_REM;
 }
 
+export const DEFAULT_CONVO_GRADIENT = {
+  defaultsVersion: 2,
+  dark: { from: "#121114", to: "#201f22" },
+  light: { from: "#f2eff7", to: "#eae6f0" },
+} as const;
 export const OMNIBAR_WINDOW_WIDTH_MIN_REM = 44;
 export const OMNIBAR_WINDOW_WIDTH_DEFAULT_REM = 44;
 export const OMNIBAR_WINDOW_WIDTH_MAX_REM = 96;
@@ -301,6 +306,35 @@ export function normalizeMariCompanionWidthRem(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.max(MARI_COMPANION_WIDTH_MIN_REM, Math.min(MARI_COMPANION_WIDTH_MAX_REM, Math.round(value * 2) / 2))
     : MARI_COMPANION_WIDTH_DEFAULT_REM;
+}
+
+/** Read both local and synced settings. Keep both stops if the user changed either one. */
+export function migrateConvoGradient(settings: Record<string, unknown>): boolean {
+  const legacy = { from: "#0a0a0e", to: "#1c2133" };
+  const flat = "convoGradientFrom" in settings || "convoGradientTo" in settings;
+  if (flat) {
+    // Before v11 only the dark gradient was stored.
+    const { convoGradientFrom: from, convoGradientTo: to } = settings;
+    settings.convoGradient ??= {
+      dark: { from: typeof from === "string" ? from : legacy.from, to: typeof to === "string" ? to : legacy.to },
+      light: DEFAULT_CONVO_GRADIENT.light,
+    };
+    delete settings.convoGradientFrom;
+    delete settings.convoGradientTo;
+  }
+  const gradient = settings.convoGradient as UIState["convoGradient"] | undefined;
+  // The marker travels with the colors through both storage and sync. A later choice of the same
+  // two stops belongs to the user, even on a different device.
+  if (!gradient || (gradient.defaultsVersion ?? 1) >= DEFAULT_CONVO_GRADIENT.defaultsVersion) return flat;
+  const stock = gradient.dark?.from === legacy.from && gradient.dark.to === legacy.to;
+  // Start with the default key order. Sync compares JSON fingerprints to recognize an untouched profile.
+  settings.convoGradient = {
+    ...DEFAULT_CONVO_GRADIENT,
+    ...gradient,
+    defaultsVersion: DEFAULT_CONVO_GRADIENT.defaultsVersion,
+    dark: stock ? DEFAULT_CONVO_GRADIENT.dark : gradient.dark,
+  };
+  return true;
 }
 
 export function normalizeConversationBackgroundImageOpacity(value: unknown): number {
@@ -522,9 +556,9 @@ export const TRACKER_PANEL_WIDTH_DEFAULT = TRACKER_PANEL_SIZE_PROFILE_WIDTHS.sta
 export const TRACKER_PANEL_WIDTH_MIN = TRACKER_PANEL_SIZE_PROFILE_WIDTHS.compact;
 export const TRACKER_PANEL_WIDTH_MAX = TRACKER_PANEL_SIZE_PROFILE_WIDTHS.expanded;
 export const TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR = "#09090b";
-export const DEFAULT_APP_BACKGROUND_DARK = "#050312";
+export const DEFAULT_APP_BACKGROUND_DARK = "#121114";
 export const DEFAULT_APP_BACKGROUND_LIGHT = "#faf8ff";
-const DEFAULT_APP_BACKGROUNDS = new Set([DEFAULT_APP_BACKGROUND_DARK, DEFAULT_APP_BACKGROUND_LIGHT]);
+const DEFAULT_APP_BACKGROUNDS = new Set(["#050312", DEFAULT_APP_BACKGROUND_DARK, DEFAULT_APP_BACKGROUND_LIGHT]);
 const LEGACY_DEFAULT_APP_ACCENTS = new Set(["#d4d4d4", "#1a1025"]);
 export const DEFAULT_CHAT_TEXT_DARK = "#d4d4d4";
 export const DEFAULT_CHAT_TEXT_LIGHT = "#1a1025";
@@ -1566,6 +1600,7 @@ export interface UIState {
 
   // Conversation Gradient (per color-scheme)
   convoGradient: {
+    defaultsVersion?: number;
     dark: { from: string; to: string };
     light: { from: string; to: string };
   };
@@ -3330,10 +3365,7 @@ export const useUIStore = create<UIState>()(
         textStrokeColor: "#000000",
         textStrokeColorLight: "",
         visualTheme: "default" as VisualTheme,
-        convoGradient: {
-          dark: { from: "#0a0a0e", to: "#1c2133" },
-          light: { from: "#f2eff7", to: "#eae6f0" },
-        },
+        convoGradient: DEFAULT_CONVO_GRADIENT,
         convoNotificationSound: true,
         rpNotificationSound: true,
         gameNotificationSound: true,
@@ -4439,10 +4471,7 @@ export const useUIStore = create<UIState>()(
             textStrokeColor: "#000000",
             textStrokeColorLight: "",
             visualTheme: "default" as VisualTheme,
-            convoGradient: {
-              dark: { from: "#0a0a0e", to: "#1c2133" },
-              light: { from: "#f2eff7", to: "#eae6f0" },
-            },
+            convoGradient: DEFAULT_CONVO_GRADIENT,
             weatherEffects: true,
           });
         },
@@ -4792,19 +4821,6 @@ export const useUIStore = create<UIState>()(
         if (version <= 9) {
           if (persisted.gameAvatarScale === undefined) {
             persisted.gameAvatarScale = 1;
-          }
-        }
-        // v10 → v11: convert flat convoGradientFrom/To into per-scheme nested object.
-        if (version <= 10) {
-          if ("convoGradientFrom" in persisted || "convoGradientTo" in persisted) {
-            const oldFrom = persisted.convoGradientFrom ?? "#0a0a0e";
-            const oldTo = persisted.convoGradientTo ?? "#1c2133";
-            persisted.convoGradient = {
-              dark: { from: oldFrom, to: oldTo },
-              light: { from: "#f2eff7", to: "#eae6f0" },
-            };
-            delete persisted.convoGradientFrom;
-            delete persisted.convoGradientTo;
           }
         }
         // v11 -> v12: add Game mode dialogue display layout.
@@ -5346,6 +5362,7 @@ export const useUIStore = create<UIState>()(
       merge: (persistedState: unknown, currentState) => {
         const persisted =
           persistedState && typeof persistedState === "object" ? (persistedState as Record<string, unknown>) : {};
+        migrateConvoGradient(persisted);
         const legacyLorebookTag =
           typeof persisted.lorebookPanelActiveTag === "string" && persisted.lorebookPanelActiveTag.trim()
             ? persisted.lorebookPanelActiveTag.trim()

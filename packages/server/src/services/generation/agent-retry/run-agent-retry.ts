@@ -13,10 +13,12 @@ import {
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   parseManagedGenerationParameterDefinitions,
   normalizeMusicPlayerSource,
+  undoChatVariableChanges,
   type MusicPlayerSource,
 } from "@marinara-engine/shared";
 import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
 import { buildAgentPromptMacroContext, effectiveAgentPromptTemplate } from "../../agents/agent-executor.js";
+import { normalizeChatMacroVariables } from "../../prompt/macro-context.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend } from "../../decision/decision-default.js";
 import {
   answerAgentTemplateDecisions,
@@ -273,7 +275,6 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
     let lastAssistant = [...recentMessages].reverse().find((message: any) => message.role === "assistant");
     let historicalGameStateAnchor: { messageId: string; swipeIndex: number } | null = null;
     let preGenerationRecentMessages: any[] | null = null;
-    let preGenerationGameStateAnchor: { messageId: string; swipeIndex: number } | null = null;
 
     if (forMessageId) {
       const anchor = allMessages.find((m) => m.id === forMessageId);
@@ -317,15 +318,6 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       if (!forMessageId) {
         lastAssistant = [...recentMessages].reverse().find((message: any) => message.role === "assistant");
       }
-    }
-    const preGenerationLastAssistant = preGenerationRecentMessages
-      ? [...preGenerationRecentMessages].reverse().find((message: any) => message.role === "assistant")
-      : null;
-    if (preGenerationLastAssistant) {
-      preGenerationGameStateAnchor = {
-        messageId: preGenerationLastAssistant.id,
-        swipeIndex: preGenerationLastAssistant.activeSwipeIndex ?? 0,
-      };
     }
     const rangeTarget = illustratorMessageRange ? recentMessages.at(-1) : undefined;
     if (illustratorMessageRange) {
@@ -479,6 +471,19 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       runRetrySetupPhase(abortController.signal, () => buildRetryAgentContext({ ...retryContextArgs, ...overrides }));
     const agentContextResult = await buildContext();
     const agentContext = agentContextResult.agentContext;
+    // History macros may already have written to the retry's working copy. Undo against the saved
+    // snapshot so those writes cannot mask recorded changes or persist a rewind to the live chat.
+    const variablesAt = (targetId: string, beforeReply = false) => {
+      const variables = agentContextResult.initialMacroVariables;
+      const index = allMessages.findIndex((message) => message.id === targetId);
+      if (index < 0) return variables;
+      const changes = allMessages
+        .slice(beforeReply ? index : index + 1)
+        .reverse()
+        .map((message) => parseExtra(message.extra).macroVariableChanges);
+      return normalizeChatMacroVariables(undoChatVariableChanges(variables, changes));
+    };
+    agentContext.chatMacroVariables = variablesAt(retryMessageId);
     agentContext.signal = abortController.signal;
     // Lorebook Keeper and read-behind runs read whispers too (#7430).
     const agentWhisperNames = agentContextResult.agentWhisperNames;
@@ -495,6 +500,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       entries: ResolvedRetryAgent[],
     ): Promise<AgentContext | null> => {
       const context = buildHistoricalLorebookKeeperContext(baseContext, messages, targetId);
+      if (context && targetId !== retryMessageId) context.chatMacroVariables = variablesAt(targetId);
       const referenceAgents = entries.filter(
         (entry) =>
           entry.resolved.settings.chatLorebookAttachmentEnabled === true ||
@@ -521,6 +527,17 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       return context;
     };
     const hasPreGenerationRetries = resolvedAgents.some((entry) => entry.resolved.phase === "pre_generation");
+    // An implicit retry needs the same pre-reply history as one targeting the last visible assistant by ID.
+    if (hasPreGenerationRetries && !forMessageId && lastAssistant && !rangeTarget && !customLorebookBackfill) {
+      const targetIndex = recentMessages.findIndex((message) => message.id === retryMessageId);
+      if (targetIndex >= 0) preGenerationRecentMessages = recentMessages.slice(0, targetIndex);
+    }
+    const preGenerationLastAssistant = preGenerationRecentMessages
+      ? [...preGenerationRecentMessages].reverse().find((message: any) => message.role === "assistant")
+      : null;
+    const preGenerationGameStateAnchor = preGenerationLastAssistant
+      ? { messageId: preGenerationLastAssistant.id, swipeIndex: preGenerationLastAssistant.activeSwipeIndex ?? 0 }
+      : null;
     const preGenerationAgentContextResult =
       hasPreGenerationRetries && preGenerationRecentMessages
         ? await runRetrySetupPhase(abortController.signal, () =>
@@ -553,7 +570,11 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
           )
         : null;
     const preGenerationAgentContext = preGenerationAgentContextResult?.agentContext ?? null;
-    if (preGenerationAgentContext) preGenerationAgentContext.signal = abortController.signal;
+    if (preGenerationAgentContext) {
+      preGenerationAgentContext.chatMacroVariables = variablesAt(retryMessageId, true);
+      preGenerationAgentContext.signal = abortController.signal;
+    }
+    // Commit setup writes once. The shorter pre-reply view exists only to render the agent's input.
     await runRetrySetupPhase(abortController.signal, () =>
       persistRetryMacroVariables(
         chats,
@@ -563,17 +584,6 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
         abortController.signal,
       ),
     );
-    if (preGenerationAgentContextResult) {
-      await runRetrySetupPhase(abortController.signal, () =>
-        persistRetryMacroVariables(
-          chats,
-          chatId,
-          preGenerationAgentContextResult.initialMacroVariables,
-          preGenerationAgentContextResult.macroVariables,
-          abortController.signal,
-        ),
-      );
-    }
 
     // Decision statements in the retried agents' templates (#6569), asked the way the
     // live turn asked them: pre-generation agents read the chat before the reply, the

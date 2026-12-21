@@ -10,7 +10,7 @@ import { errorHandler } from "./middleware/error-handler.js";
 import { ipAllowlistHook } from "./middleware/ip-allowlist.js";
 import { basicAuthHook, isBasicAuthSatisfied } from "./middleware/basic-auth.js";
 import { csrfProtectionHook } from "./middleware/csrf-protection.js";
-import { HEALTH_RATE_LIMIT, rateLimitHook } from "./middleware/rate-limit.js";
+import { HEALTH_RATE_LIMIT, rateLimitAfterAccessHook, rateLimitHook } from "./middleware/rate-limit.js";
 import { securityHeadersHook } from "./middleware/security-headers.js";
 import { compressJsonHook } from "./platform/compress-json.js";
 import { seedDefaultPreset } from "./db/seed.js";
@@ -345,6 +345,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   // APK-managed Termux installs use a per-install secret so unrelated Android
   // apps cannot inherit the server's ordinary loopback trust.
   app.addHook("onRequest", androidLocalAuthHook);
+  app.addHook("onRequest", rateLimitAfterAccessHook);
 
   // Prevent caching of API JSON responses
   // Without explicit Cache-Control, browsers apply heuristic caching which

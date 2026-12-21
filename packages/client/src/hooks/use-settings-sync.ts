@@ -48,6 +48,7 @@ import {
   normalizeTrackerTemperatureUnit,
   normalizeTrackerThoughtBubbleDisplay,
   normalizeScenePromptPreferences,
+  migrateConvoGradient,
   normalizeConversationBackgroundImageOpacity,
   normalizeMariWindowHeightRem,
   normalizeMariWindowWidthRem,
@@ -588,22 +589,6 @@ export function useSettingsSync() {
                 for (const key of DEVICE_LOOK_KEYS) delete parsed.settings[key];
               }
 
-              // Migrate old flat gradient fields → per-scheme nested (v10 → v11).
-              if ("convoGradientFrom" in parsed.settings || "convoGradientTo" in parsed.settings) {
-                const legacyGradientFrom =
-                  typeof parsed.settings.convoGradientFrom === "string" ? parsed.settings.convoGradientFrom : "#0a0a0e";
-                const legacyGradientTo =
-                  typeof parsed.settings.convoGradientTo === "string" ? parsed.settings.convoGradientTo : "#1c2133";
-                parsed.settings.convoGradient = {
-                  dark: {
-                    from: legacyGradientFrom,
-                    to: legacyGradientTo,
-                  },
-                  light: { from: "#f2eff7", to: "#eae6f0" },
-                };
-                delete parsed.settings.convoGradientFrom;
-                delete parsed.settings.convoGradientTo;
-              }
               if ("trackerPanelSizeProfile" in parsed.settings || "trackerPanelWidth" in parsed.settings) {
                 parsed.settings.trackerPanelSizeProfile = normalizeTrackerPanelSizeProfile(
                   parsed.settings.trackerPanelSizeProfile,
@@ -617,7 +602,7 @@ export function useSettingsSync() {
               // and the `setState` below overwrites it. `staleSyncedShape` forces the
               // corrected value back to the server; without it the stale array survives
               // and re-arrives on every other device.
-              let staleSyncedShape = false;
+              let staleSyncedShape = migrateConvoGradient(parsed.settings);
               // Staging folds Background color into the UI Editor's Whole app part here; the overhaul keeps
               // it as its own per-scheme setting, so the synced value is left as it is.
               if ("trackerPanelSectionOrder" in parsed.settings) {

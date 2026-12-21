@@ -14126,10 +14126,15 @@ test("Mobile Roleplay quick picker matches the character selector surface", asyn
           body: await page.screenshot(),
           contentType: "image/png",
         });
-        // #8456 made it a solid Connections window: the character picker's surface colour, painted over the app
-        // background so the chat under it does not show through.
-        await expect(picker).toHaveCSS("background-image", `linear-gradient(${surface}, ${surface})`);
-        expect(await picker.evaluate((element) => getComputedStyle(element).backgroundColor)).toMatch(/^rgb\(/u);
+        // The shared menu paints the character picker's colour over the page. Ignore the empty image
+        // slots for a theme gradient and the backing colour, but check every visible layer in order.
+        const layer = (color: string) => `linear-gradient(${color}, ${color})`;
+        const pageColor = await readCssVariableColor(page, "--mari-menu-page");
+        const paint = await picker.evaluate((element) => getComputedStyle(element).backgroundImage);
+        const visible = paint.replace(`${layer("rgba(0, 0, 0, 0)")}, `, "").replace(/, none$/u, "");
+        expect(visible).toBe(`${layer(surface)}, ${layer(pageColor)}`);
+        await expect(picker).toHaveCSS("background-color", await readCssVariableColor(page, "--marinara-page-backing"));
+        await expect(picker).toHaveCSS("background-color", /^rgb\(/u);
         const bounds = await picker.boundingBox();
         expect(bounds!.x).toBeGreaterThanOrEqual(0);
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -20839,12 +20844,20 @@ test("Professor Mari's window and page share Home's background", async ({ page }
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   const mariPage = omnibar.locator('[data-component="GlobalOmnibar.Mari"]');
 
-  for (const theme of ["dark", "light"] as const) {
+  for (const theme of ["dark", "light", "custom"] as const) {
+    // A light theme can give editors a different color while leaving Home's backing at its default.
+    if (theme === "custom") {
+      await page.addStyleTag({
+        content:
+          ":root { --marinara-editor-bg: #f0ad4e !important; --marinara-app-background-color: initial !important; }",
+      });
+    }
+    const mode = theme === "custom" ? "light" : theme;
     await page.evaluate(async (next) => {
       const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
       module.useUIStore.getState().setTheme(next);
-    }, theme);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    }, mode);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
     const homeBounds = (await homePage.boundingBox())!;
     // Read Home once the theme change has finished painting: two samples in a row agree.
     let homeColor: number[] = [];
@@ -20859,6 +20872,10 @@ test("Professor Mari's window and page share Home's background", async ({ page }
 
     await page.getByRole("tab", { name: "Professor", exact: true }).click();
     await expect(mariPage).toBeVisible();
+    const sidebar = await mariPage.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--sidebar").trim(),
+    );
+    await expect(mariPage).toHaveCSS("--mari-group-bg", sidebar);
     const mariBounds = (await mariPage.boundingBox())!;
     await expect
       .poll(async () => maxChannelGap(homeColor, await pixelAt(mariBounds.x + 4, mariBounds.y + mariBounds.height / 2)))
@@ -22262,7 +22279,7 @@ test("Roleplay reduced paint effects preserve semantic and custom styling", asyn
     expect(reducedStyles.dropShadow).toBe("0 0 #0000");
     expect(reducedStyles.boxShadow).not.toBe("none");
     expect(reducedStyles.overlayBackgroundImage).toBe("none");
-    expect(reducedStyles.overlayBackgroundColor).toBe("rgba(8, 8, 18, 0.5)");
+    expect(reducedStyles.overlayBackgroundColor).toBe("rgba(18, 17, 20, 0.5)");
     expect(reducedStyles.vignetteDisplay).toBe("none");
 
     await page.evaluate(() => {
@@ -23877,8 +23894,9 @@ test("shell surfaces and the page backing keep their colors when canvas reads co
     const alpha = (0xd9 / 255) * share;
     return `rgb(${background.map((channel) => Math.round(0x14 * alpha + channel * (1 - alpha))).join(", ")})`;
   };
-  // The card over the theme's background (#050312), as the sidebar and the editors paint it.
-  const shellSurface = cardOver([0x05, 0x03, 0x12]);
+  // Stock dark surfaces match, including before the first card is painted.
+  expect(await rootValue("--background")).toBe("#121114");
+  const shellSurface = "rgb(18, 17, 20)";
   await expect.poll(() => rootValue("--marinara-shell-surface")).toBe(shellSurface);
   expect(await rootValue("--sidebar")).toBe(shellSurface);
   expect(await rootValue("--marinara-editor-bg")).toBe(shellSurface);

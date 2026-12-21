@@ -4,6 +4,476 @@ This file is the release-notes source of truth for Marinara Engine. Reuse these 
 
 ## [Unreleased]
 
+## [2.5.4] - 2026-12-20
+
+### Before you update
+
+- **Make a full backup before updating.** In **Settings → Data → Backup & Restore**, choose **Download Backup** and keep the `.zip` somewhere safe. The first time you open 2.5.4, Marinara upgrades your data from storage format 11 to 13. Format 12 stores personas, their versions, pictures and groups alongside characters. They still have separate libraries. Format 13 stores each chat summary entry separately. Once the upgrade runs, 2.5.3 and older versions can't open that data folder. To go back, stop Marinara and restore the full backup you made before updating. Don't change the format number by hand (#10073, #10640).
+
+- Multiplayer rooms can no longer start on port `0`. Choose a free room port such as `7861` and an HTTPS address your guests' Engines trust. You can set `MULTIPLAYER_SSL_CERT` and `MULTIPLAYER_SSL_KEY` for the room if the server's usual certificate doesn't cover that address (#10985).
+
+- Professor Mari no longer switches to the Agents model or a backup if her chosen model is missing or blocked. Pick a working model for her before sending another message (#11039).
+
+- Update **Calls** to 1.6.0 or later for background playback, push-to-talk, a pause while the character speaks and adjustable silence detection. If the browser blocks audio, return to the tab to resume (#11153).
+
+### Works differently now
+
+- Deleting an entire scene or cutting off the end of a chat now removes the affected **Advanced Memory** summaries and chat summary entries, including hand edits. Restoring the messages from **Trash** doesn't restore those summaries. Save any text you want to keep first (#10302).
+
+- Actions that need an image inline, such as avatar generation, no longer offer native Gemini 4K. Choose 2K there or make the 4K picture in the Gallery (#10069).
+
+- Persona Stats can update the values of **Status Bars**, including by increments. The model can no longer create, remove, rename or redefine bars. Set those on the persona card or in the chat's State Editor. Omitted bars keep their values (#10446).
+
+- **Sidebar side** also mirrors the top bar on phones and tablets. With **Left** on your computer, Home moves to the right on your phone. Choosing **Right** switches both back (#10419).
+
+- **Only Display** regex scripts for user input now run when a message is drawn. The original text stays saved and display-only edits stay out of the model's prompt (#10380).
+
+- Automatic Roleplay summaries skip messages already covered and count forward from the latest range, including manual summaries. **Read behind** defaults to one reply so you can still swipe the newest answer. Set it to 0 to include that answer right away. For a chat with no summaries, use **Backfill Summary** to cover history before the first automatic interval (#10927).
+
+- In **Settings → Images & Video**, **Style Profiles** and **Canvases** replace the **Image Generation** topic. Find **Save generated images to character galleries** and **Download Illustrator Agent** in **Overall Generations** (#11211).
+
+### Layout and navigation
+
+- In **Presets**, switching between Prompts, Regexes, Tools and Profiles keeps the icons beside **Add** and **Import / Export** steady when there’s room for them. The **Download** screen in Characters and Personas now uses the editor background (#11227).
+
+- Use **Home** in the top bar to return to Home. Its duplicate tab is gone, the button lights only on Home itself and **Chats** sits with the other panels in landscape (#9957, #9963).
+
+- On a computer, drag a panel button out of the top bar to open a floating window. Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents and Settings can float over the chat, snap to an edge or dock beside another window. You can also float the connection editor (#10005, #10007, #10022, #10026, #10048, #10066, #10081, #10130).
+
+- **Float** opens a free window, even if it was docked last time. Open an item from a floating library or Agents list and the list moves into the sidebar while you edit. It returns to its old position when you're done. Close a floating panel and it folds back into its top-bar button. Close the sidebar and it slides off its own edge (#10123, #10147, #10226, #10244, #11227).
+
+- You can type in a panel's search as soon as it opens. Press **Escape** to clear the search and again to close the panel. **Tab** stays in an open picker, and character names fit better beside a panel (#9979, #10092, #10106, #10710).
+
+- On phones, tapping a chat tool just after dragging one opens it, closing a row's menu leaves the row in place, and first-chat Help waits until you can see the chat (#10002, #10045, #10133).
+
+- Closed windows stay closed when you reopen a chat, Firefox slides the sidebar into place and the selected tab stays highlighted while the row resizes (#10042, #10072, #10084, #10107).
+
+- Dismiss an individual entry in **Recent Status** with its × (#9996).
+
+- The Character, Persona, Lorebook, Preset, Regex, Tool, Agent and Chat Profile editors show when changes are saved. Scroll between sections or jump from the section list. Reverting a persona also clears an unfinished tag (#10218, #10248, #10250, #10357, #10601, #10602).
+
+- A tall text field keeps the line you're editing above the phone keyboard. **Reset View** on a phone leaves your desktop layout alone and vice versa (#10148, #10271).
+
+- Opening a second dialog keeps focus on top. **Ctrl+S** works in the editor as soon as you close a dialog (#10295, #10296).
+
+- Nest folders up to six levels deep in the sidebars and pickers, including chats, connections and card groups. Search tags, include or exclude them and match **All** or **Any**. Library toolbars and selection bars use the same layout (#10383, #10403, #10424).
+
+- Use **Float** in an editor's header to keep it open beside the chat without losing unsaved changes. Dock Mari next to the section list or fold the list down to icons. On phones, long section names leave room for the form (#10390, #10434, #10448, #10451, #10455).
+
+- Right-click a library item, chat message, avatar or the chat background to see its actions. **Settings → General → Input & Editing** lets you choose where the menus appear. Hold **Shift** while right-clicking to get the browser's menu (#10842, #10844).
+
+- Opening a tab row keeps your place on the page. Pictures on **Recent chats** leave the text clear, sticker preferences stay legible and chat buttons get out of the way when a panel covers the chat (#10649, #10656, #10669, #10790, #10891).
+
+- Resize the Preset Variables and persona question windows on a computer to see two columns at once (#10904).
+
+- Keyboard focus is easier to see, more rows and icon buttons work from the keyboard, and tabs in right-to-left languages show the right scroll arrows. Pickers open above full-screen package pages (#10922, #10997, #11103).
+
+- Floating menus and phone sheets follow your theme and accent. Chat and branch actions stay visible, and previews open on the side with room (#11161, #11171, #11219).
+
+### Settings and appearance
+
+- In dark mode, **Home** keeps the stars over the same background as the editors. In **Images & Video**, the **Delete** button for a style profile uses your accent color (#11227).
+
+- The **Google Fonts** field is separate from **Admin Access** so your browser is less likely to fill in a username there. Both fields keep their theme colors during autofill (#11227).
+
+- Search **Chat Settings** by section or setting and pin sections to **Quick Access**. A quick drag can pull a section or tracker into its own window. Unsaved fields stay with the chat you were editing (#9958, #9974, #9977).
+
+- Number fields in agent, lorebook and card editors let you clear the old number and finish typing before applying the field's limits. An invalid draft reverts when you leave the field (#10746).
+
+- Dates, times and numbers follow the app language even when the browser uses another language (#11049).
+
+- Choose **Compact app header** in **Settings → Appearance → App** to leave more room for the chat (#10355).
+
+- Following a link to a Chat Settings section scrolls you back to it even when it's already open (#10246).
+
+- Browse Settings by topic or choose **All settings**. Marinara remembers the view. Search by a current label or familiar older wording to jump to a control (#10553).
+
+- Let the desktop **Full-width top bar** span the sidebar and docked panels. On phones, add **Chat Settings** and **World State** to the top bar (#10458, #10506).
+
+- Roleplay avatar style and message avatar scale are saved separately on each device. Rectangular and side-panel avatars use the crop from the card (#10409, #10499).
+
+- Sliders work the same across settings. Text outline has one **Reset**, profile actions have screen-reader labels and admin secret help sits beside **Admin Access**. A search result won't pull focus out of a dialog (#10737, #10786, #10788, #10813, #10840).
+
+### Characters and personas
+
+- Characters and personas share a card editor. Professor Mari can read and edit the same card fields on personas as on characters (#10016, #10025, #10323).
+
+- **Interactive onboarding** is now **Player Setup**. A card can ask questions to help you create a persona in Conversation as well as Roleplay (#10050, #10060).
+
+- When a PNG avatar carries a card that would change the character, you see which fields would change. Choose **Use as picture only** or review the update before applying it (#10057).
+
+- The wand for filling in a card field follows the connection's **Max Tokens** and reasoning settings (#10028).
+
+- After you pick a suggested tag, press **Enter** to add the next suggestion. Removing a tag closes the list (#11210).
+
+- Move a card between **Characters** and **Personas**. Its gallery and existing chat role follow it. The phone switcher and saved settings profiles remember who you're playing (#10144, #10169, #10177, #10211, #10219, #10237).
+
+- Scene memories and embedded lorebook updates no longer overwrite card edits saved at the same time. Branches keep the parent chat's **Card Field Alternatives** (#10161, #10174, #10317).
+
+- Both card editors have a **Colors** tab. Characters also have a **Voice** tab (#10289).
+
+- Large galleries open with small previews in the card editor. If a card fails to save, the reason stays in the banner while you fix it (#10401, #10414).
+
+- Paste **Status Bars** as JSON in the persona's **Stats** tab or switch back to editing individual fields (#10526).
+
+- Description, Personality, Backstory and Scenario have the full width of the card editor. Wardrobe has more space below Appearance (#10652, #10659, #10665).
+
+- A failed persona save points out the invalid field, such as an alias or phonetic name (#10322).
+
+### Wardrobe and sprites
+
+- Give a character or persona a **Wardrobe** and pick what they wear separately in each chat. A **Form** replaces their usual appearance and an **Outfit** adds to it. You can use both at once. Each item takes a description, image tags and up to four captioned reference pictures. Cards and alternate appearances can also have negative image tags (#10010, #10062, #10099, #10101).
+
+- Link a sprite folder to a Form or Outfit to change the 2D avatar along with the story. Linked sprites stay out of ordinary random picks, and you can jump between the item and its sprites (#10078, #10099, #10100).
+
+- Turn on **Change outfits and forms from the story** in Character Tracker to let it pick and remove outfits and change Forms as the scene changes. It's off by default. Swipe or regenerate a reply and the wardrobe change still stands. Pick another item in **Wardrobe** to change it back (#10135, #10154).
+
+- Give an item a short description and tags. Mark tags as keywords to remind the model of matching outfits and Forms when they're mentioned in the last two messages. You still decide what gets worn (#10145, #10157, #10190, #10256, #10287).
+
+- Set a default outfit for chats without a pick. A Form that replaces Appearance takes the default off. Pick that outfit explicitly to wear it over the Form (#10172, #10256, #10287).
+
+- Use an item's picture as the avatar only while it's worn in that chat. Pick face or full-body sprite folders. Exporting and importing a persona preserves the Wardrobe pictures, and **Peek Prompt** and clip opening frames use the worn outfit (#10242, #10275, #10314).
+
+- Import or export Wardrobe items as JSON, use the wand on one item or generate its pictures. Packages can also add and edit items (#10417, #10463, #10467).
+
+### Chats and messages
+
+- Scroll up as a chat opens and it stops pulling you back to the newest message (#10116).
+
+- Opening or changing one chat needs fewer reloads of the rest of your chat list (#11087, #11088).
+
+- Marinara tells you if a narration edit, a tracker reset, a Voice or Model selection or loading the game journal fails (#11098).
+
+- If a provider disconnects mid-reply, the text that arrived stays in the chat and a warning tells you it was cut short. On a regeneration the partial reply becomes a new swipe (#10327).
+
+- Bookmark the open chat by its `?chat=` address. Reloading two tabs keeps each on its own chat (#10440).
+
+- Open **More actions** on a message to pin and reorder your most-used actions by chat mode. On phones the first tap on a hidden action bar only reveals it (#10503, #10590).
+
+- In Roleplay and Conversation, **+** replaces the paperclip. Choose **Attach files or photos** from its menu, or paste or drop files as before. Remove an attachment with its × before sending. You can also fill in commands from a form (#10513, #10521, #10546, #10569).
+
+- Choose **Guided** to steer a CYOA re-roll. Open **Stored guidance** on a swipe to remove instructions you no longer want (#10412, #10426).
+
+- When the chat reaches the model's limit, Marinara keeps your newest message. If a provider never starts replying, the error points to **Settings → Advanced → Request timeouts → Text generation** (#10361, #10495).
+
+- Saving a long chat leaves the server free to answer other requests. Opening a chat or loading a large chat list takes less work (#10575, #10578, #10580).
+
+- Select several Conversation or Roleplay chats to apply a saved chat profile to them together. In the profile editor, save your changes before choosing **Apply** (#10602, #10753).
+
+- Pin commands in **+**, put them in the order you want and find the rest under **More**. `/as` sends your attachments as the chosen character. On phones the buttons are smaller and the box grows as you type (#10609, #10676, #10683).
+
+- Name a new branch in the confirmation window, starting from the message where it forks. **Impersonate** keeps up with fast replies and grouped speakers keep their names and colors (#10594, #10863, #10882).
+
+- Finished games and resignations appear as result cards in the chat history (#10865).
+
+- Switching chats during regeneration keeps each live reply with its chat. **Stop** cancels only the generation you pressed it for. A model chosen in Chat Settings stays saved to that chat (#10949, #10956, #10987).
+
+- Enable **Drop Old Messages in Steps** in **Chat Settings → Advanced Parameters** to keep more of the prompt cache between replies. Choose how many old messages to set aside together (#10952).
+
+### Roleplay
+
+- Continuing a reply in Visual Novel view keeps the paragraph counter and Previous and Next controls (#10216).
+
+- A whisper stays in its sender's later prompts, including **Impersonate** if you sent it (#10261).
+
+- In **Chat Settings → Persona**, turn on **Send Public Face** to use your persona's public description for character replies. An empty Public Face falls back to the full card. Stats, the worn outfit and fields named by preset macros still go through. **Impersonate** keeps the full card. Card ID macros in a Public Face now resolve on single-responder turns (#10273, #10320).
+
+- Pick a **Weather effect** for the chat in **Chat Settings → Background**. Drizzle shows light rain (#10647, #10655).
+
+- Roleplay setup remembers unfinished agent edits while you switch agents. Scenes use your generation settings and keep emoji intact when shortening history. At **End Scene**, choose or edit a saved **Scene Summary Prompt** and set a word limit (#10776, #10832, #10858, #10859).
+
+- Use **+ → Text a character**, `/dm` or `/text` to send a message from a Roleplay. Texts for someone outside the linked chat go to a private chat. A clock shows when replies follow story time and schedules are set aside. The exchange can last up to eight rounds. Its texts join the story on your next turn (#10942, #11096, #11158, #11183).
+
+- A Merged group narrator can keep **Personal Notes** and **Reminders** for individual characters and a separate notepad for itself (#11106).
+
+- Translated replies keep display scripts and macros, including line breaks in Visual Novel view (#11179).
+
+### Conversation
+
+- Catch-up replies favor the most available character. When you ask one character to answer and the model writes for others too, Marinara keeps the requested reply and only labels characters offline if they really are (#10113, #10131).
+
+- Use **Trigger Response** in a group Conversation to choose a speaker without typing an @mention (#10233).
+
+- **Reply now** ends only the selected character's wait. **Reply all** lets everyone who's waiting answer (#10415).
+
+- Under **Appearance → Conversation Display**, set **Custom bubble width** and **Custom message box width** independently (#10555).
+
+- Link character schedules with **Together**, **Follows** or **Leads**. Generate a group's plans together and see when shared plans need updating (#10556, #10585).
+
+- `/selfie` posts the picture in the chat. Add your persona, invite more people into a group selfie and include a caption (#10509, #10592).
+
+- The schedule link picker puts this chat's characters first. Set a model and fallback under **Connections → Jobs → Schedules**, or change the model just for the current schedule window (#10621, #10805).
+
+- Cross-chat awareness keeps the newest messages first and uses day summaries for older conversations that don't fit (#10795, #10797).
+
+- Open **Chat Settings → Connected Chats** in either linked chat to set whether a Conversation is **Out of character** or **Part of the story**. New links start out of character, except for a private chat linked back to the Roleplay that opened it. Existing links stay in the story if **Follow roleplay time** or **Allow character DMs** was on. Deleting or regenerating a message clears its old influence (#10815, #10821, #10828, #10871, #10963, #11193).
+
+- With **Autonomous Messages** and **Character Exchanges** enabled, two available characters can start talking after a quiet spell, even with check-ins off. Exchanges pause after two you haven't seen and stop after six until you write again. An @mention respects **Advanced timing** delays (#10831, #10843, #10941).
+
+- Conversation agents see the weekday, local time, dated history and time since last contact. A cut-off day or week summary is reported as a failure instead of leaving raw JSON in the chat (#10893, #10894, #10895).
+
+- **Get reply now** lets you ask an offline character to check their phone. A character busy in a running Scene still has to finish it (#10981, #11201).
+
+- A promise, condition or refusal to send a picture no longer triggers a selfie. A character's selfie uses the notes from your custom agents (#10982, #11186).
+
+- **Story details** lets a Conversation use the Roleplay's scene, moods, outfits, thoughts and goals. It starts on. Turn it off to share recent events alone. **Time together** controls whether story turns count as contact (#11204, #11207).
+
+### Trackers
+
+- Choose which built-in fields Character Tracker fills and which custom fields to start with. Hidden fields keep their saved values and stay out of prompts and tracker displays (#10269, #10303).
+
+- Hover over the floating World State icons to read their values. Temperature stays visible when set (#10299).
+
+- Deleting messages refreshes the HUD and Trackers. Tracker portraits come from the chat's cards, so a similarly named character elsewhere in the library won't take their place (#10388, #10399).
+
+- Let **Persona Stats** track pools, outfits and custom fields, or change your persona's outfit and Form as the story progresses. These are optional. Prompt markers no longer repeat the live pool totals (#10467, #10482).
+
+- Click a Character Tracker portrait to choose a lorebook picture, a Gallery image or **Upload from this device** (#11180).
+
+- Character Tracker recognizes inactive cards and their alternate names. History combines repeated entries for the same person while keeping namesakes who appeared together apart (#11165, #11189).
+
+### Memory and summaries
+
+- Malformed embedding responses are rejected before they're saved (#9961).
+
+- The built-in memory embedder uses about half the available CPU cores and lets them sleep between requests (#10210).
+
+- A chat exported to JSONL and imported again keeps Advanced Memory and Memory Recall. If some memories can't be imported, the early messages they covered stay available. Missing search vectors can be rebuilt (#10231, #10238).
+
+- Set how many previous summaries the writer sees, from 0 to 20 with three by default. Summary prompts resolve macros and name speakers. Hiding summarized messages in bulk is faster, and recall accounts for the history already being sent (#10851, #10905).
+
+- Give each summary a story timeframe. Turn on **Summary headers & present range** to tell the model when each summary takes place and which messages it's reading in full. Choose whether the summary writer gets Public Faces, full cards, tracker fields, lorebook entries and author notes. Character names are always included for new summaries (#10927, #10947).
+
+- Enable **Private notes** to ask the summary writer to keep events known only to certain characters in their own notes. Edit who knows a fact in the entry. In a Merged reply the model sees the notes for all speakers together, labeled by name. Switching the feature off stops new notes. Delete an existing note to remove it (#10962, #10998).
+
+- Chat Summary shows which entries are ready for semantic search. Saved search vectors can be reused after a restart. **Active Context** shows which summaries a reply used and why. Imported summaries point to the right messages even without Advanced Memory (#10958, #11137, #11139).
+
+- A **Messages changed** label flags a summary if its source text has changed. Choose **Keep as is** to accept the old wording or **Re-summarize** to write just that entry again (#10999).
+
+### Lorebooks
+
+- Lorebook Keeper sets aside facts from a reply when you swipe away from it or regenerate it. In Roleplay, choose the Keeper's prompt in **Chat Settings → Agents** when it offers several (#10000, #10003, #10032).
+
+- Search the lists in an entry's context filters. Character titles distinguish cards with the same name (#10087, #10094).
+
+- Rerolling a reply starts from the lorebook timing before that reply, so tries don't run down delays or cooldowns (#10189, #10245).
+
+- Entry counts refresh when you add or delete entries (#10770).
+
+- Open a lorebook entry directly from **Active Context**. Conversation prompts now fill `{{outlet::name}}` with the entries assigned to that outlet (#10940, #11138).
+
+### Prompts, presets and macros
+
+- Edit **Marinara's Universal Preset** directly. Your changes survive a restart and **Restore defaults** brings back the bundled version. Version 13 updates instructions, NPC guidance, output format and choice text. Existing chats and profiles keep the options they picked (#10202, #10203).
+
+- Place **Current Wardrobe** and **Others' Public Faces** in a preset with their own markers. **Peek Prompt** shows other characters' public faces in the live preview (#10285, #10333, #10337).
+
+- Open **Preset Variables** from Chat Settings or press **Alt+V**. You can pop the section out while you write (#10348).
+
+- **Author's Note** depth counts chat messages, so other prompt sections don't shift it (#10359).
+
+- The Universal Preset only includes its mature-content instruction for the NSFW rating (#10379).
+
+- Place **Recent History** after **Chat History** to separate the latest messages from older history for prompt caching. Start with the last four messages or pick your own count (#10431).
+
+- An empty `{{group}}` takes its extra comma with it. An invalid regex pattern shows the syntax error so you can correct it (#10363, #10374).
+
+- **Peek Prompt** names the character a depth prompt came from (#10782).
+
+- Search the preset editor's **Add Section** list by group or name. **Older Summaries** places recalled summaries separately from recent ones. Prompt pickers show descriptions and find prompts by those descriptions too (#11151, #11152, #11170).
+
+### Connections and models
+
+- **Stop** cancels the request in Safari too. Only self-hosted connections get a second request to stop work on the server (#9988, #9989).
+
+- Pressing **Done** immediately after picking a model keeps your selection. A job that moves after you turn it off keeps keyboard focus, and quick changes in Decision settings stick (#10108, #10110).
+
+- **Claude (Subscription)** lists the Mythos models even when Claude Code can't supply the model list (#10128).
+
+- Enable **Weighted Shuffle** under **Settings → Advanced → Features** to give models different chances of being picked. The Shuffle list shows each model's share (#10150).
+
+- Package calls, including Otome Hearth's, follow the connection's prompt caching setting. OpenRouter keeps more chat history cached on GPT-5.6 and later (#10167, #10282).
+
+- Paste full endpoint URLs for chat and voice. OpenAI-style image connections keep paths and query strings. **Add account** now includes **Music & Sound Effects**, and **Own speech server** lets you use your own voice endpoint (#10198, #10204, #10205).
+
+- Connections has the shared library toolbar and a **More** menu. The model editor hides empty options. **Effective** in Chat Settings reflects your chat's model choice, and a live check blocked by a private address names the setting responsible (#10241, #10259, #10325, #10353).
+
+- A **Max context** value you set takes precedence over a server or catalog estimate. OpenAI sends images before text so repeated requests can reuse the same prefix (#10365, #10395).
+
+- ChatGPT's Images job starts with `gpt-image-2`. OpenAI lists GPT-6.3 Astra with its higher reasoning levels. OpenRouter offers **xhigh** for Gemini 4 Neon and Hydrogen and makes **Preferred provider** easier to find (#10377, #10523, #10529, #10549).
+
+- Drag **Starred** models into one order across accounts and devices. Quick Switcher reopens where you left it. Turn off **Show model switch notice** under **Connections → Jobs → Main** to skip chat switch notices. Job changes confirm only after the save succeeds (#10471, #10475, #10476).
+
+- With a fallback configured, the fallback takes over if the first model sends no output for 90 seconds. Reasoning counts as output. Change the wait with `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS`. **Send test message** can be canceled and stops after two minutes (#10768).
+
+- File account cards in folders. An empty model picker names the model you'll actually get, Voice identifies on-device sources correctly and a model's usage list leaves out chats that have switched away. Finishing setup keeps IDs typed into most unchecked rows without assigning a job (#10774, #10776, #10784, #10801, #10802).
+
+- Gemini Helium offers five thinking levels from **Minimal** to **Extra high** on Google, Vertex AI and OpenRouter. Tests, previews and generation use the same setting (#11175).
+
+### Built-in models
+
+- **Nemotron-3.5-Embed-1B** can read text and pictures. Check **Reads** to see which built-in embedding models can handle pictures. A failed vision download can retry without downloading the model again (#10613).
+
+### Agents and packages
+
+- See each agent's model, fallback and budgets in the Agents list. Agent pages and editors know which chat is open even if the chat hasn't finished loading (#9993, #10034).
+
+- Packages can use Wardrobe items and their sprites, choose the Illustrator prompt mode and pass character captions through to NovelAI (#9962, #10121).
+
+- Agent prompts put reusable instructions first, author notes at their chosen depth in history and this turn's information last (#10168).
+
+- Open an agent's guide from its header. Packages can offer familiar pickers and floating windows, open editors, manage lorebooks and place lore in a prompt. Disabled lorebook folders stay out (#10278, #10310, #10329, #10330, #10331).
+
+- Agents can read more than 200 messages. Set **Context Size** to the number you want. If the prompt is too long for the model, the oldest history goes first (#10456, #10460).
+
+- Built-in agents show their package's current author and description (#10501).
+
+- Packages can add a music source, prepare text for speech the way **Speak** does and run WebAssembly in their interface (#10807, #10839, #10860).
+
+- **Install all** and updates can finish runs of more than 20 packages. Scroll to the last agent in the phone updates sheet (#10897, #10898).
+
+- Package authors can use Engine storage for private files, read Engine media and serve uploads, clips and sounds through the package web routes (#11001, #11037, #11052, #11062, #11076).
+
+- Find each agent's own settings right after **Basics** in the editor (#11051).
+
+- Agent templates can read chat variables. Pre-generation agents and their Decision questions see values from before the main prompt ran. A retry uses the values from that point in the chat. Template edits stay within that template (#11220).
+
+- Turn on **Search files by page** in Knowledge Retrieval to send up to six matching PDF pages or file sections in place of whole files (#10613).
+
+### Professor Mari
+
+- Pulling Professor Mari open is smoother. An answer you expand while her window opens stays in place, and her full-screen view does less work on touch screens (#9992, #10091, #10111).
+
+- Moving and resizing a long chat with Mari is smoother. Stopping her during a terminal step no longer leaves the run unfinished when no sandbox is available (#10156, #10209, #10291).
+
+- Mari can file personas in folders and edit one Wardrobe item or Card Field Alternative without replacing the rest. A Wardrobe edit she verifies now appears on the card (#10164, #10214, #10339, #10343).
+
+- Ask Mari where an agent's model, fallback and output limit or a chat's generation settings came from (#10221).
+
+- Select Mari's chats with their checkboxes and read her saved reply as soon as a run finishes. If a Wardrobe edit needs more information, Mari sees which action to retry (#10397, #10470, #10518).
+
+- Closing Mari keeps your draft and files. Click an attached picture to see it full size. On Safari a long press no longer strands Mari in the corner (#10541, #10547).
+
+- A stalled status check no longer leaves Mari on **Working**. After **Stop**, you can resend edits. **Ctrl+K** waits for search results before sending anything to Mari, and she knows which fields to use for lorebook filters (#10758, #10780, #10853).
+
+- Choose Mari's look and voice together. The same Mari appears on Home, in Search, on the top bar and in her chat. Seasonal themes switch her look for Halloween and New Year and bring back your usual choice afterwards (#11039, #11129, #11163).
+
+- Guide links sit below Mari's replies. Follow-up suggestions no longer take a separate model call. Opening her reasoning on a phone keeps your place (#11039, #11142).
+
+### Images and video
+
+- Illustrator adds appearances for the people in the picture. A named cast can leave out the persona, and a scenery shot can leave everyone out. NovelAI also gets character captions for solo shots (#10019, #10077).
+
+- Manual image prompts use the same style, speaker names, lore and stats as automatic ones. The writers for `[illustrate]` and `[video]` see the reply that contained the command (#10115, #10129, #10146).
+
+- More providers honor the requested size or shape. Gallery shows the saved dimensions and regeneration remembers the requested size. **Sampler**, **Scheduler** and **LoRA** show all available options (#10069, #10088).
+
+- Edits you type as a prompt review opens are kept (#9989).
+
+- Set a NovelAI reference budget per connection, including the style picture. Leave it empty for no cap or enter 0 to send none. V5 can keep or ignore an outfit separately for each reference (#10228, #10232).
+
+- With Illustrator installed, choose **Generate a picture** from **+** or type `/photo`. Write a prompt yourself or let the prompt writer use your description and the people's looks. Send the result as part of the chat or mark it **Reference for the narrator**. The attachment links back to the Gallery. **Illustrate** also lets you choose who's pictured (#10571, #10583, #10592).
+
+- Nano Banana 3 supports 2K, 4K and extra-wide or tall pictures. NovelAI uses your chosen reference type for likeness pictures (#10429, #10540).
+
+- Illustrator no longer shows a popup for every finished picture. Enable **Illustrator reason toasts** in **Settings → General → Notifications** to see why it queued an image (#10596, #10819).
+
+- **Create with AI** is now **Generate with AI**. Customize the prompts for avatar portraits, outfit pictures and full-body sprite framing under **Images & Video → Prompt Overrides**. **Add to Pictures** saves a generated picture to the Wardrobe item (#10754, #10857).
+
+- AI Horde receives custom image parameters in the right place. Leaving the Selfie model blank uses the default Images model (#10751, #10824).
+
+### Galleries and backgrounds
+
+- Remaking a background saves a separate picture so another chat using the original keeps it (#10369).
+
+- Searching a large chat Gallery loads matches in pages. Picture search drops deleted backgrounds and can still find renamed ones (#10792, #11091).
+
+- Enable **Gallery Pictures** in Conversation or Roleplay to let a character send a picture from their own Gallery without generating one. It's off by default (#10899).
+
+- Choose **Random background** beside the background picker to try another picture (#11173).
+
+### Voice, music and sound effects
+
+- With **Use separate narrator voice** on, set **Narrator source** to use a different voice service for narration (#9975).
+
+- **Speak** on a Roleplay reply reuses the reading from Auto-play so you're not charged twice for the same audio (#9973).
+
+- Roleplay **Sound Cues** look for matching effects in Game Assets before generating a new clip and play at the right point in a spoken reply (#10031, #10033).
+
+- Open **Voice script & takes** from a message's audio menu to listen to a line, generate another take or switch back to one you kept. With Roleplay speaker extraction, edit speakers, dialogue, narration and emotion cues without regenerating unchanged lines (#10351).
+
+- **Speak** and Auto-play recognize a line starting with a character or persona name followed by a colon, use that speaker's voice and skip emoji and stickers (#10833).
+
+- Conversation reads grouped replies in order and skips takes you've replaced. Game campaigns remember **GM voice** for automatic and manual narration. Set it in Party or **Session → Journal → Timeline** (#11153).
+
+### Multiplayer
+
+- Play Game Mode as a multiplayer party. As host, review guests' characters before approving them. Players can submit or pass, see who's ready, review quests, choose a destination and manage their own sheets. The host's sheet refreshes after spending points (#10985, #11111).
+
+- Control your own fighter in Classic, Tactical or ruleset combat. Trade items, choose upgrades and play **Match the runes** or **Pick the lock** as your move. The host can cover a disconnected player, keep the party for a new session or continue solo after stopping the room (#10985).
+
+- Roll dice and share a scene preview in any mode. Each player's roll survives another player's pass. Hosts decide whether guests can share a picture, sound clip or short silent loop (#10985).
+
+### Game Mode
+
+- The built-in NSFW rating once again tells the GM to follow an adult scene through. The gentle style follows the player's lead (#9965).
+
+- A reloaded game opens on its latest narration, even if a save is still finishing (#10035, #10117).
+
+- NPCs you meet during play get details in the Journal along with their portraits. Generating a map no longer undoes chat changes saved while you waited (#10308, #10350).
+
+- A started game keeps its agent cards even with no downloads available. Portrait generation draws on the story when an NPC lacks a description. Generation errors explain what failed (#10367, #10422, #10588).
+
+- Game setup hides the placeholder used for an empty setting. On phones, more than one choice fits on screen (#10778).
+
+- Edit an NPC's appearance for pictures and choose their voice in the **Adventure Journal**. An NPC linked to a character card can use that card's sprites (#10910, #10913, #10916).
+
+- Long requests such as creating a world, starting or ending a session, updating campaign progress and regenerating a summary can finish through proxies that close quiet connections. **End Session** reports a timeout if the model never answers (#10915, #10932, #10938, #10950).
+
+- Saving an NPC portrait or voice preserves recent edits to other NPCs and leaves the Session window on your Journal tab (#10943, #10954).
+
+- Preview, install, export and remove icon packs in **Agents → Icon packs**. Choose a default, then override it per campaign in **Chat Settings → Icon packs**. A missing icon falls back to the first letter (#11154).
+
+- Inspect a combat ability before taking your turn. Dismissing its pinned details won't spend an action (#11155).
+
+### Rulesets and dice
+
+- Rulesets can give attacks, saves and contests four degrees of success, check a target's own difficulty, track numbered conditions, apply penalties for repeated attacks and charge actions for walking or multiple actions for one move (#10572, #10636, #10845, #10866, #10977).
+
+- Rulesets can track dying as a number, roll recovery checks from the character sheet and support first aid. A ruleset can spend the remaining points in a rescue pool to avert death. The character stays stable at 0 HP. A rescue that couldn't save them spends nothing (#11196, #11215).
+
+- Rulesets can tie wild encounters and gathering to terrain, define crafting recipes and use up supplies by day, rest, darkness or distance traveled (#10930, #11110, #11132).
+
+- Redirecting a miss repeats only the missed attack at its own reach. Losing a weapon stops the sequence that needs it. A save that automatically succeeds now prevents damage when a rolled success would. Opponents invented by the GM can no longer use lists the ruleset closes to them (#11095, #11116, #11125).
+
+- Character builders can chain grants from selected entries, stack them and raise choices. Installing or importing a ruleset now checks catalog names against the package's own files (#10838, #11099).
+
+### Import, export and backups
+
+- A banner tells you when disk saves fail or startup sets aside unreadable data files. Open **Backup & Export** from the warning. A save warning stays up until writes succeed again (#10347).
+
+- Use **Import / Export** in the library toolbar and drop files into the import window. Characters and personas support the same card formats, including PNG and CHARX, ZIP batches and a choice of batch export format (#10439, #10442, #10530).
+
+- Card imports keep lorebook categories and show imported regex scripts right away. Exported presets keep their generation parameters apart from token limits (#10372, #10524).
+
+- Restoring an older backup puts Long-Term Memory files and Calls clips where newer packages look for them. Importing a profile from a newer package keeps your other local files available after the package updates (#11059, #11112).
+
+### Install, updates and security
+
+- If startup is blocked by incompatible data or too little disk space, the browser opens an explanation with recovery steps (#10055).
+
+- When running from source, Vite reads `VITE_PORT` from the root `.env` and reports a busy port instead of silently switching ports (#10054).
+
+- The Windows installer no longer crashes while downloading Marinara (#10525).
+
+- An interrupted save is less likely to leave a partial image, background tag list, local-model setting, install record or encryption key (#10672, #10682, #10688, #10691).
+
+- Building the server from source can use more memory for the type check when the machine has room. It respects container limits and memory settings in `NODE_OPTIONS` (#10634).
+
+### Docs
+
+- Help search gives more weight to titles, headings and whole phrases. The guides explain World Maps travel, Awareness summaries and which parts of the app each theme color changes (#9971, #10618, #10772).
+
 ## [2.5.3] - 2026-11-28
 
 ### Before you update

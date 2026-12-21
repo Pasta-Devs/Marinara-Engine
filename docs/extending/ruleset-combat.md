@@ -682,23 +682,27 @@ Some systems keep dying as one number that rises and falls, not two counts of ro
   "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
   "damageWhileDown": { "normal": 1, "critical": 2 },
   "condition": "unconscious",
-  "movesInitiative": true
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
 }
 ```
 
-| Key               | What it does                                                                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `track`           | The counter a downed character carries. Required.                                                                                                              |
-| `wounded`         | Optional. A second counter: each time dying ends, it goes up by 1, and a character who drops again starts dying that much higher.                              |
-| `doomed`          | Optional. A third counter that lowers the number that kills. It clears when the character dies.                                                                |
-| `diesAt`          | Where the counter kills: a whole number from 1 to 20, or a value your sheet works out, so a feat can raise it.                                                 |
-| `down`            | How far a blow that drops the character puts the counter, and how far a critical hit does. From 1 to 10 each.                                                  |
-| `recovery`        | The flat check made as each of the character's turns starts: one die (`count` is always 1) with `sides` from 2 to 1000, against `dc` plus the current counter. |
-| `damageWhileDown` | How far a blow raises the counter while the character is down, and how far a critical hit does.                                                                |
-| `condition`       | Optional. The condition the downed character is in.                                                                                                            |
-| `movesInitiative` | Optional, only `true`. A character who drops takes their turn just before the turn they dropped in.                                                            |
+| Key               | What it does                                                                                                                                                                                                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `track`           | The counter a downed character carries. Required.                                                                                                                                                                                                                                       |
+| `wounded`         | Optional. A second counter: each time dying ends, it goes up by 1, except by a `rescue` or a heal that says `sparesWounded`. A character who drops again starts dying that much higher.                                                                                                 |
+| `doomed`          | Optional. A third counter that lowers the number that kills. It clears when the character dies.                                                                                                                                                                                         |
+| `diesAt`          | Where the counter kills: a whole number from 1 to 20, or a value your sheet works out, so a feat can raise it.                                                                                                                                                                          |
+| `down`            | How far a blow that drops the character puts the counter, and how far a critical hit does. From 1 to 10 each.                                                                                                                                                                           |
+| `recovery`        | The flat check made as each of the character's turns starts: one die (`count` is always 1) with `sides` from 2 to 1000, against `dc` plus the current counter. `dc` is a whole number from 1 to 100, or from Capability API 1.876 a value your sheet works out, so a feat can lower it. |
+| `damageWhileDown` | How far a blow raises the counter while the character is down, and how far a critical hit does.                                                                                                                                                                                         |
+| `condition`       | Optional. The condition the downed character is in.                                                                                                                                                                                                                                     |
+| `movesInitiative` | Optional, only `true`. A character who drops takes their turn just before the turn they dropped in.                                                                                                                                                                                     |
+| `rescue`          | Optional (Capability API 1.876). `pool` names a live pool, such as hero points, that is spent whole to keep the character alive when the counter would kill them. It cannot be the pool health is kept in.                                                                              |
 
 `track`, `wounded` and `doomed` must be three different plain live tracks. A wound track is refused, and so is a track that can be hidden or the track health is kept on. Each counts from 0, so a `min` or `default` other than 0 is refused, and so is a `startFrom`. A fixed `diesAt`, written as a number or as a `const`, must be a whole number from 1 to 20 and must not pass the maximum of `track`. A `diesAt` your sheet works out is cut to that maximum, so give the dying track a maximum at least as high as the highest limit `diesAt` can give. Otherwise the counter cannot read the limit, and a character at the limit would look the same as one just short of it.
+
+A `recovery.dc` your sheet works out is read off the dying character's own sheet at each check. A fraction is cut to a whole number, and the result is held between 1 and 100. If the sheet gives no number at all, `dc` is 1.
 
 What a fight does with it, for a party member with a sheet:
 
@@ -710,14 +714,16 @@ What a fight does with it, for a party member with a sheet:
 | Hurt while down                                               | The counter goes up by `damageWhileDown.normal`, or `.critical` after a critical hit or such a critical failure. Wounded is not added again.                                                                                                                            |
 | The counter reaches 0 by a check, or somebody stabilizes them | Wounded goes up by 1. They are still at 0 health and keep the `condition`, and they make no more checks.                                                                                                                                                                |
 | Hurt while stable at 0                                        | Dying starts again as if they had dropped, wounded included.                                                                                                                                                                                                            |
-| Healed above 0                                                | The `condition` comes off, and they act on their next turn. Somebody still dying goes to 0 and wounded goes up by 1. Somebody already stable got their wounded when the counter reached 0, and healing leaves it as it is.                                              |
+| Healed above 0                                                | The `condition` comes off, and they act on their next turn. Somebody still dying goes to 0 and wounded goes up by 1, unless the heal says `sparesWounded`. Somebody already stable got their wounded when the counter reached 0, and healing leaves it as it is.        |
 | The counter reaches `diesAt` less doomed                      | The character is dead. Doomed clears first, and then dying is written as `diesAt`, so the sheet still reads dead.                                                                                                                                                       |
+| The counter would reach that limit, with `rescue`             | If the pool holds at least 1, all of it is spent and they live: the counter goes to 0, wounded stays as it is, and they lie stable at 0 health with the `condition` on. With the pool empty, they die.                                                                  |
 | Doomed brings the limit to 0                                  | Dead at once.                                                                                                                                                                                                                                                           |
 
 A few details:
 
 - **The condition stays on.** While somebody is at 0 under this rule, nothing takes the `condition` off them: not damage, not a clock running out, not the end of the fight. It comes off when they are healed above 0. Another condition that ends on damage still does.
 - **Dying starts first.** Whatever the drop then sets off counts as harm while down: a flier's fall, or harm from an effect their concentration was holding off.
+- **What a rescue covers.** It answers any rise of the counter to the limit: a drop, a blow while down, a failed recovery check or a botched first aid. It happens on its own, and the log says what was spent. Doomed lowering the limit to where the character stands spends nothing and kills. So does an effect that kills outright, and nothing is spent on a blow that is certain to kill anyway. After a rescue, another blow starts the dying again as for anybody stable.
 - **The check is flat.** Effects that change saves do not touch it.
 - **Walking in at 0.** A character who starts the fight at 0 health is read off the sheet: a dying counter above 0 is kept, and a counter of 0 is stable only where the sheet carries the stable mark. Otherwise they start dying at `down.normal` plus wounded, as if just dropped. A dying counter left on a character with health above 0 is cleared as the fight starts, with no wounded added. A party member who is a bestiary creature with a sheet follows the same rule.
 - **Opponents and allies without a sheet.** An opponent at 0 is out, as in any fight, and so is an ally that fights from a stat block with no sheet.
@@ -727,16 +733,45 @@ A few details:
 
 Outside a fight the same rule runs for the Game Master's sheet commands, the **Rest** button, items used and items that hurt on touch. Hurting somebody at 0 raises dying, and so does each harm a condition deals as days pass: three days that each hurt them raise it three times, whether they pass together or one at a time, and the harm that brings them to 0 starts the dying. Healing them ends it and raises wounded if they were still dying, and a dead character is not healed or rested back by a plain command. Within one Game Master reply a fall counts once, however it is written: dying rises by the larger of the number the Game Master wrote by hand and the rule's own, never the sum. A player's own edits on the sheet do not trigger the rule, though a sheet at its limit still reads dead. Health kept on a track and not in a pool is not settled outside a fight, as with the saves kind.
 
+`rescue` and `sparesWounded` work there too. Harms settle in the order they are written, so a later one finds the pool empty. While a character is dying, the Game Master's sheet summary gives the counter with its limit and the number their next recovery check must meet: "Dying 2 of 4 (recovery DC 12)". A character who is past saving for another reason, such as a level that `defeats`, gets no such number.
+
 What stays with the Game Master:
 
-- Any way of losing dying that costs a resource the fight cannot spend, such as a pool of points that clears dying without adding wounded.
+- Spending a pool to leave dying before it would kill. `rescue` acts only at the limit.
 - Instant death from one huge blow. The rule does not read `instantDeath`.
 - Wounded ending after treatment or a rest. That happens outside a fight.
 - Nonlethal attacks, and regeneration that holds dying below death.
 - Recovery checks for opponents.
 - Recovery checks in the story, which the Game Master may run by writing dying up or down by hand.
 
-A ruleset that uses the key declares Capability API 1.875, and an older Engine refuses it.
+A ruleset that uses the key declares Capability API 1.875, and an older Engine refuses it. A `recovery.dc` read off the sheet, `rescue`, `sparesWounded`, and a contest's `recoveryDc` and `raisesDying` need 1.876.
+
+#### First aid and healing that spares wounded
+
+First aid is a contest against the dying character's own recovery number (Capability API 1.876). `recoveryDc` is added to what they would have to meet on a recovery check right now:
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+For somebody at dying 2 with a `dc` of 10, this is a check against 17. A success leaves them stable, and wounded goes up by 1 as usual. A critical failure raises their dying by 1, which can kill them or set off a `rescue`.
+
+- **`recoveryDc`** is a number from 0 to 100. It needs `"targetDying": true` and a dying rule with `kind: "value"`, and it takes the place of `defender`, `difficulty` and `defenderDc`. The fight offers the contest only against somebody dying who is not yet stable.
+- **`onCriticalLoss.raisesDying`** is a whole number from 1 to 10. It needs the same two things, and a fight with four results (`attackRoll.outcomes` set to `"resolution"`), as everything in `onCriticalLoss` does. It may stand alone or beside `appliesToActor`.
+- **A tool it needs.** A worn item can keep a condition on its wearer (`worn.keepsOn`), and the contest's `actorHolds` can ask for that condition, so first aid is offered only to somebody with the tools at hand.
+
+A heal that ends dying without raising wounded says `"sparesWounded": true`, on a catalog entry or an item's use. It is refused on anything but a `heal`, and in a ruleset whose dying rule has no `wounded`.
 
 ### Four degrees of success
 
@@ -2019,12 +2054,12 @@ The total of 8 misses by 7, which is a failure, and the natural 1 moves it down 
 
 - **`defenderDc`** is `{ "save": <save id> }` or `{ "check": <id in combat.checks> }`, with an optional `base` from 0 to 100 (10 when left out). The DC is `base` plus the target's number for that save or check at the moment of the contest. A target with no number for it counts 0.
 - **What the DC counts.** The target's condition modifiers to that save or check count, flat numbers and values read off its sheet with `add`, and modifiers of one kind count as in [Numbers of one kind](#numbers-of-one-kind). Nothing that belongs to a roll counts, because the target makes none: dice added to a roll, advantage or disadvantage, a bonus held back for after a roll, cover, and failing a save without rolling.
-- **One of three.** A contest names one of `defender`, `difficulty` and `defenderDc`. `defenderDc` is refused in a `dice-pool` or `symbol-pool` fight, which has no total to meet it with, and on a contest with `pulls` or `from`, which is rolled against its hold's escape DC.
+- **One of four.** A contest names one of `defender`, `difficulty`, `defenderDc` and `recoveryDc` (see [First aid and healing that spares wounded](#first-aid-and-healing-that-spares-wounded)). `defenderDc` and `recoveryDc` are refused in a `dice-pool` or `symbol-pool` fight, which has no total to meet them with, and on a contest with `pulls` or `from`, which is rolled against its hold's escape DC.
 - **In a fight with two results**, the actor wins on a total that meets the DC, as with `difficulty`. `ties` does not apply.
 - **In a fight with four results** (`attackRoll.outcomes` set to `"resolution"`), a contest with `defenderDc`, `onCriticalWin` or `onCriticalLoss` reads the bands of `resolution.outcomes` by its margin over the DC, a natural 20 or 1 included. Both success bands win, and both failure bands lose. A `difficulty` contest with none of these keys is won or lost as before, with no band.
 - **`onCriticalWin`** takes the same keys as `onWin` and does them in place of `onWin` on a critical success. Without it, a critical success does what `onWin` says.
-- **`onCriticalLoss`** is `{ "appliesToActor": [...] }`: one to eight conditions, each `{ "condition", "rounds", "value" }` with only `condition` required, put on the one acting on a critical failure, with them as the source. A plain failure does nothing.
-- **Where the critical keys work.** `onCriticalWin` and `onCriticalLoss` need a fight with four results and a contest rolled against `defenderDc` or `difficulty`. They are refused in a fight with two results, on a contest with `defender`, where the target rolls, and on a contest with `pulls` or `from`.
+- **`onCriticalLoss`** is `{ "appliesToActor": [...] }`: one to eight conditions, each `{ "condition", "rounds", "value" }` with only `condition` required, put on the one acting on a critical failure, with them as the source. A plain failure does nothing. Against somebody dying it may also say `raisesDying`.
+- **Where the critical keys work.** `onCriticalWin` and `onCriticalLoss` need a fight with four results and a contest rolled against `defenderDc`, `difficulty` or `recoveryDc`. They are refused in a fight with two results, on a contest with `defender`, where the target rolls, and on a contest with `pulls` or `from`.
 - **After the roll.** The band is read once every change after the roll is in, such as a held-back bonus added or a die taken off. A rescue that sets a failed result to a success gives a plain success, never a critical one. A held-back bonus and a die counted as a 20 move the total like any other change, so either can reach a critical success.
 - **`value`** on an `applies` entry of `onWin`, `onCriticalWin` or `appliesToActor` puts the condition on at that number, as an action's `applies` does (see [Conditions with a value](#conditions-with-a-value)). The condition must declare a `value`, and the number must not be above its `max`. A `both.applies` entry may be written `{ "condition": "frightened", "value": 2 }` as well, with no `rounds`. A bare id still works there.
 - **`damage`** on `onWin` or `onCriticalWin` is `{ "dice", "flat", "type" }`, with dice, a flat amount or both. When the block lists `combat.damageTypes`, `type` must be one of them. The target takes it as one plain amount, after the result's conditions and push. What the target resists, is weak to or is immune to counts. It is not a hit: it opens no `hit` moment, sets off no rider and is never doubled on a critical.
@@ -2232,11 +2267,11 @@ A made-up spell, Wail, that puts a different number of dread on at each result. 
 }
 ```
 
-A critical success puts nothing on. The same condition may be listed more than once when every entry says its `on`, and no band may be named twice.
+A critical success puts nothing on. The same condition may be listed more than once when every entry says its `on`, and no band may be named twice for the same condition.
 
 #### Outside a fight
 
-- **On the sheet.** The number is saved with the condition, and a fight starts from the number the sheet holds. A condition that counts down each turn, as dread does, ends with the fight, as anything with a round clock does. One with no `decreases` keeps its number afterwards.
+- **On the sheet.** The number is saved with the condition, and a fight starts from the number the sheet holds. A condition that counts down each turn, as dread does, ends with the fight, as anything with a round clock does. One with neither `decreases` nor a round clock keeps its number afterwards.
 - **The Game Master** sets the number with `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Unlike a spell, that sets the number exactly, so it can lower it too. On a condition without a `value`, the command's `value` is ignored and it works as it did.
 - **The sheet screen** gives a condition with a value a number to raise or lower.
 - **Checks outside a fight** read the same penalties and the same rule for kinds.

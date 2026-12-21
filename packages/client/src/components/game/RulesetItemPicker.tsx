@@ -272,6 +272,7 @@ export function rulesetItemUseLine(
         : t("game.ruleset.catalog.mechanics.ends", { conditions: use.ends.conditions.join(", ") })
       : "",
     use.stabilizes ? t("game.ruleset.catalog.mechanics.stabilizes") : "",
+    use.sparesWounded ? t("game.ruleset.catalog.mechanics.sparesWounded", { wounded: use.sparesWounded }) : "",
     use.revives
       ? t("game.ruleset.catalog.mechanics.revives", {
           count: use.revives.withinRounds,

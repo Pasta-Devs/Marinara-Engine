@@ -159,8 +159,16 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
           `${member.name} (${trackLabel(dyingRule.track)} ${member.dyingValue!.dying} of ${member.dyingValue!.diesAt})`,
       )
       .join("; ");
+    // Each one's own number as it stands now, dying included: the base may be off their own sheet.
+    const numbers = fading.flatMap((member) =>
+      member.dyingValue!.recoveryDc === undefined ? [] : [`${member.name} ${member.dyingValue!.recoveryDc}`],
+    );
+    const against =
+      typeof dc === "number"
+        ? `${dc} plus their ${trackLabel(dyingRule.track)}`
+        : `their own number,${numbers.length ? " given above," : ""} which goes up and down with their ${trackLabel(dyingRule.track)}`;
     lines.push(
-      `Still dying: ${who}. This goes on in the story. For each recovery check, roll ${dice.count}d${dice.sides} against ${dc} plus their ${trackLabel(dyingRule.track)}: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A ${dice.sides} makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="${dying}" to="N"], the one number above you do change. At 0 the Engine marks them stable${dyingRule.wounded ? ` and adds ${trackLabel(dyingRule.wounded)}` : ""} by itself.`,
+      `Still dying: ${who}.${numbers.length ? ` Each rolls against their own number now: ${numbers.join(", ")}.` : ""} This goes on in the story. For each recovery check, roll ${dice.count}d${dice.sides} against ${against}: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A ${dice.sides} makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="${dying}" to="N"], the one number above you do change. At 0 the Engine marks them stable${dyingRule.wounded ? ` and adds ${trackLabel(dyingRule.wounded)}` : ""} by itself.`,
     );
   }
   // A condition does not expire because the fighting stopped. It is still on the sheet, and the

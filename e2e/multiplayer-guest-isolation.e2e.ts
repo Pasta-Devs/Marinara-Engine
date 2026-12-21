@@ -180,6 +180,20 @@ async function openGuest(page: Page) {
   return guest;
 }
 
+for (const [mode, color] of [
+  ["dark", "rgb(18, 17, 20)"],
+  ["light", "rgb(250, 248, 255)"],
+] as const) {
+  test(`the isolated guest uses the bundled ${mode} editor background`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: mode });
+    const guest = await openGuest(page);
+    await page.addStyleTag({ content: ":root { --marinara-editor-bg: #263445; }" });
+    const room = guest.locator("[data-multiplayer-guest]");
+    await expect(room).toHaveCSS("background-color", color);
+    await expect(room.locator("header[data-chat-window-top-obstacle]")).toHaveCSS("background-color", color);
+  });
+}
+
 test("production guest renders hostile data as inert text with no capabilities or network", async ({ page }) => {
   const requests: string[] = [];
   let downloads = 0;
@@ -1228,6 +1242,11 @@ test("a guest manages their own sheet and bag and spends a turn only on item use
   await expect(characterButton).toBeVisible();
   await guest.getByRole("textbox").fill("I light the beacon.");
   await characterButton.click();
+  const sheetBars = guest.getByRole("region", { name: "Character" }).locator(".sticky");
+  await expect(sheetBars).toHaveCount(2);
+  for (const bar of await sheetBars.all()) {
+    await expect(bar).toHaveCSS("background-color", "rgb(18, 17, 20)");
+  }
   const description = guest.getByLabel("Description");
   await description.fill("Keeps watch over the harbor.");
   await button("Add · Strengths").click();
@@ -1442,6 +1461,10 @@ test("shared scene previews stay inside the sandbox and require a deliberate sen
   });
   const preview = guest.getByRole("img", { name: "Shared scene" });
   await expect(preview).toBeVisible();
+  const background = guest.getByRole("checkbox", { name: "Use as room background", exact: true });
+  const backdrop = guest.locator("[data-multiplayer-backdrop]");
+  await expect(background).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
   await button("Character").click();
   await expect(preview).toBeHidden();
   await button("Character").click();
@@ -1464,6 +1487,22 @@ test("shared scene previews stay inside the sandbox and require a deliberate sen
   await push();
   await expect(file).toHaveCount(0);
   await expect(button("Clear for everyone")).toBeVisible();
+  // Sharing your own photo doesn't also choose it as your background.
+  await expect(background).toBeVisible();
+  await expect(background).not.toBeChecked();
+  await expect(backdrop).toHaveCount(0);
+  await background.check();
+  await expect(backdrop).toBeVisible();
+  await background.uncheck();
+  await expect(backdrop).toHaveCount(0);
+  await background.check();
+  await expect(backdrop).toBeVisible();
+  await button("Character").click();
+  await expect(preview).toBeHidden();
+  await expect(backdrop).toBeVisible();
+  await page.screenshot({ path: info.outputPath("guest-room-background.png") });
+  await button("Character").click();
+  await expect(background).toBeChecked();
   snapshot.scene.current = {
     id: "scene_audio",
     sender: "host_123456",
@@ -1472,6 +1511,8 @@ test("shared scene previews stay inside the sandbox and require a deliberate sen
   await push();
   await expect(button("Clear for everyone")).toHaveCount(0);
   await expect(button("Play")).toBeVisible();
+  await expect(background).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
   // Observe the real Web Audio source. The button alone can say Stop even if a render
   // closed the newly created context while resume() was pending.
   const body = guest.locator("body");
@@ -1491,6 +1532,88 @@ test("shared scene previews stay inside the sandbox and require a deliberate sen
   await expect(body).toHaveAttribute("data-preview-audio", "closed");
   await expect(guest.getByRole("alert")).toHaveCount(0);
   await expect(guest.locator("img,video,audio,object,embed")).toHaveCount(0);
+  expect(await actions()).toHaveLength(1);
+  expect(requests).toEqual([]);
+});
+
+test("a guest chooses a room background locally for one shared picture", async ({ page }) => {
+  const guest = await openGuest(page);
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  const state = structuredClone(initialState);
+  const snapshot = state.snapshot!;
+  const room = guest.locator("[data-multiplayer-guest]");
+  const scene = room.getByRole("button", { name: /^Shared scene\b/u });
+  const background = room.getByRole("checkbox", { name: "Use as room background", exact: true });
+  const backdrop = room.locator("canvas[data-multiplayer-backdrop]");
+  const show = async (current: NonNullable<typeof snapshot.scene>["current"]) => {
+    snapshot.scene = { guests: false, current };
+    // Wait for this snapshot to reach the sandbox before making any absence checks.
+    snapshot.name = `Scene ${++snapshot.revision}`;
+    await page.evaluate((value) => (window as any).proof.setState(value), state);
+    await expect(room.getByRole("heading", { name: snapshot.name, exact: true })).toBeVisible();
+  };
+  const enable = async () => {
+    await expect(backdrop).toHaveCount(0);
+    if ((await scene.getAttribute("aria-expanded")) === "false") await scene.click();
+    await expect(background).toBeVisible();
+    await expect(background).not.toBeChecked();
+    await background.check();
+    await expect(backdrop).toBeVisible();
+  };
+  const photo = {
+    id: "scene_photo",
+    sender: "host_123456",
+    media: { kind: "image" as const, data: Buffer.alloc(224 * 126 * 3, 83).toString("base64") },
+  };
+  await show(photo);
+  await enable();
+  await scene.click();
+  await expect(scene).toHaveAttribute("aria-expanded", "false");
+  await show(photo);
+  await expect(backdrop).toBeVisible();
+  await expect(backdrop).toHaveAttribute("aria-hidden", "true");
+  await expect(backdrop).toHaveCSS("pointer-events", "none");
+  expect(await backdrop.boundingBox()).toEqual(await room.boundingBox());
+  await expect
+    .poll(() =>
+      backdrop.evaluate((canvas: HTMLCanvasElement) =>
+        Array.from(canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data),
+      ),
+    )
+    .toEqual([83, 83, 83, 255]);
+
+  photo.id = "scene_second";
+  await show(photo);
+  await enable();
+  // Even the same sender reusing an id must not replace the picture behind the room without consent.
+  photo.media.data = Buffer.alloc(224 * 126 * 3, 156).toString("base64");
+  await show(photo);
+  await enable();
+  state.phase = "reconnecting";
+  await show(photo);
+  await expect(backdrop).toHaveCount(0);
+  state.phase = "connected";
+  await show(photo);
+  await enable();
+  await show({
+    id: "scene_clip",
+    sender: photo.sender,
+    media: { kind: "clip", data: Buffer.alloc(72 * 40 * 3 * 9).toString("base64") },
+  });
+  await expect(room.getByRole("img", { name: "Shared scene" })).toBeVisible();
+  await expect(background).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
+  await show(photo);
+  await enable();
+  await show(null);
+  await expect(backdrop).toHaveCount(0);
+  await expect(scene).toHaveCount(0);
+  await show(photo);
+  await expect(backdrop).toHaveCount(0);
+  await expect(room.locator("img,video,audio,object,embed")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).proof.actions)).toEqual([]);
+  expect(await page.evaluate(() => (window as any).proof.errors)).toBe(0);
   expect(requests).toEqual([]);
 });
 

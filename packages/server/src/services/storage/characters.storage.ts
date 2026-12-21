@@ -602,7 +602,7 @@ function sameIgnoringEmpty(a: unknown, b: unknown): boolean {
     value === null ||
     value === "" ||
     (Array.isArray(value) && value.length === 0) ||
-    (typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === 0);
+    (typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0);
   if (empty(a) && empty(b)) return true;
   if (Array.isArray(a) || Array.isArray(b)) {
     return (

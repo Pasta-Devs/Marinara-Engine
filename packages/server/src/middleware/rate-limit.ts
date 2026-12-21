@@ -5,6 +5,8 @@ import { isE2ERateLimitDisabledSetting } from "../config/env-values.js";
 export type MarinaraRouteRateLimit = {
   readonly max: number;
   readonly timeWindow: number;
+  /** Keep the shared allowance, optionally adding a smaller budget after access checks. */
+  readonly scope?: "shared" | "afterAccess";
 };
 
 declare module "fastify" {
@@ -23,9 +25,34 @@ type RateLimitRule = {
   limit: number;
   windowMs: number;
   key: string;
+  afterAccess?: boolean;
 };
 
-const DEFAULT_RULE: RateLimitRule = { key: "default", limit: 600, windowMs: 60_000 };
+export const DEFAULT_API_RATE_LIMIT = {
+  max: 600,
+  timeWindow: 60_000,
+  scope: "shared",
+} as const satisfies MarinaraRouteRateLimit;
+
+const DEFAULT_RULE: RateLimitRule = {
+  key: "default",
+  limit: DEFAULT_API_RATE_LIMIT.max,
+  windowMs: DEFAULT_API_RATE_LIMIT.timeWindow,
+};
+
+/** The font, Game asset and knowledge libraries each get their own allowance for reads. */
+export const RESOURCE_LIST_RATE_LIMIT = {
+  max: 120,
+  scope: "afterAccess",
+  timeWindow: 60_000,
+} as const satisfies MarinaraRouteRateLimit;
+
+/** Inline edits across all chats from one IP share a budget separate from ordinary reads. */
+export const MESSAGE_EDIT_RATE_LIMIT = {
+  max: 120,
+  scope: "afterAccess",
+  timeWindow: 60_000,
+} as const satisfies MarinaraRouteRateLimit;
 
 /**
  * Global gallery files read and validate a file on every request, and ?w= may write a preview with sharp, so they have
@@ -301,6 +328,10 @@ const ROUTE_RULES: Array<{ pattern: RegExp; rule: RateLimitRule }> = [
     rule: { key: "login-page", limit: LOGIN_PAGE_RATE_LIMIT.max, windowMs: LOGIN_PAGE_RATE_LIMIT.timeWindow },
   },
   {
+    pattern: /^\/android-login(?:\?|$)/,
+    rule: { key: "android-login-page", limit: LOGIN_PAGE_RATE_LIMIT.max, windowMs: LOGIN_PAGE_RATE_LIMIT.timeWindow },
+  },
+  {
     pattern: /^\/api\/health(?:\?|$)/,
     rule: { key: "health", limit: HEALTH_RATE_LIMIT.max, windowMs: HEALTH_RATE_LIMIT.timeWindow },
   },
@@ -531,10 +562,15 @@ function selectRule(request: FastifyRequest): RateLimitRule {
   const tableRule = ROUTE_RULES.find((entry) => entry.pattern.test(routePath ?? request.url))?.rule;
   if (tableRule) return tableRule;
   const declared = config?.rateLimit;
-  if (!declared || routePath === undefined) return DEFAULT_RULE;
+  if (!declared || declared.scope === "shared" || routePath === undefined) return DEFAULT_RULE;
   // A route the table does not cover keeps the limit it declares, in a bucket of its own; HEAD shares GET's.
   const method = request.method === "HEAD" ? "GET" : request.method;
-  return { key: `route:${method} ${routePath}`, limit: declared.max, windowMs: declared.timeWindow };
+  return {
+    key: `route:${method} ${routePath}`,
+    limit: declared.max,
+    windowMs: declared.timeWindow,
+    afterAccess: declared.scope === "afterAccess",
+  };
 }
 
 function sweepExpired(now: number) {
@@ -548,9 +584,22 @@ function sweepExpired(now: number) {
 export function rateLimitHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
   if (isE2ERateLimitDisabled) return done();
   const rule = selectRule(request);
-  // Pages and assets are not throttled, except the sign-in pages that check passwords and codes.
-  if (!isApiRequest(request) && rule.key !== "login-page") return done();
+  // Only the web and Android sign-in pages are throttled outside the API.
+  if (!isApiRequest(request) && rule.key !== "login-page" && rule.key !== "android-login-page") return done();
 
+  // A proxy can give signed-in users and rejected requests the same IP. Keep the original cap on both.
+  return enforceRateLimit(request, reply, done, rule.afterAccess ? DEFAULT_RULE : rule);
+}
+
+export function rateLimitAfterAccessHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
+  if (isE2ERateLimitDisabled || request.routeOptions.config?.rateLimit?.scope !== "afterAccess") return done();
+  const rule = selectRule(request);
+  // A table rule takes precedence and has already charged the request.
+  if (!rule.afterAccess || !isApiRequest(request)) return done();
+  return enforceRateLimit(request, reply, done, rule);
+}
+
+function enforceRateLimit(request: FastifyRequest, reply: FastifyReply, done: () => void, rule: RateLimitRule) {
   const now = monotonicNow();
   sweepExpired(now);
 

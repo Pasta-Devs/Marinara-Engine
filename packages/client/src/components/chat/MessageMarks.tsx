@@ -36,7 +36,7 @@ export type MessageNoteSharing = {
 };
 
 const POPOVER_CLASS =
-  "mari-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel fixed z-(--mari-layer-popup) max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-2";
+  "mari-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel [--foreground:var(--marinara-chat-chrome-panel-text)] fixed z-(--mari-layer-popup) max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-2";
 const MENU_ROW_CLASS =
   "mari-chat-style-control flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:pointer-events-none disabled:opacity-50";
 const FIELD_CLASS =

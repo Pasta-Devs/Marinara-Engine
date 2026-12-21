@@ -1386,6 +1386,7 @@ export function PresetsPanel() {
   const presetLibrary = (
     <>
       <LibraryToolbar
+        tabActive={tab === "presets"}
         tone="presets"
         create={{
           label: localizeUi("ui.panels.presetspanel.createPreset"),
@@ -1591,6 +1592,7 @@ export function PresetsPanel() {
 
       <div className={tab === "functions" ? "contents" : "hidden"}>
         <FunctionsSection
+          tabActive={tab === "functions"}
           selectionMode={selectionTarget === "functions"}
           setSelectionMode={(enabled) => {
             if (enabled) {
@@ -1622,6 +1624,7 @@ export function PresetsPanel() {
 
       <div className={tab === "regex" ? "contents" : "hidden"}>
         <RegexSection
+          tabActive={tab === "regex"}
           selectionMode={selectionTarget === "regex"}
           setSelectionMode={(enabled) => {
             if (enabled) {
@@ -1652,6 +1655,7 @@ export function PresetsPanel() {
 
       <div className={tab === "profiles" ? "contents" : "hidden"}>
         <ProfilesSection
+          tabActive={tab === "profiles"}
           selectionMode={selectionTarget === "profiles"}
           setSelectionMode={(enabled) => {
             if (enabled) {
@@ -1759,6 +1763,7 @@ export function PresetsPanel() {
 }
 
 function RegexSection({
+  tabActive,
   selectionMode,
   setSelectionMode,
   handleCreateRegex,
@@ -1778,6 +1783,7 @@ function RegexSection({
   updateRegex,
   deleteRegex,
 }: {
+  tabActive: boolean;
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   handleCreateRegex: () => void;
@@ -2176,6 +2182,7 @@ function RegexSection({
   return (
     <>
       <LibraryToolbar
+        tabActive={tabActive}
         tone="presets"
         create={{
           label: localizeUi("ui.characters.characterregexsection.createRegex"),
@@ -2387,6 +2394,7 @@ function RegexSection({
 }
 
 function FunctionsSection({
+  tabActive,
   selectionMode,
   setSelectionMode,
   customToolRows,
@@ -2407,6 +2415,7 @@ function FunctionsSection({
   updateCustomTool,
   deleteCustomTool,
 }: {
+  tabActive: boolean;
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   customToolRows: CustomToolRow[];
@@ -2805,6 +2814,7 @@ function FunctionsSection({
   return (
     <>
       <LibraryToolbar
+        tabActive={tabActive}
         tone="presets"
         create={{
           label: localizeUi("ui.panels.functionssection.createFunction"),

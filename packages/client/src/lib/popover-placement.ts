@@ -21,7 +21,7 @@ export interface PopoverPlacementInput {
   view: { top: number; left: number; bottom: number; right: number };
   /** The whole page's width (the layout viewport), used when the panel is wider than the visible part. */
   pageWidth: number;
-  side: "top" | "bottom" | "right";
+  side: "top" | "bottom" | "right" | "left";
   align: "start" | "center" | "end";
   gap: number;
 }
@@ -45,9 +45,10 @@ export function placePopover({
   gap,
 }: PopoverPlacementInput): PopoverPlacement {
   const pad = POPOVER_WINDOW_PADDING;
-  if (side === "right") {
-    const left = Math.max(view.left + pad, a.right + gap);
-    if (left + width <= view.right - pad) {
+  if (side === "right" || side === "left") {
+    const left =
+      side === "right" ? Math.max(view.left + pad, a.right + gap) : Math.min(a.left - gap, view.right - pad) - width;
+    if (left >= view.left + pad && left + width <= view.right - pad) {
       const maxHeight = Math.max(0, view.bottom - view.top - pad * 2);
       const panelHeight = Math.min(height, maxHeight);
       const preferredTop =

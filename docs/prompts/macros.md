@@ -268,6 +268,8 @@ Any `{{NAME}}` that is not a built-in macro is looked up by name: first among th
 
 You do not have to use `{{setvar}}` to create a variable. The **Chat variables** section of the **Chat settings** panel lets you type a name and a value directly, then use the name anywhere macros work, including your own messages. Add `char1` with the value `Mary`, type `{{char1}} walks in.` and the AI reads "Mary walks in."
 
+In an agent prompt, `{{getvar::difficulty}}` reads the chat variable `difficulty`. Use `{{#if var:difficulty == "hard"}}` to check its value. Changes an agent makes with `{{setvar}}` stay in that prompt.
+
 Rules for chat variables:
 
 - Names use letters, numbers, and underscores, and must start with a letter or underscore. Names with exactly 21 characters are reserved for character references. A name with a dot or a dash can still be set and read with `{{setvar}}` and `{{getvar}}`, but it will not resolve as a bare `{{name}}`.

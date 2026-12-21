@@ -503,6 +503,8 @@ export interface AgentContext {
    * Markdown note. `{{agent::TYPE}}` in agent prompts reads it; the executor drops the agent's own type (#9658).
    */
   trackerMacroData?: Record<string, string>;
+  /** Chat variables available to agent templates. Each rendering gets its own working copy. */
+  chatMacroVariables?: Readonly<Record<string, string>>;
   /** All lorebook IDs the agent can write to */
   writableLorebookIds: string[] | null;
   /** Chat summary text (if any) — helps agents avoid duplicating summarized info */

@@ -8,7 +8,7 @@ The **Connected chats** section of **Chat settings** holds two different feature
 
 A link joins one Conversation to one Roleplay or Game chat. Each chat can have only one link at a time.
 
-- The Conversation reads the linked story chat's recent messages automatically, on every turn, along with its current scene from the World State tracker (location, time, date, weather).
+- The Conversation reads the linked story chat's recent messages automatically, on every turn, along with its current scene from the World State tracker (location, time, date, weather). For a Roleplay, [Story details](#story-details) adds its characters and can turn both off.
 - Characters pass information the other way with commands, described below. When the link is part of a Roleplay's story, your new texts also join that story. Otherwise the story chat does not read the Conversation back.
 
 ## Linking a Conversation to a Roleplay or Game chat
@@ -20,11 +20,11 @@ Before you start: have both chats ready. See [Managing Your Chat List](managing-
 3. Click **Link to Roleplay or Game**.
 4. Search for the chat in the picker, then click it.
 
-The section now shows the linked chat's name and mode, with a small unlink button. For a Roleplay, it also asks [what the Conversation is](#out-of-character-or-part-of-the-story).
+The section now shows the linked chat's name and mode, with a small unlink button. Click the name to open that chat. For a Roleplay, it also asks [what the Conversation is](#out-of-character-or-part-of-the-story).
 
 If it did not work: only chats that are not already linked appear in the picker. Unlink the other chat first.
 
-To start from a Game chat, open its **Chat settings → Connected chats**, click **Link to Conversation**, and pick the Conversation. A Roleplay chat has no link button. It shows the link once one exists, so create it from the Conversation side.
+To start from the Roleplay or Game chat instead, open its **Chat settings → Connected chats**, click **Link to Conversation**, and pick the Conversation.
 
 ### Remove a link
 
@@ -45,9 +45,9 @@ Some links start differently or have no choice:
 - Links from before this choice existed keep working as they did: part of the story if **Follow roleplay time** or **Allow character DMs** was on, out of character if not. If such a link is now out of character, texts from the story no longer land in it.
 - A link to a Game has no choice, and neither has a running scene.
 
-## Count the roleplay as time together
+## Time together
 
-**Roleplay counts as time together** is a toggle in the **Connected chats** section of a Conversation that is linked to a Roleplay. With a Game it is called **Game counts as time together**. A private chat that a Roleplay opened shows it too, and then counts that Roleplay. It is off by default and used to be called **Follow roleplay time**.
+**Time together** is a toggle in the **Connected chats** section of a Conversation that is linked to a Roleplay or a Game. A private chat that a Roleplay opened shows it too, and then counts that Roleplay. It is off by default and used to be called **Follow roleplay time**.
 
 When it is on, your time with the characters in the linked chat counts as time with them in the Conversation:
 
@@ -65,7 +65,6 @@ The Conversation is then text messages between you and the story's characters, n
 - The Roleplay no longer offers its characters the `<ooc>` tag.
 - A direct message from the Roleplay, the narrator's or your own `/dm`, ties the two chats together for a while. It lasts for up to 8 rounds, where a round is your message and the replies to it. Once the chat passes something on with `[influence]`, or you write in the Roleplay again, it ends after 2 more rounds. Each further `[influence]` gives it 2 rounds again, but never more than the 8. The next direct message starts it anew.
 - During that time, the characters in the Conversation go by the story's time: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of the prompt. A character whose schedule says busy or offline answers your message without a wait. A status you set yourself still counts. Afterwards the clock and the schedules are back. Message times in the chat, presence and autonomous messages always stay on real time.
-- During that time, the characters also know how the Roleplay last showed them. See [What the characters know about themselves](#what-the-characters-know-about-themselves).
 - A clock next to the character's name at the top of the Conversation shows that your next message is on the story's time. Select the name to see what time it is there and for how many more rounds.
 - The texts you exchange during that time join the Roleplay's history at your next turn there, as a **Texts with** card. What you talk about afterwards stays in the Conversation. See [Texts join the story](#texts-join-the-story).
 - The Conversation's characters are told their texts are part of the story, and are encouraged to pass on what matters there with `[influence]`.
@@ -76,16 +75,21 @@ A private chat that a Roleplay opened (see [Text a character from the story](#te
 
 A linked Conversation, or a private chat opened from a Roleplay, reads the Roleplay's last 20 messages before each reply. It reads them as events: the narrator's text, with any texts the narrator sent embedded in it, and lines such as "Ylli texted Raven privately" for the cards. Story narration reaches every such chat. A text, a reply or something passed on reaches only a chat where one of its characters sent or got it, so a private text to Raven never shows up in a group chat Raven isn't in. **Peek Prompt** shows the same text the reply gets.
 
-### What the characters know about themselves
+### Story details
 
-While a chat is on the story's time, its characters also get what the Roleplay's [Character Tracker](../agents/built-in-agents.md#character-tracker) last saved about them:
+**Story details** is a toggle in the **Connected Chats** section of both linked chats, and of a private chat that a Roleplay opened. It is on by default. While it is on, the Conversation always knows:
 
-- **Everyone in the chat** reads each character's mood and outfit, and whether they are in the scene now and where that is. For someone who is not, it says where and when the story last showed them.
-- **Only the character** reads their own thoughts and their own goal. That works in a chat with one character, and in a group where each character replies alone (**Individual**). In a **Merged** group one reply is written for everyone, so nobody's thoughts or goals are in it.
+- **The scene**: the place, time, date and weather on the Roleplay's World State tracker.
+- **Its characters**, as the Roleplay's [Character Tracker](../agents/built-in-agents.md#character-tracker) last saved them: mood, outfit, and whether they are in the scene now and where that is. For someone who is not, it says where and when the story last showed them.
+- **Their thoughts and goals.** In a chat with one character, and in a group where each character replies alone (**Individual**), a character gets only their own. In a **Merged** group one reply is written for everyone, so it gets everyone's, with their names. When you regenerate one of your own messages, the prompt holds nobody's.
 
-The goal comes from a custom field named **Goal** or **Goals** on the character's tracker card. Place and time need the Roleplay's World State tracker.
+In an out-of-character Conversation all of this is marked as the story's: the characters know what the person they play wears, feels and thinks there.
 
-No tracker runs in the Conversation, and it costs no extra request. A field you hid on a tracker card, or turned off in the Character Tracker's settings, stays out. If the Character Tracker is off in the Roleplay, the characters get none of this.
+Turn it off and the Conversation gets none of it, also when you link it to another Roleplay later. What happened in the Roleplay still reaches it, and so does the story's time while it answers a direct message.
+
+The goal comes from a custom field named **Goal** or **Goals** on the character's tracker card. Place and time need the World State tracker.
+
+No tracker runs in the Conversation, and it costs no extra request. A field you hid on a tracker card, or turned off in the Character Tracker's settings, stays out. If the Character Tracker is off in the Roleplay, the Conversation gets only the scene. A link to a Game has no such toggle.
 
 ## Cross-chat awareness
 

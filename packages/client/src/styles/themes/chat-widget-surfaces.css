@@ -135,7 +135,9 @@
           var(--mari-widget-bg, var(--marinara-chat-chrome-panel-bg))
         )
       ),
-      var(--background)
+      /* A phone sheet points --background at its translucent panel. Use the same page layers as a solid menu. */
+      linear-gradient(var(--mari-menu-page), var(--mari-menu-page)),
+      var(--marinara-page-backing, var(--mari-menu-page))
     )
   );
 }
@@ -204,6 +206,17 @@
   --marinara-chat-chrome-focus-ring: var(--mari-action-control);
 }
 
+/* The board stays dark over the scene. The cards on top use editor colors until a chat palette takes over. */
+.mari-tactical-panel {
+  --mari-game-text: var(--marinara-editor-text);
+  --mari-game-bg: var(--marinara-editor-bg);
+  --mari-game-accent: var(--warning);
+  --mari-tactical-primary-text: color-mix(in oklab, var(--primary) 40%, var(--mari-game-text));
+  --mari-tactical-danger-text: color-mix(in oklab, var(--destructive) 40%, var(--mari-game-text));
+  background-color: var(--mari-game-bg);
+  color: var(--mari-game-text);
+}
+
 /* Game sections (the logs, the Inventory, the combat panels, the Journal…) draw white
    and black tints, an amber accent and pale party, enemy and element colors over an
    always-dark scene. Where the chat style supplies a palette, those tints take its text
@@ -251,6 +264,7 @@
 
 /* ponytail: only the hues Game sections draw are moved; a section that adds another
    hue needs its rows here. */
+.mari-tactical-panel,
 :root[data-chat-widget-apply-colors="true"] .mari-game-section.mari-chat-style-surface,
 :root:is([data-chat-widget-preset], [data-chat-widget-colors])
   .mari-window
@@ -337,6 +351,7 @@
 
 /* A section's black tints follow the background only inside it: its own shadow falls on
    the scene, so it stays dark. Game content in a window casts none. */
+.mari-tactical-panel > *,
 :root[data-chat-widget-apply-colors="true"] .mari-game-section.mari-chat-style-surface > *,
 :root:is([data-chat-widget-preset], [data-chat-widget-colors])
   .mari-window

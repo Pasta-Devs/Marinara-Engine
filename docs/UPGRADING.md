@@ -213,7 +213,7 @@ The steps above are the same. A few changes affect a server that other devices o
 
 ## Downgrading to an older version
 
-Going back is not always possible. Newer versions save data in a newer storage format, and a build refuses data in a format newer than it knows. Current builds use storage format 11. Formats 8, 9 and 10 added MMD avatars, connection account links and GLB/FBX avatars. Format 11 stores personas in the same card format as characters. A build that knows only an older format cannot open data saved in them.
+An older build cannot open data saved in a newer storage format. Version 2.5.4 uses storage format 13. Formats 8, 9 and 10 added MMD avatars, connection account links and GLB/FBX avatars. Format 11 stored personas as character cards. Format 12 moved those cards into the character table. Format 13 moved Chat Summary entries out of chat metadata. To return to 2.5.3, restore a full backup made before the upgrade.
 
 The launcher skips an auto-update that would land on an incompatible version, and the in-app updater refuses to apply one. To go back to an older build, stop Marinara and restore a full backup made before you upgraded. The chat-file conversion command below cannot convert MMD avatar settings. Do not change the format number by hand.
 

@@ -85,6 +85,17 @@ const base = { view, pageWidth: 1000, side: "bottom" as const, align: "start" as
   const beside = placePopover({ ...right, anchor: anchorAt(100) });
   assert.equal(beside.left, 146, "Opens the requested gap to the right");
   assert.equal(beside.top, 70, "Centers short help on its anchor");
+  const left = { ...right, side: "left" as const };
+  assert.equal(
+    placePopover({ ...left, anchor: anchorAt(100, 930) }).left,
+    724,
+    "Leaves the row clear on a right sidebar",
+  );
+  assert.equal(
+    placePopover({ ...left, anchor: anchorAt(100) }).top,
+    126,
+    "Falls below when the left side is too narrow",
+  );
   const nearTop = placePopover({ ...right, anchor: anchorAt(10) });
   assert.equal(nearTop.top, PAD, "Keeps help inside the top edge");
   const narrow = placePopover({ ...right, anchor: anchorAt(100, 930) });

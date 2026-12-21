@@ -1,5 +1,6 @@
 // Routes: Knowledge Sources (file uploads for Knowledge Retrieval agent)
 import type { FastifyInstance } from "fastify";
+import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { basename, extname, relative, resolve, sep } from "../platform/host-path.js";
 import { nanoid } from "nanoid";
 import { makeFolder, makeFolderSync } from "../platform/files.js";
@@ -222,7 +223,7 @@ export async function extractFileText(
 }
 
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
-  app.get("/", async () => {
+  app.get("/", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     makeFolderSync(sources.root);
     const meta = readMeta();
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());

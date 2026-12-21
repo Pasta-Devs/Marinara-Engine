@@ -19,6 +19,8 @@ export type SettingsSectionId =
   | "game-playback"
   | "overall-generations"
   | "image-generation"
+  | "style-profiles"
+  | "image-canvases"
   | "video-generation"
   | "game-assets"
   | "app-style"
@@ -206,7 +208,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["media", "image", "video", "queue", "prompt review", "generation"],
   },
   {
-    id: "image-generation",
+    id: "style-profiles",
     tab: "generations",
     label: "Image generation",
     description: "Image canvas defaults and style profiles.",

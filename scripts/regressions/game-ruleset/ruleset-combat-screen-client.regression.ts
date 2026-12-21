@@ -3489,6 +3489,70 @@ function drawn(...rows: string[]): TacticalGrid {
     "dropped straight to the limit",
   );
 
+  // A death bought off, a treatment gone wrong and first aid's own contest, each in its own words.
+  const spent = { pool: "hp", amount: 3 };
+  assert.equal(
+    said(dyingValue({ cause: "down", from: 0, to: 0, spent, result: "rescued" })),
+    "Brenna spends all Hit points (3) to cheat death: still down, but stable.",
+  );
+  assert.equal(
+    said(
+      dyingValue({
+        cause: "recovery",
+        from: 3,
+        to: 0,
+        spent,
+        roll: check(3, 13, "critical-failure"),
+        result: "rescued",
+      }),
+    ),
+    "Brenna's recovery check: 3 against 13, critical failure. Brenna spends all Hit points (3) to cheat death: still down, but stable.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "harmed", from: 3, to: 0, spent, result: "rescued" })),
+    "Brenna spends all Hit points (3) to cheat death: still down, but stable.",
+    "a rescue is never told as harm or as a death",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "worsened", sourceId: "corwin", from: 1, to: 2 })),
+    "Corwin's help goes wrong: Brenna's dying 1 to 2.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "worsened", sourceId: "corwin", from: 3, to: 4, diesAt: 4, result: "dead" })),
+    "Corwin's help goes wrong: Brenna dies at dying 4.",
+  );
+  assert.equal(
+    said(dyingValue({ cause: "worsened", sourceId: "corwin", from: 1, to: 0, spent, result: "rescued" })),
+    "Brenna spends all Hit points (3) to cheat death: still down, but stable.",
+  );
+  const firstAid = {
+    type: "contest",
+    actorId: "corwin",
+    targetId: "brenna",
+    optionId: "aid",
+    label: "First Aid",
+    attacker: { check: "medicine", kept: 14, total: 14, modifier: 0, mode: "normal", rolls: [14] },
+    defender: { check: "medicine", kept: 0, total: 0, modifier: 0, mode: "normal", rolls: [] },
+    difficulty: 12,
+    against: { kind: "recovery" },
+    winner: "actor",
+  } as unknown as DirectedRulesetEvent;
+  assert.match(String(said(firstAid)), /against recovery DC 12/u);
+  // Told once: the plain lines around a rescue add nothing, and the rich log agrees.
+  const saved = [
+    { seq: 1, event: { type: "down", actorId: "brenna", dying: true } as DirectedRulesetEvent },
+    { seq: 2, event: dyingValue({ cause: "down", from: 0, to: 0, spent, result: "rescued" }) },
+    { seq: 3, event: { type: "stabilized", targetId: "brenna", sourceId: "brenna" } as DirectedRulesetEvent },
+  ];
+  const tellAll = (told: typeof saved) =>
+    rulesetCombatLogLines(told, rulesetCombatNames(rules, viewOf(state), t), t).map((entry) => entry.text);
+  assert.deepEqual(tellAll(saved), ["Brenna spends all Hit points (3) to cheat death: still down, but stable."]);
+  const savedView = { ...viewOf(state), events: saved } as never;
+  assert.deepEqual(
+    rulesetRichLogLines(rules, savedView, t).map((one) => one.text),
+    tellAll(saved),
+  );
+
   // The drop is told once: by the line that has the number, not by the plain one before it.
   const falls = [
     { seq: 1, event: { type: "down", actorId: "brenna", dying: true } as DirectedRulesetEvent },
@@ -3577,7 +3641,7 @@ function drawn(...rows: string[]): TacticalGrid {
     roller: dice(10, 8, 3),
   });
   const summary = rulesetEncounterSummary(rules, lowered);
-  assert.deepEqual(summary.party[0]!.dyingValue, { dying: 2, diesAt: 4, wounded: 1 });
+  assert.deepEqual(summary.party[0]!.dyingValue, { dying: 2, diesAt: 4, wounded: 1, recoveryDc: 12 });
   assert.deepEqual(summary.party[1]!.dyingValue, { dying: 0, diesAt: 4, wounded: 2 });
   const member = (index: number, more: Record<string, unknown>) => ({ ...summary.party[index]!, ...more });
   assert.equal(
@@ -3611,8 +3675,30 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.ok(going[still - 1]!.startsWith("Sheets: "), going.join("\n"));
   assert.equal(
     going[still],
-    'Still dying: Brenna (dying 2 of 4). This goes on in the story. For each recovery check, roll 1d20 against 10 plus their dying: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A 20 makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="Dying" to="N"], the one number above you do change. At 0 the Engine marks them stable and adds wounded by itself.',
+    'Still dying: Brenna (dying 2 of 4). Each rolls against their own number now: Brenna 12. This goes on in the story. For each recovery check, roll 1d20 against 10 plus their dying: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A 20 makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="Dying" to="N"], the one number above you do change. At 0 the Engine marks them stable and adds wounded by itself.',
   );
+  // Two of them at different numbers are each told their own, and a number the sheet works out is not a constant.
+  const both = recap(rules, member(0, {}), member(1, { dyingValue: { dying: 3, diesAt: 4, recoveryDc: 15 } })).find(
+    (line) => line.startsWith("Still dying: "),
+  )!;
+  assert.match(
+    both,
+    /^Still dying: Brenna \(dying 2 of 4\); Corwin \(dying 3 of 4\)\. Each rolls against their own number now: Brenna 12, Corwin 15\. /u,
+  );
+  const sheetDc = valueRules();
+  (sheetDc.combat!.dying as { recovery: { dc: unknown } }).recovery.dc = { field: "level" };
+  const worked = recap(sheetDc, member(0, {})).find((line) => line.startsWith("Still dying: "))!;
+  assert.doesNotMatch(worked, /\[object|against \d+ plus/u);
+  assert.match(worked, /Brenna 12\./u);
+  assert.match(worked, /against their own number, given above, which goes up and down with their dying: success/u);
+  // With no numbers listed there is nothing above to point at, and the ruleset's own word is used.
+  const unlisted = valueRules(["Peril", "Scarred", "Cursed"]);
+  (unlisted.combat!.dying as { recovery: { dc: unknown } }).recovery.dc = { field: "level" };
+  const bare = recap(unlisted, member(0, { dyingValue: { dying: 2, diesAt: 4 } })).find((line) =>
+    line.startsWith("Still dying: "),
+  )!;
+  assert.doesNotMatch(bare, /given above/u);
+  assert.match(bare, /against their own number, which goes up and down with their peril: success/u);
   const perilous = valueRules(["Peril", "Scarred", "Cursed"]);
   assert.match(
     recap(perilous, member(0, {})).find((line) => line.startsWith("Still dying: "))!,

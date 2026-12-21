@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { nextFrames, settled } from "./settle.js";
 
 const appVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -124,7 +125,8 @@ test("tabs that do not fit fold into a menu, and Home stays a tab", async ({ pag
   await expect(page.getByRole("tab", { name: "Home" })).toHaveAttribute("aria-selected", "true");
   await expect(row.tablist.getByRole("tab")).toHaveCount(1);
 
-  // Room for every tab (a phone turned sideways, a wide window): the full row returns and the menu goes.
+  // Home has no active tab. When the trigger disappears, move focus to the Home panel.
+  await row.trigger.focus();
   await page.setViewportSize(mobile ? { width: 844, height: 390 } : { width: 1920, height: 1000 });
   await expect(row.trigger).toHaveCount(0);
   await expect(row.tablist.getByRole("tab")).toHaveCount(2 + EXPERIENCES.length);
@@ -145,10 +147,20 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
   const trigger = page.getByRole("button", { name: "Show all experiences" });
   const menu = page.locator('[data-component="HomeBrowserHub.TabMenu"]');
   await expect(trigger).toBeVisible();
+  await expect(trigger).toHaveAccessibleDescription("1 new timeline refresh");
+  const refit = async () => {
+    await page.evaluate(() => {
+      document.fonts.dispatchEvent(new Event("loadingdone"));
+    });
+    await nextFrames(page);
+  };
 
   // The entries follow their trigger in keyboard order, and the menu hangs right under the tab row
   // (on desktop, above the address and bookmark rows).
   await trigger.focus();
+  // A font finishing between focus and Enter must not replace the button if the tabs still overflow.
+  await refit();
+  await expect(trigger).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(menu).toBeVisible();
   await settled(menu);
@@ -160,6 +172,8 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
     "HomeBrowserHub.TabMenu",
   );
   await menu.getByRole("button", { name: "Professor" }).focus();
+  await refit();
+  await expect(menu.getByRole("button", { name: "Professor" })).toBeFocused();
   await page.screenshot({ path: testInfo.outputPath("05-menu-under-row.png") });
 
   // Escape from an entry hands focus back to the trigger.
@@ -172,10 +186,22 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
   await menu.getByRole("button", { name: "Garden" }).focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: "Garden" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tab", { name: "Garden" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Garden", exact: true })).toHaveAttribute("aria-selected", "true");
+  const garden = page.getByRole("tab", { name: "Garden", exact: true });
+  await expect(garden).toBeFocused();
+
+  // With an experience active, widening the row returns focus from the open menu to that tab.
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await menu.getByRole("button").first().focus();
+  await expect(menu.getByRole("button").first()).toBeFocused();
+  await page.setViewportSize(mobile ? { width: 844, height: 390 } : { width: 1920, height: 1000 });
+  await expect(trigger).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
+  await expect(garden).toBeFocused();
 
   if (mobile) {
+    await page.setViewportSize({ width: 390, height: 844 });
     // A phone's Home has both header menus; opening one closes the other.
     await page.getByRole("tab", { name: "Home" }).click();
     const bookmarksTrigger = page.getByRole("button", { name: "Open bookmarks", exact: true });

@@ -130,6 +130,32 @@ export function LibraryFolderHeader({
           <div className={`truncate text-xs font-medium ${styles.name}`}>{folder.name}</div>
         )}
       </div>
+      <LibraryFolderActions
+        count={count}
+        canAddSubfolder={depth < MAX_FOLDER_DEPTH - 1}
+        onCreateSubfolder={onCreateSubfolder}
+        onMove={onMove}
+        onDelete={onDelete}
+        deleteLabel={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+      />
+    </div>
+  );
+}
+
+export function LibraryFolderActions({
+  count,
+  canAddSubfolder,
+  onCreateSubfolder,
+  onMove,
+  onDelete,
+  deleteLabel,
+}: Pick<LibraryFolderHeaderProps, "count" | "onCreateSubfolder" | "onMove" | "onDelete"> & {
+  canAddSubfolder: boolean;
+  deleteLabel: string;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <>
       {count > 0 && (
         <span
           data-folder-item-count="inline"
@@ -150,7 +176,7 @@ export function LibraryFolderHeader({
             {count}
           </span>
         )}
-        {depth < MAX_FOLDER_DEPTH - 1 && (
+        {canAddSubfolder && (
           <IconButton
             size="small"
             onClick={(event) => {
@@ -181,11 +207,11 @@ export function LibraryFolderHeader({
             onDelete();
           }}
           className="p-1"
-          label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+          label={deleteLabel}
         >
           <Trash2 size="0.6875rem" />
         </IconButton>
       </div>
-    </div>
+    </>
   );
 }

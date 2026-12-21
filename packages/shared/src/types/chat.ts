@@ -806,7 +806,7 @@ export interface ChatMetadata {
   /** When true, the Slurp package may add this chat's characters' recent Slurp activity to the prompt. Off unless set. */
   slurp2ActivityContextEnabled?: boolean;
   /**
-   * "Roleplay counts as time together" (#10811): a Conversation counts your time in its linked Roleplay or Game, or in
+   * "Time together" (#10811): a Conversation counts your time in its linked Roleplay or Game, or in
    * the Roleplay a DM thread came from, as contact. Off unless true. Not copied by chat presets: it belongs to the link.
    */
   conversationFollowRoleplayTime?: boolean;
@@ -815,6 +815,11 @@ export interface ChatMetadata {
    * messages between its characters; false for an out-of-character chat about it. Not copied by chat presets.
    */
   linkedRoleplayInStory?: boolean;
+  /**
+   * On a Conversation that belongs to a Roleplay (#11206): false keeps that Roleplay's scene and characters, with their
+   * thoughts and goals, out of its prompt. On unless false. Not copied by chat presets.
+   */
+  linkedRoleplayStateShared?: boolean;
   /** Per-chat ephemeral / enabled overrides for lorebook entries (entryId → state).
    *  Tracked per-chat so ephemeral countdown in one chat doesn't affect others. */
   entryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;

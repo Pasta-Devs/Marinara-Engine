@@ -9,8 +9,8 @@
       "void-night": {
         "role": "neutral",
         "displayName": "Void Night",
-        "canonical": "#050312",
-        "tonalRamp": ["#050312", "#08061a", "#141414d9"]
+        "canonical": "#121114",
+        "tonalRamp": ["#121114", "#201f22", "#141414d9"]
       },
       "blush-primary": {
         "role": "primary",

@@ -151,8 +151,9 @@ export const RULESET_ITEM_STAT_PICKS = Object.freeze(["sum", "max", "min", "coun
  *  floor, how far from its top, or on a wound track the penalty in force. */
 export const RULESET_TRACK_READS = Object.freeze(["value", "filled", "remaining", "penalty"] as const);
 
-/** How many fields a sheet may declare (Capability API 1.208), and how many before it. */
-export const RULESET_FIELDS_MAX = 240;
+/** How many fields a sheet may declare (Capability API 1.876), and how many before it: 240 from 1.208, 160 before. */
+export const RULESET_FIELDS_MAX = 320;
+export const RULESET_FIELDS_MAX_BEFORE_1876 = 240;
 export const RULESET_FIELDS_MAX_BEFORE_1203 = 160;
 
 /** A list's column added up, or its rows counted (Capability API 1.205), over the rows `onlyWhen`
@@ -2545,7 +2546,7 @@ export const rulesetSheetSchema = z
       .object({ min: z.number().int().min(-100), max: z.number().int().max(100) })
       .strict()
       .prefault({ min: -20, max: 40 }),
-    /** Up to 240 (Capability API 1.208; 160 before it): Rolemaster's ranks, potentials and totals. */
+    /** Up to 320 (Capability API 1.876; 240 from 1.208, 160 before it): Rolemaster's ranks, potentials and totals. */
     fields: z.array(rulesetFieldSchema).max(RULESET_FIELDS_MAX).default([]),
     /** Up to 240 (Capability API 1.88; 120 from 1.84, 60 before it). */
     derived: z.array(rulesetDerivedSchema).max(RULESET_DERIVED_MAX).default([]),
@@ -7801,6 +7802,9 @@ const catalogMechanicsObject = z
       .optional(),
     /** Whoever it lands on who is dying stops rolling, stable (1.176): 5e's Spare the Dying. */
     stabilizes: z.literal(true).optional(),
+    /** A heal that brings somebody up from dying does not add to their wounded count (Capability API
+     *  1.876), where the dying rule keeps one. 2e's Rebuke Death does not raise it; a healing potion does. */
+    sparesWounded: z.literal(true).optional(),
     /** Moves the sheet's live tracks of whoever it lands on and does not save against by `by` levels
      *  (Capability API 1.201), held to each track's own bounds: down for a cure, as 5e's Greater
      *  Restoration takes a level of exhaustion off, and up for harm, as Sickening Radiance adds one.
@@ -8941,6 +8945,13 @@ const catalogMechanicsSchema: z.ZodType<
       path: ["wardPick"],
       message:
         '"wardPick" wards off one picked entry through what it puts on, so it has "applies" and no "kindChoice" of many',
+    });
+  }
+  if (mechanics.sparesWounded && mechanics.kind !== "heal") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["sparesWounded"],
+      message: '"sparesWounded" is on a heal, which is what brings somebody up from dying',
     });
   }
   if (mechanics.healsAll && (mechanics.kind !== "heal" || mechanics.sharesHeal || mechanics.usesChosen)) {
@@ -12410,6 +12421,9 @@ export const rulesetItemUseSchema = catalogMechanicsObject
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
     if (use.plus && !use.amount) issue("plus", "A clause needs an amount beside it");
     if (use.plus && use.kind === "heal") issue("plus", "A heal carries no damage clauses");
+    if (use.sparesWounded && use.kind !== "heal") {
+      issue("sparesWounded", '"sparesWounded" is on a heal, which is what brings somebody up from dying');
+    }
     // A scroll of Acid Arrow (1.257), as the spell's own entry does (1.255).
     if (use.halfOnMiss && (!use.attackRoll || !use.amount || use.kind === "heal")) {
       issue("halfOnMiss", '"halfOnMiss" is on a use that rolls to hit ("attackRoll") and deals an "amount"');
@@ -16338,6 +16352,10 @@ const combatContestBaseSchema = z
      *  target's bonus on a save of the sheet's (`save`) or a check of `combat.checks` (`check`). The
      *  target rolls nothing. One of this, `defender` and `difficulty`. */
     defenderDc: contestDefenderDcSchema.optional(),
+    /** Rolled against the target's own recovery DC where dying is a value (Capability API 1.876), this
+     *  much added to it: 2e's Administer First Aid on the dying. Only with `targetDying`, and one of this,
+     *  `defender`, `difficulty` and `defenderDc`. */
+    recoveryDc: z.number().int().min(0).max(100).optional(),
     /** Who it may be taken on (Capability API 1.193): the other side, the actor's own, or anybody,
      *  the actor included. The other side when left out. */
     targets: z.enum(["enemy", "ally", "any"]).optional(),
@@ -16384,8 +16402,17 @@ const combatContestBaseSchema = z
     /** On a critical failure, conditions on the actor, with the actor as their source (Capability API
      *  1.862): the one who tried to trip somebody falls instead. A plain failure does nothing. */
     onCriticalLoss: z
-      .object({ appliesToActor: z.array(contestAppliesSchema).min(1).max(8) })
+      .object({
+        appliesToActor: z.array(contestAppliesSchema).min(1).max(8).optional(),
+        /** The target's dying goes up by this much (Capability API 1.876), where dying is a value: first
+         *  aid botched on the dying. Only on a contest with `targetDying`. */
+        raisesDying: z.number().int().min(1).max(10).optional(),
+      })
       .strict()
+      .refine((loss) => loss.appliesToActor !== undefined || loss.raisesDying !== undefined, {
+        message:
+          'A critical loss applies conditions to the actor ("appliesToActor"), raises dying ("raisesDying"), or both',
+      })
       .optional(),
   })
   .strict()
@@ -16393,10 +16420,12 @@ const combatContestBaseSchema = z
     (contest) =>
       contest.pulls
         ? contest.defender === undefined
-        : [contest.defender, contest.difficulty, contest.defenderDc].filter((one) => one !== undefined).length === 1,
+        : [contest.defender, contest.difficulty, contest.defenderDc, contest.recoveryDc].filter(
+            (one) => one !== undefined,
+          ).length === 1,
     {
       message:
-        'A contest is rolled against a "defender", a fixed "difficulty" or the target\'s own "defenderDc": one of them',
+        'A contest is rolled against a "defender", a fixed "difficulty" or the target\'s own "defenderDc": one of them, or the "recoveryDc" of the dying',
       path: ["difficulty"],
     },
   )
@@ -16701,7 +16730,9 @@ export interface RulesetCombatDyingValue {
   doomed?: string;
   diesAt: number | RulesetValueRef;
   down: { normal: number; critical: number };
-  recovery: { dice: { count: 1; sides: number }; dc: number };
+  recovery: { dice: { count: 1; sides: number }; dc: number | RulesetValueRef };
+  /** The pool somebody spends to be brought back from dying, where the ruleset names one (1.876). */
+  rescue?: { pool: string };
   damageWhileDown: { normal: number; critical: number };
   condition?: string;
   movesInitiative?: true;
@@ -16759,9 +16790,11 @@ const combatDyingSchema: z.ZodType<RulesetCombatDying, unknown> = z.discriminate
       recovery: z
         .object({
           dice: z.object({ count: z.literal(1), sides: z.number().int().min(2).max(1000) }).strict(),
-          dc: z.number().int().min(1).max(100),
+          dc: z.union([z.number().int().min(1).max(100), rulesetValueRefSchema]),
         })
         .strict(),
+      /** A pool a character spends to be brought back from dying. */
+      rescue: z.object({ pool: sheetId }).strict().optional(),
       /** What a blow does to the counter while they are down. */
       damageWhileDown: z
         .object({ normal: z.number().int().min(1).max(10), critical: z.number().int().min(1).max(10) })
@@ -21190,6 +21223,29 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
             "A contest that breaks free or pulls is rolled against its hold's escape DC, not the target's own",
           );
       }
+      // The target's recovery DC (1.876) is the one a value dying rule makes, met by the dying and nobody else,
+      // on a total a pool fight never adds up.
+      if (contest.recoveryDc !== undefined) {
+        const recoveryAt = [...path, "recoveryDc"];
+        if (combat.dying?.kind !== "value")
+          issue(recoveryAt, '"recoveryDc" is read off a dying rule that is a value (combat.dying.kind "value")');
+        if (!contest.targetDying)
+          issue(recoveryAt, '"recoveryDc" is met by the dying, so the contest has "targetDying"');
+        if (contest.pulls || contest.from)
+          issue(
+            recoveryAt,
+            "A contest that breaks free or pulls is rolled against its hold's escape DC, not a recovery DC",
+          );
+        if (resolution.kind === "dice-pool" || resolution.kind === "symbol-pool")
+          issue(recoveryAt, "A pool fight counts successes, so it has no total to meet a recovery DC with");
+      }
+      if (contest.onCriticalLoss?.raisesDying !== undefined) {
+        const raisesAt = [...path, "onCriticalLoss", "raisesDying"];
+        if (combat.dying?.kind !== "value")
+          issue(raisesAt, '"raisesDying" moves a dying rule that is a value (combat.dying.kind "value")');
+        if (!contest.targetDying)
+          issue(raisesAt, '"raisesDying" raises the target\'s dying, so the contest has "targetDying"');
+      }
       // Critical results (1.862) are bands of a fight that reads four results, met against a fixed number.
       for (const key of ["onCriticalWin", "onCriticalLoss"] as const) {
         if (!contest[key]) continue;
@@ -21261,7 +21317,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
           }
         }
       }
-      contest.onCriticalLoss?.appliesToActor.forEach((entry, entryIndex) => {
+      contest.onCriticalLoss?.appliesToActor?.forEach((entry, entryIndex) => {
         conditionId(entry.condition, [...path, "onCriticalLoss", "appliesToActor", entryIndex, "condition"]);
         valued(entry, [...path, "onCriticalLoss", "appliesToActor", entryIndex]);
       });
@@ -22189,6 +22245,22 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
         seen.add(id);
       }
       if (typeof dying.diesAt !== "number") checkRef(dying.diesAt, at("dying", "diesAt"), derivedIds);
+      if (typeof dying.recovery.dc !== "number") {
+        checkRef(dying.recovery.dc, at("dying", "recovery", "dc"), derivedIds);
+        const dc = dying.recovery.dc.const;
+        if (dc !== undefined && (!Number.isInteger(dc) || dc < 1 || dc > 100)) {
+          issue(at("dying", "recovery", "dc"), `The recovery check is met at a whole number from 1 to 100, not ${dc}`);
+        }
+      }
+      if (dying.rescue) {
+        const rescue = dying.rescue.pool;
+        if ([combat.health, def.battle?.health].some((one) => one && "pool" in one && one.pool === rescue)) {
+          issue(
+            at("dying", "rescue", "pool"),
+            `"${dying.rescue.pool}" is the pool health is kept in, not one to spend`,
+          );
+        } else declaredPool(dying.rescue.pool, at("dying", "rescue", "pool"));
+      }
       // A constant written as a reference is the number it says.
       const said = (value: number | RulesetValueRef | undefined) => (typeof value === "object" ? value.const : value);
       const limit = said(dying.diesAt);
@@ -23219,6 +23291,7 @@ function cureIssues(
   mechanics: {
     ends?: { conditions: string[]; count?: number; chosen?: true };
     stabilizes?: true;
+    sparesWounded?: true;
     tracks?: Array<{ track: string; by: number }>;
     unseals?: true;
   },
@@ -23241,6 +23314,10 @@ function cureIssues(
   }
   if (mechanics.stabilizes && !definition.combat?.dying) {
     add([...at, "stabilizes"], "Steadying the dying needs a combat block with a dying rule");
+  }
+  const dying = definition.combat?.dying;
+  if (mechanics.sparesWounded && !(dying?.kind === "value" && dying.wounded !== undefined)) {
+    add([...at, "sparesWounded"], 'Sparing the wounded needs a dying rule that is a value and counts "wounded"');
   }
   // A plain track is moved by levels (1.201); a wound track is marked with kinds instead.
   mechanics.tracks?.forEach((entry, index) => {

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import type { AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
@@ -71,14 +71,14 @@ test("Numeric inputs keep selection when a saved value arrives before editing", 
   await expect(fixture.locator("output")).toHaveText("2048");
 });
 
-test("Untouched number fields commit nothing, and a cleared one reports on change", async ({ page }) => {
+async function mountNumberField(page: Page, integer: boolean) {
   // As above: the first-run welcome would take focus mid-edit, and its blur would commit the cleared field again.
   await isolateSyncedUISettings(page);
   await seedUIState(page, { hasCompletedOnboarding: true });
   await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
   await page.goto("/");
   await page.waitForFunction(() => "React" in globalThis && "ReactDOM" in globalThis);
-  await page.evaluate(async () => {
+  await page.evaluate(async (integer) => {
     const { DraftNumberInput } = (await import("/src/components/ui/DraftNumberInput.tsx" as string)) as {
       DraftNumberInput: unknown;
     };
@@ -102,7 +102,8 @@ test("Untouched number fields commit nothing, and a cleared one reports on chang
         null,
         runtime.React.createElement(DraftNumberInput, {
           value,
-          min: 0,
+          integer,
+          min: integer ? 0 : undefined,
           allowEmpty: true,
           commitOnValidChange: true,
           // Like the lorebook fields: the parent stores a fallback rather than nothing.
@@ -125,10 +126,15 @@ test("Untouched number fields commit nothing, and a cleared one reports on chang
       );
     }
     runtime.ReactDOM.createRoot(mount).render(runtime.React.createElement(Fixture, null));
-  });
+  }, integer);
   const fixture = page.locator("[data-numeric-pass-through-fixture]");
   const input = fixture.getByLabel("Pass-through fixture");
   const output = fixture.locator("output");
+  return { fixture, input, output };
+}
+
+test("Untouched number fields commit nothing, and a cleared one reports on change", async ({ page }) => {
+  const { fixture, input, output } = await mountNumberField(page, true);
   await expect(input).toHaveValue("5");
 
   // A focus that only passed through writes nothing, and the blur shows the value that arrived while it was focused.
@@ -139,6 +145,11 @@ test("Untouched number fields commit nothing, and a cleared one reports on chang
   await expect(output).toBeEmpty();
   await expect(input).toHaveValue("42");
 
+  await input.fill("3.5");
+  await input.press("Enter");
+  await expect(output).toBeEmpty();
+  await expect(input).toHaveValue("42");
+
   // Clearing reaches the parent before any blur, so a save shortcut that never blurs stores the empty value.
   await input.fill("");
   await expect(output).toHaveText("null:true");
@@ -146,6 +157,30 @@ test("Untouched number fields commit nothing, and a cleared one reports on chang
   // Then the field shows the fallback the parent actually stores instead of staying blank.
   await page.keyboard.press("Tab");
   await expect(input).toHaveValue("0");
+});
+
+test("Decimal fields accept signed numbers and a decimal point with digits on either side", async ({ page }) => {
+  const { input, output } = await mountNumberField(page, false);
+  for (const [draft, value] of [
+    ["-12", "-12"],
+    [".5", "0.5"],
+    ["-.25", "-0.25"],
+    ["3.", "3"],
+    [" 4.75 ", "4.75"],
+  ] as const) {
+    await input.fill(draft);
+    await expect(input).toHaveValue(draft);
+    await expect(output).toContainText(`${value}:true`);
+    await input.press("Enter");
+    await expect(input).toHaveValue(value);
+  }
+  const committed = await output.innerText();
+  for (const draft of [".", "1.2.3", "1e2"]) {
+    await input.fill(draft);
+    await input.press("Enter");
+    await expect(input).toHaveValue("4.75");
+    await expect(output).toHaveText(committed);
+  }
 });
 
 test("Roleplay wizard reuses automatic memory settings without downloaded agents", async ({ page, request }, info) => {

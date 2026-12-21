@@ -206,7 +206,7 @@ for (const theme of ["dark", "light"] as const) {
       await expect(page.locator("html")).toHaveAttribute("data-mari-ios-webkit", "");
       await expect(page.locator(".mari-modal-panel")).toHaveCSS(
         "background-color",
-        theme === "dark" ? "rgb(5, 3, 18)" : "rgb(250, 248, 255)",
+        theme === "dark" ? "rgb(18, 17, 20)" : "rgb(250, 248, 255)",
       );
       await expect(page.locator(".mari-modal-panel")).toHaveCSS("background-image", /linear-gradient\(/);
     }

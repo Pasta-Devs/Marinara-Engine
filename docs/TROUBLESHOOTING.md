@@ -137,7 +137,7 @@ Marinara blocks obvious downgrades. The launcher skips an auto-update that would
 
 If you updated and then went back to an older version, restore the backup you made before the update. See [Downgrading to an older version](UPGRADING.md#downgrading-to-an-older-version). Technical details follow.
 
-Your data is now at storage format 11. Formats 8, 9 and 10 add 3D avatar settings (MMD, then GLB and FBX) and connection account links, and format 11 stores personas as character cards. Older builds cannot read these safely. Format 11 keeps the original persona files as `.pre-v11` copies in `storage/tables/personas/`. If your data reached format 8 or newer, restore a full backup made before that upgrade to use an older build. The command below only converts older chat-file layouts. Do not change the format number by hand. See [Downgrading to an older version](UPGRADING.md#downgrading-to-an-older-version).
+Version 2.5.4 uses storage format 13. Formats 8, 9 and 10 added MMD avatars, connection account links and GLB/FBX avatars. Format 11 stored personas as character cards. Format 12 moved those cards into the character table. Format 13 moved Chat Summary entries out of chat metadata. To return to 2.5.3, restore a full backup made before the upgrade. Format 12 keeps the old persona files, including any earlier `.pre-v11` copies, in `storage/tables/personas.pre-v12/`. If your data reached format 8 or newer, restore a backup from before that upgrade to go back to a build that predates it. The command below only converts older chat-file layouts. Do not change the format number by hand. See [Downgrading to an older version](UPGRADING.md#downgrading-to-an-older-version).
 
 For data below format 8, convert the chat-file layout:
 

@@ -146,6 +146,7 @@ async function mountControls(
           "/src/features/multiplayer/multiplayer-guest-labels.ts" as string
         );
         controls = React.createElement(MultiplayerScenePanel, {
+          background: { available: false, data: null, select: () => {} },
           snapshot: {
             status: "active",
             selfId: "host_123456",
@@ -1621,6 +1622,38 @@ async function partyGame(page: Page, request: APIRequestContext) {
   };
   return { chat, room, snapshot, metadata, nextRound };
 }
+
+test("the host's shared room follows the editor background in both themes", async ({ page, request }) => {
+  const { chat } = await partyGame(page, request);
+  try {
+    await openGame(page, chat.id);
+    const room = page.locator('[data-multiplayer-guest][data-chat-mode="game"]');
+    await expect(room).toBeVisible({ timeout: 30_000 });
+    const checkRoom = async (color: string) => {
+      await expect(room).toHaveCSS("background-color", color);
+      await expect(room.locator("header[data-chat-window-top-obstacle]")).toHaveCSS("background-color", color);
+    };
+    for (const theme of ["dark", "light"] as const) {
+      await page.evaluate(async (mode) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().setTheme(mode);
+      }, theme);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const editorColor = await page.evaluate(() => {
+        const editor = document.body.appendChild(document.createElement("div"));
+        editor.className = "mari-editor-shell";
+        const color = getComputedStyle(editor).backgroundColor;
+        editor.remove();
+        return color;
+      });
+      await checkRoom(editorColor);
+    }
+    await page.addStyleTag({ content: ":root { --marinara-editor-bg: #263445; }" });
+    await checkRoom("rgb(38, 52, 69)");
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
 
 for (const timing of ["during", "after"])
   test(`a host Spend refreshes the Game sheet and discards a late room read ${timing} the save`, async ({

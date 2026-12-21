@@ -41,6 +41,7 @@ import {
   selectChatFontColor,
   selectDefaultDialogueColor,
   softDeleteConfirmEnabled,
+  DEFAULT_CONVO_GRADIENT,
 } from "../../stores/ui.store";
 import { useOverhaulActive, useOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { HomeWidgetsSettings } from "./settings/HomeWidgetsSettings";
@@ -4649,23 +4650,29 @@ function AppearanceSettings({
                     text={localizeUi("ui.panels.appearancesettings.downloadAFontDirectlyFromGoogleFontsByName")}
                   />
                 </span>
-                <div className="flex gap-1.5">
+                {/* Keep this field out of the browser's inferred login form when Admin Access is mounted. */}
+                <form
+                  className="flex gap-1.5"
+                  autoComplete="off"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const family = googleFontName.trim();
+                    if (family && !googleFontMutation.isPending) googleFontMutation.mutate(family);
+                  }}
+                >
                   <input
                     type="text"
+                    name="google-font-query"
+                    aria-label={localizeUi("ui.panels.appearancesettings.googleFonts")}
+                    autoComplete="off"
                     value={googleFontName}
                     onChange={(e) => setGoogleFontName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && googleFontName.trim() && !googleFontMutation.isPending) {
-                        googleFontMutation.mutate(googleFontName.trim());
-                      }
-                    }}
                     placeholder={localizeUi("settings.placeholders.fontFamily")}
                     className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
                   />
                   <button
-                    type="button"
+                    type="submit"
                     data-google-font-add
-                    onClick={() => googleFontMutation.mutate(googleFontName.trim())}
                     disabled={!googleFontName.trim() || googleFontMutation.isPending}
                     className={SETTINGS_BUTTON_CLASS}
                   >
@@ -4674,7 +4681,7 @@ function AppearanceSettings({
                       ? localizeUi("ui.panels.appearancesettings.downloading")
                       : localizeUi("ui.panels.appearancesettings.add")}
                   </button>
-                </div>
+                </form>
                 <a
                   href="https://fonts.google.com"
                   target="_blank"
@@ -5695,10 +5702,7 @@ function AppearanceSettings({
                 <button
                   type="button"
                   onClick={() => {
-                    const defaults =
-                      activeGradientScheme === "dark"
-                        ? { from: "#0a0a0e", to: "#1c2133" }
-                        : { from: "#f2eff7", to: "#eae6f0" };
+                    const defaults = DEFAULT_CONVO_GRADIENT[activeGradientScheme];
                     commitConvoGradientField(activeGradientScheme, "from", defaults.from);
                     commitConvoGradientField(activeGradientScheme, "to", defaults.to);
                   }}
@@ -7018,7 +7022,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
             onChange={(e) => setThemeCss(e.target.value)}
             spellCheck={false}
             aria-label={localizeUi("theming.editor.cssLabel", { defaultValue: "Theme CSS" })}
-            className="min-h-[22.5rem] resize-y rounded-lg border border-[var(--border)] bg-[#0d1117] p-3 font-mono text-[0.6875rem] leading-relaxed text-emerald-300 outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-white/20"
+            className="min-h-[22.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--marinara-editor-control-bg)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--marinara-editor-text)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--marinara-editor-muted)]"
             placeholder={localizeUi("settings.placeholders.themeCss")}
           />
 

@@ -44,7 +44,7 @@ try {
       negativeTags,
     }));
 
-  // What the editor's Clone button does (ImageStyleProfilesEditor.cloneSelected in SettingsPanel.tsx).
+  // What the editor's Clone button does (ImageStyleProfilesEditor.cloneSelected in settings/ImageStyleProfilesEditor.tsx).
   const clone = (settings: ImageStyleProfileSettings, sourceId: string) => {
     const source = settings.profiles.find((profile) => profile.id === sourceId);
     assert.ok(source, `clone source ${sourceId} exists`);

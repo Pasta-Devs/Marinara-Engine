@@ -3189,6 +3189,7 @@ export function createGenerationRunner(
           const routingContext: AgentContext = {
             sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
             chatId: input.chatId,
+            chatMacroVariables: normalizeChatMacroVariables(chatMeta.macroVariables),
             chatMode,
             wrapFormat: normalizePromptWrapFormat(resolvedPreset?.wrapFormat),
             recentMessages: chatMessages.slice(-routingContextSize).map((message: any) => ({
@@ -3582,6 +3583,9 @@ export function createGenerationRunner(
 
       // eslint-disable-next-line no-constant-condition
       while (true) {
+        // The main prompt can write variables before pre-generation agents run. Keep the values
+        // this pass started with, after any swipe undo and before rendering the prompt.
+        const preGenerationVariables = { ...chatMacroVariables };
         // Per-iteration flag: set when a Mari [fetch:] command actually returned
         // data AND persisted mariContext. The follow-up branch at the bottom of
         // the loop body gates on this so a fetch that found nothing or threw
@@ -3614,6 +3618,8 @@ export function createGenerationRunner(
         // (#3448) — set where each is computed, read after all are known.
         let conversationContextBlockValue = "";
         let conversationContextBlocksByCharacterId = new Map<string, string>();
+        let conversationStoryBlockValue = "";
+        let conversationStoryBlocksByCharacterId: ReadonlyMap<string, string> = new Map();
         let conversationCrossChatAwarenessEnabled = false;
         let conversationScopesAwarenessToResponder = false;
         let conversationLorebookBlockValue = "";
@@ -4892,10 +4898,11 @@ export function createGenerationRunner(
               });
           // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
           const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, commandStory, storyTime, ownStoryLines } =
+          const { connectedChatBlock, commandStory, storyTime, connectedChatBlocksByCharacterId } =
             await resolveConversationConnectedChatContext({
               chatId: input.chatId,
               characterIds,
+              repliesIndividually: promptGroupChatMode === "individual",
               connectedChatId: storyLink?.storyChatId ?? null,
               storyKind: storyLink?.kind,
               messages: allChatMessages,
@@ -4969,7 +4976,7 @@ export function createGenerationRunner(
           }
 
           // Build the context injection (last user-role message before generation)
-          // "Roleplay counts as time together" (#10811), only while the link still resolves; a multiplayer room has none.
+          // "Time together" (#10811), only while the link still resolves; a multiplayer room has none.
           const followsStoryTime = !roomPolicy && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null;
           const contextBlock = buildConversationCurrentContextBlock({
             nowInstant,
@@ -4985,11 +4992,12 @@ export function createGenerationRunner(
             followsStoryTime,
             presenceBypass: input.presenceBypass,
             storyTime,
-            ownStoryLines,
             respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
+          conversationStoryBlockValue = connectedChatBlock ?? "";
+          conversationStoryBlocksByCharacterId = connectedChatBlocksByCharacterId;
           if (individualConversationGroup) {
             conversationContextBlocksByCharacterId = new Map(
               convoCharInfo.map((character) => [
@@ -5008,7 +5016,6 @@ export function createGenerationRunner(
                   followsStoryTime,
                   presenceBypass: input.presenceBypass,
                   storyTime,
-                  ownStoryLines,
                   respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,
@@ -7177,6 +7184,7 @@ export function createGenerationRunner(
           sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
           decisions: promptMacroContext.decisions,
           chatId: input.chatId,
+          chatMacroVariables,
           chatMode,
           wrapFormat,
           // Agents read the main prompt's time context: {{idle_duration}}, its time zone and send times (#10885).
@@ -7294,6 +7302,10 @@ export function createGenerationRunner(
             : {}),
           signal: agentSignal,
         };
+        const preGenerationContext = (context = agentContext): AgentContext => ({
+          ...context,
+          chatMacroVariables: preGenerationVariables,
+        });
         omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
         agentContext.personaPoolsLive = personaPoolsLive;
         agentContext.liveCharacterPoolKeys = liveCharacterPoolKeys;
@@ -7362,9 +7374,12 @@ export function createGenerationRunner(
               }
               candidates.push({
                 agentId: agent.id,
-                question: renderAgentPromptTemplate(activation.question, agent.settings, agentContext, {
-                  agentType: agent.type,
-                }),
+                question: renderAgentPromptTemplate(
+                  activation.question,
+                  agent.settings,
+                  agent.phase === "pre_generation" ? preGenerationContext() : agentContext,
+                  { agentType: agent.type },
+                ),
                 threshold: activation.threshold,
                 scanDepth: activation.scanDepth,
                 media: activation.media,
@@ -8531,7 +8546,7 @@ export function createGenerationRunner(
         const resolveAgentContext = async (agent: AgentExecConfig, context: AgentContext): Promise<AgentContext> => {
           const resolvedContext = customLorebookReadBehindTargets.get(agent.id)?.context ?? context;
           const trackerContext = applyTrackerLorebookContextPolicy({
-            context: resolvedContext,
+            context: agent.phase === "pre_generation" ? preGenerationContext(resolvedContext) : resolvedContext,
             chatMode,
             isTracker: trackerAgentTypes.has(agent.type),
             attachLorebooksToTrackers,
@@ -8580,22 +8595,35 @@ export function createGenerationRunner(
         // prompt's statements, which this turn has already answered, so only new ones are
         // asked and the per-turn limit covers both. Post-processing agents are asked
         // after the reply.
-        const preReplyAgentDecisionTexts = collectDecisionTexts(
-          pipelineAgents
-            .filter((agent) => agent.phase !== "post_processing")
-            .map((agent) => [effectiveAgentPromptTemplate(agent), agent.settings]),
-        );
-        if (preReplyAgentDecisionTexts.length > 0) {
-          const agentDecisionContext = agentShapedDecisionContext(promptMacroContext, agentContext.trackerMacroData);
+        // The agent executor sees only its own copy of the chat variables. A preset variable
+        // with the same name must not change the question used to look up an agent's answer.
+        const agentDecisionGroup = (texts: string[], variables: Record<string, string>) => {
+          const ctx = agentShapedDecisionContext(
+            { ...promptMacroContext, variables: {}, localVariables: { ...variables } },
+            agentContext.trackerMacroData,
+          );
+          return { texts, ctx, reachable: reachableDecisionStatements(texts, ctx) };
+        };
+        // Keep the shared scan limit and agent order, but interpolate each question with
+        // the variables its agent will see when looking up the answer.
+        const preReplyAgentDecisionTexts: string[] = [];
+        const preReplyAgentDecisionGroups = [];
+        for (const agent of pipelineAgents) {
+          if (agent.phase === "post_processing") continue;
+          const start = preReplyAgentDecisionTexts.length;
+          collectDecisionTexts([effectiveAgentPromptTemplate(agent), agent.settings], preReplyAgentDecisionTexts, 1);
+          if (start === preReplyAgentDecisionTexts.length) continue;
+          const texts = preReplyAgentDecisionTexts.slice(start);
+          preReplyAgentDecisionGroups.push(
+            agentDecisionGroup(texts, agent.phase === "pre_generation" ? preGenerationVariables : chatMacroVariables),
+          );
+        }
+        if (preReplyAgentDecisionGroups.length > 0) {
           const agentDecisions = await answerDecisionPlan(
             planPromptDecisions(
               [
                 { texts: promptDecisionTexts, ctx: promptMacroContext, reachable: promptDecisionReachable },
-                {
-                  texts: preReplyAgentDecisionTexts,
-                  ctx: agentDecisionContext,
-                  reachable: reachableDecisionStatements(preReplyAgentDecisionTexts, agentDecisionContext),
-                },
+                ...preReplyAgentDecisionGroups,
               ],
               promptDecisionLimit,
               { held: heldDecisions },
@@ -8667,7 +8695,7 @@ export function createGenerationRunner(
           const secretAgent = buildDirectorSecretPlotAgent(directorSecretPlotAgent);
           const runOnce = async (state: Record<string, unknown>): Promise<AgentResult> => {
             const secretContext: AgentContext = {
-              ...agentContext,
+              ...preGenerationContext(),
               memory: {
                 ...agentContext.memory,
                 ...(Object.keys(state).length > 0 ? { _secretPlotState: state } : {}),
@@ -8778,7 +8806,7 @@ export function createGenerationRunner(
                   const sourceMaterial = agentContext.memory._knowledgeRetrievalMaterial as string;
                   const krResult = await executeKnowledgeRetrieval(
                     krConfig,
-                    agentContext,
+                    preGenerationContext(),
                     knowledgeRetrievalAgent!.provider,
                     knowledgeRetrievalAgent!.model,
                     sourceMaterial,
@@ -8823,7 +8851,7 @@ export function createGenerationRunner(
                   const routerConfig = { ...knowledgeRouterAgent! };
                   const routerResult = await executeKnowledgeRouter(
                     routerConfig,
-                    agentContext,
+                    preGenerationContext(),
                     knowledgeRouterAgent!.provider,
                     knowledgeRouterAgent!.model,
                     knowledgeRouterEntries,
@@ -10006,18 +10034,17 @@ export function createGenerationRunner(
               promptCardTexts,
             );
           }
-          const targetContextBlock = targetCharId
-            ? conversationContextBlocksByCharacterId.get(targetCharId)
-            : undefined;
-          if (isGroupChat && usesIndividualGroupGeneration && targetContextBlock && conversationContextBlockValue) {
-            gameAwareMessagesForGen = gameAwareMessagesForGen.map((message) => ({
-              ...message,
-              content: replaceConversationContextBlockForTarget(
-                message.content,
-                conversationContextBlockValue,
-                targetContextBlock,
-              ),
-            }));
+          if (isGroupChat && usesIndividualGroupGeneration && targetCharId) {
+            for (const [shared, own] of [
+              [conversationContextBlockValue, conversationContextBlocksByCharacterId.get(targetCharId)],
+              [conversationStoryBlockValue, conversationStoryBlocksByCharacterId.get(targetCharId)],
+            ] as const) {
+              if (!shared || !own) continue;
+              gameAwareMessagesForGen = gameAwareMessagesForGen.map((message) => ({
+                ...message,
+                content: replaceConversationContextBlockForTarget(message.content, shared, own),
+              }));
+            }
           }
           const regexScripts = await getPromptRegexScripts();
           const regexSpeakerNames =
@@ -15284,21 +15311,11 @@ export function createGenerationRunner(
             ].map((agent) => [effectiveAgentPromptTemplate(agent), agent.settings]),
           );
 
-          const postAgentDecisionContext = agentShapedDecisionContext(
-            promptMacroContext,
-            agentContext.trackerMacroData,
-          );
           const postAgentDecisions =
             postAgentDecisionTexts.length > 0
               ? await answerDecisionPlan(
                   planPromptDecisions(
-                    [
-                      {
-                        texts: postAgentDecisionTexts,
-                        ctx: postAgentDecisionContext,
-                        reachable: reachableDecisionStatements(postAgentDecisionTexts, postAgentDecisionContext),
-                      },
-                    ],
+                    [agentDecisionGroup(postAgentDecisionTexts, chatMacroVariables)],
                     promptDecisionLimit,
                     { held: heldDecisions },
                   ),

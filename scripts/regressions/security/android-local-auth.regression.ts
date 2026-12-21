@@ -16,6 +16,7 @@ import {
   isAndroidLocalAuthSatisfied,
 } from "../../../packages/server/src/middleware/android-local-auth.js";
 import { csrfProtectionHook } from "../../../packages/server/src/middleware/csrf-protection.js";
+import { rateLimitAfterAccessHook, rateLimitHook } from "../../../packages/server/src/middleware/rate-limit.js";
 import {
   registerCapabilityPrivilegedRoutes,
   runCapabilityInternalRoute,
@@ -31,11 +32,14 @@ process.env.CSRF_TRUSTED_ORIGINS = "null";
 androidLocalAuthTesting.clear();
 
 const app = Fastify();
+app.addHook("onRequest", rateLimitHook);
 app.addHook("onRequest", csrfProtectionHook);
 app.addHook("onRequest", androidLocalAuthHook);
+app.addHook("onRequest", rateLimitAfterAccessHook);
 await app.register(androidLocalAuthRoutes, { prefix: "/api/android-auth" });
 await androidLocalLoginRoute(app);
 app.get("/", async () => ({ ok: true }));
+app.get("/login", async () => ({ ok: true }));
 // Mirrors app.ts: the probe stays public, the local model and GPU details need the app's own sign-in.
 app.get("/api/health", async (request) => ({ status: "ok", detailed: isAndroidLocalAuthSatisfied(request) }));
 app.get("/api/private", async () => ({ private: true }));
@@ -124,9 +128,31 @@ try {
   assert.equal(browserRedirect.statusCode, 303);
   assert.equal(browserRedirect.headers.location, "/android-login");
 
+  const beforeLogin = Date.now();
   const login = await app.inject({ method: "GET", url: "/android-login" });
   assert.equal(login.statusCode, 200);
   assert.match(login.body, /Authenticate this local browser/u);
+  assert.equal(login.headers["ratelimit-limit"], "120");
+  assert.equal(login.headers["ratelimit-remaining"], "119");
+  const reset = Number(login.headers["ratelimit-reset"]) * 1000;
+  assert.ok(reset >= beforeLogin + 60_000 && reset < Date.now() + 61_000, "one minute, rounded up to seconds");
+  for (let count = 2; count <= 120; count++) {
+    const method = count % 2 ? "GET" : "HEAD";
+    const response = await app.inject({ method, url: `/android-login?visit=${count}` });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["ratelimit-remaining"], String(120 - count), "GET and HEAD share one counter");
+  }
+  for (const method of ["GET", "HEAD"] as const) {
+    const limited = await app.inject({ method, url: "/android-login" });
+    assert.equal(limited.statusCode, 429);
+    assert.ok(Number(limited.headers["retry-after"]) > 0 && Number(limited.headers["retry-after"]) <= 60);
+  }
+  const webLogin = await app.inject({ method: "GET", url: "/login", headers: androidLocalAuthInjectHeaders() });
+  assert.equal(webLogin.statusCode, 200);
+  assert.equal(webLogin.headers["ratelimit-remaining"], "119", "web sign-in has its own allowance");
+  const home = await app.inject({ method: "GET", url: "/", headers: androidLocalAuthInjectHeaders() });
+  assert.equal(home.statusCode, 200);
+  assert.equal(home.headers["ratelimit-limit"], undefined, "ordinary pages remain unmetered");
 
   const clientNonce = "22".repeat(32);
   const challengeResponse = await app.inject({
@@ -135,6 +161,7 @@ try {
     payload: { clientNonce },
   });
   assert.equal(challengeResponse.statusCode, 200);
+  assert.equal(challengeResponse.headers["ratelimit-limit"], "600", "the Android API keeps its own allowance");
   const challenge = challengeResponse.json<{ serverNonce: string; proof: string }>();
   assert.equal(
     challenge.proof,

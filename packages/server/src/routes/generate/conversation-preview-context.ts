@@ -1,4 +1,8 @@
-import { collectDeferredRelocationConditionOperands, type WrapFormat } from "@marinara-engine/shared";
+import {
+  collectDeferredRelocationConditionOperands,
+  normalizeGroupChatMode,
+  type WrapFormat,
+} from "@marinara-engine/shared";
 
 import { resolveStoryClockSource } from "../../services/conversation/story-clock.js";
 import { storyLinkOf } from "../../services/conversation/story-link.js";
@@ -71,23 +75,25 @@ export async function resolveConversationPreviewContext(args: {
         getChat: (id) => chats.getById(id),
         characterName: characterNameLookup(chars),
       });
-  const { connectedChatBlock, commandStory, storyTime, ownStoryLines } = await resolveConversationConnectedChatContext({
-    chatId: chat.id,
-    characterIds: args.characterIds,
-    connectedChatId: storyLink?.storyChatId ?? null,
-    storyKind: storyLink?.kind,
-    messages: args.messages,
-    roleplayDmThread,
-    sceneEnabled: chatMeta.characterCommands !== false && isConversationCommandEnabled(chatMeta, "scene"),
-    chatMeta,
-    personaName,
-    chats,
-    chars,
-    gameStateStore: args.gameStateStore,
-    agentsStore: args.agentsStore,
-    impersonate: args.impersonate,
-    wrapFormat,
-  });
+  const { connectedChatBlock, commandStory, storyTime, connectedChatBlocksByCharacterId } =
+    await resolveConversationConnectedChatContext({
+      chatId: chat.id,
+      characterIds: args.characterIds,
+      repliesIndividually: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
+      connectedChatId: storyLink?.storyChatId ?? null,
+      storyKind: storyLink?.kind,
+      messages: args.messages,
+      roleplayDmThread,
+      sceneEnabled: chatMeta.characterCommands !== false && isConversationCommandEnabled(chatMeta, "scene"),
+      chatMeta,
+      personaName,
+      chats,
+      chars,
+      gameStateStore: args.gameStateStore,
+      agentsStore: args.agentsStore,
+      impersonate: args.impersonate,
+      wrapFormat,
+    });
 
   const nowInstant = new Date();
   const promptTimeZone = resolveConversationTimeZone(chatMeta);
@@ -109,13 +115,13 @@ export async function resolveConversationPreviewContext(args: {
     userActivity: args.userActivity ?? null,
     followsStoryTime: !inRoom && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null,
     storyTime,
-    ownStoryLines,
     primaryCharacterId: args.primaryCharacterId,
     wrapFormat,
   });
 
   return {
-    connectedChatBlock,
+    connectedChatBlock:
+      (args.primaryCharacterId && connectedChatBlocksByCharacterId.get(args.primaryCharacterId)) || connectedChatBlock,
     storyCommands: buildStoryCommandsPreview({
       story: commandStory,
       answersRoleplayText: !!roleplayDmThread,

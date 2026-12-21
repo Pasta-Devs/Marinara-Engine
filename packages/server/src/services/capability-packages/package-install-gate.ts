@@ -17,6 +17,7 @@ import {
   RULESET_DERIVED_MAX_BEFORE_183,
   RULESET_EARLIER_MAX_BYTES,
   RULESET_FIELDS_MAX_BEFORE_1203,
+  RULESET_FIELDS_MAX_BEFORE_1876,
   eachRulesetActionPrice856,
   eachRulesetConditionValue860,
   eachRulesetBasicSave,
@@ -550,6 +551,29 @@ function carriesUnpriced202(ruleset: unknown): boolean {
       })
     );
   });
+}
+
+/** The 1.876 ceiling: more than 240 sheet fields. */
+function carriesManyFields876(ruleset: unknown): boolean {
+  const fields = plainRecord(plainRecord(ruleset)?.sheet)?.fields;
+  return Array.isArray(fields) && fields.length > RULESET_FIELDS_MAX_BEFORE_1876;
+}
+
+/** A dying rule that is a value with a recovery DC read off the sheet or a rescue, a contest that rolls against the
+ *  target's recovery DC or raises its dying on a critical loss, or a heal that spares the wounded (1.876), in
+ *  catalog files too. */
+function carriesDyingDetails876(value: unknown, depth = 0): boolean {
+  if (!value || depth > 40) return false;
+  if (Array.isArray(value)) return value.some((one) => carriesDyingDetails876(one, depth + 1));
+  const record = plainRecord(value);
+  if (!record) return false;
+  if (record.sparesWounded !== undefined || record.recoveryDc !== undefined) return true;
+  if (plainRecord(record.onCriticalLoss)?.raisesDying !== undefined) return true;
+  const dying = plainRecord(plainRecord(record.combat)?.dying);
+  if (dying?.rescue !== undefined || typeof plainRecord(dying?.recovery)?.dc === "object") return true;
+  const { $comment: _comment, ...read } = record;
+  if (depth === 0) delete read.$schema;
+  return featureValues(read).some((one) => carriesDyingDetails876(one, depth + 1));
 }
 
 /** The 1.208 ceiling: more than 160 sheet fields. */
@@ -9084,6 +9108,10 @@ function capabilityPackageInstallIssueFor(
   // Extra targets spaced out, 1.874: a strict key on a catalog entry's mechanics, in catalog files too.
   if (!declaresApi(874) && inRulesetOrCatalogs(carriesTargetsStepsEvery874)) {
     return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.874 or newer';
+  }
+  // A recovery DC off the sheet, a rescue, first aid on the dying, spared wounds and up to 320 fields, 1.876.
+  if (!declaresApi(876) && (carriesManyFields876(ruleset) || inRulesetOrCatalogs(carriesDyingDetails876))) {
+    return 'A ruleset with a dying recovery DC read off the sheet or a rescue, a contest with "recoveryDc" or "raisesDying", a heal with "sparesWounded", or more than 240 fields requires schemaVersion 2 and capabilityApi 1.876 or newer';
   }
   // Dying kept as a value, 1.875: a new kind of `combat.dying`, which only the ruleset itself writes.
   if (!declaresApi(875) && plainRecord(plainRecord(plainRecord(ruleset)?.combat)?.dying)?.kind === "value") {

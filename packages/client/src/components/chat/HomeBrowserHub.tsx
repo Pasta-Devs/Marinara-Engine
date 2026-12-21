@@ -1542,6 +1542,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     ),
   ].join("|");
   const tabsCollapsed = collapsedTabsFor === tabFitKey;
+  // Keep the focused trigger and menu mounted while measuring a new font or width. The trigger
+  // leaves the flex layout for that pass so the full row has all the space it would get without a menu.
+  const showTabMenu = collapsedTabsFor !== null;
   useLayoutEffect(() => {
     const strip = tabStripRef.current;
     if (!strip) return;
@@ -1564,10 +1567,20 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
-    setTabMenuOpen(false);
     const list = tabListRef.current;
-    if (list && list.scrollWidth > list.clientWidth + 1) setCollapsedTabsFor(tabFitKey);
-  }, [tabFitKey]);
+    if (!list || collapsedTabsFor === tabFitKey) return;
+    if (list.scrollWidth > list.clientWidth + 1) {
+      setCollapsedTabsFor(tabFitKey);
+      return;
+    }
+    // The trigger is going away: hand focus to the active tab (or Home's panel) instead of losing it.
+    const focused = document.activeElement;
+    if (focused && (focused === tabMenuTriggerRef.current || tabMenuRef.current?.contains(focused))) {
+      (document.getElementById(homeBrowserTabId(activeTab)) ?? contentRef.current)?.focus({ preventScroll: true });
+    }
+    setCollapsedTabsFor(null);
+    setTabMenuOpen(false);
+  }, [tabFitKey, collapsedTabsFor, activeTab]);
 
   useEffect(() => {
     if (activeTab === "home" || activeTab === "professor") return;
@@ -2181,12 +2194,13 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   })}
                 </div>
                 {/* A sibling of the tab list, like the bookmarks button: a tablist may only contain tabs. */}
-                {tabsCollapsed ? (
+                {showTabMenu ? (
                   <button
                     ref={tabMenuTriggerRef}
                     type="button"
                     className={cn(
-                      "relative flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
+                      tabsCollapsed ? "relative" : "absolute",
+                      "flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
                       tabMenuOpen && "bg-[var(--accent)]",
                     )}
                     aria-label={t("home.browser.tabMenu")}
@@ -2218,7 +2232,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 ) : null}
                 {/* Right after its trigger, so the keyboard reaches the entries next. */}
                 <AnimatePresence initial={false}>
-                  {tabsCollapsed && tabMenuOpen ? (
+                  {showTabMenu && tabMenuOpen ? (
                     <motion.div
                       ref={tabMenuRef}
                       id={HOME_BROWSER_TAB_MENU_ID}

@@ -567,7 +567,7 @@ export function CharacterScheduleManagerModal({ open, onClose, page = false }: P
               type="button"
               disabled={!selected.size || working !== null}
               onClick={() => void remove()}
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--destructive)]/40 px-2.5 py-1.5 text-xs font-semibold text-[var(--destructive)] max-sm:min-h-11 max-sm:text-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--marinara-app-accent-static)]/40 px-2.5 py-1.5 text-xs font-semibold text-[var(--marinara-app-accent-static)] max-sm:min-h-11 max-sm:text-sm disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {localizeUi("ui.characters.schedulemanager.remove")}

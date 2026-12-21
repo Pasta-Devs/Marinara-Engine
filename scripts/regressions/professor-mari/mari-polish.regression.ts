@@ -309,7 +309,7 @@ const tabMenuTrigger = browserHubFlat.indexOf('data-component="HomeBrowserHub.Ta
 assert.ok(tabListStart > 0 && tabMenuTrigger > tabListStart, "the folded-tab trigger follows the tablist");
 assert.ok(browserHubFlat.includes("if (tabsCollapsed && !tabActive) return null;"), "the open package tab stays");
 assert.ok(browserHubFlat.includes('{!tabsCollapsed || activeTab === "professor" ? ('), "Professor folds unless open");
-assert.ok(browserHubFlat.includes("{tabsCollapsed && tabMenuOpen ? ("), "the menu only exists while folded");
+assert.ok(browserHubFlat.includes("{showTabMenu && tabMenuOpen ? ("), "the menu only exists while folded or refitting");
 assert.match(globalsCss, /\[data-component="HomeBrowserHub\.TabMenuTrigger"\]/u, "short landscape sizes the trigger");
 assert.ok("home.browser.tabMenu" in enJson);
 

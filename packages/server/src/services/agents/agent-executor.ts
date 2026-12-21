@@ -349,33 +349,37 @@ function readAgentSettingPath(settings: Record<string, unknown>, path: string): 
   return { found: true, value: cursor };
 }
 
+// Protect only the XML punctuation supplied by a macro. Numeric tokens survive case transforms.
+// Authored tags and literal entity text keep their meaning, including inside setvar and conditions.
+const agentXmlToken = /\x1e(34|38|39|60|62)\x1f/g;
+const agentXmlValues = {
+  encode: (text: string) => text.replace(/[&<>"']/g, (char) => `\x1e${char.charCodeAt(0)}\x1f`),
+  decode: (text: string) => text.replace(agentXmlToken, (_, code) => String.fromCharCode(Number(code))),
+};
+
 function renderAgentSettingsMacros(
   template: string,
   settings: Record<string, unknown>,
-  options: { escapeValues?: boolean } = {},
+  encode?: (text: string) => string,
 ): string {
   return template.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (match, key: string) => {
     const { found, value } = readAgentSettingPath(settings, key);
     if (!found) return match;
     const rendered = stringifyAgentSettingMacroValue(value);
-    return options.escapeValues ? escapeXml(rendered) : rendered;
+    return encode ? encode(rendered) : rendered;
   });
-}
-
-function renderAgentMacroValue(value: string | null | undefined, options: { escapeValues?: boolean }): string {
-  const text = value ?? "";
-  return options.escapeValues ? escapeXml(text) : text;
 }
 
 export function buildAgentPromptMacroContext(
   context: AgentContext,
   /** `agentType` is the agent whose template this is: its own type reads only its Previous Agent Output. */
   options: { escapeValues?: boolean; agentType?: string } = {},
+  encode = options.escapeValues ? escapeXml : undefined,
 ): MacroContext {
   const characters = context.characters.map((character) => character.name.trim()).filter(Boolean);
   const firstCharacter = context.characters[0] ?? null;
   const latestUserMessage = findLatestUserMessage(context);
-  const value = (entry: string | null | undefined) => renderAgentMacroValue(entry, options);
+  const value = (entry: string | null | undefined) => (encode ? encode(entry ?? "") : (entry ?? ""));
   // Saved tracker state goes in as the block a preset inserts, unescaped like there (#9658).
   const agentData = { ...context.trackerMacroData };
   if (options.agentType) delete agentData[options.agentType];
@@ -394,6 +398,8 @@ export function buildAgentPromptMacroContext(
         .filter(Boolean) ?? characters
     ).map(value),
     variables: {},
+    // Keep setvar and friends local to this template, including when several trackers share a call.
+    localVariables: { ...context.chatMacroVariables },
     agentData,
     worldState: context.gameState
       ? {
@@ -459,8 +465,13 @@ export function renderAgentPromptTemplate(
   context: AgentContext,
   options: { escapeValues?: boolean; agentType?: string } = {},
 ): string {
-  const withSettingMacros = renderAgentSettingsMacros(template, settings, options);
-  return resolveMacros(withSettingMacros, buildAgentPromptMacroContext(context, options), { trimResult: false });
+  const values = options.escapeValues ? agentXmlValues : undefined;
+  const withSettingMacros = renderAgentSettingsMacros(template, settings, values?.encode);
+  const rendered = resolveMacros(withSettingMacros, buildAgentPromptMacroContext(context, options, values?.encode), {
+    trimResult: false,
+    interpolatedValues: values,
+  });
+  return values ? rendered.replace(agentXmlToken, (_, code) => escapeXml(String.fromCharCode(Number(code)))) : rendered;
 }
 
 /**

@@ -2811,7 +2811,7 @@ export function BotBrowserView() {
       className={
         overhaulLook
           ? "mari-chrome-token-scope ov-bb flex h-full min-h-0 flex-col overflow-hidden bg-[var(--background)] text-[var(--ov-text)]"
-          : "mari-chrome-token-scope flex h-full min-h-0 flex-col overflow-hidden bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--marinara-chat-chrome-accent)_14%,transparent),_transparent_30%),radial-gradient(circle_at_top_right,_color-mix(in_srgb,var(--marinara-chat-chrome-text)_10%,transparent),_transparent_26%),var(--background)] text-[var(--marinara-chat-chrome-panel-text)]"
+          : "mari-chrome-token-scope flex h-full min-h-0 flex-col overflow-hidden bg-[var(--marinara-editor-bg)] text-[var(--marinara-chat-chrome-panel-text)]"
       }
     >
       {/* ═══ Header ═══ */}
@@ -4224,7 +4224,7 @@ function DetailView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2 bg-[var(--background)] px-4 py-2">
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2 bg-[var(--marinara-editor-bg)] px-4 py-2">
         <button
           type="button"
           onClick={onBack}

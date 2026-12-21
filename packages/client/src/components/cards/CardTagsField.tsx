@@ -68,16 +68,26 @@ export function CardTagsField({
   }, [allCharacters, allPersonas, library]);
   const existingTagSet = useMemo(() => new Set(tags.map((tag) => tag.toLowerCase())), [tags]);
   const tagFilter = newTag.split(",").at(-1)?.trim().toLowerCase() ?? "";
-  const tagSuggestions = existingTagCounts
-    .filter(([tag]) => !existingTagSet.has(tag.toLowerCase()) && tag.toLowerCase().includes(tagFilter))
-    .slice(0, MAX_TAG_SUGGESTIONS);
+  const allTagSuggestions = useMemo(() => {
+    return existingTagCounts.filter(([tag]) => {
+      const lowerTag = tag.toLowerCase();
+      return !existingTagSet.has(lowerTag) && lowerTag.includes(tagFilter);
+    });
+  }, [existingTagCounts, existingTagSet, tagFilter]);
+  const tagSuggestions = allTagSuggestions.slice(0, MAX_TAG_SUGGESTIONS);
   const tagSuggestionsShown = tagSuggestionsOpen && tagSuggestions.length > 0;
   const activeSuggestionIndex = activeTagSuggestionIndex < tagSuggestions.length ? activeTagSuggestionIndex : -1;
   const pickTagSuggestion = (tag: string) => {
     // Replace only the part being typed, so earlier comma-separated tags in the draft are kept.
+    let nextIndex = -1;
+    if (tagSuggestions.length > 1) {
+      nextIndex = activeSuggestionIndex;
+      if (nextIndex >= allTagSuggestions.length - 1) {
+        nextIndex--;
+      }
+    }
     addTag([...newTag.split(",").slice(0, -1), tag].join(","));
-    setTagSuggestionsOpen(false);
-    setActiveTagSuggestionIndex(-1);
+    setActiveTagSuggestionIndex(nextIndex);
   };
   useEffect(() => {
     if (!tagSuggestionsOpen || activeSuggestionIndex < 0) return;
@@ -120,7 +130,11 @@ export function CardTagsField({
             {tag}
             <button
               type="button"
-              onClick={() => removeTag(tag)}
+              onClick={() => {
+                removeTag(tag);
+                setTagSuggestionsOpen(false);
+                setActiveTagSuggestionIndex(-1);
+              }}
               className="mari-hit-24 ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
               title={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
             >
@@ -159,6 +173,9 @@ export function CardTagsField({
                 pickTagSuggestion(tagSuggestions[activeSuggestionIndex][0]);
               } else {
                 addTag();
+                if (tagSuggestions.length > 0 && tagFilter !== "") {
+                  setActiveTagSuggestionIndex(0);
+                }
               }
             } else if (event.key === "Escape" && tagSuggestionsOpen) {
               event.preventDefault();

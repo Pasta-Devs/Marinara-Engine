@@ -10,6 +10,7 @@ import { createServer as createHttpsServer } from "node:https";
 import { getHost, getPort } from "../config/runtime-config.js";
 import { StorageFormatTooNewError } from "../db/file-backed-store.js";
 import { logger } from "../lib/logger.js";
+import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
 import { StorageMigrationSpaceError } from "../db/migration-free-space.js";
 import { StorageMigrationCollisionError } from "../db/persona-library-migration.js";
 
@@ -113,11 +114,11 @@ export function storageBlockedPage(reason: StorageBlockedReason): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marinara Engine can't open your data</title>
-<style>
-body{margin:0;padding:24px 16px;font:16px/1.5 system-ui,sans-serif;background:#1d1a1c;color:#eee}
+<style>${STANDALONE_PAGE_THEME}
+body{margin:0;padding:24px 16px;font:16px/1.5 system-ui,sans-serif}
 main{max-width:640px;margin:0 auto}
 h1{font-size:1.3rem;line-height:1.3}
-p.detail{color:#bbb;font-size:.9rem}
+p.detail{color:var(--muted);font-size:.9rem}
 </style>
 </head>
 <body>

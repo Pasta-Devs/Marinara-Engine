@@ -2,7 +2,7 @@
 name: "Marinara Engine"
 description: "A playful immersive AI chat, roleplay, and game engine with visual novel warmth."
 colors:
-  void-night: "#050312"
+  void-night: "#121114"
   soft-silver: "#d4d4d4"
   ink-glass: "#141414d9"
   marinara-pink: "#ec4b97"
@@ -10,10 +10,10 @@ colors:
   marinara-cyan: "#36cdde"
   accent: "var(--marinara-app-accent-solid)"
   accent-foreground: "#0a0a0a"
-  deep-violet: "#1a1a2e"
+  deep-violet: "#201f22"
   lavender-text: "#e8d4ff"
   muted-orchid: "#d4adfc"
-  plum-accent: "#2a1a3e"
+  plum-accent: "#302e33"
   frost-text: "#f0e8ff"
   destructive: "var(--destructive)"
   accent-border: "var(--border)"
@@ -112,8 +112,8 @@ The palette is a nocturne of near-black violet, soft silver, logo-gradient accen
 
 ### Secondary
 
-- **Deep Violet** (`#1a1a2e`): Secondary panels, muted controls, and low-emphasis button backgrounds.
-- **Plum Accent** (`#2a1a3e`): Active tabs, selected areas, and roleplay mood accents.
+- **Deep Violet** (`#201f22`): Secondary panels, muted controls, and low-emphasis button backgrounds.
+- **Plum Accent** (`#302e33`): Active tabs, selected areas, and roleplay mood accents.
 
 ### Tertiary
 
@@ -122,7 +122,7 @@ The palette is a nocturne of near-black violet, soft silver, logo-gradient accen
 
 ### Neutral
 
-- **Void Night** (`#050312`): Default app background.
+- **Void Night** (`#121114`): Default app background.
 - **Soft Silver** (`#d4d4d4`): Default body text on dark surfaces.
 - **Ink Glass** (`#141414d9`): Card, popover, and elevated shell surfaces.
 - **Sidebar Surface** (`var(--sidebar)`): Persistent navigation, sidebar headers, row action trays, and settings surfaces share one opaque surface. In the default dark theme, it matches the card painted over the app background.

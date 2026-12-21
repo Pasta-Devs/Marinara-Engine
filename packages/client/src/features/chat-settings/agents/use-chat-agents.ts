@@ -360,7 +360,7 @@ export function useChatAgents({
       },
     });
   }, [chat.id, conversationCommandToggles, selfieFeatureEnabled, updateMeta]);
-  const openGenerationSettings = useCallback((sectionId: "image-generation" | "video-generation") => {
+  const openGenerationSettings = useCallback((sectionId: "style-profiles" | "video-generation") => {
     executeStateNavigation({ kind: "settings", tab: "generations", sectionId });
   }, []);
   const openDownloadAgents = useCallback(() => {

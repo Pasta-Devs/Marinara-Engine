@@ -3,6 +3,8 @@
 // reply takes the card along. Until a reply comes, the narrator is told for two story replies that it is still pending.
 // Other chats see the card only when one of their characters sent it.
 import assert from "node:assert/strict";
+import type { Message } from "@marinara-engine/shared";
+import { storyThreads } from "../../../packages/client/src/lib/story-phone.js";
 
 const { syncPersonaDmReplyCard, findPersonaDmPartners, isPersonaDmPairRow, answersPersonaDmText } =
   await import("../../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
@@ -133,6 +135,67 @@ assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
   characterId: "raven",
   characterName: "Raven",
 });
+
+// The phone shows the story's cards, newest thread first and each exchange in reading order.
+{
+  const row = (id: string, content: string, extra: unknown): Message => ({
+    id,
+    chatId: "rp",
+    role: "system",
+    characterId: null,
+    activeSwipeIndex: 0,
+    createdAt: "2026-01-01T00:00:00Z",
+    content,
+    extra: extra as Message["extra"],
+  });
+  const sent = messages.rp![1]!;
+  const privateText = row(sent.id, sent.content, JSON.stringify(sent.extra));
+  const group = { chatId: "galchat", messageId: "ask", characterId: "raven", characterName: "Raven", private: false };
+  const threads = storyThreads("rp", [
+    privateText,
+    // The same chat can later become the linked Conversation. Its old private texts stay separate.
+    row("linked", "See you there.", {
+      roleplayPersonaDm: { ...group, chatId: "raven-dm", messageId: "meet" },
+    }),
+    row("group", "Coffee?\nMy treat.", { roleplayPersonaDm: group }),
+    row("answer", "[Text message from Jessica to Ylli]\nYes!\n[End of text message]", {
+      roleplayDmReply: {
+        ...group,
+        messageId: "yes",
+        personaDmMessageId: "ask",
+        characterId: "jessica",
+        characterName: "Jessica",
+      },
+    }),
+    row(card.id, card.content, card.extra),
+    { ...privateText, chatId: "another-story" },
+    { ...privateText, role: "user" },
+    row("hidden", "Hidden from the reader.", { roleplayPersonaDm: group, hiddenFromUser: true }),
+    row("ooc", "Not part of the story.", { roleplayDmContext: { sourceChatId: "rp" } }),
+    row("broken", "Bad JSON", "{"),
+    row("invalid", "No destination", { roleplayPersonaDm: { ...group, chatId: "" } }),
+    row("incomplete", "No answered message", { roleplayDmReply: group }),
+  ]);
+  assert.deepEqual(
+    threads.map((thread) => [thread.chatId, thread.private, thread.texts.map((text) => text.id)]),
+    [
+      ["raven-dm", true, [sent.id, card.id]],
+      ["galchat", false, ["group", "answer"]],
+      ["raven-dm", false, ["linked"]],
+    ],
+  );
+  assert.deepEqual(
+    threads.flatMap(({ texts }) => texts.map((item) => [item.sent, item.name, item.characterId, item.text])),
+    [
+      [true, "Raven", "raven", "you up?"],
+      [false, "Raven", "raven", "always. come over."],
+      [true, "Raven", "raven", "Coffee?\nMy treat."],
+      [false, "Jessica", "jessica", "Yes!"],
+      [true, "Raven", "raven", "See you there."],
+    ],
+  );
+}
+
 assert.equal(
   messages["raven-dm"]![1]!.extra?.roleplayPersonaDmTextId,
   "text",

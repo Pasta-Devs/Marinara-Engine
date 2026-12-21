@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
+import { CONNECTION_TEST_RATE_LIMIT, rateLimitHook } from "../../packages/server/src/middleware/rate-limit.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { translateRoutes } from "../../packages/server/src/routes/translate.routes.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
@@ -69,6 +70,7 @@ try {
   db = await createFileNativeDB();
   const storage = createConnectionsStorage(db);
   app.decorate("db", db);
+  app.addHook("onRequest", rateLimitHook);
   // A request the caller has already closed when the route starts, as a Cancel during the hooks before it.
   app.addHook("preHandler", (request, reply, done) => {
     // An ordinary request whose hooks take a while: its body is read by then, and it must still be sent.
@@ -80,6 +82,19 @@ try {
   });
   await app.register(connectionsRoutes, { prefix: "/api/connections" });
   await app.register(translateRoutes, { prefix: "/api/translate" });
+
+  // Test messages and credential checks have independent limits. Missing connections keep this local.
+  for (const action of ["test", "test-message"]) {
+    const probe = (id: string) =>
+      app.inject({ method: "POST", url: `/api/connections/${id}/${action}`, remoteAddress: "192.0.2.1" });
+    for (let i = 0; i < CONNECTION_TEST_RATE_LIMIT.max; i++) {
+      const result = await probe("absent");
+      assert.equal(result.statusCode, 404, action);
+      assert.equal(result.headers["ratelimit-limit"], String(CONNECTION_TEST_RATE_LIMIT.max));
+    }
+    assert.equal((await probe("another")).statusCode, 429, action);
+  }
+
   await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
   const address = provider.address();
   assert.ok(address && typeof address !== "string");

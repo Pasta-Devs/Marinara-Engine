@@ -890,28 +890,26 @@ for (const setup of [
 
 // ── Dying kept as a value: what the screen is told, and who the Engine's own players go for ──
 {
-  const valueFive = parsedOrThrow(
-    variant(fiveEText, (doc) => {
-      doc.sheet.live.tracks.push(
-        { id: "dying", label: "Dying", min: 0, max: 5 },
-        { id: "wounded", label: "Wounded", min: 0, max: 3 },
-        { id: "doomed", label: "Doomed", min: 0, max: 3 },
-      );
-      doc.combat.dying = {
-        kind: "value",
-        track: "dying",
-        wounded: "wounded",
-        doomed: "doomed",
-        diesAt: 4,
-        down: { normal: 1, critical: 2 },
-        recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
-        damageWhileDown: { normal: 1, critical: 2 },
-        condition: "unconscious",
-        movesInitiative: true,
-      };
-    }),
-    "the 5e text with dying kept as a value",
-  );
+  const valueDoc = variant(fiveEText, (doc) => {
+    doc.sheet.live.tracks.push(
+      { id: "dying", label: "Dying", min: 0, max: 5 },
+      { id: "wounded", label: "Wounded", min: 0, max: 3 },
+      { id: "doomed", label: "Doomed", min: 0, max: 3 },
+    );
+    doc.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      doomed: "doomed",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+      movesInitiative: true,
+    };
+  });
+  const valueFive = parsedOrThrow(valueDoc, "the 5e text with dying kept as a value");
   const downAtStart = { brenna: { pools: { hp: { value: 0 } }, tracks: { wounded: 1 } } };
   const open = (seed: number, live: RulesetLiveStates = downAtStart, definition = valueFive, positioned = false) => {
     const state = started({
@@ -930,6 +928,42 @@ for (const setup of [
     return state;
   };
 
+  // The same first aid check twice. A critical failure on one can kill the patient.
+  {
+    const doc = structuredClone(valueDoc);
+    doc.resolution.outcomes = {
+      by: "margin",
+      tiers: [
+        { id: "crit_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+        { id: "success", label: "Success", atLeast: 0, success: true },
+        { id: "failure", label: "Failure", atLeast: -9 },
+        { id: "crit_failure", label: "Critical failure", critical: true },
+      ],
+    };
+    Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+    const aid = {
+      budget: "action",
+      attacker: { checks: ["might"] },
+      targets: "ally",
+      targetDying: true,
+      recoveryDc: 5,
+      onWin: { stabilizes: true },
+    };
+    doc.combat.contests = [
+      { ...aid, id: "risky_aid", label: "Risky aid", onCriticalLoss: { raisesDying: 1 } },
+      { ...aid, id: "safe_aid", label: "Safe aid" },
+    ];
+    const definition = parsedOrThrow(doc, "two first aid options");
+    const state = open(3, { brenna: { pools: { hp: { value: 0 } }, tracks: { dying: 3 } } }, definition);
+    const encounter = state.rulesetFight!.encounter;
+    const choices = rankRulesetChoices(definition, state, encounter, "corwin", 200);
+    const safe = choices.find(({ candidate }) => candidate.action.option.label === "Safe aid");
+    const risky = choices.find(({ candidate }) => candidate.action.option.label === "Risky aid");
+    assert.ok(safe && risky, "both first aid options are available on Corwin’s turn");
+    assert.ok((risky.candidate.risk ?? 0) > (safe.candidate.risk ?? 0), "the risk includes killing the patient");
+    assert.ok(safe.score > risky.score, "the safer treatment ranks higher");
+  }
+
   // What the fight screen is told: the number, the limit, and wounded and doomed above 0.
   {
     const state = open(1, {
@@ -938,13 +972,27 @@ for (const setup of [
     });
     const told = view(valueFive, state).combatants;
     assert.equal(told.find((one) => one.id === "brenna")!.down, true);
-    assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, { dying: 2, diesAt: 4, wounded: 1 });
+    assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, {
+      dying: 2,
+      diesAt: 4,
+      wounded: 1,
+      recoveryDc: 12,
+    });
     assert.deepEqual(
       told.find((one) => one.id === "corwin")!.deathTrack,
       { dying: 0, diesAt: 3, doomed: 1 },
       "doomed brings the limit down, and wounded is left out at 0",
     );
     assert.equal(told.find((one) => one.id === "a")!.deathTrack, undefined, "an opponent has none");
+    Object.assign(
+      state.rulesetFight!.encounter.combatants.find((one) => one.id === "brenna")!,
+      { dying: false, defeated: true },
+    );
+    assert.deepEqual(
+      view(valueFive, state).combatants.find((one) => one.id === "brenna")!.deathTrack,
+      { dying: 2, diesAt: 4, wounded: 1 },
+      "the dead make no recovery check",
+    );
     const five = view(
       fiveE,
       started({

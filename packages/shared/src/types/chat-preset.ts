@@ -114,6 +114,8 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "conversationFollowRoleplayTime",
   // So does whether that link is part of the story (#11192).
   "linkedRoleplayInStory",
+  // And whether it shares the Roleplay's scene and characters (#11206).
+  "linkedRoleplayStateShared",
   "autonomousUnreadCharacterIds",
   "autonomousUnreadAt",
   "sceneOriginChatId",

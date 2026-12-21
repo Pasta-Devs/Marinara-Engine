@@ -56,6 +56,8 @@ Each agent runs at one point around your reply, called its **pipeline phase**. E
 | **Parallel** | At the same time as the reply. It cannot change the reply. | Live audience reactions |
 | **Post-Processing** | After the reply. It can read the reply, and rewrite agents can edit it. | Most trackers, prose cleanup, images |
 
+When you retry an agent on an earlier reply, the engine works backwards from the saved [chat variables](../prompts/macros.md#chat-variables) using the changes recorded with each reply. A manual edit in Chat Settings can still appear in the retry because it has no reply history.
+
 ## Tell whether an agent ran
 
 - Tracker agents write into the HUD and tracker panels. If the time, location, mood or stats changed, a tracker ran.

@@ -324,7 +324,7 @@ export async function backupRoutes(app: FastifyInstance) {
     },
   );
 
-  app.get("/", async () => listBackupFolders());
+  app.get("/", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async () => listBackupFolders());
 
   app.delete<{ Params: { name: string } }>("/:name", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup deletion" })) return;

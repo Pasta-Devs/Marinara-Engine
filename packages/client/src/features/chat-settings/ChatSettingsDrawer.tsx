@@ -149,6 +149,7 @@ import {
   IllustratorPromptConnectionSelect,
   IllustratorRunIntervalField,
 } from "./agents/IllustratorControls";
+import { openChatAtMessage } from "../../lib/chat-insights";
 import { ConversationAgentsSection } from "./agents/ConversationAgentsSection";
 import { getMusicProviderLabel, useMusicProviderChoices } from "../../lib/music-sources";
 import { LongTermMemoryCapabilitySettings } from "./agents/LongTermMemorySettings";
@@ -3811,6 +3812,11 @@ export function ChatSettingsDrawer({
                 chatMode={chatMode}
                 noodleInstalled={isCapabilityPackageAvailable(installedCapabilities, "noodle")}
                 slurp2Installed={isCapabilityPackageAvailable(installedCapabilities, "slurp2")}
+                onOpenChat={(linkedChatId) =>
+                  void requestClose(false).then((ready) => {
+                    if (ready) openChatAtMessage(linkedChatId);
+                  })
+                }
               />
 
               {/* Queued influences waiting for the next reply (hidden when empty, #10870) */}

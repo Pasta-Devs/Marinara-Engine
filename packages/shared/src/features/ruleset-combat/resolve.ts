@@ -464,9 +464,11 @@ import { rulesetDrawAsUsed } from "./in-hand.js";
 import {
   recoveryBand,
   RULESET_RECOVERY_CHANGE,
+  rescueRulesetDying,
   rulesetDiesAt,
   rulesetDyingFrom,
   rulesetDyingValue,
+  rulesetRecoveryDc,
   rulesetTrackValue,
   writeRulesetDeath,
 } from "./dying-value.js";
@@ -554,6 +556,8 @@ interface RulesetCombatContext {
   moreCharges?: number;
   /** Who is making a blow that reaps (1.323): whoever it fells on Held Ground is reaped. */
   reaping?: string;
+  /** Would the blow still kill them after damage changes their conditions and rescue spends its pool? */
+  pastRescue?: (candidate: RulesetCombatant) => boolean;
   /** The action being resolved and its maker (1.545), innermost first: what a fall was dealt by. */
   acting?: { actorId: string; action: RulesetCombatAction };
   /** Where the teleport being resolved goes, and who goes along (1.276); nowhere is out of the
@@ -2078,7 +2082,15 @@ function rollHealing(
 function dealHeal(
   ctx: RulesetCombatContext,
   target: RulesetCombatant,
-  input: { sourceId?: string; rolls: number[]; flat: number; amount: number; magical?: boolean },
+  input: {
+    sourceId?: string;
+    rolls: number[];
+    flat: number;
+    amount: number;
+    magical?: boolean;
+    /** Up from dying, they are no more wounded for it (1.876). */
+    sparesWounded?: boolean;
+  },
 ): void {
   const before = healthOf(ctx, target);
   // A condition that keeps every heal off (1.191), or every heal but a magical one (1.261), leaves
@@ -2132,7 +2144,8 @@ function dealHeal(
   }
   // Back up when the heal gave them something back: from nothing, or, for somebody taken out with
   // boxes still clear, a mark cleared.
-  if (target.down && !target.defeated && after.value > 0 && after.value > before.value) revive(ctx, target);
+  if (target.down && !target.defeated && after.value > 0 && after.value > before.value)
+    revive(ctx, target, input.sparesWounded);
 }
 
 /** What only a rest gives back (1.193), given back now (1.201): the maximum whole again, and the
@@ -2417,6 +2430,27 @@ function sheetPool(
   );
 }
 
+/** How often one way of hanging on has worked this fight. */
+const hungOn = (target: RulesetCombatant, from: string | null) =>
+  from === null ? (target.hungOn ?? 0) : (target.hungOnBy?.[from] ?? 0);
+
+/** Check the required conditions, uses and pool without spending anything. */
+function hangOnLeft(
+  ctx: RulesetCombatContext,
+  target: RulesetCombatant,
+  from: string | null,
+  hangs: RulesetHangsOn,
+): boolean {
+  // Only while its holder holds one of these (1.404): Relentless Rage, while raging.
+  if (
+    hangs.whileHolding &&
+    !rulesetCombatConditions(ctx.definition, target).some((one) => hangs.whileHolding!.includes(one))
+  )
+    return false;
+  if (hangs.uses !== undefined && hungOn(target, from) >= hangs.uses) return false;
+  return hangs.spends === undefined || (sheetPool(ctx, target, hangs.spends)?.value ?? 0) >= 1;
+}
+
 /** Whether one way of hanging on at 1 works against this blow (1.320, 1.400), paying for it if it
  *  does: its use this fight, its sheet pool, or the save its holder makes. */
 function hangsOnNow(
@@ -2432,16 +2466,9 @@ function hangsOnNow(
   if (blow && hangs.notCritical && blow.critical) return null;
   if (blow && hangs.notFrom?.some((kind) => blow.kinds.has(kind.trim().toLowerCase()))) return null;
   if (blow && hangs.dealtAtMost !== undefined && blow.dealt > hangs.dealtAtMost) return null;
-  // Only while its holder holds one of these (1.404): Relentless Rage, while raging.
-  if (
-    hangs.whileHolding &&
-    !rulesetCombatConditions(ctx.definition, target).some((one) => hangs.whileHolding!.includes(one))
-  )
-    return null;
-  const used = from === null ? (target.hungOn ?? 0) : (target.hungOnBy?.[from] ?? 0);
-  if (hangs.uses !== undefined && used >= hangs.uses) return null;
+  if (!hangOnLeft(ctx, target, from, hangs)) return null;
+  const used = hungOn(target, from);
   const spends = hangs.spends !== undefined ? sheetPool(ctx, target, hangs.spends) : undefined;
-  if (hangs.spends !== undefined && (spends?.value ?? 0) < 1) return null;
   if (hangs.save) {
     // Times it has worked before: this fight's count, or what has been spent off the tally since a
     // rest last filled it.
@@ -2824,9 +2851,12 @@ function clearDyingTracks(
   target: RulesetCombatant,
   cause: "stabilized" | "healed" = "stabilized",
   sourceId?: string,
+  sparesWounded = false,
 ): void {
   const dying = ctx.combat.dying;
-  if (dying?.kind === "value") loseDying(ctx, target, cause, trackValue(ctx, target, dying.track), undefined, sourceId);
+  if (dying?.kind === "value") {
+    loseDying(ctx, target, cause, trackValue(ctx, target, dying.track), undefined, sourceId, sparesWounded);
+  }
   if (dying?.kind !== "saves") return;
   for (const track of [dying.successes, dying.failures]) {
     const declared = ctx.definition.sheet.live.tracks.find((entry) => entry.id === track);
@@ -2862,37 +2892,99 @@ function harmedWhileDown(ctx: RulesetCombatContext, target: RulesetCombatant, cr
   moveDying(ctx, target, "harmed", from, from + by);
 }
 
-/** Dying put at a number above 0 (1.875), which kills where it reaches the limit. */
+/** Preview guaranteed conditions without rolling, firing effects or emitting events on the real fall. */
+function afterDyingFall(ctx: RulesetCombatContext, candidate: RulesetCombatant, condition?: string): RulesetCombatant {
+  const fallen: RulesetCombatant = {
+    ...candidate,
+    concentrating: null,
+    tracked: structuredClone(candidate.tracked),
+    sheet: candidate.sheet && { ...candidate.sheet },
+  };
+  const preview: RulesetCombatContext = { ...ctx, events: [] };
+  const apply = (entry: RulesetCombatApplies) =>
+    applyConditionId(preview, fallen, entry.condition, entry, { previewFall: true });
+  for (const top of fallen.tracked) {
+    const rule = ctx.combat.conditions?.find((one) => one.condition === top.condition);
+    const entries = rulesetHeldEntries(top);
+    const kept = entries.filter(
+      (entry) =>
+        entry.source !== candidate.id ||
+        !(rule?.endsWhenSourceDown || (candidate.concentrating && entry.concentration)),
+    );
+    if (kept.length === entries.length) continue;
+    holdEntries(ctx.definition, fallen, top.condition, kept);
+    if (kept.length) continue;
+    writeRulesetSheet(ctx.definition, fallen, { op: "condition", condition: top.condition, active: false });
+    // Concentration ends first. Only the loss of the last entry triggers onEnd.
+    const reason = candidate.concentrating && entries.every((one) => one.concentration) ? "concentration" : "expired";
+    if (reason === "expired" && rule?.expires) apply({ condition: rule.expires.becomes, duration: "instant" });
+    const ending = rule?.onEnd;
+    if (ending?.applies && (!ending.when || ending.when.includes(reason)))
+      for (const applied of parentsFirst(ctx, ending.applies as RulesetCombatApplies[])) apply(applied);
+  }
+  if (condition) apply({ condition, duration: "instant" });
+  return fallen;
+}
+
+/** Dying put at a number above 0 (1.875), which kills where it reaches the limit, unless they have what
+ *  buys that off (1.876): then they lie stable, with none of it left. */
 function moveDying(
   ctx: RulesetCombatContext,
   target: RulesetCombatant,
-  cause: "down" | "harmed" | "recovery",
+  cause: "down" | "harmed" | "recovery" | "worsened",
   from: number,
   reached: number,
   roll?: Extract<RulesetCombatEvent, { type: "dyingValue" }>["roll"],
+  sourceId?: string,
 ): void {
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying) return;
-  const diesAt = rulesetDiesAt(ctx.definition, target);
-  const to = Math.min(reached, Math.max(from, diesAt));
+  const diesAt = rulesetDiesAt(ctx.definition, target, reached);
+  const told = {
+    type: "dyingValue" as const,
+    actorId: target.id,
+    cause,
+    ...(sourceId ? { sourceId } : {}),
+    from,
+    diesAt,
+    ...(roll ? { roll } : {}),
+  };
+  const spent = rescueRulesetDying(
+    ctx.definition,
+    target,
+    from,
+    reached,
+    (candidate) => {
+      const fallen = cause === "down" ? afterDyingFall(ctx, candidate, dying.condition) : candidate;
+      return (
+        rulesetActiveConditions(ctx.definition, ctx.combat, fallen, ctx.state).some((entry) => entry.defeats) ||
+        !!ctx.pastRescue?.(fallen)
+      );
+    },
+    diesAt,
+  );
+  if (spent) {
+    ctx.events.push({ ...told, to: 0, spent, result: "rescued" });
+    return;
+  }
+  // Cap at the limit unless doing so would make the lethal rise survivable on the sheet.
+  let to = Math.min(reached, Math.max(from, diesAt));
+  if (
+    dying.rescue &&
+    to < reached &&
+    typeof dying.diesAt === "object" &&
+    to < rulesetDiesAt(ctx.definition, target, to)
+  )
+    to = Math.min(reached, trackMax(ctx, target, dying.track));
   target.stable = false;
   writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.track, to });
   const dead = to >= diesAt;
-  ctx.events.push({
-    type: "dyingValue",
-    actorId: target.id,
-    cause,
-    from,
-    to,
-    diesAt,
-    ...(roll ? { roll } : {}),
-    result: dead ? "dead" : "dying",
-  });
+  ctx.events.push({ ...told, to, result: dead ? "dead" : "dying" });
   if (dead) dieNow(ctx, target);
 }
 
-/** Dying lost (1.875), however it was: back to nothing, and more wounded for it. Healed, they are
- *  getting up; otherwise they lie stable. */
+/** Dying lost (1.875), however it was: back to nothing, and more wounded for it unless what healed them
+ *  spares that (1.876). Healed, they are getting up; otherwise they lie stable. */
 function loseDying(
   ctx: RulesetCombatContext,
   target: RulesetCombatant,
@@ -2900,13 +2992,15 @@ function loseDying(
   from: number,
   roll?: Extract<RulesetCombatEvent, { type: "dyingValue" }>["roll"],
   sourceId?: string,
+  sparesWounded = false,
 ): void {
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying) return;
   if (cause !== "healed") target.stable = true;
   writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.track, to: 0 });
   const was = trackValue(ctx, target, dying.wounded ?? "");
-  if (dying.wounded) writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.wounded, by: 1 });
+  if (dying.wounded && !sparesWounded)
+    writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.wounded, by: 1 });
   const wounded = trackValue(ctx, target, dying.wounded ?? "");
   ctx.events.push({
     type: "dyingValue",
@@ -2938,7 +3032,7 @@ function recoveryCheck(ctx: RulesetCombatContext, actor: RulesetCombatant): void
   const from = trackValue(ctx, actor, dying.track);
   const { count, sides } = dying.recovery.dice;
   const kept = sumOf(rollRulesetDice(ctx.roll, count, sides));
-  const difficulty = dying.recovery.dc + from;
+  const difficulty = rulesetRecoveryDc(ctx.definition, actor)!;
   const band = recoveryBand(kept, difficulty, sides);
   const to = from + RULESET_RECOVERY_CHANGE[band];
   if (to > 0) moveDying(ctx, actor, "recovery", from, to, { kept, difficulty, band });
@@ -2978,7 +3072,7 @@ function moveDropped(ctx: RulesetCombatContext): void {
   }
 }
 
-function revive(ctx: RulesetCombatContext, target: RulesetCombatant): void {
+function revive(ctx: RulesetCombatContext, target: RulesetCombatant, sparesWounded = false): void {
   const wasDying = target.dying && !target.stable;
   target.down = false;
   delete target.felled;
@@ -2988,7 +3082,7 @@ function revive(ctx: RulesetCombatContext, target: RulesetCombatant): void {
   const dying = ctx.combat.dying;
   if (dying) {
     // Dying kept as a value is lost only by somebody dying: the stable have none, and the dead are past it.
-    if (dying.kind !== "value" || wasDying) clearDyingTracks(ctx, target, "healed");
+    if (dying.kind !== "value" || wasDying) clearDyingTracks(ctx, target, "healed", undefined, sparesWounded);
     else writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.track, to: 0 });
     if (dying.condition) removeCondition(ctx, target, dying.condition, "revived");
   }
@@ -4591,6 +4685,8 @@ function applyConditionId(
     steps?: number;
     /** The catalog of the entry that put it on (1.424), for what ends a spell's conditions. */
     catalog?: string;
+    /** Check eligibility on the rescue candidate. Only guaranteed condition membership is needed. */
+    previewFall?: true;
     /** Its rounds start with its holder's next turn (1.860), this being the middle of one. */
     fromNextTurn?: boolean;
     /** What it lasts no longer than (1.553), read as a condition with a number is weighed (1.860). */
@@ -4616,7 +4712,7 @@ function applyConditionId(
   // (banished, hurled) is still somebody.
   if (target.defeated && !target.away && putter && putter.id !== target.id) return;
   // Only on a roll (1.646): Wish lost, 33 in 100.
-  if (applies.chance !== undefined && ctx.roll(100) > applies.chance) return;
+  if (applies.chance !== undefined && (extra.previewFall ? 100 : ctx.roll(100)) > applies.chance) return;
   // Put on by an action that never hinders them (1.704): a web's restraint, on a spider.
   if (extra.action && rulesetUnhinderedBy(target, extra.action)) {
     ctx.events.push({ type: "condition", targetId: target.id, condition, active: false, reason: "immune" });
@@ -4695,6 +4791,10 @@ function applyConditionId(
   const remainingOf = typeof applies.duration === "object" ? applies.duration.remainingOf : undefined;
   const left = remainingOf !== undefined ? rulesetConditionLeft(ctx.state, target, remainingOf) : undefined;
   if (left !== undefined && left < 1) return;
+  if (extra.previewFall) {
+    if (!target.tracked.some((one) => one.condition === condition)) target.tracked.push({ condition, rounds: null });
+    return;
+  }
   trackCarried(ctx.definition, target, condition);
   // One with a number goes on the sheet with what holds it (1.860), below.
   if (target.sheet && !holdsNumber(ctx, condition))
@@ -10933,7 +11033,7 @@ function resolveContest(
     outcomes &&
     escapeDc !== undefined &&
     kept.face !== undefined &&
-    (contest.defenderDc || contest.onCriticalWin || contest.onCriticalLoss)
+    (contest.defenderDc || contest.recoveryDc !== undefined || contest.onCriticalWin || contest.onCriticalLoss)
       ? outcomes
       : undefined;
   const bandAt = (total: number, face = kept.face!) =>
@@ -11046,7 +11146,9 @@ function resolveContest(
     ...(escapeDc !== undefined ? (contest.from ? { escapeDc } : { difficulty: escapeDc }) : {}),
     ...(dc
       ? { against: "save" in dc ? { kind: "save" as const, id: dc.save } : { kind: "check" as const, id: dc.check } }
-      : {}),
+      : contest.recoveryDc !== undefined
+        ? { against: { kind: "recovery" as const } }
+        : {}),
     ...(band ? { band: band.id } : {}),
     winner,
   });
@@ -11055,10 +11157,17 @@ function resolveContest(
     conditionHarm(ctx, actor, pulledFrom.condition, pulledFrom.source, pulledFrom.harmsPuller, 1);
   }
   if (winner !== "actor") {
-    // A critical failure lands on the one who tried (1.862), with themselves as its source.
+    // A critical failure lands on the one who tried (1.862), with themselves as its source, and leaves
+    // the one they were treating further gone (1.876).
     if (band?.critical && !band.success) {
       for (const entry of contest.onCriticalLoss?.appliesToActor ?? []) {
         applyConditionId(ctx, actor, entry.condition, contestApplies(entry), { sourceId: actor.id });
+      }
+      const worse = contest.onCriticalLoss?.raisesDying;
+      const dying = rulesetDyingValue(ctx.definition);
+      if (worse && dying && target.dying && !target.stable && !target.defeated) {
+        const from = trackValue(ctx, target, dying.track);
+        moveDying(ctx, target, "worsened", from, from + worse, undefined, actor.id);
       }
     }
     return undefined;
@@ -17380,9 +17489,80 @@ function spendOncePerTurn(ctx: RulesetCombatContext, actor: RulesetCombatant, ke
   return true;
 }
 
+/** Whether a blow that slays may kill this target as they are now, a save it asks for aside. One immune to a
+ *  kind of harm it names is spared, and one with too few charges left is never asked. */
+function maySlay(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  target: RulesetCombatant,
+  entry: NonNullable<RulesetCombatAction["slay"]>[number],
+  critical: boolean,
+): boolean {
+  if (target.defeated || (entry.when === "critical" && !critical)) return false;
+  if (!rulesetTargetIs(ctx.definition, target, entry.is)) return false;
+  if (entry.not && rulesetTargetIs(ctx.definition, target, entry.not)) return false;
+  if (entry.immuneTo?.length) {
+    // Immune as the blow finds them: what it carries past an exception counts.
+    const hide = rulesetCombatHide(ctx.definition, target, ctx.state);
+    const qualities = action.damage?.qualities;
+    if (entry.immuneTo.some((type) => matches(hide.immune, type.trim().toLowerCase(), qualities))) return false;
+  }
+  if (entry.healthAtMost !== undefined && healthOf(ctx, target).value > entry.healthAtMost) return false;
+  return !entry.charges || chargesLeft(actor, entry.charges) >= entry.charges.cost;
+}
+
+function chargesLeft(
+  actor: RulesetCombatant,
+  charges: NonNullable<NonNullable<RulesetCombatAction["slay"]>[number]["charges"]>,
+): number {
+  return actor.charges?.[charges.item] ?? actor.sheet?.items?.[charges.item]?.charges ?? charges.max;
+}
+
+/** Whether the rest of the blow still kills a rescued target (1.876). Check after damage has ended
+ *  or applied conditions, with the rescue pool spent and the dying track reset. */
+function killsTheFallen(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  target: RulesetCombatant,
+  blow: { dealt: number; critical: boolean; saved: boolean; saps: boolean },
+): boolean {
+  const dying = rulesetDyingValue(ctx.definition);
+  // Nobody is slain on Held Ground.
+  if (!dying?.rescue || !target.sheet || target.defeated || blow.dealt <= 0 || ctx.state.heldGround) return false;
+  if (action.fellsKill && !target.object) return true;
+  if (blow.saps && rulesetSealedAway(ctx, target)) return true;
+  if (action.slay?.some((entry) => !entry.save && maySlay(ctx, actor, action, target, entry, blow.critical)))
+    return true;
+  if (blow.saved) return false;
+  if (
+    action.killsAtMost !== undefined &&
+    target.id !== actor.id &&
+    healthOf(ctx, target).value <= action.killsAtMost &&
+    !rulesetHangsOn(ctx.definition, ctx.combat, target, ctx.state).some(
+      ({ from, hangs }) => hangs.outright && hangOnLeft(ctx, target, from, hangs),
+    )
+  )
+    return true;
+  if (!action.tracks || action.cureOneOf) return false;
+  // Where its tracks would leave them, brought back with no dying.
+  const left: RulesetCombatant = { ...target, sheet: { ...target.sheet } };
+  for (const { track, by } of action.tracks) {
+    if (by > 0 && rulesetImmuneToCondition(target, track, ctx.definition)) continue;
+    writeRulesetSheet(ctx.definition, left, { op: "track", track, by });
+    // Each is settled as it moves: one that kills does, whatever a later one takes back.
+    if (
+      trackValue(ctx, left, dying.track) >= rulesetDiesAt(ctx.definition, left) ||
+      rulesetActiveConditions(ctx.definition, ctx.combat, left, ctx.state).some((entry) => entry.defeats)
+    )
+      return true;
+  }
+  return false;
+}
+
 /** A blow that slays (1.187): somebody it may kill, left at its health or less, dies outright on a
- *  failed save where it asks one, and the item spends what slaying costs it. One immune to a kind of
- *  harm it names is spared, and one with too few charges left is never asked. */
+ *  failed save where it asks one, and the item spends what slaying costs it. */
 function slayOnHit(
   ctx: RulesetCombatContext,
   actor: RulesetCombatant,
@@ -17391,21 +17571,9 @@ function slayOnHit(
   entry: NonNullable<RulesetCombatAction["slay"]>[number],
   critical: boolean,
 ): void {
-  if (target.defeated || (entry.when === "critical" && !critical)) return;
-  if (!rulesetTargetIs(ctx.definition, target, entry.is)) return;
-  if (entry.not && rulesetTargetIs(ctx.definition, target, entry.not)) return;
-  if (entry.immuneTo?.length) {
-    // Immune as the blow finds them: what it carries past an exception counts.
-    const hide = rulesetCombatHide(ctx.definition, target, ctx.state);
-    const qualities = action.damage?.qualities;
-    if (entry.immuneTo.some((type) => matches(hide.immune, type.trim().toLowerCase(), qualities))) return;
-  }
-  if (entry.healthAtMost !== undefined && healthOf(ctx, target).value > entry.healthAtMost) return;
+  if (!maySlay(ctx, actor, action, target, entry, critical)) return;
   const charges = entry.charges;
-  const left = charges
-    ? (actor.charges?.[charges.item] ?? actor.sheet?.items?.[charges.item]?.charges ?? charges.max)
-    : 0;
-  if (charges && left < charges.cost) return;
+  const left = charges ? chargesLeft(actor, charges) : 0;
   if (entry.save && rollSave(ctx, target, entry.save.save, entry.save.difficulty, actor.id)) {
     // Spared, it takes what a made save leaves instead (1.192): a mace of disruption's fright.
     for (const applies of parentsFirst(ctx, entry.saved ?? [])) {
@@ -19992,7 +20160,14 @@ function resolveActionBodyIn(
         if (event.type === "damage" && event.targetId === target.id) event.health = remaining;
       }
     }
+    const pastRescue = ctx.pastRescue;
+    if (dealt > 0 && rulesetDyingValue(ctx.definition)?.rescue)
+      ctx.pastRescue = (candidate) =>
+        candidate.id === target.id &&
+        killsTheFallen(ctx, actor, action, candidate, { dealt, critical, saved, saps: sappedDealt > 0 });
     if (before) afterBlow(ctx, target, dealt, critical, hurtBadly);
+    if (pastRescue !== undefined) ctx.pastRescue = pastRescue;
+    else delete ctx.pastRescue;
     // Dust at 0 (1.787): whoever its damage leaves at 0 dies outright, never dying. One that hung on
     // at 1 is not down; a thing is broken as it was.
     if (action.fellsKill && dealt > 0 && target.down && !target.defeated && !target.object)
@@ -20170,6 +20345,7 @@ function resolveActionBodyIn(
           flat: given,
           amount: given,
           magical: magicalAction(action),
+          sparesWounded: action.sparesWounded,
         });
     } else if (heal && action.healsAll) {
       // All they are missing (1.757): Wish.
@@ -20181,6 +20357,7 @@ function resolveActionBodyIn(
         flat: given,
         amount: given,
         magical: magicalAction(action),
+        sparesWounded: action.sparesWounded,
       });
     } else if (heal) {
       const rolled = healing && !action.healsMax && healedMax(ctx, target) ? maxAmount(healing, extra) : heal();
@@ -20190,6 +20367,7 @@ function resolveActionBodyIn(
         flat: rolled.flat + healAdded,
         amount: rolled.total + healAdded,
         magical: magicalAction(action),
+        sparesWounded: action.sparesWounded,
       });
       if (healsSelf > 0 && target.id !== actor.id) {
         dealHeal(ctx, actor, { sourceId: actor.id, rolls: [], flat: healsSelf, amount: healsSelf, magical: true });
@@ -21445,12 +21623,15 @@ function dyingValueSummary(
   if (!dying || combatant.defeated || !combatant.sheet) return {};
   const wounded = rulesetTrackValue(definition, combatant, dying.wounded);
   const doomed = rulesetTrackValue(definition, combatant, dying.doomed);
+  const now = rulesetTrackValue(definition, combatant, dying.track);
+  const recoveryDc = now > 0 ? rulesetRecoveryDc(definition, combatant) : undefined;
   return {
     dyingValue: {
-      dying: rulesetTrackValue(definition, combatant, dying.track),
+      dying: now,
       diesAt: rulesetDiesAt(definition, combatant),
       ...(wounded > 0 ? { wounded } : {}),
       ...(doomed > 0 ? { doomed } : {}),
+      ...(recoveryDc !== undefined ? { recoveryDc } : {}),
     },
   };
 }

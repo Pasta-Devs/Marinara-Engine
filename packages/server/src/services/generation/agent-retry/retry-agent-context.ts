@@ -525,7 +525,8 @@ export async function buildRetryAgentContext(args: {
   const historyMacroProfilesById = (await resolveCharacterMacroData(db, allCharacterIds, chatId)).profilesById;
   const resolveHistoryMessageMacros = <T extends { content: string; characterId?: string | null }>(
     messages: T[],
-  ): T[] => resolvePromptMessageMacros(messages, promptMacroContext, historyMacroProfilesById);
+    context = promptMacroContext,
+  ): T[] => resolvePromptMessageMacros(messages, context, historyMacroProfilesById);
   for (const character of charInfo) {
     const resolveCharacterPromptText = (value?: string): string | undefined => {
       if (!value) return value;
@@ -552,12 +553,16 @@ export async function buildRetryAgentContext(args: {
         [personaContext.identityId ?? "user", personaContext.personaName],
       ])
     : null;
+  // Replay stored messages together, but don't commit their writes again. A replay could otherwise
+  // replace a later edit or break the next retry's undo of a later reply.
+  const replayContext = { ...promptMacroContext, localVariables: { ...retryMacroVariables } };
   const resolvedAgentSlice = resolveHistoryMessageMacros(
     agentSlice.map((message: any) => ({
       ...message,
       content: (message.content as string) ?? "",
       characterId: typeof message.characterId === "string" && message.characterId ? message.characterId : null,
     })),
+    replayContext,
   );
   const retryCommittedSnapshots = await gameStateStore.getCommittedForMessages(
     chatId,
@@ -594,15 +599,18 @@ export async function buildRetryAgentContext(args: {
       (await resolveOwnerSpatialProjection(chatId, { throughMessageId: retryVisibleAnchor.messageId }, chatMeta)))
     : await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
   const resolvedLastAssistantContent = lastAssistant
-    ? (resolveHistoryMessageMacros([
-        {
-          content: (lastAssistant.content as string) ?? "",
-          characterId:
-            typeof lastAssistant.characterId === "string" && lastAssistant.characterId
-              ? lastAssistant.characterId
-              : null,
-        },
-      ])[0]?.content ??
+    ? (resolveHistoryMessageMacros(
+        [
+          {
+            content: (lastAssistant.content as string) ?? "",
+            characterId:
+              typeof lastAssistant.characterId === "string" && lastAssistant.characterId
+                ? lastAssistant.characterId
+                : null,
+          },
+        ],
+        replayContext,
+      )[0]?.content ??
       ((lastAssistant.content as string) || ""))
     : "";
   const resolvePersonaPromptText = (value?: string): string | undefined => {
@@ -1310,20 +1318,19 @@ export async function persistRetryMacroVariables(
 ): Promise<void> {
   signal.throwIfAborted();
   const normalizedVariables = normalizeChatMacroVariables(macroVariables);
-  const requestChanges = Object.fromEntries(
-    Object.entries(normalizedVariables).filter(([name, value]) => initialVariables[name] !== value),
-  );
-  if (Object.keys(requestChanges).length === 0) return;
+  const changes = Object.entries(normalizedVariables).filter(([name, value]) => initialVariables[name] !== value);
+  if (!changes.length) return;
   await chats.patchMetadata(
     chatId,
     (current) => {
       signal.throwIfAborted();
+      // A settings edit made while the retry was starting takes precedence over that retry's write.
+      const saved = normalizeChatMacroVariables(current.macroVariables);
+      const pending = changes.filter(([name]) => saved[name] === initialVariables[name]);
+      if (!pending.length) return current;
       return {
         ...current,
-        macroVariables: normalizeChatMacroVariables({
-          ...normalizeChatMacroVariables(current.macroVariables),
-          ...requestChanges,
-        }),
+        macroVariables: normalizeChatMacroVariables({ ...saved, ...Object.fromEntries(pending) }),
       };
     },
     { touchUpdatedAt: false },

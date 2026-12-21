@@ -780,7 +780,7 @@ for (const theme of ["dark", "light"] as const) {
       const paint = await menuPaint(menu);
       // The bottom layer is opaque, so the layers above it are too.
       expect(alphaOf(paint.color), paint.color).toBe(1);
-      if (!isPhone(testInfo)) expect(paint.image).toContain("linear-gradient(");
+      expect(paint.image).toContain("linear-gradient(");
       await capture(page, testInfo, `menu-over-busy-background-${theme}`);
 
       await page.evaluate(async () => {
@@ -789,7 +789,7 @@ for (const theme of ["dark", "light"] as const) {
         useUIStore.getState().setChatWidgetApplyColors(true);
       });
       await expect(page.locator("html")).toHaveAttribute("data-chat-widget-apply-colors", "true");
-      if (!isPhone(testInfo)) await expect.poll(async () => (await menuPaint(menu)).image).toContain("0.3)");
+      await expect.poll(async () => (await menuPaint(menu)).image).toContain("0.3)");
       const glass = await menuPaint(menu);
       expect(alphaOf(glass.color), glass.color).toBe(1);
       await capture(page, testInfo, `menu-over-busy-background-${theme}-custom-color`);

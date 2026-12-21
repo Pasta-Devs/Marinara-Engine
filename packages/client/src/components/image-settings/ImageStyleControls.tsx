@@ -166,7 +166,7 @@ export function ImageStyleProfilesEditor({
   const cloneSelected = useCallback(() => {
     const id = createImageStyleProfileId(selected.id, settings.profiles);
     const clone = { ...selected, id, name: `${selected.name} Custom`, builtIn: false };
-    commit({ ...settings, profiles: [...settings.profiles, clone], defaultProfileId: id });
+    commit({ ...settings, profiles: [...settings.profiles, clone] });
     setSelectedId(id);
   }, [commit, selected, settings, setSelectedId]);
 

@@ -1819,7 +1819,13 @@ const capabilityPackageManifestBaseSchema = z
 //        it) in place of two tracks of death saves: dropped at 0 a character carries the counter up, makes a flat
 //        check each turn that moves it, and dies on reaching its limit. Not a soft seam: an older Engine refuses the
 //        kind, so a ruleset that uses it declares 1.875. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 875 } as const);
+// 1.876: more of dying kept as a value. `combat.dying.recovery.dc` may be a value the sheet works out, and
+//        `combat.dying.rescue` names a pool spent to be brought back; a contest may roll against the target's
+//        recovery DC (`recoveryDc`, with `targetDying`) and raise its dying on a critical loss
+//        (`onCriticalLoss.raisesDying`); a heal may spare the wounded count (`sparesWounded`, on an entry's
+//        mechanics or an item's use); a sheet may declare up to 320 fields, 240 before. An older Engine refuses
+//        each, so a ruleset that uses one declares 1.876. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 876 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
