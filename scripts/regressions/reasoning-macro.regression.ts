@@ -46,6 +46,23 @@ const level = (args: Partial<Parameters<typeof resolveReasoningMacroValue>[0]> =
 
 assert.equal(level(), "medium");
 assert.equal(level({ baseReasoningEffort: null }), "low");
+// Opus 5.6 and Sonnet 5.6 cannot turn thinking off either; Sonnet 5.5 can on Claude's own API.
+for (const [provider, model] of [
+  ["anthropic", "claude-opus-5-6"],
+  ["anthropic", "claude-sonnet-5-6"],
+  ["claude_subscription", "claude-sonnet-5-6"],
+]) {
+  const connection = { provider, model, defaultParameters: null };
+  assert.equal(level({ connection, baseReasoningEffort: null }), "low", `${provider} ${model}`);
+  assert.equal(level({ connection, baseReasoningEffort: "maximum" }), "max", `${provider} ${model}`);
+}
+assert.equal(
+  level({
+    connection: { provider: "anthropic", model: "claude-sonnet-5-5", defaultParameters: null },
+    baseReasoningEffort: null,
+  }),
+  "off",
+);
 // Maximum is named by what the model is sent: Opus takes max, older GPT models top out lower.
 assert.equal(level({ baseReasoningEffort: "maximum" }), "max");
 assert.equal(

@@ -1,8 +1,10 @@
 import {
   BaseLLMProvider,
   ASSISTANT_CONTINUATION_PROMPT,
+  insertAssistantContinuation,
   llmFetch,
   llmHttpErrorFromResponse,
+  markLlmThinking,
   sanitizeApiError,
   toolCallFinishReason,
   type ChatCompletionResult,
@@ -155,6 +157,13 @@ function isAnthropicThinkingBlock(block: AnthropicContentBlock): boolean {
   return block.type === "thinking" || block.type === "redacted_thinking";
 }
 
+/** A thinking event counts as the model answering even without text: Opus 5.6 and Sonnet 5.6 summarize at the end. */
+function markAnthropicThinkingEvent(event: { content_block?: { type: string }; delta?: { type: string } }): void {
+  const blockType = event.content_block?.type;
+  if (event.delta?.type === "thinking_delta" || blockType === "thinking" || blockType === "redacted_thinking")
+    markLlmThinking();
+}
+
 export function supportsAnthropicThinkingDisable(model: string): boolean {
   return (
     !isClaudeAlwaysThinkingMediumDefaultModel(model) &&
@@ -303,18 +312,9 @@ function splitAnthropicSystemMessages(messages: ChatMessage[], model: string, th
   });
   // Opus 5.5 and Sonnet 5.5 reject assistant prefill. Preserve the partial reply as history and
   // ask for only its continuation, which the caller appends to the same message.
-  const lastMessage = chatMessages.at(-1);
-  if (
-    (rejectsClaudeAssistantPrefill(model) || thinking) &&
-    lastMessage?.role === "assistant" &&
-    !lastMessage.tool_calls?.length
-  ) {
-    chatMessages.push({
-      role: "user",
-      content: ASSISTANT_CONTINUATION_PROMPT,
-    });
-  }
-  return { systemMessages, chatMessages };
+  if (!rejectsClaudeAssistantPrefill(model) && !thinking) return { systemMessages, chatMessages };
+  const continuation: ChatMessage = { role: "user", content: ASSISTANT_CONTINUATION_PROMPT };
+  return { systemMessages, chatMessages: insertAssistantContinuation(chatMessages, continuation, true) };
 }
 
 export function applyAnthropicToolChoice(
@@ -757,6 +757,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       if (event.type === "error") {
         throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
       }
+      markAnthropicThinkingEvent(event);
       if (event.type === "message_start" && event.message?.usage) {
         inputTokens = event.message.usage.input_tokens ?? 0;
         outputTokens = event.message.usage.output_tokens ?? 0;
@@ -1090,6 +1091,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       if (event.type === "error") {
         throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
       }
+      markAnthropicThinkingEvent(event);
       // Capture input token count from message_start
       if (event.type === "message_start" && event.message?.usage) {
         inputTokens = event.message.usage.input_tokens ?? 0;

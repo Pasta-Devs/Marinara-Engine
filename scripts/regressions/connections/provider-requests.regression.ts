@@ -55,7 +55,7 @@ const cases: RegressionCase[] = [
             [null, "low", "medium", "high", "max", "max"],
           ]),
           [provider, "claude-haiku-5-5", ["medium", "low", "medium", "high", "xhigh", "max"]],
-          ...["claude-opus-5-5", "claude-fable-5-2", "claude-mythos-5-2"].map(
+          ...["claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-mythos-5-2"].map(
             (model): [string, string, Array<string | null>] => [
               provider,
               model,
