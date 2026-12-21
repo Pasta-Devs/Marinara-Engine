@@ -2,7 +2,8 @@
 // swaps code for it instead of editing the code. This esbuild plugin does the swapping; the web core probe uses it now,
 // and the phone build will:
 // - an import that resolves to packages/server/src/platform/<path> goes to packages/server/src/platform-web/<path> when
-//   that file exists. A web version may still import its own Node module, to build on its portable parts;
+//   that file exists. A web version may still import its own Node module, to build on its portable parts. A module
+//   named in platform-web/runs-unchanged.txt is bundled as it is: its Node built-ins go to the stand-ins below;
 // - a Node built-in, with or without the node: prefix, goes to platform-web/node/<name>.ts when that file exists.
 //   Without one, a package may still bring its own browser version of a built-in it names without the prefix;
 // - the packages a phone never loads (NODE_ONLY_PACKAGES) go to a stub that throws when it is loaded, the error a
@@ -32,6 +33,29 @@ export const PLATFORM_WEB = "packages/server/src/platform-web/";
 export const STAND_INS = `${PLATFORM_WEB}node/`;
 export const GLOBALS = `${STAND_INS}globals.ts`;
 export const ASYNC_FRAME = `${PLATFORM_WEB}async-frame.ts`;
+export const RUNS_UNCHANGED = `${PLATFORM_WEB}runs-unchanged.txt`;
+
+/**
+ * The platform modules the phone build runs as they are, as paths relative to platform/ ("files.ts"), read from
+ * platform-web/runs-unchanged.txt under `root`: one per line, "#" starts a comment. Throws for a listed module that is
+ * missing or has a web version, since the list would then say something untrue.
+ */
+export function modulesRunningUnchanged(root) {
+  const listFile = join(root, RUNS_UNCHANGED);
+  if (!existsSync(listFile)) return [];
+  const modules = readFileSync(listFile, "utf8")
+    .split(/\r?\n/u)
+    .map((line) => line.replace(/#.*$/u, "").trim())
+    .filter(Boolean);
+  for (const module of modules) {
+    if (!existsSync(join(root, PLATFORM, module)))
+      throw new Error(`${RUNS_UNCHANGED}: ${module} is not in ${PLATFORM}`);
+    if (sourceFile(join(root, PLATFORM_WEB, module.replace(/\.[cm]?[jt]sx?$/u, "")))) {
+      throw new Error(`${RUNS_UNCHANGED}: ${module} has a web version in ${PLATFORM_WEB}; take it off the list`);
+    }
+  }
+  return modules;
+}
 
 /**
  * Packages a phone never loads, though the core reaches them through dynamic imports. Each caller already treats a
@@ -161,6 +185,7 @@ export function exportedNames(file) {
  * "importer\0target" to the names `target` lacks, so that importer's import of it counts as missing; bundleWithSwitch
  * fills it. `rewrite(text, path)` changes a source file before the switch reads it, since a file has one loader. Returns the plugin and what it found, with repository-relative "/" paths:
  * - webVersions: { importer, specifier, module, webVersion }, platform imports swapped for their web version;
+ * - unchanged: { importer, specifier, module }, imports of a platform module that runs as it is (runs-unchanged.txt);
  * - standIns: { importer, specifier, builtin, standIn }, Node built-ins swapped for their stand-in;
  * - nodeOnlyPackages: { importer, package, kind }, imports of a package a phone never loads, kind as esbuild names it;
  * - missing: { kind: "platform" | "builtin", module, importer, specifier }, and `names` and `file` when the web version
@@ -176,8 +201,10 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
   const asyncFrameFile = join(root, ASYNC_FRAME);
   const carrying = existsSync(asyncFrameFile);
   const rel = (path) => (isAbsolute(path) ? toPosix(relative(root, path)) : path);
+  const unchanged = new Set(modulesRunningUnchanged(root).map((module) => join(platformDir, module)));
   const found = {
     webVersions: [],
+    unchanged: [],
     standIns: [],
     nodeOnlyPackages: [],
     missing: [],
@@ -269,6 +296,10 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
         // A web version that builds on its own Node module gets that module.
         if (webVersion === args.importer) return undefined;
         const importer = rel(args.importer);
+        if (unchanged.has(module)) {
+          found.unchanged.push({ importer, specifier: args.path, module: rel(module) });
+          return undefined;
+        }
         if (webVersion && !isCut(importer, webVersion)) {
           found.webVersions.push({ importer, specifier: args.path, module: rel(module), webVersion: rel(webVersion) });
           return { path: webVersion };

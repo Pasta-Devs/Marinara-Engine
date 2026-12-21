@@ -1,0 +1,552 @@
+// The phone build's files (#11270). A web view reads and writes files only asynchronously, so the phone build puts a
+// file layer (platform-web/device-files.ts) under Node's fs calls, over storage the app hands over, and the table
+// store waits for the files it reads synchronously (platform-web/file-table-disk.ts). Here the real store, its plain
+// file modules and the fs stand-ins are bundled through the phone build's switch in build mode, so no Node module is
+// left, and run over an in-memory backend (fixtures/device-files-backend.ts). The same work runs on Node with a real
+// folder, and the two must agree:
+// - one table of fs calls (fixtures/device-files-operations.ts) gives the same values and errors on both;
+// - the store, writing chats with messages, edits and deletes, leaves the same files byte for byte (the manifest's
+//   savedAt holds the clock and is set aside, as is the time in a quarantined file's name), and each build opens
+//   what the other wrote;
+// - start-up asks the backend for the files Node reads at start-up and no lazy chat file but the messages it indexes,
+//   and opening a chat asks for that chat's files only; no synchronous read anywhere finds a file not made readable;
+// - recovery from a lone .bak, a leftover temporary file and a malformed file ends as on Node;
+// - a flushed write survives the app being dropped, a refused write reaches the store's flush as a full disk does on
+//   Node, and synchronous changes reach the backend in order, the host's wait ending when they have.
+// It also measures what the layer holds: the file list per 1,000 files, and a chat's bytes around its load.
+import assert from "node:assert/strict";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import * as nodeFsPromises from "node:fs/promises";
+import * as nodeFs from "node:fs";
+import { createRequire, syncBuiltinESMExports } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+import { bundleWithSwitch } from "../../web-core-switch.mjs";
+import { filesInFolder, MemoryBackend } from "../fixtures/device-files-backend.ts";
+import { PHONE_DIFFERS, runSteps, STEPS, type Outcome } from "../fixtures/device-files-operations.ts";
+import { runNamedCases } from "../fixtures/named-cases.ts";
+import { makeTempStore } from "../fixtures/temp-store.ts";
+
+if (process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true") {
+  // Eager storage reads every chat at start-up, which changes what start-up reads; the rest is covered without it.
+  console.log("Device file regressions skipped: MARINARA_EAGER_STORAGE is set.");
+} else {
+  await main();
+}
+
+type Row = Record<string, unknown>;
+type Scenario = typeof import("../fixtures/device-files-store-scenario.ts");
+type DeviceFiles = typeof import("../../../packages/server/src/platform-web/device-files.ts");
+type Phone = {
+  deviceFiles: DeviceFiles;
+  fs: typeof nodeFs;
+  fsp: typeof nodeFsPromises;
+  loadScenario: () => Promise<Scenario>;
+};
+
+async function main() {
+  const temp = makeTempStore("web-core-device-files");
+  process.env.LOG_LEVEL = "silent";
+  const root = fileURLToPath(new URL("../../../", import.meta.url));
+  const computer: Scenario = await import("../fixtures/device-files-store-scenario.ts");
+  const { LAZY_UNIT_TABLES } = await import("../../../packages/server/src/db/file-table-store.ts");
+  const { encodeShardKey } = await import("../../../packages/server/src/platform/shard-file-names.ts");
+
+  const PHONE_DATA = "/data";
+
+  // ── The phone bundle ──
+
+  const handOver = {
+    name: "host-hand-over",
+    setup(build: {
+      onResolve: (options: object, run: () => object) => void;
+      onLoad: (options: object, run: () => object) => void;
+    }) {
+      build.onResolve({ filter: /^host-hand-over$/ }, () => ({ path: "host-hand-over", namespace: "host-hand-over" }));
+      build.onLoad({ filter: /.*/, namespace: "host-hand-over" }, () => ({
+        contents:
+          'import { provideHostSettings } from "./packages/server/src/platform-web/host-settings.ts";\n' +
+          `provideHostSettings(${JSON.stringify({ DATA_DIR: PHONE_DATA, LOG_LEVEL: "silent" })});\n`,
+        resolveDir: root,
+        loader: "js",
+      }));
+    },
+  };
+  // As the app starts: settings first, then the files, then the core, which the scenario's import loads.
+  const entry = [
+    'import "host-hand-over";',
+    'export * as deviceFiles from "./packages/server/src/platform-web/device-files.ts";',
+    'export * as fs from "node:fs";',
+    'export * as fsp from "node:fs/promises";',
+    'export const loadScenario = () => import("./scripts/regressions/fixtures/device-files-store-scenario.ts");',
+  ];
+  const { result, found } = await bundleWithSwitch(
+    {
+      stdin: { contents: entry.join("\n"), resolveDir: root, sourcefile: "phone.ts", loader: "ts" },
+      bundle: true,
+      write: false,
+      format: "esm",
+      platform: "browser",
+      logLevel: "silent",
+      plugins: [handOver],
+    },
+    { root, mode: "build" },
+  );
+  const bundleText = result.outputFiles[0]!.text;
+  let instances = 0;
+  /** A fresh phone: its own layer and store, as after the app starts again. */
+  const startPhone = async (): Promise<Phone> => {
+    instances += 1;
+    const text = `${bundleText}\n// phone ${instances}\n`;
+    return import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
+  };
+  /** A phone whose files are open on `backend`. */
+  const openPhone = async (backend: MemoryBackend) => {
+    const phone = await startPhone();
+    await phone.deviceFiles.openDeviceFiles(backend, PHONE_DATA);
+    return phone;
+  };
+
+  // ── Node's side ──
+
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "marinara-device-files-")));
+  let folders = 0;
+  /** A data folder for Node's store, which createFileNativeDB opens from here on. */
+  const useNodeFolder = (from?: string) => {
+    folders += 1;
+    const dir = join(scratch, `node-${folders}`);
+    if (from) cpSync(from, dir, { recursive: true });
+    else mkdirSync(dir, { recursive: true });
+    process.env.FILE_STORAGE_DIR = join(dir, "storage");
+    return dir;
+  };
+
+  // The manifest's savedAt is the clock when it was written; a quarantined file's name carries the time it was set
+  // aside. Everything else must match byte for byte.
+  const normalizedFiles = (files: Map<string, Uint8Array>) =>
+    new Map(
+      [...files].map(([path, bytes]) => {
+        const name = path.replace(/\.corrupt-[0-9TZ-]+/u, ".corrupt-<time>");
+        if (!/(?:^|\/)manifest\.json(?:\.bak)?$/u.test(path)) return [name, Buffer.from(bytes).toString("base64")];
+        const manifest = JSON.parse(Buffer.from(bytes).toString("utf8")) as { savedAt?: string };
+        assert.match(String(manifest.savedAt), /^\d{4}-\d{2}-\d{2}T/u, `${path} has a savedAt`);
+        return [name, JSON.stringify({ ...manifest, savedAt: "<time>" })];
+      }),
+    );
+  const assertSameFiles = (node: Map<string, Uint8Array>, phone: Map<string, Uint8Array>) => {
+    const left = normalizedFiles(node);
+    const right = normalizedFiles(phone);
+    assert.deepEqual([...right.keys()].sort(), [...left.keys()].sort());
+    for (const [path, content] of left) assert.equal(right.get(path), content, `${path} differs`);
+  };
+  const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const lazy = (path: string) => LAZY_UNIT_TABLES.has(path.split("/")[2] ?? "") && path.split("/").length === 4;
+
+  // The Node data every later case starts from.
+  const nodeWritten = useNodeFolder();
+  await computer.writeChats();
+
+  try {
+    await runNamedCases([
+      {
+        name: "the store and its file modules build for the phone with no Node module left, over the fs stand-ins",
+        run: () => {
+          assert.deepEqual(found.missing, []);
+          const unchanged = new Set(found.unchanged.map((use: { module: string }) => use.module));
+          for (const module of ["durable-file.ts", "files.ts", "data-layout.ts", "shard-file-names.ts"]) {
+            assert.ok(unchanged.has(`packages/server/src/platform/${module}`), `${module} runs unchanged`);
+          }
+          const webVersions = new Set(found.webVersions.map((use: { webVersion: string }) => use.webVersion));
+          assert.ok(webVersions.has("packages/server/src/platform-web/file-table-disk.ts"));
+          assert.ok(webVersions.has("packages/server/src/platform-web/writer-lease.ts"));
+          const standIns = new Set(found.standIns.map((use: { builtin: string }) => use.builtin));
+          assert.ok(standIns.has("node:fs") && standIns.has("node:fs/promises"));
+        },
+      },
+      {
+        name: "every fs call the store and the file modules make gives Node's value or error on the phone",
+        run: async () => {
+          const nodeRoot = join(scratch, "fs-steps");
+          mkdirSync(nodeRoot);
+          const nodeModules = { fs: nodeFs, fsp: nodeFsPromises };
+          const onNode = await runSteps(STEPS, nodeModules, nodeRoot, async () => () => undefined);
+          const backend = new MemoryBackend();
+          const phone = await openPhone(backend);
+          const ready = async (paths: string[]) => {
+            const lease = await phone.deviceFiles.makeReadable(paths);
+            return () => lease.release();
+          };
+          const onPhone = await runSteps(STEPS, { fs: phone.fs, fsp: phone.fsp }, PHONE_DATA, ready);
+          const differing = STEPS.filter((step) => !isDeepStrictEqual(onPhone[step.name], onNode[step.name])).map(
+            (step) => ({ step: step.name, node: onNode[step.name], phone: onPhone[step.name] }),
+          );
+          assert.deepEqual(differing, []);
+          if (process.platform === "win32") {
+            console.log("Skipped on Windows, which answers them differently:", STEPS.filter((s) => s.posixOnly).length);
+          }
+          // What the steps left is the same on disk and in the app's storage.
+          await phone.deviceFiles.flushDeviceFiles();
+          if (process.platform !== "win32") {
+            assertSameFiles(filesInFolder(join(nodeRoot, "ops")), backend.filesUnder("ops"));
+            assert.deepEqual([...backend.folders].sort(), ["ops", "ops/a", "ops/a/b"]);
+          }
+          // Where a phone has no such feature, it answers as a file system without it does on Node.
+          const nodeDiffers = await runSteps(PHONE_DIFFERS, nodeModules, nodeRoot, async () => () => undefined);
+          const phoneDiffers = await runSteps(PHONE_DIFFERS, { fs: phone.fs, fsp: phone.fsp }, PHONE_DATA, ready);
+          for (const step of PHONE_DIFFERS) {
+            assert.deepEqual(phoneDiffers[step.name], step.phone, step.name);
+            const node = nodeDiffers[step.name] as Outcome;
+            if (step.name.startsWith("unlinkSync")) {
+              assert.ok("code" in node && ["EISDIR", "EPERM"].includes(node.code), JSON.stringify(node));
+            } else assert.ok(process.platform === "win32" || "value" in node, `${step.name}: ${JSON.stringify(node)}`);
+          }
+          assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, []);
+          assert.equal(backend.mostAtOnce, 1);
+        },
+      },
+      {
+        name: "a synchronous read finds a file's bytes only while it is readable, never old ones, and names the file",
+        run: async () => {
+          const backend = new MemoryBackend();
+          const phone = await openPhone(backend);
+          const path = `${PHONE_DATA}/settings.json`;
+          await phone.fsp.writeFile(path, "first", "utf8");
+          const notReady = (error: unknown) => {
+            const { name, code, path: named } = error as { name: string; code: string; path: string };
+            assert.deepEqual([name, code, named], ["FileNotReadyError", "ERR_DEVICE_FILE_NOT_READY", path]);
+            return true;
+          };
+          assert.throws(() => phone.fs.readFileSync(path, "utf8"), notReady);
+          const lease = await phone.deviceFiles.makeReadable([path]);
+          assert.equal(phone.fs.readFileSync(path, "utf8"), "first");
+          await phone.fsp.writeFile(path, "second", "utf8");
+          assert.equal(phone.fs.readFileSync(path, "utf8"), "second");
+          phone.fs.writeFileSync(path, "third");
+          assert.equal(phone.fs.readFileSync(path, "utf8"), "third");
+          lease.release();
+          assert.throws(() => phone.fs.readFileSync(path, "utf8"), notReady);
+          assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, [path, path]);
+          // The small files read synchronously outside the store stay readable from the start, written or not.
+          phone.fs.mkdirSync(`${PHONE_DATA}/backgrounds`);
+          for (const kept of ["parameter-refusals.json", "backgrounds/organization.json", ".remote-login.json"]) {
+            const at = `${PHONE_DATA}/${kept}`;
+            phone.fs.writeFileSync(`${at}.tmp`, `{"kept":"${kept}"}`, { flag: "wx" });
+            phone.fs.renameSync(`${at}.tmp`, at);
+            assert.equal(phone.fs.readFileSync(at, "utf8"), `{"kept":"${kept}"}`);
+          }
+          await phone.deviceFiles.flushDeviceFiles();
+          const reopened = await openPhone(backend);
+          assert.equal(
+            reopened.fs.readFileSync(`${PHONE_DATA}/.remote-login.json`, "utf8"),
+            '{"kept":".remote-login.json"}',
+          );
+        },
+      },
+      {
+        name: "the store writes the same files on the phone as on Node, byte for byte",
+        run: async () => {
+          const backend = new MemoryBackend();
+          const phone = await openPhone(backend);
+          await (await phone.loadScenario()).writeChats();
+          await phone.deviceFiles.flushDeviceFiles();
+          assertSameFiles(filesInFolder(join(nodeWritten, "storage")), backend.filesUnder("storage"));
+          await tick();
+          assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, []);
+          assert.equal(phone.deviceFiles.deviceFileStats().readableBytes, 0);
+        },
+      },
+      {
+        name: "each build opens what the other wrote and reads the same rows",
+        run: async () => {
+          useNodeFolder(nodeWritten);
+          const onNode = await computer.readAll();
+          assert.equal(onNode.chats.length, 4);
+          assert.ok(onNode.messages.some((row: Row) => row.content === "edited"));
+          const fromNode = MemoryBackend.fromFolder(nodeWritten);
+          const phone = await openPhone(fromNode);
+          assert.deepEqual(await (await phone.loadScenario()).readAll(), onNode);
+
+          const phoneWritten = new MemoryBackend();
+          const writer = await openPhone(phoneWritten);
+          await (await writer.loadScenario()).writeChats();
+          await writer.deviceFiles.flushDeviceFiles();
+          const copied = join(scratch, "phone-written");
+          phoneWritten.toFolder(copied);
+          useNodeFolder(copied);
+          assert.deepEqual(await computer.readAll(), onNode);
+        },
+      },
+      {
+        name: "start-up reads what Node reads at start-up, and opening a chat reads that chat's files only",
+        run: async () => {
+          const backend = MemoryBackend.fromFolder(nodeWritten);
+          const phone = await openPhone(backend);
+          const scenario = await phone.loadScenario();
+          backend.takeReads();
+          const db = await scenario.openStore();
+          const atStart = backend.takeReads();
+          const files = [...backend.files.keys()];
+          // Every file outside a lazy table's folder, and the message shards, which start-up indexes as Node does.
+          const expected = files.filter(
+            (path) => path.startsWith("storage/") && (!lazy(path) || path.startsWith("storage/tables/messages/")),
+          );
+          assert.deepEqual([...atStart].sort(), expected.sort());
+          assert.ok(
+            files.some((path) => path.startsWith("storage/tables/memory_chunks/")),
+            "a lazy file is left",
+          );
+          await tick();
+          assert.equal(phone.deviceFiles.deviceFileStats().readableBytes, 0);
+
+          const rows = await scenario.chatMessages(db, "c2");
+          assert.deepEqual(
+            rows.map((row) => row.id),
+            ["c2-m1", "c2-m2", "c2-m3", "c2-m4"],
+          );
+          const opened = backend.takeReads();
+          const name = encodeShardKey("c2");
+          assert.ok(opened.includes(`storage/tables/messages/${name}.json`), opened.join(", "));
+          for (const path of opened)
+            assert.match(path, new RegExp(`^storage/tables/[a-z_]+/${name}\\.json(?:\\.bak)?$`, "u"));
+          assert.deepEqual(await scenario.chatMessages(db, "c2"), rows);
+          assert.deepEqual(backend.takeReads(), [], "a loaded chat is read once");
+          await db._fileStore.close();
+          await phone.deviceFiles.flushDeviceFiles();
+          await tick();
+          const stats = phone.deviceFiles.deviceFileStats();
+          assert.deepEqual([stats.notReadyReads, stats.readableBytes], [[], 0]);
+        },
+      },
+      {
+        name: "recovery from a lone .bak, a leftover temporary file and a malformed file ends as on Node",
+        run: async () => {
+          const messagesDir = (dir: string) => join(dir, "storage", "tables", "messages");
+          const breaks: Array<[string, (dir: string) => void]> = [
+            ["a shard whose flush stopped with only its .bak", (dir) => unlinkSync(join(messagesDir(dir), "c1.json"))],
+            [
+              "a temporary file a stopped flush left",
+              (dir) => writeFileSync(join(messagesDir(dir), "c2.json.tmp-1-1766311200000"), '[{"id":"half', "utf8"),
+            ],
+            [
+              "a malformed shard over a good .bak",
+              (dir) => writeFileSync(join(messagesDir(dir), "c4.json"), "{not json", "utf8"),
+            ],
+            [
+              "a malformed shard with no .bak",
+              (dir) => {
+                writeFileSync(join(messagesDir(dir), "c2.json"), "[{]", "utf8");
+                rmSync(join(messagesDir(dir), "c2.json.bak"), { force: true });
+              },
+            ],
+          ];
+          for (const [what, breakIt] of breaks) {
+            const broken = join(scratch, `broken-${what.replace(/\W+/gu, "-")}`);
+            cpSync(nodeWritten, broken, { recursive: true });
+            breakIt(broken);
+            const backend = MemoryBackend.fromFolder(broken);
+            const nodeDir = useNodeFolder(broken);
+            const onNode = await computer.readAll();
+            const phone = await openPhone(backend);
+            const onPhone = await (await phone.loadScenario()).readAll();
+            await phone.deviceFiles.flushDeviceFiles();
+            assert.deepEqual(onPhone, onNode, what);
+            assertSameFiles(filesInFolder(join(nodeDir, "storage")), backend.filesUnder("storage"));
+            assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, [], what);
+          }
+        },
+      },
+      {
+        name: "a flushed write is in the app's storage when the flush resolves, and the next start reads it",
+        run: async () => {
+          const backend = MemoryBackend.fromFolder(nodeWritten);
+          const phone = await openPhone(backend);
+          const scenario = await phone.loadScenario();
+          const db = await scenario.openStore();
+          await scenario.addMessageAndFlush(db, "c1", "kept through a restart");
+          // Dropped here: no close, no wait for the layer. The storage already has the message.
+          const shard = Buffer.from(backend.files.get(`storage/tables/messages/${encodeShardKey("c1")}.json`)!);
+          assert.match(shard.toString("utf8"), /kept through a restart/u);
+          const restarted = await openPhone(backend);
+          const after = await (await restarted.loadScenario()).readAll();
+          assert.ok(after.messages.some((row: Row) => row.content === "kept through a restart"));
+        },
+      },
+      {
+        name: "a write the storage refuses reaches the store's flush as a full disk does on Node, and is written later",
+        run: async () => {
+          const isShard = (path: string) => /tables[\\/]messages[\\/]/u.test(path);
+          // Node: the disk is full for message shards.
+          const promises = createRequire(import.meta.url)("node:fs/promises") as typeof nodeFsPromises;
+          const realWriteFile = promises.writeFile;
+          let diskFull = false;
+          promises.writeFile = (async (path: Parameters<typeof realWriteFile>[0], ...rest: unknown[]) => {
+            if (diskFull && isShard(String(path))) {
+              throw Object.assign(new Error(`ENOSPC: no space left on device, open '${String(path)}'`), {
+                code: "ENOSPC",
+                errno: -28,
+                syscall: "open",
+              });
+            }
+            return (realWriteFile as (...args: unknown[]) => Promise<void>)(path, ...rest);
+          }) as typeof realWriteFile;
+          syncBuiltinESMExports();
+          const outcome = async (flush: () => Promise<void>) =>
+            flush().then(
+              () => "written",
+              (error: { code?: string }) => error.code,
+            );
+          let onNode: unknown[];
+          try {
+            const nodeDir = useNodeFolder(nodeWritten);
+            const db = await computer.openStore();
+            diskFull = true;
+            await computer.addMessage(db, "full-1", "c1", "written once there is room");
+            const refused = await outcome(() => db._fileStore.flush());
+            diskFull = false;
+            const later = await outcome(() => db._fileStore.flush());
+            await db._fileStore.close();
+            onNode = [refused, later, filesInFolder(join(nodeDir, "storage"))];
+          } finally {
+            promises.writeFile = realWriteFile;
+            syncBuiltinESMExports();
+          }
+          // The phone: the storage's quota is used up for message shards.
+          const backend = MemoryBackend.fromFolder(nodeWritten);
+          const phone = await openPhone(backend);
+          const scenario = await phone.loadScenario();
+          const db = await scenario.openStore();
+          backend.refuseWrite = (path) => isShard(path);
+          await scenario.addMessage(db, "full-1", "c1", "written once there is room");
+          const refused = await outcome(() => db._fileStore.flush());
+          backend.refuseWrite = null;
+          const later = await outcome(() => db._fileStore.flush());
+          await db._fileStore.close();
+          await phone.deviceFiles.flushDeviceFiles();
+          assert.deepEqual([refused, later], ["ENOSPC", "written"]);
+          assert.deepEqual([refused, later], onNode.slice(0, 2));
+          assertSameFiles(onNode[2] as Map<string, Uint8Array>, backend.filesUnder("storage"));
+          assert.ok(![...backend.files.keys()].some((path) => path.includes(".tmp-")), "no temporary file is left");
+        },
+      },
+      {
+        name: "synchronous changes reach the storage in order after they return, and the host's wait ends when they have",
+        run: async () => {
+          const backend = new MemoryBackend();
+          const phone = await openPhone(backend);
+          backend.calls.length = 0;
+          const { fs } = phone;
+          fs.mkdirSync(`${PHONE_DATA}/queue/inner`, { recursive: true });
+          fs.writeFileSync(`${PHONE_DATA}/queue/a.json`, "a");
+          fs.renameSync(`${PHONE_DATA}/queue/a.json`, `${PHONE_DATA}/queue/inner/a.json`);
+          fs.writeFileSync(`${PHONE_DATA}/queue/b.json`, "b");
+          fs.rmSync(`${PHONE_DATA}/queue/b.json`);
+          fs.writeFileSync(`${PHONE_DATA}/queue/c.json`, "c");
+          // The list changed at once; the storage has nothing yet.
+          assert.deepEqual(fs.readdirSync(`${PHONE_DATA}/queue`), ["c.json", "inner"]);
+          assert.equal(backend.files.size, 0);
+          assert.ok(phone.deviceFiles.deviceFileStats().queued > 0);
+          await phone.deviceFiles.flushDeviceFiles();
+          assert.equal(phone.deviceFiles.deviceFileStats().queued, 0);
+          assert.deepEqual(backend.calls, [
+            "makeFolder queue",
+            "makeFolder queue/inner",
+            "write queue/a.json",
+            "rename queue/a.json queue/inner/a.json",
+            "write queue/b.json",
+            "remove queue/b.json",
+            "write queue/c.json",
+          ]);
+          assert.deepEqual([...backend.files.keys()].sort(), ["queue/c.json", "queue/inner/a.json"]);
+          assert.equal(backend.mostAtOnce, 1);
+          // A refused synchronous write: the call returned, the host's wait reports it, and the name is gone again.
+          backend.refuseWrite = () => true;
+          fs.writeFileSync(`${PHONE_DATA}/queue/d.json`, "d");
+          assert.equal(fs.existsSync(`${PHONE_DATA}/queue/d.json`), true);
+          await assert.rejects(phone.deviceFiles.flushDeviceFiles(), { code: "ENOSPC", syscall: "write" });
+          assert.equal(fs.existsSync(`${PHONE_DATA}/queue/d.json`), false);
+          await phone.deviceFiles.flushDeviceFiles();
+        },
+      },
+      {
+        name: "what the layer holds: the file list per 1,000 files, and a large chat's bytes before, during and after",
+        run: async () => {
+          setFlagsFromString("--expose_gc");
+          const gc = runInNewContext("gc") as () => void;
+          const heap = () => {
+            gc();
+            gc();
+            return process.memoryUsage().heapUsed;
+          };
+          const many = new MemoryBackend();
+          for (let index = 0; index < 20_000; index += 1) {
+            many.files.set(`storage/tables/chats/chat-${String(index).padStart(6, "0")}.json`, new Uint8Array(0));
+          }
+          many.folders.add("storage").add("storage/tables").add("storage/tables/chats");
+          const phone = await startPhone();
+          const before = heap();
+          await phone.deviceFiles.openDeviceFiles(many, PHONE_DATA);
+          const perThousand = Math.round((heap() - before) / 20);
+          console.log(`file list: ${perThousand} bytes per 1,000 files`);
+          assert.ok(perThousand < 1_000_000, `${perThousand} bytes per 1,000 files`);
+
+          // A chat whose message shard is a few megabytes.
+          const big = useNodeFolder(nodeWritten);
+          const nodeDb = await computer.openStore();
+          for (let index = 0; index < 400; index += 1) {
+            const id = `big-${String(index).padStart(4, "0")}`;
+            await computer.addMessage(nodeDb, id, "c4", `${index} ${"long reply ".repeat(900)}`);
+          }
+          await nodeDb._fileStore.close();
+          const shardFile = `${encodeShardKey("c4")}.json`;
+          const shardBytes = readFileSync(join(big, "storage", "tables", "messages", shardFile)).byteLength;
+          assert.ok(shardBytes > 3_000_000, `${shardBytes} bytes`);
+
+          useNodeFolder(big);
+          let started = performance.now();
+          const nodeStore = await computer.openStore();
+          const nodeOpenMs = performance.now() - started;
+          started = performance.now();
+          await computer.chatMessages(nodeStore, "c4");
+          const nodeLoadMs = performance.now() - started;
+          await nodeStore._fileStore.close();
+
+          const backend = MemoryBackend.fromFolder(big);
+          const bigPhone = await openPhone(backend);
+          const scenario = await bigPhone.loadScenario();
+          const { deviceFileStats } = bigPhone.deviceFiles;
+          started = performance.now();
+          const db = await scenario.openStore();
+          const phoneOpenMs = performance.now() - started;
+          await tick();
+          const beforeLoad = deviceFileStats();
+          started = performance.now();
+          const rows = await scenario.chatMessages(db, "c4");
+          const phoneLoadMs = performance.now() - started;
+          const during = deviceFileStats();
+          await tick();
+          const after = deviceFileStats();
+          console.log(
+            `a ${shardBytes}-byte chat: ${beforeLoad.readableBytes} bytes held before its load, ` +
+              `${during.peakReadableBytes} at most during it, ${after.readableBytes} after`,
+          );
+          console.log(
+            `open the store: Node on disk ${nodeOpenMs.toFixed(0)} ms, phone layer in memory ${phoneOpenMs.toFixed(0)} ms; ` +
+              `load the chat: ${nodeLoadMs.toFixed(0)} ms and ${phoneLoadMs.toFixed(0)} ms`,
+          );
+          assert.equal(rows.length, 405);
+          assert.equal(beforeLoad.readableBytes, 0);
+          assert.ok(during.peakReadableBytes >= shardBytes, `${during.peakReadableBytes} held during the load`);
+          assert.equal(after.readableBytes, 0);
+          await db._fileStore.close();
+        },
+      },
+    ]);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+    await temp.remove();
+  }
+}
