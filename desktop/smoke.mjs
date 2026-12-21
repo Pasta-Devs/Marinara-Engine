@@ -222,18 +222,18 @@ async function closeWindow() {
 
 /**
  * Clicks an item of the tray's menu the way a person does (Electron flips a checkbox before its handler runs), and
- * returns whether the item is now checked. The menu comes from main.mjs's export, which only code running in the
- * app's own process can import; the window cannot.
+ * returns whether the item is checked in the menu the app then shows. The menu comes from main.mjs's export, which
+ * only code running in the app's own process can import; the window cannot.
  * @param {string} id
  * @param {{ click?: boolean }} [options] click: false only reads the item.
  */
 async function trayItem(id, { click = true } = {}) {
   return app?.evaluate(({ app: shell }, [itemId, press]) => {
     const main = process.getBuiltinModule("node:path").join(shell.getAppPath(), "main.mjs");
-    const { trayMenu } = process.getBuiltinModule("node:module").createRequire(main)(main);
-    const item = trayMenu.getMenuItemById(itemId);
-    if (press) item.click();
-    return item.checked;
+    // The module's live exports: a click can set a new menu.
+    const exports = process.getBuiltinModule("node:module").createRequire(main)(main);
+    if (press) exports.trayMenu.getMenuItemById(itemId).click();
+    return exports.trayMenu.getMenuItemById(itemId).checked;
   }, /** @type {[string, boolean]} */ ([id, click]));
 }
 
@@ -711,6 +711,16 @@ try {
   await app?.evaluate(({ app: shell }) => {
     shell.relaunch = (options) => void process.stdout.write(`[smoke] relaunch requested ${JSON.stringify(options)}\n`);
   });
+  // A switch that cannot be saved (a folder in the way of the new file) is set back and says so, with no restart.
+  mkdirSync(`${settingsFile}.tmp`);
+  assert.equal(await trayItem("hardware-acceleration"), true, "a switch that cannot be saved is set back");
+  for (let waited = 0; (await shown()).length === 0 && waited < 10_000; waited += 100) await sleep(100);
+  await sleep(500);
+  assert.deepEqual(await shown(), ["Marinara Engine could not save this setting, so it is unchanged."]);
+  assert.equal(readSettings().hardwareAcceleration, true, "the saved switch is unchanged");
+  rmSync(`${settingsFile}.tmp`, { recursive: true, maxRetries: 10 });
+  console.log("[smoke] A switch that could not be saved was set back with a message and asked for no restart.");
+  await catchNotices();
   assert.equal(await trayItem("hardware-acceleration"), false);
   assert.equal(readSettings().hardwareAcceleration, false, "the hardware acceleration switch is saved");
   for (let waited = 0; (await shown()).length === 0 && waited < 10_000; waited += 100) await sleep(100);

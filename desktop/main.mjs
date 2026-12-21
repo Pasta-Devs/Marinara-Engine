@@ -75,8 +75,8 @@ const settingsFolder = dataDir ? dirname(envFile) : root;
 const logFile = dataDir ? join(dataDir, "logs", "server.log") : null;
 const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
 
-// The words the shell shows: its tray menu, the notice the first time the window closes and the app stays, and the
-// restart question.
+// The words the shell shows: its tray menu, the notice the first time the window closes and the app stays, the
+// restart question and the message when a setting cannot be saved.
 // ponytail: English only, because the shell has no translations yet. The upgrade path is the client's locale catalogs
 // (packages/client/src/localization/locales), read here for app.getPreferredSystemLanguages().
 const text = {
@@ -95,6 +95,7 @@ const text = {
   restartDetail: "The change takes effect the next time Marinara Engine starts.",
   restartNow: "Restart now",
   restartLater: "Later",
+  notSaved: "Marinara Engine could not save this setting, so it is unchanged.",
 };
 
 // The shell's own settings, in one file in the user-data folder. They are read before the app is ready, because
@@ -121,15 +122,20 @@ function readSettings() {
 }
 const settings = readSettings();
 
-/** Writes the settings to a new file and renames it over the old one, so a crash mid-write leaves the old file whole. */
+/**
+ * Writes the settings to a new file and renames it over the old one, so a crash mid-write leaves the old file whole.
+ * Returns the error when it could not.
+ */
 function saveSettings() {
   const temporary = `${settingsFile}.tmp`;
   try {
     mkdirSync(dirname(settingsFile), { recursive: true });
     writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`, { flush: true });
     renameSync(temporary, settingsFile);
+    return null;
   } catch (error) {
     process.stderr.write(`\n  [WARN] Could not save the desktop app's settings in ${settingsFile}: ${error}\n\n`);
+    return error;
   }
 }
 
@@ -380,11 +386,7 @@ function updateTrayMenu() {
       label: text.keepRunning,
       type: "checkbox",
       checked: settings.keepRunning,
-      click: (item) => {
-        settings.keepRunning = item.checked;
-        saveSettings();
-        updateTrayMenu();
-      },
+      click: (item) => void changeSetting("keepRunning", item.checked),
     },
     {
       id: "hardware-acceleration",
@@ -399,16 +401,33 @@ function updateTrayMenu() {
   tray?.setContextMenu(trayMenu);
 }
 
+/** A message box in front: on macOS a menu bar menu does not bring the app forward, so it would open behind others. */
+function showMessage(/** @type {Electron.MessageBoxOptions} */ options) {
+  if (process.platform === "darwin" && !hidden) app.focus({ steal: true });
+  return dialog.showMessageBox(options);
+}
+
+/**
+ * Sets a switch from the tray menu and saves it. One that cannot be saved is set back with a message, because the next
+ * start would not have it. Returns whether it was saved.
+ * @param {"keepRunning" | "hardwareAcceleration"} key
+ * @param {boolean} on
+ */
+function changeSetting(key, on) {
+  const before = settings[key];
+  settings[key] = on;
+  const error = saveSettings();
+  if (error) settings[key] = before;
+  updateTrayMenu();
+  if (error) void showMessage({ type: "error", message: text.notSaved, detail: String(error) });
+  return !error;
+}
+
 /** Saves the hardware acceleration switch and offers the restart it needs. */
 async function changeHardwareAcceleration(/** @type {boolean} */ on) {
-  settings.hardwareAcceleration = on;
-  saveSettings();
-  updateTrayMenu();
-  // Back to what this run started with: there is nothing to restart for.
-  if (on === hardwareAcceleration) return;
-  // A menu bar menu does not bring the app forward, and its question would open behind other apps.
-  if (process.platform === "darwin" && !hidden) app.focus({ steal: true });
-  const { response } = await dialog.showMessageBox({
+  // Not saved, or back to what this run started with: there is nothing to restart for.
+  if (!changeSetting("hardwareAcceleration", on) || on === hardwareAcceleration) return;
+  const { response } = await showMessage({
     type: "question",
     message: text.restartQuestion(on),
     detail: text.restartDetail,
@@ -553,11 +572,14 @@ function stopServer() {
 /**
  * Windows ends a session (shut down, restart, sign out) without before-quit: Electron tells every window, then ends
  * the app and its child processes as soon as the handlers return (native_window_views_win.cc in Electron). So the
- * server is asked to stop here and this waits for it, up to Quit's bound. The window is left alone: it may be the one
- * whose message is being handled.
+ * server is asked to stop here and this waits for it, up to Quit's bound. While it waits, nothing else in this process
+ * runs: a server still starting, which may not listen for the stop message yet and whose ready message cannot arrive,
+ * is asked again every second, and one still running at the bound is ended, as Quit's timer would. The window is left
+ * alone: it may be the one whose message is being handled.
  */
 function stopServerBeforeSessionEnds() {
   const child = server;
+  const starting = !serverReady;
   if (!quitting) {
     quitting = true;
     askServerToStop();
@@ -572,7 +594,11 @@ function stopServerBeforeSessionEnds() {
   };
   const pause = new Int32Array(new SharedArrayBuffer(4));
   const deadline = Date.now() + STOP_TIMEOUT_MS;
-  while (child && running() && Date.now() < deadline) Atomics.wait(pause, 0, 0, 50);
+  for (let waited = 50; child && running() && Date.now() < deadline; waited += 50) {
+    Atomics.wait(pause, 0, 0, 50);
+    if (starting && waited % 1000 === 0 && child.connected) child.send(STOP_MESSAGE);
+  }
+  if (child && running()) child.kill("SIGKILL");
 }
 
 /**
