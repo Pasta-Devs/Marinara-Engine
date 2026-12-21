@@ -19,6 +19,8 @@ const FILES = {
     'import { runLocalModel } from "../services/sidecar/local-model.js";',
     'import { idD } from "../services/uses-uuid.js";',
     'import { resizeE } from "../services/uses-sharp.js";',
+    // Not installed. The probe bundles twice, the second time without uses-uuid.ts's randomUUID, and finds it both times.
+    'import "left-out-package";',
     "export const registerRoutes = () => [hashA(), readB(), encodeC(), runLocalModel(), idD(), resizeE()];",
   ],
   "services/uses-node.ts": [
@@ -202,7 +204,16 @@ try {
           sharp: [{ importer: at("services/uses-sharp.ts"), kind: "dynamic-import" }],
         });
         assert.equal(report.totals.stubbedPackages, 1);
-        assert.deepEqual(report.unresolved, []);
+        assert.equal(
+          report.unresolved.some((entry) => entry.specifier === "sharp"),
+          false,
+        );
+      },
+    },
+    {
+      name: "a package that is not installed is recorded once, though the probe bundles again",
+      run: () => {
+        assert.deepEqual(report.unresolved, [{ specifier: "left-out-package", importer: at("routes/index.ts") }]);
       },
     },
     {

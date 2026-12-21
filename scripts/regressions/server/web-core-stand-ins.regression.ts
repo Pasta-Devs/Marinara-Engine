@@ -359,6 +359,8 @@ try {
     {
       name: "what the phone build lacks throws an error that names it",
       run: () => {
+        const loop: Record<string, unknown> = {};
+        loop.self = loop;
         const lacks: [() => unknown, RegExp][] = [
           [() => crypto.createHash("md5"), /createHash\("md5"\) is not available/u],
           [() => crypto.createHmac("sha512", "k"), /createHmac\("sha512"\) is not available/u],
@@ -369,6 +371,8 @@ try {
           [() => path.win32.join, /win32\.join is not available/u],
           [() => url.fileURLToPath("file:///a", { windows: true }), /windows: true is not available/u],
           [() => util.isDeepStrictEqual(new Map(), new Map()), /does not compare Map values/u],
+          [() => util.isDeepStrictEqual(loop, { self: { self: {} } }), /contains itself/u],
+          [() => util.isDeepStrictEqual({ self: { self: {} } }, loop), /contains itself/u],
         ];
         for (const [run, message] of lacks) assert.throws(run, message);
         assert.equal(crypto.default.randomInt, crypto.randomInt);
@@ -493,6 +497,9 @@ try {
         const symbol = Symbol("s");
         const sparse = [1, , 3];
         const bare = Object.assign(Object.create(null), { a: 1 });
+        // middle is an outer value on one side and an inner one on the other, which is not a value that contains itself.
+        const middle = { n: { n: 1 } };
+        const outer = { n: middle };
         const pairs: [unknown, unknown][] = [
           [1, 1],
           [NaN, NaN],
@@ -522,6 +529,8 @@ try {
           [{ [symbol]: 1 }, { [symbol]: 2 }],
           [[], {}],
           [JSON.parse('{"b":2,"a":1}'), { a: 1, b: 2 }],
+          [outer, middle],
+          [middle, outer],
         ];
         for (const [index, [a, b]] of pairs.entries()) {
           assert.equal(util.isDeepStrictEqual(a, b), nodeUtil.isDeepStrictEqual(a, b), `pair ${index}`);
@@ -538,6 +547,23 @@ try {
           [nodeUtil.promisify.custom]: async () => "its own",
         });
         assert.equal(await util.promisify(own)(), await nodeUtil.promisify(own)());
+        // What promisify returns is its own promisify.custom version, so promisifying it again gives it back and adds no
+        // second callback. Each side gets its own functions, since Node marks the ones it is given.
+        const promisifiedTwice = (promisify: typeof nodeUtil.promisify) => {
+          const lastCallback = (...args: unknown[]) => (args.at(-1) as (error: null, value: number) => void)(null, 1);
+          const withOwn = Object.assign((done: (error: null, value: string) => void) => done(null, "by callback"), {
+            [nodeUtil.promisify.custom]: async () => "its own",
+          });
+          const once = [promisify(lastCallback), promisify(withOwn)] as (() => Promise<unknown>)[];
+          const twice = once.map((promisified) => promisify(promisified) as () => Promise<unknown>);
+          return { same: twice.map((promisified, index) => promisified === once[index]), twice };
+        };
+        const [web, node] = [promisifiedTwice(util.promisify), promisifiedTwice(nodeUtil.promisify)];
+        assert.deepEqual(web.same, node.same);
+        assert.deepEqual(
+          await Promise.all(web.twice.map((promisified) => promisified())),
+          await Promise.all(node.twice.map((promisified) => promisified())),
+        );
       },
     },
     {

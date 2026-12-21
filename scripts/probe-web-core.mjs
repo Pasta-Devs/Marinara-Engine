@@ -659,6 +659,8 @@ async function bundleCore(root, entries, aliases) {
   const plugin = {
     name: "web-core-probe",
     setup(probe) {
+      // bundleWithSwitch may bundle again, which runs setup again: only the last bundle's list counts.
+      unresolved.length = 0;
       probe.onResolve({ filter: /\.(?:node|wasm)$/ }, (args) => ({ path: `native:${args.path}`, external: true }));
       // esbuild reads import(`./x/${name}.js`) as a glob and fails when nothing matches. The probe reports computed
       // imports from the syntax tree instead, so a tag keeps esbuild from expanding them.

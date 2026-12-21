@@ -18,7 +18,10 @@ const enumerableSymbols = (value: object) =>
  */
 export function isDeepStrictEqual(val1: unknown, val2: unknown, options?: NodeUtil.IsDeepStrictEqualOptions): boolean {
   if (options?.skipPrototype) throw unavailable("does not take skipPrototype");
-  const open = new Set<object>();
+  // The objects being compared on each side, outermost first. An object can be outer on one side and inner on the
+  // other without containing itself, so each side keeps its own.
+  const openA = new Set<object>();
+  const openB = new Set<object>();
   const equal = (a: unknown, b: unknown): boolean => {
     if (Object.is(a, b)) return true;
     if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
@@ -26,7 +29,7 @@ export function isDeepStrictEqual(val1: unknown, val2: unknown, options?: NodeUt
     if (tagOf(a) !== "[object Object]" && tagOf(a) !== "[object Array]") {
       throw unavailable(`does not compare ${tagOf(a).slice(8, -1)} values`);
     }
-    if (open.has(a) || open.has(b)) throw unavailable("does not compare a value that contains itself");
+    if (openA.has(a) || openB.has(b)) throw unavailable("does not compare a value that contains itself");
     const keys = Object.keys(a);
     const symbols = enumerableSymbols(a);
     if (keys.length !== Object.keys(b).length || symbols.length !== enumerableSymbols(b).length) return false;
@@ -34,10 +37,11 @@ export function isDeepStrictEqual(val1: unknown, val2: unknown, options?: NodeUt
     const record = (value: object) => value as Record<PropertyKey, unknown>;
     const names = [...keys, ...symbols];
     if (!names.every((name) => Object.prototype.propertyIsEnumerable.call(b, name))) return false;
-    open.add(a).add(b);
+    openA.add(a);
+    openB.add(b);
     const same = names.every((name) => equal(record(a)[name], record(b)[name]));
-    open.delete(a);
-    open.delete(b);
+    openA.delete(a);
+    openB.delete(b);
     return same;
   };
   return equal(val1, val2);
@@ -45,16 +49,20 @@ export function isDeepStrictEqual(val1: unknown, val2: unknown, options?: NodeUt
 
 const custom = Symbol.for("nodejs.util.promisify.custom");
 type Callback = (error: unknown, value?: unknown) => void;
+// As Node does, what promisify returns is its own promisify.custom version, so promisifying it again gives it back
+// instead of adding a second callback.
+const ownVersion = (promisified: object) =>
+  Object.defineProperty(promisified, custom, { value: promisified, configurable: true });
 
 function promisifyFunction(original: (...args: unknown[]) => void) {
   const own = (original as unknown as Record<symbol, unknown>)[custom];
-  if (typeof own === "function") return own;
-  return function (this: unknown, ...args: unknown[]) {
+  if (typeof own === "function") return ownVersion(own);
+  return ownVersion(function (this: unknown, ...args: unknown[]) {
     return new Promise((resolve, reject) => {
       const callback: Callback = (error, value) => (error ? reject(error) : resolve(value));
       original.call(this, ...args, callback);
     });
-  };
+  });
 }
 promisifyFunction.custom = custom;
 
