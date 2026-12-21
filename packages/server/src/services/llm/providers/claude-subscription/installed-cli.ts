@@ -225,7 +225,9 @@ export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
     if (personAction.getStore()) {
       if (inFlight) return inFlight;
       const install = await lookAgain();
-      return install ? install.path : start(build);
+      if (install) return install.path;
+      // Another caller may have finished the download while this one looked; start() joins one still running.
+      return sources.downloaded(build) ?? start(build);
     }
     throw new Error(
       inFlight

@@ -436,6 +436,26 @@ await runNamedCases([
         const [a, b] = await Promise.all([first, second]);
         assert.deepEqual(a, b);
         assert.equal(requests.length, 1);
+
+        // A caller still looking for an installed Claude Code while another caller's whole download runs uses it.
+        let fresh = false;
+        let looking: (() => void) | undefined;
+        let holdLook = true;
+        const late = setup(join(dirname(root), "late"), {
+          forgetInstall: () => (fresh = true),
+          findInstall: async () => {
+            if (fresh && holdLook) await new Promise<void>((done) => (looking = done));
+            fresh = false;
+            return null;
+          },
+        });
+        const slow = asPerson(late.resolver);
+        while (!looking) await new Promise((done) => setTimeout(done, 1));
+        holdLook = false;
+        const done = await asPerson(late.resolver);
+        looking();
+        assert.deepEqual(await slow, done);
+        assert.equal(late.requests.length, 1, "no second download");
       }),
   },
   {
