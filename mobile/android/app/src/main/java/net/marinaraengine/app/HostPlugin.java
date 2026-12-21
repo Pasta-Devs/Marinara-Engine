@@ -1,37 +1,57 @@
 package net.marinaraengine.app;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
 import android.view.View;
+import android.view.Window;
 import android.webkit.CookieManager;
 import android.webkit.HttpAuthHandler;
+import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebViewDatabase;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
+import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import javax.net.ssl.SSLException;
 
 /**
@@ -40,7 +60,9 @@ import javax.net.ssl.SSLException;
  * <p>Capacitor's bridge serves only the app's own origin (https://localhost), where the connect screen runs. The app's
  * capacitor.config.json names no server.url and no allowNavigation, so Bridge.setAllowedOriginRules gives the bridge
  * script and its message listener to that origin alone. The chosen Engine loads into the same web view without the
- * bridge. The web view's pages stay on those two origins: any other page opens in the system browser.
+ * bridge. The web view's pages stay on those two origins: any other page opens in the system browser. The Engine's page
+ * gets one narrow channel of its own instead (EngineChannel): saving the files it downloads, and its colors for the
+ * system bars. Its microphone requests over https go to Android's permission dialog when they come.
  */
 @CapacitorPlugin(name = "Host")
 public class HostPlugin extends Plugin {
@@ -65,12 +87,26 @@ public class HostPlugin extends Plugin {
     private volatile boolean resetHistory;
 
     private OnBackPressedCallback back;
+    private EngineChannel channel;
+    private Ask microphone;
+    private Ask storage;
+    /** Whether the page under the system bars is light, so their icons are dark. UI thread. */
+    private boolean lightBars;
 
     @Override
     public void load() {
         saved = preferences().getString(ADDRESS, null);
         autoConnect = saved != null;
         getBridge().setWebViewClient(new HostWebViewClient(getBridge()));
+        // Permission launchers must be registered while the activity is created, which is when plugins load.
+        microphone = new Ask(getActivity(), Manifest.permission.RECORD_AUDIO);
+        storage = new Ask(getActivity(), Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        channel = new EngineChannel(this, pageScript());
+        if (saved != null && bridgeStaysHome()) channel.attach(saved);
+        getBridge().getWebView().setDownloadListener(channel::onDownloadStart);
+        // Capacitor sets its own chrome client after the plugins load, so this one goes on right after.
+        HostChromeClient chrome = new HostChromeClient(getBridge());
+        getBridge().executeOnMainThread(() -> getBridge().getWebView().setWebChromeClient(chrome));
         // Back goes through the web view's history, then leaves the app.
         back = new OnBackPressedCallback(false) {
             @Override
@@ -91,6 +127,14 @@ public class HostPlugin extends Plugin {
     protected void handleOnPause() {
         // The Engine's sign-in cookie lasts a year: write it to disk before Android may stop the app.
         CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void handleOnConfigurationChanged(Configuration newConfig) {
+        // After a rotation or a switch to dark mode the SystemBars plugin sets its configured style again, in a post on
+        // the decor view. Posting twice puts the page's own style back after it.
+        View decor = getActivity().getWindow().getDecorView();
+        decor.post(() -> decor.post(this::applyBars));
     }
 
     /** What the connect screen shows when it opens: the saved address, whether to open it, and why it is showing. */
@@ -127,6 +171,7 @@ public class HostPlugin extends Plugin {
         getBridge()
             .executeOnMainThread(() -> {
                 saved = check.origin;
+                channel.attach(check.origin);
                 onHost = true;
                 resetHistory = true;
                 getBridge().getWebView().loadUrl(check.origin + "/");
@@ -139,6 +184,9 @@ public class HostPlugin extends Plugin {
         autoConnect = false;
         onHost = false;
         resetHistory = true;
+        channel.leave();
+        // The connect screen is dark.
+        setLightBars(false);
         getBridge().getWebView().loadUrl(getBridge().getLocalUrl() + "/");
     }
 
@@ -156,6 +204,99 @@ public class HostPlugin extends Plugin {
 
     private SharedPreferences preferences() {
         return getContext().getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+    }
+
+    /** The Engine page's half of the channel, res/raw/engine_page.js. */
+    private String pageScript() {
+        try (InputStream in = getContext().getResources().openRawResource(R.raw.engine_page)) {
+            ByteArrayOutputStream text = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int read; (read = in.read(buffer)) != -1; ) text.write(buffer, 0, read);
+            return text.toString("UTF-8");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // The system bars, the storage permission and the microphone
+
+    /** Light icons on a dark page, dark icons on a light one, in the status bar and the navigation bar. UI thread. */
+    void setLightBars(boolean light) {
+        lightBars = light;
+        applyBars();
+    }
+
+    private void applyBars() {
+        Window window = getActivity().getWindow();
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(lightBars);
+        bars.setAppearanceLightNavigationBars(lightBars);
+    }
+
+    /**
+     * Whether the app may write to the shared Downloads folder. Android 10 and later need no permission for a new file
+     * there (MediaStore); Android 8 and 9 ask for the storage permission the first time a file is saved. UI thread.
+     */
+    void askForStorage(Consumer<Boolean> then) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) then.accept(true);
+        else storage.then(getContext(), then);
+    }
+
+    /** A runtime permission, asked for when something needs it. Everyone who waits hears the one answer. */
+    private static final class Ask {
+
+        private final String permission;
+        private final ActivityResultLauncher<String> launcher;
+        private final List<Consumer<Boolean>> waiting = new ArrayList<>();
+
+        Ask(AppCompatActivity activity, String permission) {
+            this.permission = permission;
+            launcher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                List<Consumer<Boolean>> answered = new ArrayList<>(waiting);
+                waiting.clear();
+                for (Consumer<Boolean> then : answered) then.accept(granted);
+            });
+        }
+
+        void then(Context context, Consumer<Boolean> then) {
+            if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+                then.accept(true);
+                return;
+            }
+            waiting.add(then);
+            if (waiting.size() == 1) launcher.launch(permission);
+        }
+    }
+
+    /** Capacitor's chrome client, which also lets the Engine's page use the microphone over https. */
+    private class HostChromeClient extends BridgeWebChromeClient {
+
+        HostChromeClient(Bridge bridge) {
+            super(bridge);
+        }
+
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            String[] resources = request.getResources();
+            Uri from = request.getOrigin();
+            boolean engineMicrophone =
+                onHost &&
+                resources.length == 1 &&
+                PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]) &&
+                from != null &&
+                "https".equalsIgnoreCase(from.getScheme()) &&
+                sameOrigin(from, saved);
+            if (!engineMicrophone) {
+                // Capacitor's rules, unchanged: the camera and the microphone for the app's own origin only.
+                super.onPermissionRequest(request);
+                return;
+            }
+            // Android asks the user now, unless the app already has the permission or the user said not to ask again.
+            microphone.then(getContext(), granted -> {
+                if (granted) request.grant(resources);
+                else request.deny();
+            });
+        }
     }
 
     private void openOutside(Uri url) {
@@ -283,6 +424,7 @@ public class HostPlugin extends Plugin {
         if (handler.useHttpAuthUsernamePassword()) {
             String[] remembered = passwords.getHttpAuthUsernamePassword(host, realm);
             if (remembered != null && remembered[0] != null && remembered[1] != null) {
+                channel.signedIn(host, remembered[0], remembered[1]);
                 handler.proceed(remembered[0], remembered[1]);
                 return;
             }
@@ -300,6 +442,8 @@ public class HostPlugin extends Plugin {
                 String secret = password.getText().toString();
                 if (remember.isChecked()) passwords.setHttpAuthUsernamePassword(host, realm, name, secret);
                 else passwords.clearHttpAuthUsernamePassword();
+                // The app's own requests for the Engine's files sign in the same way (EngineChannel).
+                channel.signedIn(host, name, secret);
                 handler.proceed(name, secret);
             })
             .setNegativeButton(R.string.sign_in_cancel, (dialog, which) -> handler.cancel())
@@ -340,6 +484,13 @@ public class HostPlugin extends Plugin {
             if (!web || sameOrigin(url, getBridge().getLocalUrl())) return super.shouldOverrideUrlLoading(view, request);
             openOutside(url);
             return true;
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            // Page loads under /api/ in the main frame, which may answer with a file that works once (EngineChannel).
+            WebResourceResponse engine = onHost ? channel.intercept(request) : null;
+            return engine != null ? engine : super.shouldInterceptRequest(view, request);
         }
 
         @Override
