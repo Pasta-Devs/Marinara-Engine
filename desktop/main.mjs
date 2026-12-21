@@ -88,10 +88,8 @@ const text = {
   stillRunning: "Marinara Engine is still running",
   whereItIs:
     process.platform === "win32"
-      ? "Its icon is in the notification area of the taskbar, under the arrow if Windows hides it. Click the icon to open the window again, or right-click it and choose Quit Marinara Engine."
-      : process.platform === "darwin"
-        ? "Its icon is in the menu bar. Click the icon to open the window again or to choose Quit Marinara Engine."
-        : "Its icon is in the system tray. Click the icon to open the window again, or open its menu and choose Quit Marinara Engine.",
+      ? "Its icon is in the notification area of the taskbar, under the arrow if Windows hides it. Click the icon to open the window again, or right-click it for Quit Marinara Engine."
+      : `Its icon is in the ${process.platform === "darwin" ? "menu bar" : "system tray"}. Its menu has Open Marinara Engine and Quit Marinara Engine.`,
   restartQuestion: (/** @type {boolean} */ on) =>
     `Restart Marinara Engine to turn hardware acceleration ${on ? "on" : "off"}?`,
   restartDetail: "The change takes effect the next time Marinara Engine starts.",
@@ -364,8 +362,9 @@ function trayIcon() {
 function createTray() {
   tray = new Tray(trayIcon());
   tray.setToolTip("Marinara Engine");
-  // Windows and Linux open the window on a click and show the menu on a right-click. On macOS a click shows the
-  // menu, as menu bar apps do.
+  // Windows opens the window on a click and shows the menu on a right-click. On macOS a click shows the menu, as menu
+  // bar apps do. On Linux a click opens the window in an XEmbed tray; a StatusNotifierItem host (KDE Plasma, Ubuntu's
+  // AppIndicator extension) shows the menu instead, because Electron's tray tells it there is no click action.
   if (process.platform !== "darwin") tray.on("click", openWindow);
   updateTrayMenu();
 }
