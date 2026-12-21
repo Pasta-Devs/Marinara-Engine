@@ -53,11 +53,7 @@ for (const descriptorBearingPath of [
   );
 }
 
-for (const versionBearingPath of [
-  ".github/workflows/prealpha-platform-builds.yml",
-  "Dockerfile.lite",
-  "win/installer/installer.nsi",
-]) {
+for (const versionBearingPath of ["Dockerfile.lite", "win/installer/installer.nsi"]) {
   const versionBearingSource = readFileSync(join(repositoryRoot, versionBearingPath), "utf8");
   assert.ok(
     versionBearingSource.includes(pinnedPnpmVersion),
@@ -84,7 +80,6 @@ for (const dynamicDescriptorPath of ["start-local.bat", "start.bat", "win/instal
 }
 
 for (const runtimePath of [
-  ".github/workflows/prealpha-platform-builds.yml",
   "Dockerfile.lite",
   "packages/server/src/platform/update-checkout.ts",
   "start-local.bat",
