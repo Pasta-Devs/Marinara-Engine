@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Lists what keeps the server's core from running inside a phone app's web view, with no Node (#11270, phase 2).
 // It bundles the core for the browser with esbuild, starting from the route table and the start-up work that app.ts and
-// index.ts do apart from Fastify and listening, and stops at packages/server/src/platform/: imports into that folder
-// are recorded, not followed, because a phone gets its own version of those modules. It reports the platform modules
-// the core reaches and what a phone needs of each, Node built-ins and globals outside platform/, every npm package and
-// whether it runs in a browser, code the page cannot load as is, and the bundle's size.
+// index.ts do apart from Fastify and listening, through the phone build's switch (scripts/web-core-switch.mjs) in probe
+// mode: an import into packages/server/src/platform/ follows the module's web version in platform-web/ when there is
+// one and is recorded otherwise, a Node built-in goes to its stand-in, and the packages a phone never loads to a stub.
+// It reports the platform modules the core reaches, which have a web version and what a phone needs of each, Node
+// built-ins without a stand-in and Node globals the switch does not supply, every npm package and whether it runs in a
+// browser, code the page cannot load as is, and the bundle's size.
 // It reports and never fails a build: node scripts/probe-web-core.mjs [--json] [--out <file.json>]
 // ponytail: the groups in PLATFORM_NEEDS and the capabilities in OFF_ON_PHONE are judged by hand from the code on
 // 2026-12-21, and a module or folder the tables do not name is reported as unclassified. Node globals are found in
@@ -15,12 +17,13 @@ import { builtinModules } from "node:module";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { build } from "esbuild";
 import ts from "typescript";
+import { bundleWithSwitch } from "./web-core-switch.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER = "packages/server/src/";
 const PLATFORM = `${SERVER}platform/`;
+const PLATFORM_WEB = `${SERVER}platform-web/`;
 const SHARED = "packages/shared/src/";
 const SHARED_ENTRY = `${SHARED}index.ts`;
 const ROUTE_TABLE = `${SERVER}routes/index.ts`;
@@ -646,25 +649,18 @@ function hasBrowserBuild(manifest) {
 }
 
 /**
- * Bundles the entries for a browser with esbuild. Imports into platform/ and Node built-ins that have no browser
- * stand-in become externals the analysis reads back; so does a package that is not installed.
+ * Bundles the entries for a browser with esbuild and the switch in probe mode. A package that is not installed and a
+ * native file become externals the analysis reads back.
  */
 async function bundleCore(root, entries, aliases) {
   const unresolved = [];
-  const platformEdges = [];
   const skip = { probeSkip: true };
   const rel = (path) => (isAbsolute(path) ? toPosix(relative(root, path)) : STDIN);
   const plugin = {
     name: "web-core-probe",
     setup(probe) {
-      probe.onResolve({ filter: /^\.\.?\// }, (args) => {
-        if (args.importer.includes("node_modules")) return undefined;
-        const importer = rel(args.importer);
-        const target = resolveSourceFile(root, importer, args.path);
-        if (!target?.startsWith(PLATFORM)) return undefined;
-        platformEdges.push({ importer, specifier: args.path, module: target });
-        return { path: `platform:${target}`, external: true };
-      });
+      // bundleWithSwitch may bundle again, which runs setup again: only the last bundle's list counts.
+      unresolved.length = 0;
       probe.onResolve({ filter: /\.(?:node|wasm)$/ }, (args) => ({ path: `native:${args.path}`, external: true }));
       // esbuild reads import(`./x/${name}.js`) as a glob and fails when nothing matches. The probe reports computed
       // imports from the syntax tree instead, so a tag keeps esbuild from expanding them.
@@ -676,9 +672,9 @@ async function bundleCore(root, entries, aliases) {
         return { contents, loader: args.path.endsWith("x") ? "tsx" : "ts" };
       });
       probe.onResolve({ filter: /^[^./]/ }, async (args) => {
-        if (args.pluginData?.probeSkip || args.kind === "entry-point" || /^[A-Za-z]:[\\/]/u.test(args.path)) {
-          return undefined;
-        }
+        // The switch decides Node built-ins.
+        if (args.pluginData?.probeSkip || args.kind === "entry-point" || isBuiltin(args.path)) return undefined;
+        if (/^[A-Za-z]:[\\/]/u.test(args.path)) return undefined;
         if (aliases[args.path]) return { path: join(root, aliases[args.path]) };
         // Ask esbuild's own resolver first, so a package's browser field and export conditions still decide; only
         // what it cannot find becomes an external.
@@ -689,7 +685,6 @@ async function bundleCore(root, entries, aliases) {
           pluginData: skip,
         });
         if (errors.length === 0) return undefined;
-        if (isBuiltin(args.path)) return { path: `node:${args.path.replace(/^node:/u, "")}`, external: true };
         unresolved.push({ specifier: args.path, importer: rel(args.importer) });
         return { path: `unresolved:${args.path}`, external: true };
       });
@@ -699,22 +694,24 @@ async function bundleCore(root, entries, aliases) {
     const specifier = entry.startsWith("packages/") ? `./${entry}` : entry;
     return `export * as m${index} from ${JSON.stringify(specifier)};`;
   });
-  const result = await build({
-    absWorkingDir: root,
-    stdin: { contents: contents.join("\n"), resolveDir: root, sourcefile: STDIN, loader: "ts" },
-    bundle: true,
-    write: false,
-    outfile: "web-core.js",
-    platform: "browser",
-    format: "esm",
-    target: "es2022",
-    minify: true,
-    metafile: true,
-    logLevel: "silent",
-    define: { "process.env.NODE_ENV": '"production"' },
-    plugins: [plugin],
-  });
-  return { result, unresolved, platformEdges };
+  const { result, found } = await bundleWithSwitch(
+    {
+      stdin: { contents: contents.join("\n"), resolveDir: root, sourcefile: STDIN, loader: "ts" },
+      bundle: true,
+      write: false,
+      outfile: "web-core.js",
+      platform: "browser",
+      format: "esm",
+      target: "es2022",
+      minify: true,
+      metafile: true,
+      logLevel: "silent",
+      define: { "process.env.NODE_ENV": '"production"' },
+      plugins: [plugin],
+    },
+    { root, mode: "probe" },
+  );
+  return { result, unresolved, found };
 }
 
 /** The group a platform module falls in, or null. */
@@ -758,7 +755,7 @@ function packageHints(root, files) {
 }
 
 /** Turns esbuild's bundle and metafile into the report. */
-function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
+function analyze({ root, result, unresolved, found, entryPoints }) {
   const { inputs, outputs } = result.metafile;
   const output = Object.values(outputs)[0];
   const bytesIn = (file) => output.inputs[file]?.bytesInOutput ?? 0;
@@ -769,28 +766,40 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
   const firstParty = sorted([...parent.keys()].filter((file) => isFirstParty(file)));
   const read = (file) => readSourceFacts(readFileSync(join(root, file), "utf8"), file);
   const facts = new Map(firstParty.map((file) => [file, read(file)]));
-  const nodeEdges = (file) => (inputs[file]?.imports ?? []).filter((edge) => edge.path.startsWith("node:"));
 
-  // a. Every platform module reached, the names used from it and the first-party files that import it.
+  // a. Every platform module reached, the names used from it, the first-party files that import it and its web version.
   const platform = new Map();
   const recordPlatformUse = (module, importer, names, fromCore) => {
-    if (!platform.has(module)) platform.set(module, { names: new Set(), importers: new Set(), fromCore: false });
+    if (!platform.has(module)) {
+      platform.set(module, { names: new Set(), importers: new Set(), fromCore: false, webVersion: null, lacks: [] });
+    }
     const use = platform.get(module);
     for (const name of names) use.names.add(name);
     use.importers.add(importer);
     use.fromCore ||= fromCore;
   };
-  for (const { importer, specifier, module } of platformEdges) {
+  const platformEdges = [
+    ...found.webVersions,
+    ...found.missing
+      .filter((entry) => entry.kind === "platform")
+      .map((entry) => ({ ...entry, webVersion: entry.file })),
+  ];
+  for (const { importer, specifier, module, webVersion, names: lacks } of platformEdges) {
     const names = (facts.get(importer)?.imports ?? [])
       .filter((imported) => imported.specifier === specifier)
       .flatMap((imported) => imported.names);
     if (importer !== STDIN) recordPlatformUse(module, importer, names, core.has(importer));
+    else if (!platform.has(module)) recordPlatformUse(module, importer, [], false);
+    const use = platform.get(module);
+    use.webVersion ??= webVersion ?? null;
+    use.lacks = sorted(new Set([...use.lacks, ...(lacks ?? [])]));
   }
   for (const start of entryPoints.startImports) {
     if (start.module.startsWith(PLATFORM)) {
       recordPlatformUse(start.module, start.file, start.names, capabilityOf(start.module) === null);
     }
   }
+  for (const use of platform.values()) use.importers.delete(STDIN);
   const platformModules = [...platform]
     .map(([module, use]) => {
       const group = platformGroupOf(module);
@@ -802,6 +811,8 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
         unsure: group?.unsure ?? false,
         offCapability: capabilityOf(module)?.id ?? null,
         reachedFromCore: use.fromCore,
+        webVersion: use.webVersion,
+        webVersionLacks: use.lacks,
         names: sorted(use.names),
         importers: sorted(use.importers),
         ownNodeImports: sorted(new Set(own.imports.map((i) => i.specifier).filter(isBuiltin))),
@@ -820,26 +831,49 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
     modules: platformModules.filter((module) => module.group === group.group).map((module) => module.module),
   })).filter((group) => group.modules.length > 0);
 
-  // b. Node built-ins imported outside platform/, with the names used and one chain from an entry point.
+  // b. Every import of a Node built-in still without a stand-in, packages' imports included, and the stand-ins in use.
+  const missingBuiltins = found.missing
+    .filter((entry) => entry.kind === "builtin")
+    .map((entry) => ({
+      builtin: entry.module,
+      importer: entry.importer,
+      package: packageOf(entry.importer)?.name ?? null,
+      standInLacks: entry.names ?? [],
+      reachedFromCore: core.has(entry.importer),
+    }));
+  const standIns = new Map();
+  for (const { builtin, standIn, importer } of found.standIns) {
+    if (!standIns.has(builtin)) standIns.set(builtin, { standIn, firstParty: new Set(), packages: new Set() });
+    const owner = packageOf(importer);
+    if (owner) standIns.get(builtin).packages.add(owner.name);
+    else standIns.get(builtin).firstParty.add(importer);
+  }
+  // The Node built-ins first-party files import outside platform/, read from their source, with the names used, the
+  // ones still without a stand-in and one chain from an entry point. platform-web/ is the stand-ins' own folder.
   const nodeImports = firstParty
-    .filter((file) => nodeEdges(file).length > 0)
+    .filter((file) => !file.startsWith(PLATFORM_WEB))
     .map((file) => {
-      const builtins = sorted(new Set(nodeEdges(file).map((edge) => edge.path)));
       const names = {};
       for (const imported of facts.get(file).imports) {
         if (!isBuiltin(imported.specifier)) continue;
         const key = `node:${imported.specifier.replace(/^node:/u, "")}`;
         names[key] = sorted(new Set([...(names[key] ?? []), ...imported.names]));
       }
+      const builtins = sorted(Object.keys(names));
+      const withoutStandIn = sorted(
+        new Set(missingBuiltins.filter((entry) => entry.importer === file).map((entry) => entry.builtin)),
+      );
       return {
         file,
         builtins,
         names,
+        withoutStandIn,
         offCapability: capabilityOf(file)?.id ?? null,
         reachedFromCore: core.has(file),
         chain: chainTo(parent, file),
       };
-    });
+    })
+    .filter((entry) => entry.builtins.length > 0);
   const builtinUse = new Map();
   for (const entry of nodeImports) {
     for (const builtin of entry.builtins) {
@@ -914,7 +948,8 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
     })
     .sort((a, b) => b.bytes - a.bytes || compare(a.name, b.name));
 
-  // d. Node globals read outside platform/.
+  // d. Node globals read outside platform/, and those the switch does not supply.
+  const supplied = new Set(found.globals.names);
   const globalCounts = Object.fromEntries(NODE_GLOBALS.map((name) => [name, 0]));
   const guardedCounts = Object.fromEntries(NODE_GLOBALS.map((name) => [name, 0]));
   const globalFiles = [];
@@ -927,6 +962,7 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
     }
   }
   globalFiles.sort((a, b) => b.total - a.total || compare(a.file, b.file));
+  const notSupplied = Object.entries(globalCounts).filter(([name]) => !supplied.has(name));
 
   // e. Code loading a page cannot do as is.
   const codeLoading = [];
@@ -1002,6 +1038,12 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
 
   const nodeOnly = packageList.filter((entry) => entry.runs === "node-only");
   const byNeed = (need) => platformModules.filter((module) => module.need === need).length;
+  const hasWebVersion = (module) => module.webVersion !== null && module.webVersionLacks.length === 0;
+  const stubbed = new Map();
+  for (const { package: name, importer, kind } of found.nodeOnlyPackages) {
+    if (!stubbed.has(name)) stubbed.set(name, []);
+    stubbed.get(name).push({ importer, kind });
+  }
   return {
     entryPoints: { entries: entryPoints.entries, leftToHost: entryPoints.leftToHost },
     totals: {
@@ -1015,13 +1057,22 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
         none: byNeed("none"),
         unclassified: byNeed("unclassified"),
       },
+      platformModulesWithWebVersion: platformModules.filter(hasWebVersion).length,
+      platformModulesWithoutWebVersion: platformModules.filter((module) => !hasWebVersion(module)).length,
+      nodeBuiltinsWithoutStandIn: new Set(missingBuiltins.map((entry) => entry.builtin)).size,
+      nodeBuiltinsWithoutStandInWithCapabilitiesOff: new Set(
+        missingBuiltins.filter((entry) => entry.reachedFromCore).map((entry) => entry.builtin),
+      ).size,
       nodeImportsOutsidePlatform: nodeImports.reduce((sum, entry) => sum + entry.builtins.length, 0),
       nodeImportFilesOutsidePlatform: nodeImports.length,
+      nodeImportsWithoutStandIn: nodeImports.reduce((sum, entry) => sum + entry.withoutStandIn.length, 0),
       packages: packageList.length,
       nodeOnlyPackages: nodeOnly.length,
       nodeOnlyPackagesWithCapabilitiesOff: nodeOnly.filter((entry) => entry.reachedFromCore).length,
       nodeGlobals: Object.values(globalCounts).reduce((sum, count) => sum + count, 0),
       nodeGlobalFiles: globalFiles.length,
+      nodeGlobalsNotSupplied: notSupplied.reduce((sum, [, count]) => sum + count, 0),
+      stubbedPackages: stubbed.size,
       codeLoading: codeLoading.length,
       minifiedBytes: bundle.minifiedBytes,
       gzipBytes: bundle.gzipBytes,
@@ -1031,13 +1082,32 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
       byBuiltin: Object.fromEntries(
         [...builtinUse]
           .sort((a, b) => compare(a[0], b[0]))
-          .map(([builtin, use]) => [builtin, { names: sorted(use.names), files: use.files }]),
+          .map(([builtin, use]) => [
+            builtin,
+            { names: sorted(use.names), files: use.files, standIn: standIns.get(builtin)?.standIn ?? null },
+          ]),
       ),
       files: nodeImports,
+      standIns: Object.fromEntries(
+        [...standIns]
+          .sort((a, b) => compare(a[0], b[0]))
+          .map(([builtin, use]) => [
+            builtin,
+            { standIn: use.standIn, firstParty: sorted(use.firstParty), packages: sorted(use.packages) },
+          ]),
+      ),
+      withoutStandIn: missingBuiltins,
     },
+    stubbedPackages: Object.fromEntries([...stubbed].sort((a, b) => compare(a[0], b[0]))),
     packages: packageList,
     unresolved,
-    nodeGlobals: { counts: globalCounts, guardedByTypeof: guardedCounts, files: globalFiles },
+    nodeGlobals: {
+      counts: globalCounts,
+      guardedByTypeof: guardedCounts,
+      supplied: sorted(supplied),
+      notSupplied: Object.fromEntries(notSupplied),
+      files: globalFiles,
+    },
     codeLoading: { firstParty: codeLoading, packages: packageCodeLoading, bundlerWarnings },
     bundle,
     offOnPhone,
@@ -1053,8 +1123,8 @@ export async function probeWebCore({ root: givenRoot = repositoryRoot, entryPoin
   aliases ??= existsSync(join(root, SHARED_ENTRY)) ? { "@marinara-engine/shared": SHARED_ENTRY } : {};
   const started = performance.now();
   const modules = entryPoints.entries.map((entry) => entry.module);
-  const { result, unresolved, platformEdges } = await bundleCore(root, modules, aliases);
-  const report = analyze({ root, result, unresolved, platformEdges, entryPoints });
+  const { result, unresolved, found } = await bundleCore(root, modules, aliases);
+  const report = analyze({ root, result, unresolved, found, entryPoints });
   report.elapsedMs = Math.round(performance.now() - started);
   return report;
 }
@@ -1087,13 +1157,19 @@ export function formatSummary(report) {
     `First-party files reached: ${totals.firstPartyFiles}; with the capabilities a phone switches off: ` +
       `${totals.firstPartyFilesWithCapabilitiesOff}.`,
     `Platform modules reached: ${totals.platformModulesReached} of ${totals.platformModulesTotal} (web version ` +
-      `${needs.web}, off switch ${needs.off}, nothing ${needs.none}, unclassified ${needs.unclassified}).`,
+      `${needs.web}, off switch ${needs.off}, nothing ${needs.none}, unclassified ${needs.unclassified}); ` +
+      `${totals.platformModulesWithWebVersion} have their web version in platform-web/, ` +
+      `${totals.platformModulesWithoutWebVersion} still lack one.`,
     `Node built-in imports outside platform/: ${totals.nodeImportsOutsidePlatform} in ` +
-      `${totals.nodeImportFilesOutsidePlatform} files.`,
+      `${totals.nodeImportFilesOutsidePlatform} files; ${totals.nodeImportsWithoutStandIn} still without a stand-in.`,
+    `Node built-ins the bundle imports without a stand-in, packages included: ${totals.nodeBuiltinsWithoutStandIn}; ` +
+      `${totals.nodeBuiltinsWithoutStandInWithCapabilitiesOff} with the off capabilities switched off.`,
     `npm packages: ${totals.packages}; Node-only: ${totals.nodeOnlyPackages}, of which ` +
-      `${totals.nodeOnlyPackagesWithCapabilitiesOff} stay with the off capabilities switched off.`,
+      `${totals.nodeOnlyPackagesWithCapabilitiesOff} stay with the off capabilities switched off; ` +
+      `${totals.stubbedPackages} stubbed out (${Object.keys(report.stubbedPackages).join(", ") || "none"}).`,
     `Node globals outside platform/: ${totals.nodeGlobals} uses in ${totals.nodeGlobalFiles} files ` +
-      `(${countList(report.nodeGlobals.counts)}).`,
+      `(${countList(report.nodeGlobals.counts)}); ${totals.nodeGlobalsNotSupplied} of the uses read a global the ` +
+      `switch does not supply.`,
     `Code loading a page cannot do as is: ${totals.codeLoading} in first-party files, ` +
       `${report.codeLoading.packages.length} packages.`,
     `Bundle: ${megabytes(totals.minifiedBytes)} minified, ${megabytes(totals.gzipBytes)} gzip; ` +
@@ -1114,8 +1190,10 @@ export function formatSummary(report) {
     lines.push(`[${group.need}] ${group.group}${group.unsure ? " (unsure)" : ""}: ${group.reason}`);
     for (const module of report.platform.modules.filter((entry) => entry.group === group.group)) {
       const from = module.reachedFromCore ? "" : " (drops out with the off capabilities)";
+      const lacks = module.webVersionLacks.length > 0 ? ` lacks ${module.webVersionLacks.join(", ")}` : "";
+      const web = module.webVersion ? ` [web version${lacks}]` : "";
       lines.push(
-        `    ${short(module.module)}${from}: ${counted(module.importers.length, "importer")}; ` +
+        `    ${short(module.module)}${web}${from}: ${counted(module.importers.length, "importer")}; ` +
           `${listed(module.names, 8) || "side effects only"}`,
       );
     }
@@ -1125,13 +1203,31 @@ export function formatSummary(report) {
     lines.push(`[unclassified] add these to PLATFORM_NEEDS: ${unclassified.map((m) => short(m.module)).join(", ")}`);
   }
 
-  section("b. Node built-ins imported outside platform/");
+  section("b. Node built-ins outside platform/");
+  for (const [builtin, use] of Object.entries(report.nodeImports.standIns)) {
+    const packages = use.packages.length > 0 ? ` and ${counted(use.packages.length, "package")}` : "";
+    lines.push(`${builtin}: stand-in ${short(use.standIn)}, for ${counted(use.firstParty.length, "file")}${packages}`);
+  }
+  const withoutStandIn = new Map();
+  for (const entry of report.nodeImports.withoutStandIn) {
+    const key = `${entry.builtin}${entry.standInLacks.length > 0 ? ` (its stand-in lacks ${entry.standInLacks.join(", ")})` : ""}`;
+    if (!withoutStandIn.has(key)) withoutStandIn.set(key, new Set());
+    withoutStandIn.get(key).add(entry.package ?? short(entry.importer));
+  }
+  for (const [builtin, importers] of [...withoutStandIn].sort((a, b) => compare(a[0], b[0]))) {
+    lines.push(`${builtin} without a stand-in: ${listed([...importers], 6)}`);
+  }
+  lines.push("First-party imports, by built-in:");
   for (const [builtin, use] of Object.entries(report.nodeImports.byBuiltin)) {
-    lines.push(`${builtin} (${counted(use.files.length, "file")}): ${listed(use.names, 12)}`);
+    const standIn = use.standIn ? "" : " [no stand-in]";
+    lines.push(`${builtin}${standIn} (${counted(use.files.length, "file")}): ${listed(use.names, 12)}`);
   }
   for (const entry of report.nodeImports.files) {
     const off = entry.offCapability ? ` [off: ${entry.offCapability}]` : "";
-    lines.push(`    ${short(entry.file)}${off}: ${entry.builtins.join(", ")} <- ${entry.chain.map(short).join(" > ")}`);
+    const without = entry.withoutStandIn.length > 0 ? ` [no stand-in: ${entry.withoutStandIn.join(", ")}]` : "";
+    lines.push(
+      `    ${short(entry.file)}${off}${without}: ${entry.builtins.join(", ")} <- ${entry.chain.map(short).join(" > ")}`,
+    );
   }
 
   section("c. npm packages in the bundle");
@@ -1162,6 +1258,8 @@ export function formatSummary(report) {
   section("d. Node globals outside platform/");
   lines.push(
     `Uses: ${countList(report.nodeGlobals.counts)}; behind typeof: ${countList(report.nodeGlobals.guardedByTypeof) || "none"}.`,
+    `Supplied by the switch: ${report.nodeGlobals.supplied.join(", ") || "none"}; uses of the others: ` +
+      `${countList(report.nodeGlobals.notSupplied) || "none"}.`,
   );
   for (const entry of report.nodeGlobals.files.slice(0, 15)) {
     const off = entry.offCapability ? ` [off: ${entry.offCapability}]` : "";

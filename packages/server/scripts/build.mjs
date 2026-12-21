@@ -115,6 +115,9 @@ if (LOW_MEMORY_BUILD) {
   process.exitCode = status;
 }
 
+// src/platform-web/ is for the phone build, which bundles it from source (#11270). Node never loads it, and the
+// packages it imports are devDependencies that a production install leaves out, so it stays out of dist.
+rmSync(resolve(DIST_DIR, "platform-web"), { recursive: true, force: true });
 copyRuntimeAssets();
 writeClaudeCodeIntegrity();
 writeBuildMeta({ failed: Boolean(process.exitCode) });
