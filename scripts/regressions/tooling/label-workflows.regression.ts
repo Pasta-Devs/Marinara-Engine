@@ -203,6 +203,7 @@ function linkedIssueRun(
   const pulls = pr.state === "open" ? [{ number: 500, body }] : [];
   if (otherPull) pulls.push({ number: 501, body });
   const payload = {
+    action: pr.state === "closed" ? "closed" : "opened",
     pull_request: {
       number: 500,
       body,
@@ -213,10 +214,16 @@ function linkedIssueRun(
   };
   const github = fakeGitHub(items, { pulls });
   const get = github.rest.pulls.get;
-  github.rest.pulls.get = async (args) => ({ data: { ...(await get(args)).data, ...payload.pull_request } });
+  // An edit after merge must not change which issue the merge marked fixed.
+  const current = { ...payload.pull_request, body: pr.merged ? "Edited after merge" : body };
+  github.rest.pulls.get = async (args) => ({ data: { ...(await get(args)).data, ...current } });
   // An opening job can reach the labeler after another job has closed or merged this PR.
-  const opening = { pull_request: { ...payload.pull_request, state: "open", merged: false } };
-  return { items, run: () => issueStatus(github, { repo, payload: opening }, core) };
+  const opening = { action: "opened", pull_request: { ...payload.pull_request, state: "open", merged: false } };
+  return {
+    items,
+    run: () => issueStatus(github, { repo, payload: opening }, core),
+    merge: () => issueStatus(github, { repo, payload }, core),
+  };
 }
 const openIssue = (...labels: string[]): Item => ({ state: "open", labels: new Set(labels) });
 
@@ -243,10 +250,16 @@ cases.push(
     },
   },
   {
-    name: "linked issue: a merged pull request adds its areas with fixed-in-staging",
+    name: "linked issue: a delayed opening leaves fixed-in-staging and areas to the merge event",
     run: async () => {
-      const { items, run } = linkedIssueRun({ state: "closed", merged: true }, ["server"], openIssue("bug", "in-pr"));
+      const { items, run, merge } = linkedIssueRun(
+        { state: "closed", merged: true },
+        ["server"],
+        openIssue("bug", "in-pr"),
+      );
       await run();
+      assert.deepEqual(sorted(items[10].labels), ["bug", "in-pr"]);
+      await merge();
       assert.deepEqual(sorted(items[10].labels), ["bug", "fixed-in-staging", "server"]);
     },
   },
