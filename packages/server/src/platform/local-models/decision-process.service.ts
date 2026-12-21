@@ -35,7 +35,7 @@ import { decisionServerInstall, type DecisionServerInstall } from "./decision-se
 import { DecisionSystemOneShim, type DecisionShimMode } from "./decision-systemone-shim.js";
 import { availableParallelism } from "node:os";
 import { sleep } from "../../utils/sleep.js";
-import { allocateLoopbackPort } from "../process.js";
+import { allocateLoopbackPort, nodeProgram } from "../process.js";
 
 const LOG_PATH = dataPath(getDataDir(), "decisionRuntime", "server.log");
 /** Loading 4.5 GB of weights and building the LoRA takes a while on a cold cache. */
@@ -743,7 +743,8 @@ export function ggufLaunch(
         ...(install.ffmpeg ? ["--ffmpeg", install.ffmpeg] : []),
         ...(install.ffprobe ? ["--ffprobe", install.ffprobe] : []),
       ],
-      env: {},
+      // The program is the server's own Node (decisionServerInstall), which on Electron needs its run-as-Node switch.
+      env: { ...nodeProgram().env },
       shim: null,
     };
   }

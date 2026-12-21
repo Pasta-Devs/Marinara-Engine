@@ -42,8 +42,8 @@ const hidden = process.argv.includes("--hidden");
 // A packaged app writes nothing inside its own folder, which each update replaces and which is read-only once signed.
 // Its data and .env go to a data folder in the user-data folder, unless the environment names others, and
 // MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts). A relative DATA_DIR
-// is resolved from the server's package folder, as the server does (packages/server/src/platform/env.ts), before the
-// .env beside it is chosen.
+// from the environment is resolved from the server's package folder, as a checkout's server does
+// (packages/server/src/platform/env.ts), before the .env beside it is chosen.
 const dataDir = app.isPackaged
   ? resolve(root, "packages/server", process.env.DATA_DIR?.trim() || join(app.getPath("userData"), "data"))
   : null;
@@ -54,6 +54,9 @@ if (dataDir) {
   process.env.MARINARA_PACKAGED_APP = "true";
 }
 const envFile = resolve(root, process.env.MARINARA_ENV_FILE?.trim() || ".env");
+// Where a relative path in a setting starts, as in the server (settingsBase in packages/server/src/platform/env.ts): the
+// checkout, or in a packaged app, whose folder each update replaces, the folder that holds the .env.
+const settingsFolder = dataDir ? dirname(envFile) : root;
 // A packaged app has no terminal, so its output and its server's also go to this file.
 const logFile = dataDir ? join(dataDir, "logs", "server.log") : null;
 const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
@@ -75,7 +78,7 @@ function readConnection() {
   const host = setting("HOST") || "127.0.0.1";
   const parsedPort = Number.parseInt(setting("PORT"), 10);
   const port = Number.isFinite(parsedPort) ? parsedPort : 7860;
-  const tlsCertFile = setting("SSL_CERT") && setting("SSL_KEY") ? resolve(root, setting("SSL_CERT")) : null;
+  const tlsCertFile = setting("SSL_CERT") && setting("SSL_KEY") ? resolve(settingsFolder, setting("SSL_CERT")) : null;
   // The certificate the window trusts on this address (certificate-error below).
   let certificate = "";
   try {

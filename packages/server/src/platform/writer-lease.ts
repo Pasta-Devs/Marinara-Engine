@@ -430,10 +430,21 @@ export function linuxProcessStartTimeMs(startTicks: number, bootTimeSeconds: num
   return bootTimeSeconds * 1_000 + (startTicks / ticksPerSecond) * 1_000;
 }
 
-/** Program names a Marinara writer runs as on Windows: node.exe, or whatever runs this server. */
+/**
+ * Program names a Marinara writer runs as on Windows: node.exe, the desktop app's Electron from a checkout or packaged
+ * (productName in desktop/package.mjs), or whatever runs this server. A server on one of them must still see a live
+ * writer on another, since a checkout's desktop app and `pnpm start` share the checkout's data folder.
+ */
 const WINDOWS_WRITER_PROGRAMS = new Set(
-  ["node.exe", process.execPath.split(/[\\/]/u).pop() ?? ""].map((name) => name.toLowerCase()).filter(Boolean),
+  ["node.exe", "electron.exe", "Marinara Engine.exe", process.execPath.split(/[\\/]/u).pop() ?? ""]
+    .map((name) => name.toLowerCase())
+    .filter(Boolean),
 );
+
+/** Whether a Windows program name (Win32_Process.Name) can be a Marinara server holding the writer lease. */
+export function isWindowsWriterProgram(name: string) {
+  return WINDOWS_WRITER_PROGRAMS.has(name.trim().toLowerCase());
+}
 
 /**
  * Windows answer for "is the process now holding this PID still the writer?". Windows hands freed
@@ -467,7 +478,7 @@ function probeWindowsPidOwner(record: StorageWriterLeaseRecord, leaseTime: numbe
     const separator = output.lastIndexOf("|");
     const name = output.slice(0, separator).trim().toLowerCase();
     const processTime = Date.parse(output.slice(separator + 1));
-    if (separator > 0 && name && !WINDOWS_WRITER_PROGRAMS.has(name)) return "other-program" as const;
+    if (separator > 0 && name && !isWindowsWriterProgram(name)) return "other-program" as const;
     if (Number.isFinite(leaseTime) && Number.isFinite(processTime) && processTime > leaseTime + 1_000)
       return "newer" as const;
     return null;

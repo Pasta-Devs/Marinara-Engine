@@ -44,3 +44,8 @@ export function isFullInlineMediaLogging() {
 export function isE2ERateLimitDisabledSetting() {
   return process.env.MARINARA_E2E_DISABLE_RATE_LIMIT === "true";
 }
+
+/** The packaged desktop app started the server: its shell (desktop/main.mjs) sets MARINARA_PACKAGED_APP to "true". */
+export function isPackagedDesktopApp() {
+  return process.env.MARINARA_PACKAGED_APP === "true";
+}
