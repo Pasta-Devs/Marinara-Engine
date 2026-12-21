@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -61,8 +60,6 @@ final class EngineChannel {
     private static final String CHANNEL = "marinaraAppChannel";
     /** How long the app waits for the page: its answer about a download, and each piece the app asked for. */
     private static final long ANSWER_MS = 30_000;
-    /** A piece's deadline that runs this late ran after Android froze the app in the background, page included. */
-    private static final long LATE_MS = 5_000;
 
     private final HostPlugin host;
     private final String pageScript;
@@ -89,7 +86,7 @@ final class EngineChannel {
         /** The name the page gave, once it answered. */
         String name;
         SavedFile file;
-        /** Counts the pieces asked for and the pieces that came; a deadline that finds it unchanged gives up. */
+        /** Counts the pieces asked for and the pieces that came; the wait for a piece ends when it changes. */
         int turn;
 
         Download(String url, String userAgent) {
@@ -220,26 +217,26 @@ final class EngineChannel {
     private void askForPiece(String id, Download download) {
         int turn = ++download.turn;
         tell("next", id);
-        waitForPiece(id, download, turn);
+        waitForPiece(id, download, turn, ANSWER_MS / 1000);
     }
 
     /**
-     * Gives the save up when the page sends nothing by the deadline. A deadline that runs late by seconds means the app
-     * was frozen in the background, and the page with it, so the wait starts again.
+     * Gives the save up when the page sends nothing for 30 seconds of the app running. The wait counts them one at a
+     * time: Android freezes an app in the background, page included, and a freeze of any length then counts as one
+     * second, where a single 30-second deadline would come due as soon as the app thawed.
      */
-    private void waitForPiece(String id, Download download, int turn) {
-        long due = SystemClock.uptimeMillis() + ANSWER_MS;
-        main.postAtTime(
+    private void waitForPiece(String id, Download download, int turn, long seconds) {
+        main.postDelayed(
             () -> {
                 if (downloads.get(id) != download || download.turn != turn) return;
-                if (SystemClock.uptimeMillis() - due > LATE_MS) {
-                    waitForPiece(id, download, turn);
+                if (seconds > 1) {
+                    waitForPiece(id, download, turn, seconds - 1);
                     return;
                 }
                 Log.w(TAG, "Gave up a save: the Engine page sent nothing for 30 seconds");
                 failed(id, download);
             },
-            due
+            1000
         );
     }
 
