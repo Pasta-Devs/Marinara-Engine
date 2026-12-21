@@ -17,6 +17,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -209,6 +210,20 @@ await typeAddress(page, "10.0.2.2:9");
 await waitFor("the error", () => page.run("document.getElementById('error').textContent"), 30_000);
 assert.match(await page.run("document.querySelector('button').textContent"), /Try again/);
 screenshot("2-unreachable");
+
+step("an address that redirects to another site gives an error, and the app stays on the connect screen");
+// A server on this machine, which the emulator reaches at --engine's host.
+const elsewhere = createServer((_request, response) =>
+  response.writeHead(302, { Location: "https://example.com/" }).end(),
+);
+await new Promise((resolve) => elsewhere.listen(0, "127.0.0.1", () => resolve(undefined)));
+elsewhere.unref();
+const elsewherePort = /** @type {import("node:net").AddressInfo} */ (elsewhere.address()).port;
+await typeAddress(page, `${new URL(engine).hostname}:${elsewherePort}`);
+await waitFor("the error", () => page.run("document.getElementById('error').textContent"), 30_000);
+assert.match(await page.run("document.getElementById('error').textContent"), /another site/);
+assert.ok(appInFront(), "the app is still in front");
+elsewhere.close();
 
 step(`connecting to ${remote} (typed without http://), where the Engine wants a login`);
 await typeAddress(page, remote.replace(/^http:\/\//, ""));

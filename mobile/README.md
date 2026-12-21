@@ -41,7 +41,7 @@ The address rules have a Node regression, `scripts/regressions/native-apps/mobil
 
 The **Mobile App** workflow runs `check`, builds the debug APK and uploads it to the run for a week (never to a release). It runs when `mobile/` changes. A second job boots an Android emulator with `scripts/perf/setup-android.sh`, starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and runs `scripts/emulator-smoke.mjs`:
 
-1. It installs the APK and gets an error for an address where nothing answers.
+1. It installs the APK and gets an error for an address where nothing answers, and one for an address that redirects to another site.
 2. It connects to the Engine at the runner's network address, typed without `http://`. The Engine counts that address as another device and shows its login page.
 3. On that page it checks Back, that a relaunch opens the Engine without the connect screen, and that another site opens in Chrome.
 4. It opens an API address, which gets an HTTP Basic challenge, and signs in through the app's dialog.
@@ -60,7 +60,7 @@ The icon is the Engine's own, copied from `android/`.
 
 ## The connect screen and the web view
 
-- **First launch.** The connect screen asks for the Engine's address. `address.mjs` trims it, adds `http://` when it has no scheme, allows only http and https, rejects an address with a username or password in it and keeps only the origin. The native half (`HostPlugin.connect`) then requests `<origin>/api/health` with 8-second timeouts. Any answer below 500 counts, a 401 or 403 included: the host is there and wants a sign-in. A redirect to the same host, such as http to https or another port, moves the address there. The app saves the origin in its own preferences and opens `<origin>/` in the web view.
+- **First launch.** The connect screen asks for the Engine's address. `address.mjs` trims it, adds `http://` when it has no scheme, allows only http and https, rejects an address with a username or password in it and keeps only the origin. The native half (`HostPlugin.connect`) then requests `<origin>/api/health` with 8-second timeouts. Any answer below 500 counts, a 401 or 403 included: the host is there and wants a sign-in. A redirect to the same host, such as http to https or another port, moves the address there. A redirect within the address, such as a proxy's sign-in page, counts as an answer. Any other redirect is refused with an error, because the web view would send the Engine's first page to the system browser. The app saves the origin in its own preferences and opens `<origin>/` in the web view.
 - **Later launches.** The connect screen opens the saved address without waiting for a tap. When the Engine does not answer, or its page fails to load later on, the connect screen comes back with the address filled in, a plain error and **Try again**.
 - **Change server.** Long press the app icon and pick **Change server** (a launcher shortcut). It shows the connect screen with the saved address.
 - **The Engine's own client.** The app shows the client the Engine serves, so the client and the server are always the same version, and the Engine needs no change for the app. Streaming, cookies and the Engine's login page work as they do in a browser.

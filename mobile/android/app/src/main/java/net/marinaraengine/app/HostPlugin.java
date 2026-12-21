@@ -186,6 +186,8 @@ public class HostPlugin extends Plugin {
      * Whether an Engine answers at an origin. Any HTTP answer below 500 counts: a 401 or 403 means the host wants a
      * sign-in, which the web view then shows. /api/health answers even a device the Engine refuses. A redirect to the
      * same host (http to https, another port) moves the origin, so the web view does not leave it on the first page.
+     * A redirect within the origin (a proxy's sign-in page) counts too. Any other redirect fails: the web view would
+     * send the Engine's first page to the system browser.
      */
     static Check check(String origin) {
         String current = origin;
@@ -203,6 +205,7 @@ public class HostPlugin extends Plugin {
                     current = moved;
                     continue;
                 }
+                if (status >= 300 && status < 400 && !current.equals(moved)) return Check.failed("redirect", 0);
                 if (status >= 500) return Check.failed("server", status);
                 Check check = new Check();
                 check.origin = current;
