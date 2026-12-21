@@ -428,7 +428,8 @@ export const OFF_ON_PHONE = [
   {
     id: "multiplayer",
     label: "Multiplayer rooms",
-    files: ["platform/multiplayer/", "routes/multiplayer.routes.ts", "services/multiplayer/"],
+    // The room service and its transport. The rest of services/multiplayer/ is game logic that core files share.
+    files: ["platform/multiplayer/", "routes/multiplayer.routes.ts", "services/multiplayer/service.ts"],
   },
   {
     id: "server-process",
@@ -907,7 +908,7 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
         hints: packageHints(root, entry.files),
         viaPackages: sorted(entry.viaPackages),
         firstPartyImporters: importers,
-        offCapabilities: sorted(new Set(importers.map((file) => capabilityOf(file)?.id ?? "core"))),
+        importerCapabilities: sorted(new Set(importers.map((file) => capabilityOf(file)?.id ?? "core"))),
         reachedFromCore: entry.reachedFromCore,
       };
     })
@@ -975,20 +976,28 @@ function analyze({ root, result, unresolved, platformEdges, entryPoints }) {
       .map(([name, bytes]) => ({ name, bytes })),
   };
 
-  // Where each off switch goes: imports from core files into a capability a phone switches off.
+  // Where each off switch goes: imports from core files into a capability a phone switches off. An entry point that
+  // belongs to one counts as an import from the start files that named it.
+  const startFilesOf = new Map(entryPoints.entries.map(({ module, from }) => [module, from.map((f) => SERVER + f)]));
   const offOnPhone = OFF_ON_PHONE.map((capability) => {
     const seams = [];
     for (const file of core.keys()) {
       if (!isFirstParty(file) && file !== STDIN) continue;
       for (const edge of inputs[file]?.imports ?? []) {
         const target = edge.path.startsWith("platform:") ? edge.path.slice("platform:".length) : edge.path;
-        if (isFirstParty(target) && capabilityOf(target)?.id === capability.id) {
-          seams.push({ from: file === STDIN ? "app.ts or index.ts" : file, to: target });
+        if (!isFirstParty(target) || capabilityOf(target)?.id !== capability.id) continue;
+        for (const from of file === STDIN ? (startFilesOf.get(target) ?? [STDIN]) : [file]) {
+          seams.push({ from, to: target });
         }
       }
     }
     const filesDropped = firstParty.filter((file) => !core.has(file) && capabilityOf(file)?.id === capability.id);
-    return { id: capability.id, label: capability.label, filesDropped: filesDropped.length, seams };
+    // What switching this capability off on its own takes out of the bundle.
+    const without = reach(inputs, (file) => isFirstParty(file) && capabilityOf(file)?.id === capability.id);
+    const bytesSaved = Object.keys(output.inputs)
+      .filter((file) => !without.has(file))
+      .reduce((sum, file) => sum + bytesIn(file), 0);
+    return { id: capability.id, label: capability.label, filesDropped: filesDropped.length, bytesSaved, seams };
   });
 
   const nodeOnly = packageList.filter((entry) => entry.runs === "node-only");
@@ -1053,6 +1062,7 @@ export async function probeWebCore({ root: givenRoot = repositoryRoot, entryPoin
 const short = (file) => file.replace(SERVER, "").replace(SHARED, "shared/");
 const megabytes = (bytes) => `${(bytes / 1_000_000).toFixed(2)} MB`;
 const kilobytes = (bytes) => (bytes >= 100_000 ? megabytes(bytes) : `${(bytes / 1_000).toFixed(1)} kB`);
+const counted = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const countList = (counts) =>
   Object.entries(counts)
     .filter(([, count]) => count > 0)
@@ -1105,7 +1115,7 @@ export function formatSummary(report) {
     for (const module of report.platform.modules.filter((entry) => entry.group === group.group)) {
       const from = module.reachedFromCore ? "" : " (drops out with the off capabilities)";
       lines.push(
-        `    ${short(module.module)}${from}: ${module.importers.length} importers; ` +
+        `    ${short(module.module)}${from}: ${counted(module.importers.length, "importer")}; ` +
           `${listed(module.names, 8) || "side effects only"}`,
       );
     }
@@ -1117,7 +1127,7 @@ export function formatSummary(report) {
 
   section("b. Node built-ins imported outside platform/");
   for (const [builtin, use] of Object.entries(report.nodeImports.byBuiltin)) {
-    lines.push(`${builtin} (${use.files.length} files): ${listed(use.names, 12)}`);
+    lines.push(`${builtin} (${counted(use.files.length, "file")}): ${listed(use.names, 12)}`);
   }
   for (const entry of report.nodeImports.files) {
     const off = entry.offCapability ? ` [off: ${entry.offCapability}]` : "";
@@ -1127,25 +1137,21 @@ export function formatSummary(report) {
   section("c. npm packages in the bundle");
   for (const runs of ["node-only", "browser-build", "as-is"]) {
     const group = report.packages.filter((entry) => entry.runs === runs);
+    // Small packages that run as they are share one line.
+    const small = runs === "as-is" ? group.filter((entry) => entry.bytes < 20_000) : [];
     lines.push(`${runs} (${group.length}):`);
-    for (const entry of group) {
-      if (runs === "as-is" && entry.bytes < 20_000) continue;
+    for (const entry of group.filter((candidate) => !small.includes(candidate))) {
       const from = entry.firstPartyImporters.map(short);
-      const where = entry.reachedFromCore ? "core" : `off only (${entry.offCapabilities.join(", ")})`;
+      const where = entry.reachedFromCore ? "core" : `off only (${entry.importerCapabilities.join(", ")})`;
       const via = entry.viaPackages.length > 0 ? ` via ${listed(entry.viaPackages, 3)};` : "";
       const node = entry.nodeBuiltins.length > 0 ? ` needs ${listed(entry.nodeBuiltins, 6)};` : "";
       lines.push(
         `    ${entry.name}@${entry.version} ${kilobytes(entry.bytes)} [${where}];${node}${via} from ${listed(from, 3)}`,
       );
     }
-    const small = group.filter((entry) => runs === "as-is" && entry.bytes < 20_000);
-    if (small.length > 0)
-      lines.push(
-        `    and ${small.length} smaller packages: ${listed(
-          small.map((e) => e.name),
-          40,
-        )}`,
-      );
+    if (small.length > 0) {
+      lines.push(`    and ${small.length} smaller packages: ${small.map((entry) => entry.name).join(", ")}`);
+    }
   }
   if (report.unresolved.length > 0) {
     lines.push(
@@ -1186,8 +1192,9 @@ export function formatSummary(report) {
   for (const capability of report.offOnPhone) {
     const from = sorted(new Set(capability.seams.map((seam) => short(seam.from))));
     lines.push(
-      `${capability.label} (${capability.id}): ${capability.filesDropped} files drop out; ` +
-        `${capability.seams.length} imports from core files: ${listed(from, 8) || "none"}`,
+      `${capability.label} (${capability.id}): switching it off alone saves ${megabytes(capability.bytesSaved)}; ` +
+        `with every capability off, the bundle loses ${capability.filesDropped} of its files; ` +
+        `${counted(capability.seams.length, "import")} from core files: ${listed(from, 8) || "none"}`,
     );
   }
   lines.push("", `Probe took ${report.elapsedMs} ms.`);
