@@ -867,7 +867,10 @@ export class FileTableDiskStore extends FileTableStore {
           // A name that does not round-trip would point the loader at a different file.
           chatId: decoded !== null && encodeShardKey(decoded) === name ? decoded : null,
           backupOnly,
-          read: async () => JSON.parse(readFileSync(path, "utf8")) as unknown,
+          read: async () => {
+            if (this.waitForShardFiles) await this.waitForShardFiles([{ table, name }]);
+            return JSON.parse(readFileSync(path, "utf8")) as unknown;
+          },
           readInBackground: async () => JSON.parse(await readFile(path, "utf8")) as unknown,
         };
       });
@@ -1655,7 +1658,10 @@ export class FileTableDiskStore extends FileTableStore {
     // reindexMovedMessages), and the shard is pathological-tiny by design.
     // This also transitively pulls in any unit whose rows were mis-filed into
     // the orphan shard, restoring the eager loader's self-heal for them.
-    if (LAZY_UNIT_TABLES.size > 0) this.ensureUnitsLoaded([UNASSIGNED_SHARD_KEY]);
+    if (LAZY_UNIT_TABLES.size > 0) {
+      if (this.waitForShardFiles) await this.loadWithShardFiles({ units: [UNASSIGNED_SHARD_KEY], tables: [] });
+      else this.ensureUnitsLoaded([UNASSIGNED_SHARD_KEY]);
+    }
     logger.info({ tables: counts }, `[file-storage] Loaded file-native data from ${this.rootDir}`);
   }
 
