@@ -16,6 +16,11 @@ export type ZipEntryRecord = {
   entryName: string;
   crc32: number;
   size: number;
+  /** Absent for stored entries, whose compressed and uncompressed sizes are the same. */
+  deflatedSize?: number;
+  versionNeeded?: number;
+  madeBy?: number;
+  attributes?: number;
   localHeaderOffset: number;
   dosTime: number;
   dosDate: number;
@@ -55,25 +60,31 @@ function buildZip64ExtraField(values: Array<{ value: number; label: string }>) {
   return extra;
 }
 
+function zipCompression(record: ZipEntryRecord) {
+  const compressedSize = record.deflatedSize ?? record.size;
+  const usesZip64Size = record.forceZip64 || record.size >= ZIP32_MAX_VALUE || compressedSize >= ZIP32_MAX_VALUE;
+  return { compressedSize, usesZip64Size, method: record.deflatedSize === undefined ? 0 : 8 };
+}
+
 export function buildLocalFileHeader(record: ZipEntryRecord) {
   const filename = Buffer.from(record.entryName, "utf8");
   if (filename.length > 0xffff) throw new Error(`Profile ZIP entry name is too long: ${record.entryName}`);
-  const usesZip64Size = record.forceZip64 || record.size >= ZIP32_MAX_VALUE;
+  const { compressedSize, usesZip64Size, method } = zipCompression(record);
   const extra = usesZip64Size
     ? buildZip64ExtraField([
         { value: record.size, label: `${record.entryName} size` },
-        { value: record.size, label: `${record.entryName} compressed size` },
+        { value: compressedSize, label: `${record.entryName} compressed size` },
       ])
     : Buffer.alloc(0);
   const header = Buffer.alloc(30);
   header.writeUInt32LE(ZIP_LOCAL_FILE_HEADER_SIGNATURE, 0);
-  header.writeUInt16LE(usesZip64Size ? 45 : 20, 4);
+  header.writeUInt16LE(usesZip64Size ? 45 : (record.versionNeeded ?? 20), 4);
   header.writeUInt16LE(record.usesDataDescriptor ? 0x0808 : 0x0800, 6);
-  header.writeUInt16LE(0, 8);
+  header.writeUInt16LE(method, 8);
   header.writeUInt16LE(record.dosTime, 10);
   header.writeUInt16LE(record.dosDate, 12);
   header.writeUInt32LE(record.usesDataDescriptor ? 0 : record.crc32, 14);
-  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.usesDataDescriptor ? 0 : record.size, 18);
+  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.usesDataDescriptor ? 0 : compressedSize, 18);
   header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.usesDataDescriptor ? 0 : record.size, 22);
   header.writeUInt16LE(filename.length, 26);
   header.writeUInt16LE(extra.length, 28);
@@ -82,13 +93,13 @@ export function buildLocalFileHeader(record: ZipEntryRecord) {
 
 export function buildCentralDirectoryHeader(record: ZipEntryRecord) {
   const filename = Buffer.from(record.entryName, "utf8");
-  const usesZip64Size = record.forceZip64 || record.size >= ZIP32_MAX_VALUE;
+  const { compressedSize, usesZip64Size, method } = zipCompression(record);
   const usesZip64Offset = record.forceZip64 || record.localHeaderOffset >= ZIP32_MAX_VALUE;
   const extraValues: Array<{ value: number; label: string }> = [];
   if (usesZip64Size) {
     extraValues.push(
       { value: record.size, label: `${record.entryName} size` },
-      { value: record.size, label: `${record.entryName} compressed size` },
+      { value: compressedSize, label: `${record.entryName} compressed size` },
     );
   }
   if (usesZip64Offset) {
@@ -97,21 +108,22 @@ export function buildCentralDirectoryHeader(record: ZipEntryRecord) {
   const extra = buildZip64ExtraField(extraValues);
   const header = Buffer.alloc(46);
   header.writeUInt32LE(ZIP_CENTRAL_DIRECTORY_SIGNATURE, 0);
-  header.writeUInt16LE(usesZip64Size || usesZip64Offset ? 45 : 20, 4);
-  header.writeUInt16LE(usesZip64Size || usesZip64Offset ? 45 : 20, 6);
+  const version = usesZip64Size || usesZip64Offset ? 45 : (record.versionNeeded ?? 20);
+  header.writeUInt16LE(record.madeBy ?? version, 4);
+  header.writeUInt16LE(version, 6);
   header.writeUInt16LE(record.usesDataDescriptor ? 0x0808 : 0x0800, 8);
-  header.writeUInt16LE(0, 10);
+  header.writeUInt16LE(method, 10);
   header.writeUInt16LE(record.dosTime, 12);
   header.writeUInt16LE(record.dosDate, 14);
   header.writeUInt32LE(record.crc32, 16);
-  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.size, 20);
+  header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : compressedSize, 20);
   header.writeUInt32LE(usesZip64Size ? ZIP32_MAX_VALUE : record.size, 24);
   header.writeUInt16LE(filename.length, 28);
   header.writeUInt16LE(extra.length, 30);
   header.writeUInt16LE(0, 32);
   header.writeUInt16LE(0, 34);
   header.writeUInt16LE(0, 36);
-  header.writeUInt32LE(0, 38);
+  header.writeUInt32LE(record.attributes ?? 0, 38);
   header.writeUInt32LE(usesZip64Offset ? ZIP32_MAX_VALUE : record.localHeaderOffset, 42);
   return Buffer.concat([header, filename, extra]);
 }

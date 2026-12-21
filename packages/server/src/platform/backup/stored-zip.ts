@@ -24,10 +24,11 @@ import {
   buildStoredZipDataDescriptor,
   buildEndOfCentralDirectory,
 } from "../../lib/zip-headers.js";
-export { ZIP_EOCD_MIN_SIZE, ZIP64_EOCD_MIN_SIZE, ZIP64_EOCD_LOCATOR_SIZE } from "../../lib/zip-headers.js";
 import { logger } from "../../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../../utils/crc32.js";
 import { ProfileImportRequestError } from "../../services/import/profile-import-errors.js";
+
+export { ZIP_EOCD_MIN_SIZE, ZIP64_EOCD_MIN_SIZE, ZIP64_EOCD_LOCATOR_SIZE };
 
 const PROFILE_IMPORT_ARCHIVE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024;
 export const PROFILE_ARCHIVE_ENTRY_LIMIT_BYTES = 256 * 1024 * 1024;

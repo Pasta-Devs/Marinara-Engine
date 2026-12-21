@@ -2,7 +2,7 @@
 // Uploading, exporting, renaming, deleting and background-cleaning a character's saved sprites (with the cleanup's
 // backups), and reading a picture a request gives as a data URL, base64 or a local avatar or sprite URL.
 import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
-import AdmZip from "adm-zip";
+import { MemoryZip } from "../../lib/zip-writer.js";
 import { basename, dirname, extname, fileURLToPath, resolve } from "../../platform/host-path.js";
 import { logger } from "../../lib/logger.js";
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
@@ -237,7 +237,7 @@ export function exportSprites(
   }
 
   const folderName = sanitizeSpriteExportName(body.folderName, `sprites-${characterId}`);
-  const zip = new AdmZip();
+  const zip = new MemoryZip();
   const catalog = listSpriteCatalog(characterId);
   const metadata = readOptionalSpriteCatalog(characterId);
   const selected = catalog.sprites.filter((sprite) => targets.includes(sprite.filename));

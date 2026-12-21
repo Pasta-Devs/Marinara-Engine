@@ -7,7 +7,7 @@
 // mesh-avatar 0.1.1 treats any sprites.json as the full set (half-closed and smiling eyes, four mouth
 // shapes) and turns its own eyelids and mouth off, so a partial set leaves faces without eyes or a mouth.
 // The work runs on the server's main thread in short slices, so other requests and Cancel get through.
-import AdmZip from "adm-zip";
+import { MemoryZip } from "../../../lib/zip-writer.js";
 import { getSharp } from "../../image/sharp-runtime.js";
 import { sha256Hex } from "../../../utils/sha256.js";
 import type { MeshRig, MeshRigLayout } from "./mesh-rig-layout.js";
@@ -673,11 +673,10 @@ export async function buildMeshAvatarLayers(
 
 /** A `.mavatar`: a ZIP with stored (uncompressed) entries, the manifest first. */
 export function packMeshAvatar(files: MeshAvatarFiles): Buffer {
-  const zip = new AdmZip();
+  const zip = new MemoryZip("store");
   const names = [...files.keys()].sort((a, b) =>
     a === "avatar.json" ? -1 : b === "avatar.json" ? 1 : a.localeCompare(b),
   );
   for (const name of names) zip.addFile(name, files.get(name)!);
-  for (const entry of zip.getEntries()) entry.header.method = 0;
   return zip.toBuffer();
 }
