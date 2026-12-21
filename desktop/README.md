@@ -25,7 +25,7 @@ pnpm --dir desktop start
 
 If the build is missing, the app says to run `pnpm build` and quits. Add `-- --devtools` to open the DevTools. They are off otherwise.
 
-The app uses the checkout's own settings, the same ones `pnpm start` uses: the root `.env` (or `MARINARA_ENV_FILE`), the data folder, `HOST`, `PORT`, `SSL_CERT` and `SSL_KEY`. With TLS set, the window trusts the certificate in `SSL_CERT` for the server's own address. The window's browser profile (cookies, local storage) is kept in Electron's user-data folder for "Marinara Engine", for example `~/Library/Application Support/Marinara Engine` on macOS.
+The app uses the checkout's own settings, the same ones `pnpm start` uses: the root `.env` (or `MARINARA_ENV_FILE`), the data folder, `HOST`, `PORT`, `SSL_CERT` and `SSL_KEY`. With TLS set, the window trusts the certificate in `SSL_CERT` for the server's own address. An in-app restart (Settings → Advanced) reads `HOST`, `PORT` and the TLS settings again, and the window moves to the server's new address. The window's browser profile (cookies, local storage) is kept in Electron's user-data folder for "Marinara Engine", for example `~/Library/Application Support/Marinara Engine` on macOS.
 
 Only one copy runs at a time. Starting a second one brings the open window to the front. Closing the window quits the app.
 
@@ -36,7 +36,7 @@ pnpm --dir desktop check    # type-check (JSDoc, tsc) and Prettier with the repo
 pnpm --dir desktop smoke    # needs pnpm build first
 ```
 
-The smoke test starts the app with a hidden window, a temporary data folder and a free port, waits for the client to render and checks `/api/health`. It then creates a chat, closes the window right away while the save is still waiting, starts the app again and reads the chat back. The **Desktop Shell** workflow runs both on Linux under a virtual display when `desktop/` or a script it imports changes.
+The smoke test starts the app with a hidden window, a temporary data folder and a free port, waits for the client to render and checks `/api/health`. It checks that a second copy hands over to the first, that other sites open in the system browser, and that the window follows an in-app restart onto a new `PORT` from `.env`. It then creates a chat, closes the window right away while the save is still waiting, starts the app again and reads the chat back. The **Desktop Shell** workflow runs both on Linux under a virtual display when `desktop/` or a script it imports changes.
 
 ## The server child process
 

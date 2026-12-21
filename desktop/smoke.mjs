@@ -1,7 +1,8 @@
 // @ts-check
 // The desktop app's smoke test. It starts the shell with a hidden window, a temporary data folder and a free port,
-// waits for the client to render, checks /api/health, that other sites open in the system browser and that a second
-// copy hands over to the first and exits. Then it proves that quitting keeps pending writes: it creates a chat and closes the window at once, while the store
+// waits for the client to render, checks /api/health, that other sites open in the system browser, that a second
+// copy hands over to the first and exits, and that the window follows an in-app restart onto a new PORT from .env.
+// Then it proves that quitting keeps pending writes: it creates a chat and closes the window at once, while the store
 // still holds the save in its debounce, starts the app again and reads the chat back. Exits non-zero on any failure.
 // Needs the root build (pnpm build).
 import assert from "node:assert/strict";
@@ -37,16 +38,16 @@ const freePort = () =>
   });
 
 const scratch = mkdtempSync(join(tmpdir(), "marinara-desktop-smoke-"));
-const port = await freePort();
-const origin = `http://127.0.0.1:${port}`;
+let origin = `http://127.0.0.1:${await freePort()}`;
 const envFile = join(scratch, ".env");
-writeFileSync(envFile, "");
+// PORT comes from the .env file, not the environment: the in-app restart below changes it.
+writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
+const { PORT: _inheritedPort, ...inherited } = process.env;
 const env = {
-  ...process.env,
+  ...inherited,
   DATA_DIR: join(scratch, "data"),
   MARINARA_ENV_FILE: envFile,
   HOST: "127.0.0.1",
-  PORT: String(port),
   SSL_CERT: "",
   SSL_KEY: "",
   AUTO_CREATE_DEFAULT_CONNECTION: "false",
@@ -71,6 +72,8 @@ async function launch() {
     args: appArgs,
     cwd: desktop,
     env,
+    // Without it Playwright adds --no-sandbox on Linux; the app runs with Chromium's sandbox, as it does normally.
+    chromiumSandbox: true,
     timeout: 120_000,
   });
   const child = app.process();
@@ -103,9 +106,10 @@ try {
   assert.equal(/** @type {{ status?: string }} */ (await health.json()).status, "ok");
   console.log(`[smoke] The window rendered the client from ${origin} and /api/health answered ok.`);
 
-  const handedOver = app?.evaluate(
-    ({ app: shell }) => new Promise((done) => shell.once("second-instance", () => done(true))),
-  );
+  // The listener is in place before the second copy starts.
+  await app?.evaluate(({ app: shell }) => {
+    /** @type {any} */ (globalThis).handedOver = new Promise((done) => shell.once("second-instance", () => done(true)));
+  });
   const second = spawn(electronPath, appArgs, { cwd: desktop, env, stdio: "ignore" });
   const secondCode = await Promise.race([
     new Promise((done) => second.once("exit", done)),
@@ -113,7 +117,11 @@ try {
   ]);
   if (secondCode === "still running") second.kill("SIGKILL");
   assert.equal(secondCode, 0, "a second copy exits at once");
-  assert.equal(await handedOver, true, "the first copy heard from the second");
+  const handedOver = await Promise.race([
+    app?.evaluate(() => /** @type {any} */ (globalThis).handedOver),
+    sleep(10_000, "no word"),
+  ]);
+  assert.equal(handedOver, true, "the first copy heard from the second");
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the first copy's server still answers");
   console.log("[smoke] A second copy handed over to the open one and exited.");
 
@@ -138,6 +146,22 @@ try {
   assert.equal(new URL(page.url()).origin, origin, "the window stays on the server's address");
   assert.equal(app?.windows().length, 1, "no second window opened");
   console.log("[smoke] Another site and a new window went to the system browser; the window stayed on the app.");
+
+  // PORT changes in .env, then an in-app restart: the server comes back on the new port and the window follows it.
+  const before = origin;
+  origin = `http://127.0.0.1:${await freePort()}`;
+  writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
+  const restart = await fetch(`${before}/api/admin/restart`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ confirm: true }),
+  });
+  assert.equal(restart.status, 202, `the in-app restart answered ${restart.status}: ${await restart.clone().text()}`);
+  for (let waited = 0; new URL(page.url()).origin !== origin && waited < 60_000; waited += 250) await sleep(250);
+  assert.equal(new URL(page.url()).origin, origin, "the window follows the server to its new port");
+  assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the restarted server answers on the new port");
+  await assert.rejects(fetch(`${before}/api/health`), "nothing is left on the old port");
+  console.log("[smoke] After PORT changed and an in-app restart, the window followed the server to the new port.");
 
   const created = await fetch(`${origin}/api/chats`, {
     method: "POST",
