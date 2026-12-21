@@ -15,6 +15,7 @@
 // Atomics.wait and terminate it on the deadline.
 import type * as Platform from "../platform/regex-vm.js";
 import { BoundedRegExp, type Budget } from "./bounded-regex.js";
+import { outOfRange } from "./out-of-range.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./regex-vm.js";
 
@@ -50,14 +51,10 @@ function replaceWithNothing(regex: BoundedRegExp, text: string): string {
 }
 
 export const runRegexWithTimeout: typeof Platform.runRegexWithTimeout = (call, regex, text, timeoutMs) => {
-  // Node's vm takes a whole number of milliseconds from 1 up.
-  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 4_294_967_295) {
-    throw Object.assign(
-      new RangeError(
-        `The value of "options.timeout" is out of range. It must be >= 1 && <= 4294967295. Received ${timeoutMs}`,
-      ),
-      { code: "ERR_OUT_OF_RANGE" },
-    );
+  // Node's vm takes a whole number of milliseconds from 1 up, and says so in these words.
+  if (!Number.isInteger(timeoutMs)) throw outOfRange("options.timeout", "an integer", timeoutMs);
+  if (timeoutMs < 1 || timeoutMs > 4_294_967_295) {
+    throw outOfRange("options.timeout", ">= 1 && <= 4294967295", timeoutMs);
   }
   const budget: Budget = { timeoutMs, deadline: performance.now() + timeoutMs };
   const bounded = new BoundedRegExp(regex.source, regex.flags, budget, call !== "replace");

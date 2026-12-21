@@ -3,11 +3,12 @@
 // What either side writes, the other reads. There is no native CRC-32, so utils/crc32.ts uses its table, as it does on
 // a Node older than 22.2.
 // ponytail: zlib data's checksum is read from its last four bytes, as fflate reads it, so bytes after the checksum fail
-// where Node ignores them; and a damaged stored block whose length check is wrong may inflate instead of failing.
-// Every caller reads exact PNG chunks or ZIP entries and checks what it gets (the ZIP reader its CRC-32 and size), so
-// neither reaches them. Upgrade path: a decoder that reports where the stream ended.
+// where Node ignores them (a PNG text chunk padded after its data loses its text), and a stored block whose length
+// check is damaged inflates instead of failing. Each caller hands over one PNG chunk or ZIP entry and checks the size
+// of what comes out, the ZIP reader its CRC-32 too. Upgrade path: a decoder that reports where the stream ended.
 import { deflateSync, Inflate } from "fflate";
 import type * as Platform from "../platform/zlib.js";
+import { outOfRange } from "./out-of-range.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./zlib.js";
 
@@ -23,16 +24,15 @@ const bufferOf = (bytes: Uint8Array) => Buffer.from(bytes.buffer, bytes.byteOffs
 // output limit is checked, and an archive bomb stops there instead of filling memory.
 const SLICE_BYTES = 16 * 1024;
 
-/** Node's check of the limit: a whole number of bytes, at least one. */
-function checkLimit(maxOutputLength: number) {
-  if (!Number.isInteger(maxOutputLength) || maxOutputLength < 1 || maxOutputLength > Number.MAX_SAFE_INTEGER) {
-    throw failure(
-      RangeError,
-      "ERR_OUT_OF_RANGE",
-      `The value of "options.maxOutputLength" is out of range. It must be >= 1 and <= ${Number.MAX_SAFE_INTEGER}. ` +
-        `Received ${maxOutputLength}`,
-    );
+/** Node's check of the limit: NaN means Node's own limit, anything else a finite number of bytes from 1 up. */
+function checkLimit(maxOutputLength: number): number {
+  const name = "options.maxOutputLength";
+  if (Number.isNaN(maxOutputLength)) return Number.MAX_SAFE_INTEGER;
+  if (!Number.isFinite(maxOutputLength)) throw outOfRange(name, "a finite number", maxOutputLength);
+  if (maxOutputLength < 1 || maxOutputLength > Number.MAX_SAFE_INTEGER) {
+    throw outOfRange(name, `>= 1 and <= ${Number.MAX_SAFE_INTEGER}`, maxOutputLength);
   }
+  return maxOutputLength;
 }
 
 /** Raw DEFLATE `data` inflated, throwing as Node does when it is damaged or inflates past `maxOutputLength` bytes. */
@@ -61,10 +61,8 @@ function inflateBounded(data: Uint8Array, maxOutputLength: number): Buffer {
   return Buffer.concat(chunks, total);
 }
 
-export const inflateRawSync: typeof Platform.inflateRawSync = (data, maxOutputLength) => {
-  checkLimit(maxOutputLength);
-  return inflateBounded(data, maxOutputLength);
-};
+export const inflateRawSync: typeof Platform.inflateRawSync = (data, maxOutputLength) =>
+  inflateBounded(data, checkLimit(maxOutputLength));
 
 /** Adler-32, zlib's checksum, summed in runs short enough that the totals stay exact. */
 function adler32(bytes: Uint8Array): number {
@@ -84,7 +82,7 @@ function adler32(bytes: Uint8Array): number {
 
 export const inflateZlibSync: typeof Platform.inflateZlibSync = (data, maxOutputLength) => {
   // A two-byte header, the DEFLATE stream and a four-byte Adler-32 of the output, read as Node reads them.
-  checkLimit(maxOutputLength);
+  const limit = checkLimit(maxOutputLength);
   if (data.length < 2) throw endOfData();
   const [method, flags] = [data[0]!, data[1]!];
   if ((method & 15) !== 8 || method >> 4 > 7 || (method * 256 + flags) % 31 !== 0) {
@@ -92,7 +90,7 @@ export const inflateZlibSync: typeof Platform.inflateZlibSync = (data, maxOutput
   }
   if (flags & 32) throw failure(Error, "Z_NEED_DICT", "Missing dictionary");
   if (data.length < 6) throw endOfData();
-  const output = inflateBounded(data.subarray(2, data.length - 4), maxOutputLength);
+  const output = inflateBounded(data.subarray(2, data.length - 4), limit);
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   if (view.getUint32(data.length - 4) !== adler32(output)) {
     throw failure(Error, "Z_DATA_ERROR", "incorrect data check");
