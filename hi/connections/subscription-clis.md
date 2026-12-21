@@ -40,7 +40,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 ## Claude (Subscription)
 
-यह सेवा Claude Code के ज़रिए आपका Claude प्लान इस्तेमाल करती है। अगर आपके कंप्यूटर पर मौजूद Claude Code कम से कम उतना नया है जितना Marinara को चाहिए, तो Marinara उसे चलाता है। नहीं तो Marinara, Claude Code की अपनी कॉपी चलाता है।
+यह सेवा Claude Code के ज़रिए आपका Claude प्लान इस्तेमाल करती है। अगर आपके कंप्यूटर पर मौजूद Claude Code कम से कम उतना नया है जितना Marinara को चाहिए, और `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` `false` नहीं है, तो Marinara उसे चलाता है। नहीं तो Marinara, Claude Code की अपनी कॉपी चलाता है।
 
 मॉडल एडिटर (**Edit model**) में इस सेवा के तीन अतिरिक्त कंट्रोल हैं: प्रॉम्प्ट कैशिंग, **Fast mode** (फ़ास्ट मोड) और **Diagnose model routing** (मॉडल रूटिंग की जाँच करें)। इनके बारे में नीचे बताया गया है। चैट करने के लिए इनकी ज़रूरत नहीं है।
 
@@ -53,7 +53,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 - तब तक, अकाउंट जोड़ने वाली विंडो और मॉडल एडिटर में **Provider tests** (कनेक्शन टेस्ट) बताते हैं कि Marinara, Claude Code डाउनलोड करेगा, और उसका साइज़ कितना है। डाउनलोड के दौरान वे उसकी प्रगति दिखाते हैं। आपका भेजा गया संदेश डाउनलोड पूरा होने तक रुका रहता है।
 - फिर भी आपको एक बार `claude login` से साइन इन करना होगा, जैसे अकाउंट जोड़ने के स्टेप 2 में।
 
-अगर डाउनलोड नाकाम हो जाए, तो मॉडल एडिटर बताता है कि क्या गड़बड़ हुई। **Try again** (फिर से कोशिश करें) पर क्लिक करें, या `npm i -g @anthropic-ai/claude-code` से Claude Code खुद इंस्टॉल करें और फिर से टेस्ट करें। डाउनलोड बंद करने के लिए `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` सेट करें (देखें [इंटीग्रेशन और दूसरी चीज़ें](../CONFIGURATION.md#integrations-and-extras))।
+अगर डाउनलोड नाकाम हो जाए, तो मॉडल एडिटर बताता है कि क्या गड़बड़ हुई। **Try again** (फिर से कोशिश करें) पर क्लिक करें, या `npm i -g @anthropic-ai/claude-code` से Claude Code खुद इंस्टॉल करें और अकाउंट को फिर से टेस्ट करें। जब तक `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` `false` नहीं है, Marinara उसी इंस्टॉलेशन को इस्तेमाल करता है। डाउनलोड बंद करने के लिए `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` सेट करें (देखें [इंटीग्रेशन और दूसरी चीज़ें](../CONFIGURATION.md#integrations-and-extras))।
 
 ### Extended token caching
 

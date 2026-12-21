@@ -40,7 +40,7 @@ Jeśli to nie zadziałało:
 
 ## Claude (Subscription)
 
-Ta usługa korzysta z twojego planu Claude przez Claude Code. Marinara uruchamia narzędzie Claude Code z twojego komputera, gdy jest ono co najmniej tak nowe jak wersja, której potrzebuje. W przeciwnym razie uruchamia własną kopię narzędzia Claude Code.
+Ta usługa korzysta z twojego planu Claude przez Claude Code. Marinara uruchamia narzędzie Claude Code z twojego komputera, gdy jest ono co najmniej tak nowe jak wersja, której potrzebuje, chyba że `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` ma wartość `false`. W przeciwnym razie uruchamia własną kopię narzędzia Claude Code.
 
 W edytorze modelu (**Edit model**) ta usługa ma trzy dodatkowe kontrolki: zapisywanie promptów w pamięci podręcznej, **Fast mode** (tryb szybki) i **Diagnose model routing** (diagnoza kierowania do modelu). Są opisane niżej. Do czatowania nie są potrzebne.
 
@@ -53,7 +53,7 @@ Instalacja ze źródeł na komputerze albo w Dockerze zawiera własną kopię na
 - Do tego czasu okno dodawania konta i **Provider tests** (testy połączenia) w edytorze modelu informują, że Marinara pobierze Claude Code, i podają rozmiar. W trakcie pobierania pokazują postęp. Wysłana wiadomość czeka, aż pobieranie się skończy.
 - Nadal musisz raz zalogować się przez `claude login`, jak w kroku 2 dodawania konta.
 
-Jeśli pobieranie się nie uda, edytor modelu pokaże, co poszło nie tak. Kliknij **Try again** (spróbuj ponownie) albo zainstaluj Claude Code samodzielnie poleceniem `npm i -g @anthropic-ai/claude-code` i przetestuj jeszcze raz. Aby wyłączyć pobieranie, ustaw `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (zobacz [Integracje i pozostałe ustawienia](../CONFIGURATION.md#integrations-and-extras)).
+Jeśli pobieranie się nie uda, edytor modelu pokaże, co poszło nie tak. Kliknij **Try again** (spróbuj ponownie) albo zainstaluj Claude Code samodzielnie poleceniem `npm i -g @anthropic-ai/claude-code` i przetestuj konto jeszcze raz. Marinara używa tej instalacji, chyba że `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` ma wartość `false`. Aby wyłączyć pobieranie, ustaw `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (zobacz [Integracje i pozostałe ustawienia](../CONFIGURATION.md#integrations-and-extras)).
 
 ### Wydłużona pamięć podręczna tokenów
 

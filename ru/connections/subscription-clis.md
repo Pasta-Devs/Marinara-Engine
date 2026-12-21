@@ -40,7 +40,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 ## Claude (Subscription)
 
-Этот сервис использует ваш тариф Claude через Claude Code. Marinara запускает Claude Code с вашего компьютера, если эта программа не старее версии, которая нужна приложению Marinara. Иначе Marinara запускает собственную копию Claude Code.
+Этот сервис использует ваш тариф Claude через Claude Code. Marinara запускает Claude Code с вашего компьютера, если эта программа не старее версии, которая нужна приложению Marinara, и `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` не равно `false`. Иначе Marinara запускает собственную копию Claude Code.
 
 В редакторе модели (**Edit model**) у этого сервиса есть три дополнительных элемента: кеширование промптов, **Fast mode** (быстрый режим) и **Diagnose model routing** (диагностика маршрутизации модели). Они описаны ниже. Для чата они не нужны.
 
@@ -53,7 +53,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 - До этого окно добавления аккаунта и раздел **Provider tests** (проверки подключения) в редакторе модели сообщают, что Marinara скачает Claude Code, и указывают размер. Во время загрузки там виден ее ход. Отправленное сообщение ждет, пока загрузка не закончится.
 - Выполнить вход через `claude login` все равно нужно один раз, как в шаге 2 при добавлении аккаунта.
 
-Если загрузка не удалась, редактор модели показывает, что пошло не так. Нажмите **Try again** (повторить попытку) или установите Claude Code сами командой `npm i -g @anthropic-ai/claude-code` и проверьте снова. Чтобы отключить загрузку, задайте `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (см. [Интеграции и прочее](../CONFIGURATION.md#integrations-and-extras)).
+Если загрузка не удалась, редактор модели показывает, что пошло не так. Нажмите **Try again** (повторить попытку) или установите Claude Code сами командой `npm i -g @anthropic-ai/claude-code` и проверьте аккаунт снова. Marinara использует эту установку, если `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` не равно `false`. Чтобы отключить загрузку, задайте `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (см. [Интеграции и прочее](../CONFIGURATION.md#integrations-and-extras)).
 
 ### Расширенное кеширование токенов
 

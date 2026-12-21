@@ -40,7 +40,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 ## Claude (Subscription)
 
-이 서비스는 Claude Code를 통해 내 Claude 요금제를 사용합니다. 이 컴퓨터의 Claude Code가 Marinara에 필요한 버전과 같거나 더 새로우면 Marinara는 그것을 실행합니다. 그렇지 않으면 Marinara 자체의 Claude Code 사본을 실행합니다.
+이 서비스는 Claude Code를 통해 내 Claude 요금제를 사용합니다. `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI`가 `false`가 아니고 이 컴퓨터의 Claude Code가 Marinara에 필요한 버전과 같거나 더 새로우면 Marinara는 그것을 실행합니다. 그렇지 않으면 Marinara 자체의 Claude Code 사본을 실행합니다.
 
 모델 편집기(**Edit model**(모델 편집))에는 이 서비스용 추가 컨트롤 세 가지가 있습니다. 프롬프트 캐싱, **Fast mode**(빠른 모드), **Diagnose model routing**(모델 라우팅 진단)입니다. 아래에서 설명합니다. 채팅하는 데는 필요하지 않습니다.
 
@@ -53,7 +53,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 - 그전까지는 계정을 추가하는 창과 모델 편집기의 **Provider tests**(연결 테스트)에 Marinara가 Claude Code를 다운로드한다는 안내와 크기가 표시됩니다. 다운로드 중에는 진행률이 표시됩니다. 보낸 메시지는 다운로드가 끝날 때까지 기다립니다.
 - 그래도 `claude login`으로 한 번은 로그인해야 합니다. 계정 추가의 2단계와 같습니다.
 
-다운로드에 실패하면 모델 편집기에 무엇이 잘못됐는지 표시됩니다. **Try again**(다시 시도)을 클릭하거나, `npm i -g @anthropic-ai/claude-code`로 Claude Code를 직접 설치한 다음 다시 테스트하세요. 다운로드를 끄려면 `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false`로 설정하세요([연동과 기타](../CONFIGURATION.md#integrations-and-extras) 참고).
+다운로드에 실패하면 모델 편집기에 무엇이 잘못됐는지 표시됩니다. **Try again**(다시 시도)을 클릭하거나, `npm i -g @anthropic-ai/claude-code`로 Claude Code를 직접 설치한 다음 계정을 다시 테스트하세요. `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI`가 `false`가 아니면 Marinara는 그 설치본을 씁니다. 다운로드를 끄려면 `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false`로 설정하세요([연동과 기타](../CONFIGURATION.md#integrations-and-extras) 참고).
 
 ### 확장 토큰 캐싱
 

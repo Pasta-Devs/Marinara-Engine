@@ -40,7 +40,7 @@ Si no funcionó:
 
 ## Claude (Subscription)
 
-Este servicio usa tu plan de Claude a través de Claude Code. Marinara usa el Claude Code de tu computadora cuando es al menos tan reciente como la versión que Marinara necesita. Si no, usa su propia copia de Claude Code.
+Este servicio usa tu plan de Claude a través de Claude Code. Marinara usa el Claude Code de tu computadora cuando es al menos tan reciente como la versión que Marinara necesita, salvo que `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` sea `false`. Si no, usa su propia copia de Claude Code.
 
 El editor del modelo (**Edit model**, Editar modelo) tiene tres controles adicionales para este servicio: la caché de prompts, **Fast mode** (Modo rápido) y **Diagnose model routing** (Diagnosticar el enrutamiento del modelo). Se describen más abajo. No los necesitas para chatear.
 
@@ -53,7 +53,7 @@ Marinara instalado desde el código fuente en una computadora, o en Docker, incl
 - Hasta entonces, la ventana donde añades la cuenta y **Provider tests** (Pruebas de conexión) en el editor del modelo indican que Marinara descargará Claude Code y cuánto ocupa. Durante la descarga muestran su progreso. Un mensaje que envíes espera hasta que termine la descarga.
 - Aun así, tienes que iniciar sesión una vez con `claude login`, como en el paso 2 al añadir la cuenta.
 
-Si la descarga falla, el editor del modelo muestra qué salió mal. Haz clic en **Try again** (Intentar de nuevo), o instala Claude Code por tu cuenta con `npm i -g @anthropic-ai/claude-code` y vuelve a probar. Para desactivar la descarga, define `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (consulta [Integraciones y extras](../CONFIGURATION.md#integrations-and-extras)).
+Si la descarga falla, el editor del modelo muestra qué salió mal. Haz clic en **Try again** (Intentar de nuevo), o instala Claude Code por tu cuenta con `npm i -g @anthropic-ai/claude-code` y vuelve a probar la cuenta. Marinara usa esa instalación salvo que `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` sea `false`. Para desactivar la descarga, define `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (consulta [Integraciones y extras](../CONFIGURATION.md#integrations-and-extras)).
 
 ### Caché de tokens extendida
 

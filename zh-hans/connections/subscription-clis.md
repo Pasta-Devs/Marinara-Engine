@@ -40,7 +40,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 ## Claude (Subscription)
 
-这个服务通过 Claude Code 使用你的 Claude 套餐。如果你电脑上的 Claude Code 不低于 Marinara 需要的版本，Marinara 就运行它；否则运行 Marinara 自己的那份 Claude Code。
+这个服务通过 Claude Code 使用你的 Claude 套餐。如果你电脑上的 Claude Code 不低于 Marinara 需要的版本，并且 `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` 不是 `false`，Marinara 就运行它；否则运行 Marinara 自己的那份 Claude Code。
 
 它在模型编辑器（**Edit model**(编辑模型)）里多出三项控件：提示词缓存、**Fast mode**(快速模式) 和 **Diagnose model routing**(诊断模型路由)。下文会逐一介绍，不用它们也能聊天。
 
@@ -53,7 +53,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 - 在此之前，添加账号的窗口和模型编辑器里的 **Provider tests**(连接测试) 会提示 Marinara 将下载 Claude Code，并显示大小。下载时会显示进度。你发送的消息会等到下载完成。
 - 你仍需要用 `claude login` 登录一次，和添加账号时的第 2 步一样。
 
-如果下载失败，模型编辑器会显示出了什么问题。点击 **Try again**(重试)，或者用 `npm i -g @anthropic-ai/claude-code` 自己安装 Claude Code 后再测试。要关闭下载，设置 `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false`（见[集成与其他](../CONFIGURATION.md#integrations-and-extras)）。
+如果下载失败，模型编辑器会显示出了什么问题。点击 **Try again**(重试)，或者用 `npm i -g @anthropic-ai/claude-code` 自己安装 Claude Code 后再测试这个账号。只要 `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` 不是 `false`，Marinara 就会使用这份安装。要关闭下载，设置 `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false`（见[集成与其他](../CONFIGURATION.md#integrations-and-extras)）。
 
 ### 延长 Token 缓存
 

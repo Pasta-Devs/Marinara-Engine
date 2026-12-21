@@ -40,7 +40,7 @@ Wenn es nicht funktioniert hat:
 
 ## Claude (Subscription)
 
-Dieser Dienst nutzt deinen Claude-Tarif über Claude Code. Marinara verwendet das Claude Code auf deinem Rechner, wenn es mindestens so neu ist wie die Version, die Marinara braucht. Sonst verwendet Marinara eine eigene Kopie von Claude Code.
+Dieser Dienst nutzt deinen Claude-Tarif über Claude Code. Marinara verwendet das Claude Code auf deinem Rechner, wenn es mindestens so neu ist wie die Version, die Marinara braucht, außer `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` steht auf `false`. Sonst verwendet Marinara eine eigene Kopie von Claude Code.
 
 Im Modell-Editor **Edit model** (Modell bearbeiten) hat dieser Dienst drei zusätzliche Bedienelemente: Prompt-Caching, **Fast mode** und **Diagnose model routing** (Modell-Routing prüfen). Sie werden weiter unten beschrieben. Zum Chatten brauchst du sie nicht.
 
@@ -53,7 +53,7 @@ Wenn du Marinara aus dem Quellcode auf einem Rechner oder in Docker installierst
 - Bis dahin steht im Fenster, in dem du das Konto hinzufügst, und unter **Provider tests** (Verbindungstests) im Modell-Editor, dass Marinara Claude Code herunterladen wird und wie groß es ist. Während des Downloads zeigen sie den Fortschritt. Eine Nachricht, die du sendest, wartet, bis der Download fertig ist.
 - Anmelden musst du dich trotzdem einmal mit `claude login`, wie in Schritt 2 beim Hinzufügen des Kontos.
 
-Schlägt der Download fehl, zeigt der Modell-Editor, was schiefgegangen ist. Klick auf **Try again** (Erneut versuchen) oder installier Claude Code selbst mit `npm i -g @anthropic-ai/claude-code` und teste noch einmal. Um den Download abzuschalten, setz `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (siehe [Integrationen und Extras](../CONFIGURATION.md#integrations-and-extras)).
+Schlägt der Download fehl, zeigt der Modell-Editor, was schiefgegangen ist. Klick auf **Try again** (Erneut versuchen) oder installier Claude Code selbst mit `npm i -g @anthropic-ai/claude-code` und teste das Konto noch einmal. Marinara verwendet diese Installation, außer `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` steht auf `false`. Um den Download abzuschalten, setz `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (siehe [Integrationen und Extras](../CONFIGURATION.md#integrations-and-extras)).
 
 ### Erweitertes Token-Caching
 
