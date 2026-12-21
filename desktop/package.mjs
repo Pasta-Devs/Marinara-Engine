@@ -72,14 +72,30 @@ const dependenciesLeftOut = [
   `!onnxruntime-node/bin/napi-v6/!(${process.platform}){,/**}`,
   `!onnxruntime-node/bin/napi-v6/${process.platform}/!(${process.arch}){,/**}`,
   "!onnxruntime-node/bin/napi-v6/darwin/*/libonnxruntime.*.*.*.dylib",
-  // Nothing turns source maps on (no --enable-source-maps), and type declarations are only for editors.
+  // Nothing turns source maps on (no --enable-source-maps). TypeScript files are type declarations for editors and the
+  // sources the maps point to: Node does not run TypeScript inside node_modules, a package names one as an entry point
+  // only under a condition nothing sets ("source", "@zod/source"), and Professor Mari loads no pi extensions.
   "!**/*.map",
-  "!**/*.d.{ts,mts,cts}",
+  "!**/*.{ts,mts,cts,tsx}",
   // Test folders at a package's root. [!@]* skips a scope's folder, so a scoped package named "test" stays.
   `![!@]*/${tests}`,
   `!@*/*/${tests}`,
   `!**/node_modules/[!@]*/${tests}`,
   `!**/node_modules/@*/*/${tests}`,
+  // The PDF reader's builds the server does not load. Its import() of pdf-parse loads the ES module build, which runs
+  // pdfjs-dist's legacy build and its worker. pdf-parse's browser, CommonJS and worker builds stay out, and so do
+  // pdfjs-dist's modern build, viewer and image decoders.
+  "!pdf-parse/dist/pdf-parse/{web,cjs}{,/**}",
+  "!pdf-parse/dist/worker{,/**}",
+  "!pdfjs-dist/{build,web,image_decoders}{,/**}",
+  "!pdfjs-dist/legacy/{web,image_decoders}{,/**}",
+  // transformers.js builds other than the one the server's import() loads, and its sources, which its exports keep
+  // out of reach.
+  "!@huggingface/transformers/src{,/**}",
+  "!@huggingface/transformers/dist/!(transformers.node.mjs)",
+  // The bundled pi command and its RPC entry. Professor Mari imports the package's main build, which never loads
+  // the bundle.
+  "!@earendil-works/pi-coding-agent/dist/bundle{,/**}",
 ];
 // Chromium's language files for the languages the Engine shows, each with its regional variants: electron-builder
 // keeps en-US and en-GB for "en", and zh-CN and zh-TW for "zh". On a system in another language Chromium falls back to

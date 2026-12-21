@@ -2,8 +2,9 @@
 // Loads the native code that the server's production dependencies ship, the way a packaged app runs it: on Electron's
 // own Node, from the packaged folder. smoke.mjs --packaged runs it with the app's executable and ELECTRON_RUN_AS_NODE=1
 // and passes the app's resources folder. Every Node add-on built for this system loads, the packages that use one
-// work through their own entry points, and the local models' runtimes run as the server loads them: ONNX Runtime
-// through transformers.js, eSpeak NG and kuromoji's dictionary. Exits non-zero on any failure.
+// work through their own entry points, the local models' runtimes run as the server loads them (ONNX Runtime through
+// transformers.js, eSpeak NG and kuromoji's dictionary), pdf-parse reads a PDF, and Professor Mari's agent runtime
+// loads. Exits non-zero on any failure.
 import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
@@ -12,8 +13,39 @@ import { pathToFileURL } from "node:url";
 const resources = process.argv[2] ?? "";
 const modules = join(resources, "packages/server/node_modules");
 const serverRequire = createRequire(join(resources, "packages/server/package.json"));
+/**
+ * Imports a file of a packaged dependency: the file its exports give the server's import().
+ * @param {string} path
+ */
+const importDependency = (path) => import(pathToFileURL(join(modules, path)).href);
 /** @type {string[]} */
 const failures = [];
+
+/**
+ * A one-page PDF that shows `text` in Helvetica.
+ * @param {string} text
+ */
+function onePagePdf(text) {
+  const content = `BT /F1 24 Tf 10 15 Td (${text}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 50] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((body, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(pdf);
+}
 
 /** @param {string} name @param {() => unknown} check */
 async function verify(name, check) {
@@ -67,12 +99,11 @@ if (onnxruntime) {
     const backends = serverRequire("onnxruntime-node").listSupportedBackends();
     if (!backends.some((/** @type {{ name: string }} */ backend) => backend.name === "cpu")) throw new Error("no cpu");
   });
-  // The memory model, local Whisper, emotion detection and the Kokoro voice run their models through transformers.js,
-  // which the server imports (its exports' node.import file); the Supertonic voice opens onnxruntime-node's sessions
-  // itself. A matrix product is a small ONNX model that transformers.js runs as an inference session.
+  // The memory model, local Whisper, emotion detection and the Kokoro voice run their models through transformers.js;
+  // the Supertonic voice opens onnxruntime-node's sessions itself. A matrix product is a small ONNX model that
+  // transformers.js runs as an inference session.
   await verify("transformers.js runs a model on onnxruntime-node", async () => {
-    const entry = join(dirname(serverRequire.resolve("@huggingface/transformers")), "transformers.node.mjs");
-    const { Tensor, env, matmul } = await import(pathToFileURL(entry).href);
+    const { Tensor, env, matmul } = await importDependency("@huggingface/transformers/dist/transformers.node.mjs");
     if (!env.backends.onnx.versions?.node) throw new Error("it does not use onnxruntime-node");
     const square = new Tensor("float32", new Float32Array([1, 2, 3, 4]), [2, 2]);
     const product = Array.from((await matmul(square, square)).data).join();
@@ -83,6 +114,20 @@ await verify("@napi-rs/canvas draws", () => {
   const canvas = serverRequire("@napi-rs/canvas").createCanvas(2, 2);
   canvas.getContext("2d").fillRect(0, 0, 2, 2);
   if (!canvas.toBuffer("image/png").length) throw new Error("empty image");
+});
+// Knowledge sources read a PDF's text and draw its pages as the server does (packages/server/src/services/knowledge/
+// file-pages.ts). The server hides a failure there behind "[PDF text extraction failed]", so it is checked here.
+await verify("pdf-parse reads a PDF's text and draws its page", async () => {
+  const { PDFParse } = await importDependency("pdf-parse/dist/pdf-parse/esm/index.js");
+  const pdf = new PDFParse({ data: onePagePdf("Marinara") });
+  try {
+    const { text } = await pdf.getText();
+    if (!text.includes("Marinara")) throw new Error(`wrong text ${JSON.stringify(text)}`);
+    const shot = await pdf.getScreenshot({ partial: [1], desiredWidth: 64, imageBuffer: true, imageDataUrl: false });
+    if (!shot.pages[0]?.data?.length) throw new Error("no page image");
+  } finally {
+    await pdf.destroy();
+  }
 });
 // The built-in Kokoro voice reads text through eSpeak NG, and Japanese through kuromoji and its dictionary
 // (packages/server/src/platform/local-models/builtin-tts.worker.ts).
@@ -102,6 +147,12 @@ await verify("kuromoji reads Japanese with its dictionary", async () => {
       .build((/** @type {Error | null} */ error, /** @type {any} */ built) => (error ? fail(error) : done(built))),
   );
   if (tokenizer.tokenize("日本語").length === 0) throw new Error("no words");
+});
+// Professor Mari's agent runtime, imported as packages/server/src/services/professor-mari/pi-runtime.ts does.
+await verify("Professor Mari's agent runtime loads", async () => {
+  const { createAgentSession } = await importDependency("@earendil-works/pi-coding-agent/dist/index.js");
+  const { getCurrentTools } = await importDependency("@earendil-works/pi-ai/dist/index.js");
+  if (typeof createAgentSession !== "function" || typeof getCurrentTools !== "function") throw new Error("no exports");
 });
 
 process.exitCode = failures.length ? 1 : 0;
