@@ -188,6 +188,8 @@ function showWindow() {
     title: "Marinara Engine",
     backgroundColor: "#121114",
     autoHideMenuBar: true,
+    // Windows takes the window's icon from the program and macOS from the app bundle; Linux needs it on the window.
+    ...(process.platform === "linux" ? { icon: join(root, "packages/client/dist/icon-512.png") } : {}),
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools },
   });

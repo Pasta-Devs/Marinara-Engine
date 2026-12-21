@@ -5,6 +5,8 @@
   "private": true,
   "description": "Marinara Engine's desktop app (Electron): starts the built server and shows the client in a window.",
   "license": "AGPL-3.0",
+  "author": "Pasta-Devs",
+  "homepage": "https://github.com/Pasta-Devs/Marinara-Engine",
   "type": "module",
   "main": "main.mjs",
   "packageManager": "pnpm@12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61",
