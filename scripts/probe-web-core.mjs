@@ -206,9 +206,8 @@ export const PLATFORM_NEEDS = [
     modules: ["http-client.ts", "notices-host-lookup.ts"],
     reason:
       "Provider and web requests through undici, with DNS lookups behind the private-address checks. A phone sends " +
-      "them through its native HTTP, with a streaming plugin (#11270). A page cannot look up DNS, so what the address " +
-      "checks do on a phone is a decision.",
-    unsure: true,
+      "them through the app's native HTTP (platform-web/host-http.ts), on the same address rules " +
+      "(utils/outbound-http.ts): the app resolves names and connects to the checked address.",
   },
   {
     group: "Runtime helpers",

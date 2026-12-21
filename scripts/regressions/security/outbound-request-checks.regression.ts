@@ -53,7 +53,7 @@ const handOver = {
   },
 };
 const fetchBeforeTheCore = globalThis.fetch;
-const { result: built } = await bundleWithSwitch(
+const { result: built, found: phoneBuild } = await bundleWithSwitch(
   {
     stdin: {
       contents: [
@@ -75,6 +75,7 @@ const { result: built } = await bundleWithSwitch(
     format: "esm",
     platform: "browser",
     logLevel: "silent",
+    metafile: true,
     plugins: [handOver as never],
   },
   { root, mode: "probe" },
@@ -603,6 +604,24 @@ const signalStopped = async (signal: AbortSignal | undefined) => {
 const causeCode = (error: unknown) => ((error as { cause?: { code?: string } }).cause ?? {}).code;
 
 const phoneCases = [
+  {
+    name: "phone: the build reaches neither undici nor Node's DNS, and platform/http-client.ts has its web version",
+    run() {
+      const inputs = Object.keys(built.metafile!.inputs);
+      assert.ok(inputs.includes("packages/server/src/platform-web/http-client.ts"), "the web version is in the bundle");
+      assert.deepEqual(
+        inputs.filter((input) =>
+          /node_modules\/undici|platform\/(http-client|notices-host-lookup)\.ts|\bdns\b/u.test(input),
+        ),
+        [],
+      );
+      const missing = phoneBuild.missing.map((entry: { module: string }) => entry.module);
+      assert.deepEqual(
+        missing.filter((module: string) => /undici|dns|http-client|notices-host-lookup/u.test(module)),
+        [],
+      );
+    },
+  },
   {
     name: "phone: no request leaves before the app hands over its HTTP",
     run() {
