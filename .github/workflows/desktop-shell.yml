@@ -1,0 +1,70 @@
+name: Desktop Shell
+
+# The Electron desktop app (desktop/): its type-check and Prettier, then its smoke test under a virtual display, which
+# starts the app on a built checkout, quits it right after a change and checks the change was saved.
+# Runs only when the shell or a script it imports changes; the manual run picks the branch under "Use workflow from".
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - desktop/**
+      - scripts/server-supervisor.mjs
+      - scripts/read-launcher-env.mjs
+      - .github/workflows/desktop-shell.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: desktop-shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The smoke test needs no CUDA add-on for onnxruntime-node (see playwright.yml).
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            desktop/pnpm-lock.yaml
+
+      - name: Build Marinara Engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # Its postinstall downloads Electron's binary, checked against the locked package's checksums.
+      - name: Install the desktop app
+        run: pnpm --dir desktop install --frozen-lockfile
+
+      - name: Check the desktop app
+        run: pnpm --dir desktop check
+
+      # Ubuntu 24.04's AppArmor blocks the unprivileged user namespaces Electron's sandbox needs; the window keeps
+      # its sandbox on instead of running with --no-sandbox.
+      - name: Let Electron's sandbox start
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Run the desktop smoke test
+        timeout-minutes: 10
+        run: xvfb-run --auto-servernum pnpm --dir desktop smoke

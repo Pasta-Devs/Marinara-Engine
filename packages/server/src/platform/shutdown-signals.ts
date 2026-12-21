@@ -164,6 +164,22 @@ export function createShutdownSignalController(options: ShutdownSignalController
   };
 }
 
+/**
+ * A parent process that started this server with an IPC channel stops it with { type: "marinara:stop" }, the way
+ * SIGTERM does. Windows has no signal a parent can send a child that has no console: kill() there ends the process
+ * at once and drops the store's pending saves. The desktop app's server has no console.
+ * Returns the listener's removal.
+ */
+export function onStopMessage(stop: () => void): () => void {
+  const listener = (message: unknown) => {
+    if ((message as { type?: unknown } | null)?.type === "marinara:stop") stop();
+  };
+  process.on("message", listener);
+  return () => {
+    process.off("message", listener);
+  };
+}
+
 export function installShutdownSignalHandlers(
   controller: ShutdownSignalController,
   platform: NodeJS.Platform = process.platform,
@@ -176,7 +192,11 @@ export function installShutdownSignalHandlers(
     process.on(signal, listener);
     installed.push([signal, listener]);
   }
+  const removeStopMessage = onStopMessage(() => {
+    controller.handle("SIGTERM");
+  });
   return () => {
     for (const [signal, listener] of installed) process.off(signal, listener);
+    removeStopMessage();
   };
 }

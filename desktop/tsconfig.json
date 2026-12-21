@@ -1,0 +1,16 @@
+{
+  // Type-checks the shell's JavaScript without a build step: every file that starts with // @ts-check, the shared
+  // scripts/server-supervisor.mjs among them.
+  "compilerOptions": {
+    "allowJs": true,
+    "noEmit": true,
+    "strict": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["*.mjs"]
+}
