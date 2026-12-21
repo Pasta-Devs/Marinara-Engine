@@ -4,9 +4,10 @@
 // keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
 // the built server and client, the server's production dependencies (with the built shared package among them), the
 // two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
-// What the app cannot use on this system stays out (LEFT_OUT below): the Claude Code build, which the server downloads
-// when someone first needs it, other systems' ONNX Runtime, source maps, type declarations, test folders, Electron's
-// default app and Chromium's language files for languages the Engine does not show.
+// What the app cannot use on this system stays out (dependenciesLeftOut, electronLanguages and afterPack below): the
+// Claude Code build, which the server downloads when someone first needs it, other systems' ONNX Runtime, source maps,
+// type declarations, test folders, Electron's default app and Chromium's language files for languages the Engine does
+// not show.
 //
 // Usage: node package.mjs [--installers] [--out <folder>] [-- <extra pnpm deploy options>]
 // --installers also builds this system's installers from the same folder, for this machine's architecture (no
