@@ -460,9 +460,10 @@ function tellStillRunningOnce() {
  */
 function moveWindow(attempt = 1) {
   window?.loadURL(windowOrigin).catch(() => {
-    // Closed while it moved: the next window opens the new address.
-    if (!window || window.isDestroyed()) return;
-    const current = window.webContents.getURL();
+    // Closed while it moved (its page goes before the window): the next window opens the new address.
+    const contents = window && !window.isDestroyed() ? window.webContents : null;
+    if (!contents || contents.isDestroyed()) return;
+    const current = contents.getURL();
     // On the next turn: a load started while the page's own navigation starts fails at once.
     if (attempt < 5 && current && new URL(current).origin !== windowOrigin) setImmediate(moveWindow, attempt + 1);
   });
