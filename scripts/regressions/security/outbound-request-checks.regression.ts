@@ -163,6 +163,15 @@ function internet(url: URL, request: Wire): Answer {
       return text("abcdefgh");
     case "/gzip-sniffed":
       return { status: 200, headers: [["content-type", "application/json"]], body: compressed() };
+    case "/gzip-bomb":
+      return {
+        status: 200,
+        headers: [
+          ["content-type", "application/json"],
+          ["content-encoding", "gzip"],
+        ],
+        body: gzipSync("a".repeat(1000)),
+      };
     case "/gzip-labelled":
       return {
         status: 200,
@@ -476,6 +485,12 @@ const POLICY_CASES: PolicyCase[] = [
     url: "https://public.test/gzip-labelled",
     options: { decodeCompressedResponse: true },
     ok: `{"text":"${COMPRESSED_TEXT}"} encoding:none`,
+  },
+  {
+    name: "a compressed body that grows past the size limit when decoded",
+    url: "https://public.test/gzip-bomb",
+    options: { decodeCompressedResponse: true, maxResponseBytes: 100 },
+    refused: "Outbound response exceeded 100 bytes",
   },
 ];
 
