@@ -79,7 +79,8 @@ async function launch() {
   });
   const child = app.process();
   for (const stream of [child.stdout, child.stderr]) stream?.on("data", (chunk) => (output += chunk));
-  exited = new Promise((done) => child.once("exit", (code) => done(code)));
+  // "close", not "exit": it comes after the app's output has been read to the end.
+  exited = new Promise((done) => child.once("close", (code) => done(code)));
   const page = await app.firstWindow({ timeout: 120_000 });
   assert.equal(new URL(page.url()).origin, origin, "the window shows the server's own address");
   // A hidden window gets no animation frames, so poll on a timer.
