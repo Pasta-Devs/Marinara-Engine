@@ -165,6 +165,10 @@ jobs:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$RUNNER_TEMP/mobile-qc"
+          # The runner's memory and the emulator process every 5 seconds, for the log.
+          (while sleep 5; do echo "$(date +%T) $(free -m | awk '/Mem:/ {print "used " $3 " MB, available " $7 " MB"}') $(pgrep -c qemu-system || true) emulator"; done) \
+            > "$RUNNER_TEMP/mobile-qc/runner-memory.txt" 2>&1 &
           node mobile/scripts/emulator-smoke.mjs "$APK" --engine http://10.0.2.2:7860 \
             --remote "$QC_REMOTE" --user mobileqc --password "$QC_PASSWORD" --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
@@ -181,6 +185,8 @@ jobs:
           timeout 30 "$adb" exec-out screencap -p > "$RUNNER_TEMP/mobile-qc/last-screen.png" || true
           timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/mobile-qc/logcat.txt" 2>/dev/null || true
           cp /tmp/android-qc/emulator.log "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
+          sudo dmesg | grep -iE "out of memory|oom|killed process" | tail -20 || true
+          tail -30 "$RUNNER_TEMP/mobile-qc/runner-memory.txt" || true
 
       - name: Upload the screenshots and logs
         if: always()
