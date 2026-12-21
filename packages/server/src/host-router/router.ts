@@ -209,9 +209,13 @@ export class HostRouter {
   // ── Answering requests ──────────────────────────────────────────────
 
   /**
-   * The answer to a web Request. It settles when the head is written; a streamed body keeps arriving after that. The
-   * request is presented as one from this machine (127.0.0.1), as the app's own page is; a request whose signal aborts
-   * reaches the route as a closed connection, and the returned promise rejects if no answer had started.
+   * The answer to a web Request. It settles when the head is written; a streamed body keeps arriving after that.
+   *
+   * The app's own page is this computer, so the request is presented as a direct local one: the socket's peer and
+   * local address are 127.0.0.1, HTTP/1.1, no forwarding headers are added, and Host comes from the Request's URL
+   * (give a local URL such as http://localhost/api/...). Host validation, the IP allowlist, CSRF and the privileged gate
+   * then treat it as they treat a browser on this computer. A request whose signal aborts reaches the route as a closed
+   * connection, and the returned promise rejects if no answer had started.
    */
   async handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -242,6 +246,7 @@ export class HostRouter {
     return inject(this, options);
   }
 
+  /** The answer to a request handle() or inject() has read. */
   async dispatch(incoming: Incoming): Promise<Response> {
     const root = this[ROOT];
     if (root.closed) throw new Error("The host router is closed");
@@ -731,7 +736,11 @@ function answer(
       hooks: {},
     }));
   const id = root.genReqId(req);
-  const log = root.logger.child?.({ [root.requestIdLogLabel]: id }) ?? root.logger;
+  // A route's logLevel sets its request logger's level, as Fastify's child logger factory does.
+  const bindings = { [root.requestIdLogLabel]: id };
+  const log =
+    (context.logLevel ? root.logger.child?.(bindings, { level: context.logLevel }) : root.logger.child?.(bindings)) ??
+    root.logger;
   const request = new HostRequest({
     id,
     params: match ? match.params : {},

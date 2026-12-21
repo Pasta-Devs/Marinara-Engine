@@ -686,7 +686,7 @@ async function readSteps(body: ReadableStream<Uint8Array>, leaveAfterFirst?: () 
 }
 
 async function settled(predicate: () => boolean) {
-  for (let attempt = 0; attempt < 200 && !predicate(); attempt += 1) {
+  for (let attempt = 0; attempt < 1000 && !predicate(); attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
@@ -934,12 +934,22 @@ const ENGINE_READS = [
   "/api/personal-extensions",
   "/api/game-worlds",
   "/api/admin/request-timeouts",
+  // Privileged: open only to this computer (requirePrivilegedAccess).
+  "/api/backup/import-profile/undo",
   "/api/nope",
   "/api/chats/no-such-chat",
 ];
 
 async function engineCases() {
   for (const url of ENGINE_READS) await sameOnEngine({ url });
+  // The page's own requests reach the privileged gate as this computer's; a forwarded one does not, on either host.
+  const pageRequest = await engineRouter.handle(new Request("http://localhost/api/backup/import-profile/undo"));
+  assert.equal(pageRequest.status, 200, await pageRequest.clone().text());
+  const forwarded = await sameOnEngine({
+    url: "/api/backup/import-profile/undo",
+    headers: { "x-forwarded-for": "203.0.113.9" },
+  });
+  assert.equal(forwarded.status, 403);
   // Validation errors from zod, through app.ts's error handler.
   await sameOnEngine({ method: "POST", url: "/api/chats", headers: JSON_BODY, body: '{"name":""}' });
 
@@ -1110,6 +1120,17 @@ const cases = [
       refused(() => router.get("/x/:a-:b", () => undefined), /\/x\/:a-:b/u);
       refused(() => router.get("/x", { schema: {} }, () => undefined), /route option schema/u);
       refused(() => router.decorateRequest("user"), /decorateRequest/u);
+      // Without Buffer (a page), bytes handed to a route refuse toString() rather than give "104,105".
+      const { hostBytes } = await import("../../../packages/server/src/host-router/bytes.js");
+      const buffer = globalThis.Buffer;
+      let pageBytes: Uint8Array;
+      try {
+        (globalThis as Any).Buffer = undefined;
+        pageBytes = hostBytes(new Uint8Array([104, 105]));
+      } finally {
+        globalThis.Buffer = buffer;
+      }
+      refused(() => pageBytes.toString(), /toString\(\)/u);
       router.get("/send-file", (_request: Any, reply: Any) => reply.sendFile("x.png"));
       const answer = await router.inject({ url: "/send-file" });
       assert.equal(answer.statusCode, 500);

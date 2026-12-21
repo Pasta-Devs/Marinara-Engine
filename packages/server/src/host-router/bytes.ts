@@ -1,18 +1,26 @@
 // Bytes handed to route code, and the small event emitter the raw request and response use.
+import { unsupported } from "./errors.js";
 
 type HostBuffer = { from(buffer: ArrayBufferLike, offset: number, length: number): Uint8Array };
 
+/** Bytes on a host without Buffer: a Uint8Array's toString() would quietly give "104,105" where a route expects text. */
+class PageBytes extends Uint8Array {
+  override toString(): string {
+    return unsupported("Buffer's toString() on bytes from the router", "this host has no Buffer");
+  }
+}
+
 /**
  * Bytes as route code expects them where Fastify hands it a Buffer (an upload's toBuffer(), a parseAs "buffer" body,
- * an onSend payload, inject's rawPayload): a Buffer over the same memory when the host has one, the Uint8Array itself
- * when it has none.
- * ponytail: the route modules call Buffer methods on these (toString("utf8") and others), so in a page without Buffer
- * they get a plain Uint8Array and those calls fail. Upgrade path: the slice that runs the routes in a page either
- * provides a Buffer or changes those callers; this helper is the one place to change.
+ * an onSend payload, inject's rawPayload): a Buffer over the same memory when the host has one.
+ * ponytail: the route modules call Buffer methods on these (toString("utf8") and others). Without Buffer, toString()
+ * refuses and the other Buffer methods are missing, so those routes fail loudly in a page. Upgrade path: the slice
+ * that runs the routes in a page provides a Buffer or changes those callers; this helper is the one place to change.
  */
 export function hostBytes(bytes: Uint8Array): Uint8Array {
   const buffer = (globalThis as { Buffer?: HostBuffer }).Buffer;
-  return buffer ? buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength) : bytes;
+  if (buffer) return buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return new PageBytes(bytes.buffer as ArrayBuffer, bytes.byteOffset, bytes.byteLength);
 }
 
 export function isBytes(value: unknown): value is Uint8Array {

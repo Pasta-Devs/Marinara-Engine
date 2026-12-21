@@ -13,7 +13,7 @@ export type Logger = {
   warn(...args: unknown[]): void;
   error(...args: unknown[]): void;
   debug(...args: unknown[]): void;
-  child?(bindings: Record<string, unknown>): Logger;
+  child?(bindings: Record<string, unknown>, options?: { level?: string }): Logger;
 };
 
 const CONTENT_TYPE = {
