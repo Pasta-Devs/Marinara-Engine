@@ -162,6 +162,14 @@ const cases = [
       }
       const unrelated = importer(`${SERVER}utils/thing.ts`, "../platform/env-values.js");
       assert.deepEqual(checkNodeImports([env, allowed, unrelated], [env.path]), []);
+      // A type-only import loads nothing: the phone build's version of the module states its shape with one.
+      for (const text of [
+        'import type * as Platform from "../platform/env.js";\n',
+        'type Env = typeof import("../platform/env.js");\n',
+      ]) {
+        const typeOnly = { path: `${SERVER}platform-web/env.ts`, text };
+        assert.deepEqual(checkNodeImports([env, allowed, typeOnly], [env.path]), [], text);
+      }
     },
   },
 ];
