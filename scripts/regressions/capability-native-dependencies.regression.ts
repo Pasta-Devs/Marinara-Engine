@@ -46,6 +46,22 @@ try {
   assert.equal(await realpath(link), await realpath(second.native), "an SDK update replaces the stale managed link");
   assert.equal(await readFile(join(link, binaryName), "utf8"), "2");
 
+  // An install without the platform package (the packaged desktop app) links the build Marinara downloaded, so a
+  // package's bundled SDK finds it there, and links nothing before the download.
+  const downloads = join(root, "claude-code");
+  const withoutPlatform = await makeSdk("3");
+  await rm(withoutPlatform.native, { recursive: true });
+  const downloadedSnapshots = join(root, "downloaded");
+  const downloadedRequire = createRequire(join(downloadedSnapshots, "package-1", "server.mjs"));
+  await linkCapabilityNativeDependencies(downloadedSnapshots, withoutPlatform.sdk, downloads);
+  assert.throws(() => downloadedRequire.resolve(`${nativeName}/${binaryName}`), { code: "MODULE_NOT_FOUND" });
+  const downloaded = join(downloads, `${nativeName.split("/")[1]}-3`);
+  await mkdir(downloaded, { recursive: true });
+  await writeFile(join(downloaded, "package.json"), JSON.stringify({ name: nativeName, version: "3" }));
+  await writeFile(join(downloaded, binaryName), "downloaded");
+  await linkCapabilityNativeDependencies(downloadedSnapshots, withoutPlatform.sdk, downloads);
+  assert.equal(await readFile(downloadedRequire.resolve(`${nativeName}/${binaryName}`), "utf8"), "downloaded");
+
   // The real installed SDK's helper is visible even when a package's node_modules links to the server.
   const actualSnapshots = join(root, "installed");
   const packageRoot = join(actualSnapshots, "package-1");

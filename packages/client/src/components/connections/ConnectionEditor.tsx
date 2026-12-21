@@ -84,6 +84,7 @@ import { groupModelsByAccount } from "../../lib/connection-groups";
 import { BrandMark, ProviderIcon } from "./ProviderIcon";
 import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
+import { ClaudeCodeNotice } from "./ClaudeCodeNotice";
 import { priceBadge } from "./CostBadge";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { PickerChevron, useFieldWindow } from "../ui/PickerField";
@@ -2174,6 +2175,11 @@ export function ConnectionEditor({
   const standardTestSection = (
     <div className="space-y-3 border-t border-[var(--border)] pt-4">
       <h3 className="text-sm font-semibold">{localizeUi("ui.connections.connectioneditor.connectionTests")}</h3>
+      {isClaudeSubscriptionProvider && (
+        <ClaudeCodeNotice
+          active={testConnection.isPending || testMessageStartedAt !== null || diagnoseClaudeSubscription.isPending}
+        />
+      )}
       <div className="flex gap-2">
         {/* A chat Model of a Connection is tested on its card; only a Model with its own endpoint tests here. A
             Decision Model always does: only this Test reports an answer slower than its time limit. */}

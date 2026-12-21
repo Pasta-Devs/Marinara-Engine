@@ -8,6 +8,7 @@ import {
   modelReadsImages,
   MAX_PINNED_MODELS,
   parsePinnedModels,
+  type ClaudeCodeStatus,
   type ConnectionBilling,
   type GenerationParameterKey,
   type ModelParameterCapabilities,
@@ -53,6 +54,7 @@ export const connectionKeys = {
   accessCheck: (provider: string | null, baseUrl: string, apiKey: string, accountId: string | null) =>
     ["connection-access-check", provider, baseUrl, apiKey, accountId] as const,
   localServers: () => ["local-servers"] as const,
+  claudeCode: () => [...connectionKeys.all, "claude-code"] as const,
 };
 
 const DEFAULT_EMBEDDING_PATH = `/app-settings/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`;
@@ -963,6 +965,28 @@ export function useSubscriptionUsage(connectionId: string | null, enabled: boole
     // reading starts a Claude Code process on the host; keep it calm.
     staleTime: 60_000,
     retry: false,
+  });
+}
+
+/**
+ * Whether Claude (Subscription) has a Claude Code to run on the server's computer. Read again every second while it
+ * downloads, and while `active` (a test that may start the download is running).
+ */
+export function useClaudeCodeStatus(enabled: boolean, active = false) {
+  return useQuery({
+    queryKey: connectionKeys.claudeCode(),
+    queryFn: () => api.get<ClaudeCodeStatus>("/connections/claude-code"),
+    enabled,
+    refetchInterval: (query) => (active || query.state.data?.state === "downloading" ? 1_000 : false),
+  });
+}
+
+/** Try again after a failed Claude Code download. */
+export function useRetryClaudeCodeDownload() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<ClaudeCodeStatus>("/connections/claude-code/download"),
+    onSuccess: (status) => qc.setQueryData(connectionKeys.claudeCode(), status),
   });
 }
 
