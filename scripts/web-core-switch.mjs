@@ -8,14 +8,22 @@
 // - the packages a phone never loads (NODE_ONLY_PACKAGES) go to a stub that throws when it is loaded, the error a
 //   missing optional package gives, so a caller that copes with a missing package copes on a phone;
 // - the exports of platform-web/node/globals.ts take the place of the Node globals of the same names in every bundled
-//   file, which esbuild calls injecting.
+//   file, which esbuild calls injecting;
+// - when platform-web/async-frame.ts exists, a value kept in an async context follows its call path as it does on
+//   Node (see that file): every async function, async generator and for await in the bundle, packages included, is
+//   lowered to generators, so no await is the engine's own; a banner at the top of the bundle declares the bundle's own
+//   Promise, which async-frame.ts sets, so esbuild's helpers for the lowering use it too (they never see injected
+//   names); and the receiver of every then(), catch() and finally() call is put through async-frame.ts's promiseOf, for
+//   promises the browser made. The bundle must be one ES module, so that the banner's names are the module's own and
+//   not the page's: the switch refuses another format and code splitting.
 // Anything else from platform/ and Node is missing. In "probe" mode it is recorded and left out of the bundle, which
 // goes on; in "build" mode the build fails with the full list. A web version or stand-in that lacks a name its importer
 // asks for is missing too: esbuild refuses the bundle for it, and bundleWithSwitch records it in probe mode.
 // A later slice adds a web version or a stand-in as a file in platform-web/ and changes nothing here.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { builtinModules } from "node:module";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { build } from "esbuild";
 import ts from "typescript";
 
@@ -23,6 +31,7 @@ export const PLATFORM = "packages/server/src/platform/";
 export const PLATFORM_WEB = "packages/server/src/platform-web/";
 export const STAND_INS = `${PLATFORM_WEB}node/`;
 export const GLOBALS = `${STAND_INS}globals.ts`;
+export const ASYNC_FRAME = `${PLATFORM_WEB}async-frame.ts`;
 
 /**
  * Packages a phone never loads, though the core reaches them through dynamic imports. Each caller already treats a
@@ -47,6 +56,74 @@ const NODE_ONLY_FILTER = new RegExp(`^(?:${NODE_ONLY_PACKAGES.map(escape).join("
 const STUB = "node-only-package";
 const SKIP = "webCoreSwitchSkip";
 const toPosix = (path) => path.split(sep).join("/");
+
+// The bundle's own Promise and promiseOf, module names that async-frame.ts sets while it loads. Until then they are
+// the page's Promise and nothing.
+const ASYNC_CONTEXT_BANNER =
+  "let Promise = globalThis.Promise, __webCorePromiseOf = (value) => value;\n" +
+  "const __webCoreAsyncContext = (own, receiver) => { Promise = own; __webCorePromiseOf = receiver; };";
+const LOWERED = { "async-await": false, "async-generator": false, "for-await": false };
+const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
+// A quick look for a call that may need promiseOf, before the file is parsed.
+const PROMISE_CALL = /\.\s*(?:then|catch|finally)\b|\[\s*["'`](?:then|catch|finally)["'`]/u;
+// The parse also reads such a call with comments before the name, or with an escape in the name or string key. In a
+// file with a comment right after a "." or "[", a "\u" escape, or a string key with an escape, a second look takes the
+// name or key after the end of a comment or at the start of a line, and an escaped one. Both run in linear time.
+const MAY_BE_ODD = /[.[]\s*\/[*/]|\\u|\[\s*["'`][a-z]*\\/u;
+const ODD_PROMISE_CALL =
+  /(?:\*\/|^)[^\S\r\n\u2028\u2029]*(?:(?:then|catch|finally)\b|[a-z]*\\u|["'`](?:(?:then|catch|finally)["'`]|[a-z]*\\))|\.\s*[a-z]*\\u|\[\s*["'`][a-z]*\\/mu;
+const LOADERS = { ".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".jsx": "jsx" };
+const SCRIPT_KINDS = { ts: ts.ScriptKind.TS, tsx: ts.ScriptKind.TSX, jsx: ts.ScriptKind.JSX, js: ts.ScriptKind.JS };
+
+/**
+ * `text` with the receiver of every then(), catch() and finally() call put through __webCorePromiseOf, so a promise
+ * the browser made carries the async context too (see platform-web/async-frame.ts): `p.then(f)` becomes
+ * `__webCorePromiseOf(p).then(f)`, and `a?.b.then(f)` becomes `__webCorePromiseOf(a?.b)?.then(f)`, which still ends
+ * the chain early when `a` is missing. That last form also answers undefined where the original would throw because
+ * `a.b` itself is missing, which type-checked code cannot reach. `super.then()` is left alone. Throws when TypeScript
+ * cannot parse the file, since a call it misses would lose the context without a sign.
+ */
+export function carryPromiseCalls(text, path, loader = "js") {
+  if (!PROMISE_CALL.test(text) && !(MAY_BE_ODD.test(text) && ODD_PROMISE_CALL.test(text))) return text;
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, SCRIPT_KINDS[loader]);
+  if (source.parseDiagnostics.length > 0) {
+    const [first] = source.parseDiagnostics;
+    throw new Error(`${path}: TypeScript cannot parse it to carry the async context: ${first.messageText}`);
+  }
+  // Insertions in text order; at one position a ")" comes before a "?", and an opening call never shares one.
+  const insertions = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const method = ts.isPropertyAccessExpression(callee)
+        ? callee.name.text
+        : ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)
+          ? callee.argumentExpression.text
+          : null;
+      const receiver = method && PROMISE_METHODS.has(method) ? callee.expression : null;
+      if (receiver && receiver.kind !== ts.SyntaxKind.SuperKeyword) {
+        insertions.push({ at: receiver.getStart(source), order: 2, text: "__webCorePromiseOf(" });
+        insertions.push({ at: receiver.end, order: 0, text: ")" });
+        // Inside an optional chain that goes on through the call, the wrapped receiver keeps the chain's early end.
+        if (callee.flags & ts.NodeFlags.OptionalChain && !callee.questionDotToken) {
+          const dot = ts.skipTrivia(text, receiver.end);
+          insertions.push({ at: dot, order: 1, text: ts.isPropertyAccessExpression(callee) ? "?" : "?." });
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  if (insertions.length === 0) return text;
+  insertions.sort((a, b) => a.at - b.at || a.order - b.order);
+  let carried = "";
+  let from = 0;
+  for (const { at, text: inserted } of insertions) {
+    carried += text.slice(from, at) + inserted;
+    from = at;
+  }
+  return carried + text.slice(from);
+}
 
 /** The source file a path names without its extension, or a folder's index file, or null. */
 function sourceFile(stem) {
@@ -82,7 +159,7 @@ export function exportedNames(file) {
 /**
  * The switch for a repository at `root`. `mode` is "probe" or "build" (see the top of this file). `cut` maps
  * "importer\0target" to the names `target` lacks, so that importer's import of it counts as missing; bundleWithSwitch
- * fills it. Returns the plugin and what it found, with repository-relative "/" paths:
+ * fills it. `rewrite(text, path)` changes a source file before the switch reads it, since a file has one loader. Returns the plugin and what it found, with repository-relative "/" paths:
  * - webVersions: { importer, specifier, module, webVersion }, platform imports swapped for their web version;
  * - standIns: { importer, specifier, builtin, standIn }, Node built-ins swapped for their stand-in;
  * - nodeOnlyPackages: { importer, package, kind }, imports of a package a phone never loads, kind as esbuild names it;
@@ -90,12 +167,14 @@ export function exportedNames(file) {
  *   or stand-in `file` exists but lacks those names;
  * - globals: { file, names }, the Node globals supplied.
  */
-export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map() }) {
+export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map(), rewrite }) {
   // esbuild names files by their real path, so a root behind a link (macOS's /var) is resolved first.
   const root = realpathSync.native(givenRoot);
   const platformDir = join(root, PLATFORM);
   const webDir = join(root, PLATFORM_WEB);
   const globalsFile = join(root, GLOBALS);
+  const asyncFrameFile = join(root, ASYNC_FRAME);
+  const carrying = existsSync(asyncFrameFile);
   const rel = (path) => (isAbsolute(path) ? toPosix(relative(root, path)) : path);
   const found = {
     webVersions: [],
@@ -118,8 +197,30 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
   const plugin = {
     name: "web-core-switch",
     setup(switcher) {
+      const options = switcher.initialOptions;
       if (existsSync(globalsFile)) {
-        switcher.initialOptions.inject = [...(switcher.initialOptions.inject ?? []), globalsFile];
+        options.inject = [...(options.inject ?? []), globalsFile];
+      }
+      if (carrying) {
+        if (options.format !== "esm" || options.splitting) {
+          throw new Error("The phone build's async context needs one ES module: format esm, without splitting.");
+        }
+        options.supported = { ...options.supported, ...LOWERED };
+        options.banner = {
+          ...options.banner,
+          js: [ASYNC_CONTEXT_BANNER, options.banner?.js].filter(Boolean).join("\n"),
+        };
+        // Loaded first, so the bundle's Promise is set before any other file's code runs.
+        options.inject = [asyncFrameFile, ...(options.inject ?? [])];
+      }
+      if (carrying || rewrite) {
+        switcher.onLoad({ filter: /\.[cm]?[jt]sx?$/, namespace: "file" }, async (args) => {
+          const original = await readFile(args.path, "utf8");
+          const loader = options.loader?.[extname(args.path)] ?? LOADERS[extname(args.path)] ?? "js";
+          let text = rewrite ? rewrite(original, args.path) : original;
+          if (carrying && args.path !== asyncFrameFile) text = carryPromiseCalls(text, rel(args.path), loader);
+          return text === original ? undefined : { contents: text, loader };
+        });
       }
 
       switcher.onResolve({ filter: NODE_ONLY_FILTER }, (args) => {
@@ -197,12 +298,12 @@ const NAME_MISS = /^No matching export in "(.+)" for import "(.+)"$/u;
 /**
  * esbuild's build() with the switch in front of `options.plugins`, run from `root`. In probe mode, an import of a name
  * a web version or stand-in lacks is recorded as missing and the bundle is made again without that import, until it
- * bundles. Returns esbuild's result and what the switch found.
+ * bundles. `rewrite` goes to the switch. Returns esbuild's result and what the switch found.
  */
-export async function bundleWithSwitch(options, { root, mode = "build" }) {
+export async function bundleWithSwitch(options, { root, mode = "build", rewrite }) {
   const cut = new Map();
   for (let pass = 1; ; pass += 1) {
-    const { plugin, found } = webCoreSwitch({ root, mode, cut });
+    const { plugin, found } = webCoreSwitch({ root, mode, cut, rewrite });
     try {
       const result = await build({ ...options, absWorkingDir: root, plugins: [plugin, ...(options.plugins ?? [])] });
       return { result, found };

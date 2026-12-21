@@ -23,11 +23,8 @@ const crypto = await import(`${SERVER_SRC}platform-web/node/crypto.js`);
 const path = await import(`${SERVER_SRC}platform-web/node/path.js`);
 const url = await import(`${SERVER_SRC}platform-web/node/url.js`);
 const util = await import(`${SERVER_SRC}platform-web/node/util.js`);
-const {
-  Buffer: WebBuffer,
-  process: webProcess,
-  setImmediate: webSetImmediate,
-} = await import(`${SERVER_SRC}platform-web/node/globals.js`);
+const globals = await import(`${SERVER_SRC}platform-web/node/globals.js`);
+const { Buffer: WebBuffer, process: webProcess, setImmediate: webSetImmediate } = globals;
 const computer = {
   crypto: await import(`${SERVER_SRC}utils/crypto.js`),
   sha256: await import(`${SERVER_SRC}utils/sha256.js`),
@@ -103,6 +100,107 @@ const settled = (promise: Promise<unknown>) =>
     (error: { name: string }) => ({ threw: error.name }),
   );
 const TEXTS = ["", "sk-ant-api03-abc_DEF-123", "ключ 🔑 鍵 é", "\ud800 lone half", "x".repeat(70_000)];
+
+type Handle = { hasRef(): boolean; ref(): Handle; unref(): Handle; refresh(): Handle };
+type Timers = {
+  setTimeout(callback: unknown, delay?: unknown, ...args: unknown[]): Handle;
+  setInterval(callback: unknown, delay?: unknown, ...args: unknown[]): Handle;
+  clearTimeout(timer: unknown): void;
+  clearInterval(timer: unknown): void;
+  setImmediate(callback: unknown, ...args: unknown[]): Omit<Handle, "refresh">;
+  queueMicrotask(callback: unknown): void;
+};
+const nodeWait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * What a set of timer functions does with handles: their methods, numbers, clearing, refresh, `this` and arguments in
+ * the callback, odd delays and refused callbacks. The same script runs on Node's timers and on the stand-in's.
+ */
+async function timerFacts(timers: Timers) {
+  const facts: Record<string, unknown> = {};
+  const ran: string[] = [];
+  const handle: Handle = timers.setTimeout(
+    function (this: unknown, ...args: unknown[]) {
+      facts["setTimeout's this and arguments"] = [this === handle, args];
+    },
+    1,
+    "a",
+    2,
+  );
+  facts["unref, hasRef, ref, hasRef, refresh"] = [
+    handle.unref() === handle,
+    handle.hasRef(),
+    handle.ref() === handle,
+    handle.hasRef(),
+    handle.refresh() === handle,
+  ];
+  const number = +handle;
+  facts["a positive whole number, the same each time"] = [
+    Number.isInteger(number) && number > 0,
+    Number(handle),
+    `${handle}`,
+  ].map((value, index) => (index === 0 ? value : value === number || value === String(number)));
+  const byNumber = timers.setTimeout(() => ran.push("a timeout cleared by its number"), 1);
+  timers.clearTimeout(+byNumber);
+  const byText = timers.setTimeout(() => ran.push("a timeout cleared by its number as text"), 1);
+  timers.clearTimeout(String(+byText));
+  const refreshedThenCleared = timers.setTimeout(() => ran.push("a timeout refreshed, then cleared by its number"), 5);
+  const itsNumber = +refreshedThenCleared;
+  refreshedThenCleared.refresh();
+  timers.clearTimeout(itsNumber);
+  const intervalByTimeout = timers.setInterval(() => ran.push("an interval cleared by clearTimeout"), 1);
+  timers.clearTimeout(intervalByTimeout);
+  const intervalByNumber = timers.setInterval(() => ran.push("an interval cleared by its number"), 1);
+  timers.clearInterval(+intervalByNumber);
+  for (const nothing of [undefined, null, {}, "x", 0, -1]) timers.clearTimeout(nothing);
+  // Node warns on a negative delay or NaN, and sets either to 1 as it does 0.
+  for (const delay of [0, "3", undefined, null]) {
+    timers.setTimeout(() => ran.push(`a timeout with delay ${String(delay)}`), delay);
+  }
+  let ticks = 0;
+  const interval: Handle = timers.setInterval(function (this: unknown) {
+    ticks += 1;
+    if (ticks === 3) {
+      facts["setInterval's this"] = this === interval;
+      timers.clearInterval(interval);
+    }
+  }, 1);
+  const immediate = timers.setImmediate(function (this: unknown, ...args: unknown[]) {
+    facts["setImmediate's this and arguments"] = [this === immediate, args];
+  }, "b");
+  facts["setImmediate: unref, hasRef, ref, hasRef, refresh"] = [
+    immediate.unref() === immediate,
+    immediate.hasRef(),
+    immediate.ref() === immediate,
+    immediate.hasRef(),
+    "refresh" in immediate,
+  ];
+  facts["what a callback that is not a function throws"] = ["x", undefined, 5, null].flatMap((callback) =>
+    [timers.setTimeout, timers.setInterval, timers.setImmediate, timers.queueMicrotask].map((set) =>
+      outcome(() => set(callback)),
+    ),
+  );
+  let runs = 0;
+  const refreshedAfterRunning = timers.setTimeout(() => (runs += 1), 1);
+  const refreshedAfterClearing = timers.setTimeout(() => ran.push("a timeout refreshed after it was cleared"), 1);
+  timers.clearTimeout(refreshedAfterClearing);
+  refreshedAfterClearing.refresh();
+  await nodeWait(20);
+  facts["hasRef once it ran"] = [handle.hasRef(), refreshedAfterRunning.hasRef()];
+  refreshedAfterRunning.refresh();
+  await nodeWait(20);
+  facts["runs of a timeout refreshed after it ran"] = runs;
+  // refresh() starts the time again: a 100 ms timeout refreshed at 20 ms runs after a 110 ms one.
+  const order: string[] = [];
+  const late = timers.setTimeout(() => order.push("a 100 ms timeout refreshed at 20 ms"), 100);
+  timers.setTimeout(() => late.refresh(), 20);
+  timers.setTimeout(() => order.push("a 110 ms timeout"), 110);
+  await nodeWait(200);
+  facts["order once refreshed"] = order;
+  facts["ticks of an interval cleared in its third"] = ticks;
+  facts["what ran"] = ran.sort();
+  return facts;
+}
 
 try {
   const phone = await buildForPhone();
@@ -664,6 +762,16 @@ try {
         assert.equal(joined.toString(), "abc");
         assert.equal(WebBuffer.alloc(3).length, 3);
         assert.equal(WebBuffer.isBuffer(joined), true);
+      },
+    },
+    {
+      name: "the timers give Node's handles: methods, numbers, clearing, refresh, this, arguments and refused callbacks",
+      run: async () => {
+        const node = { setTimeout, setInterval, clearTimeout, clearInterval, setImmediate, queueMicrotask };
+        const [onNode, onPhone] = await Promise.all([timerFacts(node as never), timerFacts(globals as never)]);
+        assert.deepEqual(onPhone, onNode);
+        assert.equal(onNode["runs of a timeout refreshed after it ran"], 2);
+        assert.deepEqual(onNode["order once refreshed"], ["a 110 ms timeout", "a 100 ms timeout refreshed at 20 ms"]);
       },
     },
     {
