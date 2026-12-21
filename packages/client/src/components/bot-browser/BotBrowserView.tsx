@@ -406,7 +406,8 @@ async function filterPersonaImportTags(sourceTags: string[], mode: TagImportMode
     api.get<string[]>("/characters/catalog/tags"),
     api.get<string[]>("/characters/catalog/tags?library=persona"),
   ]);
-  const existingTagKeys = new Set(libraries.flat().map((tag) => tag.toLocaleLowerCase()));
+  // Source tags come trimmed (readCardTags); a stored tag may keep its spaces.
+  const existingTagKeys = new Set(libraries.flat().map((tag) => tag.trim().toLocaleLowerCase()));
   return sourceTags.filter((tag) => existingTagKeys.has(tag.toLocaleLowerCase()));
 }
 

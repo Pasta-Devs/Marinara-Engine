@@ -159,8 +159,9 @@ test("import as Persona with Existing only keeps the tags a character or persona
   const characterIds: string[] = [];
   const personaIds: string[] = [];
   try {
+    // A stored tag can keep spaces around it; it still matches.
     const character = await request.post("/api/characters", {
-      data: { data: { name: `${name} character`, tags: [characterTag] } },
+      data: { data: { name: `${name} character`, tags: [` ${characterTag}  `] } },
     });
     expect(character.ok(), await character.text()).toBeTruthy();
     characterIds.push(((await character.json()) as { id: string }).id);
