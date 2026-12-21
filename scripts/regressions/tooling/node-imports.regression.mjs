@@ -70,6 +70,28 @@ const cases = [
   },
 
   {
+    name: "only platform/ may import undici, even in a server file listed for Node built-ins",
+    run: () => {
+      const text = 'import { WebSocket } from "undici";';
+      assert.deepEqual(checkNodeImports([{ path: `${SERVER}platform/http-client.ts`, text }], []), []);
+      for (const [file, source] of [
+        ["services/image/image-generation.ts", text],
+        ["routes/notices.routes.ts", 'import type { Dispatcher } from "undici";'],
+        ["platform-web/http-client.ts", 'await import("undici");'],
+        ["lib/request.ts", 'require("undici/index.js");'],
+      ]) {
+        const path = SERVER + file;
+        const problems = checkNodeImports([{ path, text: source }], []);
+        assert.equal(problems.length, 1, path);
+        assert.match(problems[0], /undici.*packages\/server\/src\/platform\//u);
+      }
+      const path = SERVER + "listed.ts";
+      const [problem] = checkNodeImports([{ path, text: usesNode + text }], [path]);
+      assert.match(problem, /undici/u);
+    },
+  },
+
+  {
     name: "the list stays true: a file that stopped importing Node, or is gone, must leave it, and it stays sorted",
     run: () => {
       const a = `${SERVER}a.ts`;
