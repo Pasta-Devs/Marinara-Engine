@@ -206,12 +206,13 @@ export function isClaudeStrictRequestModel(model: string): boolean {
 /**
  * Claude models with preserved thinking: a thinking block sent back is tied to the system prompt, tools and messages
  * before it, and a change there makes it invalid (a 400 by default on Opus 5.6, Sonnet 5.6, Fable 5.2, Mythos 5.2 and
- * Mythos 5.1, and possibly on the others). https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
+ * Mythos 5.1, and possibly on the others). Bedrock's IDs (`us.anthropic.claude-sonnet-5-5`) match too.
+ * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
  */
 export function isClaudePreservedThinkingModel(model: string): boolean {
   return (
     isClaudeStrictRequestModel(model) ||
-    /(?:^|[/.])claude-(?:(?:fable|mythos)-5[.-]1|haiku-5[.-]5)(?:$|[-:])/u.test(capabilityModelId(model))
+    /(?:^|[/.])claude-(?:(?:fable|mythos)-5[.-][12]|(?:haiku|sonnet)-5[.-]5)(?:$|[-:])/u.test(capabilityModelId(model))
   );
 }
 
