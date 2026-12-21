@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -86,7 +87,7 @@ final class EngineChannel {
         /** The name the page gave, once it answered. */
         String name;
         SavedFile file;
-        /** Counts the pieces asked for and the pieces that came; a deadline that finds it unchanged gives up. */
+        /** Counts the pieces asked for and the pieces that came; the wait for a piece ends when it changes. */
         int turn;
 
         Download(String url, String userAgent) {
@@ -217,13 +218,29 @@ final class EngineChannel {
     private void askForPiece(String id, Download download) {
         int turn = ++download.turn;
         tell("next", id);
-        main.postDelayed(
+        waitForPiece(id, download, turn, ANSWER_MS / 1000);
+    }
+
+    /**
+     * Gives the save up when the page sends nothing for 30 seconds of the app running. The wait counts them one at a
+     * time and leaves out a second whose count ran more than a second late: Android freezes an app in the background,
+     * page included, and that count then runs only when the app thaws. A single 30-second deadline would come due as
+     * soon as the app thawed.
+     */
+    private void waitForPiece(String id, Download download, int turn, long seconds) {
+        long due = SystemClock.uptimeMillis() + 1000;
+        main.postAtTime(
             () -> {
                 if (downloads.get(id) != download || download.turn != turn) return;
+                long left = SystemClock.uptimeMillis() - due > 1000 ? seconds : seconds - 1;
+                if (left > 0) {
+                    waitForPiece(id, download, turn, left);
+                    return;
+                }
                 Log.w(TAG, "Gave up a save: the Engine page sent nothing for 30 seconds");
                 failed(id, download);
             },
-            ANSWER_MS
+            due
         );
     }
 

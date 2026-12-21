@@ -11,8 +11,9 @@
 // Then it connects to a small site this script serves, as if it were an Engine, and saves files from it: a blob, the
 //   same name twice, a link, a page load under /api/ that answers once, a name with a path in it and a data: address.
 //   Each must end up in the emulator's Downloads folder with the right name and bytes. A save whose page stops
-//   sending pieces must be given up and leave nothing there. Downloads offered by a frame on the same origin and by a
-//   frame on another origin must not be saved. The status bar icons must follow the page.
+//   sending pieces must be given up and leave nothing there, and a save must go on after Android froze the app in the
+//   background past that wait. Downloads offered by a frame on the same origin and by a frame on another origin must
+//   not be saved. The status bar icons must follow the page.
 // --engine: the same Engine at an address that needs no login, for the last step: Change server, then the Engine's
 //   Home. The emulator reaches this machine at 10.0.2.2, which the Engine sees as a loopback connection relayed with
 //   another Host: start it with REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false so that counts as this computer. Home comes last
@@ -523,6 +524,43 @@ await waitFor(
   15_000,
 );
 assert.equal(dialogText(), null, "no Saved dialog for a save that was given up");
+
+step("a save goes on after Android froze the app in the background for longer than its 30-second wait");
+// The page holds its first read until the test lets it go; later reads go through.
+await page.run(
+  "(() => { const read = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (blob) { " +
+    "FileReader.prototype.readAsDataURL = read; window.qcRead = () => read.call(this, blob); }; return true; })()",
+);
+await page.run(blobDownload(`${tag}-frozen.txt`, "'frozen'"));
+await waitFor("the app to ask for the first piece", () => page.run("typeof window.qcRead === 'function'"), 30_000);
+// Android freezes an app in the background that was not the last one shown (Home never counts as that one).
+const app = adb("shell", "pidof", PACKAGE);
+adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS");
+adb("shell", "input", "keyevent", "KEYCODE_HOME");
+const left = Date.now();
+// DevTools answers from the app's own process, so it stops answering while the app is frozen.
+async function answers() {
+  try {
+    await (await fetch(`http://127.0.0.1:${DEVTOOLS_PORT}/json/version`, { signal: AbortSignal.timeout(2000) })).text();
+    return true;
+  } catch {
+    return false;
+  }
+}
+await waitFor("Android to freeze the app", async () => !(await answers()), 20_000);
+const frozenAfter = Math.round((Date.now() - left) / 1000);
+await sleep(35_000);
+assert.equal(await answers(), false, "the app stayed frozen for 35 seconds");
+console.log(
+  `[mobile-qc] Android froze the app ${frozenAfter} seconds after it left the screen, for 35 seconds; its freezer: ` +
+    adb("shell", `cat /sys/fs/cgroup/uid_*/pid_${app}/cgroup.events 2>&1 | tr '\\n' ' '; true`),
+);
+adb("shell", "am", "start", "-n", ACTIVITY);
+await waitFor("the app back in front", () => appInFront(), 30_000);
+await sleep(3000);
+assert.equal(logged("Gave up a save"), gaveUp + 1, "the save is still on after the app thawed");
+await page.run("window.qcRead(); true");
+await expectSaved(`${tag}-frozen.txt`, Buffer.from("frozen"));
 
 step("downloads offered by a frame on the same origin and by a frame on another origin are not saved");
 const refusedBefore = refusals();
