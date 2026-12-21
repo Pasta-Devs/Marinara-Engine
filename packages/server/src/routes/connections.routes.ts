@@ -6,7 +6,11 @@ import { partialInput } from "@marinara-engine/shared";
 import { migrateGenerativeAudioConnections } from "../services/connections/generative-audio-connection-migration.js";
 // Routes: Connections
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { CONNECTION_TEST_RATE_LIMIT } from "../middleware/rate-limit.js";
+import {
+  CONNECTION_TEST_RATE_LIMIT,
+  STATUS_POLL_RATE_LIMIT,
+  UTILITY_SIDECAR_RATE_LIMIT,
+} from "../middleware/rate-limit.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import {
   IMAGE_DEFAULTS_STORAGE_KEY,
@@ -158,24 +162,29 @@ export function claudeCodeRoutes(
     return offered(req) && current.state !== "unavailable" ? { ...current, signIn: await signIn.status() } : current;
   };
 
+  // The window polls the status once a second while a download or a sign-in runs; the rest are presses that may
+  // download Claude Code or start it.
+  const polled = { config: { rateLimit: STATUS_POLL_RATE_LIMIT } };
+  const pressed = { config: { rateLimit: UTILITY_SIDECAR_RATE_LIMIT } };
+
   // Whether Claude (Subscription) has a Claude Code to run on this computer, the download's progress, and the login.
-  app.get("/claude-code", (req) => answer(req));
+  app.get("/claude-code", polled, (req) => answer(req));
 
   // Try again after a failed download, from the connection editor.
-  app.post("/claude-code/download", async (req) => {
+  app.post("/claude-code/download", pressed, async (req) => {
     const current = await status();
     if (current.state === "failed" || current.state === "missing") await retry();
     return answer(req);
   });
 
   // A person's press: it may download Claude Code first, as a test does. A second press joins the running sign-in.
-  app.post("/claude-code/sign-in", async (req, reply) => {
+  app.post("/claude-code/sign-in", pressed, async (req, reply) => {
     if (!offered(req)) return reply.status(403).send({ error: SIGN_IN_REFUSED });
     asPersonAction(() => signIn.start());
     return answer(req);
   });
 
-  app.post("/claude-code/sign-in/cancel", async (req, reply) => {
+  app.post("/claude-code/sign-in/cancel", pressed, async (req, reply) => {
     if (!offered(req)) return reply.status(403).send({ error: SIGN_IN_REFUSED });
     signIn.cancel();
     return answer(req);
