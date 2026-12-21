@@ -67,11 +67,11 @@ const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
 // A quick look for a call that may need promiseOf, before the file is parsed.
 const PROMISE_CALL = /\.\s*(?:then|catch|finally)\b|\[\s*["'`](?:then|catch|finally)["'`]/u;
 // The parse also reads such a call with comments before the name, or with an escape in the name or string key. In a
-// file with a comment right after a "." or "[", or an escape, a second look takes the name or key after the end of a
-// comment or at the start of a line, and an escaped one. Both run in linear time.
-const MAY_BE_ODD = /[.[]\s*\/[*/]|\\[ux0-7]/u;
+// file with a comment right after a "." or "[", a "\u" escape, or a string key with an escape, a second look takes the
+// name or key after the end of a comment or at the start of a line, and an escaped one. Both run in linear time.
+const MAY_BE_ODD = /[.[]\s*\/[*/]|\\u|\[\s*["'`][a-z]*\\/u;
 const ODD_PROMISE_CALL =
-  /(?:\*\/|^)[^\S\r\n\u2028\u2029]*(?:(?:then|catch|finally)\b|[a-z]*\\u|["'`](?:(?:then|catch|finally)["'`]|[a-z]*\\[ux0-7]))|\.\s*[a-z]*\\u|\[\s*["'`][a-z]*\\[ux0-7]/mu;
+  /(?:\*\/|^)[^\S\r\n\u2028\u2029]*(?:(?:then|catch|finally)\b|[a-z]*\\u|["'`](?:(?:then|catch|finally)["'`]|[a-z]*\\))|\.\s*[a-z]*\\u|\[\s*["'`][a-z]*\\/mu;
 const LOADERS = { ".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".jsx": "jsx" };
 const SCRIPT_KINDS = { ts: ts.ScriptKind.TS, tsx: ts.ScriptKind.TSX, jsx: ts.ScriptKind.JSX, js: ts.ScriptKind.JS };
 

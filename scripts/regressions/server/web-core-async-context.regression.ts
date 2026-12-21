@@ -269,6 +269,8 @@ try {
           "p.fin\\u0061lly(f);",
           'p[/* a comment */ "then"](f);',
           'p["\\x74hen"](f);',
+          'p["t\\hen"](f);',
+          'p[/* a comment */ "the\\\nn"](f);',
           'p["then" /* a comment */](f);',
         ];
         for (const text of spellings) {
