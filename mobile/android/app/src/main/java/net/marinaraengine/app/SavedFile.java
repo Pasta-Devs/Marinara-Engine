@@ -55,12 +55,15 @@ final class SavedFile {
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
             Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
             if (uri == null) throw new IOException("MediaStore did not create the file");
-            OutputStream out = resolver.openOutputStream(uri);
-            if (out == null) {
+            try {
+                OutputStream out = resolver.openOutputStream(uri);
+                if (out == null) throw new IOException("MediaStore did not open the file");
+                return new SavedFile(name, mime, uri, null, out);
+            } catch (IOException | RuntimeException e) {
+                // No pending item stays behind, hidden and holding the name.
                 resolver.delete(uri, null, null);
-                throw new IOException("MediaStore did not open the file");
+                throw e;
             }
-            return new SavedFile(name, mime, uri, null, out);
         }
         File folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("No Downloads folder");
@@ -70,7 +73,14 @@ final class SavedFile {
         for (int copy = 0; copy < 1000; copy++) {
             File file = new File(folder, copy == 0 ? name : base + " (" + copy + ")" + extension);
             // createNewFile is atomic: two saves of one name never get the same file.
-            if (file.createNewFile()) return new SavedFile(file.getName(), mime, null, file, new FileOutputStream(file));
+            if (!file.createNewFile()) continue;
+            try {
+                return new SavedFile(file.getName(), mime, null, file, new FileOutputStream(file));
+            } catch (IOException | RuntimeException e) {
+                // No empty file stays behind in Downloads.
+                file.delete();
+                throw e;
+            }
         }
         throw new IOException("No free name in Downloads");
     }

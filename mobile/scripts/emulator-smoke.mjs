@@ -10,8 +10,9 @@
 //   the app's dialog for an HTTP Basic challenge.
 // Then it connects to a small site this script serves, as if it were an Engine, and saves files from it: a blob, the
 //   same name twice, a link, a page load under /api/ that answers once, a name with a path in it and a data: address.
-//   Each must end up in the emulator's Downloads folder with the right name and bytes. Downloads offered by a frame on
-//   the same origin and by a frame on another origin must not be saved. The status bar icons must follow the page.
+//   Each must end up in the emulator's Downloads folder with the right name and bytes. A save whose page stops
+//   sending pieces must be given up and leave nothing there. Downloads offered by a frame on the same origin and by a
+//   frame on another origin must not be saved. The status bar icons must follow the page.
 // --engine: the same Engine at an address that needs no login, for the last step: Change server, then the Engine's
 //   Home. The emulator reaches this machine at 10.0.2.2, which the Engine sees as a loopback connection relayed with
 //   another Host: start it with REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false so that counts as this computer. Home comes last
@@ -506,6 +507,22 @@ await expectSaved(`_${tag}-path.txt`, Buffer.from("path"));
 step("a data: address the page downloads is saved");
 await page.run(linkDownload(`data:text/plain;base64,${Buffer.from("data").toString("base64")}`, `${tag}-data.txt`));
 await expectSaved(`${tag}-data.txt`, Buffer.from("data"));
+
+step("a save whose page stops sending pieces is given up after 30 seconds, and nothing of it stays in Downloads");
+const gaveUp = logged("Gave up a save");
+// The page script reads each piece with FileReader: one that never reads stalls the save after the app opened its file.
+await page.run(
+  "window.qcReadAsDataURL = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = () => {}; true",
+);
+await page.run(blobDownload(`${tag}-stalled.bin`, "'stalled'"));
+await waitFor("the app to give the save up", () => logged("Gave up a save") > gaveUp, 60_000);
+await page.run("FileReader.prototype.readAsDataURL = window.qcReadAsDataURL; true");
+await waitFor(
+  "nothing of the save in Downloads",
+  () => !adb("shell", "ls -1a /sdcard/Download/").includes(`${tag}-stalled`),
+  15_000,
+);
+assert.equal(dialogText(), null, "no Saved dialog for a save that was given up");
 
 step("downloads offered by a frame on the same origin and by a frame on another origin are not saved");
 const refusedBefore = refusals();

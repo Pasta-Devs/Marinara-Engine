@@ -58,7 +58,7 @@ final class EngineChannel {
     private static final String TAG = "MarinaraHost";
     /** The message object's name. The page script takes it away from the page's own scripts. */
     private static final String CHANNEL = "marinaraAppChannel";
-    /** How long the app waits for the page to answer about a download. */
+    /** How long the app waits for the page: its answer about a download, and each piece the app asked for. */
     private static final long ANSWER_MS = 30_000;
 
     private final HostPlugin host;
@@ -86,6 +86,8 @@ final class EngineChannel {
         /** The name the page gave, once it answered. */
         String name;
         SavedFile file;
+        /** Counts the pieces asked for and the pieces that came; a deadline that finds it unchanged gives up. */
+        int turn;
 
         Download(String url, String userAgent) {
             this.url = url;
@@ -177,11 +179,12 @@ final class EngineChannel {
                 break;
             case "piece":
                 if (download.file == null) return;
+                download.turn++;
                 String piece = data.optString("data");
                 files.execute(() -> {
                     try {
                         download.file.write(Base64.decode(piece, Base64.DEFAULT));
-                        main.post(() -> tell("next", id));
+                        main.post(() -> askForPiece(id, download));
                     } catch (IOException | IllegalArgumentException e) {
                         main.post(() -> failed(id, download));
                     }
@@ -208,6 +211,20 @@ final class EngineChannel {
         } catch (JSONException ignored) {
             // A string and a string always make JSON.
         }
+    }
+
+    /** Asks the page for a download's next piece, and gives the save up when none comes in time. UI thread. */
+    private void askForPiece(String id, Download download) {
+        int turn = ++download.turn;
+        tell("next", id);
+        main.postDelayed(
+            () -> {
+                if (downloads.get(id) != download || download.turn != turn) return;
+                Log.w(TAG, "Gave up a save: the Engine page sent nothing for 30 seconds");
+                failed(id, download);
+            },
+            ANSWER_MS
+        );
     }
 
     // Downloads the web view reports
@@ -263,7 +280,7 @@ final class EngineChannel {
                                 return;
                             }
                             download.file = file;
-                            tell("next", id);
+                            askForPiece(id, download);
                         });
                     } catch (IOException e) {
                         main.post(() -> failed(id, download));
