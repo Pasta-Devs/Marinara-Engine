@@ -133,8 +133,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      # A throwaway login for this run's server. The emulator's localhost:7860 (adb reverse, set by setup-android.sh)
-      # counts as this computer and needs no login; the runner's network address counts as another device, which does.
+      # A throwaway login for this run's server. The emulator reaches the runner at 10.0.2.2 through its own network,
+      # which the server sees as a loopback connection with that Host. REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false (for this
+      # test only) lets it count as this computer, with no login. The runner's network address counts as another
+      # device, which needs the login.
       - name: Start the Engine with a login
         run: |
           password="$(openssl rand -hex 16)"
@@ -143,7 +145,7 @@ jobs:
           echo "QC_REMOTE=http://$(hostname -I | awk '{print $1}'):7860" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/marinara-data"
           DATA_DIR="$RUNNER_TEMP/marinara-data" PORT=7860 HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
-            BASIC_AUTH_USER=mobileqc BASIC_AUTH_PASS="$password" \
+            BASIC_AUTH_USER=mobileqc BASIC_AUTH_PASS="$password" REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false \
             nohup pnpm start >"$RUNNER_TEMP/server.log" 2>&1 &
           for _ in $(seq 90); do curl -fs -o /dev/null http://127.0.0.1:7860/api/health && exit 0; sleep 2; done
           tail -50 "$RUNNER_TEMP/server.log"; exit 1
@@ -163,16 +165,22 @@ jobs:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          node mobile/scripts/emulator-smoke.mjs "$APK" --engine http://localhost:7860 \
+          node mobile/scripts/emulator-smoke.mjs "$APK" --engine http://10.0.2.2:7860 \
             --remote "$QC_REMOTE" --user mobileqc --password "$QC_PASSWORD" --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # adb waits without end for a device that has gone, hence the time limits.
       - name: Collect the logs
         if: always()
+        timeout-minutes: 5
         run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
           mkdir -p "$RUNNER_TEMP/mobile-qc"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
-          "$ANDROID_HOME/platform-tools/adb" logcat -d > "$RUNNER_TEMP/mobile-qc/logcat.txt" 2>/dev/null || true
+          timeout 10 "$adb" devices -l || true
+          timeout 30 "$adb" exec-out screencap -p > "$RUNNER_TEMP/mobile-qc/last-screen.png" || true
+          timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/mobile-qc/logcat.txt" 2>/dev/null || true
+          cp /tmp/android-qc/emulator.log "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
 
       - name: Upload the screenshots and logs
         if: always()
