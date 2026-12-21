@@ -249,6 +249,7 @@ async function testPullRequestFreeze() {
   let permission = "read";
   let state = "open";
   const comments = [];
+  const events = [];
   const github = {
     rest: {
       repos: {
@@ -266,6 +267,7 @@ async function testPullRequestFreeze() {
       },
       issues: {
         listComments: async () => ({ data: comments }),
+        listEvents: async () => ({ data: events }),
         createComment: async ({ body, ...target }) => {
           assert.deepEqual(target, { ...repo, issue_number: 42 });
           assert.match(body, /Il Dottore/u);
@@ -277,11 +279,14 @@ async function testPullRequestFreeze() {
     },
     paginate: async (method) => (await method()).data,
   };
-  for (permission of ["write", "admin"]) assert.equal(await run(github, context), true);
+  for (permission of ["write", "admin"]) await run(github, context);
   state = "closed";
   permission = "read";
   await run(github, context);
   state = "open";
+  events.push({ event: "reopened" });
+  await run(github, context);
+  events.pop();
   permission = undefined;
   await assert.rejects(run(github, context), /permission/iu);
   permission = "read";
@@ -291,13 +296,28 @@ async function testPullRequestFreeze() {
   };
   await assert.rejects(run(github, context), /Cannot post/u);
   assert.deepEqual(calls, []);
+  // If a maintainer reopens the PR during the notice, the pending job must leave it alone.
+  github.rest.issues.createComment = async (target) => {
+    await post(target);
+    events.push({ event: "reopened" });
+  };
+  await run(github, context);
+  assert.deepEqual(calls, ["notice"]);
+  comments.length = 0;
+  calls.length = 0;
+  events.length = 0;
   github.rest.issues.createComment = post;
-  assert.equal(await run(github, context), false);
-  assert.deepEqual(calls, ["notice", "close"]);
-  // A retry after a failed close must reuse the bot's notice, never a contributor's imitation.
+  const close = github.rest.pulls.update;
+  github.rest.pulls.update = async () => {
+    throw new Error("Cannot close");
+  };
+  await assert.rejects(run(github, context), /Cannot close/u);
+  assert.deepEqual(calls, ["notice"]);
+  // A retry reuses the bot's notice, never a contributor's imitation.
+  github.rest.pulls.update = close;
   permission = "none";
   await run(github, context);
-  assert.deepEqual(calls, ["notice", "close", "close"]);
+  assert.deepEqual(calls, ["notice", "close"]);
   comments[0].user.login = "author";
   await run(github, context);
   assert.deepEqual(calls.slice(-2), ["notice", "close"]);

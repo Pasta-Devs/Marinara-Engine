@@ -193,6 +193,7 @@ function linkedIssueRun(
   pr: { state: "open" | "closed"; merged?: boolean; base?: string },
   prLabels: string[],
   issue: Item,
+  otherPull = false,
 ) {
   const items: Record<number, Item> = {
     10: issue,
@@ -200,6 +201,7 @@ function linkedIssueRun(
   };
   const body = "## Linked issue\n\nCloses #10";
   const pulls = pr.state === "open" ? [{ number: 500, body }] : [];
+  if (otherPull) pulls.push({ number: 501, body });
   const payload = {
     pull_request: {
       number: 500,
@@ -209,7 +211,12 @@ function linkedIssueRun(
       base: { ref: pr.base ?? "staging" },
     },
   };
-  return { items, run: () => issueStatus(fakeGitHub(items, { pulls }), { repo, payload }, core) };
+  const github = fakeGitHub(items, { pulls });
+  const get = github.rest.pulls.get;
+  github.rest.pulls.get = async (args) => ({ data: { ...(await get(args)).data, ...payload.pull_request } });
+  // An opening job can reach the labeler after another job has closed or merged this PR.
+  const opening = { pull_request: { ...payload.pull_request, state: "open", merged: false } };
+  return { items, run: () => issueStatus(github, { repo, payload: opening }, core) };
 }
 const openIssue = (...labels: string[]): Item => ({ state: "open", labels: new Set(labels) });
 
@@ -249,6 +256,14 @@ cases.push(
       const { items, run } = linkedIssueRun({ state: "closed" }, ["server"], openIssue("bug", "in-pr"));
       await run();
       assert.deepEqual(sorted(items[10].labels), ["bug"]);
+    },
+  },
+  {
+    name: "linked issue: a freeze close keeps in-pr when a second PR still refers to the issue",
+    run: async () => {
+      const { items, run } = linkedIssueRun({ state: "closed" }, ["server"], openIssue("in-pr"), true);
+      await run();
+      assert.deepEqual(sorted(items[10].labels), ["in-pr"]);
     },
   },
   {
