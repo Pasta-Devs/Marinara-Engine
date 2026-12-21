@@ -9,7 +9,8 @@
 // The platform modules these files reach without a web version (the writer lease, runtime settings, the HTTP client)
 // stay Node's own: the bundle imports them from their files.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -19,6 +20,10 @@ import { runNamedCases } from "../fixtures/named-cases.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
 
 const store = makeTempStore("web-core-async-context");
+// The bundles are imported from files, so a failure names a file and not megabytes of data: URL. The first build
+// makes their folder, inside the try below, so the finally removes it whatever fails.
+let bundles: string | undefined;
+let bundleCount = 0;
 process.env.LOG_LEVEL = "silent";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const { z } = await import(pathToFileURL(join(root, "packages/server/node_modules/zod/index.js")).href);
@@ -123,9 +128,15 @@ async function buildForPhone(broken?: Plugin): Promise<Phone> {
     name: "phone-env",
     setup(build) {
       build.onResolve({ filter: /^phone-env$/ }, () => ({ path: "phone-env", namespace: "phone-env" }));
+      // The settings go over the way a phone hands them (platform-web/host-settings.ts), before the core loads.
       build.onLoad({ filter: /.*/, namespace: "phone-env" }, () => ({
-        contents: `Object.assign(process.env, ${JSON.stringify(env)});`,
+        contents: [
+          'import { provideHostSettings } from "./platform-web/host-settings.ts";',
+          `Object.assign(process.env, ${JSON.stringify(env)});`,
+          `provideHostSettings(${JSON.stringify(env)});`,
+        ].join("\n"),
         loader: "js",
+        resolveDir: join(root, "packages/server/src"),
       }));
     },
   };
@@ -156,7 +167,10 @@ async function buildForPhone(broken?: Plugin): Promise<Phone> {
   const linked = text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
     JSON.stringify(pathToFileURL(posix.join(root.split("\\").join("/"), module)).href),
   );
-  const module = await import(`data:text/javascript;base64,${Buffer.from(linked).toString("base64")}`);
+  bundles ??= mkdtempSync(join(tmpdir(), "marinara-web-core-async-context-bundles-"));
+  const file = join(bundles, `phone-${(bundleCount += 1)}.mjs`);
+  writeFileSync(file, linked);
+  const module = await import(pathToFileURL(file).href);
   return { ...module, nativeAsync: countNativeAsync(text) };
 }
 
@@ -362,5 +376,6 @@ try {
     },
   ]);
 } finally {
+  if (bundles) rmSync(bundles, { recursive: true, force: true });
   await store.remove();
 }
