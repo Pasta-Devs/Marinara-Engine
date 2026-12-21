@@ -71,6 +71,17 @@ async function waitFor(what, test, timeoutMs = 90_000) {
 /** The app's web view through Chrome DevTools. */
 async function openWebView() {
   const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
+  // A crashed app answers nothing: watch its process so a call fails at once rather than at its time limit.
+  const whileAlive = (promise) => {
+    let timer;
+    const died = new Promise((_, reject) => {
+      timer = setInterval(() => {
+        const now = tryAdb("shell", "pidof", PACKAGE);
+        if (now !== pid) reject(new Error(`the app's process ${pid} is gone (pidof: ${now})`));
+      }, 10_000);
+    });
+    return Promise.race([promise, died]).finally(() => clearInterval(timer));
+  };
   tryAdb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`);
   adb("forward", `tcp:${DEVTOOLS_PORT}`, `localabstract:webview_devtools_remote_${pid}`);
   const target = await waitFor("the web view's page", async () => {
@@ -117,7 +128,8 @@ async function openWebView() {
     send,
     run,
     /** Calls storageMeasure[name](args) in the page. */
-    call: (name, args = {}, timeoutMs = 2_400_000) => run(`storageMeasure.${name}(${JSON.stringify(args)})`, timeoutMs),
+    call: (name, args = {}, timeoutMs = 900_000) =>
+      whileAlive(run(`storageMeasure.${name}(${JSON.stringify(args)})`, timeoutMs)),
     close() {
       try {
         socket.close();
@@ -210,6 +222,7 @@ const results = {
   tests: [],
   durability: {},
   problems: [],
+  crashes: [],
 };
 const saveResults = () => writeFileSync(join(out, "results.json"), `${JSON.stringify(results, null, 2)}\n`);
 function record(entry, extra = {}) {
@@ -229,6 +242,36 @@ function median(list) {
   const sorted = [...list].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : Math.round(((sorted[middle - 1] + sorted[middle]) / 2) * 100) / 100;
+}
+
+/** Runs one test in the page. When it fails outright (the app died), records why and starts the app again. */
+async function step(name, args, extra = {}) {
+  try {
+    record(await page.call(name, args), extra);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    record({ way: args.way ?? "-", test: name, samples: {}, error: message }, extra);
+    results.crashes.push({
+      test: name,
+      args,
+      logcat: tryAdb(
+        "logcat",
+        "-d",
+        "-t",
+        "2000",
+        "AndroidRuntime:E",
+        "DEBUG:E",
+        "chromium:E",
+        "ActivityManager:I",
+        "*:S",
+      )
+        .split("\n")
+        .filter((line) => !line.includes("ActivityManager") || /died|crash|kill|low memory|ANR/i.test(line))
+        .slice(-80),
+    });
+    page.close();
+    ({ page, env } = await launch());
+  }
 }
 
 // The run
@@ -298,7 +341,7 @@ for (const count of COUNTS) {
   log(`wrote ${count} files into the private file system in ${made.ms} ms`);
   results.tests.push({ way: "B2", test: "makeDataset", count, samples: { write: [made.ms] } });
   for (const way of LIST_WAYS) {
-    record(await page.call("listing", { way, root: rootFolder, count, bytes, repeats }), { count, cache: "warm" });
+    await step("listing", { way, root: rootFolder, count, bytes, repeats }, { count, cache: "warm" });
   }
   if (count === COLD_COUNT && !values["no-cold"]) {
     // A fresh app process, as at start-up; with a root shell the system's file cache is dropped too.
@@ -308,30 +351,34 @@ for (const count of COUNTS) {
       for (let round = 0; round < repeats; round++) {
         page.close();
         ({ page, env } = await launch({ dropCaches: true }));
-        const result = await page.call("listing", { way, root: rootFolder, count, bytes, repeats: 1, warmup: 0 });
-        if (result.error) error = result.error;
-        samples.push(...(result.samples.list ?? []));
+        try {
+          const result = await page.call("listing", { way, root: rootFolder, count, bytes, repeats: 1, warmup: 0 });
+          if (result.error) error = result.error;
+          samples.push(...(result.samples.list ?? []));
+        } catch (failure) {
+          error = failure instanceof Error ? failure.message : String(failure);
+        }
       }
       record({ way, test: "list", samples: { list: samples }, error }, { count, cache: root ? "cold" : "new process" });
     }
   }
-  record(await page.call("removeDataset", { way: "A3", root: rootFolder }), { count });
-  record(await page.call("removeDataset", { way: "B2", root: rootFolder }), { count });
+  await step("removeDataset", { way: "A3", root: rootFolder }, { count });
+  await step("removeDataset", { way: "B2", root: rootFolder }, { count });
 }
 
 // 2 and 3. Reading and saving
 for (const size of SIZES) {
-  for (const way of WAYS) record(await page.call("readSave", { way, size, repeats }), { size });
+  for (const way of WAYS) await step("readSave", { way, size, repeats }, { size });
 }
 // 4. Start-up reads
-for (const way of WAYS) record(await page.call("startup", { way, repeats }));
+for (const way of WAYS) await step("startup", { way, repeats });
 // 5. A picture
-for (const way of WAYS) record(await page.call("picture", { way, repeats }));
+for (const way of WAYS) await step("picture", { way, repeats });
 // 6. Rename and remove
-for (const way of WAYS) record(await page.call("renameRemove", { way, repeats }));
+for (const way of WAYS) await step("renameRemove", { way, repeats });
 // 7. Frames
-record(await page.call("idleFrames", { repeats }));
-for (const way of WAYS) record(await page.call("framesDuring", { way, repeats }));
+await step("idleFrames", { repeats });
+for (const way of WAYS) await step("framesDuring", { way, repeats });
 
 // Cleanup through the ways themselves
 results.cleanup = await page.call("cleanup");
@@ -430,6 +477,13 @@ for (const test of results.tests) {
 }
 for (const [label, cells] of rows) {
   lines.push(`| ${label} | ${columns.map((way) => cells[way] ?? cells["-"] ?? "").join(" | ")} |`);
+}
+lines.push("");
+lines.push("Notes:");
+for (const way of WAYS) {
+  const notes = {};
+  for (const test of results.tests) if (test.way === way) Object.assign(notes, test.notes);
+  if (Object.keys(notes).length) lines.push(`- ${way}: ${JSON.stringify(notes).slice(0, 600)}`);
 }
 lines.push("");
 lines.push(`Problems: ${results.problems.length ? "" : "none"}`);

@@ -3,6 +3,7 @@
   "appName": "Marinara Engine",
   "webDir": "connect",
   "backgroundColor": "#121114",
+  "loggingBehavior": "none",
   "plugins": {
     "SystemBars": {
       "style": "DARK",

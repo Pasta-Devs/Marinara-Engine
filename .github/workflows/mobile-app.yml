@@ -98,12 +98,19 @@ jobs:
           retention-days: 7
 
   # MEASUREMENT ONLY (chore/phone-storage-measure, issue #11270; not for merge): this branch replaces the emulator
-  # check with mobile/scripts/storage-measure/run.mjs, which measures where the app keeps the Engine's files.
+  # check with mobile/scripts/storage-measure/run.mjs, which measures where the app keeps the Engine's files. Android 15's
+  # image has WebView 124; the newer images have newer web views.
   emulator:
-    name: android-emulator
+    name: android-emulator (API ${{ matrix.api }})
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["35", "36", "37.0"]
+    env:
+      ANDROID_QC_API: ${{ matrix.api }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,8 +134,12 @@ jobs:
           name: ${{ needs.apk.outputs.artifact }}
           path: ${{ runner.temp }}/apk
 
+      # The measurement needs no Chrome or ChromeDriver: a booted emulator is enough.
       - name: Boot the emulator
-        run: scripts/perf/setup-android.sh --no-smoke
+        run: |
+          scripts/perf/setup-android.sh --no-smoke && exit 0
+          "$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | grep -q 1
+          echo "setup-android.sh stopped after the emulator booted; going on without Chrome"
 
       - name: Measure where the app keeps files
         timeout-minutes: 130
@@ -155,7 +166,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mobile-storage-measure
+          name: mobile-storage-measure-api-${{ matrix.api }}
           path: ${{ runner.temp }}/mobile-qc/
           if-no-files-found: ignore
           retention-days: 7

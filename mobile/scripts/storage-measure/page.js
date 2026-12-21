@@ -11,6 +11,8 @@
 //   A3m FilesPlugin's message channel for the contents (no JSON around them), its bridge calls for the rest
 //   B1  the web view's private file system (navigator.storage.getDirectory()), asynchronous calls in the page
 //   B2  the same, synchronous access handles in a worker
+// A save is the store's: a temporary file, on disk where the way can promise it, renamed over the old file. Where the
+// web view refuses move() (WebView 124 does), B saves write the file in place and the results say so (saveInPlace).
 (() => {
   const now = () => performance.now();
   const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -477,7 +479,7 @@
         const result = await ops[op](args);
         postMessage({ id, ok: true, result }, result instanceof Uint8Array ? [result.buffer] : []);
       } catch (error) {
-        postMessage({ id, ok: false, error: String(error?.stack ?? error) });
+        postMessage({ id, ok: false, name: error?.name, error: String(error?.stack ?? error) });
       }
     };
   }
@@ -493,11 +495,11 @@
       const pending = new Map();
       let next = 1;
       instance.onmessage = (event) => {
-        const { id, ok, result, error } = event.data;
+        const { id, ok, result, error, name } = event.data;
         const request = pending.get(id);
         pending.delete(id);
         if (ok) request.resolve(result);
-        else request.reject(new Error(error));
+        else request.reject(Object.assign(new Error(error), { name: name ?? "Error" }));
       };
       instance.onerror = (event) => {
         for (const request of pending.values()) request.reject(new Error(`worker error: ${event.message}`));
@@ -546,8 +548,33 @@
     else if (way === "B1") made = makeB1();
     else if (way === "B2") made = makeB2();
     else throw new Error(`No way ${way}`);
+    if (way.startsWith("B")) await probeMove(made);
     backends.set(way, made);
     return made;
+  }
+
+  /** Whether the private file system lets the page move a file, and over another one (WebView 124 refuses every move). */
+  async function probeMove(b) {
+    const folder = `bench/probe-${b.name}`;
+    await b.mkdir(folder);
+    await b.writeText(`${folder}/a`, "a");
+    await b.writeText(`${folder}/c`, "c");
+    const why = (error) => `refused (${error?.name}: ${String(error?.message ?? error).split("\n")[0]})`;
+    try {
+      await b.rename(`${folder}/a`, `${folder}/b`);
+      b.notes.moveNew = "allowed";
+      try {
+        await b.rename(`${folder}/b`, `${folder}/c`);
+        b.notes.moveOver = (await b.readText(`${folder}/c`)) === "a" ? "replaces the file" : "kept the old contents";
+      } catch (error) {
+        b.notes.moveOver = why(error);
+      }
+    } catch (error) {
+      b.noMove = true;
+      b.notes.moveNew = why(error);
+      b.notes.saves = "written in place (no temporary file, no rename)";
+    }
+    await b.removeDir(folder);
   }
   const forgetFolders = () => backends.get("B1")?.forget();
 
@@ -555,6 +582,12 @@
   async function save(b, path, text) {
     const temporary = `${path}.tmp`;
     const start = now();
+    if (b.noMove) {
+      // No move() in this web view: the file is written in place.
+      await b.writeText(path, text, { sync: true });
+      const total = now() - start;
+      return { write: total, rename: 0, total, inPlace: true };
+    }
     await b.writeText(temporary, text, { sync: true });
     const written = now();
     try {
@@ -774,7 +807,8 @@
         for (let round = 0; round <= repeats; round++) {
           const times = await withTimeout(save(b, path, text), "save");
           if ((await withTimeout(b.readText(path), "read back")) !== text) throw new Error("the saved file differs");
-          if (round > 0) {
+          if (round > 0 && times.inPlace) add("saveInPlace", times.total);
+          else if (round > 0) {
             add("save", times.total);
             add("saveWrite", times.write);
             add("saveRename", times.rename);
@@ -851,7 +885,8 @@
         await b.writeText(`${folder}/a.json`, text);
         let from = `${folder}/a.json`;
         let to = `${folder}/b.json`;
-        for (let round = 0; round <= repeats; round++) {
+        // A way without move() (see probeMove) skips the renames.
+        for (let round = 0; round <= (b.noMove ? -1 : repeats); round++) {
           const start = now();
           await b.rename(from, to, { sync: false });
           const took = now() - start;
@@ -861,7 +896,7 @@
           [from, to] = [to, from];
         }
         await b.writeText(`${folder}/c.json`, "old");
-        for (let round = 0; round <= repeats; round++) {
+        for (let round = 0; round <= (b.noMove ? -1 : repeats); round++) {
           await b.writeText(`${folder}/c.json.tmp`, text);
           const start = now();
           let name = "renameOver";
