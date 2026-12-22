@@ -673,7 +673,8 @@ const PAGE_STYLE = `${STANDALONE_PAGE_THEME}
 /** Fields and button of the sign-in and setup forms. */
 const FORM_STYLE = `
   label { display: block; margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
-  input { width: 100%; padding: 10px 12px; font: inherit; color: var(--text); background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; }
+  /* 16px on every field: iOS zooms the page when a field with smaller text gets the focus and does not zoom back. */
+  input { width: 100%; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--text); background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; }
   input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button { margin-top: 20px; width: 100%; padding: 10px 12px; font: inherit; font-weight: 600; color: var(--bg); background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; }
   .error { margin: 8px 0 0; color: var(--error); }
