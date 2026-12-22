@@ -29,6 +29,7 @@ import {
   resolveTTSVoiceForSpeaker,
   splitTTSChunks,
   localNarrationLimit,
+  type CachedTTSVoiceRequest,
   type TTSVoiceRequest,
   type RpVoiceLookup,
   type TTSVoicePersona,
@@ -359,6 +360,24 @@ export interface TTSVoiceRequestSegmentOrigin {
 
 export interface TTSVoiceRequestWithSegmentOrigin extends TTSVoiceRequestSegmentOrigin {
   request: TTSVoiceRequest;
+}
+
+/**
+ * Key a script's clips and name the script line each belongs to. Keying can cut a clip at a paragraph or a sound cue,
+ * so the origins are read from the keyed clips rather than from the entries that went in.
+ */
+export function keyTTSRequestsWithOrigins(
+  entries: readonly TTSVoiceRequestWithSegmentOrigin[],
+  key: (requests: TTSVoiceRequest[]) => CachedTTSVoiceRequest[],
+): { requests: CachedTTSVoiceRequest[]; origins: TTSVoiceRequestSegmentOrigin[] } {
+  const requests = key(entries.map(({ request, segmentIndex }) => ({ ...request, segmentIndex })));
+  const clipsPerLine = new Map<number, number>();
+  const origins = requests.map(({ segmentIndex = -1 }) => {
+    const chunkIndex = clipsPerLine.get(segmentIndex) ?? 0;
+    clipsPerLine.set(segmentIndex, chunkIndex + 1);
+    return { segmentIndex, chunkIndex };
+  });
+  return { requests, origins };
 }
 
 /**

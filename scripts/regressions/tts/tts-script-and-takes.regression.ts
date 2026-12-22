@@ -36,11 +36,14 @@ import {
   buildExtractedRoleplayTTSVoiceRequestsWithOrigins,
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
+  keyTTSRequestsWithOrigins,
   mapTTSRequestOriginIndices,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
   extractRoleplayTTSSpeakers,
 } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
+import { withRoleplayTTSParagraphs } from "../../../packages/client/src/lib/roleplay-vn-tts.js";
+import { placeRoleplaySoundCues } from "../../../packages/client/src/lib/roleplay-tts-sounds.js";
 import { ttsService } from "../../../packages/client/src/lib/tts-service.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -956,6 +959,53 @@ await runNamedCases([
         __resetTTSMemoryCacheForTests();
         __resetTTSTakesForTests();
       }
+    },
+  },
+  {
+    name: "Clips cut at a sound cue or paragraph stay with their script line",
+    run: () => {
+      const config = ttsConfigSchema.parse({ source: "openai", voice: "alloy", roleplaySpeakerExtractorEnabled: true });
+      const narration = "The door creaks open. Cold air rolls in.";
+      const paragraphs = "Rain falls.\n\nNobody moves.";
+      const text = `${narration}\n\n"Who is there?"\n\n${paragraphs}`;
+      const entries = buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
+        [
+          { kind: "narration", text: narration },
+          { kind: "dialogue", speaker: "Mira", text: "Who is there?" },
+          { kind: "narration", text: paragraphs },
+        ],
+        config,
+        "Mira",
+      );
+      const { requests, origins } = keyTTSRequestsWithOrigins(entries, (lines) =>
+        withTTSVoiceRequestCacheKeys(
+          placeRoleplaySoundCues(withRoleplayTTSParagraphs(lines, text, config), text, [
+            { offset: text.indexOf("Cold"), description: "wind" },
+          ]).lines,
+          config,
+          "msg-cut",
+        ),
+      );
+      assert.deepEqual(
+        requests.map((request, index) => [origins[index]!.segmentIndex, origins[index]!.chunkIndex, request.text]),
+        [
+          [0, 0, "The door creaks open."],
+          [0, 1, "Cold air rolls in."],
+          [1, 0, "Who is there?"],
+          [2, 0, "Rain falls."],
+          [2, 1, "Nobody moves."],
+        ],
+      );
+      const plain = withTTSVoiceRequestCacheKeys(
+        requests.map(({ segmentIndex: _line, cacheKey: _key, cacheAliases: _aliases, ...request }) => request),
+        config,
+        "msg-cut",
+      );
+      assert.deepEqual(
+        requests.map((request) => request.cacheKey),
+        plain.map((request) => request.cacheKey),
+        "the script line is not part of the cache key, so saved audio is still found",
+      );
     },
   },
   {

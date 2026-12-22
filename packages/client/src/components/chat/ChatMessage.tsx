@@ -176,6 +176,7 @@ import {
 } from "../../lib/tts-audio-takes";
 import {
   buildExtractedRoleplayTTSVoiceRequestsWithOrigins,
+  keyTTSRequestsWithOrigins,
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
   type TTSVoiceRequestSegmentOrigin,
@@ -2914,10 +2915,7 @@ export const ChatMessage = memo(function ChatMessage({
         ambiguousTTSSpeaker,
         rpVoice,
       );
-      return {
-        requests: keyBaseTTSVoiceRequests(entries.map((entry) => entry.request)),
-        origins: entries.map(({ segmentIndex, chunkIndex }) => ({ segmentIndex, chunkIndex })),
-      };
+      return keyTTSRequestsWithOrigins(entries, keyBaseTTSVoiceRequests);
     },
     [
       ambiguousTTSSpeaker,

@@ -32,6 +32,8 @@ export interface TTSVoiceRequest {
   /** Read by the narrator voice on the narrator's own source (getTTSNarratorSource). */
   narrator?: boolean;
   pauseAfterMs?: number;
+  /** The line of the extracted script this clip reads. Kept when a clip is cut, and not part of its cache key. */
+  segmentIndex?: number;
 }
 
 export interface CachedTTSVoiceRequest extends TTSVoiceRequest {
