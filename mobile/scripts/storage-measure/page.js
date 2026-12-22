@@ -555,7 +555,8 @@
 
   /** Whether the private file system lets the page move a file, and over another one (WebView 124 refuses every move). */
   async function probeMove(b) {
-    const folder = `bench/probe-${b.name}`;
+    // At the top, not in bench: the durability checks make this backend after the cleanup.
+    const folder = `probe-${b.name}`;
     await b.mkdir(folder);
     await b.writeText(`${folder}/a`, "a");
     await b.writeText(`${folder}/c`, "c");
@@ -1006,6 +1007,8 @@
         } catch (error) {
           errors.push(`app folder ${path}: ${error}`);
         }
+      }
+      for (const path of ["bench", "durability", "probe-B1", "probe-B2"]) {
         try {
           const root = await navigator.storage.getDirectory();
           await root.removeEntry(path, { recursive: true });
