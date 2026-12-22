@@ -36,7 +36,8 @@
 // - every refusal, with nothing copied;
 // - a server that does not start on the new folder: the app goes back to the old one, and the copy stays;
 // - the app killed once the copy is in place, before the server started on it: the old folder is in force;
-// - a question left open: the next start asks it again, and an old folder that cannot all be removed says what is left;
+// - a question left open after each of two moves: the next start asks about both old folders, and one that cannot all be
+//   removed says what is left;
 // - a remembered folder that is not there, or is empty: nothing is made at its path, whatever the person chooses.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -1085,7 +1086,7 @@ try {
     const { profile, data, origin } = await profileWithData("move", { source: fData });
     const link = process.platform === "win32" ? "junction" : "dir";
     symlinkSync(join(data, "smoke-bulk", "0"), join(data, "inside-folder"), link);
-    const imports = `${join(data, "smoke-bulk")},imports`;
+    const imports = `${join(data, "smoke-bulk")},imports,../data/imports`;
     appendFileSync(
       join(data, ".env"),
       `# A note of mine\nU2NET_PATH='${join(data, "models", "u2net")}'\nIMPORT_ALLOWED_ROOTS='${imports}'\n` +
@@ -1162,13 +1163,17 @@ try {
     assert.match(envText, /^# A note of mine$/mu, "the .env keeps its other lines");
     const settings = parseEnv(envText);
     assert.equal(settings.U2NET_PATH, join(to, "models", "u2net"), "a path into the old folder names the new one");
-    assert.equal(settings.IMPORT_ALLOWED_ROOTS, `${join(to, "smoke-bulk")},imports`);
+    assert.equal(
+      settings.IMPORT_ALLOWED_ROOTS,
+      `${join(to, "smoke-bulk")},imports,${join(to, "imports")}`,
+      "a relative path stays, unless it has the old folder's name in it",
+    );
     assert.equal(
       settings.SSL_KEY,
       join(profile, "key.pem"),
       "a relative path out of the old folder stays the same file",
     );
-    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDir], [to, undefined]);
+    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDirs], [to, []]);
     assert.match(
       readFileSync(join(to, "logs", "server.log"), "utf8"),
       /Removed the old folder/u,
@@ -1196,7 +1201,10 @@ try {
     renameSync(join(data, "storage"), store);
     const python = join("sidecar-runtime", "smoke", "pyvenv.cfg");
     mkdirSync(dirname(join(data, python)), { recursive: true });
-    writeFileSync(join(data, python), `home = ${join(data, "python", "bin")}\nversion_info = 3.12\n`);
+    const pythonIn = (/** @type {string} */ folder) =>
+      `home = ${join(folder, "python", "bin")}\nversion_info = 3.12\n` +
+      `command = ${process.execPath} -m venv ${join(folder, "venv")}\n`;
+    writeFileSync(join(data, python), pythonIn(data));
     const before = contents(data, notLogs);
     const to = join(places, "no");
     running = await launch(profile, ["--hidden", `--move-data-to=${to}`, "--remove-old-data=no"]);
@@ -1208,12 +1216,8 @@ try {
     await quit(running);
     assert.equal(parseEnv(readFileSync(join(to, ".env"), "utf8")).FILE_STORAGE_DIR, store);
     assert.equal(existsSync(join(to, "storage")), false, "the store did not move");
-    assert.equal(
-      readFileSync(join(to, python), "utf8"),
-      `home = ${join(to, "python", "bin")}\nversion_info = 3.12\n`,
-      "a Python environment names the new folder",
-    );
-    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDir], [to, undefined]);
+    assert.equal(readFileSync(join(to, python), "utf8"), pythonIn(to), "a Python environment names the new folder");
+    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDirs], [to, []]);
     running = await launch(profile, ["--hidden"]);
     await serverAnswers(running, origin);
     await says({ usesFolder: to });
@@ -1323,8 +1327,8 @@ try {
     await quit(running);
     running = null;
     assert.ok(existsSync(join(free, "storage", "manifest.json")), "the copy stays for the person to look at");
-    const { move, dataDir, oldDataDir } = settingsOf(profile);
-    assert.deepEqual([move, dataDir, oldDataDir], [undefined, undefined, undefined], "the old folder is in force");
+    const { move, dataDir, oldDataDirs } = settingsOf(profile);
+    assert.deepEqual([move, dataDir, oldDataDirs], [undefined, undefined, undefined], "the old folder is in force");
     console.log("[move] A server that did not start on the new folder sent the app back to the old one.");
 
     // Killed once the copy is in place, before the server started on it.
@@ -1346,24 +1350,29 @@ try {
     assert.equal(settingsOf(profile).move, undefined);
     console.log("[move] Killed before the server started on the new folder: the next start used the old one.");
 
-    // An empty folder that is there already, and the question left open; the next start asks it. A folder that cannot
-    // be emptied stays, with what is in it (Windows and root can remove it).
+    // An empty folder that is there already, and the question left open, twice; the next start asks about both old
+    // folders. One that cannot be emptied stays, with what is in it (Windows and root can remove it).
     const open = join(places, "open");
     mkdirSync(open);
     const locked = join(data, "backgrounds");
     const lock = process.platform !== "win32" && process.getuid?.() !== 0;
     const lockedFiles = Object.keys(digests(locked)).length;
     if (lock) chmodSync(locked, 0o555);
-    running = await launch(profile, ["--hidden", `--move-data-to=${open}`]);
-    await serverAnswers(running, origin);
-    await says(/The server is ready on /u);
-    await quit(running);
-    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDir], [open, data]);
-    const asks = (running = await launchWithDialogs(profile, ["Yes", "OK"]));
+    const last = join(places, "last");
+    for (const to of [open, last]) {
+      running = await launch(profile, ["--hidden", `--move-data-to=${to}`]);
+      await serverAnswers(running, origin);
+      await says(/The server is ready on /u);
+      await quit(running);
+    }
+    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDirs], [last, [data, open]]);
+    const asks = (running = await launchWithDialogs(profile, lock ? ["Yes", "OK", "Yes"] : ["Yes", "Yes"]));
     await serverAnswers(asks, origin);
-    await says(lock ? /Part of the old folder could not be removed/u : /Removed the old folder/u);
-    for (let waited = 0; lock && asks.shown().length < 2 && waited < 30_000; waited += 100) await sleep(100);
-    assert.equal(asks.shown()[0].message, "Do you want to remove the old folder?");
+    for (let waited = 0; settingsOf(profile).oldDataDirs.length > 0 && waited < 60_000; waited += 100) await sleep(100);
+    const questions = asks.shown().filter((entry) => entry.message === "Do you want to remove the old folder?");
+    assert.equal(questions.length, 2, "each old folder has its question");
+    [data, open].forEach((old, at) => assert.ok(questions[at].detail.includes(`The old folder is ${old} (`)));
+    assert.equal(existsSync(open), false);
     if (lock) {
       const { message, detail } = asks.shown()[1];
       assert.equal(message, "Part of the old folder could not be removed");
@@ -1371,11 +1380,10 @@ try {
       assert.deepEqual(readdirSync(data), ["backgrounds"], "everything else is removed");
       chmodSync(locked, 0o755);
     } else assert.equal(existsSync(data), false);
-    assert.equal(settingsOf(profile).oldDataDir, undefined);
     await allThere(origin, seededA.made);
     await quit(asks);
     running = null;
-    console.log("[move] A question left open came back at the next start, and what could not be removed was named.");
+    console.log("[move] Questions left open came back at the next start, and what could not be removed was named.");
   }
 
   // The remembered folder is not there at start.

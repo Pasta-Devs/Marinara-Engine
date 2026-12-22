@@ -7,7 +7,7 @@
 // has the words, and stops and starts the server.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { lstat, readdir, readlink, realpath, rmdir, stat, symlink, unlink } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   APP_OWN,
@@ -104,6 +104,9 @@ export async function measure(folder) {
   await look(folder, "");
   return found;
 }
+
+/** Whether a relative path starts by leaving its folder, even when it comes back (../data/x). @param {string} path */
+const leaves = (path) => /^\.\.(?:[\\/]|$)/u.test(normalize(path));
 
 /** Why no folder can be made in this one, or null: it makes one and removes it. @param {string} folder */
 function cannotMakeFolderIn(folder) {
@@ -277,7 +280,8 @@ async function makeLinkAgain(link, { from, to, copy }) {
   const inside = placeIn(from, target);
   const file = (await stat(path).catch(() => null))?.isFile() ?? false;
   const junction = process.platform === "win32" && !file;
-  const again = inside === null ? target : isAbsolute(named) || junction ? join(to, inside) : named;
+  const renamed = isAbsolute(named) || junction || leaves(join(dirname(link), named));
+  const again = inside === null ? target : renamed ? join(to, inside) : named;
   await symlink(again, join(copy, ...link.split("/")), junction ? "junction" : "file");
 }
 
@@ -294,7 +298,7 @@ function movedPath(key, path, from, to) {
   // A program named without a folder is found on PATH.
   if (!absolute && (!PATHS.has(key) || (PROGRAMS.has(key) && !/[\\/]/u.test(path)))) return path;
   const inside = placeIn(from, resolve(from, path));
-  if (inside !== null) return absolute ? join(to, inside) : path;
+  if (inside !== null) return absolute || leaves(path) ? join(to, inside) : path;
   return absolute ? path : resolve(from, path);
 }
 
@@ -332,9 +336,22 @@ function movedSettings(text, from, to, parse) {
   return { text, changed };
 }
 
-/** A Python environment's pyvenv.cfg with its paths into the old folder pointing into the new one. */
-const movedPythonHome = (/** @type {string} */ text, /** @type {string} */ from, /** @type {string} */ to) =>
-  text.replace(/^([\w-]+[ \t]*=[ \t]*)(.+)$/gmu, (_line, key, path) => key + movedPath("", path, from, to));
+/**
+ * A Python environment's pyvenv.cfg with its paths into the old folder pointing into the new one. Each value is one
+ * path, except `command`, the command line that made the environment, which can name the folder anywhere.
+ * @param {string} text
+ * @param {string} from
+ * @param {string} to
+ */
+function movedPythonHome(text, from, to) {
+  const escaped = from.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&");
+  const named = new RegExp(`(?<=^|[\\s"'=])${escaped}(?=[\\\\/\\s"']|$)`, "gu");
+  return text.replace(
+    /^([\w-]+)([ \t]*=[ \t]*)(.+)$/gmu,
+    (_line, key, equals, value) =>
+      key + equals + (key === "command" ? value.replace(named, () => to) : movedPath("", value, from, to)),
+  );
+}
 
 /**
  * Puts the whole, checked copy in the new place with one rename. A folder that is there must still be empty: removing

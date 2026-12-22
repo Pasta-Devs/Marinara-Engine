@@ -320,7 +320,7 @@ const defaultSettings = { keepRunning: process.platform !== "linux", hardwareAcc
  * @property {string} [dataDir] The data folder in force, when it is not the default one.
  * @property {{ to: string, copy: string }} [move] A move that has not finished: its new place, and the folder beside it
  *   that the copy goes into. The old folder is still in force.
- * @property {string} [oldDataDir] The folder the last move left, until the person says whether to remove it.
+ * @property {string[]} [oldDataDirs] The folders that moves left, each until the person says whether to remove it.
  */
 
 function readSettings() {
@@ -338,7 +338,7 @@ function readSettings() {
   }
   const isFolder = (/** @type {unknown} */ value) => typeof value === "string" && isAbsolute(value);
   if (isFolder(saved?.dataDir)) settings.dataDir = saved.dataDir;
-  if (isFolder(saved?.oldDataDir)) settings.oldDataDir = saved.oldDataDir;
+  if (Array.isArray(saved?.oldDataDirs)) settings.oldDataDirs = saved.oldDataDirs.filter(isFolder);
   if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
   return settings;
 }
@@ -884,10 +884,11 @@ async function superviseServer() {
         else if (lastCode !== RESTART_EXIT_CODE) window.reload();
       }
       ready = true;
+      // Before what waits for the server: a question left open comes before another move.
+      void askAboutOldFolders();
       const waiting = [...waitingForServer];
       waitingForServer.clear();
       for (const action of waiting) action();
-      void askAboutOldFolder();
     });
     lastCode = await exitCode(child);
     server = null;
@@ -1534,13 +1535,13 @@ async function copyToNewPlace(current, plan, onProgress) {
  */
 function newFolderWorks(current, blocked) {
   if (blocked) return false;
-  const { dataDir: folder, oldDataDir, move: unfinished } = settings;
+  const { dataDir: folder, oldDataDirs, move: unfinished } = settings;
   settings.dataDir = placeIn(defaultDataDir, current.to) === "" ? undefined : current.to;
-  settings.oldDataDir = current.from;
+  settings.oldDataDirs = [...(oldDataDirs ?? []).filter((old) => old !== current.from), current.from];
   delete settings.move;
   const error = saveSettings();
   if (error) {
-    Object.assign(settings, { dataDir: folder, oldDataDir, move: unfinished });
+    Object.assign(settings, { dataDir: folder, oldDataDirs, move: unfinished });
     current.problem = text.newPlaceNotSaved(String(error));
     return false;
   }
@@ -1589,13 +1590,14 @@ function tell(type, message, detail) {
  * Once the server is ready on the new folder, asks whether to remove the old one. A question that was not answered, or
  * a removal that was cut off (the app was quit or ended), comes back at the next start.
  */
-async function askAboutOldFolder() {
-  const { oldDataDir: old } = settings;
-  if (!old || !dataDir || !remembersDataFolder || askedAboutOldFolder || settlingMove || move) return;
+async function askAboutOldFolders() {
+  const { oldDataDirs = [] } = settings;
+  if (oldDataDirs.length === 0 || !dataDir || !remembersDataFolder || askedAboutOldFolder || settlingMove || move)
+    return;
   askedAboutOldFolder = true;
   settlingMove = true;
   try {
-    await settleOldFolder(old, dataDir);
+    for (const old of oldDataDirs) await settleOldFolder(old, dataDir);
   } finally {
     settlingMove = false;
   }
@@ -1604,17 +1606,18 @@ async function askAboutOldFolder() {
 /** @param {string} old @param {string} inUse */
 async function settleOldFolder(old, inUse) {
   const forget = () => {
-    delete settings.oldDataDir;
+    settings.oldDataDirs = settings.oldDataDirs?.filter((folder) => folder !== old);
     saveSettings();
   };
   // Gone already, or the folder or the store in use is in it: there is nothing the app may remove. Looked at again
-  // after the answer, which can take a while.
+  // after each wait: measuring a large folder takes a while, and so can the answer.
   const nothingToRemove = () => !existsSync(old) || overlap(old, inUse) || placeIn(old, storeOf(inUse)) !== null;
   if (nothingToRemove()) return forget();
   let answer = removeOldData;
   if (!quiet) {
     const found = await measure(old);
     await windowLoaded();
+    if (nothingToRemove()) return forget();
     const { response } = await showMessage(
       {
         type: "question",
