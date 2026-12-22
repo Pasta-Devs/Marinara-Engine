@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   capabilityModelId,
+  catalogModelId,
   findKnownModel,
   impliesProxyThinking,
   isClaudeAlwaysThinkingMediumDefaultModel,
@@ -11,6 +12,7 @@ import {
   isGeminiArgonOrCarbonModel,
   isXaiConfigurableReasoningModel,
   isZaiMaxReasoningEffortModel,
+  rankModelMoveCandidates,
   resolveProviderReasoningEffort,
   shouldSuppressUnknownModelParameters,
   supportsXhighReasoningEffort,
@@ -114,6 +116,56 @@ try {
       assert.equal(findKnownModel(provider, id)?.id, expected, `${provider} ${id}`);
       assert.equal(shouldSuppressUnknownModelParameters(provider, id), false, `${provider} ${id}`);
     }
+  });
+
+  await test("Bedrock ids resolve with or without their version suffix", () => {
+    // AWS lists Claude ids with `anthropic.`, after a region or `global` for an inference profile. Older models end in
+    // `-v1:0` or `-v1`, Sonnet 4.6 and everything from Opus 4.7 on in nothing.
+    // https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html
+    for (const provider of ["anthropic", "claude_subscription", "custom"] as const) {
+      for (const [wrapped, expected] of [
+        ["us.anthropic.claude-sonnet-5-5", "claude-sonnet-5-5"],
+        ["global.anthropic.claude-fable-5-2", "claude-fable-5-2"],
+        ["anthropic.claude-opus-5-6", "claude-opus-5-6"],
+        ["eu.anthropic.claude-sonnet-4-6", "claude-sonnet-4-6"],
+        ["jp.anthropic.claude-haiku-5-5", "claude-haiku-5-5"],
+        ["us-gov.anthropic.claude-opus-5-5", "claude-opus-5-5"],
+        ["bedrock/au.anthropic.claude-opus-4-7", "claude-opus-4-7"],
+      ] as const) {
+        for (const id of [wrapped, `${wrapped}-v1`, `${wrapped}-v1:0`]) {
+          assert.equal(findKnownModel(provider, id)?.id, expected, `${provider} ${id}`);
+          assert.equal(shouldSuppressUnknownModelParameters(provider, id), false, `${provider} ${id}`);
+        }
+      }
+      // Claude 2's Bedrock ids, a later version and near misses do not borrow another model.
+      for (const id of [
+        "anthropic.claude-v2:1",
+        "us.anthropic.claude-sonnet-5-50",
+        "us.anthropic.xclaude-sonnet-5-5",
+        "us.notanthropic.claude-sonnet-5-5",
+        "claude-sonnet-5-5-v1",
+      ]) {
+        assert.equal(findKnownModel(provider, id), undefined, `${provider} ${id}`);
+      }
+    }
+    // Only Claude's wrapper comes off: other vendors' Bedrock ids and names that end like a version stay.
+    for (const id of [
+      "amazon.nova-pro-v1",
+      "deepseek.v3-v1",
+      "mistral.mistral-large-3",
+      "mimo-v2",
+      "claude-opus-5-v2",
+    ]) {
+      assert.equal(catalogModelId(id), id, id);
+    }
+    // A Model that moves off a Bedrock gateway finds the same model by its plain id.
+    assert.deepEqual(
+      rankModelMoveCandidates("global.anthropic.claude-fable-5-2", [
+        { id: "claude-fable-5-1" },
+        { id: "claude-fable-5-2" },
+      ]),
+      [{ model: { id: "claude-fable-5-2" }, match: "catalog", variant: false }],
+    );
   });
 
   await test("real ids are not over-normalized", () => {
@@ -331,8 +383,6 @@ try {
       "us.anthropic.claude-mythos-5-2-v1:0",
       "global.anthropic.claude-fable-5-2",
     ];
-    // The native routes find these models in the catalog by the versioned ID only; other IDs go without parameters.
-    const versioned = ids.filter((id) => /-v\d+(?::\d+)?$/u.test(id));
     for (const id of ids) {
       assert.equal(isClaudeStrictRequestModel(id), true, id);
       assert.equal(isClaudeSonnet55Model(id), sonnet.includes(id), id);
@@ -360,7 +410,7 @@ try {
     ];
 
     // Anthropic-format gateway: Off goes out as between_tools on Sonnet 5.5 and as low effort on the others.
-    for (const model of versioned) {
+    for (const model of ids) {
       await anthropic.chatComplete([{ role: "user", content: "Hi" }], {
         model,
         stream: false,
@@ -444,7 +494,7 @@ try {
     });
     try {
       const subscription = new ClaudeSubscriptionProvider("", "");
-      for (const model of versioned) {
+      for (const model of ids) {
         await subscription.chatComplete([{ role: "user", content: "Hi" }], {
           model,
           stream: true,
