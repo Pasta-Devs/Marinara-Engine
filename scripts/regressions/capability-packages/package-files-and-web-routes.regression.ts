@@ -22,6 +22,7 @@ import { runNamedCases } from "../fixtures/named-cases.js";
 
 // #10605: a package's server half keeps its files through api.files and answers routes on standard Request and
 // Response, instead of reaching for node:fs on DATA_DIR and Fastify.
+// regression-layout: source-path the phone case swaps one module's URL for its web version's, as the phone build does.
 process.env.ADMIN_SECRET = "package-web-route-secret";
 process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
 const scratch = mkdtempSync(join(tmpdir(), "marinara-package-files-"));
