@@ -83,10 +83,23 @@ const node: Kit = {
   exportStream: computerExport,
 };
 
+/** What `sequence` gives, or a failure once it has run `seconds` without settling, as a pipeline that hangs does. */
+async function within<T>(sequence: () => T | Promise<T>, seconds: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`the sequence did not settle within ${seconds} s`)), seconds * 1000);
+  });
+  try {
+    return await Promise.race([Promise.resolve().then(sequence), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Runs `sequence` on Node's modules and on the phone build's, and checks that a caller sees the same. */
-async function both<T>(sequence: (kit: Kit) => T | Promise<T>): Promise<T> {
-  const onNode = await sequence(node);
-  const onPhone = await sequence(phone);
+async function both<T>(sequence: (kit: Kit) => T | Promise<T>, seconds = 5): Promise<T> {
+  const onNode = await within(() => sequence(node), seconds);
+  const onPhone = await within(() => sequence(phone), seconds);
   assert.deepEqual(onPhone, onNode);
   return onNode;
 }
@@ -669,7 +682,7 @@ await runNamedCases([
           deflateBounded: deflate.held <= HELD_BOUND,
           inflateBounded: inflate.held <= HELD_BOUND,
         };
-      });
+      }, 20);
       console.log(`# most held between source and destination, in bytes: ${JSON.stringify(held)}`);
     },
   },
