@@ -25,7 +25,7 @@ import {
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { getSharp } from "../utils/sharp.js";
 import { openFolderInFileManager } from "../platform/open-folder-in-file-manager.js";
-import { fileInfoSync, makeFolderSync, openFileForReading, realPathSync } from "../platform/files.js";
+import { fileInfoSync, makeFolderSync, openFileForReading, readFileBytes, realPathSync } from "../platform/files.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { notFound } from "../utils/not-found.js";
@@ -780,7 +780,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     }
 
     // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
-    const content = new TextDecoder("utf-8", { ignoreBOM: true }).decode(assets.readSync(filePath));
+    const content = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await readFileBytes(assets.pathOf(filePath)));
     return { content };
   });
 

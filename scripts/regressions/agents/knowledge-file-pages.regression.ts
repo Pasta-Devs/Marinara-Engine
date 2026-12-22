@@ -134,7 +134,7 @@ try {
         );
         await pages.indexFilePages(pdf, embedder);
         await pages.indexFilePages(notes, embedder);
-        assert.deepEqual(pages.filePageStatus(pdf, embedder), { state: "ready", pages: 2, pictures: false });
+        assert.deepEqual(await pages.filePageStatus(pdf, embedder), { state: "ready", pages: 2, pictures: false });
         const found = await pages.searchFilePages({ files: [pdf, notes], query: "a ship at the docks", embedder });
         assert.deepEqual(found.notReady, []);
         assert.equal(found.pages[0]?.fileId, "atlas");
@@ -173,7 +173,7 @@ try {
         assert.match(pictureCalls[0]!.picture, /^data:image\/jpeg;base64,/u);
         assert.match(pictureCalls[0]!.text ?? "", /^The harbor docks hold three ships\./u);
         assert.ok((pictureCalls[0]!.text ?? "").length > 400, "the page's words go with its picture");
-        assert.deepEqual(pages.filePageStatus(pdf, embedder), { state: "ready", pages: 3, pictures: true });
+        assert.deepEqual(await pages.filePageStatus(pdf, embedder), { state: "ready", pages: 3, pictures: true });
         const found = await pages.searchFilePages({ files: [pdf], query: "the old map", embedder, topK: 1 });
         assert.equal(found.pages[0]?.page, 3, "found by what it shows");
         const picture = found.pages[0]?.picturePath;
@@ -316,20 +316,20 @@ try {
           spaceId: "fixture:refuses",
           embedPictures: undefined,
         });
-        assert.deepEqual(pages.filePageStatus(pdf, refused), { state: "ready", pages: 2, pictures: false });
+        assert.deepEqual(await pages.filePageStatus(pdf, refused), { state: "ready", pages: 2, pictures: false });
         assert.deepEqual(
-          pages.filePageStatus(pdf, embedder),
+          await pages.filePageStatus(pdf, embedder),
           { state: "none" },
           "while pictures may still work, the page without words is missing, so the file goes whole",
         );
         refusePictures = false;
         await pages.indexFilePages(pdf, embedder);
-        assert.equal(pages.filePageStatus(pdf, embedder).state, "none", "not read again at once");
+        assert.equal((await pages.filePageStatus(pdf, embedder)).state, "none", "not read again at once");
         const kept = join(sourcesDir, ".pages", "atlas", "index.json");
         writeFileSync(kept, JSON.stringify({ ...JSON.parse(readFileSync(kept, "utf8")), builtAt: 0 }));
         await pages.indexFilePages(pdf, embedder);
         assert.deepEqual(
-          pages.filePageStatus(pdf, embedder),
+          await pages.filePageStatus(pdf, embedder),
           { state: "ready", pages: 3, pictures: true },
           "an hour later the pictures are tried again",
         );
@@ -360,11 +360,15 @@ try {
           },
         });
         await pages.indexFilePages(ledger, embedder);
-        assert.deepEqual(pages.filePageStatus(ledger, embedder), { state: "ready", pages: 2, pictures: false });
+        assert.deepEqual(await pages.filePageStatus(ledger, embedder), { state: "ready", pages: 2, pictures: false });
         const kept = join(sourcesDir, ".pages", "ledger", "index.json");
         writeFileSync(kept, JSON.stringify({ ...JSON.parse(readFileSync(kept, "utf8")), builtAt: 0 }));
         const settle = async () => {
-          for (let tries = 0; tries < 200 && pages.filePageStatus(ledger, embedder).state === "indexing"; tries++) {
+          for (
+            let tries = 0;
+            tries < 200 && (await pages.filePageStatus(ledger, embedder)).state === "indexing";
+            tries++
+          ) {
             await new Promise((resolve) => setTimeout(resolve, 25));
           }
         };
@@ -376,7 +380,11 @@ try {
         assert.deepEqual(found.notReady, []);
         await settle();
         assert.ok(pictureTries > 0, "the pictures were tried again");
-        assert.equal(pages.filePageStatus(ledger, embedder).state, "ready", "the failed retry left the index working");
+        assert.equal(
+          (await pages.filePageStatus(ledger, embedder)).state,
+          "ready",
+          "the failed retry left the index working",
+        );
 
         pictureTries = 0;
         await pages.searchFilePages({ files: [ledger], query: "harbor", embedder });
@@ -410,7 +418,7 @@ try {
           },
         });
         assert.equal(await pages.indexFilePages(pdf, embedder), null);
-        assert.deepEqual(pages.filePageStatus(pdf, embedder), { state: "none" });
+        assert.deepEqual(await pages.filePageStatus(pdf, embedder), { state: "none" });
       },
     },
     {
@@ -439,7 +447,7 @@ try {
         const scan = { id: "scan", name: "scan.pdf", filename: "scan.pdf", size: 4, uploadedAt: notes.uploadedAt };
         const embedder = await pages.resolveFilePageEmbedder(null as never, { ...textSource, spaceId: "fixture:scan" });
         await pages.indexFilePages(scan, embedder);
-        assert.deepEqual(pages.filePageStatus(scan, embedder), { state: "none" });
+        assert.deepEqual(await pages.filePageStatus(scan, embedder), { state: "none" });
         const found = await pages.searchFilePages({ files: [scan], query: "the map", embedder });
         assert.deepEqual(
           found.notReady.map((file) => file.id),
@@ -460,10 +468,10 @@ try {
         };
         const embedder = await pages.resolveFilePageEmbedder(null as never, flaky);
         assert.equal(await pages.indexFilePages(notes, embedder), null, "the build fails instead of saving gaps");
-        assert.deepEqual(pages.filePageStatus(notes, embedder), { state: "none" });
+        assert.deepEqual(await pages.filePageStatus(notes, embedder), { state: "none" });
         failing = false;
         await pages.indexFilePages(notes, embedder);
-        assert.equal(pages.filePageStatus(notes, embedder).state, "ready", "the next try after recovery works");
+        assert.equal((await pages.filePageStatus(notes, embedder)).state, "ready", "the next try after recovery works");
         failing = true;
         await assert.rejects(
           pages.searchFilePages({ files: [notes], query: "the bakery", embedder }),

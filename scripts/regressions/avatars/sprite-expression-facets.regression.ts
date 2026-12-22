@@ -17,10 +17,12 @@ try {
   const { resolveSpriteDisplayExpression } =
     await import("../../../packages/client/src/components/chat/sprite-display-expression.js");
 
-  const library = (owner: string, handles: string[]) => {
+  const library = async (owner: string, handles: string[]) => {
     mkdirSync(join(directory, "sprites", owner), { recursive: true });
     for (const handle of handles) writeFileSync(join(directory, "sprites", owner, `${handle}.png`), "fixture");
-    const available = buildAvailableSpriteCharacter(owner, "Owner", listCharacterSprites(owner)!, ["expressions"])!;
+    const available = buildAvailableSpriteCharacter(owner, "Owner", (await listCharacterSprites(owner))!, [
+      "expressions",
+    ])!;
     const validate = (expression: string, roll = 0) => {
       Math.random = () => roll;
       return validateSpriteExpressionEntries([{ characterId: owner, expression }], [available]).expressions[0]
@@ -30,7 +32,7 @@ try {
     return { available, validate, sprites };
   };
 
-  const faceted = library("faceted", [
+  const faceted = await library("faceted", [
     "angry_formalwear",
     "angry_formalwear_soaked_01",
     "angry_formalwear_soaked_02",
@@ -57,7 +59,7 @@ try {
   const sorted = (choices: string[] | undefined) => [...(choices ?? [])].sort();
   assert.deepEqual(sorted(faceted.available.expressionChoices), facetedChoices, "agent sees group keys and facets");
   assert.deepEqual(
-    sorted(listPartySprites([{ id: "faceted", name: "Owner" }])[0]?.expressionChoices),
+    sorted((await listPartySprites([{ id: "faceted", name: "Owner" }]))[0]?.expressionChoices),
     facetedChoices,
     "the Game Master sees the same faceted names",
   );
@@ -78,10 +80,10 @@ try {
   const angryGroup = new Set(["angry_formalwear", "angry_formalwear_soaked_01", "angry_formalwear_soaked_02"]);
   const angryRolls = new Set([0, 0.5, 0.999].map((roll) => faceted.validate("angry_pajamas", roll)!));
   assert.deepEqual(angryRolls, angryGroup, "an unmatched facet falls back to every variant of the group key");
-  const deeper = library("deeper", ["sad_armor_wounded_01", "sad_armor_wounded_02", "sad_casual"]);
+  const deeper = await library("deeper", ["sad_armor_wounded_01", "sad_armor_wounded_02", "sad_casual"]);
   assert.equal(deeper.validate("sad_armor", 0.999), "sad_armor_wounded_02", "further facets keep the outfit");
   assert.equal(
-    library("legacy-fallback", ["happy_01", "happy_02"]).validate("happy_pajamas", 0.999),
+    (await library("legacy-fallback", ["happy_01", "happy_02"])).validate("happy_pajamas", 0.999),
     "happy_02",
     "a faceted name against a numbered-only library falls back to the group instead of being removed",
   );
@@ -99,7 +101,7 @@ try {
   );
 
   // Legacy variant naming: the group key still selects among all of its variants.
-  const legacy = library("legacy", ["happy_01", "happy_02", "happy_blush", "sad"]);
+  const legacy = await library("legacy", ["happy_01", "happy_02", "happy_blush", "sad"]);
   assert.deepEqual(sorted(legacy.available.expressionChoices), ["happy", "happy_blush", "sad"]);
   assert.equal(legacy.validate("happy", 0), "happy_01");
   assert.equal(legacy.validate("happy", 0.5), "happy_02");
@@ -107,7 +109,7 @@ try {
   assert.equal(legacy.validate("happy_blush"), "happy_blush");
   assert.equal(legacy.validate("happy_02"), "happy_02", "a concrete handle is kept");
   // #10076: PNGTuber talk and blink frames never join the roll, so `neutral` never lands on an open mouth.
-  const neutralFrames = library("neutral-frames", [
+  const neutralFrames = await library("neutral-frames", [
     "neutral",
     "neutral_talk",
     "neutral_blink",
@@ -120,7 +122,7 @@ try {
     "talk and blink frames stay out of the roll",
   );
   // A group key with a hyphen is still one group key: listed once and rolled over all of its variants.
-  const hyphen = library("hyphen", ["half-smile", "half-smile_01", "half-smile_blush", "sad"]);
+  const hyphen = await library("hyphen", ["half-smile", "half-smile_01", "half-smile_blush", "sad"]);
   assert.deepEqual(sorted(hyphen.available.expressionChoices), ["half-smile", "half_smile_blush", "sad"]);
   assert.deepEqual(
     new Set([0, 0.5, 0.999].map((roll) => hyphen.validate("half-smile", roll))),
@@ -131,34 +133,36 @@ try {
   assert.equal(resolveSpriteExpression(legacy.sprites, "happy")?.expression, "happy_01");
   assert.equal(resolveSpriteExpression(legacy.sprites, "happy_blush")?.expression, "happy_blush");
 
-  const numbered = library("numbered", ["sad", "sad_01", "sad_02", "neutral"]);
+  const numbered = await library("numbered", ["sad", "sad_01", "sad_02", "neutral"]);
   assert.deepEqual(
     sorted(numbered.available.expressionChoices),
     ["neutral", "sad"],
     "numbered-only libraries list as before",
   );
-  const frames = library("frames", ["happy", "happy_blink", "happy_pajamas", "happy_talk"]);
+  const frames = await library("frames", ["happy", "happy_blink", "happy_pajamas", "happy_talk"]);
   assert.equal(
-    resolveSpriteExpression(library("outfit-frames", ["happy", "happy_pajamas_talk"]).sprites, "happy_pajamas")
+    resolveSpriteExpression((await library("outfit-frames", ["happy", "happy_pajamas_talk"])).sprites, "happy_pajamas")
       ?.expression,
     "happy",
     "a talk frame is never shown as an outfit's face",
   );
   assert.equal(
-    resolveSpriteExpression(library("outfit-frames-only", ["happy_pajamas_talk", "neutral"]).sprites, "happy_pajamas")
-      ?.expression,
+    resolveSpriteExpression(
+      (await library("outfit-frames-only", ["happy_pajamas_talk", "neutral"])).sprites,
+      "happy_pajamas",
+    )?.expression,
     "neutral",
     "with no face of its own, an outfit falls back past its talk frame",
   );
   assert.equal(
     resolveSpriteExpression(
-      library("outfit-frames-only", ["happy_pajamas_talk", "neutral"]).sprites,
+      (await library("outfit-frames-only", ["happy_pajamas_talk", "neutral"])).sprites,
       "happy_pajamas_talk",
     )?.expression,
     "happy_pajamas_talk",
     "a frame asked for by name still shows",
   );
-  const serverFrames = library("outfit-frames-server", [
+  const serverFrames = await library("outfit-frames-server", [
     "happy_pajamas_talk",
     "happy_pajamas_blink",
     "happy_formalwear",
@@ -176,7 +180,7 @@ try {
     "happy_pajamas_talk",
     "a frame asked for by name still resolves",
   );
-  const unrelated = library("outfit-unrelated", ["unhappy_pajamas", "happy_01", "happy_02"]);
+  const unrelated = await library("outfit-unrelated", ["unhappy_pajamas", "happy_01", "happy_02"]);
   for (const roll of [0, 0.999]) {
     assert.match(
       unrelated.validate("happy_pajamas", roll) ?? "",

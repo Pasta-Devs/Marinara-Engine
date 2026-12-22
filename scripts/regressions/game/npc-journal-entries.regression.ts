@@ -194,19 +194,21 @@ assert.match(
 const cards = new Map<string, string>();
 addNameLookupEntry(cards, "Mira", "A bard with curly red hair.");
 addNameLookupEntry(cards, "Bram", "A stocky dwarf smith with a braided beard.");
-const sceneLines = (characters: string[], npc: GameNpc, cardLookup = cards) =>
-  collectIllustrationCharacterAssets({
-    illustration: { prompt: "An argument on the dock at dusk.", characters },
-    characterNames: [],
-    trackedNpcs: [{ name: "Mira", description: miraRow.appearance }],
-    gameNpcs: [npc],
-    charReferenceByName: new Map(),
-    charReferenceSourceByName: new Map(),
-    charAvatarByName: new Map(),
-    charDescriptionByName: cardLookup,
-    includeReferenceImages: false,
-  }).characterDescriptions;
-const scene = sceneLines(["Mira", "Bram"], mira);
+const sceneLines = async (characters: string[], npc: GameNpc, cardLookup = cards) =>
+  (
+    await collectIllustrationCharacterAssets({
+      illustration: { prompt: "An argument on the dock at dusk.", characters },
+      characterNames: [],
+      trackedNpcs: [{ name: "Mira", description: miraRow.appearance }],
+      gameNpcs: [npc],
+      charReferenceByName: new Map(),
+      charReferenceSourceByName: new Map(),
+      charAvatarByName: new Map(),
+      charDescriptionByName: cardLookup,
+      includeReferenceImages: false,
+    })
+  ).characterDescriptions;
+const scene = await sceneLines(["Mira", "Bram"], mira);
 assert.deepEqual(scene, [
   `Mira's Appearance: ${look}`,
   "Bram's Appearance: A stocky dwarf smith with a braided beard.",
@@ -223,9 +225,9 @@ assert.doesNotMatch(scenePrompt.prompt, /curly red hair|blonde|elf ranger/u);
 // The scene names her with a title: the look still comes before her description.
 const bramOnly = new Map<string, string>();
 addNameLookupEntry(bramOnly, "Bram", "A stocky dwarf smith with a braided beard.");
-assert.deepEqual(sceneLines(["Captain Mira"], mira, bramOnly), [`Captain Mira's Appearance: ${look}`]);
+assert.deepEqual(await sceneLines(["Captain Mira"], mira, bramOnly), [`Captain Mira's Appearance: ${look}`]);
 // An empty look is today's scene: the card with her name first.
-assert.deepEqual(sceneLines(["Mira"], { ...mira, imageAppearance: "" }), [
+assert.deepEqual(await sceneLines(["Mira"], { ...mira, imageAppearance: "" }), [
   "Mira's Appearance: A bard with curly red hair.",
 ]);
 // Captain Mira has a look and Mira, another NPC, has only her description. A scene with "Mira" drew her with the
@@ -233,33 +235,36 @@ assert.deepEqual(sceneLines(["Mira"], { ...mira, imageAppearance: "" }), [
 // captain's look still answers to "Mira", after a card with that name.
 const captain: GameNpc = { ...mira, id: "captain-id", name: "Captain Mira", description: "" };
 const plainMira: GameNpc = { ...mira, imageAppearance: undefined };
-const npcSceneLines = (
+const npcSceneLines = async (
   characters: string[],
   npcs: GameNpc[],
   cardLookup = bramOnly,
   trackedNpcs: Array<Record<string, unknown>> = [],
 ) =>
-  collectIllustrationCharacterAssets({
-    illustration: { prompt: "An argument on the dock at dusk.", characters },
-    characterNames: [],
-    trackedNpcs,
-    gameNpcs: npcs,
-    charReferenceByName: new Map(),
-    charReferenceSourceByName: new Map(),
-    charAvatarByName: new Map(),
-    charDescriptionByName: cardLookup,
-    includeReferenceImages: false,
-  }).characterDescriptions;
-assert.deepEqual(npcSceneLines(["Mira", "Captain Mira"], [captain, plainMira]), [
+  (
+    await collectIllustrationCharacterAssets({
+      illustration: { prompt: "An argument on the dock at dusk.", characters },
+      characterNames: [],
+      trackedNpcs,
+      gameNpcs: npcs,
+      charReferenceByName: new Map(),
+      charReferenceSourceByName: new Map(),
+      charAvatarByName: new Map(),
+      charDescriptionByName: cardLookup,
+      includeReferenceImages: false,
+    })
+  ).characterDescriptions;
+assert.deepEqual(await npcSceneLines(["Mira", "Captain Mira"], [captain, plainMira]), [
   "Mira's Appearance: A tall elf ranger in green leathers.",
   `Captain Mira's Appearance: ${look}`,
 ]);
-assert.deepEqual(npcSceneLines(["Mira"], [captain]), [`Mira's Appearance: ${look}`]);
-assert.deepEqual(npcSceneLines(["Mira"], [captain], cards), ["Mira's Appearance: A bard with curly red hair."]);
+assert.deepEqual(await npcSceneLines(["Mira"], [captain]), [`Mira's Appearance: ${look}`]);
+assert.deepEqual(await npcSceneLines(["Mira"], [captain], cards), ["Mira's Appearance: A bard with curly red hair."]);
 // The Mira who is only in the Character Tracker, not in the game's NPCs, keeps her tracker description too.
-assert.deepEqual(npcSceneLines(["Mira"], [captain], bramOnly, [{ name: "Mira", description: miraRow.appearance }]), [
-  `Mira's Appearance: ${miraRow.appearance}`,
-]);
+assert.deepEqual(
+  await npcSceneLines(["Mira"], [captain], bramOnly, [{ name: "Mira", description: miraRow.appearance }]),
+  [`Mira's Appearance: ${miraRow.appearance}`],
+);
 
 // Nothing automatic writes or drops the look: a portrait saved for her, a reputation change and the next session's
 // NPCs all keep it as the player wrote it.

@@ -41,26 +41,26 @@ try {
   mkdirSync(sprites, { recursive: true });
   for (const expression of ["happy", "happy_alt", "sad", "sad_01", "sad_02", "neutral", "full_idle", "full_happy"])
     writeFileSync(join(sprites, `${expression}.png`), "fixture");
-  const before = listCharacterSprites(owner)!;
-  const validate = (expression: string, modes: ("expressions" | "full-body")[] = ["expressions"]) =>
+  const before = (await listCharacterSprites(owner))!;
+  const validate = async (expression: string, modes: ("expressions" | "full-body")[] = ["expressions"]) =>
     validateSpriteExpressionEntries(
       [{ characterId: owner, expression }],
-      [buildAvailableSpriteCharacter(owner, "Owner", listCharacterSprites(owner)!, modes)!],
+      [buildAvailableSpriteCharacter(owner, "Owner", (await listCharacterSprites(owner))!, modes)!],
     ).expressions[0]?.expression;
   Math.random = () => 0;
-  assert.equal(validate("happy"), "happy", "one suffix variant must not replace an existing exact expression");
+  assert.equal(await validate("happy"), "happy", "one suffix variant must not replace an existing exact expression");
   Math.random = () => 0.999;
-  assert.equal(validate("sad"), "sad_02", "multiple suffix variants retain original group randomization");
+  assert.equal(await validate("sad"), "sad_02", "multiple suffix variants retain original group randomization");
   const folder = randomUUID();
   await writeSpriteCatalog(owner, {
     version: 1,
     folders: [{ id: folder, name: "Side", category: "expressions" }],
     sprites: { happy: { label: "happy", folderId: folder } },
   });
-  const after = listCharacterSprites(owner)!;
+  const after = (await listCharacterSprites(owner))!;
   for (const key of ["expressions", "fullBody", "automaticFullBody"] as const)
     assert.deepEqual(after[key], before[key], "folder membership leaves runtime handles unchanged");
-  assert.equal(validate("happy"), "happy");
+  assert.equal(await validate("happy"), "happy");
   const duplicateHandle = "happy_sprite_abcdef123456";
   writeFileSync(join(sprites, `${duplicateHandle}.png`), "fixture");
   await writeSpriteCatalog(owner, {
@@ -69,7 +69,7 @@ try {
     sprites: { [duplicateHandle]: { label: "happy", folderId: null } },
   });
   assert.equal(
-    validate(duplicateHandle),
+    await validate(duplicateHandle),
     duplicateHandle,
     "an explicit duplicate handle is never rerolled to another asset",
   );
@@ -83,12 +83,13 @@ try {
     },
   });
   assert.deepEqual(
-    buildAvailableSpriteCharacter(owner, "Owner", listCharacterSprites(owner)!, ["full-body"])?.expressionChoices,
+    buildAvailableSpriteCharacter(owner, "Owner", (await listCharacterSprites(owner))!, ["full-body"])
+      ?.expressionChoices,
     ["happy", "idle"],
   );
-  assert.equal(validate("delighted"), "happy", "renamed labels resolve to saved file handles");
+  assert.equal(await validate("delighted"), "happy", "renamed labels resolve to saved file handles");
   assert.equal(
-    validate("happy"),
+    await validate("happy"),
     duplicateHandle,
     "a semantic choice follows the current label instead of an asset renamed away from it",
   );
@@ -97,7 +98,9 @@ try {
     folders: [],
     sprites: { sad: { label: "angry", folderId: null } },
   });
-  const available = buildAvailableSpriteCharacter(owner, "Owner", listCharacterSprites(owner)!, ["expressions"])!;
+  const available = buildAvailableSpriteCharacter(owner, "Owner", (await listCharacterSprites(owner))!, [
+    "expressions",
+  ])!;
   assert.equal(
     completeRequiredSpriteExpressionEntries([], [available], [owner], {
       defaultSourceText: "Owner is angry and furious.",
@@ -109,10 +112,10 @@ try {
   const familyDirectory = join(directory, "sprites", familyOwner);
   mkdirSync(familyDirectory, { recursive: true });
   for (const handle of ["happy", "full_happy"]) writeFileSync(join(familyDirectory, `${handle}.png`), "fixture");
-  const validateFamily = (expression: string, modes: ("expressions" | "full-body")[]) =>
+  const validateFamily = async (expression: string, modes: ("expressions" | "full-body")[]) =>
     validateSpriteExpressionEntries(
       [{ characterId: familyOwner, expression }],
-      [buildAvailableSpriteCharacter(familyOwner, "Owner", listCharacterSprites(familyOwner)!, modes)!],
+      [buildAvailableSpriteCharacter(familyOwner, "Owner", (await listCharacterSprites(familyOwner))!, modes)!],
     ).expressions[0]?.expression;
   for (const [portraitLabel, bodyLabel] of [
     ["pleased", "furious"],
@@ -129,7 +132,7 @@ try {
         full_happy: { label: `full_${bodyLabel}`, folderId: null },
       },
     });
-    const combined = buildAvailableSpriteCharacter(familyOwner, "Owner", listCharacterSprites(familyOwner)!, [
+    const combined = buildAvailableSpriteCharacter(familyOwner, "Owner", (await listCharacterSprites(familyOwner))!, [
       "expressions",
       "full-body",
     ])!;
@@ -149,30 +152,35 @@ try {
         "persisting finalized entries cannot reinterpret labels or reroll variants",
       );
       assert.equal(
-        resolveSpriteDisplayExpression(listSpriteCatalog(familyOwner).sprites, handle, [family])?.expression,
+        resolveSpriteDisplayExpression((await listSpriteCatalog(familyOwner)).sprites, handle, [family])?.expression,
         expected,
         `combined choice ${label} resolves to its concrete ${family} image`,
       );
     }
-    assert.equal(validateFamily(portraitLabel, ["expressions"]), "happy");
-    const bodyHandle = validateFamily(bodyLabel, ["full-body"])!;
+    assert.equal(await validateFamily(portraitLabel, ["expressions"]), "happy");
+    const bodyHandle = (await validateFamily(bodyLabel, ["full-body"]))!;
     assert.equal(
-      resolveSpriteDisplayExpression(listSpriteCatalog(familyOwner).sprites, bodyHandle, ["full-body"])?.expression,
+      resolveSpriteDisplayExpression((await listSpriteCatalog(familyOwner)).sprites, bodyHandle, ["full-body"])
+        ?.expression,
       "full_happy",
     );
     if (portraitLabel === bodyLabel) {
       assert(!combined.expressions.includes("full_happy"), "unchanged shared choices keep their legacy handles");
       assert.equal(
-        resolveSpriteDisplayExpression(listSpriteCatalog(familyOwner).sprites, "happy", ["expressions", "full-body"])
-          ?.expression,
+        resolveSpriteDisplayExpression((await listSpriteCatalog(familyOwner)).sprites, "happy", [
+          "expressions",
+          "full-body",
+        ])?.expression,
         "full_happy",
         "shared names retain the base Engine full-body preference",
       );
     } else {
       assert(combined.expressions.includes("full_happy"));
       assert.equal(
-        resolveSpriteDisplayExpression(listSpriteCatalog(familyOwner).sprites, "happy", ["expressions", "full-body"])
-          ?.expression,
+        resolveSpriteDisplayExpression((await listSpriteCatalog(familyOwner)).sprites, "happy", [
+          "expressions",
+          "full-body",
+        ])?.expression,
         "happy",
         "a renamed family cannot steal a concrete portrait handle",
       );
@@ -190,8 +198,8 @@ try {
     folders: [],
     sprites: { full_idle: { label: "idle", folderId: null } },
   });
-  assert(listCharacterSprites(familyOwner)!.automaticFullBody.includes("idle"));
-  assert.equal(readPreferredFullBodySpriteBase64(familyOwner)?.expression, "full_idle");
+  assert((await listCharacterSprites(familyOwner))!.automaticFullBody.includes("idle"));
+  assert.equal((await readPreferredFullBodySpriteBase64(familyOwner))?.expression, "full_idle");
 
   const crossedBodies = [
     { expression: "full_cheer", label: "full_happy" },

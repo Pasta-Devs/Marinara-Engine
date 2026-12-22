@@ -315,8 +315,8 @@ function familySourceSprites(ownerId: string): string[] {
   return listAvatarSourceSprites(ownerId).filter((label) => family.has(label));
 }
 
-function spriteLabelAliases(ownerId: string): Map<string, string> {
-  return new Map(listSpriteCatalog(ownerId).sprites.map((sprite) => [sprite.expression, sprite.label]));
+async function spriteLabelAliases(ownerId: string): Promise<Map<string, string>> {
+  return new Map((await listSpriteCatalog(ownerId)).sprites.map((sprite) => [sprite.expression, sprite.label]));
 }
 
 /** The sprites to draw: the requested ones, which must be in the avatar's family, else the ones the saved
@@ -337,7 +337,7 @@ async function requestedLabels(request: AvatarPngtuberVariantsRequest): Promise<
   }
   const config = await readAvatarConfig(request.owner).catch(() => null);
   const keys = Object.keys(config?.kinds.pngtuber?.layers ?? {});
-  const aliases = spriteLabelAliases(request.owner.ownerId);
+  const aliases = await spriteLabelAliases(request.owner.ownerId);
   return keys.length
     ? sprites.filter(
         (label) =>
@@ -359,7 +359,7 @@ export async function previewPngtuberVariantPrompts(
     resolveAvatarImageConnection(db, request.connectionId),
   ]);
   const items: AvatarPromptReviewItem[] = [];
-  const aliases = spriteLabelAliases(request.owner.ownerId);
+  const aliases = await spriteLabelAliases(request.owner.ownerId);
   for (const label of labels) {
     const displayLabel = aliases.get(label) ?? label;
     if (!image.canEdit) {
@@ -463,7 +463,7 @@ export async function generatePngtuberVariants(
     const overrides = new Map((request.promptOverrides ?? []).map((entry) => [entry.id, entry]));
     const debug = avatarGenerationDebug(request.debugMode);
     const response: PngtuberVariantsDraftResponse = { drafts: [], failed: [] };
-    const aliases = spriteLabelAliases(request.owner.ownerId);
+    const aliases = await spriteLabelAliases(request.owner.ownerId);
     for (const label of labels) {
       const displayLabel = aliases.get(label) ?? label;
       pngtuberLayerKey(displayLabel); // refuse a label that can't be stored before paying for a picture
@@ -572,7 +572,7 @@ export async function savePngtuberVariants(request: PngtuberVariantsSaveRequest)
     }
   >();
   const family = familySourceSprites(request.owner.ownerId);
-  const aliases = spriteLabelAliases(request.owner.ownerId);
+  const aliases = await spriteLabelAliases(request.owner.ownerId);
   for (const entry of request.images) {
     const key = pngtuberLayerKey(aliases.get(entry.label) ?? entry.label);
     let set = sets.get(key);

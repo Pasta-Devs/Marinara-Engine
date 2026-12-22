@@ -17,7 +17,7 @@ import {
 import { folderContainsBundledGameAssets, isBundledGameAsset } from "./native-game-assets.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { getSharp } from "../../utils/sharp.js";
-import { fileInfoSync, makeFolderSync, realPath } from "../../platform/files.js";
+import { fileInfoSync, makeFolderSync, readFileBytes, realPath } from "../../platform/files.js";
 import { isCanonicalMediaPathInsideRoot } from "../../utils/media-file-security.js";
 
 export const MIME_MAP: Record<string, string> = {
@@ -269,7 +269,7 @@ export async function normalizeGeneratedBackgroundFile(
   ext: string,
 ) {
   if (!shouldNormalizeGeneratedBackground(category, subcategory, ext)) return;
-  const normalized = await normalizeGeneratedBackgroundBuffer(assets.readSync(path), ext);
+  const normalized = await normalizeGeneratedBackgroundBuffer(await readFileBytes(assets.pathOf(path)), ext);
   writeGameAssetFile(assets.pathOf(path), normalized);
 }
 

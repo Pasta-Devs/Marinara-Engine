@@ -33,7 +33,7 @@ try {
     .toBuffer();
   for (const handle of ["neutral", "neutral_talk", "sad", "full_neutral"])
     writeFileSync(join(directory, `${handle}.png`), image);
-  const before = listSpriteCatalog(owner.ownerId).sprites;
+  const before = (await listSpriteCatalog(owner.ownerId)).sprites;
   assert.deepEqual(
     spriteBuiltPngtuber(listAvatarSourceSprites(owner.ownerId, { all: true })),
     buildPngtuberLayersFromSprites(before),
@@ -52,7 +52,7 @@ try {
       full_neutral: { label: "full_delighted", folderId: fullFolder },
     },
   });
-  const catalog = listSpriteCatalog(owner.ownerId);
+  const catalog = await listSpriteCatalog(owner.ownerId);
   const aliases = new Map(catalog.sprites.map((sprite) => [sprite.expression, sprite.label]));
   const server = spriteBuiltPngtuber(listAvatarSourceSprites(owner.ownerId, { all: true }), aliases)!;
   const client = buildPngtuberLayersFromSprites(catalog.sprites)!;
@@ -85,7 +85,7 @@ try {
   );
   assert(!saved.config.kinds.pngtuber?.layers.neutral, "real save doesn't reintroduce the filename as an expression");
   assert(saved.config.kinds.pngtuber?.layers.sad, "loose sprites remain in the saved setup");
-  const metadata = readSpriteCatalog(owner.ownerId);
+  const metadata = await readSpriteCatalog(owner.ownerId);
   await writeSpriteCatalog(owner.ownerId, {
     ...metadata,
     sprites: { ...metadata.sprites, sad: { label: "happy", folderId: null } },
@@ -114,7 +114,7 @@ try {
     "generation continues reading the stable source file",
   );
   const reminder = buildGmFormatReminder({
-    characterSprites: listPartySprites([{ id: owner.ownerId, name: "Owner" }]),
+    characterSprites: await listPartySprites([{ id: owner.ownerId, name: "Owner" }]),
   });
   assert.match(reminder, /Owner \(expressions\):[^\n]*happy \(sprite: neutral\)/);
   assert.match(reminder, /Owner \(full-body\): delighted \(sprite: neutral\)/);
