@@ -172,6 +172,9 @@ importers:
       '@capacitor/core':
         specifier: 9.2.0
         version: 9.2.0
+      '@capacitor/ios':
+        specifier: 9.2.0
+        version: 9.2.0(@capacitor/core@9.2.0)
     devDependencies:
       '@capacitor/cli':
         specifier: 9.2.0
@@ -200,6 +203,11 @@ packages:
 
   '@capacitor/core@9.2.0':
     resolution: {integrity: sha512-9vQsUqeDrHHhfZPcqbgcg2X/0QEy3rzIlt6UxL2ozgSnET3ELJBDxJedMl9bHyfeCrOnEmdYBLDyuGPgEVUiWA==}
+
+  '@capacitor/ios@9.2.0':
+    resolution: {integrity: sha512-sX3RhBCYgggdPcHUkj/hmR23u47spBHZBOCUWDVKtJiFtLMvFye4aOBqx9rraeRcobfzn35Sr98QobsHA1aHqw==}
+    peerDependencies:
+      '@capacitor/core': ^9.2.0
 
   '@ionic/cli-framework-output@2.2.8':
     resolution: {integrity: sha512-TshtaFQsovB4NWRBydbNFawql6yul7d5bMiW1WYYf17hd99V6xdDdk3vtF51bw6sLkxON3bDQpWsnUc9/hVo3g==}
@@ -591,6 +599,10 @@ snapshots:
   '@capacitor/core@9.2.0':
     dependencies:
       tslib: 2.9.1
+
+  '@capacitor/ios@9.2.0(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
 
   '@ionic/cli-framework-output@2.2.8':
     dependencies:
