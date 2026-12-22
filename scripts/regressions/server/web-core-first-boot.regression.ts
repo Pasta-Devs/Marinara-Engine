@@ -3,15 +3,18 @@
 // settings, an in-memory store for its files (fixtures/device-files-backend.ts) and its HTTP, which reaches a fake
 // OpenAI-compatible provider on this computer and nothing else, as a phone with no internet. Everything after the
 // hand-over goes through handle(), as the app's page asks:
+// - the entry refuses to start, naming what is missing, until all three are handed over, and starts once per page;
 // - start-up runs the computer's steps in its order, seeds Professor Mari and the default preset, and logs no warning
 //   or error a phone would log at every start;
 // - a character, a chat and a message are made and read back, and a reply streams piece by piece as the provider sends
 //   it, and is saved;
 // - every request is this device's own: a privileged route answers as for a local request on a computer, whatever
 //   forwarding headers or host the Request carries;
-// - after flush() and close(), a second start on the same files, in a fresh copy of the bundle, finds all of it and
-//   seeds nothing again.
-// It prints both starts' times and what the file layer held (deviceFileStats).
+// - a feature that is off on a phone answers 501 with its reason;
+// - after flush() and close(), a second start on the same files, in a fresh copy of the bundle, finds all of it, seeds
+//   nothing again and streams another reply with the saved API key.
+// No start may have a read refused because a file was not ready. It prints both starts' times and what the file layer
+// held (deviceFileStats).
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
@@ -267,6 +270,22 @@ const made: { characterId?: string; chatId?: string; reply?: string } = {};
 try {
   await runNamedCases([
     {
+      name: "the entry refuses to start until the settings, the HTTP and the files are handed over",
+      run: async () => {
+        const entry = await loadBundle();
+        const refused = (step: string) => async (pattern: RegExp) =>
+          assert.rejects(entry.startCore(), (error: Error) => {
+            assert.match(error.message, pattern, step);
+            return true;
+          });
+        await refused("no hand-over")(/before the phone host handed over its settings: call provideHostSettings\(\)/u);
+        entry.provideHostSettings(SETTINGS);
+        await refused("settings only")(/before the phone host handed over its HTTP: call provideHostHttp\(\)/u);
+        entry.provideHostHttp(appHttp);
+        await refused("no files")(/before the phone's files were opened: await openDeviceFiles\(\)/u);
+      },
+    },
+    {
       name: "the core starts on an empty data folder through its entry, with a computer's start-up steps",
       run: async () => {
         first = await startPhone();
@@ -274,6 +293,7 @@ try {
         assert.deepEqual(steps, [...CORE_STARTUP_PHASES]);
         assert.deepEqual(first.phases.slice(0, 1), ["storage.diagnostics"]);
         assert.ok(first.phases.includes("app.build"));
+        await assert.rejects(first.entry.startCore(), /The core was already started on this page/u);
       },
     },
     {
@@ -349,23 +369,35 @@ try {
       name: "every request is this device's own: a privileged route answers as for a local request, whatever it carries",
       run: async () => {
         const { core } = first!;
-        // Listing the backups needs this computer (requirePrivilegedAccess) and refuses a forwarded or relayed caller.
-        const plain = await ask(core, "GET", "/api/backup/list");
-        const disguised = await core.handle(
-          new Request("http://marinara.example.com:7860/api/backup/list", {
-            headers: {
-              "x-forwarded-for": "203.0.113.9",
-              forwarded: "for=203.0.113.9",
-              "x-real-ip": "203.0.113.9",
-              host: "evil.example",
-              origin: "https://evil.example",
-              "sec-fetch-site": "cross-site",
-            },
-          }),
-        );
-        assert.notEqual(plain.status, 403, plain.text);
-        assert.notEqual(plain.status, 421, plain.text);
-        assert.equal(disguised.status, plain.status, await disguised.text());
+        // The refused-devices list is for this computer only (requirePrivilegedAccess with loopbackOnly): a forwarded or
+        // relayed caller gets 403 on a computer. The runtime diagnostics need this computer or the admin secret. On a
+        // computer, a local request without forwarding headers gets these answers.
+        const local = {
+          "/api/access/refusals": (json: Any) => assert.deepEqual(json, { refusals: [] }),
+          "/api/admin/runtime-diagnostics": (json: Any) => assert.ok(json && typeof json === "object" && !json.error),
+        };
+        for (const [path, expect] of Object.entries(local)) {
+          const plain = await ask(core, "GET", path);
+          assert.equal(plain.status, 200, `${path}: ${plain.text.slice(0, 300)}`);
+          expect(plain.json);
+          const disguised = await core.handle(
+            new Request(`http://marinara.example.com:7860${path}`, {
+              headers: {
+                "x-forwarded-for": "203.0.113.9",
+                forwarded: "for=203.0.113.9",
+                "x-real-ip": "203.0.113.9",
+                "cf-connecting-ip": "203.0.113.9",
+                via: "1.1 proxy",
+                host: "evil.example",
+                origin: "https://evil.example",
+                "sec-fetch-site": "cross-site",
+              },
+            }),
+          );
+          const text = await disguised.text();
+          assert.equal(disguised.status, 200, `${path} with forwarding headers: ${text.slice(0, 300)}`);
+          expect(JSON.parse(text));
+        }
       },
     },
     {

@@ -56,7 +56,14 @@ let started = false;
 export async function startCore(): Promise<Core> {
   if (started) throw new Error("The core was already started on this page");
   readHostSettings();
-  readHostHttp();
+  try {
+    readHostHttp();
+  } catch {
+    throw new Error(
+      "The core was started before the phone host handed over its HTTP: call provideHostHttp() from " +
+        "platform-web/host-http.ts first",
+    );
+  }
   if (deviceFilesRoot() === null) {
     throw new Error(
       "The core was started before the phone's files were opened: await openDeviceFiles() from " +
