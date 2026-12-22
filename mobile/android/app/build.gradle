@@ -18,6 +18,9 @@ android {
 dependencies {
     implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
     implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
+    // The core's outbound HTTP (HostHttpPlugin): a request pinned to one address, with redirects, retries, cookies
+    // and the proxy off. HttpURLConnection cannot choose the address a name connects to.
+    implementation "com.squareup.okhttp3:okhttp:5.5.1"
     implementation project(':capacitor-android')
 }
 
