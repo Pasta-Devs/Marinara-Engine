@@ -178,7 +178,9 @@ final class DeviceFiles {
         do {
             try syncFolder(Self.parent(file))
         } catch {
-            _ = Darwin.rename(away, file)
+            guard Darwin.rename(away, file) == 0 else {
+                throw Failure(code: "EIO", message: "\(file) is removed, but its folder could not be synced: \(error)")
+            }
             throw error
         }
         // It is out of the data folder already; the next start clears what this leaves.
