@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "8b8fa489726c8c8b2c3f1cfac5b400616c36a6ad",
+  "sourceCommit": "dbc38aa2a1f31e95299b330fbc6ce545f9550dfc",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "eace476217d2f0e40ca1fb15b3c8339a61efb9a3d4921e8310fe7fc798cb9f46",
-      "bytes": 29413
+      "sha256": "bb6560f992bd6ae4a663010e60dd2a97d49eb1add76052451e9e5aa0fd334892",
+      "bytes": 29446
     },
     {
       "path": "chats/connected-chats.md",
@@ -224,8 +224,8 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "5fabc85dc54373258cf22a7628418ed32376e0f398c3874ec2f722c2fe1f4dc4",
-      "bytes": 24159
+      "sha256": "8658881b297c3a78847853d11a08d2e24d4773090054316c4beea5a973f1cb36",
+      "bytes": 24492
     },
     {
       "path": "connections/decision-models.md",
