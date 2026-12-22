@@ -520,6 +520,7 @@ async function superviseServer() {
       execArgv: heapMb ? [`--max-old-space-size=${heapMb}`] : [],
       env: { ...supervisedServerEnv(), ELECTRON_RUN_AS_NODE: "1", MARINARA_STOP_WITH_PARENT: "true" },
       stdio: logFile ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "inherit", "inherit", "ipc"],
+      detached: process.platform === "win32",
     });
     child.stdout?.on("data", (chunk) => process.stdout.write(chunk));
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
