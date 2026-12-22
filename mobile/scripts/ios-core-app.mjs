@@ -1,0 +1,160 @@
+// @ts-check
+// Opens the core's page of the iPhone app for a check and runs scripts in it: the real app on a simulator, through its
+// test driver (DebugDriver.swift), or on a Mac without Xcode the same Swift package with a small host for the page
+// (ios/App/EngineCore/Mac/main.swift), which this compiles. Both answer the same requests (CoreDriver.swift). No npm
+// dependencies.
+import { execFile, execFileSync, spawn } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const BUNDLE = "net.marinaraengine.app";
+const mobile = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** @param {number} ms */
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} [env] @returns {Promise<string>} */
+export const sh = (command, args, env = process.env) =>
+  new Promise((resolve, reject) => {
+    execFile(command, args, { encoding: "utf8", timeout: 180_000, maxBuffer: 256e6, env }, (error, stdout) =>
+      error ? reject(error) : resolve(stdout.trim()),
+    );
+  });
+
+/** @template T @param {string} what @param {() => T | Promise<T>} test @returns {Promise<NonNullable<T>>} */
+export async function waitFor(what, test, timeoutMs = 60_000) {
+  const end = Date.now() + timeoutMs;
+  let lastError;
+  while (Date.now() < end) {
+    try {
+      const value = await test();
+      if (value) return /** @type {NonNullable<T>} */ (value);
+    } catch (error) {
+      lastError = error;
+    }
+    await sleep(100);
+  }
+  throw new Error(`Timed out waiting for ${what}${lastError instanceof Error ? ` (${lastError.message})` : ""}`);
+}
+
+/** Compiles the package and its Mac host, and gives the program's path. @param {string} scratch */
+function compileForMac(scratch) {
+  const core = join(mobile, "ios/App/EngineCore");
+  const sources = readdirSync(join(core, "Sources/EngineCore")).map((file) => join(core, "Sources/EngineCore", file));
+  // Command Line Tools updated over an older install keep its module.modulemap beside the same module's new file, and
+  // then nothing that uses Foundation compiles. An empty file in its place, for this compiler run alone, cures it.
+  const tools = "/Library/Developer/CommandLineTools/usr/include/swift";
+  const overlay = [];
+  if (existsSync(join(tools, "module.modulemap")) && existsSync(join(tools, "bridging.modulemap"))) {
+    writeFileSync(join(scratch, "empty.modulemap"), "");
+    const file = {
+      name: join(tools, "module.modulemap"),
+      type: "file",
+      "external-contents": join(scratch, "empty.modulemap"),
+    };
+    writeFileSync(join(scratch, "overlay.yaml"), JSON.stringify({ version: 0, roots: [file] }));
+    overlay.push("-vfsoverlay", join(scratch, "overlay.yaml"));
+  }
+  const program = join(scratch, "core-mac");
+  const files = [...sources, join(core, "Mac/main.swift"), "-o", program];
+  execFileSync("swiftc", [...overlay, "-DDEBUG", "-module-name", "EngineCoreMac", ...files], { stdio: "inherit" });
+  return program;
+}
+
+/**
+ * Installs and starts the app, or its stand-in on this Mac when there is no `device`. `embedder` is the script the
+ * core's page loads (embedder.mjs): it may import from ./core/ and ./scripts/, and puts what the check calls on
+ * globalThis under `ready`.
+ * @param {{ device?: string, app?: string, embedder: string, ready: string, env?: Record<string, string> }} options
+ *   env: more settings for the stand-in
+ */
+export async function openCoreApp({ device, app, embedder, ready, env = {} }) {
+  const scratch = mkdtempSync(join(tmpdir(), "ios-core-app-"));
+  const port = await new Promise((resolve) => {
+    const probe = createServer().listen(0, "127.0.0.1", () => {
+      const { port: free } = /** @type {import("node:net").AddressInfo} */ (probe.address());
+      probe.close(() => resolve(free));
+    });
+  });
+  /** @type {import("node:child_process").ChildProcess | undefined} */
+  let stand;
+  process.once("exit", () => {
+    stand?.kill("SIGKILL");
+    rmSync(scratch, { recursive: true, force: true });
+    // After a failed check too: the UI tests start with an app that was never opened.
+    if (device) execFileSync("xcrun", ["simctl", "uninstall", device, BUNDLE], { stdio: "ignore" });
+  });
+
+  /** @param {string} path @param {object} [body] @returns {Promise<any>} */
+  const driver = async (path, body) => {
+    const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json", Connection: "close" },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(280_000),
+    });
+    const answer = await response.json();
+    if (answer.error) throw new Error(answer.error);
+    return answer;
+  };
+  /** Runs a function body in the core's page and gives its value, through JSON. @param {string} script @returns {Promise<any>} */
+  const run = async (script) => {
+    const { value } = await driver("/core/js", {
+      script: `return JSON.stringify(await (async () => { ${script} })())`,
+    });
+    return typeof value === "string" ? JSON.parse(value) : undefined;
+  };
+
+  // Where the page's files are: on a simulator in the app's own temporary folder, which the app can surely read.
+  let pages = scratch;
+  /** What the stand-in printed. @type {string[]} */
+  const printed = [];
+  if (device) {
+    await sh("xcrun", ["simctl", "uninstall", device, BUNDLE]).catch(() => "");
+    await sh("xcrun", ["simctl", "install", device, String(app)]);
+    pages = join(await sh("xcrun", ["simctl", "get_app_container", device, BUNDLE, "data"]), "tmp");
+    const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
+    await sh("xcrun", ["simctl", "launch", device, BUNDLE], settings);
+  } else {
+    stand = spawn(compileForMac(scratch), {
+      env: { ...process.env, ...env, MARINARA_DRIVER_PORT: String(port), MARINARA_FOLDER: join(scratch, "engine") },
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    stand.stdout?.on("data", (chunk) => printed.push(...String(chunk).trim().split("\n")));
+  }
+  await waitFor("the app's test driver", () => fetch(`http://127.0.0.1:${port}/core/state`).then(() => true));
+
+  return {
+    driver,
+    run,
+    /** The app's own log so far. @returns {Promise<string[]>} */
+    lines: async () => (device ? (await driver("/state")).lines : printed),
+    /** The process ids of the app and of the core's page. @returns {Promise<{ app: number, page: number }>} */
+    processes: () => driver("/core/state"),
+    /** Opens the core's page, new, and waits until the embedder is ready. @param {(html: string) => string} [change] the page's HTML */
+    async open(change = (html) => html) {
+      const folder = mkdtempSync(join(pages, "page-"));
+      for (const name of ["core", "scripts"]) cpSync(join(mobile, name), join(folder, name), { recursive: true });
+      writeFileSync(join(folder, "index.html"), change(readFileSync(join(mobile, "core/index.html"), "utf8")));
+      writeFileSync(join(folder, "embedder.mjs"), embedder);
+      await driver("/core/start", { folder });
+      await waitFor("the core's page", () =>
+        run(`return location.pathname === "/index.html" && ${ready} !== undefined`),
+      );
+    },
+  };
+}
+
+/** A process's memory as iOS counts it (phys_footprint) in MiB, or null when macOS does not let this script look. @param {number} pid */
+export async function footprint(pid) {
+  for (const [command, ...args] of [["footprint"], ["sudo", "-n", "footprint"]]) {
+    const text = await sh(String(command), [...args, "-p", String(pid)]).catch(() => "");
+    const [, size, unit] = /Footprint:\s*([\d.]+)\s*(KB|MB|GB)/i.exec(text) ?? [];
+    if (size && unit)
+      return Math.round(Number(size) * { K: 1 / 1024, M: 1, G: 1024 }[/** @type {"K"} */ (unit[0])] * 10) / 10;
+  }
+  return null;
+}
