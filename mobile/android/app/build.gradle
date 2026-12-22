@@ -10,7 +10,7 @@ android {
         applicationId "net.marinaraengine.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode 53
         versionName engineVersion
     }
 }

@@ -5,12 +5,12 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(__dirname, "..");
 
-async function readText(relativePath) {
-  return readFile(resolve(REPO_ROOT, relativePath), "utf8");
+async function readText(root, relativePath) {
+  return readFile(resolve(root, relativePath), "utf8");
 }
 
-async function writeText(relativePath, content) {
-  await writeFile(resolve(REPO_ROOT, relativePath), content);
+async function writeText(root, relativePath, content) {
+  await writeFile(resolve(root, relativePath), content);
 }
 
 function replaceOrThrow(content, pattern, replacement, label) {
@@ -84,16 +84,57 @@ function updateAndroidBuildGradle(content, version, androidVersionCode) {
   return next;
 }
 
-export async function readCanonicalVersion() {
-  const packageJson = JSON.parse(await readText("package.json"));
+// The phone app (mobile/android) reads versionName from the root package.json when Gradle builds it, so only its
+// versionCode is written. A literal versionName would not follow the Engine's version, so it fails here.
+function updateMobileAndroidBuildGradle(content, androidVersionCode) {
+  const versionNames = content.match(/^\s*versionName\b.*$/gm) ?? [];
+  const readsPackageJson =
+    /^def engineVersion = .*rootProject\.file\('\.\.\/\.\.\/package\.json'\)\)\.version$/m.test(content) &&
+    versionNames.length > 0 &&
+    versionNames.every((line) => line.trim() === "versionName engineVersion");
+  if (!readsPackageJson) {
+    throw new Error("versionName must be read from the root package.json (`versionName engineVersion`)");
+  }
+
+  return replaceOrThrow(content, /versionCode \d+/, `versionCode ${androidVersionCode}`, "Android versionCode");
+}
+
+// The iPhone app's Info.plist reads both build settings. Every build configuration's value is written, and a project
+// file without them fails, so one that Xcode or Capacitor rewrote cannot pass unchecked.
+function updateXcodeProject(content, version, buildNumber) {
+  if (!/^\d+(\.\d+){0,2}$/.test(version)) {
+    throw new Error(
+      "The iPhone app's version must be one to three whole numbers separated by periods (such as 2.5.4), " +
+        `the only form Apple accepts, and the root package.json version is ${version}`,
+    );
+  }
+
+  const next = replaceOrThrow(
+    content,
+    /MARKETING_VERSION = [^;]*;/g,
+    `MARKETING_VERSION = ${version};`,
+    "a MARKETING_VERSION build setting",
+  );
+  return replaceOrThrow(
+    next,
+    /CURRENT_PROJECT_VERSION = [^;]*;/g,
+    `CURRENT_PROJECT_VERSION = ${buildNumber};`,
+    "a CURRENT_PROJECT_VERSION build setting",
+  );
+}
+
+export async function readCanonicalVersion(root = REPO_ROOT) {
+  const packageJson = JSON.parse(await readText(root, "package.json"));
   if (typeof packageJson.version !== "string" || packageJson.version.length === 0) {
     throw new Error("Root package.json is missing a version");
   }
   return packageJson.version;
 }
 
-export async function readAndroidVersionCode() {
-  const buildGradle = await readText("android/app/build.gradle");
+// The build number of every app: the Termux APK's versionCode, which --android-version-code sets. It moves to
+// mobile/android/app/build.gradle when the Termux APK is removed (phase 5 of #11270).
+export async function readAndroidVersionCode(root = REPO_ROOT) {
+  const buildGradle = await readText(root, "android/app/build.gradle");
   const match = buildGradle.match(/versionCode (\d+)/);
   if (!match) {
     throw new Error("Could not read Android versionCode");
@@ -134,32 +175,42 @@ const DERIVED_VERSION_FILES = [
     path: "android/app/build.gradle",
     render: (content, version, androidVersionCode) => updateAndroidBuildGradle(content, version, androidVersionCode),
   },
+  {
+    path: "mobile/android/app/build.gradle",
+    render: (content, _version, androidVersionCode) => updateMobileAndroidBuildGradle(content, androidVersionCode),
+  },
+  {
+    path: "mobile/ios/App/App.xcodeproj/project.pbxproj",
+    render: (content, version, androidVersionCode) => updateXcodeProject(content, version, androidVersionCode),
+  },
 ];
 
-async function buildExpectedFiles(androidVersionCode) {
-  const version = await readCanonicalVersion();
-  const resolvedAndroidVersionCode = androidVersionCode ?? (await readAndroidVersionCode());
+async function buildExpectedFiles(androidVersionCode, root) {
+  const version = await readCanonicalVersion(root);
+  const resolvedAndroidVersionCode = androidVersionCode ?? (await readAndroidVersionCode(root));
   const files = [];
 
   for (const spec of DERIVED_VERSION_FILES) {
-    const current = await readText(spec.path);
-    files.push({
-      path: spec.path,
-      current,
-      expected: spec.render(current, version, resolvedAndroidVersionCode),
-    });
+    const current = await readText(root, spec.path);
+    let expected;
+    try {
+      expected = spec.render(current, version, resolvedAndroidVersionCode);
+    } catch (err) {
+      throw new Error(`${spec.path}: ${err.message}`);
+    }
+    files.push({ path: spec.path, current, expected });
   }
 
   return { version, androidVersionCode: resolvedAndroidVersionCode, files };
 }
 
-export async function syncVersionFiles(options = {}) {
-  const state = await buildExpectedFiles(options.androidVersionCode);
+export async function syncVersionFiles({ androidVersionCode, root = REPO_ROOT } = {}) {
+  const state = await buildExpectedFiles(androidVersionCode, root);
   const changed = [];
 
   for (const file of state.files) {
     if (file.current === file.expected) continue;
-    await writeText(file.path, file.expected);
+    await writeText(root, file.path, file.expected);
     changed.push(file.path);
   }
 
@@ -170,8 +221,8 @@ export async function syncVersionFiles(options = {}) {
   };
 }
 
-export async function checkVersionDrift() {
-  const state = await buildExpectedFiles();
+export async function checkVersionDrift({ root = REPO_ROOT } = {}) {
+  const state = await buildExpectedFiles(undefined, root);
   return {
     version: state.version,
     androidVersionCode: state.androidVersionCode,

@@ -1,0 +1,230 @@
+// `pnpm version:sync` and `pnpm version:check` (scripts/versioning.mjs) on a copy of the version files: the phone apps'
+// version and build number (#11270), and the Termux APK's lines as before.
+// regression-layout: source-path the version-bearing files are what the sync writes, so the cases run it on copies.
+import assert from "node:assert/strict";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { checkVersionDrift, REPO_ROOT, syncVersionFiles } from "../../versioning.mjs";
+import { runNamedCases } from "../fixtures/named-cases.ts";
+
+const TERMUX = "android/app/build.gradle";
+const ANDROID = "mobile/android/app/build.gradle";
+const XCODE = "mobile/ios/App/App.xcodeproj/project.pbxproj";
+const FILES = [
+  "package.json",
+  "packages/client/package.json",
+  "packages/server/package.json",
+  "packages/shared/package.json",
+  "packages/client/public/manifest.json",
+  "packages/shared/src/constants/defaults.ts",
+  "win/installer/installer.nsi",
+  "win/installer/install.bat",
+  TERMUX,
+  ANDROID,
+  XCODE,
+];
+
+const read = (root, file) => readFile(join(root, file), "utf8");
+const write = (root, file, content) => writeFile(join(root, file), content, "utf8");
+
+async function withCopy(run) {
+  const root = await mkdtemp(join(tmpdir(), "version-sync-"));
+  try {
+    for (const file of FILES) {
+      await mkdir(dirname(join(root, file)), { recursive: true });
+      await copyFile(join(REPO_ROOT, file), join(root, file));
+    }
+    await run(root);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+async function setVersion(root, version) {
+  const packageJson = await read(root, "package.json");
+  await write(root, "package.json", packageJson.replace(/"version": "[^"]+"/, `"version": "${version}"`));
+}
+
+async function snapshot(root) {
+  return Promise.all(FILES.map((file) => read(root, file)));
+}
+
+// Each line that starts with a key (after its indentation) gets the new value; every other byte stays.
+function withLines(content, replacements) {
+  const counts = Object.fromEntries(Object.keys(replacements).map((key) => [key, 0]));
+  const next = content
+    .split("\n")
+    .map((line) => {
+      const key = Object.keys(replacements).find((name) => line.trimStart().startsWith(`${name} `));
+      if (!key) return line;
+      counts[key] += 1;
+      return line.slice(0, line.indexOf(key)) + replacements[key];
+    })
+    .join("\n");
+  return { next, counts };
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Replaces the nth `KEY = value;` of the project file.
+function driftNth(content, key, nth, value) {
+  let seen = -1;
+  return content.replace(new RegExp(`${key} = [^;]*;`, "g"), (match) => {
+    seen += 1;
+    return seen === nth ? `${key} = ${value};` : match;
+  });
+}
+
+await runNamedCases([
+  {
+    name: "a sync with a build number writes both phone apps' numbers and leaves every other byte",
+    run: () =>
+      withCopy(async (root) => {
+        await setVersion(root, "9.8.7");
+        const android = await read(root, ANDROID);
+        const xcode = await read(root, XCODE);
+
+        const result = await syncVersionFiles({ androidVersionCode: 77, root });
+        assert.equal(result.androidVersionCode, 77);
+        assert.ok(result.changed.includes(ANDROID) && result.changed.includes(XCODE), result.changed.join(", "));
+
+        const expectedAndroid = withLines(android, { versionCode: "versionCode 77" });
+        assert.equal(expectedAndroid.counts.versionCode, 1);
+        assert.equal(await read(root, ANDROID), expectedAndroid.next);
+        assert.match(await read(root, ANDROID), /^ {8}versionName engineVersion$/m);
+
+        const expectedXcode = withLines(xcode, {
+          MARKETING_VERSION: "MARKETING_VERSION = 9.8.7;",
+          CURRENT_PROJECT_VERSION: "CURRENT_PROJECT_VERSION = 77;",
+        });
+        // The app's Debug and Release, and the UI tests' Debug and Release.
+        assert.deepEqual(expectedXcode.counts, { MARKETING_VERSION: 4, CURRENT_PROJECT_VERSION: 4 });
+        assert.equal(await read(root, XCODE), expectedXcode.next);
+
+        assert.deepEqual((await syncVersionFiles({ root })).changed, []);
+        assert.deepEqual((await checkVersionDrift({ root })).mismatches, []);
+      }),
+  },
+  {
+    name: "the Termux APK's two lines and its versionCode as the build number, as before",
+    run: () =>
+      withCopy(async (root) => {
+        await setVersion(root, "9.8.7");
+        const termux = await read(root, TERMUX);
+        await syncVersionFiles({ androidVersionCode: 77, root });
+        const expected = withLines(termux, { versionCode: "versionCode 77", versionName: 'versionName "9.8.7"' }).next;
+        assert.equal(
+          await read(root, TERMUX),
+          expected.replace(/"MARINARA_RELEASE_TAG", "\\"v[^"]+\\""/, '"MARINARA_RELEASE_TAG", "\\"v9.8.7\\""'),
+        );
+
+        // Without the flag the build number is the Termux APK's versionCode, set by hand here.
+        await write(root, TERMUX, (await read(root, TERMUX)).replace("versionCode 77", "versionCode 61"));
+        assert.deepEqual((await checkVersionDrift({ root })).mismatches, [ANDROID, XCODE]);
+        const result = await syncVersionFiles({ root });
+        assert.equal(result.androidVersionCode, 61);
+        assert.deepEqual(result.changed, [ANDROID, XCODE]);
+        assert.match(await read(root, TERMUX), /versionCode 61\n/);
+        assert.match(await read(root, ANDROID), /versionCode 61\n/);
+        assert.deepEqual((await read(root, XCODE)).match(/CURRENT_PROJECT_VERSION = [^;]*;/g), [
+          "CURRENT_PROJECT_VERSION = 61;",
+          "CURRENT_PROJECT_VERSION = 61;",
+          "CURRENT_PROJECT_VERSION = 61;",
+          "CURRENT_PROJECT_VERSION = 61;",
+        ]);
+      }),
+  },
+  {
+    name: "the check names each drifting number by its file, one at a time",
+    run: () =>
+      withCopy(async (root) => {
+        await syncVersionFiles({ androidVersionCode: 77, root });
+        assert.deepEqual((await checkVersionDrift({ root })).mismatches, []);
+
+        const drifts = [
+          [ANDROID, (content) => content.replace("versionCode 77", "versionCode 1")],
+          [TERMUX, (content) => content.replace(/versionName "[^"]+"/, 'versionName "0.0.1"')],
+        ];
+        for (let nth = 0; nth < 4; nth += 1) {
+          drifts.push([XCODE, (content) => driftNth(content, "MARKETING_VERSION", nth, "0.0.0")]);
+          drifts.push([XCODE, (content) => driftNth(content, "CURRENT_PROJECT_VERSION", nth, "1")]);
+        }
+        for (const [file, drift] of drifts) {
+          const before = await read(root, file);
+          const drifted = drift(before);
+          assert.notEqual(drifted, before);
+          await write(root, file, drifted);
+          assert.deepEqual((await checkVersionDrift({ root })).mismatches, [file]);
+          await write(root, file, before);
+        }
+        assert.deepEqual((await checkVersionDrift({ root })).mismatches, []);
+      }),
+  },
+  {
+    name: "a project file without the version build settings fails, and the sync writes nothing",
+    run: () =>
+      withCopy(async (root) => {
+        await setVersion(root, "9.8.7");
+        const xcode = await read(root, XCODE);
+        for (const key of ["MARKETING_VERSION", "CURRENT_PROJECT_VERSION"]) {
+          await write(root, XCODE, xcode.replace(new RegExp(`^\\t*${key} = [^;]*;\\n`, "gm"), ""));
+          const message = new RegExp(`^mobile/ios/App/App\\.xcodeproj/project\\.pbxproj: Could not find a ${key} `);
+          const before = await snapshot(root);
+          await assert.rejects(checkVersionDrift({ root }), { message });
+          await assert.rejects(syncVersionFiles({ androidVersionCode: 77, root }), { message });
+          assert.deepEqual(await snapshot(root), before);
+        }
+      }),
+  },
+  {
+    name: "a version Apple refuses fails the sync and the check, and the sync writes nothing",
+    run: () =>
+      withCopy(async (root) => {
+        for (const version of ["2.6.0-beta.1", "2.6.0+build.7", "1.2.3.4", "v2.6.0"]) {
+          await setVersion(root, version);
+          const message = new RegExp(
+            `^mobile/ios/App/App\\.xcodeproj/project\\.pbxproj: The iPhone app's version must be one to three whole ` +
+              `numbers separated by periods .*root package\\.json version is ${escapeRegExp(version)}$`,
+          );
+          const before = await snapshot(root);
+          await assert.rejects(syncVersionFiles({ androidVersionCode: 77, root }), { message });
+          await assert.rejects(checkVersionDrift({ root }), { message });
+          assert.deepEqual(await snapshot(root), before);
+        }
+      }),
+  },
+  {
+    name: "one, two or three whole numbers pass",
+    run: async () => {
+      // A fresh copy each: the Windows installer's banner takes only a three-part version once written.
+      for (const version of ["3", "3.1", "3.1.4"]) {
+        await withCopy(async (root) => {
+          await setVersion(root, version);
+          await syncVersionFiles({ root });
+          assert.equal((await read(root, XCODE)).match(/MARKETING_VERSION = [^;]*;/g)?.length, 4);
+          assert.doesNotMatch(await read(root, XCODE), new RegExp(`MARKETING_VERSION = (?!${escapeRegExp(version)};)`));
+        });
+      }
+    },
+  },
+  {
+    name: "the Android app's versionName must stay read from the root package.json",
+    run: () =>
+      withCopy(async (root) => {
+        const android = await read(root, ANDROID);
+        const message =
+          /^mobile\/android\/app\/build\.gradle: versionName must be read from the root package\.json \(`versionName engineVersion`\)$/;
+        for (const broken of [
+          android.replace("versionName engineVersion", 'versionName "2.5.4"'),
+          android.replace("'../../package.json'", "'package.json'"),
+          android.replace("versionName engineVersion", 'versionName engineVersion\n        versionName "2.5.4"'),
+        ]) {
+          assert.notEqual(broken, android);
+          await write(root, ANDROID, broken);
+          await assert.rejects(checkVersionDrift({ root }), { message });
+          await assert.rejects(syncVersionFiles({ root }), { message });
+        }
+      }),
+  },
+]);
