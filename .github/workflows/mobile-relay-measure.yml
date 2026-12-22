@@ -79,9 +79,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Runs 50990377444 and 50996465185 measured this part on every push; later pushes change only the client part, so it
+  # runs again only when started by hand.
   measure:
     name: measure (API ${{ matrix.api }})
     needs: apk
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:

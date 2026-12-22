@@ -2150,14 +2150,25 @@ async function client(relay) {
     statuses: /** @type {Record<string, number>} */ ({}),
     byOrigin: /** @type {Record<string, number>} */ ({}),
   };
+  /** Requests sent and not yet finished, by DevTools id: what was still on its way at Home. */
+  const pending = new Map();
+  const settle = (/** @type {any} */ params) => pending.delete(params.requestId);
   const watch = (/** @type {Session} */ session) => {
     session.on("Network.requestWillBeSent", (params) => {
       if (params.request.url.startsWith("data:") || params.request.url.startsWith("blob:")) return;
       network.requests += 1;
       if (params.request.hasPostData) network.withBody += 1;
-      const origin = new URL(params.request.url).origin;
-      network.byOrigin[origin] = (network.byOrigin[origin] ?? 0) + 1;
+      const url = new URL(params.request.url);
+      network.byOrigin[url.origin] = (network.byOrigin[url.origin] ?? 0) + 1;
+      pending.set(params.requestId, {
+        method: params.request.method,
+        path: (url.pathname + url.search).slice(0, 80),
+        body: Boolean(params.request.hasPostData),
+        type: params.type,
+        at: Date.now(),
+      });
     });
+    session.on("Network.loadingFinished", settle);
     session.on("Network.responseReceived", (params) => {
       const status = String(params.response.status);
       network.statuses[status] = (network.statuses[status] ?? 0) + 1;
@@ -2165,6 +2176,7 @@ async function client(relay) {
         network.failed.push({ url: params.response.url.slice(0, 120), status: params.response.status });
     });
     session.on("Network.loadingFailed", (params) => {
+      settle(params);
       if (network.failed.length < 40)
         network.failed.push({
           id: params.requestId,
@@ -2237,6 +2249,42 @@ async function client(relay) {
       .catch((/** @type {unknown} */ error) => String(error));
   }
   screenshot(`client-${relay}-home`);
+  const homeAt = Date.now();
+  store.pendingAtHome = {
+    count: pending.size,
+    withBody: [...pending.values()].filter((request) => request.body).length,
+    oldest: [...pending.values()]
+      .sort((a, b) => a.at - b.at)
+      .slice(0, 12)
+      .map((request) => ({ ...request, waitedMs: homeAt - request.at, at: undefined })),
+  };
+  await sleep(3000);
+  if (core) {
+    store.coreBodiesAfterHome = await core
+      .run(
+        "relay.state.requests.filter((r) => r.body).map((r) => ({ method: r.method, path: r.path.slice(0, 80), bodyLength: r.bodyLength, headMs: r.headAt ? Math.round(r.headAt - r.at) : null }))",
+      )
+      .catch((/** @type {unknown} */ error) => String(error));
+  }
+  await kase(store, "memoryAtHome", async () => processes(), 30_000);
+  // The Engine's Home keeps the emulator's software renderer busy, and the emulator tends to stop about a minute
+  // after Home draws. A light page on the same origin (the client's manifest) sends the persona's requests instead.
+  await kase(
+    store,
+    "lightPage",
+    async () => {
+      const origin = await page.run("location.origin");
+      await page.send("Page.navigate", { url: `${origin}/manifest.json` });
+      await waitFor(
+        "the light page",
+        () => page.run("location.pathname === '/manifest.json' && document.readyState === 'complete'"),
+        30_000,
+        250,
+      );
+      return origin;
+    },
+    45_000,
+  );
   await kase(store, "createPersona", () =>
     page.run(
       `(async () => {
