@@ -2,6 +2,7 @@ import { sha256Hex } from "../../utils/sha256.js";
 import { extname } from "../../utils/posix-path.js";
 import { spriteCatalogSchema, type SpriteCatalog, type CharacterSpriteCatalog } from "@marinara-engine/shared";
 import { openMediaStore } from "../../platform/media-store.js";
+import { readFileBytes } from "../../platform/files.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 
 const IMAGE = /\.(png|jpg|jpeg|gif|webp|avif|svg)$/iu;
@@ -44,13 +45,17 @@ function separateSpriteFolders(catalog: SpriteCatalog): SpriteCatalog {
   return catalog;
 }
 
-export function readSpriteCatalog(ownerId: string): SpriteCatalog {
+/**
+ * The owner's catalog. Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+ * (platform-web/device-files.ts), and readOptionalSpriteCatalog would take that refusal for an unreadable catalog.
+ */
+export async function readSpriteCatalog(ownerId: string): Promise<SpriteCatalog> {
   spriteDirectory(ownerId);
   const file = `${ownerId}/catalog.json`;
   if (!spriteStore.existsSync(file)) return { version: 1, folders: [], sprites: {} };
   if (spriteStore.lstatSync(file)?.kind !== "file") throw Error("Invalid sprite catalog file");
   // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
-  const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(spriteStore.readSync(file));
+  const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await readFileBytes(spriteStore.pathOf(file)));
   const catalog = spriteCatalogSchema.parse(JSON.parse(text));
   const ids = new Set(catalog.folders.map((folder) => folder.id));
   if (ids.size !== catalog.folders.length) {
@@ -62,11 +67,11 @@ export function readSpriteCatalog(ownerId: string): SpriteCatalog {
   return separateSpriteFolders(catalog);
 }
 
-export function readOptionalSpriteCatalog(ownerId: string): SpriteCatalog {
+export async function readOptionalSpriteCatalog(ownerId: string): Promise<SpriteCatalog> {
   // Directory checks must not be swallowed by the metadata fallback.
   spriteDirectory(ownerId);
   try {
-    return readSpriteCatalog(ownerId);
+    return await readSpriteCatalog(ownerId);
   } catch (err) {
     logRateLimited(
       "warn",
@@ -97,10 +102,10 @@ export async function withSpriteCatalogLock<T>(ownerId: string, action: () => Pr
   }
 }
 
-export function listSpriteCatalog(ownerId: string): CharacterSpriteCatalog {
+export async function listSpriteCatalog(ownerId: string): Promise<CharacterSpriteCatalog> {
   try {
     spriteDirectory(ownerId);
-    const catalog = readOptionalSpriteCatalog(ownerId);
+    const catalog = await readOptionalSpriteCatalog(ownerId);
     const sprites: CharacterSpriteCatalog["sprites"] = [];
     for (const filename of spriteStore.existsSync(ownerId)
       ? spriteStore
@@ -149,7 +154,7 @@ export async function restoreSpriteCatalog(
   const imported = spriteCatalogSchema.parse(value);
   const folderIds = new Set(imported.folders.map((folder) => folder.id));
   if (folderIds.size !== imported.folders.length) throw Error("Invalid imported sprite folders");
-  const existing = listSpriteCatalog(ownerId).sprites;
+  const existing = (await listSpriteCatalog(ownerId)).sprites;
   const sprites = Object.fromEntries(
     [...restored].flatMap(([original, expression]) => {
       const metadata = Object.hasOwn(imported.sprites, original) ? imported.sprites[original] : undefined;

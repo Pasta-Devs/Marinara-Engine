@@ -11,7 +11,7 @@ import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";
+import { fileInfoSync, linkInfoSync, readTextFile } from "../../platform/files.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
@@ -44,19 +44,25 @@ async function writeKept(store: Kept): Promise<void> {
   written = Math.max(written, upTo);
 }
 
-function load(space: string): Kept {
+// Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and this would take that refusal for no vectors, embed every picture again and
+// write over the file.
+async function load(space: string): Promise<Kept> {
   if (kept?.space === space) return kept;
+  let found: Kept = { space, vectors: {} };
   try {
     if (linkInfoSync(VECTORS_FILE)?.isFile) {
-      const parsed = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
+      const parsed = JSON.parse(await readTextFile(VECTORS_FILE)) as Partial<Kept>;
       if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
-        return (kept = { space, vectors: parsed.vectors });
+        found = { space, vectors: parsed.vectors };
       }
     }
   } catch {
     // Missing or unreadable: made again.
   }
-  return (kept = { space, vectors: {} });
+  // A load of this space that finished during the read wins, so every caller keeps one store.
+  if (kept?.space === space) return kept;
+  return (kept = found);
 }
 
 /**
@@ -71,7 +77,7 @@ function editKeptVectors(edit: (vectors: Kept["vectors"]) => boolean): Promise<v
     let onDisk: Partial<Kept> | null = null;
     try {
       if (linkInfoSync(VECTORS_FILE)?.isFile) {
-        onDisk = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
+        onDisk = JSON.parse(await readTextFile(VECTORS_FILE)) as Partial<Kept>;
       }
     } catch {
       onDisk = null;
@@ -130,7 +136,7 @@ function backgroundFile(filename: string): { path: string; stamp: string } | nul
 function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: string[]): void {
   if (warming) return;
   warming = (async () => {
-    const store = load(space);
+    const store = await load(space);
     for (const filename of Object.keys(store.vectors)) {
       if (!filenames.includes(filename)) {
         delete store.vectors[filename];
@@ -203,7 +209,7 @@ export async function rankLibraryBackgroundsByPicture(
   // readBackgroundLibrary already leaves weather and time of day versions out.
   const filenames = library.map((item) => item.filename);
   warm(source, space, filenames);
-  const store = load(space);
+  const store = await load(space);
   // Only vectors of the picture as it is now, copied before the wait with their stamps: a replaced picture waits for
   // its new vector, and one removed meanwhile cannot break the ranking.
   const embedded: Array<{ filename: string; stamp: string; vector: number[] }> = [];

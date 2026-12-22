@@ -618,7 +618,8 @@ export async function generateIllustratorBackgroundWeatherVersion(
     return null;
   }
   // The window stencil is made alongside the first indoor (or unsure) weather version, once per picture.
-  const needsStencil = !!args.version && shelter !== "outdoors" && !chatBackgroundWindowMaskKnown(args.baseFilename);
+  const needsStencil =
+    !!args.version && shelter !== "outdoors" && !(await chatBackgroundWindowMaskKnown(args.baseFilename));
   const [filename] = await Promise.all([
     generateChatBackgroundWeatherVersion({
       ...request,

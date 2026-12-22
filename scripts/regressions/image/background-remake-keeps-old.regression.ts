@@ -20,19 +20,19 @@ writeFileSync(join(bgDir, "generated-cabin--tod-night.png"), png);
 writeFileSync(join(bgDir, "generated-cabin-2.png"), png);
 
 assert.equal(nextGeneratedBackgroundSlug(bgDir, "generated-cabin"), "generated-cabin--2");
-assert.equal(latestGeneratedBackgroundPath(bgDir, "generated-cabin"), join(bgDir, "generated-cabin.png"));
+assert.equal(await latestGeneratedBackgroundPath(bgDir, "generated-cabin"), join(bgDir, "generated-cabin.png"));
 
 writeFileSync(join(bgDir, "generated-cabin--2.webp"), Buffer.from("524946460000000057454250", "hex"));
 writeFileSync(join(bgDir, "generated-cabin--2--tod-night.webp"), png);
 assert.equal(nextGeneratedBackgroundSlug(bgDir, "generated-cabin"), "generated-cabin--3");
 assert.equal(
-  latestGeneratedBackgroundPath(bgDir, "generated-cabin"),
+  await latestGeneratedBackgroundPath(bgDir, "generated-cabin"),
   join(bgDir, "generated-cabin--2.webp"),
   "a later automatic pick reuses the newest picture of the place",
 );
 // A broken remake is skipped for reuse, and its name is never written over.
 writeFileSync(join(bgDir, "generated-cabin--3.png"), "");
-assert.equal(latestGeneratedBackgroundPath(bgDir, "generated-cabin"), join(bgDir, "generated-cabin--2.webp"));
+assert.equal(await latestGeneratedBackgroundPath(bgDir, "generated-cabin"), join(bgDir, "generated-cabin--2.webp"));
 assert.equal(nextGeneratedBackgroundSlug(bgDir, "generated-cabin"), "generated-cabin--4");
 
 // The Illustrator's library pick for the place prefers the newest remake whatever order the folder lists them in.
@@ -45,7 +45,7 @@ assert.equal(matchLibraryBackgroundForPlace("The cabin", [remake, original]), re
 // A remake that failed to save (generated-cabin--3.png above is empty) is left out of the library, so it never wins.
 const { readBackgroundLibrary } =
   await import("../../../packages/server/src/services/generation/illustrator-background-reuse.js");
-const library = readBackgroundLibrary(bgDir);
+const library = await readBackgroundLibrary(bgDir);
 assert.ok(!library.some((item) => item.filename === "generated-cabin--3.png"));
 assert.equal(matchLibraryBackgroundForPlace("The cabin", library), "generated-cabin--2.webp");
 

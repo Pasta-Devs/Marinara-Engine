@@ -19,7 +19,7 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGameSceneVideosStorage } from "../storage/game-scene-videos.storage.js";
 import { getSharp } from "../../utils/sharp.js";
-import { readFileBytesSync } from "../../platform/files.js";
+import { readFileBytes } from "../../platform/files.js";
 import { readWornFormReferenceImage } from "../lorebook/wardrobe-images.js";
 import { resolveSceneVideoConnectionId, serializeSceneVideo } from "./chat-video-messages.js";
 import { resolveGameVideoRuntime } from "./game-video-runtime.js";
@@ -208,7 +208,7 @@ export async function animateGalleryImage(
   const image = await createGalleryStorage(db).getById(args.galleryImageId, args.chatId);
   const path = image ? resolveGalleryImagePath(image) : null;
   if (!image || !path) throw new ChatVideoError(404, "Gallery image not found");
-  const referenceImage = await toVideoReferenceImage(bytesToBase64(readFileBytesSync(path)));
+  const referenceImage = await toVideoReferenceImage(bytesToBase64(await readFileBytes(path)));
   // A sentence of the connection's instructions the writer copied word for word is not video-model text.
   let prompt = removeCopiedPromptGuidance(args.motionPrompt.trim(), [setup.videoConn.videoPromptInstructions]);
   // Instructions that speak to appearance had the writer build it in; otherwise the lines go after the prompt.

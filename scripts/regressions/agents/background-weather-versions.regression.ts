@@ -155,8 +155,8 @@ assert.equal(backgroundShowsWeather("inn--wx-meteor-shower.png", "a meteor showe
 // ── Plans ──
 const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 writeFileSync(join(bgDir, "inn.png"), png);
-assert.deepEqual(planChatBackgroundWeather("inn.png", "sunny"), { kind: "keep" });
-assert.deepEqual(planChatBackgroundWeather("inn.png", "pouring rain"), {
+assert.deepEqual(await planChatBackgroundWeather("inn.png", "sunny"), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundWeather("inn.png", "pouring rain"), {
   kind: "generate",
   baseFilename: "inn.png",
   version: "rain",
@@ -164,19 +164,22 @@ assert.deepEqual(planChatBackgroundWeather("inn.png", "pouring rain"), {
   scenePrompt: "",
 });
 writeFileSync(join(bgDir, "inn--wx-rain.png"), png);
-assert.deepEqual(planChatBackgroundWeather("inn.png", "pouring rain"), {
+assert.deepEqual(await planChatBackgroundWeather("inn.png", "pouring rain"), {
   kind: "switch",
   filename: "inn--wx-rain.png",
 });
-assert.deepEqual(planChatBackgroundWeather("inn--wx-rain.png", "rain"), { kind: "keep" });
-assert.deepEqual(planChatBackgroundWeather("inn--wx-rain.png", "clear skies"), { kind: "switch", filename: "inn.png" });
-assert.equal(planChatBackgroundWeather("inn--wx-rain.png", "snow").kind, "generate");
-assert.equal(chatBackgroundPlainPicture("inn--wx-rain.png"), "inn.png");
+assert.deepEqual(await planChatBackgroundWeather("inn--wx-rain.png", "rain"), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundWeather("inn--wx-rain.png", "clear skies"), {
+  kind: "switch",
+  filename: "inn.png",
+});
+assert.equal((await planChatBackgroundWeather("inn--wx-rain.png", "snow")).kind, "generate");
+assert.equal(await chatBackgroundPlainPicture("inn--wx-rain.png"), "inn.png");
 // A picture first painted in the rain gets a dry copy when the rain stops.
 writeFileSync(join(bgDir, "dock.png"), png);
 writeFileSync(join(bgDir, "scenes.json"), JSON.stringify({ "dock.png": { prompt: "a rainy dock", weather: "rain" } }));
-assert.deepEqual(planChatBackgroundWeather("dock.png", "rain"), { kind: "keep" });
-assert.deepEqual(planChatBackgroundWeather("dock.png", "sunny"), {
+assert.deepEqual(await planChatBackgroundWeather("dock.png", "rain"), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundWeather("dock.png", "sunny"), {
   kind: "generate",
   baseFilename: "dock.png",
   version: "clear",
@@ -184,12 +187,15 @@ assert.deepEqual(planChatBackgroundWeather("dock.png", "sunny"), {
   scenePrompt: "a rainy dock",
 });
 // Only real library files take part.
-assert.deepEqual(planChatBackgroundWeather("../secrets.png", "rain"), { kind: "keep" });
-assert.deepEqual(planChatBackgroundWeather("backgrounds:forest", "rain"), { kind: "keep" });
-assert.deepEqual(planChatBackgroundWeather("missing.png", "rain"), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundWeather("../secrets.png", "rain"), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundWeather("backgrounds:forest", "rain"), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundWeather("missing.png", "rain"), { kind: "keep" });
 
-assert.equal(planChatBackgroundWeather("inn.png", "aurora borealis").kind, "generate");
-assert.equal((planChatBackgroundWeather("inn.png", "meteor shower") as { version?: string }).version, "meteor-shower");
+assert.equal((await planChatBackgroundWeather("inn.png", "aurora borealis")).kind, "generate");
+assert.equal(
+  ((await planChatBackgroundWeather("inn.png", "meteor shower")) as { version?: string }).version,
+  "meteor-shower",
+);
 
 // ── Time of day ──
 assert.equal(shared.backgroundTimeOfDay("7:40 PM"), "sunset");
@@ -209,8 +215,8 @@ assert.equal(shared.backgroundTimeOfDayFromWords(["tavern-night", "cozy"]), "nig
 assert.equal(shared.backgroundTimeOfDayFromWords(["tavern"]), "");
 // A picture with no time on record is taken as day: daytime keeps it, night gets a version.
 writeFileSync(join(bgDir, "hall.png"), png);
-assert.deepEqual(planChatBackgroundVersion("hall.png", { time: "2 PM" }), { kind: "keep" });
-assert.deepEqual(planChatBackgroundVersion("hall.png", { time: "11 PM" }), {
+assert.deepEqual(await planChatBackgroundVersion("hall.png", { time: "2 PM" }), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundVersion("hall.png", { time: "11 PM" }), {
   kind: "generate",
   baseFilename: "hall.png",
   version: "",
@@ -218,17 +224,17 @@ assert.deepEqual(planChatBackgroundVersion("hall.png", { time: "11 PM" }), {
   scenePrompt: "",
 });
 writeFileSync(join(bgDir, "hall--tod-night.png"), png);
-assert.deepEqual(planChatBackgroundVersion("hall.png", { time: "midnight" }), {
+assert.deepEqual(await planChatBackgroundVersion("hall.png", { time: "midnight" }), {
   kind: "switch",
   filename: "hall--tod-night.png",
 });
-assert.deepEqual(planChatBackgroundVersion("hall--tod-night.png", { time: "noon" }), {
+assert.deepEqual(await planChatBackgroundVersion("hall--tod-night.png", { time: "noon" }), {
   kind: "switch",
   filename: "hall.png",
 });
-assert.equal(chatBackgroundPlainPicture("hall--tod-night.png"), "hall.png");
+assert.equal(await chatBackgroundPlainPicture("hall--tod-night.png"), "hall.png");
 // Weather and time together: one picture for both, and each part keeps what is shown when only the other changes.
-assert.deepEqual(planChatBackgroundVersion("hall--tod-night.png", { weather: "rain", time: "night" }), {
+assert.deepEqual(await planChatBackgroundVersion("hall--tod-night.png", { weather: "rain", time: "night" }), {
   kind: "generate",
   baseFilename: "hall.png",
   version: "rain",
@@ -237,25 +243,31 @@ assert.deepEqual(planChatBackgroundVersion("hall--tod-night.png", { weather: "ra
 });
 writeFileSync(join(bgDir, "hall--wx-rain--tod-night.png"), png);
 // Making a version by hand: one made before is found (and shown) instead of made again.
-assert.equal(existingChatBackgroundVersion("hall.png", "rain", "night"), "hall--wx-rain--tod-night.png");
-assert.equal(existingChatBackgroundVersion("hall.png", "", "night"), "hall--tod-night.png");
-assert.equal(existingChatBackgroundVersion("hall.png", "", ""), "hall.png", "nothing picked is the plain picture");
-assert.equal(existingChatBackgroundVersion("hall.png", "snow", "dawn"), null, "not made yet");
+assert.equal(await existingChatBackgroundVersion("hall.png", "rain", "night"), "hall--wx-rain--tod-night.png");
+assert.equal(await existingChatBackgroundVersion("hall.png", "", "night"), "hall--tod-night.png");
+assert.equal(
+  await existingChatBackgroundVersion("hall.png", "", ""),
+  "hall.png",
+  "nothing picked is the plain picture",
+);
+assert.equal(await existingChatBackgroundVersion("hall.png", "snow", "dawn"), null, "not made yet");
 // A part the plain (daytime, dry) picture already shows is left out, like the story's own versions:
 // "Rain, Day" is the rain version, "Clear" needs no version at all.
-assert.deepEqual(chatBackgroundVersionParts("hall.png", "rain", "day"), { weather: "rain", time: "" });
-assert.deepEqual(chatBackgroundVersionParts("hall.png", "clear", "night"), { weather: "", time: "night" });
-assert.deepEqual(chatBackgroundVersionParts("hall.png", "", ""), { weather: "", time: "" });
-assert.deepEqual(planChatBackgroundWeather("hall--tod-night.png", "rain"), {
+assert.deepEqual(await chatBackgroundVersionParts("hall.png", "rain", "day"), { weather: "rain", time: "" });
+assert.deepEqual(await chatBackgroundVersionParts("hall.png", "clear", "night"), { weather: "", time: "night" });
+assert.deepEqual(await chatBackgroundVersionParts("hall.png", "", ""), { weather: "", time: "" });
+assert.deepEqual(await planChatBackgroundWeather("hall--tod-night.png", "rain"), {
   kind: "switch",
   filename: "hall--wx-rain--tod-night.png",
 });
-assert.deepEqual(planChatBackgroundVersion("hall--wx-rain--tod-night.png", { time: "midnight" }), { kind: "keep" });
-assert.deepEqual(planChatBackgroundWeather("hall--wx-rain--tod-night.png", "clear"), {
+assert.deepEqual(await planChatBackgroundVersion("hall--wx-rain--tod-night.png", { time: "midnight" }), {
+  kind: "keep",
+});
+assert.deepEqual(await planChatBackgroundWeather("hall--wx-rain--tod-night.png", "clear"), {
   kind: "switch",
   filename: "hall--tod-night.png",
 });
-assert.deepEqual(planChatBackgroundVersion("hall--wx-rain--tod-night.png", { time: "1 PM" }), {
+assert.deepEqual(await planChatBackgroundVersion("hall--wx-rain--tod-night.png", { time: "1 PM" }), {
   kind: "generate",
   baseFilename: "hall.png",
   version: "rain",
@@ -272,9 +284,9 @@ writeFileSync(
     "alley.png": { prompt: "a dark alley", weather: "", time: "night" },
   }),
 );
-assert.deepEqual(planChatBackgroundVersion("alley.png", { time: "10 PM" }), { kind: "keep" });
-assert.equal((planChatBackgroundVersion("alley.png", { time: "9 AM" }) as { time?: string }).time, "day");
-assert.deepEqual(planChatBackgroundVersion("alley-at-night.png", { time: "23:00" }), { kind: "keep" });
+assert.deepEqual(await planChatBackgroundVersion("alley.png", { time: "10 PM" }), { kind: "keep" });
+assert.equal(((await planChatBackgroundVersion("alley.png", { time: "9 AM" })) as { time?: string }).time, "day");
+assert.deepEqual(await planChatBackgroundVersion("alley-at-night.png", { time: "23:00" }), { kind: "keep" });
 // The repaint keeps the place and changes the light.
 const nightPrompt = shared.backgroundVersionInstruction("", "night", "indoors");
 assert.match(nightPrompt, /different time of day/);
@@ -295,7 +307,7 @@ assert.match(both, /sunset/);
   );
   writeFileSync(join(galleryDir, "room.png"), png1x1);
   const url = "/api/characters/c1/gallery/file/room.png";
-  const plan = planChatBackgroundWeather(url, "heavy rain") as {
+  const plan = (await planChatBackgroundWeather(url, "heavy rain")) as {
     kind: string;
     baseFilename?: string;
     version?: string;
@@ -303,25 +315,25 @@ assert.match(both, /sunset/);
   assert.equal(plan.kind, "generate", "a gallery picture gets weather versions too");
   assert.equal(plan.baseFilename, url, "made from the gallery picture itself");
   assert.equal(plan.version, "rain");
-  assert.equal(planChatBackgroundWeather("/api/characters/c1/gallery/file/missing.png", "rain").kind, "keep");
-  assert.equal(planChatBackgroundWeather("/api/characters/../gallery/file/room.png", "rain").kind, "keep");
+  assert.equal((await planChatBackgroundWeather("/api/characters/c1/gallery/file/missing.png", "rain")).kind, "keep");
+  assert.equal((await planChatBackgroundWeather("/api/characters/../gallery/file/room.png", "rain")).kind, "keep");
   // Its version sits in the library under a stem from the address; gallery-links.json leads back.
   const { createHash } = await import("node:crypto");
   const stem = `gallery-${createHash("sha256").update("characters/c1/room.png").digest("hex").slice(0, 12)}`;
   writeFileSync(join(bgDir, `${stem}--wx-rain.png`), png1x1);
   writeFileSync(join(bgDir, "gallery-links.json"), JSON.stringify({ [stem]: url }));
-  assert.deepEqual(planChatBackgroundWeather(url, "rain"), { kind: "switch", filename: `${stem}--wx-rain.png` });
-  assert.deepEqual(planChatBackgroundWeather(`${stem}--wx-rain.png`, "sunny"), { kind: "switch", filename: url });
-  assert.equal(chatBackgroundPlainPicture(`${stem}--wx-rain.png`), url);
+  assert.deepEqual(await planChatBackgroundWeather(url, "rain"), { kind: "switch", filename: `${stem}--wx-rain.png` });
+  assert.deepEqual(await planChatBackgroundWeather(`${stem}--wx-rain.png`, "sunny"), { kind: "switch", filename: url });
+  assert.equal(await chatBackgroundPlainPicture(`${stem}--wx-rain.png`), url);
   // Another spelling of the same address finds the same version.
-  assert.deepEqual(planChatBackgroundWeather("/api/characters/c1/gallery/file/%72oom.png", "rain"), {
+  assert.deepEqual(await planChatBackgroundWeather("/api/characters/c1/gallery/file/%72oom.png", "rain"), {
     kind: "switch",
     filename: `${stem}--wx-rain.png`,
   });
 }
 
 // ── Window stencils ──
-assert.equal(chatBackgroundWindowMaskPath("inn--wx-rain.png"), null, "no stencil made yet");
+assert.equal(await chatBackgroundWindowMaskPath("inn--wx-rain.png"), null, "no stencil made yet");
 // sharp belongs to the server package and is optional there: without it only the stencil painting
 // and alpha checks are skipped.
 let sharp: any = null;
@@ -387,13 +399,13 @@ writeFileSync(
   join(bgDir, "weather-masks", "masks.json"),
   JSON.stringify({ "inn.png": "inn.png", "dock.png": "none", "evil.png": "../meta.json" }),
 );
-assert.equal(chatBackgroundWindowMaskPath("inn--wx-rain.png"), join(bgDir, "weather-masks", "inn.png"));
-assert.equal(chatBackgroundWindowMaskPath("inn.png"), join(bgDir, "weather-masks", "inn.png"));
-assert.equal(chatBackgroundWindowMaskPath("dock.png"), null);
+assert.equal(await chatBackgroundWindowMaskPath("inn--wx-rain.png"), join(bgDir, "weather-masks", "inn.png"));
+assert.equal(await chatBackgroundWindowMaskPath("inn.png"), join(bgDir, "weather-masks", "inn.png"));
+assert.equal(await chatBackgroundWindowMaskPath("dock.png"), null);
 writeFileSync(join(bgDir, "evil.png"), png);
-assert.equal(chatBackgroundWindowMaskPath("evil.png"), null, "never a path from the record");
-assert.equal(chatBackgroundWindowMaskKnown("dock.png"), true);
-assert.equal(chatBackgroundWindowMaskKnown("cellar.png"), false);
+assert.equal(await chatBackgroundWindowMaskPath("evil.png"), null, "never a path from the record");
+assert.equal(await chatBackgroundWindowMaskKnown("dock.png"), true);
+assert.equal(await chatBackgroundWindowMaskKnown("cellar.png"), false);
 
 // ── Prompt ──
 const indoorsPrompt = shared.backgroundWeatherVersionInstruction("rain", "indoors");

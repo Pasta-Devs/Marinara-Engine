@@ -1,6 +1,7 @@
 // Scene illustrations the Game asset generator saved on disk (#10605): game-assets/backgrounds/illustrations/<slug>.<ext>.
 // services/game/game-scene-media.ts copies them into a chat's gallery and hands them to video models.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { GAME_ASSETS_DIR } from "../services/game/asset-manifest.service.js";
 
@@ -16,10 +17,13 @@ export function findGeneratedIllustrationFile(slug: string): string | null {
   );
 }
 
-/** A saved illustration's bytes, with its extension lowercased and without the dot (png when it has none). */
-export function readGeneratedIllustrationFile(path: string): { ext: string; bytes: Buffer } {
+/**
+ * A saved illustration's bytes, with its extension lowercased and without the dot (png when it has none). Read
+ * asynchronously: on a phone a synchronous read is refused for a file nothing made readable.
+ */
+export async function readGeneratedIllustrationFile(path: string): Promise<{ ext: string; bytes: Buffer }> {
   const ext = extname(path).toLowerCase().replace(/^\./, "") || "png";
-  return { ext, bytes: readFileSync(path) };
+  return { ext, bytes: await readFile(path) };
 }
 
 /** The last part of an illustration's path: its file name. */

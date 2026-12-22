@@ -87,7 +87,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
   };
   const describe = (
     item: WardrobeItem,
-    folders: ReturnType<typeof listSpriteCatalog>["folders"],
+    folders: Awaited<ReturnType<typeof listSpriteCatalog>>["folders"],
   ): CapabilityWardrobeItem => ({
     id: item.id,
     name: item.name,
@@ -140,13 +140,13 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         undefined,
         { skipVersionSnapshot: true, versionSource: "capability-package", mergeExtensions: false },
       );
-      return describe(item, listSpriteCatalog(ownerId).folders);
+      return describe(item, (await listSpriteCatalog(ownerId)).folders);
     });
   };
   return Object.freeze({
     async list(ownerId: string) {
       const card = await owner(ownerId);
-      const { folders } = listSpriteCatalog(ownerId);
+      const { folders } = await listSpriteCatalog(ownerId);
       return normalizeWardrobeItems(card?.wardrobe).map((item) => describe(item, folders));
     },
     async readPicture(ownerId: string, itemId: string, index: number) {
@@ -165,7 +165,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       if (!chat || !card) return { outfit: null, form: null };
       const pick = readChatWardrobePick(chat.metadata, card.kind, ownerId);
       const active = resolveActiveWardrobe(card.wardrobe, pick);
-      const { folders } = listSpriteCatalog(ownerId);
+      const { folders } = await listSpriteCatalog(ownerId);
       return {
         outfit: active.outfit ? describe(active.outfit, folders) : null,
         form: active.form ? describe(active.form, folders) : null,
