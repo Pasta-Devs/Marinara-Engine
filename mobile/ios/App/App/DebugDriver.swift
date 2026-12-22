@@ -12,6 +12,8 @@ import WebKit
 ///   GET  /state  what the app shows, its log lines, the files that reached the save dialog and the status bar
 ///   POST /kill   ends the Engine page's process, as iOS does when memory runs short
 ///   POST /show-connect  shows the connect screen, as Change server does (the test checks the quick action itself once)
+///   POST /download {"url": "..."}  downloads that address in the Engine's web view as the app's own download, past
+///                the check of who offered it, so that only the check of where its answer came from applies
 ///
 /// The UI test taps, types and reads the screen itself; this is for what it cannot see: the pages' scripts and the
 /// app's own state.
@@ -110,6 +112,13 @@ enum DebugDriver {
         case ("POST", "/show-connect"):
             main.showConnectScreen(reason: nil)
             reply(200, ["shown": true])
+        case ("POST", "/download"):
+            let input = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] ?? [:]
+            guard let engine = main.engine, let url = (input["url"] as? String).flatMap(URL.init(string:)) else {
+                return reply(404, ["error": "No Engine page or no address"])
+            }
+            engine.startDownload(url)
+            reply(200, ["started": true])
         default:
             reply(404, ["error": "No such request"])
         }

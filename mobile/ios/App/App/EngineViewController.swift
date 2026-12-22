@@ -21,6 +21,10 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// become a download. A frame can navigate the main frame too (a link with target=_top), and a file it gets that
     /// way is refused like any other download a frame offers.
     private var mainFrameNavigationByEngine = true
+    /// The app's own load of the main frame (load, reload, or the Engine's window.open), from the call until it
+    /// commits or fails, redirects included. Only while one is pending does a navigation without a source frame count
+    /// as the app's.
+    private var ownLoad: WKNavigation?
     /// HTTP sign-in challenges waiting for the dialog, the one it shows first.
     private var signIns: [(challenge: URLAuthenticationChallenge, answer: Answer)] = []
     private var signInShowing = false
@@ -88,7 +92,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func load() {
         guard let url = URL(string: origin + "/") else { return }
-        webView.load(URLRequest(url: url))
+        ownLoad = webView.load(URLRequest(url: url))
     }
 
     /// Before the app takes the web view away: answers what waits and stops downloads.
@@ -175,7 +179,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
             if !Address.sameOrigin(url, origin) {
                 UIApplication.shared.open(url)
             } else if startedByEngine(action) {
-                webView.load(action.request)
+                ownLoad = webView.load(action.request)
             } else {
                 Trace.note("Refused a new window that a frame opened")
             }
@@ -183,40 +187,58 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         return nil
     }
 
-    /// The frame that started a navigation. It can be nil, though Swift does not say so: WebKit leaves it out for a
-    /// load the app starts (webView.load).
+    /// The frame that started a navigation. It can be nil, though Swift does not say so: before iOS 18.5 WebKit leaves
+    /// it out for a navigation to the address of a load the app asked for (webView.load or reload) that has not
+    /// started yet.
     private static func source(of action: WKNavigationAction) -> WKFrameInfo? {
         action.value(forKey: "sourceFrame") as? WKFrameInfo
     }
 
-    /// Whether the Engine's main frame started a navigation, or the app did.
+    /// Whether the Engine's main frame started a navigation, or the app did. One without a source frame is the app's
+    /// only while a load of the app's own is pending.
     private func startedByEngine(_ action: WKNavigationAction) -> Bool {
-        guard let source = Self.source(of: action) else { return true }
+        guard let source = Self.source(of: action) else { return ownLoad != nil }
         return source.isMainFrame && Address.sameOrigin(source.securityOrigin, origin)
     }
 
     // MARK: Downloads
 
-    /// A download goes to the save dialog only when the Engine's own main frame offers it, for a file on the Engine's
-    /// origin, a blob the page made or a data: address. Any other is refused.
+    /// A download goes to the save dialog only when the Engine's own main frame offers it, from an address the app
+    /// saves from (savesFile). Any other is refused.
     private func mayDownload(_ url: URL, offeredBy frame: WKFrameInfo?) -> Bool {
         guard let frame, frame.isMainFrame, Address.sameOrigin(frame.securityOrigin, origin) else {
             Trace.note("Refused a download that a frame offered")
             return false
         }
+        guard savesFile(from: url) else {
+            Trace.note("Refused a download from another origin")
+            return false
+        }
+        return true
+    }
+
+    /// Whether the app saves a file from an address: one on the Engine's origin, a blob of that origin or a data:
+    /// address. It checks the address a download starts from, and SavedFiles the address its answer came from.
+    func savesFile(from url: URL?) -> Bool {
+        guard let url else { return false }
         switch url.scheme?.lowercased() {
         case "http", "https":
-            if Address.sameOrigin(url, origin) { return true }
+            return Address.sameOrigin(url, origin)
         case "blob":
-            if Address.sameOrigin(URL(string: String(url.absoluteString.dropFirst("blob:".count))), origin) { return true }
+            return Address.sameOrigin(URL(string: String(url.absoluteString.dropFirst("blob:".count))), origin)
         case "data":
             return true
         default:
-            break
+            return false
         }
-        Trace.note("Refused a download from another origin")
-        return false
     }
+
+    #if DEBUG
+    /// For the UI test: a download of an address that only SavedFiles checks, as if the Engine's main frame offered it.
+    func startDownload(_ url: URL) {
+        webView.startDownload(using: URLRequest(url: url)) { [weak self] download in self?.files.track(download) }
+    }
+    #endif
 
     /// A page load that answers with a file, such as the Engine's backup link (which works for one request), becomes a
     /// download of that same answer, and the page stays where it was. Only a load of the main frame that the Engine's
@@ -246,18 +268,31 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     // MARK: Loads, errors and the page's process
 
+    /// The app's own load ends here: its navigation actions and its answer, redirects included, all come before.
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        ended(navigation)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        ended(navigation)
         // Opaque from now on, so that WebKit paints the page's own color where it keeps a page clear of the bars.
         webView.isOpaque = true
         followPageColors()
     }
 
+    /// Also where a load ends that another navigation replaced, or that became a download.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        ended(navigation)
         failed(error)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        ended(navigation)
         failed(error)
+    }
+
+    private func ended(_ navigation: WKNavigation?) {
+        if let navigation, navigation === ownLoad { ownLoad = nil }
     }
 
     /// A page of the Engine that does not load brings the connect screen back, with the reason.
@@ -289,7 +324,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         } else if webView.url == nil {
             load()
         } else {
-            webView.reload()
+            ownLoad = webView.reload()
         }
     }
 
@@ -303,15 +338,17 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         respond(to: challenge, completionHandler)
     }
 
-    /// An HTTP Basic (or Digest) challenge from the saved Engine's host opens the app's sign-in dialog, and one from
-    /// any other host is cancelled without a dialog. A password the user chose to remember is in the keychain. Other
-    /// challenges, a server's certificate among them, get the system's own handling.
+    /// An HTTP Basic (or Digest) challenge from the saved Engine's origin (its scheme, host and port) opens the app's
+    /// sign-in dialog. Any other is cancelled without a dialog: another port of the same host is another service,
+    /// which a page can load into a frame, and a proxy is not the Engine. A password the user chose to remember is in
+    /// the keychain, for that protection space alone. Other challenges, a server's certificate among them, get the
+    /// system's own handling.
     func respond(to challenge: URLAuthenticationChallenge, _ answer: @escaping Answer) {
         let space = challenge.protectionSpace
         guard [NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest].contains(space.authenticationMethod)
         else { return answer(.performDefaultHandling, nil) }
-        guard !closed, let host = URL(string: origin)?.host, space.host.caseInsensitiveCompare(host) == .orderedSame else {
-            Trace.note("Cancelled a sign-in that another host asked for")
+        guard !closed, Address.sameOrigin(space, origin) else {
+            Trace.note("Cancelled a sign-in that another origin asked for")
             return answer(.cancelAuthenticationChallenge, nil)
         }
         if challenge.previousFailureCount == 0, let remembered = URLCredentialStorage.shared.defaultCredential(for: space),
@@ -343,7 +380,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         }
         let space = first.challenge.protectionSpace
         let storage = URLCredentialStorage.shared
-        // An unticked box forgets what was remembered for this host.
+        // An unticked box forgets what was remembered for this protection space: the Engine's origin and realm.
         if let stored = storage.credentials(for: space) {
             stored.values.forEach { storage.remove($0, for: space) }
         }

@@ -47,10 +47,19 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
         suggestedFilename: String,
         completionHandler: @escaping (URL?) -> Void
     ) {
+        guard !closed else { return completionHandler(nil) }
+        // Every download passes here, with the address its answer came from, the last one after any redirect. The
+        // app saves nothing from an address it would not start a download from. A refused download is no longer
+        // tracked, so it ends without the failure alert.
+        guard engine.savesFile(from: response.url) else {
+            Trace.note("Refused a download whose answer came from \(Address.shownOrigin(response.url))")
+            downloads.removeAll { $0 === download }
+            return completionHandler(nil)
+        }
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("Saves", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        guard !closed, (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil
+        guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil
         else { return completionHandler(nil) }
         let file = folder.appendingPathComponent(Self.safeName(suggestedFilename))
         destinations[ObjectIdentifier(download)] = file
@@ -77,10 +86,11 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
     }
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        let tracked = downloads.contains { $0 === download }
         downloads.removeAll { $0 === download }
         let file = destinations.removeValue(forKey: ObjectIdentifier(download))
         if let file { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
-        guard !closed else { return }
+        guard !closed, tracked else { return }
         Trace.note("A download failed: \((error as NSError).domain) \((error as NSError).code)")
         let alert = UIAlertController(
             title: nil,

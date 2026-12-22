@@ -159,6 +159,10 @@ class QCTestCase: XCTestCase {
 
     func killEnginePage() throws { _ = try driver("POST", "/kill") }
 
+    /// Downloads an address in the Engine's web view as the app's own download, which only the check of where its
+    /// answer came from can stop.
+    func startDownload(_ address: String) throws { _ = try driver("POST", "/download", json: ["url": address]) }
+
     /// The connect screen, as Change server shows it. Waits first for the saved Engine that a launch opens, so that its
     /// check cannot open it again afterwards.
     func showConnectScreen() throws {

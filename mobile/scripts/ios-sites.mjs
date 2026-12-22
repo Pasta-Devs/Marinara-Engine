@@ -10,12 +10,13 @@
 //   7863  http   an address that redirects to another site
 //   7864  https  the stand-in, with a certificate nobody trusts
 //   7865  https  the stand-in, with a certificate from <folder>/ca.pem
-// The stand-in has buttons that save files the ways the Engine's client does, a button that shares an image, a frame on
-// its origin and one on another origin. Each frame reports to the page what it found (window.qcFrames): whether it
-// has Capacitor or any script message handler, and what came of its microphone request. Its buttons offer a download,
-// load a file of the page's origin into the page (target=_top) and open it in a new window, which the app must all
-// refuse. The frames report their clicks to the page (window.qcClicks).
-// GET /qc/state says how often /api/once was requested.
+//   7866  http   another service on the same host, which asks for a login (HTTP Basic) on every address
+// The stand-in has buttons that save files the ways the Engine's client does, one whose file redirects to another
+// origin, a button that shares an image, a frame on its origin and one on another origin. Each frame reports to the
+// page what it found (window.qcFrames): whether it has Capacitor or any script message handler, and what came of its
+// microphone request. Its buttons offer a download, load a file of the page's origin into the page (target=_top) and
+// open it in a new window, which the app must all refuse. The frames report their clicks to the page (window.qcClicks).
+// GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -129,6 +130,7 @@ const page = `<!doctype html>
 <button id="link">Save link</button>
 <button id="backup">Save backup</button>
 <button id="path">Save path</button>
+<button id="elsewhere">Save redirect</button>
 <button id="data">Save data</button>
 <button id="share">Share image</button>
 <p id="shared" style="margin: 8px 16px"></p>
@@ -161,6 +163,7 @@ const page = `<!doctype html>
   document.getElementById("link").onclick = () => save("/files/link.bin", "mobile-qc-link.bin");
   document.getElementById("backup").onclick = () => location.assign("/api/once");
   document.getElementById("path").onclick = () => save(blob("path"), "../mobile-qc-path.txt");
+  document.getElementById("elsewhere").onclick = () => save("/files/elsewhere.bin", "mobile-qc-elsewhere.bin");
   document.getElementById("data").onclick = () => save("data:text/plain;base64,ZGF0YQ==", "mobile-qc-data.txt");
   // navigator.share needs the tap's activation, so the image is ready before the tap.
   let image;
@@ -238,6 +241,11 @@ function standIn(request, response) {
   if (path === "/frame") return send(response, 200, { "Content-Type": "text/html" }, frame);
   if (path === "/api/health") return send(response, 200, { "Content-Type": "application/json" }, "{}");
   if (path === "/files/link.bin") return send(response, 200, { "Content-Type": "application/octet-stream" }, linkBytes);
+  if (path === "/files/elsewhere.bin") {
+    const other = request.headers.host?.startsWith("localhost") ? "127.0.0.1" : "localhost";
+    return send(response, 302, { Location: `http://${other}:7861/files/link.bin` });
+  }
+  if (path === "/qc/basic") return askForLogin(response, "Stand-in");
   if (path === "/api/frame-file") {
     const headers = {
       "Content-Type": "text/plain",
@@ -260,6 +268,11 @@ function standIn(request, response) {
   send(response, 404, {});
 }
 
+/** @param {import("node:http").ServerResponse} response @param {string} realm */
+function askForLogin(response, realm) {
+  send(response, 401, { "Content-Type": "text/plain", "WWW-Authenticate": `Basic realm="${realm}"` }, "Log in first.");
+}
+
 /** @param {import("node:http").IncomingMessage} _request @param {import("node:http").ServerResponse} response */
 const redirect = (_request, response) => send(response, 302, { Location: "https://example.com/" });
 
@@ -268,5 +281,6 @@ for (const host of ["127.0.0.1", "::1"]) {
   createServer(redirect).listen(7863, host);
   createSecureServer(tls("untrusted"), standIn).listen(7864, host);
   createSecureServer(tls("trusted"), standIn).listen(7865, host);
+  createServer((_request, response) => askForLogin(response, "Another service")).listen(7866, host);
 }
-console.log(`[ios-sites] serving on 7861, 7863, 7864 and 7865; the root to trust is ${join(folder, "ca.pem")}`);
+console.log(`[ios-sites] serving on 7861, 7863, 7864, 7865 and 7866; the root to trust is ${join(folder, "ca.pem")}`);

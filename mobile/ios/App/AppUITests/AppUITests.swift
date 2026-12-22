@@ -235,6 +235,37 @@ final class IPhoneTests: QCTestCase {
             try waitFor("light text again", timeout: 15) { try state()["statusBarText"] as? String == "light" }
         }
 
+        try step("another port of the same host asks for a login in an image and a frame: no dialog, the app cancels it, "
+            + "and the site's own login still opens the dialog") {
+            let dialog = app.textFields["sign_in_user"]
+            let cancelled = try logged("Cancelled a sign-in")
+            try js(
+                "const other = location.protocol + '//' + location.hostname + ':7866'; "
+                    + "window.qcOtherImage = new Image(); window.qcOtherImage.src = other + '/image.png'; "
+                    + "const frame = document.createElement('iframe'); frame.id = 'qc-other-port'; "
+                    + "frame.src = other + '/frame'; document.body.append(frame); return true"
+            )
+            try waitFor("the app to cancel the other port's sign-in", timeout: 30) {
+                try logged("Cancelled a sign-in") > cancelled
+            }
+            pause(3)
+            print("[mobile-qc] the app cancelled \(try logged("Cancelled a sign-in") - cancelled) sign-ins of port 7866")
+            XCTAssertFalse(dialog.exists, "no sign-in dialog for another port")
+            XCTAssertEqual(try logged("Asked for a sign-in"), 0)
+            XCTAssertEqual(try state()["presented"] as? String, "")
+            try js(
+                "document.getElementById('qc-other-port').remove(); "
+                    + "window.qcOwnImage = new Image(); window.qcOwnImage.src = '/qc/basic'; return true"
+            )
+            XCTAssertTrue(dialog.waitForExistence(timeout: 30), "the app's sign-in dialog for the site's own origin")
+            XCTAssertEqual(try logged("Asked for a sign-in"), 1)
+            shot("11b-sign-in-dialog-own-origin")
+            app.buttons["sign_in_cancel"].tap()
+            try waitFor("the dialog to close", timeout: 15) { try state()["presented"] as? String == "" }
+            // The dialog's own view goes a moment after it says it closed; a tap before then is lost.
+            pause(2)
+        }
+
         func reached() throws -> [[String: Any]] { try state()["reached"] as? [[String: Any]] ?? [] }
         /// Taps a button of the page and checks the file the save dialog offers, then cancels or saves it.
         func save(_ button: String, bytes: Data, save: Bool = false, shotName: String? = nil, named: (String) -> Bool)
@@ -304,6 +335,62 @@ final class IPhoneTests: QCTestCase {
             try save("Save path", bytes: Data("path".utf8)) { name in
                 name.hasSuffix("mobile-qc-path.txt") && !name.contains("/") && !name.hasPrefix(".")
             }
+        }
+
+        try step("a download whose answer comes from another origin, after a redirect, is refused before it is saved") {
+            // The test driver starts it past the check of who offered it, and WebKit follows a redirect of a download
+            // it was asked for, so the check of where the answer came from is the one that must stop it.
+            let before = try reached().count
+            try startDownload(site + "/files/elsewhere.bin")
+            try waitFor("the app to refuse it", timeout: 30) {
+                try logged("Refused a download whose answer came from http://localhost:7861", exactly: true) == 1
+            }
+            pause(2)
+            XCTAssertEqual(try reached().count, before, "nothing from another origin reached the save dialog")
+            XCTAssertEqual(try state()["presented"] as? String, "", "no save dialog and no alert")
+        }
+
+        try step("a link with a download name whose address redirects to another origin saves nothing, and the page "
+            + "stays") {
+            // WebKit may stop the download itself and load the other origin's address as a page, which the app opens
+            // in Safari, or follow the redirect to an answer that the app refuses. Either way nothing is saved.
+            let before = try reached().count
+            let opened = try logged("Opened another site outside the app")
+            let button = app.webViews.buttons["Save redirect"]
+            try waitFor("the page's Save redirect button", timeout: 30) { button.isHittable }
+            try js(
+                "window.qcRedirectClicks = 0; document.getElementById('elsewhere').addEventListener('click', "
+                    + "() => window.qcRedirectClicks++); return true"
+            )
+            for attempt in 1...3 {
+                button.tap()
+                // The app's own state answers while Safari is in front; the page's scripts may not.
+                var sentAway = false
+                for _ in 0..<20 where !sentAway {
+                    pause(0.5)
+                    sentAway = try logged("Opened another site outside the app") > opened
+                }
+                if sentAway {
+                    print("[mobile-qc] the other origin's address opened in Safari")
+                    _ = safari.wait(for: .runningForeground, timeout: 30)
+                    app.activate()
+                    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app in front again")
+                }
+                if try js("return window.qcRedirectClicks") as? Int ?? 0 > 0 { break }
+                guard attempt < 3 else { throw QCError("The taps on Save redirect did not reach the page") }
+                print("[mobile-qc] the tap on Save redirect did not reach the page, so it is tried again")
+            }
+            pause(3)
+            if try state()["presented"] as? String == "UIAlertController" {
+                // A download WebKit stopped itself reaches the app as one that failed, which it reports.
+                print("[mobile-qc] the app reports: \(app.alerts.firstMatch.label)")
+                app.alerts.buttons["OK"].tap()
+                try waitFor("the alert to close", timeout: 15) { try state()["presented"] as? String == "" }
+                pause(2)
+            }
+            XCTAssertEqual(try reached().count, before, "nothing from another origin reached the save dialog")
+            XCTAssertEqual(try state()["presented"] as? String, "")
+            XCTAssertTrue(try enginePage(site, path: "/"), "the page stayed where it was")
         }
 
         try step("frames on the site's origin and on another origin cannot save a file: not their own download, not a "

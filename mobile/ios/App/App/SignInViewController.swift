@@ -1,6 +1,6 @@
 import UIKit
 
-/// The app's sign-in dialog for an HTTP Basic challenge from the saved Engine's host. "Remember on this phone" is off
+/// The app's sign-in dialog for an HTTP Basic challenge from the saved Engine's origin. "Remember on this phone" is off
 /// until the user turns it on. The app never logs what is typed.
 final class SignInViewController: UIViewController, UITextFieldDelegate {
     struct Entry {

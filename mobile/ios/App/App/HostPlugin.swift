@@ -215,18 +215,37 @@ enum Address {
     /// Whether a frame's or a request's security origin is an origin (scheme, host and port).
     static func sameOrigin(_ security: WKSecurityOrigin, _ origin: String) -> Bool {
         guard let other = URL(string: origin) else { return false }
-        let port = security.port != 0 ? security.port : (security.protocol.lowercased() == "https" ? 443 : 80)
-        return same(security.protocol, security.host, port, as: other)
+        return same(security.protocol, security.host, port(security.port, of: security.protocol), as: other)
+    }
+
+    /// Whether a sign-in's protection space is an origin's: its protocol, host and port. A proxy's never is.
+    static func sameOrigin(_ space: URLProtectionSpace, _ origin: String) -> Bool {
+        guard !space.isProxy(), let other = URL(string: origin) else { return false }
+        return same(space.protocol, space.host, port(space.port, of: space.protocol), as: other)
+    }
+
+    /// An address's origin for the log (scheme, host and port), or its scheme alone, so the log keeps no path.
+    static func shownOrigin(_ url: URL?) -> String {
+        guard let url, let scheme = url.scheme?.lowercased() else { return "no address" }
+        guard let host = url.host else { return scheme + ":" }
+        return "\(scheme)://\(host)\(url.port.map { ":\($0)" } ?? "")"
     }
 
     private static func same(_ scheme: String?, _ host: String?, _ port: Int, as other: URL) -> Bool {
         guard let scheme, let host, let otherHost = other.host else { return false }
+        // An IPv6 address may come with its brackets or without.
+        let bare = { (host: String) in host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")) }
         return scheme.lowercased() == other.scheme?.lowercased()
-            && host.caseInsensitiveCompare(otherHost) == .orderedSame
+            && bare(host).caseInsensitiveCompare(bare(otherHost)) == .orderedSame
             && port == defaultPort(other)
     }
 
     private static func defaultPort(_ url: URL) -> Int {
-        url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80)
+        url.port ?? port(0, of: url.scheme)
+    }
+
+    /// A port, or the scheme's default when it is 0 (none given).
+    private static func port(_ port: Int, of scheme: String?) -> Int {
+        port != 0 ? port : (scheme?.lowercased() == "https" ? 443 : 80)
     }
 }
