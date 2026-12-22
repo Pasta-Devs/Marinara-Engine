@@ -73,11 +73,11 @@ export function rejectsClaudeAssistantPrefill(model: string): boolean {
   );
 }
 
-/** https://code.claude.com/docs/en/model-config */
+/** Also behind Bedrock's wrapper (`us.anthropic.claude-haiku-4-5`). https://code.claude.com/docs/en/model-config */
 export function isClaudeManualThinkingModel(model: string): boolean {
   const id = bareCapabilityModelId(model);
   return (
-    id.startsWith("claude-") &&
+    /^(?:(?:[a-z-]+\.)?anthropic\.)?claude-/u.test(id) &&
     !isClaudeAdaptiveOnlyNoSamplingModel(id) &&
     !/claude-(?:opus|sonnet)-4[.-]6(?:$|-)|claude-haiku-5[.-]5(?:$|-)/u.test(id)
   );

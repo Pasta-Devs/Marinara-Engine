@@ -6,6 +6,7 @@ import {
   findKnownModel,
   impliesProxyThinking,
   isClaudeAlwaysThinkingMediumDefaultModel,
+  isClaudeManualThinkingModel,
   isClaudePreservedThinkingModel,
   isClaudeSonnet55Model,
   isClaudeStrictRequestModel,
@@ -503,6 +504,35 @@ try {
         });
         assert.deepEqual(sdkOptions.thinking, { type: "adaptive", display: "summarized" }, model);
         assert.equal(sdkOptions.effort, "low", model);
+      }
+      // Claude 4.5 thinks with a fixed budget and takes no effort, behind Bedrock's IDs as by its plain ID.
+      for (const model of [
+        "claude-haiku-4-5",
+        "us.anthropic.claude-haiku-4-5",
+        "anthropic.claude-sonnet-4-5",
+        "us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0",
+        "bedrock/global.anthropic.claude-opus-4-5-20251101-v1:0",
+      ]) {
+        await subscription.chatComplete([{ role: "user", content: "Hi" }], {
+          model,
+          stream: true,
+          maxTokens: 4000,
+          enableThinking: true,
+          reasoningEffort: "high",
+        });
+        assert.deepEqual(sdkOptions.thinking, { type: "enabled", budgetTokens: 4000 }, model);
+        assert.equal(sdkOptions.effort, undefined, model);
+        const shown = relevantGenerationParameters({ provider: "claude_subscription", model });
+        assert.equal(shown.has("reasoningEffort"), false, model);
+      }
+      // Wrapped models with adaptive thinking keep it, and a look-alike wrapper is not Claude 4.5.
+      for (const id of [
+        "us.anthropic.claude-sonnet-4-6",
+        "anthropic.claude-haiku-5-5",
+        "global.anthropic.claude-opus-4-7",
+        "us.notanthropic.claude-haiku-4-5",
+      ]) {
+        assert.equal(isClaudeManualThinkingModel(id), false, id);
       }
     } finally {
       __setSdkForTesting(null);
