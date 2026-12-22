@@ -123,7 +123,8 @@ export function createRelay({ holdMs = 30_000 } = {}) {
   /** Asks the page and waits for its answer. */
   async function ask(t: string): Promise<Message> {
     const own = await whenPage();
-    if (!own) throw new Error("No core page is open");
+    // A page that said hello and closed in the same read has gone by the time this resumes.
+    if (!own || own !== page) throw new Error("No core page is open");
     const id = nextId();
     return new Promise((resolve, reject) => {
       own.answers.set(id, {
@@ -140,7 +141,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
   /** One request of the interface, to the core's page and back. */
   async function forward(request: IncomingMessage, response: ServerResponse) {
     const own = await whenPage();
-    if (!own) return sendJson(response, 503, { error: "The Engine's core page is not open" });
+    if (!own || own !== page) return sendJson(response, 503, { error: "The Engine's core page is not open" });
     if (own.mismatch) return sendJson(response, 502, { error: own.mismatch });
     const id = nextId();
     const send = (message: Message) => own.link.send(JSON.stringify({ ...message, id }));
