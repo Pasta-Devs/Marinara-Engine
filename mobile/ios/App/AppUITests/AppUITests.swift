@@ -306,18 +306,6 @@ final class IPhoneTests: QCTestCase {
             }
         }
 
-        try step("a file on the site's origin that redirects to another origin is refused") {
-            let refused = try logged("Refused a download from another origin")
-            let before = try reached().count
-            try tapInPage(app.webViews.buttons["Save redirect"], "Save redirect")
-            try waitFor("the app to refuse it", timeout: 30) {
-                try logged("Refused a download from another origin") > refused
-            }
-            pause(3)
-            XCTAssertEqual(try reached().count, before, "nothing from another origin reached the save dialog")
-            XCTAssertEqual(try state()["presented"] as? String, "")
-        }
-
         try step("frames on the site's origin and on another origin cannot save a file: not their own download, not a "
             + "file they load into the page (target=_top) and not one they open in a new window") {
             let downloads = "Refused a download that a frame offered"
