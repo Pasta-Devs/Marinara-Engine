@@ -217,7 +217,7 @@ To send a build:
    - `app-store-connect`, about 20 seconds, checks the settings, the key and the app's record.
    - `release-archive`, about 2 minutes, plus any wait for one of GitHub's few `xcode-27` runners, builds the app with signing off and checks it.
    - `sign-and-upload`, about 4 minutes, has Apple sign the app, checks the signed app, has Apple validate it and uploads it.
-   - `testflight` waits while Apple processes the build (4 minutes for the first build, and at most an hour). Its summary shows the version, the build number, Apple's processing state and whether the build is ready to test, with a link to the app's TestFlight page.
+   - `testflight` waits while Apple processes the build (4 and 20 minutes for the first two builds, and the run stops waiting after an hour). Its summary shows the version, the build number, Apple's processing state and whether the build is ready to test, with a link to the app's TestFlight page.
 3. When the build is ready, TestFlight on the iPhone shows **Marinara Engine** with **Install**. A build can be installed for 90 days after its upload.
 
 The version is the phone apps' version (see **Build an APK**), 2.5.4 today. The build number is the repository's build number, then the run's number and attempt: run 12 of the workflow uploads 53.12.1, and TestFlight shows `2.5.4 (53.12.1)`. Each run uploads a build with a higher number than the run before, and no file in the repository changes. **Re-run all jobs** builds the app again under the next attempt's number. **Re-run failed jobs** keeps the number of the first attempt: after a failed upload it uploads the same archive again, which Apple takes unless the first upload reached it, and after a failed wait it waits for the same build again.
