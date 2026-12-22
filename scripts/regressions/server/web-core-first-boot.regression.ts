@@ -715,9 +715,9 @@ try {
           return part;
         };
         backend.calls.length = 0;
-        const fetched = async (headers: Record<string, string> = {}) => {
+        const fetched = async (headers: Record<string, string> = {}, method = "GET") => {
           const response = await first!.core.handle(
-            new Request(`http://localhost/api/game-assets/file/${track}`, { headers }),
+            new Request(`http://localhost/api/game-assets/file/${track}`, { method, headers }),
           );
           return {
             status: response.status,
@@ -748,6 +748,19 @@ try {
           assert.equal(past.headers.get("content-range"), `bytes */${bytes.byteLength}`);
           const cached = await fetched({ "if-none-match": whole.headers.get("etag")! });
           assert.equal(cached.status, 304);
+          // HEAD: the GET answer's length, no body, and no part of the file read (a HEAD route drains a body it gets).
+          const partsBeforeHead = parts.length;
+          for (const [headers, length] of [
+            [{}, bytes.byteLength],
+            [{ range: "bytes=0-99" }, 100],
+          ] as const) {
+            const head = await fetched(headers, "HEAD");
+            assert.equal(head.status, "range" in headers ? 206 : 200);
+            assert.equal(head.headers.get("content-length"), String(length));
+            assert.equal(head.bytes.byteLength, 0);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          assert.equal(parts.length, partsBeforeHead, "HEAD reads none of the file");
           // Never the whole file at once: storage hands it over a part of 1 MiB at most at a time.
           assert.ok(!backend.calls.includes(`read ${stored}`), "the file is never read whole");
           assert.ok(parts.length >= 5, `${parts.length} parts`);
