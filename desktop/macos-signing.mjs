@@ -345,8 +345,22 @@ function check() {
   must("The zip did not open", "ditto", ["-x", "-k", `${installer}.zip`, join(scratch, "zip")]);
   sameApp(join(scratch, "zip", APP), "zip");
   say(`The dmg and the zip hold the app this run built (${relative(folder, target)}, CDHash ${built.hash}).`);
-  if (trial) say("Not checked in a trial: Apple's notarization, the stapled tickets and Gatekeeper.");
-  else say("Apple's tickets are stapled to the app and the dmg, and Gatekeeper accepts both as notarized.");
+  if (!trial) {
+    say("Apple's tickets are stapled to the app and the dmg, and Gatekeeper accepts both as notarized.");
+    return;
+  }
+  // The smoke tests prove the entitlements only on a Mac that refuses what the app has none for (package.mjs, signing).
+  const bare = join(scratch, APP);
+  must("The app was not copied", "cp", ["-Rc", target, bare]);
+  must("The copy was not signed", "codesign", ["--force", "--sign", "-", "--options", built.flags.join(","), bare]);
+  /** @param {string} bundle */
+  const starts = (bundle) =>
+    spawnSync(join(bundle, "Contents/MacOS/Marinara Engine"), ["-e", "0"], { env: { ELECTRON_RUN_AS_NODE: "1" } })
+      .status === 0;
+  assert.ok(starts(target), "The signed app does not start.");
+  assert.ok(!starts(bare), "This runner starts the app without its entitlements too, so a trial proves nothing here.");
+  say("Without its entitlements the app does not start on this runner, so the smoke tests cover them.");
+  say("Not checked in a trial: Apple's notarization, the stapled tickets and Gatekeeper.");
 }
 
 const commands = { keychain: makeKeychain, "sign-dmg": signDmg, notarize, check, "remove-keychain": removeKeychain };
