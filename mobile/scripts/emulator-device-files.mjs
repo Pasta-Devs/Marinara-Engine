@@ -123,9 +123,14 @@ async function openWebView(hosts) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
+  /** Whether the page is still the app's, so its calls to this script run. `heard` counts calls, `ran` those that ran. */
+  const host = { open: true, heard: 0, ran: 0 };
   socket.onmessage = (event) => {
     const message = JSON.parse(String(event.data));
     if (message.method === "Runtime.bindingCalled" && message.params.name === "qcHostCall") {
+      host.heard += 1;
+      if (!host.open) return;
+      host.ran += 1;
       const { id, name } = JSON.parse(message.params.payload);
       let failure = null;
       try {
@@ -148,6 +153,14 @@ async function openWebView(hosts) {
   return {
     send,
     run,
+    host,
+    /** Before the web view leaves the app's page: no later page's call reaches this script. */
+    async closeHost() {
+      host.open = false;
+      // removeBinding stops DevTools reporting calls but leaves the function on the page (WebView 124 gives it to later
+      // pages too), so the flag above is what keeps their calls from running.
+      await send("Runtime.removeBinding", { name: "qcHostCall" });
+    },
     close() {
       socket.close();
       try {
@@ -630,8 +643,11 @@ async function connect(address) {
   );
 }
 await waitFor("the connect screen's form", () => page.run("!document.querySelector('form').hidden"));
-// The pages from here on are not the app's: this script's own call (breakWrites) goes before they load.
-await page.send("Runtime.removeBinding", { name: "qcHostCall" });
+// The pages from here on are not the app's: this script's own call (breakWrites) closes before they load.
+const { heard: heardBefore, ran: ranBefore } = page.host;
+const modeOfWriting = () => asApp(`ls -ld ${WRITING}`).split(/\s+/)[0];
+const writingModeBefore = modeOfWriting();
+await page.closeHost();
 await connect(siteOrigin);
 await waitFor(
   "the site's page and its frame",
@@ -642,7 +658,14 @@ await sleep(2000);
 const engineSide = await page.run(`({
   object: typeof window.marinaraDeviceFiles,
   bridge: typeof window.androidBridge + " " + typeof window.Capacitor,
-  runner: typeof window.qcHostCall,
+  runner: (() => {
+    try {
+      window.qcHostCall(JSON.stringify({ id: 1, name: "breakWrites" }));
+      return "called";
+    } catch (error) {
+      return error.name;
+    }
+  })(),
   frame: (() => {
     try {
       return typeof document.querySelector("iframe").contentWindow.marinaraDeviceFiles;
@@ -651,13 +674,17 @@ const engineSide = await page.run(`({
     }
   })(),
 })`);
+await sleep(1500);
+const writingMode = modeOfWriting();
 say(
-  `  on ${siteOrigin}: the object is ${engineSide.object}, the bridge ${engineSide.bridge}, ` +
-    `this script's call ${engineSide.runner}, the app's frame gives ${engineSide.frame}`,
+  `  on ${siteOrigin}: the object is ${engineSide.object}, the bridge ${engineSide.bridge}, the app's frame gives ` +
+    `${engineSide.frame}; its call to this script (${engineSide.runner}) reached this script ${page.host.heard - heardBefore} times and ran ${page.host.ran - ranBefore} host calls, ` +
+    `and the temporary folder is ${writingMode}`,
 );
 assert.equal(engineSide.object, "undefined");
 assert.equal(engineSide.bridge, "undefined undefined");
-assert.equal(engineSide.runner, "undefined");
+assert.equal(page.host.ran, ranBefore, "a call from the site's page ran nothing in this script");
+assert.equal(writingMode, writingModeBefore, "the temporary folder's permissions are as they were");
 assert.equal(engineSide.frame, "SecurityError");
 report.siteSide = engineSide;
 if (values.remote) {
