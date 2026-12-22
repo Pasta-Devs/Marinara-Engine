@@ -30,6 +30,7 @@ import {
   splitTTSChunks,
   localNarrationLimit,
   type TTSVoiceRequest,
+  type RpVoiceLookup,
   type TTSVoicePersona,
 } from "./tts-dialogue";
 
@@ -105,6 +106,7 @@ export type MessageTTSVoiceRequestsInput = {
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined;
   persona?: TTSVoicePersona | null;
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean;
+  rpVoice?: RpVoiceLookup;
   /** Given for a Roleplay reply: while the speaker extractor is on, it splits the text by speaker. */
   speakers?: {
     scene?: SpeakerScene;
@@ -317,6 +319,7 @@ export async function buildMessageTTSVoiceRequests(
     input.resolveCharacterIdForSpeaker,
     input.persona,
     input.isAmbiguousSpeaker,
+    input.rpVoice,
   ] as const;
   const standardRequests = () => buildTTSVoiceRequests(text, config, ...voiceArgs);
   const computed = computeTTSSpeakerSegmentsCacheKey(input);
@@ -387,6 +390,7 @@ export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+  rpVoice?: RpVoiceLookup,
 ): TTSVoiceRequestWithSegmentOrigin[] {
   const fallbackSpeakerKey = normalizeTTSCharacterName(fallbackSpeaker);
   const spokenEntries = segments
@@ -438,6 +442,7 @@ export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
         characterId,
         npcFallbackHint,
         !characterId && Boolean(isAmbiguousSpeaker?.(speaker)),
+        personaSpeaker ? undefined : rpVoice,
       );
     const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);
     if (config.source === "elevenlabs" && !voice && !narrator) return [];
@@ -473,6 +478,7 @@ export function buildExtractedRoleplayTTSVoiceRequests(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+  rpVoice?: RpVoiceLookup,
 ): TTSVoiceRequest[] {
   return buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
     segments,
@@ -482,5 +488,6 @@ export function buildExtractedRoleplayTTSVoiceRequests(
     resolveCharacterIdForSpeaker,
     persona,
     isAmbiguousSpeaker,
+    rpVoice,
   ).map((entry) => entry.request);
 }

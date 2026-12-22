@@ -24,7 +24,8 @@ export function GameVoicePicker({
   gmVoice,
   onChange,
 }: {
-  npc?: GameNpc;
+  npc?: Pick<GameNpc, "id" | "name" | "ttsVoice"> &
+    Partial<Pick<GameNpc, "description" | "gender" | "pronouns" | "notes">>;
   /** The name the journal shows. */
   name?: string;
   gmVoice?: GameNpcVoice | null;
@@ -110,9 +111,9 @@ export function GameVoicePicker({
         aria-expanded={open}
         aria-controls={panelId}
         className={cn(
-          "-ml-1 inline-flex min-h-8 max-w-full items-center gap-1 rounded px-1 transition-colors",
+          "-ml-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded px-1 transition-colors sm:min-h-8",
           npc
-            ? "text-[0.6rem] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            ? "text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] sm:text-[0.6rem]"
             : "text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)]",
         )}
       >
@@ -135,7 +136,7 @@ export function GameVoicePicker({
             </p>
           )}
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex min-w-[12rem] flex-1">
+            <div className="flex min-w-[min(100%,12rem)] flex-1">
               <VoiceSelect
                 value={chosenVoice}
                 options={voiceOptions}

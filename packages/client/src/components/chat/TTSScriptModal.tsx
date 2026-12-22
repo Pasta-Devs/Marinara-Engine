@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { RpNpcVoicePicker } from "./RpNpcVoicePicker";
 import { toastError } from "../../lib/error-text";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
@@ -61,6 +62,8 @@ export interface TTSScriptModalProps {
   open: boolean;
   onClose: () => void;
   messageId: string;
+  npcChatId?: string;
+  canPickNpcVoice?: (name: string) => boolean;
   chatId: string;
   volume: number;
   usesSpeakerExtractor: boolean;
@@ -133,6 +136,8 @@ export function TTSScriptModal({
   open,
   onClose,
   messageId,
+  npcChatId,
+  canPickNpcVoice,
   chatId,
   volume,
   usesSpeakerExtractor,
@@ -782,6 +787,12 @@ export function TTSScriptModal({
                           <Trash2 size="0.875rem" />
                         </button>
                       </div>
+                      {npcChatId &&
+                        segment.kind === "dialogue" &&
+                        segment.speaker.trim() &&
+                        canPickNpcVoice?.(segment.speaker) && (
+                          <RpNpcVoicePicker chatId={npcChatId} target={segment.speaker} />
+                        )}
                       <textarea
                         rows={2}
                         value={segment.text}
@@ -862,6 +873,13 @@ export function TTSScriptModal({
                       </span>
                     </div>
 
+                    {!usesSpeakerExtractor &&
+                      npcChatId &&
+                      baseReq.speaker &&
+                      !baseReq.characterId &&
+                      canPickNpcVoice?.(baseReq.speaker) && (
+                        <RpNpcVoicePicker chatId={npcChatId} target={baseReq.speaker} />
+                      )}
                     <p className="whitespace-pre-wrap break-words text-[0.8125rem] leading-relaxed text-[var(--foreground)]">
                       {baseReq.text}
                     </p>
