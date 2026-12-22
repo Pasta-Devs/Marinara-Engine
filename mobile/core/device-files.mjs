@@ -29,7 +29,8 @@
  * @property {(from: string, to: string) => Promise<void>} rename replaces a file at `to` with a file, an empty folder
  *   with a folder
  * @property {(from: string, to: string) => Promise<void>} copy makes or replaces the file `to`, all or nothing, with
- *   the bytes never in the page; a folder at either end is refused
+ *   the bytes never in the page (if only the sync of `to`'s folder fails, it rejects with `to` holding the copy, as
+ *   write does); a folder at either end is refused
  * @property {(path: string) => Promise<void>} makeFolder one folder; its parent exists; a folder there is kept
  */
 /**

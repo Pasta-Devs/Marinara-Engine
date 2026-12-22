@@ -92,7 +92,9 @@ export interface DeviceFileBackend {
   rename(from: string, to: string): Promise<void>;
   /**
    * Copies a file to `to`, making or replacing a file there, all or nothing as write is: a failed copy leaves `to` as
-   * it was. `to`'s folder exists. A folder at either end is refused (EISDIR). The bytes never pass through the page.
+   * it was. As with write on Android, one failure is the exception: if only the sync of `to`'s folder fails, the copy
+   * rejects with `to` already holding it. `to`'s folder exists. A folder at either end is refused (EISDIR). The bytes
+   * never pass through the page.
    */
   copy(from: string, to: string): Promise<void>;
   /** Makes one folder. Its parent exists. A folder already there is kept, as a refused remove may have left it. */
