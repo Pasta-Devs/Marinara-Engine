@@ -307,7 +307,8 @@ jobs:
           shown=$(plutil -extract CFBundleShortVersionString raw "$release/Info.plist")
           shown_build=$(plutil -extract CFBundleVersion raw "$release/Info.plist")
           echo "The release build is version $shown ($shown_build)"
-          test "$shown" = "$version" && test "$shown_build" = "$build"
+          test "$shown" = "$version"
+          test "$shown_build" = "$build"
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       # A workflow artifact only, kept for a week. It runs in a simulator, not on a phone.
