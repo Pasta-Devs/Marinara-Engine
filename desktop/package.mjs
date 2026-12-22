@@ -100,6 +100,11 @@ const dependenciesLeftOut = [
   // The bundled pi command and its RPC entry. Professor Mari imports the package's main build, which never loads
   // the bundle.
   "!@earendil-works/pi-coding-agent/dist/bundle{,/**}",
+  // On Linux, sharp's native build: its add-on and its libvips (desktop/README.md, "Pictures on Linux"). Electron
+  // loads the system's GLib, and the dynamic linker then sends GLib calls of that add-on and libvips to it instead of to
+  // the GLib inside libvips, which crashed the server (#11346, electron/electron#46323). Without them sharp loads its
+  // WebAssembly build, @img/sharp-wasm32, whose GLib is inside the WebAssembly module.
+  ...(process.platform === "linux" ? ["!**/@img/sharp-{,libvips-}linux*{,/**}"] : []),
 ];
 // Chromium's language files for the languages the Engine shows, each with its regional variants: electron-builder
 // keeps en-US and en-GB for "en", and zh-CN and zh-TW for "zh". On a system in another language Chromium falls back to

@@ -178,6 +178,12 @@
       "ios": "10.3",
       "webview": "54"
     },
+    "MessageChannel": { "mdn": "api.MessageChannel", "ios": "4.2", "webview": "4.4" },
+    "MessageChannel.prototype.port1": { "mdn": "api.MessageChannel.port1", "ios": "4.2", "webview": "4.4" },
+    "MessageChannel.prototype.port2": { "mdn": "api.MessageChannel.port2", "ios": "4.2", "webview": "4.4" },
+    "MessagePort.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
+    "MessagePort.prototype.postMessage": { "mdn": "api.MessagePort.postMessage", "ios": "4.2", "webview": "4.4" },
+    "MessagePort.prototype.start": { "mdn": "api.MessagePort.start", "ios": "4.2", "webview": "4.4" },
     "Performance.prototype.now": { "mdn": "api.Performance.now", "ios": "9", "webview": "4.4" },
     "ReadableStream": { "mdn": "api.ReadableStream", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.cancel": { "mdn": "api.ReadableStream.cancel", "ios": "10.3", "webview": "43" },

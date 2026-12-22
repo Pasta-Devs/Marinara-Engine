@@ -7,11 +7,13 @@
 //
 // Project imports are dynamic, after the env assignments, so nothing opens a real data folder.
 import assert from "node:assert/strict";
+import { promises as dns } from "node:dns";
 import { createServer, type IncomingMessage } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-tts-audio-connection-"));
 process.env.DATA_DIR = dataDir;
@@ -36,7 +38,10 @@ const { decryptApiKey } = await import("../../../packages/server/src/utils/crypt
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
 const { openAiVoiceUrl } = await import("../../../packages/server/src/utils/openai-voice-url.js");
+const { discoverConnectionModels } =
+  await import("../../../packages/server/src/services/connections/model-discovery.js");
 const { connectionAccountsRoutes } = await import("../../../packages/server/src/routes/connection-accounts.routes.js");
+const { connectionsRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
 
 // A voice server with three addresses: the card's own source, and two OpenAI-compatible services.
 type ProviderRequest = { path: string; search: string; authorization: string; body: Record<string, unknown> | null };
@@ -83,6 +88,7 @@ app.decorate("db", db);
 app.setErrorHandler(errorHandler);
 await app.register(ttsRoutes, { prefix: "/api/tts" });
 await app.register(connectionAccountsRoutes, { prefix: "/accounts" });
+await app.register(connectionsRoutes, { prefix: "/api/connections" });
 
 const stored = async () => JSON.parse((await settings.get(TTS_SETTINGS_KEY)) ?? "null") as TTSConfig;
 const readConfig = async () => (await app.inject({ method: "GET", url: "/api/tts/config" })).json<TTSConfig>();
@@ -458,6 +464,92 @@ try {
   const started = performance.now();
   assert.equal(openAiVoiceUrl(`${slashRun}/?k=1`, "/audio/speech"), `${slashRun}/audio/speech?k=1`);
   assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
+
+  // ── #11356: NanoGPT's /models list has no speech model. Its separate audio list adds the ones that can speak to the
+  // account's list, and gives each one's voices; its music and voiceless models stay out. fetch stands in for NanoGPT.
+  const nanoGptChat = await connections.create(
+    createConnectionSchema.parse({
+      provider: "nanogpt",
+      name: "NanoGPT",
+      baseUrl: "https://nano-gpt.com/api/v1",
+      apiKey: "key-n",
+      model: "deepseek-chat",
+    }),
+  );
+  // Like the Voice picker: the Model joins the account and sends no key of its own.
+  const createNanoGptVoice = async (model: string) =>
+    createAudioConnection({
+      name: model,
+      baseUrl: "https://nano-gpt.com/api/v1",
+      accountId: (await connections.getById(nanoGptChat.id))!.accountId,
+      model,
+    });
+  const nanoGpt = await createNanoGptVoice("Elevenlabs-V3");
+  const speechModel = (id: string, voices: string[], speaks = true) => ({
+    id,
+    name: `${id} name`,
+    capabilities: { text_to_speech: speaks },
+    supported_parameters: { voices },
+  });
+  let audioList = Response.json({}, { status: 500 });
+  const lookupMock = mock.method(dns, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const fetchMock = mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer key-n");
+    if (url.startsWith("https://nano-gpt.com/api/v1/models")) return Response.json({ data: [{ id: "deepseek-chat" }] });
+    if (url === "https://nano-gpt.com/api/v1/audio-models?type=tts") return audioList.clone();
+    // NanoGPT has no /audio/voices.
+    return Response.json({}, { status: 404 });
+  });
+  try {
+    const listed = async () => {
+      const result = await discoverConnectionModels({
+        ...nanoGpt,
+        provider: "nanogpt",
+        apiKey: "key-n",
+      } as Parameters<typeof discoverConnectionModels>[0]);
+      assert.ok("models" in result, JSON.stringify(result));
+      return result.models.map((model) => [model.id, (model as { outputModalities?: string[] }).outputModalities]);
+    };
+    assert.deepEqual(await listed(), [["deepseek-chat", undefined]], "a failing audio list keeps the chat models");
+    const voicesPath = `/api/tts/voices?connectionId=${nanoGpt.id}`;
+    const failedVoices = await getRoute(voicesPath);
+    assert.equal(failedVoices.statusCode, 502, "OpenAI's voices never stand in for a NanoGPT model's");
+    assert.match(failedVoices.json().error, /NanoGPT/);
+    // The voice Model's own model list tells a rejected key from a service that is down, as other lists do.
+    const ownModelsPath = `/api/connections/${nanoGpt.id}/models`;
+    assert.equal((await getRoute(ownModelsPath)).statusCode, 502);
+    audioList = Response.json({}, { status: 401 });
+    assert.equal((await getRoute(ownModelsPath)).statusCode, 401);
+    audioList = Response.json({
+      data: [
+        speechModel("Elevenlabs-V3", ["Rachel", "Adam"]),
+        speechModel("music-1", ["Singer"], false),
+        speechModel("voice-design", []),
+        speechModel("tts-1", ["alloy"]),
+      ],
+    });
+    assert.deepEqual(await listed(), [
+      ["deepseek-chat", undefined],
+      ["tts-1", ["audio"]],
+      ["Elevenlabs-V3", ["audio"]],
+    ]);
+    const nanoVoices = await getRoute(voicesPath);
+    assert.deepEqual(nanoVoices.json().voices, ["Rachel", "Adam"], nanoVoices.body);
+    // The voice Model's own model list holds the speech models, asked for with its Connection's key.
+    const ownList = await getRoute(ownModelsPath);
+    assert.deepEqual(
+      ownList.json().models?.map((model: { id: string }) => model.id),
+      ["tts-1", "Elevenlabs-V3"],
+      ownList.body,
+    );
+    const unlisted = await createNanoGptVoice("voice-design");
+    const noVoices = await getRoute(`/api/tts/voices?connectionId=${unlisted.id}`);
+    assert.deepEqual([noVoices.statusCode, noVoices.json().voices], [200, []], noVoices.body);
+  } finally {
+    fetchMock.mock.restore();
+    lookupMock.mock.restore();
+  }
 } finally {
   await app.close();
   provider.closeAllConnections();

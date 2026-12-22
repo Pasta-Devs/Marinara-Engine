@@ -13,6 +13,7 @@ import { logger } from "../lib/logger.js";
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import {
   checkVoiceServerReachable,
+  configuredBaseUrl,
   fallbackVoices,
   fetchProviderModels,
   fetchProviderVoices,
@@ -25,6 +26,7 @@ import {
 } from "../services/audio/tts-settings.js";
 import { speakSchema, speakText } from "../services/audio/tts-speech.js";
 import { extractRoleplaySpeakers, roleplaySpeakerExtractorSchema } from "../services/audio/tts-speaker-extractor.js";
+import { isNanoGptBaseUrl } from "../utils/nano-gpt-host.js";
 
 const gameAudioSchema = z.object({
   kind: z.enum(["sfx", "music"]),
@@ -117,9 +119,11 @@ export async function ttsRoutes(app: FastifyInstance) {
       return await fetchProviderVoices(cfg);
     } catch (error) {
       logger.warn(error, "TTS voice discovery failed for source %s", cfg.source);
-      if (cfg.source === "elevenlabs" && cfg.apiKey) {
+      // NanoGPT speaks through the "openai" source, but OpenAI's voices are not its models' voices (#11356).
+      const nanoGpt = isNanoGptBaseUrl(configuredBaseUrl(cfg));
+      if (nanoGpt || (cfg.source === "elevenlabs" && cfg.apiKey)) {
         return reply.status(502).send({
-          error: "Could not load ElevenLabs voices. Check the connection and try again.",
+          error: `Could not load ${nanoGpt ? "NanoGPT" : "ElevenLabs"} voices. Check the connection and try again.`,
           detail: error instanceof Error ? error.message : "Unknown provider error",
         });
       }

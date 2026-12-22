@@ -16,6 +16,7 @@ import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
+import { fetchNanoGptSpeechModels, NanoGptSpeechListError } from "../audio/tts-provider.js";
 import type { DecisionConnectionRow } from "../decision/decision-connection.js";
 import { buildSpicyApiUrl, normalizeSpicyApiImageModels } from "../image/spicyapi-image.js";
 import { buildHordeUrl, buildStabilityUrl, hordeHeaders, isStabilityV1Base } from "../image/image-generation.js";
@@ -69,6 +70,12 @@ const discoveryFailure = (status: number, body: ModelDiscoveryFailure["failure"]
 const providerFailure = (status: number, error: string): ModelDiscoveryFailure => ({
   failure: { status: 502, body: { error }, providerStatus: status },
 });
+
+/** A rejected key keeps the provider's own 401/403 so the client can act on it. */
+const modelListFailure = (status: number, error: string): ModelDiscoveryFailure =>
+  status === 401 || status === 403
+    ? { failure: { status, body: { error }, providerStatus: status } }
+    : providerFailure(status, error);
 
 /** How long one provider's catalog may take across its requests before the provider reads as stalled. */
 const DISCOVERY_DEADLINE_MS = 20_000;
@@ -156,6 +163,12 @@ function knownNovelAiImageModels() {
   return MODEL_LISTS.image_generation
     .filter((model) => model.id.startsWith("nai-"))
     .map((model) => ({ id: model.id, name: model.name }));
+}
+
+/** NanoGPT's speech models as catalog entries that only make audio. */
+async function nanoGptSpeechCatalog(baseUrl: string, apiKey: string) {
+  const speech = await fetchNanoGptSpeechModels(baseUrl, apiKey);
+  return speech.map(({ id, name }) => ({ id, name, outputModalities: ["audio"] }));
 }
 
 /**
@@ -648,6 +661,16 @@ export async function discoverConnectionModels(
       return { models: normalizeModelsResponse("google", { models: collected }) };
     }
 
+    // A voice Model at NanoGPT picks from its speech models; `/models` lists none of them (#11356).
+    if (conn.provider === "audio" && isNanoGptBaseUrl(baseUrl)) {
+      try {
+        return { models: await nanoGptSpeechCatalog(baseUrl, conn.apiKey) };
+      } catch (error) {
+        if (error instanceof NanoGptSpeechListError) return modelListFailure(error.status, error.message);
+        throw error;
+      }
+    }
+
     const modelsUrl =
       conn.provider === "google_vertex"
         ? buildGoogleVertexModelUrl(baseUrl, conn.model, "models")
@@ -672,11 +695,7 @@ export async function discoverConnectionModels(
     });
     if (!res.ok) {
       const body = await res.text();
-      const error = `Provider returned ${res.status}: ${sanitizeProviderBody(body)}`;
-      // A rejected key keeps the provider's own 401/403 so the client can act on it.
-      return res.status === 401 || res.status === 403
-        ? { failure: { status: res.status, body: { error }, providerStatus: res.status } }
-        : providerFailure(res.status, error);
+      return modelListFailure(res.status, `Provider returned ${res.status}: ${sanitizeProviderBody(body)}`);
     }
 
     const text = await res.text();
@@ -690,6 +709,14 @@ export async function discoverConnectionModels(
     }
 
     const models = normalizeModelsResponse(conn.provider, json);
+    // NanoGPT lists its speech models apart, so Voice found none in the account's list (#11356).
+    if (conn.provider === "nanogpt" && isNanoGptBaseUrl(baseUrl)) {
+      try {
+        models.push(...(await nanoGptSpeechCatalog(baseUrl, conn.apiKey)));
+      } catch (error) {
+        logger.warn(error, "[nanogpt] could not read the speech model list");
+      }
+    }
     return { models };
   } catch (err) {
     if (conn.id) logger.warn(err, "Model discovery failed for connection %s", conn.id);

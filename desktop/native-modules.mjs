@@ -3,12 +3,14 @@
 // own Node, from the packaged folder. smoke.mjs --packaged runs it with the app's executable and ELECTRON_RUN_AS_NODE=1
 // and passes the app's resources folder. Every Node add-on built for this system loads, the packages that use one
 // work through their own entry points, the local models' runtimes run as the server loads them (ONNX Runtime through
-// transformers.js, eSpeak NG and kuromoji's dictionary), pdf-parse reads a PDF, and Professor Mari's agent runtime
-// loads. Exits non-zero on any failure.
+// transformers.js, eSpeak NG and kuromoji's dictionary), sharp makes previews of a photo and converts it with the
+// build this system's package carries, pdf-parse reads a PDF, and Professor Mari's agent runtime loads. Exits non-zero
+// on any failure.
 import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { photo } from "./test-pictures.mjs";
 
 const resources = process.argv[2] ?? "";
 const modules = join(resources, "packages/server/node_modules");
@@ -82,18 +84,47 @@ const addons = readdirSync(modules, { recursive: true, withFileTypes: true })
 // off when the add-on is missing, as on Termux.
 const onnxruntime = !(process.platform === "darwin" && process.arch === "x64");
 if (!onnxruntime) process.stdout.write("[native] skip onnxruntime-node, which ships no add-on for Intel Macs\n");
+// The Linux package leaves sharp's native build out, so sharp runs its WebAssembly build there (package.mjs).
+const sharpNative = process.platform !== "linux";
 for (const addon of addons) await verify(addon.split(sep).join("/"), () => serverRequire(join(modules, addon)));
-for (const expected of ["@img/sharp-", ...(onnxruntime ? ["onnxruntime-node/"] : []), "@napi-rs/canvas-"]) {
+for (const expected of [
+  ...(sharpNative ? ["@img/sharp-"] : []),
+  ...(onnxruntime ? ["onnxruntime-node/"] : []),
+  "@napi-rs/canvas-",
+]) {
   await verify(`an add-on from ${expected}`, () => {
     if (!addons.some((addon) => addon.split(sep).join("/").startsWith(expected))) throw new Error("none was found");
   });
 }
 
-await verify("sharp converts an image", async () => {
-  const sharp = serverRequire("sharp");
-  const image = { create: { width: 2, height: 2, channels: 3, background: "#c0392b" } };
-  if (!(await sharp(image).png().toBuffer()).length) throw new Error("empty image");
-});
+// The server's image work on a picture of ordinary size, as its routes do it: a 2560 × 1440 photo-like JPEG (about
+// 2 MiB) read, turned and resized to its 320 px WebP preview four at once, as the server's preview slots allow, and
+// converted to PNG, as a card export does. On Linux, sharp's native build crashed here on Electron's Node (#11346).
+await verify(
+  `sharp makes previews and converts a picture (${sharpNative ? "native" : "WebAssembly"} build)`,
+  async () => {
+    const sharp = serverRequire("sharp");
+    const build = sharp.versions.emscripten ? "WebAssembly" : "native";
+    if ((build === "native") !== sharpNative) throw new Error(`sharp loaded its ${build} build`);
+    const jpeg = await photo(sharp, 2560, 1440, 3, 60).jpeg({ quality: 95 }).toBuffer();
+    const previews = await Promise.all(
+      [1, 2, 3, 4].map(() =>
+        sharp(jpeg)
+          .rotate()
+          .resize({ width: 320, height: 320, fit: "inside", withoutEnlargement: true })
+          .webp({ quality: 72 })
+          .toBuffer({ resolveWithObject: true }),
+      ),
+    );
+    for (const { info } of previews) {
+      if (info.format !== "webp" || info.width !== 320 || info.height !== 180)
+        throw new Error(`preview ${JSON.stringify(info)}`);
+    }
+    const { info } = await sharp(jpeg).png().toBuffer({ resolveWithObject: true });
+    if (info.format !== "png" || info.width !== 2560 || info.height !== 1440)
+      throw new Error(`PNG ${JSON.stringify(info)}`);
+  },
+);
 if (onnxruntime) {
   await verify("onnxruntime-node lists its CPU backend", () => {
     const backends = serverRequire("onnxruntime-node").listSupportedBackends();

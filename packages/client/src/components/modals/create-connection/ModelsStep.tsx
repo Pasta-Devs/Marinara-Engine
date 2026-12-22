@@ -13,18 +13,16 @@ import {
   isChatProvider,
   type APIProvider,
   type DecisionSource,
-  type TTSVoicesResponse,
   type ConnectionAccountListItem,
 } from "@marinara-engine/shared";
 import type { ModelsFor } from "../../../lib/add-connection";
-import { rowUsesMediaSource } from "../../../lib/media-source";
+import { rowUsesMediaSource, saveFirstVoice } from "../../../lib/media-source";
 import {
   useCreateConnection,
   useDeleteConnection,
   useTestConnection,
   useUpdateConnection,
 } from "../../../hooks/use-connections";
-import { api } from "../../../lib/api-client";
 import { decisionConnectionTestMessage } from "../../../lib/decision-test-message";
 import { ttsService } from "../../../lib/tts-service";
 import { ConnectionModelPicker } from "../../connections/ConnectionModelPicker";
@@ -39,6 +37,7 @@ import {
   type ConnectionRowLite,
   type MediaBackend,
   type ModelPick,
+  type PassedJob,
   type ServiceId,
   type Target,
   isSpeechModel,
@@ -63,8 +62,9 @@ export interface ModelsStepProps {
   setTarget: (value: Target | null | ((current: Target | null) => Target | null)) => void;
   setPicks: (value: ModelPick[] | ((current: ModelPick[]) => ModelPick[])) => void;
   setJobTest: (value: { ok: boolean; message: string } | null) => void;
+  jobTesting: boolean;
   setJobTesting: (value: boolean) => void;
-  passedJob: MutableRefObject<Record<string, { model: string; name: string }>>;
+  passedJob: MutableRefObject<Record<string, PassedJob>>;
   setMediaCreating: (value: boolean) => void;
   mediaSetupStarted: MutableRefObject<string>;
   onMediaError: (error: unknown) => void;
@@ -294,6 +294,7 @@ export function ModelsStep(props: ModelsStepProps) {
     props.setJobTesting(true);
     try {
       let result: { ok: boolean; message: string };
+      let audioVoice = row.audioVoice?.trim() || null;
       if (props.setupKind === "decision") {
         const tested = await testConnection.mutateAsync(row.id);
         result =
@@ -301,10 +302,13 @@ export function ModelsStep(props: ModelsStepProps) {
             ? { ok: false, message: t("connections.add.decisionNoLogprobs") }
             : { ...decisionConnectionTestMessage(t, tested), ok: tested.success };
       } else {
-        if (!row.audioVoice?.trim()) {
-          const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(row.id)}`);
-          if (voices[0]) await updateRow.mutateAsync({ id: row.id, audioVoice: voices[0] });
-        }
+        // A typed ID that NanoGPT does not list is tested and kept with "alloy". With no voice saved, it would speak
+        // with whatever voice the Text to Speech settings hold.
+        audioVoice ??= await saveFirstVoice(
+          row.id,
+          (data) => updateRow.mutateAsync(data),
+          props.pickerRow?.provider === "nanogpt" ? "alloy" : undefined,
+        );
         ttsService.preparePlayback();
         await ttsService.speak(t("connections.add.voiceTestSentence"), "add-connection-voice-test", {
           throwOnError: true,
@@ -314,7 +318,7 @@ export function ModelsStep(props: ModelsStepProps) {
       }
       props.setJobTest(result);
       if (result.ok) {
-        props.passedJob.current[row.id] = { model: row.model ?? "", name: row.name ?? row.model ?? "" };
+        props.passedJob.current[row.id] = { model: row.model ?? "", name: row.name ?? row.model ?? "", audioVoice };
         props.setPicks((current) => [
           ...current.filter((pick) => pick.connectionId !== row.id),
           { connectionId: row.id, modelId: row.model ?? "", kind: props.setupKind! },
@@ -330,7 +334,17 @@ export function ModelsStep(props: ModelsStepProps) {
   const chooseJobModel = async (choice: import("@marinara-engine/shared").ChatModelChoice) => {
     if (!props.mediaRow) return;
     props.setJobTest(null);
-    await updateRow.mutateAsync({ id: props.mediaRow.id, model: choice.model, name: choice.name || choice.model });
+    // NanoGPT's voices belong to one model, so another model's test starts on its own first voice.
+    const newVoice =
+      props.setupKind === "voice" &&
+      props.pickerRow?.provider === "nanogpt" &&
+      choice.model !== props.mediaRow.model?.trim();
+    await updateRow.mutateAsync({
+      id: props.mediaRow.id,
+      model: choice.model,
+      name: choice.name || choice.model,
+      ...(newVoice ? { audioVoice: "" } : {}),
+    });
   };
   useEffect(() => {
     props.runJobTestAction.current = runJobTest;
@@ -398,6 +412,8 @@ export function ModelsStep(props: ModelsStepProps) {
               connection={{ ...props.pickerRow, model: props.mediaRow.model ?? "" }}
               accountName={props.targetName}
               onChoose={chooseJobModel}
+              // The test speaks for the model it started with, so that one stays chosen until it ends.
+              busy={props.jobTesting}
               only={
                 props.setupKind === "voice"
                   ? isSpeechModel
