@@ -1,7 +1,6 @@
 package net.marinaraengine.app;
 
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -39,7 +38,7 @@ import org.json.JSONObject;
  * in a string when the call asked for it or the web view cannot send an ArrayBuffer (WEB_MESSAGE_ARRAY_BUFFER). File
  * contents never pass through JSON. "hello" answers {"id", "buffers"}: whether ArrayBuffers can travel. A position,
  * length or size must be a JSON whole number from 0 to 2^53 - 1, else the call answers EINVAL before its path is
- * checked. In a debug build alone, a part write's "sync": false skips its sync, for the emulator check's measurement.
+ * checked.
  */
 @CapacitorPlugin(name = "DeviceFiles")
 public class DeviceFilesPlugin extends Plugin {
@@ -61,8 +60,6 @@ public class DeviceFilesPlugin extends Plugin {
     private final Handler main = new Handler(Looper.getMainLooper());
     private String origin;
     private boolean buffers;
-    /** A debug build, where a part write may skip its sync (see the message format above). */
-    private boolean debuggable;
 
     @Override
     public void load() {
@@ -72,7 +69,6 @@ public class DeviceFilesPlugin extends Plugin {
         }
         buffers = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
         Context context = getContext().getApplicationContext();
-        debuggable = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         QUEUE.execute(() -> {
             if (files != null || openFailure != null) return;
             DeviceFiles opened = new DeviceFiles(context.getFilesDir());
@@ -150,16 +146,15 @@ public class DeviceFilesPlugin extends Plugin {
                         data = fromBase64(text.substring(newline + 1));
                         offset = 0;
                     }
-                    if (op.equals("write")) {
-                        files.write(path, data, offset, data.length - offset);
-                    } else {
-                        boolean sync = !debuggable || header.optBoolean("sync", true);
-                        files.writePart(path, position, data, offset, data.length - offset, sync);
-                    }
+                    if (op.equals("write")) files.write(path, data, offset, data.length - offset);
+                    else files.writePart(path, position, data, offset, data.length - offset);
                     break;
                 }
                 case "setSize":
                     files.setSize(path, whole(header, "size"));
+                    break;
+                case "sync":
+                    files.sync(path);
                     break;
                 case "remove":
                     files.remove(path);

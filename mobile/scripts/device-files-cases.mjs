@@ -482,7 +482,7 @@ const CASES = [
     },
   ],
   [
-    "writePart: at the start, in the middle, across the end, at the end, past it with zeros, an empty part, new files",
+    "writePart: at the start, in the middle, across the end, at the end, past it with zeros, an empty part, new files, then sync",
     async ({ backend, dir }) => {
       const path = `${dir}/w.bin`;
       /** @type {Uint8Array} */
@@ -512,6 +512,8 @@ const CASES = [
       sameBytes(await backend.read(`${dir}/gap.bin`), text("\0\0\0\0\0x"), "a new file's part past its start");
       await backend.writePart(`${dir}/none.bin`, 7, new Uint8Array(0));
       sameBytes(await backend.read(`${dir}/none.bin`), new Uint8Array(0), "an empty part makes an empty file");
+      for (const name of ["w.bin", "new.bin", "gap.bin", "none.bin"]) await backend.sync(`${dir}/${name}`);
+      sameBytes(await backend.read(path), want, "the file after a sync");
       return leftOf([
         ["w.bin", 20_300],
         ["new.bin", 4],
@@ -521,7 +523,7 @@ const CASES = [
     },
   ],
   [
-    "setSize: shorter, longer with zeros, to zero and to the same",
+    "setSize: shorter, longer with zeros, to zero and to the same, then sync",
     async ({ backend, dir }) => {
       const path = `${dir}/s.bin`;
       const bytes = pattern(5000, 14);
@@ -536,6 +538,8 @@ const CASES = [
       sameBytes(await backend.read(path), new Uint8Array(0), "to zero");
       await backend.setSize(path, 100);
       sameBytes(await backend.read(path), new Uint8Array(100), "from zero");
+      await backend.sync(path);
+      sameBytes(await backend.read(path), new Uint8Array(100), "after a sync");
       return leftOf([["s.bin", 100]]);
     },
   ],
@@ -615,6 +619,9 @@ const CASES = [
         ["setSize of a missing file", () => backend.setSize(`${dir}/missing`, 1), "ENOENT"],
         ["setSize of a folder", () => backend.setSize(`${dir}/folder`, 1), "EISDIR"],
         ["setSize under a file", () => backend.setSize(`${file}/x`, 1), "ENOTDIR"],
+        ["sync of a missing file", () => backend.sync(`${dir}/missing`), "ENOENT"],
+        ["sync of a folder", () => backend.sync(`${dir}/folder`), "EISDIR"],
+        ["sync under a file", () => backend.sync(`${file}/x`), "ENOTDIR"],
         ["copy of a missing file", () => backend.copy(`${dir}/missing`, `${dir}/copied`), "ENOENT"],
         ["copy of a folder", () => backend.copy(`${dir}/folder`, `${dir}/copied`), "EISDIR"],
         ["copy of a path under a file", () => backend.copy(`${file}/x`, `${dir}/copied`), "ENOTDIR"],
@@ -671,6 +678,7 @@ const CASES = [
           () => "read",
           (error) => codeOf(error),
         ),
+        backend.sync(`${dir}/q/a`),
         backend.list(),
       ];
       const done = await Promise.all(calls);
@@ -683,7 +691,7 @@ const CASES = [
       check(done[14] === "ENOENT", `a part read of the renamed file's old name answered ${done[14]}`);
       /** @type {Left} */
       const listedThen = new Map();
-      for (const entry of /** @type {Iterable<DeviceFileEntry>} */ (done[15])) {
+      for (const entry of /** @type {Iterable<DeviceFileEntry>} */ (done[16])) {
         if (entry.path.startsWith(`${dir}/`))
           listedThen.set(entry.path.slice(dir.length + 1), entry.folder ? "folder" : entry.size);
       }

@@ -31,11 +31,14 @@ import java.util.Set;
  *
  * <p>Each call is done and on disk when it returns: a write syncs its file, renames it over the old one and syncs the
  * folder, so a crash leaves the old file or the new one, never a part. A copy does the same with bytes the system copies.
- * A part write and setSize change the file in place and sync it (and its folder when the part write made the file).
- * remove, rename and makeFolder sync the folders they change. No call keeps a file open after it returns. A path is
- * relative to the data folder, with "/" between names, and is refused (EACCES, nothing touched) when a name is empty,
- * "." or "..", when it holds a NUL or half of a UTF-16 pair, or when any part of it that exists is a link. Links are
- * never followed and never listed. Not thread-safe: the plugin calls it from one thread.
+ * remove, rename and makeFolder sync the folders they change. A part write and setSize are the exception: they change
+ * the file in place and are on disk only once sync has synced it and its folder. Until then their changes survive the
+ * app being stopped (the system holds them) but not the phone losing power. No call keeps a file open after it
+ * returns.
+ *
+ * <p>A path is relative to the data folder, with "/" between names, and is refused (EACCES, nothing touched) when a
+ * name is empty, "." or "..", when it holds a NUL or half of a UTF-16 pair, or when any part of it that exists is a
+ * link. Links are never followed and never listed. Not thread-safe: the plugin calls it from one thread.
  */
 final class DeviceFiles {
 
@@ -84,7 +87,7 @@ final class DeviceFiles {
         }
     }
 
-    // The ten calls
+    // The eleven calls
 
     /**
      * Every file and folder under the data folder, the data folder itself left out, as UTF-8 text: four fields per
@@ -210,15 +213,14 @@ final class DeviceFiles {
      * Writes `length` bytes of `data` from `offset` at `position`, in place (pwrite), in the file or in a new one whose
      * folder exists. A position past the end leaves zeros before the part; an empty part makes a missing file and
      * changes no size. Not all or nothing: a failure or a crash may leave some of the part written, the file made or
-     * longer, and changes no byte outside the part. The file is synced, and its folder when the call made it, unless
-     * `sync` is false, which only a debug build's measurement asks for. The file is opened and closed by each call.
+     * longer, and changes no byte outside the part. Not synced: on disk once sync has run. Each call opens and closes
+     * the file.
      */
-    void writePart(String path, long position, byte[] data, int offset, int length, boolean sync) throws Failure {
+    void writePart(String path, long position, byte[] data, int offset, int length) throws Failure {
         if (position > MOST - length) throw new Failure("EINVAL", "A part write of " + path + " ending past 2^53 - 1");
         File file = resolve(path);
         try {
             FileDescriptor fd;
-            boolean made = false;
             try {
                 fd = Os.open(file.getPath(), OsConstants.O_WRONLY | OsConstants.O_NOFOLLOW, 0);
             } catch (ErrnoException e) {
@@ -226,16 +228,13 @@ final class DeviceFiles {
                 // Not there: made new, where a missing folder fails with ENOENT again.
                 int flags = OsConstants.O_WRONLY | OsConstants.O_CREAT | OsConstants.O_EXCL | OsConstants.O_NOFOLLOW;
                 fd = Os.open(file.getPath(), flags, 0600);
-                made = true;
             }
             try {
                 fileOf(fd, path);
                 for (int at = 0; at < length; ) at += Os.pwrite(fd, data, offset + at, length - at, position + at);
-                if (sync) Os.fsync(fd);
             } finally {
                 Os.close(fd);
             }
-            if (made && sync) syncFolder(file.getParentFile());
         } catch (ErrnoException e) {
             throw failure(e, path);
         } catch (InterruptedIOException e) {
@@ -243,7 +242,10 @@ final class DeviceFiles {
         }
     }
 
-    /** Makes a file `size` bytes long (ftruncate): shorter drops its end, longer adds zeros. The file exists. Synced. */
+    /**
+     * Makes a file `size` bytes long (ftruncate): shorter drops its end, longer adds zeros. The file exists. Not synced:
+     * on disk once sync has run.
+     */
     void setSize(String path, long size) throws Failure {
         File file = resolve(path);
         try {
@@ -251,10 +253,29 @@ final class DeviceFiles {
             try {
                 fileOf(fd, path);
                 Os.ftruncate(fd, size);
+            } finally {
+                Os.close(fd);
+            }
+        } catch (ErrnoException e) {
+            throw failure(e, path);
+        }
+    }
+
+    /**
+     * Puts what part writes and setSize did to a file on disk: syncs the file (every change to it, through any
+     * descriptor), then its folder, which holds the name of a file a part write made. The file exists.
+     */
+    void sync(String path) throws Failure {
+        File file = resolve(path);
+        try {
+            FileDescriptor fd = Os.open(file.getPath(), OsConstants.O_RDONLY | OsConstants.O_NOFOLLOW, 0);
+            try {
+                fileOf(fd, path);
                 Os.fsync(fd);
             } finally {
                 Os.close(fd);
             }
+            syncFolder(file.getParentFile());
         } catch (ErrnoException e) {
             throw failure(e, path);
         }

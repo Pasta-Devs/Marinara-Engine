@@ -152,6 +152,13 @@ export class MemoryBackend implements DeviceFileBackend {
     });
   }
 
+  /** Every call takes effect in memory at once, so a sync only refuses what setSize refuses. */
+  sync(path: string): Promise<void> {
+    return this.call(`sync ${path}`, () => {
+      this.fileAt(path);
+    });
+  }
+
   copy(from: string, to: string): Promise<void> {
     return this.call(`copy ${from} ${to}`, () => {
       const bytes = this.fileAt(from);

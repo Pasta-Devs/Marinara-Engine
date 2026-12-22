@@ -26,8 +26,8 @@
 //
 // What a phone's storage cannot do answers as a file system without it does on Node: every entry is a file or a
 // folder, never a link; modes read as private to the app (0600, 0700) and chmod changes nothing; a hard link is
-// refused with EPERM; free space cannot be read (ENOSYS); fsync waits for the queue, since a backend call is durable
-// when it resolves.
+// refused with EPERM; free space cannot be read (ENOSYS); fsync waits for the queue, since every backend call the
+// layer makes is durable when it resolves (it makes no part writes yet).
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { dataPath } from "../platform/data-layout.js";
 import { basename, resolve } from "./node/path.js";
@@ -37,18 +37,21 @@ export type DeviceFileEntry = { path: string; folder: boolean; size: number; mti
 
 /**
  * The app's storage for the data folder: the web view's private file system or the app's folder. Paths are relative
- * to the data folder, with "/". Each call resolves once it is done and durable. The layer never sends two at once, but
- * calls sent before earlier ones answer still take effect in the order they were sent, as the Android app's do. A
+ * to the data folder, with "/". Each call resolves once it is done and durable, except writePart and setSize, which
+ * change a file in place and are durable once a later sync of the file resolves. The layer never sends two at once,
+ * but calls sent before earlier ones answer still take effect in the order they were sent, as the Android app's do. A
  * failed call rejects with an error that backendError reads as the code Node gives for the same call on Linux, such as
  * ENOENT, EISDIR, ENOTDIR or ENOTEMPTY, and ENOSPC when storage is full. mobile/scripts/device-files-cases.mjs checks
  * a backend against this contract.
  *
- * Four calls work on part of a file or copy one, as pread, pwrite, truncate and copyFile do. Their positions, lengths
- * and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER. Any other value, or a part write that would end past
- * that number, is refused with EINVAL before the path is looked at. Nothing else limits a part's length, but both sides
- * hold a part in memory at once, so the layer asks for a few MiB at a time (the Android app's channel has carried
- * 20 MiB in one message). A size or a part's end past the largest file storage can hold fails as storage answers it
- * (EIO on Android, whose EFBIG the layer does not read).
+ * Five calls work on part of a file, sync it or copy it, as pread, pwrite, ftruncate, fsync and copyFile do. Their
+ * positions, lengths and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER. Any other value, or a part write
+ * that would end past that number, is refused with EINVAL before the path is looked at. Nothing else limits a part's
+ * length, but both sides hold a part in memory at once, so the layer asks for a few MiB at a time (the Android app's
+ * channel has carried 20 MiB in one message). A size or a part's end past the largest file storage can hold fails as
+ * storage answers it (EIO on Android, whose EFBIG the layer does not read). A part write is not durable on its own
+ * because a sync per part cost too much: on the Android emulator, 200 MiB written in 1 MiB parts took 40% longer with
+ * a sync after every part than with one at the end (mobile/README.md).
  */
 export interface DeviceFileBackend {
   /** Every file and folder under the data folder, the data folder itself left out. */
@@ -65,11 +68,20 @@ export interface DeviceFileBackend {
    * Writes `bytes` at `position`, in place, in a file that exists or a new one whose folder exists. A position past the
    * end leaves zeros before the part. An empty part makes a missing file and changes no size. Not all or nothing: a
    * failed call may have written some of the part, made the file, or made it longer up to the part's end (zeros before
-   * the part), and changes no byte outside the part. Refuses what write refuses.
+   * the part), and changes no byte outside the part. Refuses what write refuses. Not durable when it resolves: every
+   * later call sees the part, but a crash before a sync of the file may lose any of it.
    */
   writePart(path: string, position: number, bytes: Uint8Array): Promise<void>;
-  /** Makes a file `size` bytes long: shorter drops its end, longer adds zeros. The file exists. */
+  /**
+   * Makes a file `size` bytes long: shorter drops its end, longer adds zeros. The file exists. Durable only once a
+   * later sync of the file resolves, as writePart.
+   */
   setSize(path: string, size: number): Promise<void>;
+  /**
+   * Makes what writePart and setSize did to a file durable, with the file's name in its folder. The file exists, as
+   * for setSize.
+   */
+  sync(path: string): Promise<void>;
   /** Removes a file, or a folder with everything in it. */
   remove(path: string): Promise<void>;
   /**

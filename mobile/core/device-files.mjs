@@ -8,9 +8,10 @@
 /** @typedef {{ path: string, folder: boolean, size: number, mtimeMs: number }} DeviceFileEntry */
 /**
  * The contract in device-files.ts. Paths are relative to the data folder, with "/". Each call resolves once it is
- * done and on disk, and rejects with an Error whose `code` is Node's (ENOENT, EEXIST, EISDIR, ENOTDIR, ENOTEMPTY,
- * ENOSPC, EACCES, EINVAL, EIO). Positions, lengths and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER;
- * anything else, or a part write ending past it, is refused with EINVAL before the path is looked at.
+ * done and on disk, except writePart and setSize, which are on disk once a later sync of the file resolves. A failed
+ * call rejects with an Error whose `code` is Node's (ENOENT, EEXIST, EISDIR, ENOTDIR, ENOTEMPTY, ENOSPC, EACCES,
+ * EINVAL, EIO). Positions, lengths and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER; anything else, or a
+ * part write ending past it, is refused with EINVAL before the path is looked at.
  * @typedef {object} DeviceFileBackend
  * @property {() => Promise<Iterable<DeviceFileEntry>>} list every file and folder, the data folder itself left out
  * @property {(path: string) => Promise<Uint8Array>} read
@@ -19,9 +20,11 @@
  * @property {(path: string, bytes: Uint8Array) => Promise<void>} write creates or replaces the whole file; its folder exists
  * @property {(path: string, position: number, bytes: Uint8Array) => Promise<void>} writePart the bytes at `position`,
  *   in place, in a file that exists or a new one; zeros before a part past the end; a failed call may have written
- *   some of the part and changes no byte outside it
+ *   some of the part and changes no byte outside it; on disk after a sync
  * @property {(path: string, size: number) => Promise<void>} setSize shorter drops the end, longer adds zeros; the file
- *   exists
+ *   exists; on disk after a sync
+ * @property {(path: string) => Promise<void>} sync puts what writePart and setSize did to the file on disk, with its
+ *   name in its folder; the file exists
  * @property {(path: string) => Promise<void>} remove a file, or a folder with everything in it
  * @property {(from: string, to: string) => Promise<void>} rename replaces a file at `to` with a file, an empty folder
  *   with a folder
@@ -45,10 +48,8 @@ let lastId = 0;
 /**
  * Opens the app's files. Rejects when the page has no channel: outside the app, on another origin, or in a web view
  * without web message listeners.
- * @param {{ base64?: boolean, channel?: Channel, unsyncedParts?: boolean }} [options] `base64` sends contents as base64
- *   even where ArrayBuffers work (the checks use it); `channel` replaces the web view's object (the checks' stand-in);
- *   `unsyncedParts` asks a debug build to skip the sync of each part write, which breaks the contract and is there
- *   only for the emulator check's measurement of what that sync costs (a release build syncs anyway)
+ * @param {{ base64?: boolean, channel?: Channel }} [options] `base64` sends contents as base64 even where ArrayBuffers
+ *   work (the checks use it); `channel` replaces the web view's object (the checks' stand-in)
  * @returns {Promise<DeviceFileBackend>}
  */
 export async function openAppFiles(options = {}) {
@@ -152,10 +153,13 @@ export async function openAppFiles(options = {}) {
     },
     async writePart(path, position, bytes) {
       whole(whole(position) + bytes.byteLength);
-      await send({ op: "writePart", path, position, ...(options.unsyncedParts ? { sync: false } : {}) }, bytes);
+      await send({ op: "writePart", path, position }, bytes);
     },
     async setSize(path, size) {
       await send({ op: "setSize", path, size: whole(size) });
+    },
+    async sync(path) {
+      await send({ op: "sync", path });
     },
     async remove(path) {
       await send({ op: "remove", path });

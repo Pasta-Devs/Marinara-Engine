@@ -9,7 +9,7 @@
 // debug builds open to adb. Then:
 // 1. the cases against DeviceFilesPlugin, once with contents as ArrayBuffers and once with base64 strings forced;
 // 2. timings: writes and reads of 100 KiB to 20 MiB, and a list of 10,000 files (printed, never pass or fail);
-// 3. parts and copies: 200 MiB written and read in parts of 64 KiB, 1 MiB and 4 MiB, a part write's sync on every call
+// 3. parts and copies: 200 MiB written and read in parts of 64 KiB, 1 MiB and 4 MiB, a sync after every part write
 //    against one at the end, a copy by the app against one through the page, setting a size, what opening the file on
 //    every call costs, and the app's memory by process meanwhile (dumpsys meminfo; printed, never pass or fail, but the
 //    bytes are checked by SHA-256 on the device and part by part in the page, never 200 MiB at once in the page);
@@ -252,15 +252,13 @@ async function launch() {
 }
 
 /**
- * Opens a backend in the page as window[name], with contents as base64 when `base64`, and part writes the app does not
- * sync when `unsyncedParts` (the measurement's one sync at the end).
+ * Opens a backend in the page as window[name], with contents as base64 when `base64`.
  * @param {Page} page @param {string} name
  */
-async function openBackend(page, name, base64 = false, unsyncedParts = false) {
+async function openBackend(page, name, base64 = false) {
   await page.run(`(async () => {
     const watched = window.qcKinds(window.marinaraDeviceFiles);
-    const options = { channel: watched.channel, base64: ${base64}, unsyncedParts: ${unsyncedParts} };
-    window.${name} = await window.qcFiles.openAppFiles(options);
+    window.${name} = await window.qcFiles.openAppFiles({ channel: watched.channel, base64: ${base64} });
     window.${name}Kinds = watched.kinds;
     return true;
   })()`);
@@ -370,7 +368,7 @@ function appProcesses() {
   for (const line of adb("shell", "ps", "-A", "-o", "PID,NAME").split("\n").slice(1)) {
     const [pid, name = ""] = line.trim().split(/\s+/);
     if (name === PACKAGE) found.push({ pid, name: "app" });
-    else if (/webview.*sandboxed_process/.test(name)) found.push({ pid, name: `renderer ${name.split(":")[1]}` });
+    else if (/webview.*sandboxed_process/.test(name)) found.push({ pid, name: `renderer ${pid}` });
   }
   return found;
 }
@@ -568,7 +566,6 @@ saveReport();
 
 say("parts and copies of 200 MiB (numbers only, no pass or fail; an emulator on a PC processor)");
 // Times count only the waits for the app, not the page making or checking the bytes.
-await openBackend(page, "unsynced", false, true);
 await page.run(`(() => {
   const fillParts = ${fillParts.toString()};
   const block = window.qcCases.pattern(65536, 21);
@@ -578,16 +575,17 @@ await page.run(`(() => {
     return performance.now() - start;
   };
   window.qcParts = {
-    // A new file written part by part. With syncAtEnd, one setSize to its own size at the end, which syncs it.
-    async write(backend, path, size, syncAtEnd) {
+    // A new file written part by part, synced after every part or once at the end.
+    async write(backend, path, size, syncEach) {
       await window.files.remove(path).catch(() => {});
       const part = new Uint8Array(size);
       let ms = 0;
       for (let at = 0; at < ${TOTAL}; at += size) {
         fillParts(part, at, block);
         ms += await time(() => backend.writePart(path, at, part));
+        if (syncEach) ms += await time(() => backend.sync(path));
       }
-      if (syncAtEnd) ms += await time(() => backend.setSize(path, ${TOTAL}));
+      if (!syncEach) ms += await time(() => backend.sync(path));
       return ms;
     },
     // Read part by part, each part checked against what it should hold.
@@ -616,16 +614,20 @@ await page.run(`(() => {
       await window.files.remove(to).catch(() => {});
       return time(() => window.files.copy(path, to));
     },
-    // The same copy through the page: a part read and a part write of each piece.
+    // The same copy through the page: a part read and a part write of each piece, and one sync.
     async copyThrough(path, to, size) {
       await window.files.remove(to).catch(() => {});
       return time(async () => {
         for (let at = 0; at < ${TOTAL}; at += size) {
           await window.files.writePart(to, at, await window.files.readPart(path, at, size));
         }
+        await window.files.sync(to);
       });
     },
-    setSize: (path, size) => time(() => window.files.setSize(path, size)),
+    setSize: async (path, size) => [
+      await time(() => window.files.setSize(path, size)),
+      await time(() => window.files.sync(path)),
+    ],
     // A call again and again until the seconds are up, so the memory samples fall while it runs.
     async repeat(seconds, call) {
       const end = performance.now() + seconds * 1000;
@@ -651,10 +653,10 @@ function partsTiming(what, times) {
 }
 const partsHash = expectedHash(TOTAL);
 const PART_SIZES = [64 * 1024, MiB, 4 * MiB];
-/** @type {[string, string, boolean][]} */
+/** @type {[string, boolean][]} */
 const SYNCS = [
-  ["synced every part", "files", false],
-  ["synced once at the end", "unsynced", true],
+  ["synced after every part", true],
+  ["synced once at the end", false],
 ];
 /** @type {Map<string, number[]>} */
 const writeTimes = new Map();
@@ -663,8 +665,8 @@ const writeName = (/** @type {number} */ size, /** @type {string} */ sync) =>
 // Three rounds of all six, so a slow minute of the emulator falls on each alike.
 for (let round = 0; round < 3; round++) {
   for (const size of PART_SIZES) {
-    for (const [sync, backend, atEnd] of SYNCS) {
-      const ms = await page.run(`window.qcParts.write(window.${backend}, "perf/big.bin", ${size}, ${atEnd})`);
+    for (const [sync, each] of SYNCS) {
+      const ms = await page.run(`window.qcParts.write(window.files, "perf/big.bin", ${size}, ${each})`);
       writeTimes.set(writeName(size, sync), [...(writeTimes.get(writeName(size, sync)) ?? []), ms]);
       if (round === 0) assert.equal(deviceHash("perf/big.bin"), partsHash, `${writeName(size, sync)}: SHA-256`);
     }
@@ -691,7 +693,7 @@ const base64Write = await page.run(`window.qcParts.write(window.base64Files, "pe
 assert.equal(deviceHash("perf/base64.bin"), partsHash, "the part writes in base64: SHA-256");
 const base64Read = await page.run(`window.qcParts.read(window.base64Files, "perf/base64.bin", ${MiB})`);
 assert.equal(base64Read.wrong, null, "the part reads in base64: the first wrong byte");
-partsTiming("base64: write 200 MiB in 1 MiB parts, synced every part", [base64Write]);
+partsTiming("base64: write 200 MiB in 1 MiB parts, synced once at the end", [base64Write]);
 partsTiming("base64: read 200 MiB in 1 MiB parts", [base64Read.ms]);
 await page.run(`window.files.remove("perf/base64.bin").then(() => true)`);
 const appCopies = [];
@@ -703,7 +705,7 @@ for (let round = 0; round < 3; round++) {
 assert.equal(deviceHash("perf/copy.bin"), partsHash, "the app's copy: SHA-256");
 assert.equal(deviceHash("perf/page-copy.bin"), partsHash, "the copy through the page: SHA-256");
 partsTiming("copy 200 MiB in the app (copy)", appCopies);
-partsTiming("copy 200 MiB through the page (20 MiB part reads and part writes)", pageCopies);
+partsTiming("copy 200 MiB through the page (20 MiB part reads and part writes, one sync)", pageCopies);
 /** @type {[number, string, number | null][]} */
 const SIZES = [
   [100 * MiB, "200 MiB to 100 MiB", null],
@@ -713,9 +715,11 @@ const SIZES = [
   [TOTAL, "0 to 200 MiB", 0],
 ];
 for (const [size, what, zerosFrom] of SIZES) {
-  const ms = Math.round((await page.run(`window.qcParts.setSize("perf/copy.bin", ${size})`)) * 10) / 10;
-  parts[`set the size from ${what}`] = ms;
-  say(`  set the size from ${what}: ${ms} ms`);
+  const [set, sync] = (await page.run(`window.qcParts.setSize("perf/copy.bin", ${size})`)).map(
+    (/** @type {number} */ ms) => Math.round(ms * 10) / 10,
+  );
+  parts[`set the size from ${what}`] = { set, sync };
+  say(`  set the size from ${what}: ${set} ms, then the sync ${sync} ms`);
   if (zerosFrom !== null) assert.equal(deviceHash("perf/copy.bin"), expectedHash(TOTAL, zerosFrom), `${what}: zeros`);
 }
 if (report.arrayBuffers) {
@@ -751,9 +755,9 @@ if (report.arrayBuffers) {
     const part = { op: "writePart", path: "perf/tiny.bin", position: 0 };
     const kinds = {
       "hello, which touches no file": [{ op: "hello" }, new Uint8Array(1)],
-      "a 1-byte part write, not synced": [{ ...part, sync: false }, new Uint8Array(1)],
-      "a 64 KiB part write, not synced": [{ ...part, sync: false }, new Uint8Array(65536)],
-      "a 64 KiB part write, synced": [part, new Uint8Array(65536)],
+      "a 1-byte part write": [part, new Uint8Array(1)],
+      "a 64 KiB part write": [part, new Uint8Array(65536)],
+      "a sync after it": [{ op: "sync", path: "perf/tiny.bin" }, new Uint8Array(1)],
     };
     const times = Object.fromEntries(Object.keys(kinds).map((kind) => [kind, []]));
     for (let round = 0; round < 1100; round++) {
@@ -773,7 +777,7 @@ if (report.arrayBuffers) {
     const { median } = spread(list);
     say(`  ${kind}: ${means[kind]} ms on average, ${median} ms median (1,000 calls)`);
   }
-  const opening = Math.round((means["a 1-byte part write, not synced"] - means["hello, which touches no file"]) * 1000);
+  const opening = Math.round((means["a 1-byte part write"] - means["hello, which touches no file"]) * 1000);
   parts["per call"] = { means, openCheckClose: `${opening} µs` };
   say(`  so opening, checking and closing the file costs about ${opening} µs a call`);
 }
@@ -781,7 +785,7 @@ const processes = appProcesses();
 say(`  memory by process, PSS in MiB (dumpsys meminfo): ${processes.map((item) => item.name).join(", ")}`);
 /** @type {[string, string][]} */
 const MEMORY_WORK = [
-  ["write 200 MiB in 1 MiB parts", `window.qcParts.write(window.files, "perf/memory.bin", ${MiB}, false)`],
+  ["write 200 MiB in 1 MiB parts and sync", `window.qcParts.write(window.files, "perf/memory.bin", ${MiB}, false)`],
   ["read 200 MiB in 1 MiB parts", `window.qcParts.read(window.files, "perf/big.bin", ${MiB})`],
   ["copy 200 MiB in the app", `window.qcParts.copy("perf/big.bin", "perf/memory.bin")`],
   ["copy 200 MiB through the page", `window.qcParts.copyThrough("perf/big.bin", "perf/memory.bin", ${20 * MiB})`],
@@ -867,6 +871,7 @@ const access = await page.run(`(async () => {
       write: () => backend.write(path, escaped),
       writePart: () => backend.writePart(path, 0, escaped),
       setSize: () => backend.setSize(path, 0),
+      sync: () => backend.sync(path),
       remove: () => backend.remove(path),
       makeFolder: () => backend.makeFolder(path),
       renameFrom: () => backend.rename(path, "qc-moved"),
@@ -905,6 +910,8 @@ const RAW_CALLS = [
   [{ op: "readPart", path: null, position: 0, length: 1 }, "EACCES"],
   [{ op: "writePart", path: 7, position: 0 }, "EACCES"],
   [{ op: "setSize", size: 0 }, "EACCES"],
+  [{ op: "sync", path: null }, "EACCES"],
+  [{ op: "sync", path: "../../writing" }, "EACCES"],
   [{ op: "copy", path: "qc-inside.txt", to: null }, "EACCES"],
   [{ op: "copy", path: null, to: "qc-copied" }, "EACCES"],
   [{ op: "readPart", path: "qc-inside.txt", position: -1, length: 1 }, "EINVAL"],
