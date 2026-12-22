@@ -122,7 +122,7 @@ public class DeviceFilesPlugin extends Plugin {
                 return;
             }
             if (files == null) throw new DeviceFiles.Failure("EIO", openFailure == null ? "The data folder is not open" : openFailure);
-            String path = header.optString("path", null);
+            String path = stringOf(header, "path");
             byte[] out = null;
             switch (op) {
                 case "list":
@@ -145,7 +145,7 @@ public class DeviceFilesPlugin extends Plugin {
                     files.remove(path);
                     break;
                 case "rename":
-                    files.rename(path, header.optString("to", null));
+                    files.rename(path, stringOf(header, "to"));
                     break;
                 case "makeFolder":
                     files.makeFolder(path);
@@ -171,6 +171,12 @@ public class DeviceFilesPlugin extends Plugin {
         } catch (JSONException ignored) {
             // Strings and a number always make JSON.
         }
+    }
+
+    /** A header's string, or null when it is missing or is not a string (JSON null, a number), which DeviceFiles refuses. */
+    private static String stringOf(JSONObject header, String key) {
+        Object value = header.opt(key);
+        return value instanceof String ? (String) value : null;
     }
 
     private static byte[] fromBase64(String text) throws DeviceFiles.Failure {

@@ -26,7 +26,22 @@
 /** @param {[string, number | "folder"][]} entries @returns {Left} */
 const leftOf = (entries) => new Map(entries);
 
-const NODE_CODES = ["EACCES", "EEXIST", "EINVAL", "EIO", "EISDIR", "ENOENT", "ENOSPC", "ENOTDIR", "ENOTEMPTY", "EPERM"];
+// The codes the file layer reads (ERRORS in device-files.ts).
+const NODE_CODES = [
+  "EACCES",
+  "EBADF",
+  "EEXIST",
+  "EINVAL",
+  "EIO",
+  "EISDIR",
+  "ENOENT",
+  "ENOSPC",
+  "ENOSYS",
+  "ENOTDIR",
+  "ENOTEMPTY",
+  "EPERM",
+  "EROFS",
+];
 
 /** The code the file layer sees for a backend failure (backendError in device-files.ts). @param {unknown} error */
 export function codeOf(error) {

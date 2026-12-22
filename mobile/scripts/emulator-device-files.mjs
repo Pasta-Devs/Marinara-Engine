@@ -510,6 +510,44 @@ assert.deepEqual(access.listed.sort(), ["qc-inside.txt", "qc-links"], "links are
 assert.equal(access.inside, "inside\n");
 assert.equal(outside(), outsideBefore, "nothing outside the data folder changed");
 
+// Calls straight on the channel whose path is not a string: refused, not taken as the name "null" or "7".
+const raw = await page.run(`(async () => {
+  const channel = window.marinaraDeviceFiles;
+  const calls = [
+    { op: "write", path: null },
+    { op: "write", path: 7 },
+    { op: "write" },
+    { op: "makeFolder", path: { name: "x" } },
+    { op: "rename", path: "qc-inside.txt", to: null },
+  ];
+  const listed = async () => JSON.stringify([...(await window.files.list())].map((entry) => entry.path).sort());
+  const before = await listed();
+  const answers = new Map();
+  const listener = ({ data }) => {
+    try {
+      const header = JSON.parse(data);
+      if (header.id >= 1e9) answers.set(header.id, header.error ?? "done");
+    } catch {}
+  };
+  channel.addEventListener("message", listener);
+  calls.forEach((call, index) =>
+    channel.postMessage(JSON.stringify({ ...call, id: 1e9 + index }) + (call.op === "write" ? "\\neA==" : "")),
+  );
+  const end = Date.now() + 15000;
+  while (answers.size < calls.length && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 50));
+  channel.removeEventListener?.("message", listener);
+  return {
+    answers: calls.map((call, index) => [JSON.stringify(call), answers.get(1e9 + index) ?? "no answer"]),
+    unchanged: before === (await listed()),
+  };
+})()`);
+say(
+  `  calls whose path is not a string: ${raw.answers.map((/** @type {string[]} */ pair) => pair.join(" ")).join(", ")}`,
+);
+report.rawCalls = raw;
+for (const [call, code] of raw.answers) assert.equal(code, "EACCES", `${call} is refused`);
+assert.ok(raw.unchanged, "the refused calls left the list as it was");
+
 say("removing a folder that holds links removes the links, never what they point to");
 await page.run("window.files.remove('qc-links').then(() => true)");
 assert.match(asApp(`ls -a ${DATA}/qc-links 2>&1 || true`), /No such file/, "the folder is gone");
@@ -576,7 +614,12 @@ for (const round of [1, 2, 3]) {
   page
     .run("window.qcVersions.forEach((bytes) => window.files.write('crash/big.bin', bytes).catch(() => {})), true")
     .catch(() => {});
-  await Promise.race([stopped, sleep(60_000).then(() => assert.fail("the app was not stopped during a write"))]);
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("the app was not stopped during a write")), 60_000);
+  });
+  await Promise.race([stopped, late]).finally(() => clearTimeout(timer));
   page.close();
   await waitFor("the app's process to end", () => !adb("shell", `pidof ${PACKAGE} || true`), 30_000);
   const left = temporaryFiles();
@@ -634,6 +677,13 @@ site.unref();
 const sitePort = /** @type {import("node:net").AddressInfo} */ (site.address()).port;
 // The device's own loopback, carried to this computer by adb, so a phone on USB reaches the site as an emulator does.
 adb("reverse", `tcp:${sitePort}`, `tcp:${sitePort}`);
+process.once("exit", () => {
+  try {
+    adb("reverse", "--remove", `tcp:${sitePort}`);
+  } catch {
+    // The device is gone, and the rule with it.
+  }
+});
 const siteOrigin = `http://127.0.0.1:${sitePort}`;
 /** Types an address into the connect screen and connects. @param {string} address */
 async function connect(address) {
@@ -705,7 +755,6 @@ if (values.remote) {
   report.engineSide = engine;
 }
 site.close();
-adb("reverse", "--remove", `tcp:${sitePort}`);
 report.finished = new Date().toISOString();
 saveReport();
 writeFileSync(join(out, "device-files-logcat.txt"), adb("logcat", "-d", "-s", "MarinaraFiles:*", "AndroidRuntime:E"));
