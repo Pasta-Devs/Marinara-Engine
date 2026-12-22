@@ -282,6 +282,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // The Agent SDK is installed here, and node answers --version.
     readAgentSdkPackageFile: acts("package.json"),
     readCommandVersionOutput: acts(process.execPath),
+    runClaudeCodeCommand: acts(process.execPath, ["--version"]),
     claudeCodeProgramName: acts(),
     claudeCodePlatformPackages: acts(),
     bundledClaudeCodeExecutable: asks(null),

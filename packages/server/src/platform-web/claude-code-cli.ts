@@ -19,6 +19,7 @@ export const CLAUDE_CODE_DOWNLOADS = dataPath(getDataDir(), "sidecarRuntime", "c
  */
 export const readAgentSdkPackageFile: typeof Platform.readAgentSdkPackageFile = () => refuse(FEATURE);
 export const readCommandVersionOutput: typeof Platform.readCommandVersionOutput = async () => refuse(FEATURE);
+export const runClaudeCodeCommand: typeof Platform.runClaudeCodeCommand = () => refuse(FEATURE);
 // The names of Claude Code's packages. Only the download in platform/ and its regression use them, so they are not
 // repeated here.
 export const claudeCodeProgramName: typeof Platform.claudeCodeProgramName = () => refuse(FEATURE);

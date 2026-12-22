@@ -1,13 +1,17 @@
 // Exercise the production entrypoint: a PID-targeted interrupt must reach the
 // server even with a TTY, and duplicate terminal signals must not cut off close.
+// First, on every system: a server whose parent asked for it stops when that
+// parent is gone, and any other keeps running.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const root = resolve(import.meta.dirname, "../../..");
 const serverRequire = createRequire(join(root, "packages/server/package.json"));
@@ -15,6 +19,90 @@ const serverRequire = createRequire(join(root, "packages/server/package.json"));
 // (~30 s on a stalled CI resolver). Every server below (spawn, PTY and Windows fixtures) inherits this.
 process.env.MARINARA_NOTICES_ENABLED = "false";
 const dir = mkdtempSync(join(tmpdir(), "marinara-signal-shutdown-"));
+
+// #11270: the desktop app asks its server to stop when the app is gone (MARINARA_STOP_WITH_PARENT), which the server
+// learns when its IPC channel to the app closes, also when the app was killed outright. Here a server-like child with
+// the server's own stop handlers (fixtures/parent-gone-shutdown.ts) loses its parent. Asked, it stops the way SIGTERM
+// stops it, once, also when the parent had asked it to stop before it went, as a graceful quit does, and when the parent
+// had been reading its output, as the packaged app does. Not asked (the launchers, test harnesses, a process manager),
+// it keeps running after its channel closes.
+const isRunning = (pid: number) => {
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+async function loseParent(options: string[]) {
+  const name = ["parent-gone", ...options].join("-");
+  const record = join(dir, `${name}.txt`);
+  const recorded = () => (existsSync(record) ? readFileSync(record, "utf8") : "");
+  const { MARINARA_STOP_WITH_PARENT: _unset, ...env } = process.env;
+  const parent = spawn(
+    process.execPath,
+    [
+      "--import",
+      pathToFileURL(serverRequire.resolve("tsx/esm")).href,
+      join(root, "scripts/regressions/fixtures/parent-gone-shutdown.ts"),
+      "parent",
+      record,
+      ...options,
+    ],
+    { env: { ...env, NODE_ENV: "production", LOG_LEVEL: "info", DATA_DIR: dir }, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let output = "";
+  parent.stdout.on("data", (chunk) => (output += chunk));
+  parent.stderr.on("data", (chunk) => (output += chunk));
+  // "exit", not "close": the child writes to the same output and keeps it open.
+  const parentExited = once(parent, "exit");
+  let child = 0;
+  try {
+    for (let waited = 0; !child && parent.exitCode === null && waited < 60_000; waited += 50) {
+      child = Number(/^child (\d+)$/mu.exec(output)?.[1] ?? 0);
+      if (!child) await sleep(50);
+    }
+    assert.ok(child, `${name}: the child did not start:\n${output}`);
+    // On Windows too, kill() ends this process only, as the task manager does.
+    parent.kill("SIGKILL");
+    await parentExited;
+    if (!options.includes("ask")) {
+      for (let waited = 0; !recorded().includes("disconnected") && waited < 10_000; waited += 50) await sleep(50);
+      assert.match(recorded(), /disconnected/u, `${name}: the child's channel closed when its parent went:\n${output}`);
+      await sleep(500);
+      assert.equal(isRunning(child), true, `${name}: a child whose parent did not ask keeps running:\n${output}`);
+      assert.equal(recorded(), "disconnected\n", `${name}: and it did not start to stop`);
+      return;
+    }
+    for (let waited = 0; isRunning(child) && waited < 10_000; waited += 50) await sleep(50);
+    assert.equal(isRunning(child), false, `${name}: a child whose parent asked stops when it goes:\n${output}`);
+    // The piped child exits within its close, before its own listener records the closed channel.
+    const stopped = options.includes("piped") ? "SIGTERM\n" : "SIGTERM\ndisconnected\n";
+    assert.equal(recorded(), stopped, `${name}: once, the way SIGTERM stops it:\n${output}`);
+    if (options.includes("stop")) {
+      assert.doesNotMatch(
+        output,
+        /"level":(?:40|50|60)/u,
+        `${name}: a graceful quit's closed channel warns of nothing`,
+      );
+    }
+  } finally {
+    // A failure before the kill leaves the parent running.
+    if (parent.exitCode === null && parent.signalCode === null) parent.kill("SIGKILL");
+    await parentExited;
+    const forked = Number(/^forked (\d+)$/mu.exec(output)?.[1] ?? 0);
+    if (forked && isRunning(forked)) process.kill(forked, "SIGKILL");
+  }
+}
+// allSettled, so every case cleans up its processes before the first failure is thrown.
+const lost = await Promise.allSettled([
+  loseParent([]),
+  loseParent(["ask"]),
+  loseParent(["ask", "stop"]),
+  loseParent(["ask", "piped"]),
+]);
+for (const result of lost) if (result.status === "rejected") throw result.reason;
+console.log("A server-like child stopped with the parent that asked for it, once, and kept running for any other.");
+
 const probe = createServer();
 await new Promise<void>((done) => probe.listen(0, "127.0.0.1", done));
 const address = probe.address();

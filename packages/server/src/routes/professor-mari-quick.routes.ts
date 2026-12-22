@@ -5,6 +5,7 @@ import { PROFESSOR_MARI_QUICK_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { getProfessorMariWorkspaceService } from "../services/professor-mari/workspace-agent.service.js";
 import { isSseReplyWritable, sendSseEvent, startSseKeepalive, startSseReply } from "./generate/sse.js";
 import { logger } from "../lib/logger.js";
+import { NotAvailableOnDeviceError } from "../lib/app-error.js";
 import { QuickEditConflictError } from "../services/professor-mari/quick-edit-proposal.js";
 import { classifyQuickAnswerError } from "../services/professor-mari/quick-answer-error.js";
 import { MIN_GROUNDING_SCORE, searchCanonicalDocumentation } from "../services/professor-mari/documentation-tools.js";
@@ -96,6 +97,8 @@ export async function professorMariQuickRoutes(app: FastifyInstance) {
         return await getProfessorMariWorkspaceService(app).applyQuickEditProposal(request.params.id);
       } catch (error) {
         if (error instanceof QuickEditConflictError) return reply.status(409).send({ error: error.message });
+        // Off on this device (#11270): the error handler answers it with its reason.
+        if (error instanceof NotAvailableOnDeviceError) throw error;
         logger.error(error, "Quick edit proposal apply failed");
         return reply.status(500).send({ error: "Quick edit could not be applied." });
       }

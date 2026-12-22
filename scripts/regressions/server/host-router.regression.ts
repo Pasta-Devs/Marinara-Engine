@@ -21,7 +21,7 @@ const { default: multipart } = await import("../../../packages/server/node_modul
 const { z } = await import("../../../packages/server/node_modules/zod/index.js");
 const { HostRouter, HostRouterUnsupportedError } = await import("../../../packages/server/src/host-router/index.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
-const { AppError } = await import("../../../packages/server/src/lib/app-error.js");
+const { AppError, NotAvailableOnDeviceError } = await import("../../../packages/server/src/lib/app-error.js");
 const sse = await import("../../../packages/server/src/routes/generate/sse.js");
 const { startFakeProvider } = await import("../fixtures/fake-provider.js");
 
@@ -311,6 +311,10 @@ function probes(app: Any, options: { appErrorHandler: boolean }) {
       p.get("/app-error", async () => {
         throw new AppError(504, "generation_timeout", "Too slow", { seconds: 2, task: "video" } as Any);
       });
+      // A platform module's web version refuses with this on a phone.
+      p.get("/not-on-device", async () => {
+        throw new NotAvailableOnDeviceError("Opening folders");
+      });
       p.get("/error-headers", async () => {
         throw Object.assign(new Error("teapot"), { statusCode: 418, headers: { "x-error": "1" } });
       });
@@ -517,6 +521,10 @@ function probes(app: Any, options: { appErrorHandler: boolean }) {
       outer.get("/passed-up", async () => {
         throw Object.assign(new Error("parent handles"), { statusCode: 400 });
       });
+      // A route's own error handler passes a refusal up, as routes/multiplayer.routes.ts does.
+      outer.get("/refused", async () => {
+        throw new NotAvailableOnDeviceError("Joining a room");
+      });
       await outer.register(
         async (inner: Any) => {
           inner.addHook("onRequest", async (request: Any, reply: Any) => {
@@ -644,6 +652,7 @@ const probeCases: Probe[] = [
   { url: "/p/status-error" },
   { url: "/p/zod" },
   { url: "/p/app-error" },
+  { url: "/p/not-on-device" },
   { url: "/p/error-headers" },
   { url: "/p/kept-status" },
   { url: "/p/send-error" },
@@ -668,6 +677,7 @@ const probeCases: Probe[] = [
   { url: "/outer/here" },
   { url: "/outer/handled" },
   { url: "/outer/passed-up" },
+  { url: "/outer/refused" },
   { url: "/outer/inner/deep" },
   { url: "/outer/inner/stop" },
   { url: "/outer/inner/inner-error" },
@@ -1017,7 +1027,8 @@ const [
 /**
  * app.ts's request pipeline on the router: the same hooks in the same order, the same error handler and routes. Left
  * out: @fastify/cors (the page's requests are same-origin), @fastify/static (reply.sendFile is refused), startup work
- * that is not request handling (seeding, migrations, packages, schedulers) and the inline /api/health route.
+ * that is not request handling (seeding, migrations, packages, schedulers) and /api/health (routes/health.routes.ts,
+ * which web-core-refused-callers.regression.ts runs on the router built for a phone).
  */
 async function buildHostApp() {
   const uploadLimit = 256 * 1024 * 1024;
@@ -1270,6 +1281,22 @@ const cases = [
     name: "probe routes answer alike with app.ts's error handler",
     run: async () => {
       for (const probe of probeCases) await same(withAppHandler.fastify, withAppHandler.router, probe);
+    },
+  },
+  {
+    name: "a feature this device does not have answers 501 with its reason and code on both hosts",
+    run: async () => {
+      for (const [url, feature] of [
+        ["/p/not-on-device", "Opening folders"],
+        ["/outer/refused", "Joining a room"],
+      ]) {
+        const answer = await same(withAppHandler.fastify, withAppHandler.router, { url });
+        assert.equal(answer.status, 501, url);
+        assert.deepEqual(JSON.parse(answer.body), {
+          error: `${feature} is not available on this device.`,
+          code: "ERR_NOT_AVAILABLE_ON_DEVICE",
+        });
+      }
     },
   },
   {

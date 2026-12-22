@@ -1,0 +1,15 @@
+# Platform modules the phone build runs as they are (#11270), one path relative to packages/server/src/platform/ per
+# line. Their Node built-ins go to the stand-ins in node/, so their file work runs on the phone's files
+# (device-files.ts) with no web version of their own. scripts/web-core-switch.mjs bundles each listed module itself, and
+# scripts/probe-web-core.mjs reports it as running unchanged. A module with a web version in this folder is not listed.
+atomic-write.ts
+background-library-organization-file.ts
+clear-data-files.ts
+data-layout.ts
+durable-file.ts
+files.ts
+folder-file-store.ts
+package-documentation-cache.ts
+parameter-refusals-file.ts
+shard-file-names.ts
+toapis-task-receipts.ts

@@ -1,6 +1,7 @@
-// The Claude Agent SDK's package files, the Claude Code build it brings, and the version a Claude Code program reports
-// (#10605). services/llm/providers/claude-subscription/installed-cli.ts decides which Claude Code build to use.
-import { execFile } from "node:child_process";
+// The Claude Agent SDK's package files, the Claude Code build it brings, the version a Claude Code program reports
+// (#10605), and its sign-in commands run without a terminal (#11270).
+// services/llm/providers/claude-subscription/installed-cli.ts decides which Claude Code build to use.
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { access } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -29,6 +30,87 @@ export async function readCommandVersionOutput(path: string): Promise<string> {
     maxBuffer: 64 * 1024,
   });
   return stdout;
+}
+
+/** How a Claude Code command ended. */
+export interface ClaudeCodeCommandEnd {
+  /** Its exit code, or null when a signal ended it. */
+  code: number | null;
+  /** What it printed, when the caller asked for it (at most 64 KB). */
+  stdout: string;
+  /** The end of what it wrote to stderr (at most 4 KB). */
+  stderr: string;
+}
+
+export interface ClaudeCodeCommand {
+  /** Settles once the process has exited. Rejects when it could not start. */
+  readonly ended: Promise<ClaudeCodeCommandEnd>;
+  /** Asks the process to stop, and kills it if it is still running five seconds later. Safe to call again. */
+  stop(): void;
+}
+
+const STDOUT_LIMIT = 64 * 1024;
+const STDERR_TAIL = 4 * 1024;
+const KILL_AFTER_MS = 5_000;
+const running = new Set<ChildProcess>();
+let stopOnExit = false;
+
+/**
+ * Runs Claude Code with these arguments and no terminal: stdin is empty, and stdout is read only when `readStdout` is
+ * set, since a sign-in prints its one-time address there. A command still running when the server's process exits,
+ * whatever ends it, is stopped then.
+ */
+export function runClaudeCodeCommand(
+  program: string,
+  args: readonly string[],
+  { readStdout = false }: { readStdout?: boolean } = {},
+): ClaudeCodeCommand {
+  if (!stopOnExit) {
+    stopOnExit = true;
+    process.on("exit", () => {
+      for (const child of running) child.kill();
+    });
+  }
+  const child = spawn(program, args, { stdio: ["ignore", readStdout ? "pipe" : "ignore", "pipe"], windowsHide: true });
+  running.add(child);
+  let stdout = "";
+  let stderr = "";
+  child.stdout?.setEncoding("utf8").on("data", (chunk: string) => {
+    if (stdout.length < STDOUT_LIMIT) stdout += chunk.slice(0, STDOUT_LIMIT - stdout.length);
+  });
+  child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
+    const text = stderr + chunk;
+    // A cut can start inside a word; drop that piece, so no part of a long code survives it.
+    stderr = text.length > STDERR_TAIL ? text.slice(-STDERR_TAIL).replace(/^\S*/u, "") : text;
+  });
+  let exited = false;
+  const ended = new Promise<ClaudeCodeCommandEnd>((resolve, reject) => {
+    const finish = () => {
+      running.delete(child);
+      resolve({ code: child.exitCode, stdout, stderr });
+    };
+    child.once("error", (error) => {
+      running.delete(child);
+      reject(error);
+    });
+    // A program it started (the browser) may hold its output open; the exit decides, with a moment for the last output.
+    child.once("exit", () => {
+      exited = true;
+      setTimeout(finish, 1_000).unref();
+    });
+    child.once("close", finish);
+  });
+  ended.catch(() => undefined);
+  return {
+    ended,
+    stop() {
+      if (exited || child.exitCode !== null || child.signalCode !== null) return;
+      child.kill();
+      setTimeout(() => {
+        if (!exited) child.kill("SIGKILL");
+      }, KILL_AFTER_MS).unref();
+    },
+  };
 }
 
 /** Claude Code's file name inside a platform package. */

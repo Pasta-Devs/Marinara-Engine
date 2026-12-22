@@ -3,8 +3,10 @@
 // It bundles the core for the browser with esbuild, starting from the route table and the start-up work that app.ts and
 // index.ts do apart from Fastify and listening, through the phone build's switch (scripts/web-core-switch.mjs) in probe
 // mode: an import into packages/server/src/platform/ follows the module's web version in platform-web/ when there is
-// one and is recorded otherwise, a Node built-in goes to its stand-in, and the packages a phone never loads to a stub.
-// It reports the platform modules the core reaches, which have a web version and what a phone needs of each, Node
+// one, or the module itself when platform-web/runs-unchanged.txt lists it, and is recorded otherwise; a Node built-in
+// goes to its stand-in, and the packages a phone never loads to a stub.
+// It reports the platform modules the core reaches, which have a web version or run unchanged and what a phone needs of
+// each, Node
 // built-ins without a stand-in and Node globals the switch does not supply, every npm package and whether it runs in a
 // browser, code the page cannot load as is, and the bundle's size.
 // It reports and never fails a build: node scripts/probe-web-core.mjs [--json] [--out <file.json>]
@@ -788,7 +790,14 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
   const platform = new Map();
   const recordPlatformUse = (module, importer, names, fromCore) => {
     if (!platform.has(module)) {
-      platform.set(module, { names: new Set(), importers: new Set(), fromCore: false, webVersion: null, lacks: [] });
+      platform.set(module, {
+        names: new Set(),
+        importers: new Set(),
+        fromCore: false,
+        webVersion: null,
+        runsUnchanged: false,
+        lacks: [],
+      });
     }
     const use = platform.get(module);
     for (const name of names) use.names.add(name);
@@ -797,11 +806,12 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
   };
   const platformEdges = [
     ...found.webVersions,
+    ...found.unchanged.map((entry) => ({ ...entry, webVersion: null, runsUnchanged: true })),
     ...found.missing
       .filter((entry) => entry.kind === "platform")
       .map((entry) => ({ ...entry, webVersion: entry.file })),
   ];
-  for (const { importer, specifier, module, webVersion, names: lacks } of platformEdges) {
+  for (const { importer, specifier, module, webVersion, runsUnchanged, names: lacks } of platformEdges) {
     const names = (facts.get(importer)?.imports ?? [])
       .filter((imported) => imported.specifier === specifier)
       .flatMap((imported) => imported.names);
@@ -809,6 +819,7 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
     else if (!platform.has(module)) recordPlatformUse(module, importer, [], false);
     const use = platform.get(module);
     use.webVersion ??= webVersion ?? null;
+    use.runsUnchanged ||= runsUnchanged === true;
     use.lacks = sorted(new Set([...use.lacks, ...(lacks ?? [])]));
   }
   for (const start of entryPoints.startImports) {
@@ -829,6 +840,7 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
         offCapability: capabilityOf(module)?.id ?? null,
         reachedFromCore: use.fromCore,
         webVersion: use.webVersion,
+        runsUnchanged: use.runsUnchanged,
         webVersionLacks: use.lacks,
         names: sorted(use.names),
         importers: sorted(use.importers),
@@ -866,9 +878,10 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
     else standIns.get(builtin).firstParty.add(importer);
   }
   // The Node built-ins first-party files import outside platform/, read from their source, with the names used, the
-  // ones still without a stand-in and one chain from an entry point. platform-web/ is the stand-ins' own folder.
+  // ones still without a stand-in and one chain from an entry point. platform-web/ is the stand-ins' own folder, and
+  // a platform module that runs unchanged is bundled with its own imports, which are the platform's business.
   const nodeImports = firstParty
-    .filter((file) => !file.startsWith(PLATFORM_WEB))
+    .filter((file) => !file.startsWith(PLATFORM_WEB) && !file.startsWith(PLATFORM))
     .map((file) => {
       const names = {};
       for (const imported of facts.get(file).imports) {
@@ -971,6 +984,7 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
   const guardedCounts = Object.fromEntries(NODE_GLOBALS.map((name) => [name, 0]));
   const globalFiles = [];
   for (const [file, { globals, guarded }] of facts) {
+    if (file.startsWith(PLATFORM)) continue;
     for (const [name, count] of Object.entries(globals)) globalCounts[name] += count;
     for (const [name, count] of Object.entries(guarded)) guardedCounts[name] += count;
     const total = Object.values(globals).reduce((sum, count) => sum + count, 0);
@@ -982,7 +996,10 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
   const notSupplied = Object.entries(globalCounts).filter(([name]) => !supplied.has(name));
   // The web versions in platform-web/ are left out: they are what answers these calls.
   const timerHandleFiles = [...facts]
-    .filter(([file, { timerHandleCalls }]) => timerHandleCalls > 0 && !file.startsWith(PLATFORM_WEB))
+    .filter(
+      ([file, { timerHandleCalls }]) =>
+        timerHandleCalls > 0 && !file.startsWith(PLATFORM_WEB) && !file.startsWith(PLATFORM),
+    )
     .map(([file, { timerHandleCalls }]) => ({
       file,
       calls: timerHandleCalls,
@@ -1067,6 +1084,7 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
   const nodeOnly = packageList.filter((entry) => entry.runs === "node-only");
   const byNeed = (need) => platformModules.filter((module) => module.need === need).length;
   const hasWebVersion = (module) => module.webVersion !== null && module.webVersionLacks.length === 0;
+  const ready = (module) => hasWebVersion(module) || module.runsUnchanged;
   const stubbed = new Map();
   for (const { package: name, importer, kind } of found.nodeOnlyPackages) {
     if (!stubbed.has(name)) stubbed.set(name, []);
@@ -1086,7 +1104,8 @@ function analyze({ root, result, unresolved, found, entryPoints }) {
         unclassified: byNeed("unclassified"),
       },
       platformModulesWithWebVersion: platformModules.filter(hasWebVersion).length,
-      platformModulesWithoutWebVersion: platformModules.filter((module) => !hasWebVersion(module)).length,
+      platformModulesRunningUnchanged: platformModules.filter((module) => module.runsUnchanged).length,
+      platformModulesWithoutWebVersion: platformModules.filter((module) => !ready(module)).length,
       nodeBuiltinsWithoutStandIn: new Set(missingBuiltins.map((entry) => entry.builtin)).size,
       nodeBuiltinsWithoutStandInWithCapabilitiesOff: new Set(
         missingBuiltins.filter((entry) => entry.reachedFromCore).map((entry) => entry.builtin),
@@ -1190,7 +1209,8 @@ export function formatSummary(report) {
     `Platform modules reached: ${totals.platformModulesReached} of ${totals.platformModulesTotal} (web version ` +
       `${needs.web}, off switch ${needs.off}, nothing ${needs.none}, unclassified ${needs.unclassified}); ` +
       `${totals.platformModulesWithWebVersion} have their web version in platform-web/, ` +
-      `${totals.platformModulesWithoutWebVersion} still lack one.`,
+      `${totals.platformModulesRunningUnchanged} run unchanged on the stand-ins (platform-web/runs-unchanged.txt), ` +
+      `${totals.platformModulesWithoutWebVersion} still lack a web version.`,
     `Node built-in imports outside platform/: ${totals.nodeImportsOutsidePlatform} in ` +
       `${totals.nodeImportFilesOutsidePlatform} files; ${totals.nodeImportsWithoutStandIn} still without a stand-in.`,
     `Node built-ins the bundle imports without a stand-in, packages included: ${totals.nodeBuiltinsWithoutStandIn}; ` +
@@ -1225,7 +1245,7 @@ export function formatSummary(report) {
     for (const module of report.platform.modules.filter((entry) => entry.group === group.group)) {
       const from = module.reachedFromCore ? "" : " (drops out with the off capabilities)";
       const lacks = module.webVersionLacks.length > 0 ? ` lacks ${module.webVersionLacks.join(", ")}` : "";
-      const web = module.webVersion ? ` [web version${lacks}]` : "";
+      const web = module.webVersion ? ` [web version${lacks}]` : module.runsUnchanged ? " [runs unchanged]" : "";
       lines.push(
         `    ${short(module.module)}${web}${from}: ${counted(module.importers.length, "importer")}; ` +
           `${listed(module.names, 8) || "side effects only"}`,

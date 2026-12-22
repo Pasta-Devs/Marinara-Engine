@@ -1404,6 +1404,8 @@ export class FileTableDiskStore extends FileTableStore {
           for (const fileName of dataFiles) {
             const encoded = fileName.slice(0, -".json".length);
             const path = join(dir, fileName);
+            // A host whose reads are asynchronous makes each shard readable first (#11270); Node never waits here.
+            if (this.waitForShardFiles) await this.waitForShardFiles([{ table, name: encoded }]);
             const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(path, [], Array.isArray);
             const parsedRows = Array.isArray(value) ? value : [];
             const usableRows = parsedRows.filter(isRecord);
