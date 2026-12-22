@@ -4,9 +4,10 @@
 // - every platform module the core reaches has a web version, runs unchanged (platform-web/runs-unchanged.txt) or is
 //   left out with a reason (LEFT_OUT_OF_PHONE_BUILD), and none is on both lists;
 // - an avatar upload and a gallery upload (platform/card-media-files.ts) read back;
-// - a backup is made, listed and downloaded (backup/backup-route-files.ts, profile-archive.ts, stored-zip.ts), and a
-//   profile ZIP exported, and Node opens each archive; none holds the layer's temporary folder, where the download is
-//   built, and that folder is empty again once the download is sent;
+// - a backup is made, listed and downloaded (backup/backup-route-files.ts, profile-archive.ts, stored-zip.ts), an
+//   automatic backup written (backup/automatic-backup-write.ts) and a profile ZIP exported, and Node opens each
+//   archive; none holds the layer's temporary folder, where the download is built, and that folder is empty again once
+//   the download is sent;
 // - an Experience file is imported (capability-package-folders.ts's exclusive creation) and its file served;
 // - with a 200 MiB file in the data folder, a backup download is built and read back with the most bytes the page held
 //   asserted.
@@ -284,6 +285,35 @@ try {
           names.join(", "),
         );
         assert.ok(!names.some(inTemporary));
+      },
+    },
+    {
+      name: "an automatic backup is written once switched on, built in the temporary folder, and Node opens it",
+      run: async () => {
+        const { core, entry } = started!;
+        const switched = await ask(core, "PUT", "/api/backup/automatic", { enabled: true, frequency: "daily" });
+        assert.equal(switched.status, 200, switched.text);
+        // Switching it on starts one; its status says when it is done.
+        let status: Any;
+        for (let tries = 0; tries < 400; tries += 1) {
+          status = (await ask(core, "GET", "/api/backup/automatic")).json;
+          if (status?.lastBackupAt || status?.lastError) break;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        assert.equal(status.lastError ?? null, null, status.lastError);
+        assert.ok(status.lastBackupAt, "the automatic backup ran");
+        await entry.flushDeviceFiles();
+        const archive = backend.files.get("backups/marinara-automatic-backup.zip");
+        assert.ok(archive, "the archive is in the backups folder");
+        const names = entryNames(Buffer.from(archive));
+        assert.ok(
+          names.some((name) => name.endsWith(made.avatar!.split("/").pop()!)),
+          names.join(", "),
+        );
+        assert.ok(!names.some(inTemporary), names.join(", "));
+        assert.deepEqual(storedUnder(backend, TEMPORARY), [TEMPORARY], "its working folder is gone");
+        const off = await ask(core, "PUT", "/api/backup/automatic", { enabled: false, frequency: "daily" });
+        assert.equal(off.status, 200, off.text);
       },
     },
     {
