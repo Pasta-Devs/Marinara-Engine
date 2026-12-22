@@ -178,7 +178,7 @@ try {
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
-      files: ["main.mjs", "take-over.mjs"],
+      files: ["main.mjs", "move-data.mjs", "take-over.mjs"],
       extraResources: [
         { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
         {

@@ -1,0 +1,394 @@
+// @ts-check
+// Moving the installed app's data folder to another place (#11270, desktop/README.md "Moving the data folder"). It
+// uses the first run's checked copy (take-over.mjs): the data is copied into a folder beside the new place, every file
+// is checked, and one rename puts the copy in place. Nothing in the old folder is written to, moved or deleted until
+// the person says that it may go, which main.mjs asks once the server runs on the new folder. removeFolder is the only
+// thing here that deletes, and it never follows a link. This file has no Electron imports: main.mjs asks the questions,
+// has the words, and stops and starts the server.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
+import { lstat, readdir, readlink, realpath, rmdir, stat, symlink, unlink } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+  APP_OWN,
+  copyPlanned,
+  envLine,
+  freeSpace,
+  FROM_ROOT,
+  FROM_SERVER,
+  holdsLease,
+  isInside,
+  overlap,
+  PROGRAMS,
+  renameTrying,
+  roomNeeded,
+  SERVER_LINK,
+  syncCopy,
+  syncRenames,
+  TakeOverError,
+  walk,
+  withLinksResolved,
+  withoutCase,
+} from "./take-over.mjs";
+
+/**
+ * @typedef {import("./take-over.mjs").CopyPlan} CopyPlan
+ * @typedef {{ bytes: number, files: number, links: string[] }} Measured
+ * @typedef {{ reason: "same-place", folder: string, current: string }
+ *   | { reason: "in-program", folder: string, program: string }
+ *   | { reason: "unreadable", folder: string, detail: string }
+ *   | { reason: "unwritable", folder: string, detail: string }
+ *   | { reason: "environment", key: string, value: string }
+ *   | { reason: "no-room", needed: number, free: number }
+ *   | { reason: "room-unknown", detail: string }} PlaceRefusal
+ * @typedef {{ folder: string, offer: string, empty: boolean }} PlaceOffer A new folder in the chosen one, which cannot
+ *   hold the data itself: it is not empty, or it is empty but nothing can be renamed onto it (the top of a drive).
+ */
+
+/** The folder the app offers to make in a chosen folder that cannot hold the data itself. */
+const NEW_FOLDER = "Marinara Engine Data";
+/** Settings that name a path, which a relative one starts at the data folder. */
+const PATHS = new Set([...FROM_ROOT, ...FROM_SERVER, "FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR"]);
+
+const messageOf = (/** @type {unknown} */ error) => String(/** @type {Error} */ (error)?.message ?? error);
+
+/**
+ * Why the app cannot use a data folder it remembers, or null when it can: it is not there, it cannot be read, or it
+ * holds no data (an empty mount point stays behind when a drive is not connected).
+ * @param {string} folder
+ * @returns {string | null}
+ */
+export function folderProblem(folder) {
+  try {
+    return readdirSync(folder).some((name) => !APP_OWN.has(name)) ? null : "It holds no data.";
+  } catch (error) {
+    const { code } = /** @type {NodeJS.ErrnoException} */ (error);
+    return code === "ENOENT" ? "It is not there." : `It cannot be read: ${messageOf(error)}.`;
+  }
+}
+
+/**
+ * The rest of a path below `folder` ("" for the folder itself), or null when it is outside: by the paths alone, then
+ * with links resolved.
+ * @param {string} folder
+ * @param {string} path
+ */
+export function placeIn(folder, path) {
+  for (const real of [resolve, withLinksResolved]) {
+    const [outer, inner] = [real(folder), real(path)];
+    if (isInside(withoutCase(inner), withoutCase(outer))) return inner.slice(outer.length);
+  }
+  return null;
+}
+
+/**
+ * Everything a folder holds, for the messages. The server may be running, so a file that goes away meanwhile is not
+ * counted. Links are listed, except the ones the server makes itself, and never followed.
+ * @param {string} folder
+ * @returns {Promise<Measured>}
+ */
+export async function measure(folder) {
+  /** @type {Measured} */
+  const found = { bytes: 0, files: 0, links: [] };
+  const look = async (/** @type {string} */ at, /** @type {string} */ below) => {
+    for (const name of await readdir(at).catch(() => [])) {
+      const stats = await lstat(join(at, name)).catch(() => null);
+      if (stats?.isDirectory()) await look(join(at, name), `${below}${name}/`);
+      else if (stats?.isSymbolicLink()) found.links.push(...(SERVER_LINK.test(below + name) ? [] : [below + name]));
+      else if (stats) {
+        found.files++;
+        found.bytes += stats.size;
+      }
+    }
+  };
+  await look(folder, "");
+  return found;
+}
+
+/** Why no folder can be made in this one, or null: it makes one and removes it. @param {string} folder */
+function cannotMakeFolderIn(folder) {
+  try {
+    rmdirSync(mkdtempSync(join(folder, ".marinara-")));
+    return null;
+  } catch (error) {
+    return messageOf(error);
+  }
+}
+
+/**
+ * Checks a folder the person chose as the new place, before anything stops or is copied: the folder itself when it is
+ * empty (or not there yet), a new folder in it to offer when it cannot hold the data itself, or why it cannot be used.
+ * @param {string} picked
+ * @param {object} app
+ * @param {string} app.dataDir the data folder in use
+ * @param {string} app.storageDir the store's folder, which FILE_STORAGE_DIR can put outside it
+ * @param {string} app.programFolder
+ * @param {NodeJS.ProcessEnv} app.env
+ * @returns {Promise<{ refusal: PlaceRefusal } | PlaceOffer | { to: string, size: Measured }>}
+ */
+export async function prepareMove(picked, { dataDir, storageDir, programFolder, env }) {
+  let to = resolve(picked);
+  // A link to a folder: the folder itself, because the copy is renamed onto it.
+  if ((await lstat(to).catch(() => null))?.isSymbolicLink()) to = await realpath(to).catch(() => to);
+  if (overlap(to, dataDir)) return { refusal: { reason: "same-place", folder: to, current: dataDir } };
+  if (placeIn(storageDir, to) !== null) {
+    return { refusal: { reason: "same-place", folder: to, current: storageDir } };
+  }
+  if (placeIn(programFolder, to) !== null) {
+    return { refusal: { reason: "in-program", folder: to, program: programFolder } };
+  }
+  /** @type {string[] | null} */
+  let names = null;
+  try {
+    names = await readdir(to);
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") {
+      return { refusal: { reason: "unreadable", folder: to, detail: messageOf(error) } };
+    }
+  }
+  const beside = dirname(to);
+  if (names) {
+    // The copy is made beside the new place and renamed onto it, which the top of a drive does not allow.
+    const top =
+      beside === to || (await stat(to)).dev !== (await stat(beside)).dev || cannotMakeFolderIn(beside) !== null;
+    if (names.length > 0 || top) {
+      const detail = cannotMakeFolderIn(to);
+      if (detail) return { refusal: { reason: "unwritable", folder: to, detail } };
+      let offer = join(to, NEW_FOLDER);
+      for (let next = 2; existsSync(offer); next++) offer = join(to, `${NEW_FOLDER} ${next}`);
+      return { folder: to, offer, empty: names.length === 0 };
+    }
+  } else {
+    const detail = cannotMakeFolderIn(beside);
+    if (detail) return { refusal: { reason: "unwritable", folder: beside, detail } };
+  }
+  // A path in the environment that would name another place afterwards: only the person can change it.
+  for (const key of PATHS) {
+    const value = env[key];
+    if (value !== undefined && movedValue(key, value, dataDir, to) !== value) {
+      return { refusal: { reason: "environment", key, value } };
+    }
+  }
+  const size = await measure(dataDir);
+  const noRoom = await roomRefusal(size.bytes, to);
+  return noRoom ? { refusal: noRoom } : { to, size };
+}
+
+/**
+ * Why the disk of the new place cannot take a copy of this size, or null.
+ * @param {number} bytes
+ * @param {string} to
+ * @returns {Promise<PlaceRefusal | null>}
+ */
+export async function roomRefusal(bytes, to) {
+  try {
+    const [needed, free] = [roomNeeded(bytes), await freeSpace(dirname(to))];
+    return free < needed ? { reason: "no-room", needed, free } : null;
+  } catch (error) {
+    return { reason: "room-unknown", detail: messageOf(error) };
+  }
+}
+
+/**
+ * Everything the move copies: the whole data folder with its .env and its logs. Left out are the store's writer lease,
+ * the packages' runtime copies and their links to the server's node_modules, which the server makes again. Every file
+ * is read back and compared, not only the store's as in the first run, because the old folder may be removed after it.
+ * The server must have stopped.
+ * @param {string} dataDir
+ * @param {string} storageDir
+ * @returns {Promise<CopyPlan>}
+ */
+export async function planMove(dataDir, storageDir) {
+  /** @type {CopyPlan} */
+  const plan = { folders: [], files: [], links: [], others: [], bytes: 0 };
+  const lease = join(storageDir, ".writer-lease");
+  await walk(dataDir, "", plan, (to, from) => to === "capability-runtime-snapshots" || from === lease);
+  for (const file of plan.files) file.hashed = true;
+  return plan;
+}
+
+/**
+ * Makes the folder beside the new place that the copy goes into until it is whole. It is always a new one, so removing
+ * it later cannot take anything else with it.
+ * @param {string} to
+ */
+export function makeCopyFolder(to) {
+  for (let next = 1; ; next++) {
+    const folder = `${to}.incoming${next === 1 ? "" : `-${next}`}`;
+    try {
+      mkdirSync(folder, { mode: 0o700 });
+      return folder;
+    } catch (error) {
+      if (/** @type {NodeJS.ErrnoException} */ (error).code !== "EEXIST") throw error;
+    }
+  }
+}
+
+/** Whether a path the settings file remembers can be a folder that makeCopyFolder made. @param {string} path */
+export const isCopyFolder = (path) => /\.incoming(?:-\d+)?$/u.test(path);
+
+/**
+ * Copies the data folder into `copy`, checks it and writes it through to the disk, ready for putMoveInPlace. Links are
+ * made again. A path into the old folder, in a link, in the .env or in a Python environment's pyvenv.cfg (the local
+ * model runtimes), names the same file in the new one. Returns the .env settings that changed. Throws when anything
+ * fails or `signal` cancels it; the caller removes `copy`.
+ * @param {object} move
+ * @param {CopyPlan} move.plan
+ * @param {string} move.from
+ * @param {string} move.to
+ * @param {string} move.copy
+ * @param {string} move.storageDir
+ * @param {(text: string) => Record<string, string>} move.parse the server's own .env reader
+ * @param {AbortSignal} move.signal
+ * @param {(copied: { bytes: number, files: number }) => void} move.onProgress
+ */
+export async function copyDataFolder({ plan, from, to, copy, storageDir, parse, signal, onProgress }) {
+  await copyPlanned(plan, copy, signal, onProgress);
+  for (const link of plan.links) await makeLinkAgain(link, { from, to, copy });
+  /** @type {string[]} */
+  let changed = [];
+  for (const file of plan.files) {
+    const own = file.to === ".env";
+    if (!own && basename(file.to) !== "pyvenv.cfg") continue;
+    const path = join(copy, ...file.to.split("/"));
+    const before = readFileSync(path, "utf8");
+    const after = own ? movedSettings(before, from, to, parse) : { text: movedPythonHome(before, from, to), changed };
+    if (after.text !== before) writeFileSync(path, after.text);
+    ({ changed } = after);
+  }
+  await syncCopy(plan, copy, [], signal);
+  // A last look: an Engine started on the old folder meanwhile may have written after its files were copied.
+  if (holdsLease({ storageDir })) throw new TakeOverError("started");
+  signal.throwIfAborted();
+  return changed;
+}
+
+/**
+ * Makes a link of the old folder again in the copy. One that points into the old folder points into the new one, and
+ * one that points out of it keeps its target. On Windows a link to a folder becomes a junction, which needs no
+ * administrator and an absolute path.
+ * @param {string} link
+ * @param {{ from: string, to: string, copy: string }} move
+ */
+async function makeLinkAgain(link, { from, to, copy }) {
+  const path = join(from, ...link.split("/"));
+  const named = await readlink(path);
+  const target = resolve(dirname(path), named);
+  const inside = placeIn(from, target);
+  const file = (await stat(path).catch(() => null))?.isFile() ?? false;
+  const junction = process.platform === "win32" && !file;
+  const again = inside === null ? target : isAbsolute(named) || junction ? join(to, inside) : named;
+  await symlink(again, join(copy, ...link.split("/")), junction ? "junction" : "file");
+}
+
+/**
+ * Where a path of a setting has to point after the move: one into the old folder to the same file in the new one, and
+ * a relative one that leads out of the old folder, where it started, to the same place in full. Everything else stays.
+ * @param {string} key
+ * @param {string} path
+ * @param {string} from
+ * @param {string} to
+ */
+function movedPath(key, path, from, to) {
+  const absolute = isAbsolute(path);
+  // A program named without a folder is found on PATH.
+  if (!absolute && (!PATHS.has(key) || (PROGRAMS.has(key) && !/[\\/]/u.test(path)))) return path;
+  const inside = placeIn(from, resolve(from, path));
+  if (inside !== null) return absolute ? join(to, inside) : path;
+  return absolute ? path : resolve(from, path);
+}
+
+/** @param {string} key @param {string} value @param {string} from @param {string} to */
+function movedValue(key, value, from, to) {
+  return (key === "IMPORT_ALLOWED_ROOTS" ? value.split(",") : [value])
+    .map((part) => {
+      const moved = movedPath(key, part.trim(), from, to);
+      return moved === part.trim() ? part : moved;
+    })
+    .join(",");
+}
+
+/**
+ * The .env after the move: every line stays as it is, except one whose path would name another place (movedPath).
+ * @param {string} text
+ * @param {string} from
+ * @param {string} to
+ * @param {(text: string) => Record<string, string>} parse
+ */
+function movedSettings(text, from, to, parse) {
+  /** @type {string[]} */
+  const changed = [];
+  for (const [key, value] of Object.entries(parse(text))) {
+    const moved = movedValue(key, value, from, to);
+    if (moved === value) continue;
+    const line = envLine(key, moved);
+    const lines = new RegExp(`^[ \\t]*(?:export[ \\t]+)?${key.replaceAll(".", "\\.")}[ \\t]*[=:].*$`, "gmu");
+    if (line) text = text.replace(lines, () => line);
+    // A line the server would read as something else could make it start on an empty store.
+    if (!line || parse(text)[key] !== moved)
+      throw new Error(`the path in the ${key} line of .env could not be changed`);
+    changed.push(key);
+  }
+  return { text, changed };
+}
+
+/** A Python environment's pyvenv.cfg with its paths into the old folder pointing into the new one. */
+const movedPythonHome = (/** @type {string} */ text, /** @type {string} */ from, /** @type {string} */ to) =>
+  text.replace(/^([\w-]+[ \t]*=[ \t]*)(.+)$/gmu, (_line, key, path) => key + movedPath("", path, from, to));
+
+/**
+ * Puts the whole, checked copy in the new place with one rename. A folder that is there must still be empty: removing
+ * it fails otherwise.
+ * @param {string} copy
+ * @param {string} to
+ */
+export function putMoveInPlace(copy, to) {
+  const chosen = existsSync(to);
+  if (chosen) rmdirSync(to);
+  try {
+    renameTrying(copy, to);
+  } catch (error) {
+    if (chosen) mkdirSync(to);
+    throw error;
+  }
+  syncRenames(dirname(to));
+}
+
+/**
+ * Removes a folder and everything in it, and nothing outside it: a link is removed without looking at what it points
+ * to (the folder itself too, when it is one), and another drive mounted inside is left. It goes on after a failure.
+ * Returns null when the folder is gone, or the first thing that could not be removed.
+ * @param {string} folder
+ * @returns {Promise<string | null>}
+ */
+export async function removeFolder(folder) {
+  /** @type {string | null} */
+  let failure = null;
+  const { dev } = await lstat(folder);
+  const remove = async (/** @type {string} */ path) => {
+    try {
+      const stats = await lstat(path);
+      if (!stats.isDirectory()) return await trying(() => unlink(path));
+      if (stats.dev !== dev) throw new Error(`${path} is on another drive`);
+      for (const name of await readdir(path)) await remove(join(path, name));
+      await trying(() => rmdir(path));
+    } catch (error) {
+      failure ??= messageOf(error);
+    }
+  };
+  await remove(folder);
+  return failure;
+}
+
+/** On Windows a scanner can hold a file a moment, so it is tried again for up to a second. @param {() => Promise<void>} action */
+async function trying(action) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await action();
+    } catch (error) {
+      const code = /** @type {NodeJS.ErrnoException} */ (error).code ?? "";
+      if (process.platform !== "win32" || attempt >= 10 || !["EPERM", "EBUSY", "EACCES"].includes(code)) throw error;
+      await sleep(100);
+    }
+  }
+}
