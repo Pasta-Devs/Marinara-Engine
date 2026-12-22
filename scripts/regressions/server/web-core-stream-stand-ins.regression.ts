@@ -5,7 +5,7 @@
 // ZIP writer (platform/zip-stream.ts) runs in the phone build, and its archives open on Node, and the host router built
 // for the phone sends its replies as Fastify sends Node's.
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, pbkdf2, randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import * as nodeStream from "node:stream";
@@ -94,6 +94,12 @@ async function within<T>(sequence: () => T | Promise<T>, seconds: number): Promi
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Waits until `condition` holds or `seconds` have passed; the comparison after it shows what never came. */
+async function waitFor(condition: () => boolean, seconds = 5) {
+  const deadline = Date.now() + seconds * 1000;
+  while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
 }
 
 /** Runs `sequence` on Node's modules and on the phone build's, and checks that a caller sees the same. */
@@ -757,12 +763,22 @@ await runNamedCases([
             const { log, watch } = eventLog();
             const zstream = zlib[kind]();
             watch(kind, zstream);
+            // Node's thread pool is kept busy for about 100 ms first, as other work on a busy machine keeps it.
+            const poolSize = Number(process.env.UV_THREADPOOL_SIZE) || 4;
+            for (let task = 0; task < poolSize; task += 1) {
+              pbkdf2("busy", "pool", 600_000, 32, "sha256", () => undefined);
+            }
             zstream.write(bytes, (error) => log.push(`write ${(error as Any)?.code ?? "done"}`));
             zstream.end(((error?: Any) => log.push(`end ${error?.code ?? "done"}`)) as () => void);
-            // Nobody reads, so the stream works until its readable side is full and then waits for a reader.
-            if (when !== "at once") await new Promise((resolve) => setTimeout(resolve, 50));
-            log.push(`waiting for a reader ${zstream.readableLength > 0}`);
+            // Nobody reads, so the stream works until its readable side is full and then waits for a reader. Node's
+            // zlib works on its thread pool, which can be busy, so this waits for the full side, not for a set time.
+            const full = () => zstream.readableLength >= zstream.readableHighWaterMark;
+            if (when !== "at once") await waitFor(full);
+            log.push(`waiting for a reader ${full()}`);
             zstream.destroy();
+            // Node calls back a write destroyed under it once its thread pool has done the work, after 'close'.
+            const ended = () => log.some((line) => line.startsWith("end "));
+            await waitFor(() => log.includes(`${kind} close`) && (when !== "at once" || ended()));
             await new Promise((resolve) => setTimeout(resolve, 20));
             results[`${kind} ${when}`] = log;
           }
