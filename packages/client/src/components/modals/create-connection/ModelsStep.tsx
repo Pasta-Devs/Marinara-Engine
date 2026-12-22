@@ -302,7 +302,13 @@ export function ModelsStep(props: ModelsStepProps) {
             ? { ok: false, message: t("connections.add.decisionNoLogprobs") }
             : { ...decisionConnectionTestMessage(t, tested), ok: tested.success };
       } else {
-        audioVoice ??= await saveFirstVoice(row.id, (data) => updateRow.mutateAsync(data));
+        // A typed ID that NanoGPT does not list is tested and kept with "alloy". With no voice saved, it would speak
+        // with whatever voice the Text to Speech settings hold.
+        audioVoice ??= await saveFirstVoice(
+          row.id,
+          (data) => updateRow.mutateAsync(data),
+          props.pickerRow?.provider === "nanogpt" ? "alloy" : undefined,
+        );
         ttsService.preparePlayback();
         await ttsService.speak(t("connections.add.voiceTestSentence"), "add-connection-voice-test", {
           throwOnError: true,

@@ -23,7 +23,7 @@ const {
   SEARCH_ALIASES,
   SERVICE_GROUPS,
 } = await import("../../packages/client/src/components/modals/create-connection/shared.js");
-const { mediaRowFor } = await import("../../packages/client/src/lib/media-source.js");
+const { mediaRowFor, saveFirstVoice } = await import("../../packages/client/src/lib/media-source.js");
 const { mergeConnectionModelOptions } = await import("../../packages/client/src/lib/connection-model-selection.js");
 hooks.deregister();
 
@@ -163,6 +163,18 @@ try {
     await assert.rejects(rowFor("audio", nanoGpt, "Elevenlabs-V3", undefined, [saved(null)]));
   }
   assert.equal(deleted.length, 2);
+
+  // The Voice step tests a typed ID the list lacks with a voice of its own and saves it; a listed model keeps its first.
+  const kept = updated.length;
+  const save = async (data: { id: string; audioVoice: string }) => void updated.push(data);
+  assert.equal(await saveFirstVoice("typed", save, "alloy"), "alloy");
+  assert.equal(await saveFirstVoice("typed", save), null);
+  voiceList = () => Response.json({ voices: ["af_bella"], voiceOptions: [], fromProvider: true });
+  assert.equal(await saveFirstVoice("listed", save, "alloy"), "af_bella");
+  assert.deepEqual(updated.slice(kept), [
+    { id: "typed", audioVoice: "alloy" },
+    { id: "listed", audioVoice: "af_bella" },
+  ]);
 } finally {
   voicesFetch.mock.restore();
 }

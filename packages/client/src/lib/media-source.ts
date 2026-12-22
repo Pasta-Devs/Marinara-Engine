@@ -76,13 +76,17 @@ type Row = MediaSourceRow & {
   audioVoice?: string | null;
 };
 
-/** Saves the first voice a voice row's service lists for its model and returns it; null when it lists none. */
+/**
+ * Saves the first voice a voice row's service lists for its model and returns it. When it lists none, the row gets
+ * `unlisted`, or stays without a voice (null).
+ */
 export async function saveFirstVoice(
   id: string,
   updateRow: (data: { id: string; audioVoice: string }) => Promise<unknown>,
+  unlisted?: string,
 ) {
   const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(id)}`);
-  const voice = voices[0];
+  const voice = voices[0] ?? unlisted;
   if (!voice) return null;
   await updateRow({ id, audioVoice: voice });
   return voice;

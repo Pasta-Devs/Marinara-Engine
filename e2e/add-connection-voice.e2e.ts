@@ -287,10 +287,7 @@ test("Retrying a Voice selection cancels the older failed save refresh", async (
 });
 
 // #11356: NanoGPT's voices belong to one model, so the test, the model and its voice have to stay together.
-test("The Voice step keeps the NanoGPT model that passed its test, with its own voice @desktop-only", async ({
-  page,
-  request,
-}) => {
+test("The Voice step keeps the NanoGPT model that passed its test, with its own voice", async ({ page, request }) => {
   type VoiceRow = { id: string; provider: string; model: string; audioVoice: string | null; accountId: string };
   const listRows = async () => (await (await request.get("/api/connections")).json()) as VoiceRow[];
   const before = new Set((await listRows()).map((row) => row.id));
@@ -303,9 +300,7 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     return row && [row.model, row.audioVoice];
   };
   let finishSpeech = () => {};
-  const speech = new Promise<void>((resolve) => {
-    finishSpeech = resolve;
-  });
+  let speech = Promise.resolve();
   // One silent 8 kHz sample: a playable WAV file.
   const wav = Buffer.concat([
     Buffer.from("RIFF"),
@@ -339,9 +334,10 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
         },
       }),
     );
-    // As the server does: the first voice of the model the row holds now.
+    // As the server does: the first voice of the model the row holds now, and none for a model NanoGPT does not list.
     await page.route("**/api/tts/voices*", async (route) => {
-      const voices = [`${(await voiceRow())?.[0]} voice`];
+      const model = (await voiceRow())?.[0];
+      const voices = model === "typed-voice" ? [] : [`${model} voice`];
       await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: true, source: "openai" } });
     });
     await page.route("**/api/tts/speak", async (route) => {
@@ -364,9 +360,20 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     await expect(kokoro).toBeVisible();
     await expect(dialog.locator('[data-model-id="deepseek-chat"]')).toHaveCount(0);
 
+    // An ID typed by hand that NanoGPT does not list is tested and kept with a voice too.
+    const runTest = dialog.locator("[data-add-connection-job-test-run]");
+    await dialog.getByRole("searchbox").fill("typed-voice");
+    await dialog.locator("[data-model-use-typed]").click();
+    await runTest.click();
+    await expect(dialog.locator('[data-add-connection-job-test="ok"]')).toBeVisible();
+    expect(await voiceRow()).toEqual(["typed-voice", "alloy"]);
+
     // While the test sentence is on its way, no other model can take the row from it.
+    speech = new Promise<void>((resolve) => {
+      finishSpeech = resolve;
+    });
     await elevenLabs.click();
-    await dialog.locator("[data-add-connection-job-test-run]").click();
+    await runTest.click();
     await expect(kokoro).toBeDisabled();
     finishSpeech();
     await expect(dialog.locator('[data-add-connection-job-test="ok"]')).toBeVisible();
@@ -375,7 +382,7 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     // Another model tapped and not tested gives way to the one that passed, voice included.
     await kokoro.click();
     await expect.poll(voiceRow).toEqual(["Kokoro-82m", ""]);
-    await expect(dialog.locator("[data-add-connection-job-test-run]")).toBeEnabled();
+    await expect(runTest).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect.poll(voiceRow).toEqual(["Elevenlabs-V3", "Elevenlabs-V3 voice"]);
