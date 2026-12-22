@@ -9,11 +9,15 @@
 // type declarations, test folders, Electron's default app and Chromium's language files for languages the Engine does
 // not show.
 //
-// Usage: node package.mjs [--installers] [--out <folder>] [-- <extra pnpm deploy options>]
+// Usage: node package.mjs [--installers] [--out <folder>] [--sign <certificate> [--trial]] [-- <extra pnpm deploy options>]
+//        node package.mjs --installers --app <finished macOS app> [--out <folder>]
 // --installers also builds this system's installers from the same folder, for this machine's architecture (no
 // cross-builds: the server's native modules are installed for it): an NSIS installer on Windows, a dmg and a zip on
 // macOS, an AppImage and a deb on Linux, named Marinara-Engine-<version>-<system>-<arch>.<ext>. They are unsigned and
-// nothing is published. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
+// nothing is published. --sign signs the macOS app with hardened runtime and entitlements.mac.plist, by the SHA-1 hash
+// of a certificate in the keychain CSC_KEYCHAIN names; --trial is for a self-signed one (macos-signing.mjs makes both
+// keychains). --app makes the macOS installers from an app that is finished already, signed and notarized, and changes
+// nothing in it. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
 // after -- go to the pnpm deploy that installs the server's dependencies, for example --offline or --store-dir. It
 // prints the folder's size and its ten largest parts, and the installers' sizes.
 import { spawnSync } from "node:child_process";
@@ -29,7 +33,7 @@ import {
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
 
@@ -37,9 +41,14 @@ const desktop = import.meta.dirname;
 const root = join(desktop, "..");
 const args = process.argv.slice(2);
 const passThrough = args.includes("--") ? args.splice(args.indexOf("--")).slice(1) : [];
-const outIndex = args.indexOf("--out");
-const out = resolve(outIndex === -1 ? join(desktop, "dist") : (args[outIndex + 1] ?? ""));
+/** @param {string} name */
+const option = (name) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : null);
+const out = resolve(option("--out") ?? join(desktop, "dist"));
 const installers = args.includes("--installers");
+const certificate = option("--sign");
+if (certificate !== null && !/^[0-9A-F]{40}$/u.test(certificate)) {
+  throw new Error("--sign takes the SHA-1 hash of a certificate, as security find-identity prints it.");
+}
 // The app carries the Engine's version (the root package.json), not the desktop project's placeholder.
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 /**
@@ -57,6 +66,37 @@ for (const file of [
     process.stderr.write(`Missing ${file}. Build Marinara Engine first: pnpm build (in ${root})\n`);
     process.exit(1);
   }
+}
+
+/** What the packaged folder and the installers share. */
+const product = {
+  // The uninstall entry and the data folder follow from these two: they never change once people have installed.
+  appId: "net.marinaraengine.desktop",
+  productName: "Marinara Engine",
+  extraMetadata: { version },
+  directories: { output: out },
+  // electron-builder makes each system's icon from it: an icns needs at least 512 px, an ico 256 px.
+  icon: join(root, "packages/client/public/icon-512.png"),
+  // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
+  // and in CI on a tag it would look for a release to publish to.
+  publish: null,
+};
+/** @type {import("electron-builder").MacConfiguration} */
+const mac = { identity: null, target: ["dmg", "zip"], artifactName: artifactName("macos") };
+/** @param {string[]} artifacts */
+const installersOf = (artifacts) =>
+  // Not the update block maps electron-builder writes beside some installers.
+  artifacts.filter((file) => /^Marinara-Engine-.+\.(exe|dmg|zip|AppImage|deb)$/u.test(basename(file)));
+
+const finishedApp = option("--app");
+if (finishedApp !== null) {
+  const prepackaged = resolve(finishedApp);
+  if (!installers || !existsSync(join(prepackaged, "Contents/Info.plist"))) {
+    throw new Error("--app takes a macOS app and goes with --installers.");
+  }
+  const artifacts = await build({ projectDir: desktop, prepackaged, publish: "never", config: { ...product, mac } });
+  reportSize(dirname(prepackaged), installersOf(artifacts));
+  process.exit();
 }
 
 /**
@@ -165,16 +205,7 @@ try {
     dir: !installers,
     publish: "never",
     config: {
-      // The uninstall entry and the data folder follow from these two: they never change once people have installed.
-      appId: "net.marinaraengine.desktop",
-      productName: "Marinara Engine",
-      extraMetadata: { version },
-      directories: { output: out },
-      // electron-builder makes each system's icon from it: an icns needs at least 512 px, an ico 256 px.
-      icon: join(root, "packages/client/public/icon-512.png"),
-      // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
-      // and in CI on a tag it would look for a release to publish to.
-      publish: null,
+      ...product,
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
@@ -205,16 +236,17 @@ try {
         // NODE_OPTIONS can carry the server's heap size (scripts/server-supervisor.mjs) and NODE_EXTRA_CA_CERTS a
         // company's certificate, so both stay.
         enableNodeOptionsEnvironmentVariable: true,
-        // Playwright drives the packaged smoke test through --inspect; turn this off with signing (#11270).
+        // Playwright drives the packaged smoke tests through --inspect, on the signed app too (#11270).
         enableNodeCliInspectArguments: true,
         onlyLoadAppFromAsar: true,
         // The window only loads the server's http(s) address.
         grantFileProtocolExtraPrivileges: false,
-        // Unsigned until the signing slice: flipping the fuses breaks Electron's ad-hoc signature, which Apple
-        // Silicon needs to run the binary at all.
-        resetAdHocDarwinSignature: process.platform === "darwin",
+        // Flipping the fuses breaks Electron's ad-hoc signature, which Apple Silicon needs to run the binary at all.
+        resetAdHocDarwinSignature: process.platform === "darwin" && certificate === null,
       },
-      mac: { identity: null, target: ["dmg", "zip"], artifactName: artifactName("macos") },
+      // With --sign, a certificate electron-builder cannot use fails the build instead of leaving the app unsigned.
+      forceCodeSigning: certificate !== null,
+      mac: certificate === null ? mac : { ...mac, ...signing(certificate) },
       win: { target: "nsis", artifactName: artifactName("windows") },
       // One click for the current user: no administrator prompt and no questions. The uninstaller removes the program
       // and keeps the data folder (%APPDATA%\Marinara Engine).
@@ -237,13 +269,37 @@ try {
       },
     },
   });
-  // Not the update block maps electron-builder writes beside some installers.
-  const installerFiles = artifacts.filter((file) =>
-    /^Marinara-Engine-.+\.(exe|dmg|zip|AppImage|deb)$/u.test(basename(file)),
-  );
-  if (appOutDir) reportSize(appOutDir, installerFiles);
+  if (appOutDir) reportSize(appOutDir, installersOf(artifacts));
 } finally {
   rmSync(stage, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+}
+
+/**
+ * How electron-builder signs the macOS app with --sign. macos-signing.mjs checks the result, every Mach-O file included.
+ * @param {string} hash
+ * @returns {import("electron-builder").MacConfiguration}
+ */
+function signing(hash) {
+  // A user's Mac holds an app with the runtime flag to its entitlements and to libraries of its own team. GitHub's
+  // macOS runners do not (System Integrity Protection is off there), so the smoke tests would pass whatever the
+  // entitlements are. These flags ask for the same rules by name, which the runners do enforce:
+  // - library: only Apple's libraries and those of the app's own team load. Chrome is signed with it too.
+  // - enforcement, kill and hard: no executable memory without its entitlement, and the program ends when it runs
+  //   unsigned code. For the trial, because Apple does not document enforcement. A self-signed certificate has no
+  //   team, so the library flag would keep the trial's app from loading its own framework.
+  const flags = args.includes("--trial") ? "runtime,enforcement,kill,hard" : "runtime,library";
+  return {
+    identity: hash,
+    hardenedRuntime: true,
+    entitlements: join(desktop, "entitlements.mac.plist"),
+    entitlementsInherit: join(desktop, "entitlements.mac.plist"),
+    additionalArguments: ["--options", flags],
+    // Only programs, libraries and bundles. electron-builder would also sign every other binary file, thousands of
+    // pictures among them, each with a request to Apple's timestamp server; the app's seal covers those.
+    signIgnore: ["\\.(?!(?:node|dylib|framework|app)$)[^./]+$"],
+    // macos-signing.mjs sends the app to Apple, in a step of its own that holds the API key.
+    notarize: false,
+  };
 }
 
 /**
