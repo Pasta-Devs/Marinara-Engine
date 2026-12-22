@@ -56,6 +56,7 @@ import {
   BUILD_META,
   buildWebCore,
   DOCS_UNREAD_FOLDERS,
+  GAME_ASSETS_BUNDLE,
   LEFT_OUT_FILES,
   SHIPPED_FILES,
   SHIPPED_FOLDER,
@@ -64,6 +65,7 @@ import {
   writeShippedFiles,
 } from "../../build-web-core.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
+import { gameAssetsBundleHash } from "../../../packages/server/src/platform/game-assets-bundle-hash.ts";
 import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
@@ -92,7 +94,7 @@ writeFileSync(bundleFile, text, "utf8");
 console.info(`Phone bundle built in ${Date.now() - built} ms: ${(text.length / 1024 / 1024).toFixed(2)} MB unminified`);
 // The files the Engine ships with, as the phone build writes them beside the bundle. The app reads one by its path in
 // the list; here it is read from the build's folder, and every read is counted.
-const manifest = writeShippedFiles({ root, out: scratch });
+const manifest = await writeShippedFiles({ root, out: scratch });
 const shippedAt = (path: string) => join(scratch, SHIPPED_FOLDER, ...path.split("/"));
 const shippedHash = () =>
   createHash("sha256")
@@ -108,10 +110,11 @@ const shippedHash = () =>
     )
     .digest("hex");
 const shippedBefore = shippedHash();
-const shippedReads = { files: 0, bytes: 0, inFlight: 0, mostInFlight: 0, largest: 0 };
+const shippedReads = { files: 0, bytes: 0, inFlight: 0, mostInFlight: 0, largest: 0, paths: [] as string[] };
 const appFiles = {
   manifest,
   async read(path: string) {
+    shippedReads.paths.push(path);
     shippedReads.inFlight += 1;
     shippedReads.mostInFlight = Math.max(shippedReads.mostInFlight, shippedReads.inFlight);
     try {
@@ -262,7 +265,7 @@ backend.write = (path, bytes) => {
 
 type Started = { entry: Entry; core: Core; bootMs: number; phases: string[]; seedMs: string; writtenBefore: number };
 /** The app starting the core: settings, HTTP, the shipped files and the data folder handed over, then startCore(). */
-async function startPhone(): Promise<Started> {
+async function startPhone(files: MemoryBackend = backend): Promise<Started> {
   logged.length = 0;
   captureConsole();
   try {
@@ -272,7 +275,7 @@ async function startPhone(): Promise<Started> {
     entry.provideHostSettings(SETTINGS);
     entry.provideHostHttp(appHttp);
     entry.provideShippedFiles(appFiles);
-    await entry.openDeviceFiles(backend, PHONE_DATA);
+    await entry.openDeviceFiles(files, PHONE_DATA);
     const core = await entry.startCore();
     const bootMs = Math.round(performance.now() - started);
     const phases = [
@@ -403,13 +406,19 @@ function fileReport(label: string, started: Started, storedMs: number) {
   );
   return stats;
 }
+/** The default game assets read from the app's shipped files since the last report, by their path in the bundle. */
+const gameAssetReads = () =>
+  shippedReads.paths
+    .filter((path) => path.startsWith(`${GAME_ASSETS_BUNDLE}/`))
+    .map((path) => path.slice(GAME_ASSETS_BUNDLE.length + 1));
 /** What was read from the app's shipped files since the last call. */
 function shippedReport(label: string) {
   report.push(
     `${label}: read ${shippedReads.files} shipped files (${shippedReads.bytes.toLocaleString("en")} bytes) from the ` +
-      `app's files, at most ${shippedReads.mostInFlight} at once, the largest ${shippedReads.largest.toLocaleString("en")} bytes`,
+      `app's files, ${gameAssetReads().length} of them default game assets, at most ${shippedReads.mostInFlight} at ` +
+      `once, the largest ${shippedReads.largest.toLocaleString("en")} bytes`,
   );
-  Object.assign(shippedReads, { files: 0, bytes: 0, mostInFlight: 0, largest: 0 });
+  Object.assign(shippedReads, { files: 0, bytes: 0, mostInFlight: 0, largest: 0, paths: [] });
 }
 
 const report: string[] = [];
@@ -456,6 +465,11 @@ try {
         for (const { path } of SHIPPED_FILES) {
           assert.ok(manifest.files.some((file) => under(file.path, path)) || path.endsWith("/board-packs"), `${path}`);
         }
+        // The default game assets' hash, from the shipped copy with the seed's own function: what a computer's seed
+        // computes from the repository's files, so the phone's start can take it from the list instead of the files.
+        assert.deepEqual(manifest.folderHashes, {
+          [GAME_ASSETS_BUNDLE]: await gameAssetsBundleHash(join(root, GAME_ASSETS_BUNDLE)),
+        });
         // The build's facts, as the Node build writes its own.
         const meta = JSON.parse(readFileSync(shippedAt(BUILD_META), "utf8"));
         assert.match(meta.commit, /^[0-9a-f]{12}$/u);
@@ -469,8 +483,8 @@ try {
         const newAsset = mkdtempSync(join(scratch, "new-asset-"));
         mkdirSync(join(newAsset, ASSETS), { recursive: true });
         writeFileSync(join(newAsset, ASSETS, "new-sounds.bin"), "x");
-        assert.throws(
-          () => writeShippedFiles({ root: newAsset, out: newAsset }),
+        await assert.rejects(
+          writeShippedFiles({ root: newAsset, out: newAsset }),
           new RegExp(
             "^Error: packages/server/src/assets/new-sounds\\.bin: no decision for the phone build\\. Name each in " +
               "scripts/build-web-core\\.mjs, in SHIPPED_FILES with the code that reads it when a phone's core reads it, " +
@@ -543,6 +557,8 @@ try {
         const stored = performance.now();
         await first.core.flush();
         assert.deepEqual(fileReport("First start", first, Math.round(performance.now() - stored)).notReadyReads, []);
+        // Each default game asset is read once, for its copy: the seed takes the bundle's hash from the list.
+        assert.deepEqual(gameAssetReads().sort(), [...shippedBytesOf(`${GAME_ASSETS_BUNDLE}/`).keys()].sort());
         shippedReport("First start");
         // The layer sends one call at a time, so a copy holds one shipped file's bytes at a time.
         assert.equal(backend.mostAtOnce, 1);
@@ -628,7 +644,10 @@ try {
         }
         for (const folder of folders)
           assert.ok(assets.has(folder ? `${folder}/.native` : ".native"), `${folder}/.native`);
-        assert.match(new TextDecoder().decode(assets.get(".default-assets-seeded.sha256")), /^[0-9a-f]{64}\n$/u);
+        assert.equal(
+          new TextDecoder().decode(assets.get(".default-assets-seeded.sha256")),
+          `${manifest.folderHashes[GAME_ASSETS_BUNDLE]}\n`,
+        );
         // The game assets' list names them: what the game assets route and the music agent read.
         const list = await ask(core, "GET", "/api/game-assets/manifest");
         assert.equal(list.status, 200, list.text.slice(0, 300));
@@ -679,6 +698,76 @@ try {
         const schema = await ask(core, "GET", "/api/game-rulesets/schema");
         assert.equal(schema.status, 200, schema.text.slice(0, 300));
         assert.equal(schema.text, readFileSync(join(root, "docs/extending/ruleset.schema.json"), "utf8"));
+      },
+    },
+    {
+      name: "a default music file answers whole and by range, byte for byte, read from storage in parts",
+      run: async () => {
+        const track = "music/travel_rest/fantasy/calm/old-tower-inn.mp3";
+        const bytes = shippedBytesOf(`${GAME_ASSETS_BUNDLE}/`).get(track)!;
+        const stored = `game-assets/${track}`;
+        // What storage hands over for the file, part by part.
+        const parts: number[] = [];
+        const readPart = backend.readPart.bind(backend);
+        backend.readPart = async (path, position, length) => {
+          const part = await readPart(path, position, length);
+          if (path === stored) parts.push(part.byteLength);
+          return part;
+        };
+        backend.calls.length = 0;
+        const fetched = async (headers: Record<string, string> = {}, method = "GET") => {
+          const response = await first!.core.handle(
+            new Request(`http://localhost/api/game-assets/file/${track}`, { method, headers }),
+          );
+          return {
+            status: response.status,
+            headers: response.headers,
+            bytes: new Uint8Array(await response.arrayBuffer()),
+          };
+        };
+        try {
+          const whole = await fetched();
+          assert.equal(whole.status, 200, new TextDecoder().decode(whole.bytes.subarray(0, 300)));
+          assert.equal(whole.headers.get("content-type"), "audio/mpeg");
+          assert.equal(whole.headers.get("accept-ranges"), "bytes");
+          assert.equal(whole.headers.get("content-length"), String(bytes.byteLength));
+          assert.deepEqual(whole.bytes, bytes);
+          // Across two of storage's 1 MiB parts, and the last bytes, as an audio element asks when it seeks.
+          for (const [range, start, end] of [
+            ["bytes=1000000-2100000", 1_000_000, 2_100_000],
+            ["bytes=-1000", bytes.byteLength - 1000, bytes.byteLength - 1],
+          ] as const) {
+            const part = await fetched({ range });
+            assert.equal(part.status, 206, range);
+            assert.equal(part.headers.get("content-range"), `bytes ${start}-${end}/${bytes.byteLength}`, range);
+            assert.equal(part.headers.get("content-length"), String(end - start + 1), range);
+            assert.deepEqual(part.bytes, bytes.subarray(start, end + 1), range);
+          }
+          const past = await fetched({ range: `bytes=${bytes.byteLength}-` });
+          assert.equal(past.status, 416);
+          assert.equal(past.headers.get("content-range"), `bytes */${bytes.byteLength}`);
+          const cached = await fetched({ "if-none-match": whole.headers.get("etag")! });
+          assert.equal(cached.status, 304);
+          // HEAD: the GET answer's length, no body, and no part of the file read (a HEAD route drains a body it gets).
+          const partsBeforeHead = parts.length;
+          for (const [headers, length] of [
+            [{}, bytes.byteLength],
+            [{ range: "bytes=0-99" }, 100],
+          ] as const) {
+            const head = await fetched(headers, "HEAD");
+            assert.equal(head.status, "range" in headers ? 206 : 200);
+            assert.equal(head.headers.get("content-length"), String(length));
+            assert.equal(head.bytes.byteLength, 0);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          assert.equal(parts.length, partsBeforeHead, "HEAD reads none of the file");
+          // Never the whole file at once: storage hands it over a part of 1 MiB at most at a time.
+          assert.ok(!backend.calls.includes(`read ${stored}`), "the file is never read whole");
+          assert.ok(parts.length >= 5, `${parts.length} parts`);
+          assert.ok(Math.max(...parts) <= 1024 * 1024, `the largest part was ${Math.max(...parts)} bytes`);
+        } finally {
+          backend.readPart = readPart;
+        }
       },
     },
     {
@@ -824,12 +913,13 @@ try {
         await closed;
         const filesAfterFirst = new Map(backend.files);
         backend.calls.length = 0;
-        Object.assign(shippedReads, { files: 0, bytes: 0, mostInFlight: 0, largest: 0 });
+        Object.assign(shippedReads, { files: 0, bytes: 0, mostInFlight: 0, largest: 0, paths: [] });
         second = await startPhone();
         const again = second.core;
         const stored = performance.now();
         await again.flush();
         assert.deepEqual(fileReport("Second start", second, Math.round(performance.now() - stored)).notReadyReads, []);
+        assert.deepEqual(gameAssetReads(), [], "the second start reads no default game asset, not even to hash them");
         shippedReport("Second start");
         const seeded = logged.filter(({ text }) => /\[seed\] (Created|Installed|Seeded)/u.test(text));
         assert.deepEqual(
@@ -1104,7 +1194,53 @@ try {
       },
     },
     {
-      name: "nothing the core did on four starts changed a shipped file",
+      name: "a game asset copy the storage refuses records no hash, fails no start, and the next start copies it first",
+      run: async () => {
+        const files = new MemoryBackend();
+        const refused = "sfx/ui/page-turn.wav";
+        const marker = "game-assets/.default-assets-seeded.sha256";
+        const gameAssets = shippedBytesOf(`${GAME_ASSETS_BUNDLE}/`);
+        files.refuseWrite = (path) => path === `game-assets/${refused}`;
+        const full = await startPhone(files);
+        // The refused copy stops the seed, as a failed copy does on a computer: it and the files after it are missing.
+        let missing: string[];
+        try {
+          await full.core.flush();
+          assert.equal((await ask(full.core, "GET", "/api/health")).status, 200);
+          missing = [...gameAssets.keys()].filter((path) => !files.files.has(`game-assets/${path}`));
+          assert.ok(missing.includes(refused), missing.join(", "));
+          report.push(`A refused copy of ${refused} left ${missing.length} default game assets for the next start`);
+          assert.ok(!files.files.has(marker), "no hash is recorded while a default asset is missing");
+          assert.deepEqual(
+            unexpectedLines().map((line) => line.match(/Default game assets were not fully installed/u)?.[0] ?? line),
+            ["Default game assets were not fully installed"],
+          );
+        } finally {
+          await full.core.close();
+        }
+        files.refuseWrite = null;
+        files.calls.length = 0;
+        const next = await startPhone(files);
+        try {
+          await next.core.flush();
+          // Only the missing files are copied, and the hash is written after the last of them.
+          const copies = files.calls.filter((call) => call.startsWith("write game-assets/") && !/\.tmp$/u.test(call));
+          assert.deepEqual(copies.sort(), missing.map((path) => `write game-assets/${path}`).sort());
+          const markerAt = files.calls.findIndex((call) => call.startsWith("rename ") && call.endsWith(` ${marker}`));
+          assert.ok(markerAt > Math.max(...copies.map((call) => files.calls.indexOf(call))), files.calls.join("\n"));
+          for (const [path, bytes] of gameAssets) assert.deepEqual(files.files.get(`game-assets/${path}`), bytes, path);
+          assert.equal(
+            new TextDecoder().decode(files.files.get(marker)),
+            `${manifest.folderHashes[GAME_ASSETS_BUNDLE]}\n`,
+          );
+          assert.deepEqual(unexpectedLines(), []);
+        } finally {
+          await next.core.close();
+        }
+      },
+    },
+    {
+      name: "nothing the core did on its starts changed a shipped file",
       run: () => assert.equal(shippedHash(), shippedBefore),
     },
   ]);

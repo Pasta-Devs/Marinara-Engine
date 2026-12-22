@@ -3,8 +3,10 @@
 // up, and on the router; status, headers and body bytes must match. Then the Engine's whole route table registers on
 // the router, and real requests get the same answers from both hosts.
 import assert from "node:assert/strict";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -106,7 +108,7 @@ async function same(fastify: Any, router: Any, probe: Probe, ignore: string[] = 
   // The text above reads well in a failure; the bytes decide, since bytes that are not UTF-8 all decode to U+FFFD.
   assert.equal(handled.body, fastifyAnswer.body, `handle() body bytes: ${label}`);
   assert.equal(injected.body, fastifyAnswer.body, `inject() body bytes: ${label}`);
-  return readable(fastifyAnswer);
+  return { ...readable(fastifyAnswer), bytes: Buffer.from(fastifyAnswer.body, "base64") };
 }
 
 async function formBody(form: FormData) {
@@ -1268,6 +1270,94 @@ async function engineCases() {
   assert.equal(stream.fastifyAnswer.headers["content-type"], "text/event-stream");
 }
 
+/**
+ * A game music file (routes/game-assets.routes.ts), as Game Mode's music, ambience and sound effects ask for it: whole,
+ * by byte range as audio and video elements ask, and conditionally as a browser's cache asks. Each request gets the
+ * same answer from both hosts, and the answer is exact: a range gets its bytes with their Content-Range and
+ * Content-Length, or 416 with the file's size.
+ */
+async function musicCases() {
+  const { GAME_ASSETS_DIR } = await import(`${server}/services/game/asset-manifest.service.js`);
+  // A default track, which the Fastify app's start-up copied into the data folder.
+  // regression-layout: source-path it starts the real server from its source; the one file it reads is this track.
+  const track = "music/travel_rest/fantasy/calm/old-tower-inn.mp3";
+  const bytes = readFileSync(join(GAME_ASSETS_DIR, track));
+  const size = bytes.byteLength;
+  mkdirSync(join(GAME_ASSETS_DIR, "music/custom/folder.mp3"), { recursive: true });
+  writeFileSync(join(GAME_ASSETS_DIR, "music/custom/empty.ogg"), "");
+  const url = (path: string) => `/api/game-assets/file/${path}`;
+  const onBoth = (probe: Probe) => same(engineFastify, engineRouter, probe, ENGINE_IGNORE);
+  const whole = await onBoth({ url: url(track) });
+  assert.equal(whole.status, 200, whole.body.slice(0, 200));
+  assert.deepEqual(whole.bytes, bytes);
+  assert.equal(whole.headers["content-type"], "audio/mpeg");
+  assert.equal(whole.headers["content-length"], String(size));
+  assert.equal(whole.headers["accept-ranges"], "bytes");
+  const etag = String(whole.headers.etag);
+  const lastModified = String(whole.headers["last-modified"]);
+  assert.ok(etag && lastModified, "the answer has validators");
+
+  const ranged = async (range: string, start: number, end: number, extra: Record<string, string> = {}) => {
+    const answer = await onBoth({ url: url(track), headers: { range, ...extra } });
+    assert.equal(answer.status, 206, `${range}: ${answer.body.slice(0, 200)}`);
+    assert.equal(answer.headers["content-range"], `bytes ${start}-${end}/${size}`, range);
+    assert.equal(answer.headers["content-length"], String(end - start + 1), range);
+    assert.deepEqual(answer.bytes, bytes.subarray(start, end + 1), range);
+  };
+  await ranged("bytes=0-99", 0, 99);
+  await ranged("bytes=1000-1999", 1000, 1999);
+  await ranged("bytes=1000-", 1000, size - 1);
+  await ranged("bytes=-500", size - 500, size - 1);
+  await ranged(`bytes=${size - 10}-${size + 100}`, size - 10, size - 1);
+  await ranged("bytes=0-9", 0, 9, { "if-range": etag });
+  await ranged("bytes=0-9", 0, 9, { "if-range": lastModified });
+  const refused = async (path: string, range: string, fileSize: number) => {
+    const answer = await onBoth({ url: url(path), headers: { range } });
+    assert.equal(answer.status, 416, `${range}: ${answer.body.slice(0, 200)}`);
+    assert.equal(answer.headers["content-range"], `bytes */${fileSize}`, range);
+    assert.equal(answer.bytes.byteLength, 0, range);
+  };
+  await refused(track, `bytes=${size}-`, size);
+  await refused(track, "bytes=a-b", size);
+  await refused(track, "bytes=-0", size);
+  await refused("music/custom/empty.ogg", "bytes=0-", 0);
+  // The whole file: two ranges, a range with no "-", a range of another unit, a stale If-Range.
+  for (const headers of [
+    { range: "bytes=0-9,20-29" },
+    { range: "bytes=abc" },
+    { range: "items=0-5" },
+    { range: "bytes=0-9", "if-range": '"x"' },
+  ]) {
+    const answer = await onBoth({ url: url(track), headers });
+    assert.equal(answer.status, 200, JSON.stringify(headers));
+    assert.deepEqual(answer.bytes, bytes, JSON.stringify(headers));
+  }
+  // HEAD: the GET answer's head with its length, and no body.
+  for (const headers of [{}, { range: "bytes=0-99" }]) {
+    const head = await onBoth({ method: "HEAD", url: url(track), headers });
+    assert.equal(head.bytes.byteLength, 0);
+    assert.equal(head.headers["content-length"], headers.range ? "100" : String(size));
+  }
+  // A browser's cache asking again.
+  for (const headers of [{ "if-none-match": etag }, { "if-modified-since": lastModified }]) {
+    const answer = await onBoth({ url: url(track), headers });
+    assert.equal(answer.status, 304, JSON.stringify(headers));
+    assert.equal(answer.bytes.byteLength, 0);
+    assert.equal(answer.headers.etag, etag);
+  }
+  for (const headers of [{ "if-none-match": '"x"' }, { "if-modified-since": new Date(0).toUTCString() }])
+    assert.equal((await onBoth({ url: url(track), headers })).status, 200, JSON.stringify(headers));
+  const empty = await onBoth({ url: url("music/custom/empty.ogg") });
+  assert.equal(empty.status, 200);
+  assert.equal(empty.headers["content-length"], "0");
+  // No such file, and a folder with a music file's name.
+  for (const path of ["music/custom/missing.mp3", "music/custom/folder.mp3"]) {
+    const answer = await onBoth({ url: url(path) });
+    assert.equal(answer.status, 404, `${path}: ${answer.body}`);
+    assert.deepEqual(JSON.parse(answer.body), { error: "Asset not found" });
+  }
+}
+
 const provider = await startFakeProvider((_request, response) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "Streamed reply." } }] })}\n\n`);
@@ -1380,6 +1470,10 @@ const cases = [
   {
     name: "the Engine's routes answer real requests alike",
     run: engineCases,
+  },
+  {
+    name: "a game music file answers alike, whole, by byte range, conditionally and missing, with the exact bytes",
+    run: musicCases,
   },
   {
     name: "unsupported calls throw an error that names them",

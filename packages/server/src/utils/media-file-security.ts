@@ -129,11 +129,12 @@ export async function sendValidatedMediaFile(
   reply.header("Content-Length", String(contentLength));
   if (range) reply.status(206).header("Content-Range", `bytes ${start}-${end}/${media.size}`);
 
-  if (media.size === 0) {
+  if (media.size === 0 || options.method === "HEAD") {
     await media.handle.close().catch(() => undefined);
-    return reply.send();
+    // A HEAD route drains the stream it is given, so HEAD gets an empty one: none of the file is read, and the
+    // Content-Length above stays, where no body at all would set it to 0.
+    return reply.send(media.size === 0 ? undefined : new ReadableStream({ start: (controller) => controller.close() }));
   }
-  // Fastify suppresses this stream body for HEAD while retaining Content-Length.
   return reply.send(media.handle.createReadStream({ start, end }));
 }
 

@@ -152,6 +152,7 @@ export const PLATFORM_NEEDS = [
       "card-folder-moves.ts",
       "card-media-files.ts",
       "game-asset-folder.ts",
+      "game-assets-bundle-hash.ts",
       "game-illustration-files.ts",
       "game-scene-video-files.ts",
       "generated-image-staging.ts",

@@ -514,7 +514,7 @@ const recordRoutes = {
 const { text } = await buildWebCore({ root, minify: false, plugins: [recordRoutes] });
 const bundleFile = join(scratch, "core-entry.mjs");
 writeFileSync(bundleFile, text, "utf8");
-const manifest = writeShippedFiles({ root, out: scratch });
+const manifest = await writeShippedFiles({ root, out: scratch });
 const appFiles = {
   manifest,
   read: async (path: string) => new Uint8Array(await readFile(join(scratch, "shipped", ...path.split("/")))),

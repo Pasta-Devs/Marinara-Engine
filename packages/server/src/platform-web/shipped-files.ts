@@ -15,8 +15,12 @@
 /** A shipped file as shipped.json lists it: its path from the repository's root, with "/", and its size in bytes. */
 export type ShippedFile = { path: string; size: number };
 
-/** shipped.json, as the phone build writes it: when it was built, and every file it ships. */
-export type ShippedManifest = { builtAt: string; files: ShippedFile[] };
+/**
+ * shipped.json, as the phone build writes it: when it was built, every file it ships, and the hash of each shipped folder
+ * the core hashes at start-up (the default game assets, platform/game-assets-bundle-hash.ts) by its path from the
+ * repository's root.
+ */
+export type ShippedManifest = { builtAt: string; files: ShippedFile[]; folderHashes?: Record<string, string> };
 
 /** What the app hands over: the list, and a call that reads one listed file's bytes by its path in the list. */
 export type ShippedFiles = { manifest: ShippedManifest; read(path: string): Promise<Uint8Array> };
@@ -54,11 +58,27 @@ export function provideShippedFiles(files: ShippedFiles): void {
     if (seen.has(file.path)) throw new TypeError(`shipped.json lists ${file.path} twice`);
     seen.add(file.path);
   }
+  const folderHashes = manifest.folderHashes ?? {};
+  if (typeof folderHashes !== "object" || folderHashes === null || Array.isArray(folderHashes)) {
+    throw new TypeError("shipped.json's folderHashes must map folder paths to hashes");
+  }
+  for (const [path, hash] of Object.entries(folderHashes)) {
+    if (!isSafePath(path) || typeof hash !== "string" || !/^[0-9a-f]{64}$/u.test(hash)) {
+      throw new TypeError(`shipped.json records a folder hash it cannot use: ${JSON.stringify({ [path]: hash })}`);
+    }
+  }
   // read is called on the app's object, which it may need.
   handedOver = {
-    manifest: { builtAt: manifest.builtAt, files: [...manifest.files] },
+    manifest: { builtAt: manifest.builtAt, files: [...manifest.files], folderHashes: { ...folderHashes } },
     read: (path) => files.read(path),
   };
+}
+
+/** The hash the phone build recorded for the shipped folder at the absolute path `folder`, if it recorded one. */
+export function shippedFolderHash(folder: string): string | undefined {
+  const hashes = handedOver?.manifest.folderHashes ?? {};
+  const path = folder.replace(/^\//u, "");
+  return Object.hasOwn(hashes, path) ? hashes[path] : undefined;
 }
 
 /**
