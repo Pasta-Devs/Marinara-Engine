@@ -1114,6 +1114,15 @@ await runNamedCases([
       await more;
       await reader.close();
       await filler.close();
+      // A readFile() whose second part storage refused leaves the cursor past the first, as Node's reads do.
+      await phone.fsp.writeFile(at("parts.bin"), new Uint8Array(PART_BYTES + 3).fill(7));
+      const parted = await phone.fsp.open(at("parts.bin"), "r");
+      let partReads = 0;
+      backend.refuse = (call) => call === "readPart parts.bin" && (partReads += 1) === 2;
+      await assert.rejects(parted.readFile(), { code: "EIO", syscall: "read" });
+      backend.refuse = null;
+      assert.equal((await parted.read(Buffer.alloc(8), 0, 8, null)).bytesRead, 3);
+      await parted.close();
       // A write storage refused leaves the cursor where it was.
       const writer = await phone.fsp.open(at("cursor.bin"), "w");
       backend.refuse = (call) => call === "writePart cursor.bin";

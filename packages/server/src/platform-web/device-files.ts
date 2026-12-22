@@ -1589,7 +1589,8 @@ export function readFilePart(ref: FileRef, position: number | Cursor, length: nu
 /**
  * Reads `ref`'s file from `position` into `target`, or with no target to the end of the file, in parts of at most
  * PART_BYTES, all in one turn of the queue, as one read on Node is one call; stops at the end of the file. Resolves
- * with the parts read into `target` or, with no target, the parts themselves.
+ * with the parts read into `target` or, with no target, the parts themselves. A cursor moves on by what was read, also
+ * when storage refused a later part.
  */
 export function readFileParts(ref: FileRef, position: number | Cursor, target?: Uint8Array): Promise<Uint8Array[]> {
   const current = opened();
@@ -1610,8 +1611,10 @@ export function readFileParts(ref: FileRef, position: number | Cursor, target?: 
       }
     } catch (failure) {
       throw backendError(failure, "read");
+    } finally {
+      // Past what was read, also when a later part was refused, as several reads on Node leave the position.
+      if (typeof position !== "number") position.at += got;
     }
-    if (typeof position !== "number") position.at += got;
     return parts;
   });
 }
