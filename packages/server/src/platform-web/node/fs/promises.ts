@@ -254,6 +254,21 @@ export function open(path: PathLike, flags?: OpenMode, mode?: Mode) {
 const NAME_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 /**
+ * Six random letters or digits, each as likely as any other: a byte's low six bits pick one, and the two values past
+ * the last letter are drawn again.
+ */
+function randomName(): string {
+  let name = "";
+  while (name.length < 6) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(8))) {
+      const index = byte & 63;
+      if (index < NAME_CHARACTERS.length && name.length < 6) name += NAME_CHARACTERS[index];
+    }
+  }
+  return name;
+}
+
+/**
  * Makes a new folder named `prefix` and six random letters or digits, as mkdtemp does, trying other letters when the
  * name is taken. Node's errors name the mkdtemp call and the name tried.
  */
@@ -262,7 +277,7 @@ export function mkdtemp(prefix: string, options?: BufferEncoding | { encoding?: 
     const encoding = typeof options === "object" && options !== null ? options.encoding : options;
     if (encoding && encoding !== "utf8" && encoding !== "utf-8") throw notInPhoneBuild(`mkdtemp in ${encoding}`);
     for (let tries = 1; ; tries += 1) {
-      const name = `${prefix}${[...crypto.getRandomValues(new Uint8Array(6))].map((n) => NAME_CHARACTERS[n % 62]).join("")}`;
+      const name = `${prefix}${randomName()}`;
       try {
         await makeFolder(pathOf(name), false, false).done;
         return name;

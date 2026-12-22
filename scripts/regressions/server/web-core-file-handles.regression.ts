@@ -1,8 +1,8 @@
 // File handles, file streams, copies and the temporary folder in the phone build (#11270). The phone's file layer
 // (platform-web/device-files.ts) gives them through the fs stand-ins (platform-web/file-handles.ts, node/fs.ts,
 // node/fs/promises.ts, node/os.ts), over storage that takes parts of a file and keeps no file open
-// (fixtures/device-files-backend.ts). The same steps run on Node in a real folder and on the phone, and every answer and
-// error must match:
+// (fixtures/device-files-backend.ts). The same steps run on Node in a real folder and on the phone, and every answer
+// and error must match:
 // - handles: reads and writes at positions, past the end and of zero bytes, at the cursor, truncate longer and shorter,
 //   readFile and writeFile, two handles on one file, a handle that follows its file through a rename, exclusive
 //   creation of a file that exists, flags a handle cannot do, a handle's read stream;
