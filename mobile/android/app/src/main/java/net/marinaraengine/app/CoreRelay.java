@@ -43,7 +43,7 @@ import org.json.JSONObject;
  * <p>What the rest of the app gets: request() sends one HTTP request to the core and returns its Exchange, whose head
  * comes with awaitHead() and whose body is an InputStream read piece by piece; cancel() leaves it. flush() completes
  * once the page says its pending saves are written, stats() reports what the page and this class hold, and state() and
- * reason() say whether the core is starting, ready or failed.
+ * reason() say whether the core is starting, ready or failed, or closed once no page will come again.
  *
  * <p>Saving. The core writes a change to the files 750 ms after it, unless asked sooner, so a change could die with the
  * page's process in that time. Each time a request that can change something (any method but GET, HEAD and OPTIONS)
@@ -137,11 +137,12 @@ final class CoreRelay {
         this.listener = listener;
     }
 
+    /** starting, ready or failed, as the page last said, or closed once no page will come again (close()). */
     String state() {
         return state;
     }
 
-    /** Why the core failed, or null. */
+    /** Why the core failed or closed, or null. */
     String reason() {
         return reason;
     }
@@ -293,6 +294,7 @@ final class CoreRelay {
      * or stats asked and every request sent later. UI thread.
      */
     void close(String why) {
+        if (!closed) setState("closed", why);
         closed = true;
         dropPage(why);
         for (Exchange exchange : new ArrayList<>(exchanges.values())) exchange.fail(new IOException(why));

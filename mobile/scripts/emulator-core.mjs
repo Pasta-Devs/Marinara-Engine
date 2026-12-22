@@ -14,7 +14,7 @@
 //   channels' objects on no page but the core's, and gone from its window once the embedder took them;
 // - GET /api/health; a character made with JSON and read back; 20 MiB up and down, hashed on both sides, with the
 //   connect screen's longest pause during the upload; 200 requests one after another and 50 at once;
-// - a reply streamed from the stand-in provider through the app's HTTP, with each piece's delay; Stop in mid-stream
+// - a reply streamed from the stand-in provider through the app's HTTP, with each piece's delay; a cancel in mid-stream
 //   reaching the provider; a reload of the core's page failing what was in flight, and loading only the app's files;
 // - the memory with the core ready and idle; a 100 ms timer on the core's page for --timer-minutes with the connect
 //   screen in front;
@@ -208,12 +208,18 @@ async function api(method, path, json) {
 }
 
 const state = () => driver({ cmd: "state" });
-/** Waits for the core's page to say ready, and answers the driver's state then. */
-const ready = (timeoutMs = 120_000) =>
+/** The device's clock (ms since it booted), which the driver's times use. */
+const deviceNow = async () => /** @type {number} */ ((await state()).now);
+/**
+ * Waits for a core started at `after` or later (the device's clock) to say ready, and answers the driver's state
+ * then. The intent reaches a running activity after `am start` returns, so the last start's state may be read first.
+ */
+const ready = (after = 0, timeoutMs = 120_000) =>
   waitFor(
     "the core to be ready",
     async () => {
       const now = await state();
+      if (now.startedAt < after) return false;
       if (now.state === "failed") throw new Error(`The core failed: ${now.reason}`);
       return now.state === "ready" && now;
     },
@@ -247,17 +253,19 @@ const forwardDriver = () => adb("forward", `tcp:${DRIVER_PORT}`, `localabstract:
 // DevTools
 
 /**
- * The page at `origin` in the app's web views, through Chrome DevTools on its own local port.
- * @param {string} origin @param {number} port
+ * The page at an address starting with `origin` in the app's web views, through Chrome DevTools on its own local
+ * port; not the page `notId`, one that is going.
+ * @param {string} origin @param {number} port @param {string} [notId]
  */
-async function openPage(origin, port) {
+async function openPage(origin, port, notId) {
   const pid = await waitFor("the app's process", pidOf);
   adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
-  /** @type {{ url: string, webSocketDebuggerUrl: string }} */
+  /** @type {{ id: string, url: string, webSocketDebuggerUrl: string }} */
   const target = await waitFor(`a page at ${origin}`, async () => {
     const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
     return pages.find(
-      (/** @type {{ type: string, url: string }} */ page) => page.type === "page" && page.url.startsWith(origin),
+      (/** @type {{ id: string, type: string, url: string }} */ page) =>
+        page.type === "page" && page.url.startsWith(origin) && page.id !== notId,
     );
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
@@ -317,6 +325,7 @@ async function openPage(origin, port) {
   };
   await send("Runtime.enable");
   return {
+    id: target.id,
     url: target.url,
     send,
     /** Runs an expression in the main frame. @param {string} expression */
@@ -562,9 +571,10 @@ say("the first start, from the intent to ready, with a 10 ms timer on the connec
 await app.run(TICKER);
 {
   await app.run("qcTicker.reset()");
+  const after = await deviceNow();
   const asked = Date.now();
   startApp("--es", "core", "start");
-  const now = await ready();
+  const now = await ready(after);
   const seen = Date.now() - asked;
   const pause = await app.run("qcTicker.read()");
   report.firstStart = {
@@ -704,6 +714,8 @@ say("200 requests one after another, and 50 at once (timed in the app, no adb be
 say("a reply streamed from the stand-in provider through the app's HTTP");
 /** @type {string} */
 let chatId;
+/** @type {string} */
+let connectionId;
 {
   const connection = await api("POST", "/api/connections", {
     name: "Emulator check provider",
@@ -713,11 +725,12 @@ let chatId;
     model: "qc-model",
   });
   assert.equal(connection.status, 200, JSON.stringify(connection.json));
+  connectionId = connection.json.id;
   const chat = await api("POST", "/api/chats", {
     name: "Streamed",
     mode: "roleplay",
     characterIds: [characterId],
-    connectionId: connection.json.id,
+    connectionId,
   });
   assert.equal(chat.status, 200, JSON.stringify(chat.json));
   chatId = chat.json.id;
@@ -756,16 +769,22 @@ async function streamed(/** @type {string} */ label) {
 }
 report.streamedReply = await streamed("ArrayBuffers");
 
-say("Stop in mid-stream reaches the provider");
-/** Answers how long after the app's cancel the provider saw its request end. */
+say("a cancel in mid-stream reaches the provider");
+/**
+ * Answers how long after the app's cancel the provider saw its request end. Through the raw route, which stops its
+ * provider call when its client leaves: a chat's generation keeps running for a client that left, by design
+ * (run-generation.ts), and only POST /api/generate/abort stops it.
+ */
 async function cancelMidStream() {
   const { offset } = await clockOffset();
   const calls = provider.calls.length;
   const answer = await request({
     method: "POST",
-    path: "/api/generate",
+    path: "/api/generate/raw",
     headers: [["content-type", "application/json"]],
-    body: Buffer.from(JSON.stringify({ chatId, userMessage: "[endless] go" })),
+    body: Buffer.from(
+      JSON.stringify({ connectionId, streaming: true, messages: [{ role: "user", content: "[endless] go" }] }),
+    ),
     cancelAfterReads: 6,
   });
   assert.equal(answer.head.status, 200);
@@ -978,6 +997,7 @@ say("the renderer ends: every exchange fails, both web views are made again, and
   const made = await api("POST", "/api/lorebooks", { name: marker });
   assert.equal(made.status, 200);
   const pid = pidOf();
+  const after = await deviceNow();
   const killed = await driver({ cmd: "killRenderer" });
   const endedAt = Date.now();
   assert.equal(killed.terminated, true, JSON.stringify(killed));
@@ -986,7 +1006,7 @@ say("the renderer ends: every exchange fails, both web views are made again, and
   assert.ok(ended.trailer?.error ?? ended.head.error, "the exchange in flight failed");
   app.close();
   core.close();
-  const now = await ready();
+  const now = await ready(after);
   const back = Date.now() - endedAt;
   assert.equal(pidOf(), pid, "the app's process lived on");
   assert.ok(
@@ -1016,31 +1036,34 @@ saveReport();
 
 say("a second start of the core, with data");
 {
+  const after = await deviceNow();
   const asked = Date.now();
   startApp("--es", "core", "restart");
-  const now = await ready();
+  const now = await ready(after);
   report.secondStart = { intentToReadyMs: now.readyAt - now.startedAt, amStartToReadySeenMs: Date.now() - asked };
   note(`ready ${report.secondStart.intentToReadyMs} ms after the intent`);
 }
 
 say("base64 text in place of ArrayBuffers on every channel");
 {
+  const after = await deviceNow();
   startApp("--es", "core", "restart", "--ez", "coreText", "true");
-  const now = await ready();
+  const now = await ready(after);
   assert.equal(now.buffers, false, "the channels carry text");
   core.close();
   core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
   assert.equal((await api("GET", "/api/health")).status, 200);
   report.text = { twentyMiB: await twentyMiB("text"), streamedReply: await streamed("text") };
+  const back = await deviceNow();
   startApp("--es", "core", "restart");
-  await ready();
+  await ready(back);
 }
 saveReport();
 
 say("the checks' page: the protocol's edges, the network block, frames, and a 300 MiB answer read slowly");
 core.close();
 startApp("--es", "core", "check");
-core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+core = await openPage(`${CORE_ORIGIN}/check.html`, CORE_DEVTOOLS_PORT);
 await waitFor("the checks' page", () =>
   core.run("location.pathname === '/check.html' && document.readyState === 'complete'"),
 );
@@ -1222,7 +1245,8 @@ const FAKE_CORE = (/** @type {number} */ size) => `(async () => {
 /** Reads a `size` answer of the fake core slowly through the relay and answers what was held meanwhile. */
 async function slowBig(/** @type {string} */ label, /** @type {number} */ size, /** @type {number} */ delayMs) {
   await core.run(FAKE_CORE(size));
-  await ready(30_000);
+  // Not ready(): the page before this one was refused (failed) until the fake core's hello.
+  await waitFor("the fake core", async () => (await state()).state === "ready", 30_000, 100);
   /** @type {Array<{ at: number } & ReturnType<typeof memory>>} */
   const samples = [];
   const started = Date.now();
@@ -1280,9 +1304,10 @@ report.slowRead = await slowBig("ArrayBuffers", 300 * MIB, 5);
 saveReport();
 
 say("64 MiB read slowly through the relay, base64 text");
+const bufferPage = core.id;
 core.close();
 startApp("--es", "core", "check", "--ez", "coreText", "true");
-core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+core = await openPage(`${CORE_ORIGIN}/check.html`, CORE_DEVTOOLS_PORT, bufferPage);
 await waitFor("the checks' page", () =>
   core.run("location.pathname === '/check.html' && document.readyState === 'complete'"),
 );
