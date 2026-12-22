@@ -47,12 +47,22 @@ function updateSharedDefaults(content, version) {
   );
 }
 
+// The version resource's numbers (VIProductVersion) are four whole numbers with no suffix: the version's leading
+// numbers, padded with zeros, so 2.6.0-beta.1 gives 2.6.0.0. The whole version goes in APP_VERSION, which the
+// ProductVersion and FileVersion strings show.
 function updateInstallerNsi(content, version) {
-  const next = replaceOrThrow(
+  const numbers = [...(version.match(/^\d+(?:\.\d+)*/)?.[0].split(".") ?? []), "0", "0", "0", "0"].slice(0, 4);
+  let next = replaceOrThrow(
     content,
     /!define APP_VERSION "[^"]+"/,
     `!define APP_VERSION "${version}"`,
     "NSIS APP_VERSION",
+  );
+  next = replaceOrThrow(
+    next,
+    /!define APP_VERSION_NUMBERS "[^"]+"/,
+    `!define APP_VERSION_NUMBERS "${numbers.join(".")}"`,
+    "NSIS APP_VERSION_NUMBERS",
   );
   return replaceOrThrow(next, /!define RELEASE_TAG "v[^"]+"/, `!define RELEASE_TAG "v${version}"`, "NSIS RELEASE_TAG");
 }
