@@ -5,7 +5,7 @@ name: Build Windows Installer
 # - A tag push signs the installer with the release-signing policy when the repository variable
 #   SIGNPATH_RELEASE_SIGNING is true. Otherwise it attaches the unsigned installer, as before.
 # - A manual run chooses with "signing". none: builds the release tag given in "tag" (or the tag the run starts from)
-#   and attaches the unsigned installer. test: builds the branch or tag the run starts from, signs it with SignPath's
+#   and attaches the unsigned installer; it fails instead while SIGNPATH_RELEASE_SIGNING is true. test: builds the branch or tag the run starts from, signs it with SignPath's
 #   test certificate and only uploads it to the run. release: builds the tag the run starts from (Use workflow from,
 #   Tags), signs it once someone approves it in SignPath, and attaches it to that tag's release.
 # A run that asked for a signed installer never attaches an unsigned one: it fails instead.
@@ -78,10 +78,16 @@ jobs:
         shell: bash
         env:
           INPUT_TAG: ${{ github.event.inputs.tag }}
+          RELEASE_SIGNING: ${{ vars.SIGNPATH_RELEASE_SIGNING }}
           RELEASE_TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
         run: |
           if [ "$POLICY" != none ] && [ -n "$INPUT_TAG" ]; then
             echo "::error::Leave tag empty with ${POLICY} signing: the run builds the branch or tag it starts from (Use workflow from)." >&2
+            exit 1
+          fi
+          # Only a manual run gets here unsigned while release signing is on: it would replace a signed installer.
+          if [ "$POLICY" = none ] && [ "$RELEASE_SIGNING" = true ]; then
+            echo "::error::Release signing is on (the repository variable SIGNPATH_RELEASE_SIGNING), so attaching an unsigned installer could replace a signed one. Run with signing release from the release tag, or turn release signing off first." >&2
             exit 1
           fi
           if [ "$POLICY" = test ]; then
