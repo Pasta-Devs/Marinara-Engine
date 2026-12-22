@@ -39,7 +39,7 @@ pnpm --dir mobile check   # type-check (JSDoc, tsc) and Prettier with the reposi
 
 Two Node regressions in `scripts/regressions/native-apps/` run with the root regression suite: `mobile-connect-address.regression.mjs` for the address rules, and `mobile-engine-page.regression.ts`, which runs the script the app adds to the Engine's page in a stand-in window.
 
-The **Mobile App** workflow runs `check`, builds the debug APK, checks that it carries the Engine's version up to any `-` or `+` and the build number, and uploads it to the run for a week (never to a release). It runs when `mobile/` changes. A second job boots an Android emulator with `scripts/perf/setup-android.sh` and starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set. It first runs `scripts/emulator-http.mjs`, the check of the core's HTTP (see **The core's HTTP** below), then `scripts/emulator-device-files.mjs`, the check of the Engine's files in the app's folder (see **The Engine's files on the phone** below), then `scripts/emulator-smoke.mjs`:
+The **Mobile App** workflow runs when `mobile/` changes. Its `check` job runs the `check` script for every such change and works out which app the pull request's files reach, from the lists in the workflow: a file under `mobile/` that no list names reaches both apps, and Markdown reaches neither. A manual run checks both apps. When the change reaches the Android app, the workflow builds the debug APK, checks that it carries the Engine's version up to any `-` or `+` and the build number, and uploads it to the run for a week (never to a release). A second job boots an Android emulator with `scripts/perf/setup-android.sh` and starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set. It first runs `scripts/emulator-http.mjs`, the check of the core's HTTP (see **The core's HTTP** below), then `scripts/emulator-device-files.mjs`, the check of the Engine's files in the app's folder (see **The Engine's files on the phone** below), then `scripts/emulator-smoke.mjs`:
 
 1. It installs the APK and gets an error for an address where nothing answers, and one for an address that redirects to another site.
 2. It connects to the Engine at the runner's network address, typed without `http://`. The Engine counts that address as another device and shows its login page.
@@ -196,9 +196,9 @@ An app signed with a free Apple ID runs for seven days. After that it does not o
 
 ### The check
 
-The **Mobile App** workflow's `ios-simulator` job runs on GitHub's `xcode-27` runner image (macOS 27 on Apple silicon) with Xcode 27.2 and the iOS 27.2 simulator:
+The **Mobile App** workflow's `ios-simulator` job runs when the change reaches the iPhone app, after the `check` job, on GitHub's `xcode-27` runner image (macOS 27 on Apple silicon) with Xcode 27.2 and the iOS 27.2 simulator:
 
-1. It runs `check` and `build:ios`, then builds the app and its UI tests for the simulator. They are signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: with signing off, the simulator's keychain refuses the app and **Remember on this phone** cannot be checked.
+1. It runs `build:ios`, then builds the app and its UI tests for the simulator. They are signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: with signing off, the simulator's keychain refuses the app and **Remember on this phone** cannot be checked.
 2. It builds a release build with signing off (`CODE_SIGNING_ALLOWED=NO`) and checks that it carries the root version up to any `-` or `+`, the build number and none of the test driver's text, which the debug build has (see below).
 3. It starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and `scripts/ios-sites.mjs`, which serves stand-in sites: one that stands in for an Engine, one that redirects to another site, the stand-in over https with a certificate nobody trusts and with one from a root the simulator is told to trust, and another service on another port that asks for a login.
 4. It boots an iPhone 17 simulator and runs the UI tests in `ios/App/AppUITests/` in order:
