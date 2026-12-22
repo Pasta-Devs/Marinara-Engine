@@ -363,10 +363,10 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPhoneTests \
             -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
 
-      # Runs after a failed iPhone step too, so that one run shows both.
+      # Runs after a failed iPhone step too, so that one run shows both. Booting the iPad takes about eight minutes.
       - name: Connect and see Home on the iPad
         if: ${{ !cancelled() && steps.engine.outcome == 'success' }}
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
         run: |

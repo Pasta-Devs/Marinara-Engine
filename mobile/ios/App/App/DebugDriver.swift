@@ -127,6 +127,7 @@ enum DebugDriver {
             "front": main.engine == nil ? "connect" : "engine",
             "engineURL": main.engine?.webView.url?.absoluteString ?? "",
             "engineUserScripts": main.engine?.webView.configuration.userContentController.userScripts.count ?? -1,
+            "engineTop": main.engine.map { $0.webView.convert(CGPoint.zero, to: nil).y } ?? -1,
             "statusBarText": style == .darkContent ? "dark" : style == .lightContent ? "light" : "default",
             "presented": presented,
             "safeArea": ["top": insets.top, "left": insets.left, "bottom": insets.bottom, "right": insets.right],

@@ -57,6 +57,8 @@ final class MainViewController: UIViewController {
         let engine = EngineViewController(origin: origin, main: self)
         self.engine = engine
         add(engine)
+        // Out of sight and out of VoiceOver's reach while the Engine shows.
+        connect.view.isHidden = true
         setNeedsStatusBarAppearanceUpdate()
     }
 
@@ -67,6 +69,7 @@ final class MainViewController: UIViewController {
         autoConnect = false
         connectScreens += 1
         closeEngine()
+        connect.view.isHidden = false
         // A new connect screen asks HostPlugin.state what to show.
         connect.loadWebView()
         setNeedsStatusBarAppearanceUpdate()

@@ -155,6 +155,7 @@ final class IPhoneTests: QCTestCase {
             shot("07-keyboard")
             secret.typeText("\n")
             try waitFor("the Engine's Home", timeout: 180) { try engineHomeLoaded(remote) }
+            pause(3)
             shot("08-engine-home-signed-in")
             relaunch()
             try waitFor("the Engine's Home after a relaunch, still signed in", timeout: 180) {
@@ -257,11 +258,11 @@ final class IPhoneTests: QCTestCase {
             XCTAssertTrue(named(name), "the name \(name)")
             XCTAssertEqual(file["size"] as? Int, bytes.count)
             XCTAssertEqual(file["sha256"] as? String, Self.sha256(bytes))
-            pause(1)
-            if let shotName {
-                pause(2)
-                shot(shotName)
-            }
+            // The dialog draws its contents in another process, after its buttons show.
+            let cancel = app.buttons["Cancel"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the save dialog's Cancel")
+            pause(2)
+            if let shotName { shot(shotName) }
             if save {
                 let confirm = ["Save", "Move", "Export", "Done"].map { app.buttons[$0] }.first { $0.exists }
                 if let confirm {
@@ -273,8 +274,6 @@ final class IPhoneTests: QCTestCase {
                     throw QCError("No button to save with in the save dialog")
                 }
             } else {
-                let cancel = app.buttons["Cancel"]
-                XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the save dialog's Cancel")
                 cancel.tap()
                 try waitFor("the dialog cancelled", timeout: 30) { try logged("Cancelled saving \(name)") == 1 }
             }
@@ -466,7 +465,17 @@ extension QCTestCase {
             shot("\(prefix)-engine-home")
             let insets = try pageInsets()
             print("[mobile-qc] the page's safe area, portrait: \(insets)")
-            XCTAssertGreaterThan(insets["top"] ?? 0, 0, "the page draws under the status bar and keeps clear of it")
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                // On an iPad the page starts below the status bar (EngineViewController.loadView).
+                let now = try state()
+                let top = (now["safeArea"] as? [String: Any])?["top"] as? Double ?? 0
+                print("[mobile-qc] the page's top: \(now["engineTop"] ?? ""), the safe area's: \(top)")
+                XCTAssertGreaterThan(top, 0)
+                XCTAssertEqual(now["engineTop"] as? Double, top, "the page starts below the status bar")
+                XCTAssertEqual(insets["top"], 0)
+            } else {
+                XCTAssertGreaterThan(insets["top"] ?? 0, 0, "the page draws under the status bar and keeps clear of it")
+            }
         }
         try step("in landscape the page fills the screen and gets the sides' safe areas") {
             XCUIDevice.shared.orientation = .landscapeLeft

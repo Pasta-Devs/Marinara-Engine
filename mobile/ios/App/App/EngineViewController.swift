@@ -57,7 +57,20 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         // Safari's Web Inspector can open the page of a debug build, as Chrome's DevTools can on Android.
         if #available(iOS 16.4, *) { webView.isInspectable = true }
         #endif
-        view = webView
+        // On an iPad the page starts below the status bar, on the page's own color: the Engine's wide layout puts its
+        // toolbar at the very top without the safe area, where the clock and the window's controls would cover it.
+        let screen = UIView()
+        screen.backgroundColor = .appBackground
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        screen.addSubview(webView)
+        let top = UIDevice.current.userInterfaceIdiom == .pad ? screen.safeAreaLayoutGuide.topAnchor : screen.topAnchor
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: top),
+            webView.leadingAnchor.constraint(equalTo: screen.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: screen.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: screen.bottomAnchor),
+        ])
+        view = screen
         observations = [
             webView.observe(\.themeColor) { [weak self] _, _ in self?.followPageColors() },
             webView.observe(\.underPageBackgroundColor) { [weak self] _, _ in self?.followPageColors() },
@@ -105,6 +118,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         guard color.resolvedColor(with: traitCollection).getRed(&red, green: &green, blue: &blue, alpha: &alpha),
               alpha > 0
         else { return }
+        view.backgroundColor = color
         let light = 0.299 * red + 0.587 * green + 0.114 * blue > 0.5
         guard light != lightPage else { return }
         lightPage = light
