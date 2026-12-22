@@ -121,7 +121,7 @@ export type MessageTTSVoiceRequestsInput = {
   cachedOnly?: boolean;
 };
 
-const TAGGED_SCRIPT_VERSION = "tagged-v2:";
+const TAGGED_SCRIPT_VERSION = "tagged-v3:";
 
 /** Compute the deterministic cache key for a message's extracted speaker segments. */
 export function computeTTSSpeakerSegmentsCacheKey(

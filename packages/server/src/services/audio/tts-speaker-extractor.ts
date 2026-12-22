@@ -36,6 +36,11 @@ const extractedDialogueSchema = z.object({
       }),
     )
     .max(500),
+  // An extra: a malformed list never costs the reader the dialogue.
+  sounds: z
+    .array(z.object({ text: z.string().trim().min(1).max(500), speech: z.string().trim().min(1).max(1000) }))
+    .max(100)
+    .catch([]),
 });
 
 export function buildRoleplaySpeakerExtractorPrompt(input: {
@@ -54,17 +59,23 @@ export function buildRoleplaySpeakerExtractorPrompt(input: {
     ? `In "speech", copy the exact dialogue and insert emotional indicators directly in [brackets] before the words they affect. ${TTS_EMOTION_CUE_GUIDANCE} Preserve every original word, punctuation mark, quote, and space; only insert bracketed cues and their separating spaces. Do not otherwise add, remove, reorder, or rewrite any dialogue.`
     : 'Do not add emotional indicators. Omit the "speech" field.';
 
+  const soundInstruction = input.includeEmotions
+    ? `
+
+Some narration is a sound effect standing on its own as a whole sentence or line, such as "Whumm." or "*CRASH!*". List only those in "sounds", in order: "text" is the exact source text, and "speech" is the same text with one cue in [brackets] before it that tells the narrator how to perform the sound (weight, pitch, length, volume), such as "[deep, heavy boom, drawn out] Whumm." At most 80 characters inside the brackets. Never list ordinary narration, dialogue, or a sound word inside a longer sentence. Use an empty list when there are none.`
+    : "";
+
   return `You are preparing a message for text-to-speech reading from a roleplay chat between ${roleplayName} and ${input.user}, but it is possible there are other characters involved and mentioned in the message itself.
 
 Known chat characters: ${participants}
 ${messageAuthorInstruction}
 
-Some turns may already be wrapped in <speaker="Name">...</speaker> tags. For each tagged turn, copy only the inner text as dialogue, never the tags themselves, and use the name from the tag as the speaker.
+Some turns may already be wrapped in <speaker="Name">...</speaker> tags. For each tagged turn, use the name from the tag as the speaker and never copy the tags themselves. A tagged turn can also hold actions or descriptions around the spoken words, with or without quotes or *asterisks*. Copy only the words said aloud, as one line per uninterrupted stretch of speech, and skip the actions. An emphasized word inside a spoken sentence, as in "I *really* mean it", is still speech: copy it with its asterisks.
 
-Extract all dialogue lines. Copy every dialogue line exactly without changing any part of it, skip all narration beats, and assign who says it. ${emotionInstruction}
+Extract all dialogue lines. Copy every dialogue line exactly without changing any part of it, skip all narration beats, and assign who says it. ${emotionInstruction}${soundInstruction}
 
 Return JSON only in this exact shape:
-{"dialogue":[{"speaker":"Name","text":"Exact source dialogue line"${input.includeEmotions ? ',"speech":"Exact dialogue with only inserted [indicators]"' : ""}}]}
+{"dialogue":[{"speaker":"Name","text":"Exact source dialogue line"${input.includeEmotions ? ',"speech":"Exact dialogue with only inserted [indicators]"' : ""}}]${input.includeEmotions ? ',"sounds":[{"text":"Exact sound effect","speech":"[how it sounds] Exact sound effect"}]' : ""}}
 
 Example input:
 Dottore sighs and stands up. "I've had enough of your shenanigans," he drawls. "You're wasting my time, subject. This is your last chance to change my mind before I send you to Lab Thirteen."
@@ -72,7 +83,7 @@ A pregnant pause settles in the room.
 "Skill issue," Mari chuckles, crossing her arms.
 
 Example output:
-{"dialogue":[{"speaker":"Dottore","text":"\\\"I've had enough of your shenanigans,\\\""${input.includeEmotions ? ',"speech":"[Low, steady voice, restrained irritation] \\\"I\'ve had enough of your shenanigans,\\\""' : ""}},{"speaker":"Dottore","text":"\\\"You're wasting my time, subject. This is your last chance to change my mind before I send you to Lab Thirteen.\\\""${input.includeEmotions ? ',"speech":"[Firm, controlled impatience] \\\"You\'re wasting my time, subject. [sigh] This is your last chance to change my mind before I send you to Lab Thirteen.\\\""' : ""}},{"speaker":"Mari","text":"\\\"Skill issue,\\\""${input.includeEmotions ? ',"speech":"[Dry chuckle, faint amusement] \\\"Skill issue,\\\""' : ""}}]}`;
+{"dialogue":[{"speaker":"Dottore","text":"\\\"I've had enough of your shenanigans,\\\""${input.includeEmotions ? ',"speech":"[Low, steady voice, restrained irritation] \\\"I\'ve had enough of your shenanigans,\\\""' : ""}},{"speaker":"Dottore","text":"\\\"You're wasting my time, subject. This is your last chance to change my mind before I send you to Lab Thirteen.\\\""${input.includeEmotions ? ',"speech":"[Firm, controlled impatience] \\\"You\'re wasting my time, subject. [sigh] This is your last chance to change my mind before I send you to Lab Thirteen.\\\""' : ""}},{"speaker":"Mari","text":"\\\"Skill issue,\\\""${input.includeEmotions ? ',"speech":"[Dry chuckle, faint amusement] \\\"Skill issue,\\\""' : ""}}]${input.includeEmotions ? ',"sounds":[]' : ""}}`;
 }
 
 export function buildRoleplaySpeakerExtractorUserPrompt(message: string): string {
@@ -124,6 +135,44 @@ function validateAnnotatedDialogue(source: string, speech: string): string {
   }
   if (sourceCursor === source.length) return speech;
   throw new Error("Speaker extractor changed dialogue while adding emotion indicators");
+}
+
+type SpeakerSegment = TTSRoleplaySpeakerExtractorResponse["segments"][number];
+
+/** Give sound effects that stand on their own in the narration a line with their delivery cue. */
+function cueNarratedSounds(
+  segments: SpeakerSegment[],
+  sounds: readonly { text: string; speech: string }[],
+): SpeakerSegment[] {
+  const result = [...segments];
+  let index = 0;
+  for (const { text, speech } of sounds) {
+    let cued: string;
+    try {
+      cued = validateAnnotatedDialogue(text, speech);
+    } catch {
+      continue;
+    }
+    for (let at = index; at < result.length; at++) {
+      const segment = result[at]!;
+      if (segment.kind !== "narration") continue;
+      const start = segment.text.indexOf(text);
+      if (start < 0) continue;
+      const before = segment.text.slice(0, start).replace(/[*_~]+$/, "");
+      const after = segment.text.slice(start + text.length).replace(/^[*_~]+/, "");
+      // Part of a longer sentence: cutting it out would break the sentence into pieces.
+      if (!/(?:^|[.!?…:—"”*_]|\n)\s*$/.test(before)) break;
+      if (after.trim() && !/[.!?…—][*_~"”]*$/.test(text) && !/^[.!?…—]*[*_~]*[^\S\n]*\n/.test(after)) break;
+      const pieces: SpeakerSegment[] = [{ kind: "narration", text: cued }];
+      if (/[\p{L}\p{N}]/u.test(before)) pieces.unshift({ kind: "narration", text: before });
+      index = at + pieces.length;
+      if (/[\p{L}\p{N}]/u.test(after)) pieces.push({ kind: "narration", text: after });
+      result.splice(at, 1, ...pieces);
+      break;
+    }
+  }
+  // The reply holds at most this many lines; the cues are the part that can go.
+  return result.length > 1001 ? segments : result;
 }
 
 /** Build an exact, ordered queue by locating extracted dialogue inside the original message. */
@@ -203,29 +252,38 @@ export function parseRoleplaySpeakerExtractorOutput(
   }
 
   for (const [index, part] of parts.entries()) {
+    const { speaker, text: source } = part;
+    // What the tagged speaker says without interruption, wrapper punctuation included.
     let spoken = "";
+    const endTurn = () => {
+      if (speaker !== null && spoken.trim()) segments.push({ kind: "dialogue", speaker, text: spoken });
+      spoken = "";
+    };
+    const addGap = (gap: string) => {
+      // The model leaves out what is not said aloud. A quote in there is speech it missed, and a tagged turn it
+      // skipped altogether stays with its speaker.
+      const said = matches[index]!.length === 0 || /["“”«»„]/.test(gap) || !/[\p{L}\p{N}]/u.test(gap);
+      if (speaker !== null && said) {
+        spoken += gap;
+        return;
+      }
+      endTurn();
+      if (gap.trim()) segments.push({ kind: "narration", text: gap });
+    };
     cursor = 0;
     for (const { line, start } of matches[index]!) {
-      const before = part.text.slice(cursor, start);
+      addGap(source.slice(cursor, start));
       const text = includeEmotions && line.speech ? validateAnnotatedDialogue(line.text, line.speech) : line.text;
       cursor = start + line.text.length;
-      if (part.speaker !== null) {
-        spoken += before + text;
-        continue;
-      }
-      if (before.trim()) segments.push({ kind: "narration", text: before });
-      segments.push({ kind: "dialogue", speaker: line.speaker, text });
+      if (speaker !== null) spoken += text;
+      else segments.push({ kind: "dialogue", speaker: line.speaker, text });
     }
-
-    const rest = part.text.slice(cursor);
-    if (part.speaker !== null) {
-      spoken += rest;
-      if (spoken.trim()) segments.push({ kind: "dialogue", speaker: part.speaker, text: spoken });
-    } else if (rest.trim()) {
-      segments.push({ kind: "narration", text: rest });
-    }
+    addGap(source.slice(cursor));
+    endTurn();
   }
-  return ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments });
+  return ttsRoleplaySpeakerExtractorResponseSchema.parse({
+    segments: includeEmotions ? cueNarratedSounds(segments, extracted.sounds) : segments,
+  });
 }
 
 function withoutTemperatureCustomParameter(value: Record<string, unknown> | undefined): Record<string, unknown> {

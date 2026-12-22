@@ -344,7 +344,7 @@ await runNamedCases([
           text: '<speaker="Mira">"Hi!"</speaker>',
         });
         assert.ok(tagged);
-        const previousKey = tagged.speakersCacheKey.replace("tagged-v2:", "");
+        const previousKey = tagged.speakersCacheKey.replace("tagged-v3:", "");
         assert.notEqual(previousKey, tagged.speakersCacheKey);
         await saveCachedRoleplayTTSSegments(previousKey, [{ kind: "narration", text: "</speaker>" }], {
           userEdited: false,

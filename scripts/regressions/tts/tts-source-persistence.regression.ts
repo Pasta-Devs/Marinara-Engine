@@ -666,6 +666,60 @@ assert.deepEqual(
   ],
 );
 
+// Actions inside a tag are read by the narrator; emphasis, missed quotes and stray markup stay with the speaker.
+const actionReply =
+  '<speaker="Raven">*She folds her arms.* I *really* mean it. She looks away. Go.</speaker><speaker="Ash">*Grins.* "Fine." "Later."</speaker>';
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({
+      dialogue: [
+        { speaker: "Raven", text: "I *really* mean it.", speech: "[flat] I *really* mean it." },
+        { speaker: "Raven", text: "Go." },
+        { speaker: "Ash", text: '"Fine."' },
+      ],
+    }),
+    actionReply,
+    true,
+  ).segments,
+  [
+    { kind: "narration", text: "*She folds her arms.*" },
+    { kind: "dialogue", speaker: "Raven", text: "[flat] I *really* mean it." },
+    { kind: "narration", text: "She looks away." },
+    { kind: "dialogue", speaker: "Raven", text: "Go." },
+    { kind: "narration", text: "*Grins.*" },
+    { kind: "dialogue", speaker: "Ash", text: '"Fine." "Later."' },
+  ],
+);
+
+// A sound effect on its own gets a line with its cue. A bad one is left alone and never costs the dialogue.
+const soundReply = 'You push. *Whumm.* Gold rolls up. "What?" The door goes thud and shuts.\n\nSPLOOSH\n\nSilence.';
+const withSounds = (sounds: unknown) =>
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({ dialogue: [{ speaker: "Suzu", text: '"What?"' }], sounds }),
+    soundReply,
+    true,
+  ).segments.map((segment) => segment.text);
+assert.deepEqual(
+  withSounds([
+    { text: "Whumm.", speech: "[deep boom] Whumm." },
+    { text: "thud", speech: "[dull] thud" },
+    { text: "SPLOOSH", speech: "[huge wet splash] SPLOOSH" },
+    { text: "Silence.", speech: "[quiet] Nothing." },
+    { text: "Bang!", speech: "[sharp] Bang!" },
+  ]),
+  [
+    "You push.",
+    "[deep boom] Whumm.",
+    "Gold rolls up.",
+    '"What?"',
+    "The door goes thud and shuts.",
+    "[huge wet splash] SPLOOSH",
+    "Silence.",
+  ],
+);
+assert.equal(withSounds("nonsense").length, 3);
+assert.equal(withSounds(undefined).length, 3);
+
 const extractorMessage = 'Dottore sighs. "Enough of this," he says. A pause follows. "Skill issue," Mari chuckles.';
 const extractedSegments = parseRoleplaySpeakerExtractorOutput(
   JSON.stringify({
