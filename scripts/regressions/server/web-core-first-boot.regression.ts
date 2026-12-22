@@ -14,7 +14,8 @@
 // - flush(), then close() while a reply still streams, which it waits for; a second start on the same files, in a fresh
 //   copy of the bundle, finds all of it, both replies included, seeds nothing again and streams another reply with the
 //   saved API key;
-// - a save the storage refuses at close() rejects it with the core still open, and no request is taken while it closes;
+// - a save the storage refuses at close() rejects it with the core still open and its background work running again,
+//   and no request is taken while it closes, not even one whose body has not begun;
 // - close() ends a reply still open at its deadline and saves the store, and a file change the storage refused rejects
 //   it and every later close(), since that change is lost;
 // - a third start whose close() meets a stop step that fails still drains the files and reports both failures.
@@ -63,9 +64,38 @@ const { text } = await buildWebCore({ root, minify: false });
 const bundleFile = join(scratch, "core-entry.mjs");
 writeFileSync(bundleFile, text, "utf8");
 console.info(`Phone bundle built in ${Date.now() - built} ms: ${(text.length / 1024 / 1024).toFixed(2)} MB unminified`);
+// The page's timers as the core uses them: platform-web/node/globals.ts takes setInterval and clearTimeout from the
+// page as the bundle loads, so these see every interval the core sets and clears. `failNextClear`, once set, is thrown
+// by the next interval the core clears, as a stop step that fails would throw.
+const pageTimers = { setInterval: globalThis.setInterval, clearTimeout: globalThis.clearTimeout };
+const coreIntervals = new Set<unknown>();
+let failNextClear: Error | null = null;
+const watchedTimers = {
+  setInterval: ((...args: Parameters<typeof setInterval>) => {
+    const interval = pageTimers.setInterval(...args);
+    coreIntervals.add(interval);
+    return interval;
+  }) as typeof setInterval,
+  clearTimeout: ((timer: Parameters<typeof clearTimeout>[0]) => {
+    const failure = coreIntervals.has(timer) ? failNextClear : null;
+    if (failure) {
+      failNextClear = null;
+      throw failure;
+    }
+    coreIntervals.delete(timer);
+    pageTimers.clearTimeout(timer);
+  }) as typeof clearTimeout,
+};
 let copies = 0;
 /** A fresh copy of the bundle, with module state of its own, as after the app starts again. */
-const loadBundle = (): Promise<Entry> => import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
+async function loadBundle(): Promise<Entry> {
+  Object.assign(globalThis, watchedTimers);
+  try {
+    return await import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
+  } finally {
+    Object.assign(globalThis, pageTimers);
+  }
+}
 
 // ── The app's side ──
 
@@ -482,19 +512,43 @@ try {
           content: made.note,
         });
         assert.equal(message.status, 200, message.text);
+        const intervals = coreIntervals.size;
         backend.refuseWrite = () => true;
         try {
+          const outcome = (answer: Promise<Response>) =>
+            answer.then(
+              (response) => `answered ${response.status}`,
+              (error: Error) => error.message,
+            );
           const closing = again.close();
-          const meanwhile = await ask(again, "GET", "/api/health").then(
-            (answer) => `answered ${answer.status}`,
-            (error: Error) => error.message,
+          const meanwhile = outcome(again.handle(new Request("http://localhost/api/health")));
+          // A request whose body has not begun is refused at once, not left waiting on its body.
+          const page = new AbortController();
+          const unsent = outcome(
+            again.handle(
+              new Request("http://localhost/api/characters/", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: new ReadableStream({ pull: () => new Promise(() => undefined) }),
+                signal: page.signal,
+                duplex: "half",
+              } as RequestInit),
+            ),
           );
           await assert.rejects(closing);
-          assert.match(meanwhile, /The core is closing or has closed/u);
+          assert.match(await meanwhile, /The core is closing or has closed/u);
+          const unsentAnswer = await Promise.race([
+            unsent,
+            new Promise<string>((resolve) => setTimeout(() => resolve("still waiting on its body"), 500)),
+          ]);
+          page.abort();
+          assert.match(unsentAnswer, /The core is closing or has closed/u);
         } finally {
           backend.refuseWrite = null;
         }
         assert.equal((await ask(again, "GET", "/api/health")).status, 200);
+        // The core stayed open, and its background work runs again.
+        assert.equal(coreIntervals.size, intervals);
       },
     },
     {
@@ -545,50 +599,28 @@ try {
     {
       name: "a stop step that fails at close() still lets it report the file change the storage refused",
       run: async () => {
-        // No stop step fails on a phone today, so the page's timers make one fail: the core's timers are the page's
-        // (platform-web/node/globals.ts takes them as the bundle loads), and once armed, clearing one of its intervals
-        // throws, once. close() clears its own background work's interval before it returns, so the first interval
-        // cleared after that is in an onClose hook.
-        const { setInterval: pageSetInterval, clearTimeout: pageClearTimeout } = globalThis;
-        const intervals = new Set<unknown>();
-        const stopStepFailure = new Error("A stop step failed");
-        let armed = false;
-        globalThis.setInterval = ((...args: Parameters<typeof setInterval>) => {
-          const interval = pageSetInterval(...args);
-          intervals.add(interval);
-          return interval;
-        }) as typeof setInterval;
-        globalThis.clearTimeout = ((timer: Parameters<typeof clearTimeout>[0]) => {
-          if (armed && intervals.has(timer)) {
-            armed = false;
-            throw stopStepFailure;
-          }
-          pageClearTimeout(timer);
-        }) as typeof clearTimeout;
-        try {
-          third = await startPhone();
-        } finally {
-          globalThis.setInterval = pageSetInterval;
-          globalThis.clearTimeout = pageClearTimeout;
-        }
+        third = await startPhone();
         const { core } = third;
+        const stopStepFailure = new Error("A stop step failed");
         backend.refuseWrite = (path) => /organization\.json/u.test(path);
         try {
           const folder = await ask(core, "POST", "/api/backgrounds/folders", { name: "Refused again" });
           assert.equal(folder.status, 200, folder.text);
           const closing = core.close();
-          armed = true;
+          // No stop step fails on a phone today, so the page's timers make one fail. close() has cleared its background
+          // work's interval before it returns, so the next interval the core clears is in an onClose hook.
+          failNextClear = stopStepFailure;
           const failed = await closing.then(
             () => null,
             (error: unknown) => error,
           );
-          assert.equal(armed, false, "a stop step cleared an interval");
+          assert.equal(failNextClear, null, "a stop step cleared an interval");
           assert.ok(failed instanceof AggregateError, `close() rejects with both failures: ${String(failed)}`);
           assert.equal(failed.errors[0], stopStepFailure);
           assert.match(String((failed.errors[1] as Error | undefined)?.message), /refused some file changes|ENOSPC/u);
           third = undefined;
         } finally {
-          armed = false;
+          failNextClear = null;
           backend.refuseWrite = null;
         }
       },

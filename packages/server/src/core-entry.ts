@@ -50,7 +50,8 @@ export interface Core {
   /**
    * Stops the background work and takes no new request, waits a few seconds at most for the answers still open (a
    * streamed reply) and then ends those, saves what is pending and closes the store. The core answers nothing after.
-   * When the storage refuses the store's save, it rejects with the core still open, and the next close() tries again.
+   * When the storage refuses the store's save, it rejects with the core still open and its background work running
+   * again, and the next close() tries again.
    * A file change the storage refused since the last flush() is lost, and a stop step that failed cannot run again:
    * either rejects it with the core closed (both at once in an AggregateError), and so does every later call.
    */
@@ -134,7 +135,7 @@ async function bootCore(): Promise<Core> {
       await app.ready();
     });
     core.logCoreReady();
-    const stopBackgroundWork = core.startCoreBackgroundWork(host);
+    let stopBackgroundWork = core.startCoreBackgroundWork(host);
 
     // What a request could say about where it came from; the core is told it came from this device.
     const callerHeaders = new Set<string>([
@@ -219,11 +220,16 @@ async function bootCore(): Promise<Core> {
     let closing: Promise<void> | undefined;
     // Set once the store starts to close: a failure after that cannot be tried again.
     let stopped = false;
+    const refuseWhileClosing = () => {
+      if (closing) throw new Error("The core is closing or has closed");
+    };
     return {
       async handle(request) {
+        // Before the body is read, which can wait on the page, and again as the answer is counted, so close() either
+        // waits for it or it is refused.
+        refuseWhileClosing();
         const incoming = await router.incomingFrom(request);
-        // Checked as the answer is counted, so close() either waits for it or it is refused.
-        if (closing) throw new Error("The core is closing or has closed");
+        refuseWhileClosing();
         // The path as the page wrote it, "//" at its start included, always at this device's address.
         const url = new URL(THIS_DEVICE);
         url.pathname = incoming.url.pathname;
@@ -254,7 +260,11 @@ async function bootCore(): Promise<Core> {
             throw new AggregateError(failures, "A stop step failed and the storage refused a file change");
           if (failures.length) throw failures[0];
         })().catch((error: unknown) => {
-          if (!stopped) closing = undefined;
+          if (!stopped) {
+            // The core stays open, and its background work runs again.
+            stopBackgroundWork = core.startCoreBackgroundWork(host);
+            closing = undefined;
+          }
           throw error;
         });
         return closing;
