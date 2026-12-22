@@ -1034,7 +1034,6 @@ async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
 }
 
 async function start() {
-  useSystemSpellCheckLanguage();
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(
       app.isPackaged
@@ -1044,6 +1043,8 @@ async function start() {
   }
   // Before the address is read: a copied .env can bring HOST, PORT and TLS.
   if (!(await settleFirstRun())) return;
+  // After the first run, which may quit the app: the spell-checker starts only for an app that goes on to its window.
+  useSystemSpellCheckLanguage();
   if (!loadConnection()) return;
   if (!(await portIsFree())) {
     return fail(

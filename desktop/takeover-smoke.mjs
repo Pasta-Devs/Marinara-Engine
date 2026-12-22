@@ -17,8 +17,9 @@
 //   .env, which must not move the data at the reload (a backup made after it lands in the app's data folder) nor at a
 //   new start, with a line in the log both times;
 // - refused, with nothing copied: no data, a newer storage format, the old server running (its writer lease), an Engine
-//   answering on the old install's address, the app's data folder inside the old one, and not enough room (a sparse
-//   file; skipped where the disk cannot make one);
+//   answering on the old install's address, over HTTP and over TLS with its own certificate (skipped without
+//   openssl), the app's data folder inside the old one, and not enough room (a sparse file; skipped where the disk
+//   cannot make one);
 // - an older storage format, taken and brought up to date in the copy while the old folder keeps its format;
 // - the app killed part-way through a copy: no half copy in the data folder, and the next start removes the leftover.
 import assert from "node:assert/strict";
@@ -35,12 +36,14 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   truncateSync,
   writeFileSync,
 } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -59,7 +62,8 @@ if (!existsSync(join(root, "packages/server/dist/index.js")) || !existsSync(join
 const knownFormat = /** @type {number} */ (
   JSON.parse(readFileSync(join(root, "storage-format.json"), "utf8")).storageFormat
 );
-const scratch = mkdtempSync(join(tmpdir(), "marinara-takeover-smoke-"));
+// With its links resolved, as the app sees its user-data folder (macOS's temporary folder is under a link, /var).
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), "marinara-takeover-smoke-")));
 const icon = readFileSync(join(root, "packages/client/dist/icon-512.png"));
 
 /** @returns {Promise<number>} */
@@ -104,13 +108,28 @@ const headers = { "content-type": "application/json", "x-marinara-csrf": "1" };
  * @returns {Promise<any>}
  */
 async function api(origin, path, method = "GET", body = undefined) {
-  const response = await fetch(`${origin}/api${path}`, {
+  const response = await request(`${origin}/api${path}`, {
     method,
     headers: body instanceof FormData ? { "x-marinara-csrf": "1" } : headers,
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   });
   assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${await response.clone().text()}`);
   return response.json();
+}
+
+/**
+ * fetch, sent again once when it went out on a kept-alive connection that a stopped server had closed: the app's
+ * server can listen on the port an old install's server used (PORT comes with the settings).
+ * @param {string | URL} url
+ * @param {RequestInit} [init]
+ */
+async function request(url, init) {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (/** @type {any} */ (error)?.cause?.code !== "UND_ERR_SOCKET") throw error;
+    return fetch(url, init);
+  }
 }
 
 /** Waits until a server answers its health check. @param {string} origin */
@@ -327,7 +346,8 @@ async function launch(profile, args, options = {}) {
   let paused = () => {};
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data));
-    if (message.id) pending.get(message.id)?.(message);
+    const answered = pending.get(message.id);
+    if (typeof answered === "function") answered(message);
     else if (message.method === "Debugger.paused") paused();
   });
   /** @param {string} method @param {object} [params] @returns {Promise<any>} */
@@ -393,7 +413,7 @@ async function allThere(origin, made) {
   const character = await api(origin, `/characters/${made.character}`);
   assert.equal(card(character).name, "Smoke Alice");
   assert.ok(character.avatarPath, "the character keeps its avatar");
-  const avatar = await fetch(new URL(character.avatarPath, origin));
+  const avatar = await request(new URL(character.avatarPath, origin));
   assert.equal(avatar.status, 200, `the avatar ${character.avatarPath} is served`);
   assert.ok(Buffer.from(await avatar.arrayBuffer()).length > 0);
   const persona = await api(origin, `/characters/${made.persona}`);
@@ -508,14 +528,18 @@ try {
   seedServers.push(seededA);
   assert.ok(existsSync(join(a.dataDir, ".encryption-key")), "the first old install keeps its key in its data folder");
 
-  // Refused while the old server runs: its writer lease is live. Its first save is waited for, so the old folder
-  // stays still while it is compared.
-  const manifest = join(a.dataDir, "storage", "manifest.json");
-  for (let waited = 0; !existsSync(manifest) && waited < 30_000; waited += 250) await sleep(250);
+  // Refused while the old server runs: its writer lease is live. Its saves are waited for, so the old folder stays
+  // still while it is compared.
   {
     const { profile, data } = await profileFor("running");
     const leaveOut = (/** @type {string} */ name) => name.includes(".writer-lease");
-    const before = contents(a.checkout, leaveOut);
+    let before = contents(a.checkout, leaveOut);
+    for (let waited = 0; waited < 30_000; waited += 2000) {
+      await sleep(2000);
+      const now = contents(a.checkout, leaveOut);
+      if (JSON.stringify([...now]) === JSON.stringify([...before])) break;
+      before = now;
+    }
     const { code, output } = await runToExit(profile, [`--take-over-from=${a.checkout}`]);
     assert.equal(code, 2, `a running old Engine is refused:\n${output}`);
     assert.match(output, /Marinara Engine is still running with the data in/u);
@@ -724,6 +748,31 @@ try {
   await once(fakeEngine, "listening");
   await refused("an Engine answering", answering, new RegExp(`answering at http://127\\.0\\.0\\.1:${healthPort}`, "u"));
   fakeEngine.close();
+
+  // The same over TLS, with a certificate made for another name: the app trusts the old install's own certificate.
+  const tls = join(answering, "tls");
+  mkdirSync(tls);
+  const request = ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=marinara.invalid"];
+  const openssl = spawnSync("openssl", [...request, "-keyout", join(tls, "key.pem"), "-out", join(tls, "cert.pem")], {
+    timeout: 60_000,
+  });
+  if (openssl.error || openssl.status !== 0) console.log("[takeover] Skipped the TLS address check: openssl failed.");
+  else {
+    const tlsPort = await freePort();
+    writeFileSync(join(answering, ".env"), `PORT=${tlsPort}\nSSL_CERT=tls/cert.pem\nSSL_KEY=tls/key.pem\n`);
+    const options = { cert: readFileSync(join(tls, "cert.pem")), key: readFileSync(join(tls, "key.pem")) };
+    const fakeTlsEngine = createHttpsServer(options, (_request, response) => {
+      response.setHeader("content-type", "application/json");
+      response.end('{ "status": "ok" }');
+    }).listen(tlsPort, "127.0.0.1");
+    await once(fakeTlsEngine, "listening");
+    await refused(
+      "an Engine answering with TLS",
+      answering,
+      new RegExp(`answering at https://127\\.0\\.0\\.1:${tlsPort}`, "u"),
+    );
+    fakeTlsEngine.close();
+  }
 
   const holder = join(scratch, "old-holds-the-app");
   cpSync(a.dataDir, holder, { recursive: true });
