@@ -121,6 +121,9 @@ const settled = (promise: Promise<unknown>) =>
     () => "resolved",
     (error) => ({ rejected: described(error) }),
   );
+/** How `promise` settles, or "pending" when it has not within a fifth of a second. */
+const settledSoon = (promise: Promise<unknown>) =>
+  Promise.race([settled(promise), new Promise((resolve) => setTimeout(() => resolve("pending"), 200))]);
 
 /** Records each listed event of each stream it watches, in the order they come. */
 function eventLog() {
@@ -278,6 +281,18 @@ async function heldThrough(kit: Kit, transform: Any, chunks: (counted: { bytes: 
 // ── Text ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const DECODED_TEXTS = ["é", "ключ", "🔑 鍵", "a\u0000b", "\ufeffBOM first", "x🔑y鍵z"];
+/** UTF-8 that is not: overlong, surrogates, past U+10FFFF, lead bytes without the rest, and the rest without a lead. */
+const DAMAGED_UTF8 = [
+  [0xe0, 0x80, 0x80],
+  [0xc0, 0xaf, 0x41],
+  [0xed, 0xa0, 0x80, 0x61],
+  [0xf4, 0x90, 0x80, 0x80],
+  [0xf8, 0x88, 0x80, 0x80, 0x80],
+  [0xf0, 0x9f, 0x41, 0x91],
+  [0xc3, 0xc3, 0xa9],
+  [0x9f, 0x90, 0x80, 0x80, 0x80],
+  [0xe2, 0x82, 0xf0, 0x9f, 0x94],
+];
 
 await runNamedCases([
   {
@@ -367,6 +382,53 @@ await runNamedCases([
     },
   },
   {
+    name: "Readable.from runs its destroy option before it closes the iterator, and a once listener runs once",
+    run: async () => {
+      await both(async ({ stream }) => {
+        const log: string[] = [];
+        const items = (label: string) =>
+          (function* () {
+            try {
+              yield "x";
+              yield "y";
+            } finally {
+              log.push(`${label} iterator closed`);
+            }
+          })();
+        const read = stream.Readable.from(items("read"), {
+          destroy(error, callback) {
+            log.push(`read destroy ${error?.message}`);
+            callback(error);
+          },
+        });
+        // Whether the reader's loop runs before the stream ends is the nextTick race the header of stream.ts names.
+        const got: unknown[] = [];
+        for await (const item of read) got.push(item);
+        log.push(`read got ${got.join(" ")}`);
+        const failed = stream.Readable.from(items("failed"), {
+          destroy(error, callback) {
+            log.push(`failed destroy ${error?.message}`);
+            callback(Object.assign(new Error("from destroy"), { code: "FROM_DESTROY" }));
+          },
+        });
+        failed.on("error", (error: Any) => log.push(`failed error ${error.code}`));
+        failed.read();
+        failed.destroy(new Error("stop"));
+        await nextTurn();
+        // A listener that emits the event again before a once listener gets its turn.
+        const emitter = new stream.Writable({ write: (_chunk, _encoding, callback) => callback() });
+        let depth = 0;
+        emitter.on("ping", () => {
+          log.push(`ping ${depth}`);
+          if (depth++ === 0) emitter.emit("ping");
+        });
+        emitter.once("ping", () => log.push("once"));
+        emitter.emit("ping");
+        return log;
+      });
+    },
+  },
+  {
     name: "a Writable holds back at highWaterMark, drains, finishes and refuses a write after end",
     run: async () => {
       await both(async ({ stream }) => {
@@ -445,12 +507,21 @@ await runNamedCases([
         });
         const fromStream = collector(kit);
         await kit.promises.pipeline(kit.stream.Readable.from(["x", "y"], { objectMode: false }), fromStream.writable);
+        // An empty source into a destination that has already finished and closed has nothing to wait for.
+        const intoFinished: unknown[] = [];
+        for (const empty of [() => [], () => (async function* () {})()]) {
+          const done = collector(kit).writable;
+          done.end();
+          await new Promise((resolve) => done.once("close", resolve));
+          intoFinished.push(await settledSoon(kit.promises.pipeline(empty(), done)));
+        }
         return {
           log,
           settles,
           written: chunks.map(String),
           fromStream: fromStream.chunks.map(String),
           closed: [upper.closed, writable.closed],
+          intoFinished,
         };
       });
     },
@@ -583,6 +654,9 @@ await runNamedCases([
         damaged: Buffer.from([0xff, 0xff, 0xff, 0xff]),
         "cut short": compressed.subarray(0, compressed.length >> 1),
         empty: Buffer.alloc(0),
+        // Cut where a block ends, before the last block: a stored block of "a", and Node's deflate flushed but not ended.
+        "cut after a stored block": Buffer.from([0, 1, 0, 0xfe, 0xff, 0x61]),
+        "cut after a flush": nodeZlib.deflateRawSync(TEXT, { finishFlush: nodeZlib.constants.Z_SYNC_FLUSH }),
         "bytes after the end": Buffer.concat([compressed, Buffer.from("junk")]),
       };
       await both(async (kit) => {
@@ -603,6 +677,19 @@ await runNamedCases([
     },
   },
   {
+    name: "bytes after the end of the data are passed over, not kept",
+    run: async () => {
+      // 16 MiB after a short stream: Node passes over them in milliseconds. Kept and copied again at every 1 KiB step,
+      // 8 MiB of them took 4 s on a Mac, and the time grows with the square of their size.
+      const bytes = Buffer.concat([nodeZlib.deflateRawSync(TEXT), Buffer.alloc(16 * 1024 * 1024)]);
+      await both(async (kit) => {
+        const started = performance.now();
+        const chunks = await through(kit, kit.zlib.createInflateRaw(), bytes, 64 * 1024);
+        return { inflated: digest(Buffer.concat(chunks)) === digest(TEXT), quick: performance.now() - started < 4000 };
+      });
+    },
+  },
+  {
     name: "inflateRawSync stops at maxOutputLength with Node's error",
     run: async () => {
       const compressed = nodeZlib.deflateRawSync(TEXT);
@@ -612,6 +699,10 @@ await runNamedCases([
         none: outcome(() => zlib.inflateRawSync(compressed).length),
         damaged: outcome(() => (zlib.inflateRawSync(Buffer.from([0xff, 0xff])) as Any).code),
         "cut short": outcome(() => zlib.inflateRawSync(compressed.subarray(0, 100))),
+        "a limit that is not a number": [null, "5", true].map((limit) =>
+          outcome(() => zlib.inflateRawSync(compressed, { maxOutputLength: limit as Any })),
+        ),
+        "data that is not bytes": outcome(() => zlib.inflateRawSync(12345 as Any)),
       }));
     },
   },
@@ -733,12 +824,35 @@ await runNamedCases([
         const one = new StringDecoder();
         const byteByByte = [...Buffer.from("x🔑y", "utf8")].map((byte) => one.write(Buffer.from([byte])));
         const invalid = new StringDecoder("utf-8");
+        // Damaged bytes cut at every point, with a string written between the two halves: each write gives Node's text.
+        const damaged: unknown[] = [];
+        for (const sequence of DAMAGED_UTF8) {
+          for (let cut = 0; cut <= sequence.length; cut += 1) {
+            const decoder = new StringDecoder("utf8");
+            const halves = [sequence.slice(0, cut), sequence.slice(cut)].map((half) => Buffer.from(half));
+            damaged.push([
+              decoder.write(halves[0]!),
+              decoder.write("x" as Any),
+              decoder.write(halves[1]!),
+              decoder.end(),
+            ]);
+          }
+        }
         return {
           results,
           byteByByte,
           invalid: [invalid.write(Buffer.from([0x61, 0xff, 0xc3])), invalid.end(Buffer.from([0x28]))],
+          damaged,
           string: new StringDecoder("utf8").write("as it is" as Any),
-          refused: outcome(() => new StringDecoder("utf8").write(5 as Any)),
+          refused: [
+            5,
+            1234,
+            12.5,
+            -0,
+            { constructor: { name: Symbol("not a name") } },
+            Object.create(null),
+            { constructor: { name: "" } },
+          ].map((value) => outcome(() => new StringDecoder("utf8").write(value as Any))),
         };
       });
     },

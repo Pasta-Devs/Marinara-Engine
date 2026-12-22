@@ -10,6 +10,7 @@
 // A stream is read by async iteration, read(), resume(), compose() or pipeline(). The flowing mode that pipeline()
 // and compose() use inside is not offered to callers: on("data"), on("readable"), pipe() and read(size) throw, as do
 // the options and stream kinds nothing calls. Each throws an error that names what is missing, never a quiet difference.
+// Node's licence notice for the code ported from it is in ./LICENSE.
 import type * as NodeStream from "node:stream";
 import { invalidArgType } from "../out-of-range.js";
 import type { StandsInFor } from "../shape.js";
@@ -185,8 +186,13 @@ function removeListener(stream: object, event: string | symbol, listener: Listen
 const listenerCount = (stream: object, event: string | symbol) => coreOf(stream).listeners.get(event)?.length ?? 0;
 
 function onceListener(stream: object, event: string | symbol, listener: Listener): Listener {
+  // An emit under way still holds the wrapper after it is removed, so a listener that emits the event again before
+  // it would call it twice; the flag stops that, as Node's onceWrapper does.
+  let fired = false;
   const once = Object.assign(
     function (this: unknown, ...args: unknown[]) {
+      if (fired) return;
+      fired = true;
       removeListener(stream, event, once);
       listener.apply(this, args);
     },
@@ -1108,11 +1114,16 @@ export class Readable extends Emitter {
       }
       if (typeof iterator.return === "function") await (await iterator.return()).value;
     };
-    readable._destroy = (error, callback) => {
-      close(error).then(
-        () => nextTick(() => callback(error)),
-        (thrown: Error) => nextTick(() => callback(error ?? thrown)),
-      );
+    // The destroy option, when given, runs first, and its error is the one the iterator gets, as on Node.
+    const ownDestroy = readable._destroy;
+    readable._destroy = function (this: Readable, error, callback) {
+      ownDestroy.call(this, error, (destroyError) => {
+        const reason = destroyError || error;
+        close(reason).then(
+          () => nextTick(() => callback(reason)),
+          (thrown: Error) => nextTick(() => callback(reason ?? thrown)),
+        );
+      });
     };
     return readable;
   }
@@ -1511,13 +1522,19 @@ async function pumpIterable(
       if (error) reject(error);
       else onresolve = () => (error ? reject(error) : resolve());
     });
+  // Node hears from eos on a later tick, which comes after a source that is already done has been read; here it can
+  // come before the last wait begins, so a destination that has finished is remembered for it.
+  let finished = false;
   destination.on("drain", resume);
-  const cleanup = eos(destination, { readable: false }, resume);
+  const cleanup = eos(destination, { readable: false }, (reason) => {
+    finished = !reason;
+    resume(reason);
+  });
   try {
     if (destination.writableNeedDrain) await wait();
     for await (const chunk of source) if (!destination.write(chunk)) await wait();
     destination.end();
-    await wait();
+    if (!finished) await wait();
     finish();
   } catch (thrown) {
     finish(error !== thrown ? (error ?? (thrown as Error)) : (thrown as Error));

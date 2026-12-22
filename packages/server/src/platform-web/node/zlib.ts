@@ -46,6 +46,20 @@ function asZlibError(error: unknown): unknown {
 
 const bytesOf = (data: NodeJS.ArrayBufferView) => new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 
+/**
+ * Whether an inflate has read the end of the data: the end of its last block. Before that, the end of the input is a
+ * stream cut short, even where a block ends; after it, more input is ignored, as Node ignores it, and never reaches
+ * fflate, which would keep all of it and copy it again at every step.
+ * ponytail: fflate's API does not say where the data ended, so this reads fflate 0.8's private state: `s.f` is set once
+ * the last block has begun, and `s.l` holds the codes of a Huffman block still being read. Should a later fflate keep
+ * them elsewhere, this stays false and every streamed inflate fails with Z_BUF_ERROR at its end, which the regression
+ * shows at once. Upgrade path: a decoder that reports where the data ended.
+ */
+function dataEnded(engine: Inflate): boolean {
+  const state = (engine as unknown as { s?: { f?: number; l?: unknown } }).s;
+  return Boolean(state?.f) && !state?.l;
+}
+
 /** Node's zlib.crc32: the CRC-32 of `data` (a string is read as UTF-8), continuing from the finished CRC `value`. */
 export function crc32(data: string | NodeJS.ArrayBufferView, value = 0): number {
   if (typeof data !== "string" && !ArrayBuffer.isView(data)) {
@@ -66,6 +80,11 @@ export function inflateRawSync(
   for (const name of Object.keys(options ?? {})) {
     if (name !== "maxOutputLength") throw unavailable(`inflateRawSync({ ${name} })`, "it takes maxOutputLength");
   }
+  // Node checks the option before the data; null is not a limit, as undefined is.
+  const limit: unknown = options?.maxOutputLength;
+  if (limit !== undefined && typeof limit !== "number") {
+    throw invalidArgType("options.maxOutputLength", "of type number", limit);
+  }
   let bytes: Uint8Array;
   if (typeof buffer === "string") bytes = Buffer.from(buffer, "utf8");
   else if (ArrayBuffer.isView(buffer)) bytes = bytesOf(buffer);
@@ -74,7 +93,7 @@ export function inflateRawSync(
     const expected = "of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer";
     throw invalidArgType("buffer", expected, buffer);
   }
-  return inflateBounded(bytes, options?.maxOutputLength ?? NaN);
+  return inflateBounded(bytes, limit ?? NaN);
 }
 
 /**
@@ -88,7 +107,6 @@ class RawDeflateStream extends Transform {
   #output: Uint8Array[] = [];
   #outputBytes = 0;
   #pushedBytes = 0;
-  #readInput = false;
   #resume: (() => void) | null = null;
 
   constructor(inflating: boolean) {
@@ -132,18 +150,20 @@ class RawDeflateStream extends Transform {
 
   #feed(input: Uint8Array, final: boolean, callback: TransformCallback) {
     const slice = this.#inflating ? INFLATE_SLICE_BYTES : DEFLATE_SLICE_BYTES;
-    if (input.length > 0) this.#readInput = true;
     let at = 0;
     const step = () => {
       try {
         for (;;) {
           if (this.destroyed) return;
-          // fflate takes an empty raw stream as no data; Node, as a stream cut short.
-          if (final && this.#inflating && !this.#readInput) throw endOfData();
-          const end = Math.min(input.length, at + slice);
-          const last = end >= input.length;
-          this.#engine.push(input.subarray(at, end), final && last);
-          at = end;
+          if (this.#inflating && dataEnded(this.#engine as Inflate)) at = input.length;
+          // fflate takes the end of the input at the end of a block for the end of the data; Node, as a stream cut short.
+          else if (this.#inflating && final) throw endOfData();
+          else {
+            const end = Math.min(input.length, at + slice);
+            this.#engine.push(input.subarray(at, end), final && end >= input.length);
+            at = end;
+          }
+          const last = at >= input.length;
           const room = this.#pushOutput(last);
           if (last) return callback();
           if (!room) {
