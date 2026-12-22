@@ -357,6 +357,13 @@ const STEPS: Step[] = [
       const rest = Buffer.alloc(4);
       const { bytesRead } = await handle.read(rest, 0, 4);
       log.push([a.toString(), b.toString()].sort(), rest.subarray(0, bytesRead).toString());
+      // Two reads of a one-byte file together, then a write at the cursor: the cursor moved on by the one byte read.
+      await fsp.writeFile(at("h/one.txt"), "a");
+      const short = await fsp.open(at("h/one.txt"), "r+");
+      const reads = await Promise.all([short.read(Buffer.alloc(2), 0, 2), short.read(Buffer.alloc(2), 0, 2)]);
+      await short.write(B("Z"));
+      await short.close();
+      log.push(reads.map((read) => read.bytesRead).sort(), await fsp.readFile(at("h/one.txt"), "utf8"));
       const first = handle.close();
       const second = handle.close();
       log.push(await outcome(() => first), await outcome(() => second));
@@ -1188,9 +1195,29 @@ await runNamedCases([
         await copy(from, to);
         throw Object.assign(new Error("EIO: the folder could not be synced"), { code: "EIO" });
       };
-      await assert.rejects(phone.fsp.copyFile(at("kept.txt"), at("copied.txt")), { code: "EIO" });
+      const copying = phone.fsp.copyFile(at("kept.txt"), at("copied.txt"));
+      // A handle opened on the new file while the copy waits still finds it.
+      const onCopy = await phone.fsp.open(at("copied.txt"), "r");
+      await assert.rejects(copying, { code: "EIO" });
       backend.copy = copy;
       assert.equal(await phone.fsp.readFile(at("copied.txt"), "utf8"), "kept");
+      assert.equal((await onCopy.stat()).size, 4);
+      await onCopy.close();
+      // A copy to a name kept readable of a file a handle writes meanwhile: the copy shows the source's bytes while the
+      // core knows them, and once the handle's write makes them unknown, the name gets the bytes storage copied.
+      const keptTarget = await phone.deviceFiles.makeReadable([at("target.txt")]);
+      const sourceMade = phone.fsp.writeFile(at("source.txt"), "old!");
+      const sourceWriter = await phone.fsp.open(at("source.txt"), "r+");
+      const sourceWritten = sourceWriter.write(B("new!"), 0, 4, 0);
+      const targetCopied = phone.fsp.copyFile(at("source.txt"), at("target.txt"));
+      assert.equal(phone.fs.readFileSync(at("target.txt"), "utf8"), "old!");
+      await sourceMade;
+      await sourceWritten;
+      await targetCopied;
+      await sourceWriter.close();
+      await phone.deviceFiles.flushDeviceFiles();
+      assert.equal(phone.fs.readFileSync(at("target.txt"), "utf8"), "new!");
+      keptTarget.release();
       // The handle open() gives is on the file it made, even when a rename moves that file before open() resolves.
       const opening = phone.fsp.open(at("bound.txt"), "w");
       const moving = phone.fsp.rename(at("bound.txt"), at("moved.txt"));
@@ -1199,6 +1226,14 @@ await runNamedCases([
       await bound.write(B("bound"), 0, 5, 0);
       await bound.close();
       assert.equal(await phone.fsp.readFile(at("moved.txt"), "utf8"), "bound");
+      // So is a write stream's: its opening write is made a turn after the stream.
+      const streamed = phone.fs.createWriteStream(at("streamed.txt"));
+      await null;
+      const streamMoved = phone.fsp.rename(at("streamed.txt"), at("streamed-moved.txt"));
+      streamed.write("streamed");
+      await ended(streamed);
+      await streamMoved;
+      assert.equal(await phone.fsp.readFile(at("streamed-moved.txt"), "utf8"), "streamed");
       await assertLayerShowsStorage(phone, backend);
     },
   },

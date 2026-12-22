@@ -1188,7 +1188,7 @@ function change(
       // the number the core saw, so a handle opened on it meanwhile still finds it.
       if (description.kind === "append") await relist(current, backend, description.path, description.stamp.ino);
       // A refused copy leaves its target as it was, unless only the last sync of the target's folder failed.
-      if (description.kind === "copy") await relist(current, backend, description.to);
+      if (description.kind === "copy") await relist(current, backend, description.to, description.stamp.ino);
       workOut(current);
       await refetch(current, backend);
       const refused = backendError(failure, error.syscall, error.path, error.dest);
@@ -1493,8 +1493,14 @@ export function copyPath(from: string, to: string, exclusive: boolean, sync: boo
     sync,
   );
   const fetched = fetchHeld(current, toRelative);
+  // Again after the copy: a handle's write to the source may make the bytes the core sees for the copy unknown before
+  // the copy's turn. Nothing is fetched when they are known.
+  const refetched = done.then(
+    () => fetchHeld(current, toRelative),
+    () => undefined,
+  );
   if (sync) return done;
-  return Promise.all([done, fetched]).then(() => undefined);
+  return Promise.all([done, fetched, refetched]).then(() => undefined);
 }
 
 // Files changed in place: what handles and streams (file-handles.ts) call. See the top of this file for the rule.

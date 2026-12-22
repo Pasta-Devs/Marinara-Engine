@@ -119,20 +119,30 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       startWriting(ref);
     }
   };
-  /**
-   * `bytes` written at `position`, or at the cursor, which moves on at once so writes made together follow on, and back
-   * when storage refuses them and no later call moved it, as a failed write leaves a file's position.
-   */
-  const writeAt = async (bytes: Uint8Array, position: number | null | undefined) => {
+  // Reads and writes at the cursor run one after another, as a file's position moves: each starts at once when none
+  // runs, else after the one before it ends, and moves the cursor on by what it read or wrote.
+  let atCursorRunning = 0;
+  let atCursorLast: Promise<unknown> = Promise.resolve();
+  const atCursor = <T>(run: () => Promise<T>): Promise<T> => {
+    atCursorRunning += 1;
+    const start = async () => {
+      try {
+        return await run();
+      } finally {
+        atCursorRunning -= 1;
+      }
+    };
+    const next = atCursorRunning === 1 ? start() : atCursorLast.then(start);
+    atCursorLast = next.catch(() => undefined);
+    return next;
+  };
+  /** `bytes` written at `position`, or at the cursor, which moves on once storage took them. */
+  const writeAt = (bytes: Uint8Array, position: number | null | undefined) => {
     if (isPosition(position)) return writeFilePart(ref, position, bytes);
-    const at = cursor.at;
-    cursor.at += bytes.byteLength;
-    try {
-      await writeFilePart(ref, at, bytes);
-    } catch (error) {
-      if (cursor.at === at + bytes.byteLength) cursor.at = at;
-      throw error;
-    }
+    return atCursor(async () => {
+      await writeFilePart(ref, cursor.at, bytes);
+      cursor.at += bytes.byteLength;
+    });
   };
   /** Up to `length` bytes from `position` into `target`, in parts, stopping at the end of the file. */
   const readInto = async (target: Uint8Array, position: number, length: number) => {
@@ -160,16 +170,11 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       reading("read");
       const target = view.subarray(from, from + count);
       if (isPosition(position)) return { bytesRead: await readInto(target, position, count), buffer };
-      // The cursor moves on at once, so reads made together follow on, and back to what was read once it is known.
-      const at = cursor.at;
-      cursor.at += count;
-      let bytesRead = 0;
-      try {
-        bytesRead = await readInto(target, at, count);
-      } finally {
-        if (cursor.at === at + count) cursor.at = at + bytesRead;
-      }
-      return { bytesRead, buffer };
+      return atCursor(async () => {
+        const bytesRead = await readInto(target, cursor.at, count);
+        cursor.at += bytesRead;
+        return { bytesRead, buffer };
+      });
     },
     async write(buffer, offset, length, position) {
       if (typeof buffer === "string") throw notInPhoneBuild("FileHandle.write of a string");
@@ -192,14 +197,16 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       reading("read");
       if (fileInfoOf(ref, "fstat").folder) throw fsError("EISDIR", "read");
       // To the end of the file as storage holds it after the calls made before, not to the size the core sees now.
-      const parts: Uint8Array[] = [];
-      for (;;) {
-        const part = await readFilePart(ref, cursor.at, PART_BYTES);
-        cursor.at += part.byteLength;
-        if (part.byteLength > 0) parts.push(part);
-        if (part.byteLength < PART_BYTES) break;
-      }
-      return Buffer.concat(parts) as NonSharedBuffer;
+      return atCursor(async () => {
+        const parts: Uint8Array[] = [];
+        for (;;) {
+          const part = await readFilePart(ref, cursor.at, PART_BYTES);
+          cursor.at += part.byteLength;
+          if (part.byteLength > 0) parts.push(part);
+          if (part.byteLength < PART_BYTES) break;
+        }
+        return Buffer.concat(parts) as NonSharedBuffer;
+      });
     },
     async writeFile(data, ...options: unknown[]) {
       if (options.length > 0) throw notInPhoneBuild("FileHandle.writeFile with options");
@@ -393,10 +400,13 @@ export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: 
   if (other) throw notInPhoneBuild(`createWriteStream with the ${other} option`);
   if (flags !== "w") throw notInPhoneBuild(`createWriteStream with the "${flags}" flag`);
   const absolute = pathOf(path);
-  // Opened after this turn, as Node opens it: a refusal destroys the stream rather than throwing here.
-  const opening = Promise.resolve()
-    .then(() => writeBytes(absolute, new Uint8Array(0), { syscall: "open" }, false))
-    .then(() => fileRefOf(absolute, "open"));
+  // Opened after this turn, as Node opens it: a refusal destroys the stream rather than throwing here. The stream is on
+  // the file its opening write makes, whatever a rename does before that write resolves.
+  const opening = Promise.resolve().then(() => {
+    const made = writeBytes(absolute, new Uint8Array(0), { syscall: "open" }, false);
+    const ref = fileRefOf(absolute, "open");
+    return made.then(() => ref);
+  });
   let gathered: Uint8Array | null = null;
   let filled = 0;
   let position = 0;
