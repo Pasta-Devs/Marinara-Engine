@@ -1,12 +1,16 @@
 // TTS Service — Server-proxied audio playback
-import { TTS_DIALOGUE_PAUSE_MAX_SECONDS, type TTSConfigResponse } from "@marinara-engine/shared";
+import {
+  LOCAL_TTS_PLAYBACK_DEFAULTS,
+  TTS_DIALOGUE_PAUSE_MAX_SECONDS,
+  type TTSConfigResponse,
+} from "@marinara-engine/shared";
 import {
   deleteCachedTTSAudioKeys,
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
   ttsRequestCacheKey,
 } from "./tts-audio-cache";
-import { cleanTTSInputText } from "./tts-dialogue";
+import { cleanTTSInputText, localSpeechSettings, normalizeTTSCharacterName } from "./tts-dialogue";
 import { queryClient } from "./query-client";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 import { translate } from "../localization/i18n";
@@ -158,6 +162,23 @@ function playbackAbortError(): DOMException {
 export function normalizeTTSPlaybackDelayMs(delayMs: number | undefined): number {
   const maximumDelayMs = TTS_DIALOGUE_PAUSE_MAX_SECONDS * 1000;
   return typeof delayMs === "number" && Number.isFinite(delayMs) ? Math.max(0, Math.min(maximumDelayMs, delayMs)) : 0;
+}
+
+/** Local lookahead can remove every bit of silence between two different speakers. */
+export function localSpeechPauseMs(
+  current: TTSSpeakRequest,
+  next?: TTSSpeakRequest,
+  minimum = LOCAL_TTS_PLAYBACK_DEFAULTS.speakerPauseMs,
+): number {
+  const pause = normalizeTTSPlaybackDelayMs(current.pauseAfterMs);
+  if (!next || pause >= minimum) return pause;
+  const changed =
+    current.characterId && next.characterId
+      ? current.characterId !== next.characterId
+      : current.speaker && next.speaker
+        ? normalizeTTSCharacterName(current.speaker) !== normalizeTTSCharacterName(next.speaker)
+        : current.voice !== next.voice;
+  return changed || Boolean(current.narrator) !== Boolean(next.narrator) ? minimum : pause;
 }
 
 function waitForPlaybackDelay(delayMs: number | undefined, signal: AbortSignal): Promise<void> {
@@ -644,8 +665,7 @@ class TTSService {
   }
 
   /**
-   * Generate every request first, then play the resulting clips in order.
-   * This keeps multi-speaker dialogue from starting until the whole spoken queue is ready.
+   * Play in order. Progressive readings start with the first clip, others wait for the full queue.
    */
   async speakSequence(
     requests: TTSSpeakRequest[] | Promise<TTSSpeakRequest[]>,
@@ -850,12 +870,16 @@ class TTSService {
 
     try {
       if (options.progressive) {
-        let nextFetch: Promise<ChunkResult> | null = fetchChunk(playableRequests[0]!, 0);
+        // The config describes the selected server, not explicit connection overrides.
+        // Leave hosted, built-in and separately routed narration at one request ahead.
+        const config = queryClient.getQueryData<TTSConfigResponse>(ttsKeys.config);
+        const local = options.audioConnectionId === undefined ? localSpeechSettings(config) : undefined;
+        const upcoming = [fetchChunk(playableRequests[0]!, 0)];
 
         for (let index = 0; index < playableRequests.length; index += 1) {
           // A sound placed before this line plays as soon as the line before it ends.
           await playSoundCues(playableIndexes[index]!);
-          const result = await nextFetch!;
+          const result = await upcoming.shift()!;
           if (!this.isCurrentSequence(sequence)) return;
 
           if (!result.ok) {
@@ -882,15 +906,44 @@ class TTSService {
           }
           if (!this.isCurrentSequence(sequence)) return;
 
-          nextFetch = index + 1 < playableRequests.length ? fetchChunk(playableRequests[index + 1]!, index + 1) : null;
+          // Chain requests so long clips can cover more than one short line without
+          // competing for the GPU. Never schedule past an error or a stopped reading.
+          const ahead = local?.linesAhead ?? 1;
+          while (
+            !abortController.signal.aborted &&
+            upcoming.length < ahead &&
+            index + 1 + upcoming.length < playableRequests.length
+          ) {
+            const next = index + 1 + upcoming.length;
+            const request = playableRequests[next]!;
+            const separateNarrator = request.narrator && config?.narratorSourceIdentity;
+            if (separateNarrator && upcoming.length) break;
+            const previous = upcoming.at(-1);
+            upcoming.push(
+              previous
+                ? previous.then((prior) => {
+                    if (!prior.ok) return prior;
+                    if (abortController.signal.aborted || !this.isCurrentSequence(sequence))
+                      return { ok: false as const, error: playbackAbortError(), request, index: next };
+                    return fetchChunk(request, next);
+                  })
+                : fetchChunk(request, next),
+            );
+            if (separateNarrator) break;
+          }
 
           try {
             await playBlob(result.blob, result.request, result.index);
-            await waitForPlaybackDelay(result.request.pauseAfterMs, abortController.signal);
-            if (nextFetch && this.isCurrentSequence(sequence)) {
+            // The next fetch is already running, so generation time counts toward the gap.
+            const pause = local
+              ? localSpeechPauseMs(result.request, playableRequests[index + 1], local.speakerPauseMs)
+              : result.request.pauseAfterMs;
+            await waitForPlaybackDelay(pause, abortController.signal);
+            if (upcoming.length && this.isCurrentSequence(sequence)) {
               this.setState("loading", id ?? null);
             }
           } catch (err) {
+            abortController.abort();
             detachAbortSignal();
             if (this.abortController === abortController) {
               this.abortController = null;

@@ -25,6 +25,7 @@ import {
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   splitTTSChunks,
+  localNarrationLimit,
   type TTSVoiceRequest,
   type TTSVoicePersona,
 } from "./tts-dialogue";
@@ -338,7 +339,10 @@ export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
       const voice = resolveTTSNarratorVoice(config);
       const narrator = isTTSNarratorSourceLine(config, "Narrator");
       if (config.source === "elevenlabs" && !voice && !narrator) return [];
-      return splitTTSChunks(cleanTTSInputText(segment.text, config), config).map((text, chunkIndex) => ({
+      // Keep the editable row intact. Cleaning before splitting would erase its paragraph breaks.
+      const limit = localNarrationLimit(config);
+      const narration = limit ? segment.text : cleanTTSInputText(segment.text, config);
+      return splitTTSChunks(narration, config, limit).map((text, chunkIndex) => ({
         segmentIndex,
         chunkIndex,
         request: {

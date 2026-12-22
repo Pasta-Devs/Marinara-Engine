@@ -41,6 +41,7 @@ import {
   ELEVENLABS_TTS_LANGUAGE_OPTIONS,
   elevenLabsModelSupportsSpeed,
   TTS_API_KEY_MASK,
+  LOCAL_TTS_PLAYBACK_DEFAULTS,
   TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS,
   TTS_DIALOGUE_PAUSE_MAX_SECONDS,
   TTS_DIALOGUE_PAUSE_MIN_SECONDS,
@@ -729,6 +730,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const [autoplayRP, setAutoplayRP] = useState(false);
   const [autoplayConvo, setAutoplayConvo] = useState(false);
   const [autoplayGame, setAutoplayGame] = useState(false);
+  const [localPlayback, setLocalPlayback] = useState(LOCAL_TTS_PLAYBACK_DEFAULTS);
   const [progressivePlayback, setProgressivePlayback] = useState(false);
   const [dialogueOnly, setDialogueOnly] = useState(false);
   const [skipTagContent, setSkipTagContent] = useState(false);
@@ -854,6 +856,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     setAutoplayRP(savedConfig.autoplayRP);
     setAutoplayConvo(savedConfig.autoplayConvo);
     setAutoplayGame(savedConfig.autoplayGame);
+    setLocalPlayback(savedConfig.localPlayback ?? LOCAL_TTS_PLAYBACK_DEFAULTS);
     setProgressivePlayback(savedConfig.progressivePlayback ?? false);
     setDialogueOnly(savedConfig.dialogueOnly ?? false);
     setSkipTagContent(savedConfig.skipTagContent ?? false);
@@ -950,6 +953,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     autoplayConvo,
     autoplayGame,
     progressivePlayback,
+    localPlayback,
     dialogueOnly,
     skipTagContent,
     skipCodeBlocks,
@@ -1000,6 +1004,12 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       setSaveStatus((s) => (s === "saved" ? "idle" : s));
       statusTimerRef.current = null;
     }, 2000);
+  };
+
+  const changeLocalPlayback = (key: keyof typeof localPlayback, value: number) => {
+    const next = { ...localPlayback, [key]: value };
+    setLocalPlayback(next);
+    mark({ localPlayback: next });
   };
 
   const mark = (overrides?: Partial<TTSConfig>) => {
@@ -1818,6 +1828,60 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             mark({ progressivePlayback: v });
           }}
         />
+        {progressivePlayback &&
+          source === "openai" &&
+          savedConfig?.local &&
+          savedConfig.source === source &&
+          savedConfig.connectionId === connectionId &&
+          savedConfig.baseUrl === baseUrl && (
+            <>
+              <FieldRow
+                label={localizeUi("ui.panels.ttsconfigcard.localLinesAhead")}
+                help={localizeUi("ui.panels.ttsconfigcard.localLinesAheadHelp")}
+              >
+                <Slider
+                  aria-label={localizeUi("ui.panels.ttsconfigcard.localLinesAhead")}
+                  min={1}
+                  max={12}
+                  step={1}
+                  value={localPlayback.linesAhead}
+                  className="min-w-0 flex-1"
+                  readout={localPlayback.linesAhead}
+                  onChange={(value) => changeLocalPlayback("linesAhead", value)}
+                />
+              </FieldRow>
+              <FieldRow
+                label={localizeUi("ui.panels.ttsconfigcard.localNarrationChars")}
+                help={localizeUi("ui.panels.ttsconfigcard.localNarrationCharsHelp")}
+              >
+                <Slider
+                  aria-label={localizeUi("ui.panels.ttsconfigcard.localNarrationChars")}
+                  min={150}
+                  max={900}
+                  step={10}
+                  value={localPlayback.narrationChars}
+                  className="min-w-0 flex-1"
+                  readout={localPlayback.narrationChars}
+                  onChange={(value) => changeLocalPlayback("narrationChars", value)}
+                />
+              </FieldRow>
+              <FieldRow
+                label={localizeUi("ui.panels.ttsconfigcard.localSpeakerPauseMs")}
+                help={localizeUi("ui.panels.ttsconfigcard.localSpeakerPauseMsHelp")}
+              >
+                <Slider
+                  aria-label={localizeUi("ui.panels.ttsconfigcard.localSpeakerPauseMs")}
+                  min={0}
+                  max={500}
+                  step={10}
+                  value={localPlayback.speakerPauseMs}
+                  className="min-w-0 flex-1"
+                  readout={localPlayback.speakerPauseMs}
+                  onChange={(value) => changeLocalPlayback("speakerPauseMs", value)}
+                />
+              </FieldRow>
+            </>
+          )}
         <ToggleRow
           label={localizeUi("ui.panels.ttsconfigcard.onlyReadDialogues")}
           checked={dialogueOnly}
