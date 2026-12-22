@@ -100,7 +100,11 @@ export async function inject(app: HostRouter, options: InjectOptions | string): 
   };
   const response = await app.dispatch(incoming);
   const chunks: Uint8Array[] = [];
-  if (response.body) for await (const chunk of response.body) chunks.push(chunk);
+  if (response.body) {
+    // A reader, not for await: iOS has no async iteration of a ReadableStream before 27 (#11270).
+    const reader = response.body.getReader();
+    for (let next = await reader.read(); !next.done; next = await reader.read()) chunks.push(next.value);
+  }
   const rawPayload = hostBytes(concat(chunks));
   const payload = decoder.decode(rawPayload);
   const responseHeaders: Record<string, string | string[]> = {};

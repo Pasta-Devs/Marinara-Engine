@@ -39,6 +39,7 @@ import {
   resolveEntityImageGeneration,
 } from "../image/entity-image-variants.js";
 import { validateImageAssetFile } from "../../utils/media-file-security.js";
+import { parseUrl } from "../../utils/parse-url.js";
 import {
   cleanUpOriginalHome,
   copyGalleryImageToAvatar,
@@ -583,7 +584,7 @@ export async function bakeGreetingImages(
     try {
       image = await downloadGreetingImage(url);
     } catch (error) {
-      logger.warn(error, "Could not download a greeting image from %s for character %s", URL.parse(url)?.host, id);
+      logger.warn(error, "Could not download a greeting image from %s for character %s", parseUrl(url)?.host, id);
       results.push({ url, error: error instanceof Error ? error.message : "Download failed" });
       continue;
     }
