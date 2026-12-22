@@ -1806,6 +1806,8 @@ function copyShipped(
     current,
     { kind: "write", path: relative, entry },
     async (backend) => {
+      // A removal of the target that storage refused may have put it back since the call: COPYFILE_EXCL refuses it then.
+      if (exclusive && confirmedState(current).get(relative)) throw fsError("EEXIST", "copyfile", from, to);
       let bytes = known ?? current.shippedHeld.get(absolute)?.bytes;
       if (!bytes) {
         bytes = await current.shipped!.read(absolute);

@@ -610,8 +610,9 @@ const STEPS: Step[] = [
     run: async ({ fsp }, at) => {
       const first = await fsp.mkdtemp(at("t-"));
       const second = await fsp.mkdtemp(at("t-"));
-      await fsp.writeFile(join(first, "built.txt"), "built");
-      await fsp.rename(join(first, "built.txt"), at("from-temp.txt"));
+      // Joined with "/", which Node takes on Windows too: the phone's paths are POSIX paths on every computer.
+      await fsp.writeFile(`${first}/built.txt`, "built");
+      await fsp.rename(`${first}/built.txt`, at("from-temp.txt"));
       const missing = await outcome(() => fsp.mkdtemp(at("none/x-")));
       const named = (value: unknown) => String(value).replace(/x-[A-Za-z0-9]{6}/u, "x-XXXXXX");
       return [
@@ -886,7 +887,7 @@ await runNamedCases([
       assert.equal(phone.os.tmpdir(), `${PHONE_DATA}/${temporary}`);
       assert.ok(backend.folders.has(temporary), "the folder is made in storage when the layer opens");
       assert.ok(!backend.calls.includes(`remove ${temporary}`), "an empty folder is not removed");
-      const building = await phone.fsp.mkdtemp(join(phone.os.tmpdir(), "marinara-backup-"));
+      const building = await phone.fsp.mkdtemp(`${phone.os.tmpdir()}/marinara-backup-`);
       await phone.fsp.writeFile(`${building}/half.zip`, "half an archive");
       assert.ok(phone.fs.statSync(phone.os.tmpdir()).isDirectory());
       assert.deepEqual(phone.fs.readdirSync(phone.os.tmpdir()), [basename(building)]);

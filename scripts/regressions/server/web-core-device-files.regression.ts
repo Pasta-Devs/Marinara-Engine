@@ -727,6 +727,22 @@ async function main() {
           await assert.rejects(phone.fsp.open("/shipped-test/readme.txt", "r+"), handleRefused);
           await assert.rejects(phone.fsp.open("/shipped-test/pack", "r"), handleRefused);
           await assert.rejects(phone.fsp.open("/shipped-test/readme.txt", "w"), { code: "EROFS", syscall: "open" });
+          // An exclusive copy of a shipped file queued after a removal that storage refuses answers EEXIST, and the
+          // file the removal kept stays.
+          const keptName = `${PHONE_DATA}/kept-exclusive.txt`;
+          await phone.fsp.writeFile(keptName, "kept");
+          backend.refuse = (call) => call === "remove kept-exclusive.txt";
+          const removingKept = phone.fsp.unlink(keptName);
+          const copyingOnto = phone.fsp.copyFile(
+            "/shipped-test/readme.txt",
+            keptName,
+            phone.fs.constants.COPYFILE_EXCL,
+          );
+          await assert.rejects(removingKept, { code: "EIO" });
+          await assert.rejects(copyingOnto, { code: "EEXIST", syscall: "copyfile" });
+          backend.refuse = null;
+          assert.equal(await phone.fsp.readFile(keptName, "utf8"), "kept");
+          await phone.fsp.unlink(keptName);
 
           // A synchronous read of a shipped file works while it is readable and is refused otherwise, as in the data
           // folder; an asynchronous read holds its bytes no longer than the read.
