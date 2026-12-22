@@ -1,11 +1,12 @@
 // scripts/check-web-features.mjs (#11270): on a tiny server tree made in a temp folder, the web features the phone
 // bundle's own files use are found with their file and line by the type checker, a feature outside the table fails
-// the check and one inside passes, an Engine method with a built-in's name is not one, and on the repository the
-// checked-in table is what the scan finds.
+// the check and one inside passes, an Engine method with a built-in's name is not one, the command runs when its path
+// goes through a linked folder, and on the repository the checked-in table is what the scan finds.
 // regression-layout: source-path the fixture tree uses the server's paths, and the last case bundles and type-checks
 // the real phone build (a build check), which is what the checked-in table must match.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -173,6 +174,20 @@ try {
           formatLacking("ios", "16.4", lacks),
           /AbortSignal\.any \(iOS 17\.4\): 1 place: .*uses-features\.ts:2\./u,
         );
+      },
+    },
+    {
+      name: "run by a path through a linked folder, the check still runs instead of passing with nothing checked",
+      run: () => {
+        const linked = join(root, "linked-scripts");
+        symlinkSync(join(repositoryRoot, "scripts"), linked, process.platform === "win32" ? "junction" : "dir");
+        // A bad --ios fails before the scan; a run that skipped the check would exit 0 and print nothing.
+        const run = spawnSync(process.execPath, [join(linked, "check-web-features.mjs"), "--ios", "x"], {
+          encoding: "utf8",
+          timeout: 60_000,
+        });
+        assert.equal(run.status, 1, `stdout: ${run.stdout}\nstderr: ${run.stderr}`);
+        assert.match(run.stderr, /--ios takes a version such as 16\.4, not x/u);
       },
     },
     {

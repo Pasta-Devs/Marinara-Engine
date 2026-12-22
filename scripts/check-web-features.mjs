@@ -31,7 +31,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { buildWebCore } from "./build-web-core.mjs";
 import { exportedNames, GLOBALS } from "./web-core-switch.mjs";
@@ -617,7 +617,13 @@ async function main(args) {
   );
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+// Node runs a script by its real path, so a path given through a linked folder is resolved first: compared as given,
+// it would skip the check and exit 0.
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(error);
     process.exitCode = 1;
