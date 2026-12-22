@@ -301,6 +301,21 @@ await runNamedCases([
           config,
           speakers: { chatName: "Tavern", characters: ["Mira"], user: "Ash", messageAuthor: "Mira", debugMode: false },
         };
+        const tagged = computeTTSSpeakerSegmentsCacheKey({
+          ...scriptInput,
+          text: '<speaker="Mira">"Hi!"</speaker>',
+        });
+        assert.ok(tagged);
+        const previousKey = tagged.speakersCacheKey.replace("tagged-v2:", "");
+        assert.notEqual(previousKey, tagged.speakersCacheKey);
+        await saveCachedRoleplayTTSSegments(previousKey, [{ kind: "narration", text: "</speaker>" }], {
+          userEdited: false,
+        });
+        assert.equal(await readCachedRoleplayTTSSegments(tagged.speakersCacheKey), null);
+        const edited = await saveCachedRoleplayTTSSegments(previousKey, [
+          { kind: "dialogue", speaker: "Mira", text: "My edit" },
+        ]);
+        assert.deepEqual(await readCachedRoleplayTTSSegments(tagged.speakersCacheKey), edited);
         const computed = computeTTSSpeakerSegmentsCacheKey(scriptInput);
         assert.ok(computed, "extractor cache key is computed when enabled");
         assert.equal(

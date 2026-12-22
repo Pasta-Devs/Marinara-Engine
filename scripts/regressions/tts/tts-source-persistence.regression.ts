@@ -616,6 +616,42 @@ assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorEnabled, f
 assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorConnectionId, "");
 assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorEmotionsEnabled, false);
 
+const wrapped = '<speaker="Mira">"Yes."</speaker>';
+const annotated = (speech: string) =>
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({ dialogue: [{ speaker: "Mira", text: wrapped, speech }] }),
+    wrapped,
+    true,
+  ).segments;
+assert.deepEqual(annotated('[bright] "Yes."'), [{ kind: "dialogue", speaker: "Mira", text: '[bright] "Yes."' }]);
+assert.throws(() => annotated('[bright] "No."'), /changed dialogue/);
+
+const taggedReply = '<speaker="Mira">"Wait."</speaker> A bell rings. <speaker="Ash">"Wait."</speaker> "Go!"';
+const taggedOutput = JSON.stringify({
+  dialogue: [
+    { speaker: "Wrong", text: '"Wait."', speech: '[quiet] "Wait."' },
+    { speaker: "Wrong", text: '"Wait."' },
+    { speaker: "Lee", text: '"Go!"' },
+  ],
+});
+assert.deepEqual(parseRoleplaySpeakerExtractorOutput(taggedOutput, taggedReply, true).segments, [
+  { kind: "dialogue", speaker: "Mira", text: '[quiet] "Wait."' },
+  { kind: "narration", text: "A bell rings." },
+  { kind: "dialogue", speaker: "Ash", text: '"Wait."' },
+  { kind: "dialogue", speaker: "Lee", text: '"Go!"' },
+]);
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    '{"dialogue":[]}',
+    '&lt;speaker=&quot;Mira&quot;&gt;First&lt;/speaker&gt;<speaker="Ash">Next</speaker>',
+    false,
+  ).segments,
+  [
+    { kind: "dialogue", speaker: "Mira", text: "First" },
+    { kind: "dialogue", speaker: "Ash", text: "Next" },
+  ],
+);
+
 const extractorMessage = 'Dottore sighs. "Enough of this," he says. A pause follows. "Skill issue," Mari chuckles.';
 const extractedSegments = parseRoleplaySpeakerExtractorOutput(
   JSON.stringify({

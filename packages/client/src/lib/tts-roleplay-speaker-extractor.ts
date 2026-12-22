@@ -1,4 +1,5 @@
 import {
+  decodeEncodedSpeakerTags,
   ttsRoleplaySpeakerExtractorResponseSchema,
   type TTSConfig,
   type TTSRoleplaySpeakerExtractorResponse,
@@ -65,6 +66,8 @@ export type MessageTTSVoiceRequestsInput = {
   cachedOnly?: boolean;
 };
 
+const TAGGED_SCRIPT_VERSION = "tagged-v2:";
+
 /** Compute the deterministic cache key for a message's extracted speaker segments. */
 export function computeTTSSpeakerSegmentsCacheKey(
   input: Pick<MessageTTSVoiceRequestsInput, "text" | "config" | "speakers">,
@@ -80,7 +83,8 @@ export function computeTTSSpeakerSegmentsCacheKey(
     debugMode: speakers.debugMode,
   };
   const { debugMode: _debugMode, ...prompt } = extractorInput;
-  const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${hashTTSCacheKey(
+  const tagged = /<speaker="|<\/speaker>/.test(decodeEncodedSpeakerTags(prompt.message));
+  const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${tagged ? TAGGED_SCRIPT_VERSION : ""}${hashTTSCacheKey(
     JSON.stringify([config.roleplaySpeakerExtractorEmotionsEnabled, prompt]),
   )}`;
   return { extractorInput, speakersCacheKey };
@@ -182,7 +186,9 @@ export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): stri
   const suffix = speakersCacheKey.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX)
     ? speakersCacheKey.slice(TTS_SPEAKER_SEGMENTS_KEY_PREFIX.length)
     : speakersCacheKey;
-  return `${TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX}${suffix}`;
+  // Only automatic extractions need refreshing. Keep the original key for saved edits.
+  const fingerprint = suffix.startsWith(TAGGED_SCRIPT_VERSION) ? suffix.slice(TAGGED_SCRIPT_VERSION.length) : suffix;
+  return `${TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX}${fingerprint}`;
 }
 
 /** Read previously extracted (or user-edited) speaker segments from cache without calling the extractor LLM. */

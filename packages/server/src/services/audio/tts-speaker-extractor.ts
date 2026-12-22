@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  decodeEncodedSpeakerTags,
+  splitRoleplaySpeakerParts,
   ttsRoleplaySpeakerExtractorResponseSchema,
   type TTSRoleplaySpeakerExtractorResponse,
 } from "@marinara-engine/shared";
@@ -56,6 +58,8 @@ export function buildRoleplaySpeakerExtractorPrompt(input: {
 
 Known chat characters: ${participants}
 ${messageAuthorInstruction}
+
+Some turns may already be wrapped in <speaker="Name">...</speaker> tags. For each tagged turn, copy only the inner text as dialogue, never the tags themselves, and use the name from the tag as the speaker.
 
 Extract all dialogue lines. Copy every dialogue line exactly without changing any part of it, skip all narration beats, and assign who says it. ${emotionInstruction}
 
@@ -129,30 +133,98 @@ export function parseRoleplaySpeakerExtractorOutput(
   includeEmotions: boolean,
 ): TTSRoleplaySpeakerExtractorResponse {
   const extracted = extractedDialogueSchema.parse(JSON.parse(extractJsonObject(raw)));
+  const { parts } = splitRoleplaySpeakerParts(decodeEncodedSpeakerTags(message));
+  if (parts.some((part) => part.speaker !== null)) {
+    // Providers sometimes echo the wrapper in text but omit it in speech (or vice versa).
+    // Strip only structural tags before comparing the actual words and validating the cues.
+    const unwrap = (value: string) =>
+      splitRoleplaySpeakerParts(decodeEncodedSpeakerTags(value))
+        .parts.map((part) => part.text)
+        .join("")
+        .trim();
+    for (const line of extracted.dialogue) {
+      line.text = unwrap(line.text);
+      if (!line.text) throw new Error("Speaker extractor returned empty dialogue");
+      if (line.speech) line.speech = unwrap(line.speech);
+    }
+  }
+  const turnKey = (speaker: string, text: string) => JSON.stringify([speaker.trim(), text.trim()]);
+  // Exact tagged turns in reverse order, so the earliest one is always last.
+  const taggedTurns = new Map<string, number[]>();
+  for (let index = parts.length - 1; index >= 0; index--) {
+    const { speaker, text } = parts[index]!;
+    if (speaker === null) continue;
+    const key = turnKey(speaker, text);
+    const turns = taggedTurns.get(key);
+    if (turns) turns.push(index);
+    else taggedTurns.set(key, [index]);
+  }
+
+  // Last part each line can occupy while every later line still fits after it.
+  const latestParts = extracted.dialogue.map(() => -1);
+  let partIndex = parts.length - 1;
+  let end = parts[partIndex]?.text.length ?? 0;
+  for (let index = extracted.dialogue.length - 1; index >= 0 && partIndex >= 0;) {
+    const lineText = extracted.dialogue[index]!.text;
+    const start = end >= lineText.length ? parts[partIndex]!.text.lastIndexOf(lineText, end - lineText.length) : -1;
+    if (start >= 0) {
+      latestParts[index--] = partIndex;
+      end = start;
+    } else {
+      end = parts[--partIndex]?.text.length ?? 0;
+    }
+  }
+
+  const matches: { line: (typeof extracted.dialogue)[number]; start: number }[][] = parts.map(() => []);
   const segments: TTSRoleplaySpeakerExtractorResponse["segments"] = [];
+  partIndex = 0;
   let cursor = 0;
 
-  for (const line of extracted.dialogue) {
-    const dialogueIndex = message.indexOf(line.text, cursor);
+  for (const [lineIndex, line] of extracted.dialogue.entries()) {
+    const turns = taggedTurns.get(turnKey(line.speaker, line.text));
+    // Prefer an exact tagged turn over the same words in earlier narration.
+    while (turns?.length && (turns.at(-1)! < partIndex || (turns.at(-1) === partIndex && cursor > 0))) turns.pop();
+    const turn = turns?.at(-1) ?? -1;
+    if (turn > partIndex && turn <= latestParts[lineIndex]!) {
+      partIndex = turn;
+      cursor = 0;
+    }
+    let dialogueIndex = parts[partIndex]?.text.indexOf(line.text, cursor) ?? -1;
+    while (dialogueIndex < 0 && partIndex < parts.length - 1) {
+      cursor = 0;
+      dialogueIndex = parts[++partIndex]!.text.indexOf(line.text);
+    }
     if (dialogueIndex < 0) {
       throw new Error(`Speaker extractor changed or could not locate a dialogue line from ${line.speaker}`);
     }
 
-    const narration = message.slice(cursor, dialogueIndex);
-    if (narration.trim()) segments.push({ kind: "narration", text: narration });
-    segments.push({
-      kind: "dialogue",
-      speaker: line.speaker,
-      text:
-        includeEmotions && line.speech
-          ? validateAnnotatedDialogue(line.text, line.speech)
-          : message.slice(dialogueIndex, dialogueIndex + line.text.length),
-    });
+    matches[partIndex]!.push({ line, start: dialogueIndex });
     cursor = dialogueIndex + line.text.length;
   }
 
-  const trailingNarration = message.slice(cursor);
-  if (trailingNarration.trim()) segments.push({ kind: "narration", text: trailingNarration });
+  for (const [index, part] of parts.entries()) {
+    let spoken = "";
+    cursor = 0;
+    for (const { line, start } of matches[index]!) {
+      const before = part.text.slice(cursor, start);
+      const text = includeEmotions && line.speech ? validateAnnotatedDialogue(line.text, line.speech) : line.text;
+      cursor = start + line.text.length;
+      if (part.speaker !== null) {
+        spoken += before + text;
+        continue;
+      }
+      if (before.trim()) segments.push({ kind: "narration", text: before });
+      segments.push({ kind: "dialogue", speaker: line.speaker, text });
+    }
+
+    const rest = part.text.slice(cursor);
+    if (part.speaker !== null) {
+      spoken += rest;
+      if (spoken.trim()) segments.push({ kind: "dialogue", speaker: part.speaker, text: spoken });
+    } else if (rest.trim()) {
+      segments.push({ kind: "narration", text: rest });
+    }
+  }
   return ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments });
 }
 
