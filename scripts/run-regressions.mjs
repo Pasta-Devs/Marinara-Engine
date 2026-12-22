@@ -63,6 +63,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // The phone bundle built and started four times, streamed replies, and two answers held past close()'s 4 s deadline:
   // about 23 s alone and 65 s on CI, where 90 s left too little room.
   ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
+  // The phone bundle built twice and a type-checker pass over its 1,500 first-party files: about 17 s alone on a Mac.
+  ['scripts/regressions/tooling/web-features.regression.mjs', 120_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

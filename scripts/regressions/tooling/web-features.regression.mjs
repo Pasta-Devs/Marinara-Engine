@@ -1,0 +1,175 @@
+// scripts/check-web-features.mjs (#11270): on a tiny server tree made in a temp folder, the web features the phone
+// bundle's own files use are found with their file and line by the type checker, a feature outside the table fails
+// the check and one inside passes, an Engine method with a built-in's name is not one, and on the repository the
+// checked-in table is what the scan finds.
+// regression-layout: source-path the fixture tree uses the server's paths, and the last case bundles and type-checks
+// the real phone build (a build check), which is what the checked-in table must match.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  byFeature,
+  checkTable,
+  findWebFeatures,
+  formatLacking,
+  lacking,
+  regexFeatures,
+  TABLE_FILE,
+} from "../../check-web-features.mjs";
+import { runNamedCases } from "../fixtures/named-cases.ts";
+
+const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const SERVER = "packages/server/src/";
+const FILES = {
+  "core-entry.ts": [
+    'import { drain, join, lastEven, ping, sentences } from "./uses-features.js";',
+    'import { Own } from "./own.js";',
+    "export const run = () => [lastEven([1, 2, 3]), join, sentences, drain, ping, new Own().any(), Own.parse('x')];",
+  ],
+  "uses-features.ts": [
+    "export const lastEven = (values: number[]) => values.findLast((value) => value % 2 === 0);",
+    "export const join = (a: AbortSignal, b: AbortSignal) => AbortSignal.any([a, b]);",
+    "export const sentences = (text: string) => text.split(/(?<=[.!?])\\s+/u);",
+    "export async function drain(stream: ReadableStream<Uint8Array>) {",
+    "  for await (const chunk of stream) void chunk;",
+    "}",
+    // fetch is the phone build's own (platform-web/node/globals.ts), not the web view's.
+    'export const ping = () => fetch("http://localhost/");',
+  ],
+  // The Engine's own any() and parse(), named like AbortSignal.any and URL.parse.
+  "own.ts": ["export class Own {", "  any() { return 1; }", "  static parse(text: string) { return text; }", "}"],
+  // Nothing imports it, so the bundle does not load it.
+  "not-loaded.ts": ['export const parsed = URL.parse("http://localhost/");'],
+  "platform-web/node/globals.ts": ["export const fetch = async (input: string) => input;"],
+};
+const FOUND = [
+  "AbortSignal",
+  "AbortSignal.any",
+  "Array.prototype.findLast",
+  "ReadableStream.prototype[Symbol.asyncIterator]",
+  "RegExp lookbehind assertion (literal)",
+];
+const at = (file) => `${SERVER}${file}`;
+const tableOf = (features, packages = {}) => ({
+  features: Object.fromEntries(features.map((feature) => [feature, { mdn: "x", ios: "17.4", webview: "116" }])),
+  packages,
+});
+
+const root = mkdtempSync(join(tmpdir(), "web-features-"));
+try {
+  for (const [file, lines] of Object.entries(FILES)) {
+    const path = join(root, SERVER, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${lines.join("\n")}\n`, "utf8");
+  }
+  const { uses, files, packages } = await findWebFeatures(root);
+
+  await runNamedCases([
+    {
+      name: "the files are the ones the bundle loads, and each use is found with its file and line",
+      run: () => {
+        assert.deepEqual(files, [
+          at("core-entry.ts"),
+          at("own.ts"),
+          at("platform-web/node/globals.ts"),
+          at("uses-features.ts"),
+        ]);
+        assert.deepEqual([...byFeature(uses).keys()], FOUND);
+        assert.deepEqual(
+          uses.map((use) => `${use.file}:${use.line} ${use.feature}`),
+          [
+            `${at("uses-features.ts")}:2 AbortSignal`,
+            `${at("uses-features.ts")}:2 AbortSignal.any`,
+            `${at("uses-features.ts")}:1 Array.prototype.findLast`,
+            `${at("uses-features.ts")}:5 ReadableStream.prototype[Symbol.asyncIterator]`,
+            `${at("uses-features.ts")}:3 RegExp lookbehind assertion (literal)`,
+          ],
+        );
+      },
+    },
+    {
+      name: "a built-in outside the table fails the check with its file, line and name",
+      run: () => {
+        const problems = checkTable(
+          uses,
+          tableOf(FOUND.filter((feature) => feature !== "Array.prototype.findLast")),
+          packages,
+        );
+        assert.equal(problems.length, 1, problems.join("\n"));
+        assert.match(
+          problems[0],
+          new RegExp(`^${at("uses-features.ts")}:1: Array\\.prototype\\.findLast is not in `, "u"),
+        );
+      },
+    },
+    {
+      name: "the features inside the table pass, and an entry no file uses or a package the bundle lacks fails",
+      run: () => {
+        assert.deepEqual(checkTable(uses, tableOf(FOUND), packages), []);
+        const extra = checkTable(uses, tableOf([...FOUND, "URL.parse"], { zod: { version: "4" } }), packages);
+        assert.deepEqual(extra, [
+          `${TABLE_FILE}: no file the phone build loads uses URL.parse any more; remove its entry.`,
+          `${TABLE_FILE}: the phone bundle no longer holds zod; remove its entry.`,
+        ]);
+      },
+    },
+    {
+      name: "the Engine's own any() and parse() are not AbortSignal.any or URL.parse, and a supplied global is left out",
+      run: () => {
+        assert.deepEqual(
+          uses.filter((use) => use.file !== at("uses-features.ts")),
+          [],
+          "own.ts, core-entry.ts and globals.ts use no web feature",
+        );
+        assert.equal(
+          uses.some((use) => use.feature === "URL.parse" || use.feature === "fetch"),
+          false,
+        );
+      },
+    },
+    {
+      name: "a regular expression's lookbehind is found, but not inside a character class or after an escape",
+      run: () => {
+        assert.deepEqual(regexFeatures("(?<=a)b"), ["RegExp lookbehind assertion"]);
+        assert.deepEqual(regexFeatures("[(?<=]\\(?<!x"), []);
+        assert.deepEqual(regexFeatures("(?<y>a)|(?<y>b)", "v"), ["RegExp duplicate named groups", "RegExp v flag"]);
+        assert.deepEqual(regexFeatures("(?i:a)(?:b)(?=c)"), ["RegExp modifiers"]);
+      },
+    },
+    {
+      name: "a floor lists what it lacks, with the places, and chooses nothing",
+      run: () => {
+        const table = tableOf(FOUND, {
+          "pdf-parse": { needs: { "pdf.js legacy build": { ios: "16.4", webview: "110" } } },
+        });
+        table.features["AbortSignal"] = { mdn: "x", ios: "11.3", webview: "66" };
+        const lacks = lacking(table, uses, "ios", "16.4");
+        assert.deepEqual(
+          lacks.features.map((entry) => entry.feature),
+          FOUND.filter((feature) => feature !== "AbortSignal"),
+        );
+        assert.deepEqual(lacks.packages, []);
+        assert.deepEqual(lacking(table, uses, "ios", "17.4").features, []);
+        assert.deepEqual(lacking(table, uses, "webview", "100").packages, [
+          { package: "pdf-parse", feature: "pdf.js legacy build", needs: "110" },
+        ]);
+        assert.match(
+          formatLacking("ios", "16.4", lacks),
+          /AbortSignal\.any \(iOS 17\.4\): 1 place: .*uses-features\.ts:2\./u,
+        );
+      },
+    },
+    {
+      name: "the checked-in table is what the scan finds on the repository",
+      run: async () => {
+        const found = await findWebFeatures(repositoryRoot);
+        const table = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
+        assert.deepEqual(checkTable(found.uses, table, found.packages), []);
+      },
+    },
+  ]);
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}
