@@ -1,5 +1,7 @@
 import Capacitor
+import EngineCore
 import UIKit
+import WebKit
 import os
 
 extension UIColor {
@@ -25,7 +27,7 @@ enum Trace {
 
 /// The app's one screen. The connect screen runs in Capacitor's web view, the only page with Capacitor's bridge. Once
 /// an Engine answers, the Engine's page opens in a second web view above it (EngineViewController), which has no
-/// Capacitor in it.
+/// Capacitor in it. The page the Engine's own core runs in (EngineCore) goes below both. Only the checks open it so far.
 final class MainViewController: UIViewController {
     /// Whether the connect screen opens the saved Engine without waiting for a tap: once, at launch.
     var autoConnect = true
@@ -42,6 +44,8 @@ final class MainViewController: UIViewController {
 
     let connect = ConnectViewController()
     private(set) var engine: EngineViewController?
+    /// The core's web view, while the core's page is open.
+    private var core: WKWebView?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -73,6 +77,22 @@ final class MainViewController: UIViewController {
         // A new connect screen asks HostPlugin.state what to show.
         connect.loadWebView()
         setNeedsStatusBarAppearanceUpdate()
+    }
+
+    /// Puts the core's page in the window, below the interface, in the place of one before it. WebKit freezes the timers
+    /// of a page that is in no window. Nobody sees it, touches it or hears it from VoiceOver.
+    @available(iOS 17.4, *)
+    func holdCore(_ page: CorePage) {
+        core?.removeFromSuperview()
+        let core = page.webView
+        core.frame = view.bounds
+        core.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        core.isUserInteractionEnabled = false
+        core.accessibilityElementsHidden = true
+        // Only while one scroll view takes it does a tap on the status bar scroll the interface to its top.
+        core.scrollView.scrollsToTop = false
+        view.insertSubview(core, at: 0)
+        self.core = core
     }
 
     private func add(_ child: UIViewController) {

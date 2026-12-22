@@ -9,7 +9,7 @@
   "scripts": {
     "check": "tsc -p tsconfig.json && prettier --check --ignore-path ../.prettierignore --ignore-path android/.gitignore --ignore-path ios/.gitignore .",
     "build": "cap sync android",
-    "build:ios": "cap sync ios",
+    "build:ios": "cap sync ios && node build-ios-core.mjs",
     "apk": "node build-apk.mjs"
   },
   "dependencies": {
