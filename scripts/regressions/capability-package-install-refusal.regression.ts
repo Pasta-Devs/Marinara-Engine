@@ -116,6 +116,23 @@ try {
   };
   const fetchStatus = (status: number) => async () => new Response(null, { status });
   const unreachable = { statusCode: 503, code: "catalog_unreachable" };
+  const { guardedFetch } = await import("../../packages/server/src/utils/outbound-http.js");
+  const read = (response: Response, target?: string) =>
+    originalCatalog(
+      (url, options) =>
+        guardedFetch(
+          {
+            resolve: async () => [{ address: "8.8.8.8", family: 4 }],
+            sendsUnresolvedNames: () => false,
+            open: () => ({ send: async () => response, reachedAddress: () => undefined, close: async () => {} }),
+            decoders: {},
+          },
+          target ?? url,
+          options,
+        ),
+      null,
+      false,
+    );
   await runNamedCases([
     {
       name: "the published catalog distinguishes network and temporary host failures",
@@ -151,27 +168,41 @@ try {
     {
       name: "response checks keep bad catalog bodies distinct from an unavailable host",
       run: async () => {
-        const { guardedFetch } = await import("../../packages/server/src/utils/outbound-http.js");
-        const read = (response: Response) =>
-          originalCatalog(
-            (url, options) =>
-              guardedFetch(
-                {
-                  resolve: async () => [{ address: "8.8.8.8", family: 4 }],
-                  sendsUnresolvedNames: () => false,
-                  open: () => ({ send: async () => response, reachedAddress: () => undefined, close: async () => {} }),
-                  decoders: {},
-                },
-                url,
-                options,
-              ),
-            null,
-            false,
-          );
         const html = (status: number) => new Response("html", { status, headers: { "content-type": "text/html" } });
         for (const status of [200, 404]) await assert.rejects(read(html(status)), /content type is not allowed/u);
         await assert.rejects(read(new Response("x".repeat(2 * 1024 * 1024 + 1))), /response exceeded/u);
         for (const status of [429, 502]) await assert.rejects(read(html(status)), unreachable);
+      },
+    },
+    {
+      name: "a catalog URL refused before the request keeps its diagnostic",
+      run: async () => {
+        await assert.rejects(
+          read(new Response(), "http://example.com/catalog.json"),
+          /protocol 'http' is not allowed/u,
+        );
+        await assert.rejects(read(new Response(), "https://localhost/catalog.json"), /local or reserved/u);
+        await assert.rejects(read(new Response(), "invalid URL"), /Invalid URL/u);
+      },
+    },
+    {
+      name: "a dropped response body keeps the catalog host's error status",
+      run: async () => {
+        const cause = new Error("read interrupted");
+        const interrupted = (status: number) =>
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(cause);
+              },
+            }),
+            {
+              status,
+              headers: { "content-type": "application/json" },
+            },
+          );
+        await assert.rejects(read(interrupted(404)), { responseStatus: 404, cause });
+        for (const status of [200, 429, 502]) await assert.rejects(read(interrupted(status)), unreachable);
       },
     },
     {

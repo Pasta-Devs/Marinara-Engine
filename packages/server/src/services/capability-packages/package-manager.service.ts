@@ -78,7 +78,7 @@ import {
 import { safeFetch } from "../../utils/security.js";
 import { sanitizeExperienceAsset } from "./experience-asset-sanitizer.js";
 import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
-import { OutboundResponseError } from "../../utils/outbound-http.js";
+import { OutboundResponseError, OutboundUrlPolicyError } from "../../utils/outbound-http.js";
 import { CatalogUnreachableError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } from "../../lib/zip-reader.js";
@@ -1648,6 +1648,7 @@ export const capabilityPackageManager = {
     try {
       response = await fetchCatalogDocument(CATALOG_URL, fetchCatalog);
     } catch (error) {
+      if (error instanceof OutboundUrlPolicyError) throw error;
       // A proxy can return an HTML 429 or 5xx that safeFetch refuses before returning a Response.
       if (error instanceof OutboundResponseError) {
         checkCatalogHostStatus(error.responseStatus);
