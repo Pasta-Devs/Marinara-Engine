@@ -1,0 +1,166 @@
+// @ts-check
+// The phone build's file backend on Android (#11270): the DeviceFileBackend that the core's file layer
+// (packages/server/src/platform-web/device-files.ts) asks for its list, reads and changes, over the app's channel to
+// android/.../DeviceFilesPlugin.java. Only a page of the app's own origin has the channel; the core's page imports this
+// module when it starts. File contents travel as ArrayBuffers, or as base64 strings where the web view cannot send an
+// ArrayBuffer, and never through Capacitor's bridge or JSON. The message format is described in DeviceFilesPlugin.
+
+/** @typedef {{ path: string, folder: boolean, size: number, mtimeMs: number }} DeviceFileEntry */
+/**
+ * The contract in device-files.ts. Paths are relative to the data folder, with "/". Each call resolves once it is
+ * done and on disk, and rejects with an Error whose `code` is Node's (ENOENT, EEXIST, EISDIR, ENOTDIR, ENOTEMPTY,
+ * ENOSPC, EACCES, EINVAL, EIO).
+ * @typedef {object} DeviceFileBackend
+ * @property {() => Promise<Iterable<DeviceFileEntry>>} list every file and folder, the data folder itself left out
+ * @property {(path: string) => Promise<Uint8Array>} read
+ * @property {(path: string, bytes: Uint8Array) => Promise<void>} write creates or replaces the whole file; its folder exists
+ * @property {(path: string) => Promise<void>} remove a file, or a folder with everything in it
+ * @property {(from: string, to: string) => Promise<void>} rename replaces a file or an empty folder at `to`
+ * @property {(path: string) => Promise<void>} makeFolder one folder; its parent exists; a folder there is kept
+ */
+/**
+ * The object the web view gives the app's own page for the channel.
+ * @typedef {{ postMessage(message: string | ArrayBuffer): void, addEventListener(type: "message", listener: (event: { data: string | ArrayBuffer }) => void): void }} Channel
+ */
+/** @typedef {{ header: any, contents?: Uint8Array }} Answer */
+/** @typedef {{ id: number, header?: any, resolve(answer: Answer): void, reject(error: Error): void }} Waiting */
+
+const CHANNEL = "marinaraDeviceFiles";
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+/** Ids are unique across every backend in the page, which all hear every answer. */
+let lastId = 0;
+
+/**
+ * Opens the app's files. Rejects when the page has no channel: outside the app, on another origin, or in a web view
+ * without web message listeners.
+ * @param {{ base64?: boolean, channel?: Channel }} [options] `base64` sends contents as base64 even where ArrayBuffers
+ *   work (the checks use it); `channel` replaces the web view's object (the checks' stand-in)
+ * @returns {Promise<DeviceFileBackend>}
+ */
+export async function openAppFiles(options = {}) {
+  const channel = options.channel ?? /** @type {Channel | undefined} */ (/** @type {any} */ (globalThis)[CHANNEL]);
+  if (!channel || typeof channel.postMessage !== "function") {
+    throw new Error(
+      `This page has no channel to the app's files (${CHANNEL}): it is not the app's own page, or the web view ` +
+        "lacks web message listeners (update Android System WebView).",
+    );
+  }
+  /** @type {Map<number, Waiting>} */
+  const waiting = new Map();
+  /** The answer whose contents are the next message, waited for or not. */
+  let contentsOf = 0;
+  channel.addEventListener("message", ({ data }) => {
+    if (contentsOf) {
+      const call = waiting.get(contentsOf);
+      contentsOf = 0;
+      if (!call) return;
+      waiting.delete(call.id);
+      call.resolve({
+        header: call.header,
+        contents: typeof data === "string" ? fromBase64(data) : new Uint8Array(data),
+      });
+      return;
+    }
+    if (typeof data !== "string") return;
+    /** @type {any} */
+    let header;
+    try {
+      header = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (header.contents) {
+      contentsOf = header.id;
+      const call = waiting.get(header.id);
+      if (call) call.header = header;
+      return;
+    }
+    const call = waiting.get(header.id);
+    if (!call) return;
+    waiting.delete(header.id);
+    if (header.error)
+      call.reject(Object.assign(new Error(`${header.error}: ${header.message}`), { code: header.error }));
+    else call.resolve({ header });
+  });
+
+  let base64 = true;
+  /**
+   * Sends a call, with a write's bytes in the same message.
+   * @param {Record<string, unknown>} call @param {Uint8Array} [bytes]
+   * @returns {Promise<Answer>}
+   */
+  const send = (call, bytes) =>
+    new Promise((resolve, reject) => {
+      const id = ++lastId;
+      waiting.set(id, { id, resolve, reject });
+      const header = JSON.stringify({ ...call, id, ...(base64 ? { base64 } : {}) });
+      if (!bytes) channel.postMessage(header);
+      else if (base64) channel.postMessage(`${header}\n${toBase64(bytes)}`);
+      else {
+        const head = encoder.encode(header);
+        const message = new Uint8Array(4 + head.length + bytes.byteLength);
+        new DataView(message.buffer).setUint32(0, head.length);
+        message.set(head, 4);
+        message.set(bytes, 4 + head.length);
+        channel.postMessage(message.buffer);
+      }
+    });
+
+  const { header } = await send({ op: "hello" });
+  base64 = options.base64 === true || header.buffers !== true;
+
+  return {
+    async list() {
+      const { contents } = await send({ op: "list" });
+      // Four fields per entry, each ended by a NUL, which no file name holds: kind, size, time, path.
+      const fields = decoder.decode(contents).split("\0");
+      /** @type {DeviceFileEntry[]} */
+      const entries = [];
+      for (let at = 0; at + 3 < fields.length; at += 4) {
+        entries.push({
+          path: fields[at + 3],
+          folder: fields[at] === "D",
+          size: Number(fields[at + 1]),
+          mtimeMs: Number(fields[at + 2]),
+        });
+      }
+      return entries;
+    },
+    async read(path) {
+      return /** @type {Uint8Array} */ ((await send({ op: "read", path })).contents);
+    },
+    async write(path, bytes) {
+      await send({ op: "write", path }, bytes);
+    },
+    async remove(path) {
+      await send({ op: "remove", path });
+    },
+    async rename(from, to) {
+      await send({ op: "rename", path: from, to });
+    },
+    async makeFolder(path) {
+      await send({ op: "makeFolder", path });
+    },
+  };
+}
+
+/** @param {Uint8Array} bytes */
+function toBase64(bytes) {
+  // Pieces of a multiple of 3 bytes, so only the last one ends in padding.
+  const piece = 3 * 0x4000;
+  let text = "";
+  for (let at = 0; at < bytes.length; at += piece) {
+    const part = /** @type {number[]} */ (/** @type {unknown} */ (bytes.subarray(at, at + piece)));
+    text += btoa(String.fromCharCode.apply(null, part));
+  }
+  return text;
+}
+
+/** @param {string} text */
+function fromBase64(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let at = 0; at < binary.length; at++) bytes[at] = binary.charCodeAt(at);
+  return bytes;
+}
