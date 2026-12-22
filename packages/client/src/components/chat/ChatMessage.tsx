@@ -2915,6 +2915,15 @@ export const ChatMessage = memo(function ChatMessage({
   // kept answer brings back the clips Auto-play cached. Asking the extractor is a model call, so it waits for a tap.
   const usesTTSSpeakerExtractor =
     isRoleplay && message.role !== "user" && Boolean(ttsConfig?.roleplaySpeakerExtractorEnabled);
+  const ttsScene = useMemo(
+    () => ({
+      chatId: message.chatId,
+      messageId: message.id,
+      swipeIndex: message.activeSwipeIndex ?? 0,
+      cardIds: chatCharacterIds ?? [],
+    }),
+    [message.chatId, message.id, message.activeSwipeIndex, chatCharacterIds],
+  );
   const fetchExtractedTTSVoiceRequests = useCallback(
     async (cachedOnly = false) => {
       if (!ttsConfig) return { requests: [] as TTSVoiceRequest[] };
@@ -2927,6 +2936,7 @@ export const ChatMessage = memo(function ChatMessage({
         persona: ttsPersona,
         isAmbiguousSpeaker: ambiguousTTSSpeaker,
         speakers: {
+          scene: ttsScene,
           chatName: getChatDisplayName(useChatStore.getState().activeChat),
           characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
           user: personaInfo?.name,
@@ -2938,6 +2948,7 @@ export const ChatMessage = memo(function ChatMessage({
     },
     [
       ambiguousTTSSpeaker,
+      ttsScene,
       characterMap,
       chatCharacterIds,
       message.characterId,
@@ -2982,6 +2993,7 @@ export const ChatMessage = memo(function ChatMessage({
       text: spokenContent,
       config: ttsConfig,
       speakers: {
+        scene: ttsScene,
         chatName: getChatDisplayName(useChatStore.getState().activeChat),
         characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
         user: personaInfo?.name,
@@ -2995,6 +3007,7 @@ export const ChatMessage = memo(function ChatMessage({
     message.characterId,
     personaInfo?.name,
     showTTSScriptModal,
+    ttsScene,
     spokenContent,
     ttsConfig,
     usesTTSSpeakerExtractor,
