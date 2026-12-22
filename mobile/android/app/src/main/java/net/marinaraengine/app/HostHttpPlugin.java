@@ -366,8 +366,8 @@ public class HostHttpPlugin extends Plugin {
      */
     private void stream(Exchange exchange, BufferedSource source) throws IOException {
         // ponytail: a piece is one read of the connection, which okio caps at one 8 KiB segment, and each goes to the
-        // page through the UI thread: about 3 MiB a second on the CI emulator. Plenty for a streamed reply; to go faster,
-        // send what the connection already holds in one piece.
+        // page through the UI thread: 20 MiB took under a second on the CI emulator once it had settled after its boot.
+        // To go faster, send what the connection already holds in one piece.
         byte[] buffer = new byte[PIECE];
         while (true) {
             exchange.credits.acquireUninterruptibly();
