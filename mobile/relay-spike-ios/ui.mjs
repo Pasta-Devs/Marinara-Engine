@@ -311,7 +311,7 @@ export function uiHelpers() {
         type: echo.headers.find((/** @type {string[]} */ [name]) => name.toLowerCase() === "content-type")?.[1],
       };
     },
-    async xhrUpload(/** @type {number} */ size) {
+    async xhrUpload(/** @type {number} */ size, how = "blob") {
       const bytes = pattern(size);
       const sent = await hash(bytes);
       return race(
@@ -345,7 +345,7 @@ export function uiHelpers() {
           request.onerror = () => resolve({ error: "xhr error", progressEvents: progress.length });
           request.open("POST", "/s/echo?xhr");
           request.setRequestHeader("content-type", "application/octet-stream");
-          request.send(new Blob([bytes]));
+          request.send(how === "arrayBuffer" ? bytes : new Blob([bytes]));
         }),
         180_000,
         "xhr upload",
@@ -749,11 +749,15 @@ export function uiHelpers() {
     async beaconAndForm() {
       /** @type {Record<string, any>} */
       const result = {};
-      result.beaconString = navigator.sendBeacon("/s/beacon?kind=string", "a beacon body");
-      result.beaconBlob = navigator.sendBeacon(
-        "/s/beacon?kind=blob",
-        new Blob(["a blob beacon"], { type: "text/plain" }),
-      );
+      try {
+        result.beaconString = navigator.sendBeacon("/s/beacon?kind=string", "a beacon body");
+        result.beaconBlob = navigator.sendBeacon(
+          "/s/beacon?kind=blob",
+          new Blob(["a blob beacon"], { type: "text/plain" }),
+        );
+      } catch (error) {
+        result.beacon = failed(error);
+      }
       for (const enctype of ["multipart/form-data", "application/x-www-form-urlencoded"]) {
         result[enctype] = await new Promise((resolve) => {
           const name = `form${Math.random().toString(36).slice(2)}`;

@@ -18,7 +18,7 @@ import WebKit
 // Other launch settings: MARINARA_SPIKE_BACKEND=made|engine, MARINARA_SPIKE_ENGINE (the Engine on the runner),
 // MARINARA_SPIKE_PORT (B's first port), MARINARA_SPIKE_GUARD=0 (B without the content rule list),
 // MARINARA_SPIKE_URL (D's page), MARINARA_SPIKE_DOWNLINK=scheme|eval, MARINARA_SPIKE_BGTASK=1,
-// MARINARA_SPIKE_OBSERVE=1 (web/observe.js in the interface's page).
+// MARINARA_SPIKE_OBSERVE=1 (web/observe.js in the interface's page), MARINARA_SPIKE_SHIM=0 (A without its body shim).
 final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     enum Mode: String { case a = "A", b = "B", d = "D" }
 
@@ -184,9 +184,17 @@ final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         configuration.mediaTypesRequiringUserActionForPlayback = []
         // For the Engine's real client: a script at the page's start that tells the driver when Home drew and what
         // failed (relay-spike-ios/web/observe.js), since nothing here has Web Inspector.
-        if env["MARINARA_SPIKE_OBSERVE"] == "1",
-           let folder = Bundle.main.url(forResource: "relay-spike", withExtension: nil),
-           let source = try? String(contentsOf: folder.appendingPathComponent("observe.js"), encoding: .utf8) {
+        var scripts: [String] = []
+        if env["MARINARA_SPIKE_OBSERVE"] == "1" { scripts.append("observe.js") }
+        // A's body shim (relay-spike-ios/web/body-shim.js): Blob, FormData and stream bodies as an ArrayBuffer.
+        if mode == .a, env["MARINARA_SPIKE_SHIM"] != "0" { scripts.append("body-shim.js") }
+        for name in scripts {
+            guard let folder = Bundle.main.url(forResource: "relay-spike", withExtension: nil),
+                  let source = try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+            else {
+                note("scriptMissing", ["name": name])
+                continue
+            }
             configuration.userContentController.addUserScript(
                 WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }

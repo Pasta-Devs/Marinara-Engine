@@ -177,9 +177,11 @@ function makeHand() {
     /** @param {import("node:http").ServerResponse} response */
     next(response) {
       this.lastPollAt = Date.now();
+      // With a length: the hand reads a plain body and no chunks.
       const reply = (/** @type {any} */ value) => {
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end(JSON.stringify(value));
+        const text = JSON.stringify(value);
+        response.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(text) });
+        response.end(text);
       };
       if (queue.length) return reply(queue.shift());
       const timer = setTimeout(() => {
@@ -252,7 +254,7 @@ export async function startSites({ engine }) {
       if (url.pathname === "/hand/next") return hand.next(response);
       if (url.pathname === "/hand/done") {
         const body = (await readAll(request)).toString("utf8");
-        response.writeHead(200, { "content-type": "application/json" });
+        response.writeHead(200, { "content-type": "application/json", "content-length": 2 });
         response.end("{}");
         try {
           hand.done(JSON.parse(body));

@@ -29,7 +29,7 @@ jobs:
   measure:
     name: ios-relay-${{ matrix.part }}
     runs-on: xcode-27
-    timeout-minutes: 130
+    timeout-minutes: 160
     strategy:
       fail-fast: false
       matrix:
@@ -119,7 +119,7 @@ jobs:
           xcrun simctl bootstatus "$IPHONE" -b
 
       - name: Measure the relays (${{ matrix.part }})
-        timeout-minutes: 90
+        timeout-minutes: 100
         run: |
           mkdir -p "$QC_OUT"
           lan="$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || true)"
@@ -150,9 +150,10 @@ jobs:
         run: |
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$QC_OUT/" 2>/dev/null || true
-          xcrun simctl spawn "$IPHONE" log show --style compact --last 3h \
-            --predicate 'process == "App" OR process CONTAINS "WebKit" OR process == "runningboardd"' 2>/dev/null \
-            | gzip > "$QC_OUT/simulator-log-${{ matrix.part }}.txt.gz" || true
+          # The simulator's own log reads back as "<compose failure>" on the runner (first run), so only crash reports.
+          mkdir -p "$QC_OUT/crashes"
+          find "$HOME/Library/Logs/DiagnosticReports" -name '*.ips' -mmin -180 \( -name 'App*' -o -name '*WebKit*' \) \
+            -exec cp {} "$QC_OUT/crashes/" \; 2>/dev/null || true
           du -sh "$QC_OUT" || true
 
       - name: Upload the results and logs

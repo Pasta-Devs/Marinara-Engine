@@ -126,9 +126,26 @@ async function kase(
   } catch (error) {
     store[name] = { failed: String(error instanceof Error ? error.message : error) };
     log(`  ${name} FAILED (${Date.now() - started} ms): ${store[name].failed}`);
+    if (recoverAfterFailure) await recoverUI();
   }
   save();
   return store[name];
+}
+
+/** Set while a relay's cases run: a failed case then checks the interface's page still runs scripts. */
+let recoverAfterFailure = false;
+/** Loads the interface's page again, with the helpers, when it no longer answers. */
+async function recoverUI() {
+  const alive = await js("ui", "typeof uiCheck", 8_000).then(
+    (value) => value === "object",
+    () => false,
+  );
+  if (alive) return;
+  log("  the interface's page no longer answers: loading it again");
+  await cmd({ cmd: "loadUI" }).catch(() => null);
+  await waitFor("the interface's page again", async () => (await appState()).uiFinishedAt > 0 || null, 30_000, 150)
+    .then(() => installHelpers())
+    .catch((error) => log(`  could not load it again: ${error}`));
 }
 
 // The runner's commands
@@ -186,11 +203,16 @@ async function eventsSince(mark, types) {
 }
 const eventMark = async () => (await appState()).eventCount;
 
+let launches = 0;
+let launchedMode = /** @type {string | null} */ (null);
 /**
  * Starts the app afresh. mode A, B or D starts the relay spike; null starts today's app (with its test driver).
  * @param {string | null} mode @param {Record<string, string>} [env]
  */
 async function launch(mode, env = {}, { wait = true, helpers = true } = {}) {
+  await keepEvents();
+  launches += 1;
+  launchedMode = mode;
   await simctl("terminate", udid, BUNDLE).catch(() => "");
   await waitFor(
     "the old process's control port to close",
@@ -234,6 +256,17 @@ async function launch(mode, env = {}, { wait = true, helpers = true } = {}) {
   return { mode, launchedAt, output, info, env: launchEnv };
 }
 /** @typedef {Awaited<ReturnType<typeof launch>>} App */
+
+/** Writes the running spike's log to a file of its own, for what the cases' results leave out. */
+async function keepEvents() {
+  if (!launches || todayApp) return;
+  const state = await appState(0, 5_000).catch(() => null);
+  if (!state?.events) return;
+  writeFileSync(
+    join(out, `events-${values.part}-${String(launches).padStart(2, "0")}-${launchedMode}.json`),
+    JSON.stringify(state.events),
+  );
+}
 
 /** The facts of a launch worth keeping. @param {any} info */
 const facts = (info) => ({
@@ -411,7 +444,7 @@ const hand = (command, timeoutMs = 120_000) =>
 
 /** Home: the hand's Home button, or another app in front when there is no hand. */
 async function goHome() {
-  const answer = handReady ? await hand({ do: "home" }) : null;
+  const answer = handReady ? await hand({ do: "home" }, 30_000) : null;
   if (!answer || answer.error) await simctl("launch", udid, "com.apple.Preferences").catch(() => "");
   return answer ?? { via: "Settings" };
 }
@@ -701,6 +734,7 @@ async function measureRelay(mode, { light = false } = {}) {
   /** @type {Record<string, any>} */
   const store = (results[mode] = {});
   log(`=== relay ${mode} ===`);
+  recoverAfterFailure = true;
   let app = await launch(mode);
   store.launch = facts(app.info);
   const origin = app.info.uiOrigin;
@@ -726,7 +760,7 @@ async function measureRelay(mode, { light = false } = {}) {
       bodyKind: at[0]?.bodyKind ?? null,
     };
   });
-  await kase(store, "bodies", async () => {
+  const bodiesCase = async () => {
     const before = await coreCount();
     const result = await ui("bodies");
     result.atCore = (await coreRequests(before, "/s/echo")).map((/** @type {any} */ request) => ({
@@ -736,10 +770,24 @@ async function measureRelay(mode, { light = false } = {}) {
       type: header(request, "content-type"),
     }));
     return result;
-  });
+  };
+  /** A's body shim (web/body-shim.js) on or off. @param {boolean} on */
+  const shim = (on) =>
+    js("ui", `window.__bodyShim ? ((window.__bodyShim.on = ${on}), { ...window.__bodyShim }) : null`);
+  if (mode === "A") {
+    // What WebKit itself hands the scheme handler, before the shim's answer.
+    await kase(store, "shimOff", () => shim(false));
+    await kase(store, "bodiesRaw", bodiesCase);
+    await kase(store, "multipart20Raw", () => ui("multipart", 20 * MIB));
+    await kase(store, "xhrUpload20Raw", () => ui("xhrUpload", 20 * MIB));
+    await kase(store, "beaconAndFormRaw", () => ui("beaconAndForm"));
+    await kase(store, "shimOn", () => shim(true));
+  }
+  await kase(store, "bodies", bodiesCase);
   await kase(store, "upload20", () => ui("upload", 20 * MIB));
   await kase(store, "multipart20", () => ui("multipart", 20 * MIB));
   await kase(store, "xhrUpload20", () => ui("xhrUpload", 20 * MIB));
+  await kase(store, "xhrUpload20ArrayBuffer", () => ui("xhrUpload", 20 * MIB, "arrayBuffer"));
   await kase(store, "download20", async () => {
     const result = await ui("download", `/s/bytes?size=${20 * MIB}`);
     return { ...result, same: result.sha256 ? result.sha256 === sha256(20 * MIB) : null };
@@ -834,13 +882,6 @@ async function measureRelay(mode, { light = false } = {}) {
     }));
     return result;
   });
-  await kase(store, "downloadLink", async () => {
-    const mark = await eventMark();
-    const result = await ui("downloadLink");
-    await sleep(2000);
-    result.appEvents = (await eventsSince(mark)).filter((/** @type {any} */ event) => /download|nav/.test(event.t));
-    return result;
-  });
   await kase(store, "websocket", async () => {
     const mark = await eventMark();
     const result = await ui("websocket");
@@ -858,7 +899,10 @@ async function measureRelay(mode, { light = false } = {}) {
     let open = 0;
     const end = Date.now() + 25_000;
     let finished = false;
-    run.finally(() => (finished = true));
+    run.then(
+      () => (finished = true),
+      () => (finished = true),
+    );
     while (!finished && Date.now() < end) {
       const state = await appState();
       connections = Math.max(connections, state.connections ?? 0);
@@ -986,6 +1030,21 @@ async function measureRelay(mode, { light = false } = {}) {
     return result;
   });
 
+  // A download, last: it may leave the page unable to run scripts (A in the first run), and is then loaded again.
+  await kase(store, "downloadLink", async () => {
+    const mark = await eventMark();
+    const result = await within(ui("downloadLink"), 30_000, "the page's answer").catch((error) => ({
+      pageAnswer: String(error instanceof Error ? error.message : error),
+    }));
+    await sleep(2000);
+    result.appEvents = (await eventsSince(mark)).filter((/** @type {any} */ event) =>
+      /download|nav|ui|Terminated/.test(event.t),
+    );
+    result.pageAfter = await js("ui", "({ href: location.href, helpers: typeof uiCheck })", 8_000).catch(String);
+    return result;
+  });
+  await recoverUI();
+
   // The interface's state across a restart
   await kase(store, "stateSet", () => ui("setState"));
   await kase(store, "stateAfterRestart", async () => {
@@ -994,6 +1053,7 @@ async function measureRelay(mode, { light = false } = {}) {
     return { port: app.info.port, ...(await ui("getState")) };
   });
   await kase(store, "memoryEnd", async () => processes(await appState()));
+  recoverAfterFailure = false;
 }
 
 /** Runs in the interface: a sandboxed frame (an opaque origin, as a card's or a model's HTML may get) asks the interface's origin. @param {string} target */
@@ -1658,7 +1718,7 @@ async function client(way) {
       const home = await waitFor(
         "the Engine's Home",
         () => js(target, HOME_CHECK, 10_000).catch(() => null),
-        240_000,
+        180_000,
         250,
       );
       const state = await appState();
@@ -1669,26 +1729,28 @@ async function client(way) {
         processStartToHomeMs: state.processStart ? Math.round(home.at - state.processStart) : null,
       };
     },
-    260_000,
+    200_000,
   );
   const homeAt = store.home?.at ?? Date.now();
   store.atHome = {
-    page: await js(target, PAGE_FACTS).catch((error) => String(error)),
+    page: await js(target, PAGE_FACTS, 30_000).catch((error) => String(error)),
     proxy: proxyCounts(proxyFrom, homeAt),
     core:
       way === "A" || way === "B"
         ? await core(
             "({ requests: relay.state.requests.length, withBody: relay.state.requests.filter((r) => r.body).length, bodyBytes: relay.state.requests.reduce((sum, r) => sum + r.bodyLength, 0), cancels: relay.state.cancels.length, events: relay.state.events.slice(0, 20), link: relay.state.link })",
+            30_000,
           ).catch((error) => String(error))
         : null,
   };
   const state = await appState(0);
   store.launch = facts(state);
   await screenshot(`client-${way}-home`);
-  await kase(store, "memoryAtHome", async () => processes(await appState()), 120_000);
+  await kase(store, "memoryAtHome", async () => processes(await appState()), 60_000);
   if (way === "A" || way === "B") {
     store.coreTimeline = await core(
       "relay.state.requests.filter((r) => r.path.startsWith('/api/')).slice(0, 40).map((r) => ({ method: r.method, path: r.path.slice(0, 60), relayAt: Math.round(r.relayAt), at: Math.round(r.at), headAt: Math.round(r.headAt), endAt: Math.round(r.endAt) }))",
+      30_000,
     ).catch((error) => String(error));
   }
   await kase(store, "createPersona", () => js(target, CREATE_PERSONA, 90_000));
@@ -1702,7 +1764,7 @@ async function client(way) {
     return result;
   });
   store.afterAll = {
-    page: await js(target, PAGE_FACTS).catch((error) => String(error)),
+    page: await js(target, PAGE_FACTS, 30_000).catch((error) => String(error)),
     proxy: proxyCounts(proxyFrom),
     events: (await appState(0)).events
       ?.filter((/** @type {any} */ event) => /Failed|Terminated|refused|guard|Fallback|download/.test(event.t))
@@ -1716,7 +1778,7 @@ async function firstPaints(mode, env = {}) {
   const runs = [];
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const app = await launch(mode, env);
-    const info = await ui("info");
+    const info = await js("ui", "uiCheck.info()", 30_000);
     const fcp = info.paint.find((/** @type {[string, number]} */ [name]) => name === "first-contentful-paint")?.[1];
     const fcpAt = fcp === undefined ? null : info.timeOrigin + fcp;
     const state = app.info;
@@ -1764,6 +1826,8 @@ async function simulatorFacts() {
   return facts;
 }
 
+// A promise a case left behind (a case that timed out, then failed) is logged, not the end of the run.
+process.on("unhandledRejection", (error) => log(`a promise failed after its case: ${error}`));
 sites = await startSites({ engine: values.engine ?? "http://127.0.0.1:7860" });
 log(`sites up; part ${values.part}; simulator ${udid}; runner's address ${lan}`);
 results.simulator = await simulatorFacts();
@@ -1790,10 +1854,15 @@ try {
     await safari();
   } else if (values.part === "client") {
     results.client = {};
-    await client("today");
-    await client("D");
-    await client("A");
-    await client("B");
+    for (const way of /** @type {const} */ (["today", "A", "B", "D"])) {
+      try {
+        await client(way);
+      } catch (error) {
+        results.client[way] = { ...results.client[way], failed: String(error) };
+        log(`  the client through ${way} stopped: ${error}`);
+      }
+      save();
+    }
     /** @type {Record<string, any>} */
     const paints = (results.firstPaint = {});
     await kase(paints, "D", () => firstPaints("D", { MARINARA_SPIKE_URL: MADE_D }), 300_000);
@@ -1819,6 +1888,7 @@ try {
   log(`stopped: ${error instanceof Error ? error.stack : error}`);
   results.stopped = String(error instanceof Error ? error.message : error);
 }
+await keepEvents();
 results.finished = new Date().toISOString();
 save();
 if (handReady) await hand({ do: "stop" }, 20_000);

@@ -15,8 +15,10 @@ final class SpikeSchemeRelay: NSObject, WKURLSchemeHandler {
     let link: CoreLink
     var note: (String, [String: Any]) -> Void = { _, _ in }
     /// The relay's own cookies, which it adds to every request: WebKit keeps none for a custom scheme (measured).
+    /// Kept in the app's defaults so that they outlive a restart (every cookie, session ones too: a measurement).
     var jarOn = true
     private(set) var jar: [(name: String, value: String, httpOnly: Bool)] = []
+    private static let jarKey = "relaySpikeJar"
     private var running: [ObjectIdentifier: (id: UInt32, sink: SchemeSink)] = [:]
     /// Tasks WebKit stopped while the relay was still reading their body.
     private var stoppedEarly = Set<ObjectIdentifier>()
@@ -25,6 +27,11 @@ final class SpikeSchemeRelay: NSObject, WKURLSchemeHandler {
 
     init(link: CoreLink) {
         self.link = link
+        let saved = UserDefaults.standard.array(forKey: Self.jarKey) as? [[String: Any]] ?? []
+        jar = saved.compactMap { entry in
+            guard let name = entry["name"] as? String, let value = entry["value"] as? String else { return nil }
+            return (name, value, entry["httpOnly"] as? Bool ?? false)
+        }
     }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -99,6 +106,8 @@ final class SpikeSchemeRelay: NSObject, WKURLSchemeHandler {
         if !parts.dropFirst().contains(where: { $0.lowercased() == "max-age=0" }) {
             jar.append((name, value, httpOnly))
         }
+        UserDefaults.standard.set(jar.map { ["name": $0.name, "value": $0.value, "httpOnly": $0.httpOnly] },
+                                  forKey: Self.jarKey)
     }
 
     /// A redirect through WebKit's private call (WKURLSchemeTaskPrivate), asked for with ?spi=1: WebKit checks the new
