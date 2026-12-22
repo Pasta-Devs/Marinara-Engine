@@ -184,6 +184,66 @@ The version and build number come from `pnpm version:sync` (see **Build an APK**
 
 ### Put it on your iPhone
 
+There are two ways. **With TestFlight** needs the team's Apple Developer membership and no Mac: GitHub builds the app and Apple's TestFlight app installs it. **With Xcode** needs a Mac and works with any Apple Account, a free one included.
+
+#### With TestFlight
+
+The **iPhone TestFlight** workflow (`.github/workflows/mobile-testflight.yml`) builds the app on GitHub, has Apple sign it, uploads it to App Store Connect and waits until TestFlight can install it. Its builds are for the team's own testing: Apple does not review them, and they cannot go to testers outside the team or to the App Store.
+
+Once, by hand, as the membership's account holder:
+
+1. **Register the bundle ID.** Sign in at [developer.apple.com/account](https://developer.apple.com/account), open **Certificates, IDs & Profiles**, then **Identifiers**, and press **+**. Pick **App IDs** and press **Continue**, then **App** and **Continue**. Type `Marinara Engine` under **Description**, keep **Explicit** and type `net.marinaraengine.app` under **Bundle ID**. Leave every capability off, press **Continue**, then **Register**.
+2. **Create the app's record.** Sign in at [appstoreconnect.apple.com](https://appstoreconnect.apple.com) and open **Apps**. Press **+** beside the title, pick **New App** and fill in:
+   - **Platforms**: iOS
+   - **Name**: `Marinara Engine`, the name the App Store will show. If another app has it, App Store Connect says so; pick another, such as `Marinara Engine Client`. It can change until the first release, and the name under the app's icon stays Marinara Engine.
+   - **Primary Language**: English (U.S.)
+   - **Bundle ID**: `Marinara Engine - net.marinaraengine.app`, the one from step 1
+   - **SKU**: `marinara-engine-ios`, a name for your own records that nobody else sees
+   - **User Access**: Full Access
+
+   Press **Create**. App Store Connect may ask about the EU's Digital Services Act first (see below).
+
+3. **Make an internal testing group with yourself in it.** In the new app, open the **TestFlight** tab. Press **+** beside **Internal Testing** in the sidebar, name the group `Team`, leave **Enable automatic distribution** ticked and press **Create**. Then press **+** beside **Testers** in the group, tick your own name and press **Add**. With automatic distribution, each build the workflow uploads reaches the group without a click. Internal testers are users of this App Store Connect team.
+4. **Install TestFlight on the iPhone.** Get **TestFlight** from the App Store and sign in with the same Apple Account. Apple also emails you an invitation the first time.
+
+The **Digital Services Act** question asks whether you distribute apps on the App Store in the EU as a trader. A trader's address, phone number and email are shown on the app's App Store page. Apple's help says that distributing through TestFlight alone is not acting as a trader on the App Store, and that each app's answer can be changed later under the app's **App Compliance** page. Whether you are a trader once the app is on the App Store in the EU is yours to judge: Apple names income from the app (in-app purchases, a paid app, ads) as signs of one, and a hobbyist who has no intention of making money from the app as likely not one.
+
+The API key and the settings the workflow reads were added on 2026-12-22. To replace the key, open **Users and Access > Integrations > App Store Connect API** in App Store Connect, press **+** beside **Team Keys**, name the key `GitHub TestFlight`, give it the **Admin** role and press **Generate**. Download its `.p8` file, which Apple offers only once. On GitHub, under **Settings > Environments > app-store > Environment secrets**, set `APP_STORE_CONNECT_ISSUER_ID` to the **Issuer ID** shown above the keys, `APP_STORE_CONNECT_KEY_ID` to the key's **Key ID** and `APP_STORE_CONNECT_PRIVATE_KEY` to the whole text of the `.p8` file. Then revoke the old key. The repository variable `APPLE_TEAM_ID` (**Settings > Secrets and variables > Actions > Variables**) is the **Team ID** under **Membership details** at developer.apple.com/account. Apple's cloud signing, which the run uses, takes a key with the Admin role (Apple's WWDC21 session 10204), and App Store Connect does not tell a key its own role, so the run cannot check it.
+
+To send a build:
+
+1. On GitHub, open **Actions > iPhone TestFlight**, press **Run workflow**, pick the branch under **Use workflow from** (`staging` for the latest app) and press **Run workflow**. From a terminal: `gh workflow run mobile-testflight.yml --ref staging`. The `app-store` environment gives the key to runs from `main`, `staging` and `v*` tags; another branch has to be added under **Settings > Environments > app-store** first.
+2. The run has four jobs:
+   - `app-store-connect`, about 20 seconds, checks the settings, the key and the app's record.
+   - `release-archive`, about 2 minutes, plus any wait for one of GitHub's few `xcode-27` runners, builds the app with signing off and checks it.
+   - `sign-and-upload`, about 4 minutes, has Apple sign the app, checks the signed app, has Apple validate it and uploads it.
+   - `testflight` waits while Apple processes the build (4 minutes for the first build, and at most an hour). Its summary shows the version, the build number, Apple's processing state and whether the build is ready to test, with a link to the app's TestFlight page.
+3. When the build is ready, TestFlight on the iPhone shows **Marinara Engine** with **Install**. A build can be installed for 90 days after its upload.
+
+The version is the phone apps' version (see **Build an APK**), 2.5.4 today. The build number is the repository's build number, then the run's number and attempt: run 12 of the workflow uploads 53.12.1, and TestFlight shows `2.5.4 (53.12.1)`. Each run uploads a build with a higher number than the run before, and no file in the repository changes. **Re-run all jobs** builds the app again under the next attempt's number. **Re-run failed jobs** keeps the number of the first attempt: after a failed upload it uploads the same archive again, which Apple takes unless the first upload reached it, and after a failed wait it waits for the same build again.
+
+When a run fails, its first error says why:
+
+| Job                                                | The error says                                                                                                        | What it means                                                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `app-store-connect`                                | `APP_STORE_CONNECT_ISSUER_ID is missing` (or another setting's name)                                                  | The setting is not there. The message says what it is and where it goes.                                                    |
+| `app-store-connect`                                | `... is not the text of an App Store Connect key`                                                                     | The secret holds something other than the `.p8` file's text.                                                                |
+| `app-store-connect`                                | `App Store Connect answered 401`                                                                                      | The Key ID, the Issuer ID and the `.p8` text are not of the same key, or the key was revoked.                               |
+| `app-store-connect`                                | `App Store Connect answered 403`                                                                                      | The key's role does not allow it, or an agreement waits for the account holder in **Business**. Apple's own reason follows. |
+| `app-store-connect`                                | `App Store Connect has no app with the bundle ID net.marinaraengine.app`                                              | The app's record does not exist yet (step 2).                                                                               |
+| any                                                | `Branch "..." is not allowed to deploy to app-store`                                                                  | The run was started from a branch the environment does not allow.                                                           |
+| `release-archive`                                  | `The release build holds '...'`                                                                                       | The UI tests' driver got into the release build. Nothing was signed or uploaded.                                            |
+| `release-archive`                                  | `The archive is ..., not ...`                                                                                         | The bundle ID, version or build number is not what the run chose. Nothing was signed or uploaded.                           |
+| `sign-and-upload`, **Sign for the App Store**      | xcodebuild's error, such as `No profiles for 'net.marinaraengine.app' were found` or `Cloud signing permission error` | The bundle ID is not registered (step 1), or the key's role cannot use cloud signing.                                       |
+| `sign-and-upload`, **Have Apple validate the app** | Apple's error, often with an `ITMS-` number                                                                           | Apple refused the app before the upload. The error names what to fix in the project.                                        |
+| `sign-and-upload`, **Upload to App Store Connect** | Apple's error, such as a build number it has seen before                                                              | Nothing reached TestFlight. For a seen number, use **Re-run all jobs**, which gives a new one.                              |
+| `testflight`                                       | `Apple refused build ...`                                                                                             | Apple's processing refused the build. Apple's reasons follow, as they also arrive by email.                                 |
+| `testflight`                                       | `Apple had not finished build ... after 60 minutes`                                                                   | The upload went through and Apple is slow. TestFlight shows the build when Apple is done.                                   |
+
+On pull requests that change the workflow, the Xcode project, `scripts/check-ios-release.sh` or the root `scripts/versioning.mjs`, only `release-archive` runs, with no secret and no upload. That run is also what made the workflow known to GitHub, which offers **Run workflow** only for a workflow it has seen run.
+
+#### With Xcode
+
 1. Install Xcode from the Mac App Store and open it once. When it asks which platforms to install, keep iOS ticked and wait until it finishes.
 2. In Terminal, in your copy of the repository, run the three commands under **Build it**. The last one opens the project in Xcode.
 3. In Xcode, open **Xcode > Settings > Apple Accounts** (or **Accounts**), press **+**, choose **Apple Account** and sign in with your Apple ID. A free Apple ID works.
@@ -192,14 +252,14 @@ The version and build number come from `pnpm version:sync` (see **Build an APK**
 6. At the top of Xcode's window, click the device name next to **App** and pick your iPhone. Press **Run** (▶). The first build takes a few minutes.
 7. With a free Apple ID the phone refuses to open the app the first time. Open **Settings > General > VPN & Device Management** on the phone, tap your Apple ID under **Developer App** and tap **Trust**. Then open **Marinara Engine** from the Home Screen.
 
-An app signed with a free Apple ID runs for seven days. After that it does not open until you connect the phone and press **Run** again. A paid Apple Developer membership lifts that limit and is needed for TestFlight and the App Store.
+An app signed with a free Apple ID runs for seven days. After that it does not open until you connect the phone and press **Run** again.
 
 ### The check
 
 The **Mobile App** workflow's `ios-simulator` job runs on GitHub's `xcode-27` runner image (macOS 27 on Apple silicon) with Xcode 27.2 and the iOS 27.2 simulator:
 
 1. It runs `check` and `build:ios`, then builds the app and its UI tests for the simulator. They are signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: with signing off, the simulator's keychain refuses the app and **Remember on this phone** cannot be checked.
-2. It builds a release build with signing off (`CODE_SIGNING_ALLOWED=NO`) and checks that it carries the root version up to any `-` or `+`, the build number and none of the test driver's text, which the debug build has (see below).
+2. It builds a release build with signing off (`CODE_SIGNING_ALLOWED=NO`) and checks that it carries the root version up to any `-` or `+`, the build number and none of the test driver's text, which the debug build has (see below). `scripts/check-ios-release.sh` makes that last check, here and in the **iPhone TestFlight** workflow.
 3. It starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and `scripts/ios-sites.mjs`, which serves stand-in sites: one that stands in for an Engine, one that redirects to another site, the stand-in over https with a certificate nobody trusts and with one from a root the simulator is told to trust, and another service on another port that asks for a login.
 4. It boots an iPhone 17 simulator and runs the UI tests in `ios/App/AppUITests/` in order:
    - An error for an address where nothing answers (typed with the keyboard) and for one that redirects to another site.
@@ -238,14 +298,28 @@ What the simulator does not show: the local network prompt a phone shows, the mi
 
 ### What the App Store will need
 
-- **Info.plist reasons** for each permission the app or its web view can ask for: the local network and the microphone (above), and three that WebKit asks for on the page's behalf. The camera: a file input offers **Take Photo**, and iOS ends an app that opens the camera without a reason ("Marinara Engine uses the camera when you take a photo to attach in the Engine."). Speech recognition, for dictation ("Marinara Engine uses speech recognition when you dictate a message."). Adding to Photos, for **Save Image** in the share sheet ("Marinara Engine saves an image to your photos when you choose Save Image."). The app asks for nothing at install or at start-up.
-- **`ITSAppUsesNonExemptEncryption`** is false: the app uses only the system's encryption (https).
-- **A privacy manifest**, `ios/App/App/PrivacyInfo.xcprivacy`: no tracking, no data collected, and the app's own use of `UserDefaults` (reason `CA92.1`) for the saved address. Capacitor's package carries its own.
-- **The icon** is `packages/client/public/logo.png` (1655 × 1322, the largest in the repository) scaled down to 760 × 607 on the Engine's dark background in a 1024 × 1024 square with no transparency, as the App Store wants. Nothing was scaled up. A square source made for an app icon would look better.
+Each TestFlight upload passes Apple's validation and processing, which check what follows. Settled so far:
+
+- **Info.plist reasons** for each permission the app or its web view can ask for: the local network and the microphone (above), and three that WebKit asks for on the page's behalf. The camera: a file input offers **Take Photo**, and iOS ends an app that opens the camera without a reason ("Marinara Engine uses the camera when you take a photo to attach in the Engine."). Speech recognition, for dictation ("Marinara Engine uses speech recognition when you dictate a message."). Adding to Photos, for **Save Image** in the share sheet ("Marinara Engine saves an image to your photos when you choose Save Image."). The app asks for nothing at install or at start-up. It browses for no Bonjour services, so it needs no `NSBonjourServices` list: it connects to the address the user typed, and a `.local` name is looked up like any other.
+- **`ITSAppUsesNonExemptEncryption`** is false. It declares, in the account holder's name, that the app uses no encryption beyond what Apple's system gives it, and it spares each build TestFlight's export compliance question. It is true of the app today: its connections are https through the system (WebKit, URLSession and Network.framework), a remembered password goes to the system's keychain, and the app has no encryption code of its own. The two SHA-256 hashes in the code are not encryption: the app's own, which lists saved files for the UI test, is in debug builds only, and Capacitor's turns a random id into another. Check the answer again when the app gains encryption of its own, such as the on-device core encrypting saved API keys.
+- **A privacy manifest**, `ios/App/App/PrivacyInfo.xcprivacy`: no tracking, no data collected, and the app's own use of `UserDefaults` (reason `CA92.1`) for the saved address. Capacitor's package carries its own, which declares no API. Of the APIs on Apple's required-reason list, the release build imports `NSUserDefaults` alone (`nm -u` on the archive).
+- **The icon** is `packages/client/public/logo.png` (1655 × 1322, the largest in the repository) scaled down to 760 × 607 on the Engine's dark background in a 1024 × 1024 square with no transparency, as the App Store wants. Nothing was scaled up. Xcode makes every smaller size from it. A square source made for an app icon would look better.
+- **iPad**: the app turns to all four sides and does not ask for the full screen, as Split View and Slide Over need. The launch screen is the app's dark background (`LaunchScreen.storyboard`).
+- **Signing**: Apple signs each build when the workflow exports it (cloud signing), with Apple's own distribution certificate and an App Store profile that Xcode makes or reuses for the bundle ID. Neither is kept in the repository or in a secret.
+- **The version and build number** follow **With TestFlight** above. The app installs on iOS 16.0 and later and is built with the iOS 27.2 SDK.
+
+Still open before the app goes on the App Store:
+
+- **A build that can be submitted.** The workflow marks every build for internal testing only, so a release needs a run without that mark.
+- **The App Store page**: screenshots for iPhone and iPad, the description, keywords, a support address, a privacy policy address, the age rating, and the **App Privacy** answers (the app itself collects nothing; what an Engine keeps is up to whoever runs it).
+- **App Review**: a reviewer needs an Engine to connect to, so the review notes need a reachable Engine with a login, or a video of the app in use.
+- **The Digital Services Act** status, if the app is to be on the App Store in the EU (see **With TestFlight**).
+- **Testers outside the team** (TestFlight's external groups and public link), which need Apple's beta review.
+- Translations of the app's own text and of its App Store page.
 
 ### Not done yet
 
-- Signing for distribution, TestFlight and the App Store, which need an Apple Developer membership.
+- The App Store release (see **What the App Store will need**).
 - The Engine running on the phone itself, with the iOS side of its HTTP and its files (**The core's HTTP** and **The Engine's files on the phone** describe Android's). `cap sync ios` copies `connect/host-http.mjs` into the app with the rest of `connect/`, and nothing on iOS loads it.
 - Translations of the app's own text (`ios/App/App/Strings.swift`, the reasons in `Info.plist` and the quick action's title).
 

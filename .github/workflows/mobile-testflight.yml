@@ -135,8 +135,8 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD"
 
-      # The phone apps carry the Engine's version up to any - or + (phoneAppVersion in scripts/versioning.mjs); until
-      # that function exists the project writes the whole version, which must then have no suffix.
+      # The archive must hold none of the test driver's text, and carry the app's bundle ID, the phone apps' version
+      # (the Engine's up to any - or +, as `pnpm version:sync` writes it) and the build number chosen above.
       - name: Check the archive
         id: check
         env:
@@ -144,36 +144,14 @@ jobs:
         run: |
           app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
           mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift
-          version=$(node --input-type=module -e 'import * as v from "./scripts/versioning.mjs"; const version = await v.readCanonicalVersion(); console.log(v.phoneAppVersion ? v.phoneAppVersion(version) : version)')
+          version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           shown_build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
           echo "The archive is $id, version $shown ($shown_build)"
-          [ "$id" = "$BUNDLE_ID" ] || { echo "::error::The archive's bundle ID is $id, not $BUNDLE_ID"; exit 1; }
-          [ "$shown" = "$version" ] || { echo "::error::The archive's version is $shown, not $version"; exit 1; }
-          [[ "$shown" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "::error::Apple takes a version of one to three whole numbers, not $shown"; exit 1; }
-          [ "$shown_build" = "$BUILD" ] || { echo "::error::The archive's build number is $shown_build, not $BUILD"; exit 1; }
+          [ "$id" = "$BUNDLE_ID" ] && [ "$shown" = "$version" ] && [ "$shown_build" = "$BUILD" ] ||
+            { echo "::error::The archive is $id $shown ($shown_build), not $BUNDLE_ID $version ($BUILD)"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Show the tools' help (temporary)
-        run: |
-          app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
-          xcrun --sdk iphoneos --show-sdk-version
-          ls -la "$RUNNER_TEMP/App.xcarchive" "$RUNNER_TEMP/App.xcarchive/Products/Applications" "$app" "$app/Frameworks" 2>&1 || true
-          plutil -p "$RUNNER_TEMP/App.xcarchive/Info.plist"
-          plutil -p "$app/Info.plist"
-          echo "--- imported symbols that Apple's required-reason list names"
-          nm -u "$app/App" | grep -E '_(f?stat|lstat|fstatat|f?getattrlist|getattrlistbulk|getattrlistat|f?statv?fs|mach_absolute_time)$|NSUserDefaults|NSFileCreationDate|NSFileModificationDate|NSURL.*(CreationDate|ModificationDate|Capacity)|NSFileSystem(Free)?Size' || echo none
-          echo "--- selectors"
-          grep -a -o -E 'systemUptime|activeInputModes|volumeAvailableCapacity[A-Za-z]*|creationDate|modificationDate|fileModificationDate|contentModificationDate' "$app/App" | sort | uniq -c || echo none
-          echo "--- privacy manifests"
-          find "$app" -name '*.xcprivacy' -print -exec plutil -p {} \;
-          echo "--- xcodebuild -help"
-          xcodebuild -help 2>&1 | grep -n -A4 -E 'allowProvisioning|authenticationKey|exportArchive|exportOptionsPlist' | head -80
-          xcodebuild -help 2>&1 | sed -n '/Available keys for -exportOptionsPlist/,$p'
-          echo "--- altool"
-          xcrun altool --help 2>&1 | head -200 || true
-          xcrun --find iTMSTransporter 2>&1 || true
 
       # Zipped with ditto, which keeps the executables' permissions that the artifact would lose.
       - name: Zip the archive
@@ -193,7 +171,7 @@ jobs:
   # uploads it.
   upload:
     name: sign-and-upload
-    needs: [configuration, archive]
+    needs: archive
     if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 45
@@ -263,23 +241,29 @@ jobs:
           echo "The signed app is $id, version $shown ($shown_build)"
           [ "$id" = "$BUNDLE_ID" ] && [ "$shown" = "$VERSION" ] && [ "$shown_build" = "$BUILD" ] ||
             { echo "::error::The signed app is $id $shown ($shown_build), not $BUNDLE_ID $VERSION ($BUILD)"; exit 1; }
+          # The certificate's name is the account holder's own, so the log shows only its kind and the team.
           codesign --verify --deep --strict "$app"
-          codesign -d --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier)='
+          signature=$(codesign -d --verbose=2 "$app" 2>&1)
+          grep -q '^Authority=Apple Distribution: ' <<<"$signature" ||
+            { echo "::error::The app is not signed with an Apple Distribution certificate"; exit 1; }
+          echo "Signed with an Apple Distribution certificate of team $(grep '^TeamIdentifier=' <<<"$signature" | cut -d= -f2)"
           echo "IPA=$ipa" >> "$GITHUB_ENV"
 
       - name: Have Apple validate the app
         env:
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
-        run: xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+        run: |
+          xcrun altool --validate-app "$IPA" --api-key "$KEY_ID" --api-issuer "$ISSUER_ID" \
+            --p8-file-path "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
 
       - name: Upload to App Store Connect
         env:
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
-        run: xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+        run: |
+          xcrun altool --upload-package "$IPA" --api-key "$KEY_ID" --api-issuer "$ISSUER_ID" \
+            --p8-file-path "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
 
       - name: Remove the API key
         if: always()
