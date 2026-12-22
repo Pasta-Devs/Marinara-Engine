@@ -208,6 +208,22 @@ function check() {
         : null;
     },
 
+    /**
+     * Starts the core as the app will, in its worker, with these files and the bundle the script put beside it, and
+     * returns the page's line once the core is up or has stopped.
+     */
+    async startCore() {
+      const { startCorePage } = await import("../core/core-page.mjs");
+      const relay = new MessageChannel();
+      startCorePage(relay.port1, { settings: {}, http: /** @type {any} */ ({}), files });
+      const line = /** @type {HTMLElement} */ (document.getElementById("state"));
+      const end = performance.now() + 30_000;
+      while (line.textContent?.includes("starting") && performance.now() < end) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return line.textContent;
+    },
+
     /** Ways a page can try to leave its address. @param {string} elsewhere */
     async leave(elsewhere) {
       window.open(elsewhere);

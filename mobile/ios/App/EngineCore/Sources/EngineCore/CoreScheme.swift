@@ -150,6 +150,9 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
     var key: String?
 
     private let folder: URL
+    /// index.html's content security policy, sent with each of the page's files: a worker takes the policy its own
+    /// script comes with, not the page's, and core-worker.mjs starts no core without it. Nil when the page sets none.
+    private let policy: String?
     private let plugins: [String: CorePlugin]
     private let note: (String) -> Void
     private var replies: [ObjectIdentifier: CoreReply] = [:]
@@ -158,6 +161,8 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
 
     init(folder: URL, plugins: [CorePlugin], note: @escaping (String) -> Void) {
         self.folder = folder
+        let page = try? String(contentsOf: folder.appendingPathComponent("index.html"), encoding: .utf8)
+        policy = page?.firstMatch(of: #/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/#).map { String($0.1) }
         self.plugins = Dictionary(uniqueKeysWithValues: plugins.map { ($0.name, $0) })
         self.note = note
     }
@@ -191,9 +196,11 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
               !names.contains(where: { $0 == "." || $0 == ".." || $0.contains("/") || $0.contains("\0") })
         else { return reply.send(404) }
         let file = names.reduce(folder) { $0.appendingPathComponent($1, isDirectory: false) }
-        reader.async {
+        var headers = ["Content-Type": Self.types[file.pathExtension] ?? "application/octet-stream"]
+        headers["Content-Security-Policy"] = policy
+        reader.async { [headers] in
             guard let data = try? Data(contentsOf: file) else { return reply.send(404) }
-            reply.send(200, ["Content-Type": Self.types[file.pathExtension] ?? "application/octet-stream"], data)
+            reply.send(200, headers, data)
         }
     }
 

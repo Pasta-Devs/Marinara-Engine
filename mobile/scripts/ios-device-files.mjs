@@ -174,6 +174,20 @@ async function start(folder) {
 
 /** Where the check's pages are: on a simulator in the app's own temporary folder, which the app can surely read. */
 let pages = scratch;
+/** Stands in for the core's bundle: it uses the files it is given, tries them without the key and says what it got. */
+const STAND_IN_CORE = `let files;
+export const provideHostSettings = () => {};
+export const provideHostHttp = () => {};
+export const provideShippedFiles = () => {};
+export const openDeviceFiles = (given) => void (files = given);
+export async function startCore() {
+  await files.write("qc-worker.bin", new Uint8Array(100000).fill(7));
+  const back = await files.read("qc-worker.bin");
+  await files.remove("qc-worker.bin");
+  const direct = await fetch("marinara-core://app/files/list", { method: "POST" });
+  throw new Error("the stand-in read " + back.length + " bytes, and without the key got " + direct.status);
+}
+`;
 /** The page's files with the check's embedder, in the folders they have in the repository. */
 function checkPage(/** @type {string} */ name, /** @type {(html: string) => string} */ change = (html) => html) {
   const folder = join(pages, name);
@@ -184,6 +198,9 @@ function checkPage(/** @type {string} */ name, /** @type {(html: string) => stri
   }
   writeFileSync(join(folder, "index.html"), change(readFileSync(join(mobile, "core/index.html"), "utf8")));
   writeFileSync(join(folder, "embedder.mjs"), 'import "./scripts/ios-files-page.mjs";\n');
+  mkdirSync(join(folder, "core/web-core"));
+  writeFileSync(join(folder, "core/web-core/shipped.json"), "{}");
+  writeFileSync(join(folder, "core/web-core/core-entry.js"), STAND_IN_CORE);
   return folder;
 }
 async function open(folder = join(pages, "page")) {
@@ -664,6 +681,9 @@ const REFUSED = "Refused a call from outside the core page's main frame";
 
 say("the core's page: its key is taken, it stays at its address, and a frame of its own origin gets nothing");
 assert.equal(await qc("again"), "refused, key undefined");
+const worker = await qc("startCore");
+say(`  the core's worker, with a stand-in for the core: "${worker}"`);
+assert.match(worker, /the stand-in read 100000 bytes, and without the key got 403/);
 const refusedNavigations = await logged("Refused a navigation");
 assert.equal(await qc("leave", `${siteOrigin}/left`), "marinara-core://app/index.html");
 const kept = (await logged("Refused a navigation")) - refusedNavigations;
