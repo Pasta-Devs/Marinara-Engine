@@ -153,7 +153,7 @@ xcodebuild build -project mobile/ios/App/App.xcodeproj -scheme App \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-A build phase, **Set the version**, writes the root `package.json` version into the built app, as the Android build does with `versionName`. The build number is 1. The project sets no development team and no signing, and the app has no entitlements.
+A build phase, **Set the version**, writes the root `package.json` version into the built app, as the Android build does with `versionName`. The build number is 1. The project keeps the template's automatic signing with no development team, so a build for a phone needs yours (see the next section), and the app has no entitlements.
 
 ### Put it on your iPhone
 
