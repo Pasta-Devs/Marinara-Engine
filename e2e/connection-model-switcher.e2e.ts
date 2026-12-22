@@ -719,6 +719,12 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
           ),
         )
         .toBeGreaterThanOrEqual(5);
+      // The widest phones keep a small margin around the window, and it still takes the height inside that margin.
+      const phoneSize = page.viewportSize()!;
+      await page.setViewportSize({ width: 700, height: 800 });
+      const chooserWindow = page.getByRole("dialog", { name: "Model for this chat" }).locator(".mari-modal-panel");
+      await expect.poll(async () => (await chooserWindow.boundingBox())?.height).toBeGreaterThan(750);
+      await page.setViewportSize(phoneSize);
     } else {
       // The opened list is scrolled into view inside Chat Settings (it can start near the window's bottom edge).
       await expect
