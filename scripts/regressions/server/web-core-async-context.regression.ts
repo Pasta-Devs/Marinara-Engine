@@ -123,7 +123,8 @@ const BREAKS: Record<string, Plugin> = {
 };
 /** The two fixtures and zod bundled for a phone through the switch, and imported here. */
 async function buildForPhone(broken?: Plugin): Promise<Phone> {
-  const env = { DATA_DIR: store.dir, LOG_LEVEL: "silent" };
+  // The phone's settings, handed over before the core loads as the app does. The store here keeps no files.
+  const settings = { DATA_DIR: "/data", LOG_LEVEL: "silent" };
   const phoneEnv: Plugin = {
     name: "phone-env",
     setup(build) {
@@ -132,8 +133,7 @@ async function buildForPhone(broken?: Plugin): Promise<Phone> {
       build.onLoad({ filter: /.*/, namespace: "phone-env" }, () => ({
         contents: [
           'import { provideHostSettings } from "./platform-web/host-settings.ts";',
-          `Object.assign(process.env, ${JSON.stringify(env)});`,
-          `provideHostSettings(${JSON.stringify(env)});`,
+          `provideHostSettings(${JSON.stringify(settings)});`,
         ].join("\n"),
         loader: "js",
         resolveDir: join(root, "packages/server/src"),
