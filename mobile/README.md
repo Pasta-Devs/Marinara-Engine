@@ -29,7 +29,7 @@ pnpm --dir mobile apk     # cap sync, then a debug APK
 
 The repository keeps the Gradle wrapper the way `android/` does: only `android/gradle/wrapper/gradle-wrapper.properties` is committed, with the Gradle version and the distribution's checksum. The first `apk` run writes `gradlew` and the wrapper jar with your `gradle`. Git ignores them, and the files `cap sync` writes too (see `android/.gitignore`).
 
-`versionName` is read from the root `package.json` at build time, so the app carries the Engine's version. `versionCode` is 1. Neither `pnpm version:sync` nor `pnpm version:check` covers `mobile/` yet, because nothing ships from here.
+Both apps take their version and build number from the repository, and nobody edits them by hand. The version is the Engine's: Gradle reads `versionName` from the root `package.json` when it builds, and `pnpm version:sync` writes the iPhone app's `MARKETING_VERSION`. The build number is the Termux APK's `versionCode`, which a release moves with `pnpm version:sync -- --android-version-code N`, and the sync writes it into this app's `versionCode` and the iPhone app's `CURRENT_PROJECT_VERSION`. `pnpm version:check`, which pull requests run, fails when any of them drifts.
 
 ## Checks
 
@@ -39,7 +39,7 @@ pnpm --dir mobile check   # type-check (JSDoc, tsc) and Prettier with the reposi
 
 Two Node regressions in `scripts/regressions/native-apps/` run with the root regression suite: `mobile-connect-address.regression.mjs` for the address rules, and `mobile-engine-page.regression.ts`, which runs the script the app adds to the Engine's page in a stand-in window.
 
-The **Mobile App** workflow runs `check`, builds the debug APK and uploads it to the run for a week (never to a release). It runs when `mobile/` changes. A second job boots an Android emulator with `scripts/perf/setup-android.sh` and starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set. It first runs `scripts/emulator-http.mjs`, the check of the core's HTTP (see **The core's HTTP** below), then `scripts/emulator-device-files.mjs`, the check of the Engine's files in the app's folder (see **The Engine's files on the phone** below), then `scripts/emulator-smoke.mjs`:
+The **Mobile App** workflow runs `check`, builds the debug APK, checks that it carries the Engine's version and the build number, and uploads it to the run for a week (never to a release). It runs when `mobile/` changes. A second job boots an Android emulator with `scripts/perf/setup-android.sh` and starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set. It first runs `scripts/emulator-http.mjs`, the check of the core's HTTP (see **The core's HTTP** below), then `scripts/emulator-device-files.mjs`, the check of the Engine's files in the app's folder (see **The Engine's files on the phone** below), then `scripts/emulator-smoke.mjs`:
 
 1. It installs the APK and gets an error for an address where nothing answers, and one for an address that redirects to another site.
 2. It connects to the Engine at the runner's network address, typed without `http://`. The Engine counts that address as another device and shows its login page.
@@ -180,7 +180,7 @@ xcodebuild build -project mobile/ios/App/App.xcodeproj -scheme App \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-A build phase, **Set the version**, writes the root `package.json` version into the built app, as the Android build does with `versionName`. The build number is 1. The project keeps the template's automatic signing with no development team, so a build for a phone needs yours (see the next section), and the app has no entitlements.
+The version and build number come from `pnpm version:sync` (see **Build an APK**). The project keeps the template's automatic signing with no development team, so a build for a phone needs yours (see the next section), and the app has no entitlements.
 
 ### Put it on your iPhone
 
@@ -199,7 +199,7 @@ An app signed with a free Apple ID runs for seven days. After that it does not o
 The **Mobile App** workflow's `ios-simulator` job runs on GitHub's `xcode-27` runner image (macOS 27 on Apple silicon) with Xcode 27.2 and the iOS 27.2 simulator:
 
 1. It runs `check` and `build:ios`, then builds the app and its UI tests for the simulator. They are signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: with signing off, the simulator's keychain refuses the app and **Remember on this phone** cannot be checked.
-2. It builds a release build with signing off (`CODE_SIGNING_ALLOWED=NO`) and checks that it carries the root version and build number 1 and none of the test driver's text, which the debug build has (see below).
+2. It builds a release build with signing off (`CODE_SIGNING_ALLOWED=NO`) and checks that it carries the root version, the build number and none of the test driver's text, which the debug build has (see below).
 3. It starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and `scripts/ios-sites.mjs`, which serves stand-in sites: one that stands in for an Engine, one that redirects to another site, the stand-in over https with a certificate nobody trusts and with one from a root the simulator is told to trust, and another service on another port that asks for a login.
 4. It boots an iPhone 17 simulator and runs the UI tests in `ios/App/AppUITests/` in order:
    - An error for an address where nothing answers (typed with the keyboard) and for one that redirects to another site.
@@ -248,7 +248,6 @@ What the simulator does not show: the local network prompt a phone shows, the mi
 - Signing for distribution, TestFlight and the App Store, which need an Apple Developer membership.
 - The Engine running on the phone itself, with the iOS side of its HTTP and its files (**The core's HTTP** and **The Engine's files on the phone** describe Android's). `cap sync ios` copies `connect/host-http.mjs` into the app with the rest of `connect/`, and nothing on iOS loads it.
 - Translations of the app's own text (`ios/App/App/Strings.swift`, the reasons in `Info.plist` and the quick action's title).
-- `pnpm version:sync` and `pnpm version:check` do not cover `ios/` either.
 
 ## Engine features that do not work in the app yet
 

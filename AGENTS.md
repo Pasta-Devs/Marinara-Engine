@@ -114,11 +114,13 @@ Use an existing PR rather than creating another for follow-up fixes.
   - `win/installer/installer.nsi`
   - `win/installer/install.bat`
   - `android/app/build.gradle`
+  - `mobile/android/app/build.gradle` (`versionCode` only: Gradle reads `versionName` from root `package.json` at build time)
+  - `mobile/ios/App/App.xcodeproj/project.pbxproj` (`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`)
 
-Android-specific rule:
+Android and iPhone rule:
 
-- `versionName` matches the app version.
-- `versionCode` increments for every shipped APK.
+- `versionName` in both Android apps and `MARKETING_VERSION` in the iPhone app match the app version. Apple accepts only one to three whole numbers separated by periods, so `version:sync` and `version:check` fail on any other root version.
+- One build number serves the three apps: `versionCode` in both Android apps and `CURRENT_PROJECT_VERSION` in the iPhone app. It increments for every shipped APK or iPhone build, and `--android-version-code` sets it.
 
 Storage-format rule (separate from the app version — never touched by `version:sync`):
 
