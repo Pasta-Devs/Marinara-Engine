@@ -47,6 +47,8 @@ export type ConnectionModelOption = {
   retiresAt?: string;
   /** A decision model (NanoGPT lists them with the `decisions` output): it answers yes/no questions, never chat. */
   decision?: true;
+  /** A speech model: it only makes audio, so it is listed for Voice, never for a chat. */
+  speech?: true;
   /** Came from the provider's own list rather than Marinara's built-in one. */
   isRemote: boolean;
 };
@@ -84,6 +86,11 @@ export function isDecisionCatalogModel(model: { outputModalities?: readonly stri
   return !!model.outputModalities?.some((output) => output.toLowerCase() === "decisions");
 }
 
+/** Whether a catalog entry only makes audio, so the Voice job can use it and a chat cannot (#11356). */
+function isSpeechCatalogModel(model: { outputModalities?: readonly string[] }): boolean {
+  return !!model.outputModalities?.length && model.outputModalities.every((output) => /^(audio|speech)$/i.test(output));
+}
+
 export function mergeConnectionModelOptions(
   remoteModels: readonly RemoteConnectionModel[],
   knownModels: readonly KnownModel[],
@@ -108,6 +115,7 @@ export function mergeConnectionModelOptions(
       deprecated: model.deprecated,
       retiresAt: model.retiresAt,
       ...(isDecisionCatalogModel(model) ? { decision: true as const } : {}),
+      ...(isSpeechCatalogModel(model) ? { speech: true as const } : {}),
       isRemote: true,
     });
   }

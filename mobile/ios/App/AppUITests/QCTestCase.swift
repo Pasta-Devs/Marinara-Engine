@@ -202,6 +202,26 @@ class QCTestCase: XCTestCase {
         try js("return document.getElementById('address').value", in: "connect") as? String ?? ""
     }
 
+    /// Checks that the connect screen is as wide as the phone's screen. iOS zooms a page when a field whose text is
+    /// smaller than 16 px gets the focus, and does not zoom back, so the page then scrolls sideways
+    /// (connect/style.css). While the page is not zoomed, the address field is as many points wide on the screen as it
+    /// is CSS pixels wide in the page. With 15 px text iOS zooms by 16/15, which adds about 22 points here.
+    func checkConnectScreenFits(_ when: String) throws {
+        let shown = Double(app.webViews.textFields.firstMatch.frame.width)
+        let page = try js(
+            "return { field: document.getElementById('address').offsetWidth, "
+                + "sideways: document.documentElement.scrollWidth - visualViewport.width }",
+            in: "connect"
+        ) as? [String: Any] ?? [:]
+        let field = try XCTUnwrap((page["field"] as? NSNumber)?.doubleValue)
+        let sideways = try XCTUnwrap((page["sideways"] as? NSNumber)?.doubleValue)
+        print("[mobile-qc] \(when) the address field is \(shown) points wide and \(field) CSS pixels, "
+            + "and the page scrolls \(sideways) CSS pixels sideways")
+        // A frame can be rounded out to whole points on both sides.
+        XCTAssertEqual(shown, field, accuracy: 2, "the page is zoomed \(when)")
+        XCTAssertEqual(sideways, 0, accuracy: 1, "the page scrolls sideways \(when)")
+    }
+
     /// Taps a button of the Engine's page, or of a frame in it, and taps again only when the page saw no click: the
     /// system can drop a tap while another process's dialog goes away, and then the page never sees it. A click that
     /// reached the page and that the app ignored is not tried again. The stand-in's frames report their clicks to the

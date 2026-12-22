@@ -16,6 +16,8 @@ ${StrTrimNewLines}
 ; ── App metadata ──
 !define APP_NAME "Marinara Engine"
 !define APP_VERSION "2.5.4"
+; APP_VERSION without a suffix, as four numbers: the version resource takes no other form. pnpm version:sync writes it.
+!define APP_VERSION_NUMBERS "2.5.4.0"
 !define APP_PUBLISHER "Pasta-Devs"
 !define APP_URL "https://github.com/Pasta-Devs/Marinara-Engine"
 !define REPO_URL "https://github.com/Pasta-Devs/Marinara-Engine.git"
@@ -109,6 +111,18 @@ Future updates: Open Settings in the app and click $\"Check for Updates$\"."
 !insertmacro MUI_UNPAGE_FINISH
 
 !insertmacro MUI_LANGUAGE "English"
+
+; ── Version resource (the file's Properties, Details tab) ──
+; SignPath refuses to sign the installer unless its product name is Marinara Engine and its product version is the
+; Engine's version (signpath-artifact-configuration.xml).
+VIProductVersion "${APP_VERSION_NUMBERS}"
+VIFileVersion "${APP_VERSION_NUMBERS}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "${APP_NAME}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${APP_VERSION}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${APP_VERSION}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "${APP_PUBLISHER}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "${APP_NAME} installer"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Copyright (C) ${APP_PUBLISHER}. Licensed under AGPL-3.0."
 
 ; ── Variables ──
 Var GIT_OK

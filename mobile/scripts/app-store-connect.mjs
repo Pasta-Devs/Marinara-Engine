@@ -1,0 +1,288 @@
+// @ts-check
+// The App Store Connect API for the iPhone TestFlight workflow (.github/workflows/mobile-testflight.yml), with Node's
+// own modules only. It only reads: it finds the app's record and waits while Apple processes an uploaded build. The
+// key is the team key that the workflow writes to $API_PRIVATE_KEYS_DIR/AuthKey_<key id>.p8, where xcodebuild and
+// altool find it too.
+//
+//   node app-store-connect.mjs app <bundle id>                         checks the settings, prints the app's id
+//   node app-store-connect.mjs wait <app id> <version> <build number>  waits until the build is ready to test
+import { createPrivateKey, sign } from "node:crypto";
+import { appendFileSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const API = "https://api.appstoreconnect.apple.com";
+const ENVIRONMENT_SECRET =
+  "a secret of the app-store environment (Settings > Environments > app-store > Environment secrets)";
+const KEYS_PAGE = "App Store Connect > Users and Access > Integrations > App Store Connect API";
+
+/** What each setting is and where it goes, for the message when one is missing. */
+export const SETTINGS = {
+  APP_STORE_CONNECT_ISSUER_ID: `${ENVIRONMENT_SECRET}: the Issuer ID shown above the keys in ${KEYS_PAGE}`,
+  APP_STORE_CONNECT_KEY_ID: `${ENVIRONMENT_SECRET}: the Key ID in the key's row in ${KEYS_PAGE}`,
+  APP_STORE_CONNECT_PRIVATE_KEY:
+    `${ENVIRONMENT_SECRET}: the whole text of the key's file AuthKey_<Key ID>.p8, ` +
+    "from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----",
+  APPLE_TEAM_ID:
+    "a repository variable (Settings > Secrets and variables > Actions > Variables): the Team ID under " +
+    "Membership details at developer.apple.com/account",
+};
+
+/**
+ * @typedef {{ keyId: string, issuerId: string, privateKey: import("node:crypto").KeyObject }} Key
+ * @typedef {{ id: string, type: string, attributes?: Record<string, any>, relationships?: Record<string, any> }} Resource
+ */
+
+/**
+ * Reads the key's ids from the environment and the key from its file. Throws one error that names every setting that
+ * is missing or wrong, and where it goes, APPLE_TEAM_ID included when the caller needs it.
+ * @param {Record<string, string | undefined>} env
+ * @param {{ teamId?: boolean }} [options]
+ * @returns {Key}
+ */
+export function readKey(env, { teamId = false } = {}) {
+  const problems = [];
+  const keyId = env.APP_STORE_CONNECT_KEY_ID?.trim() ?? "";
+  const issuerId = env.APP_STORE_CONNECT_ISSUER_ID?.trim() ?? "";
+  /** @type {[keyof SETTINGS, string][]} */
+  const named = [
+    ["APP_STORE_CONNECT_ISSUER_ID", issuerId],
+    ["APP_STORE_CONNECT_KEY_ID", keyId],
+  ];
+  if (teamId) named.push(["APPLE_TEAM_ID", env.APPLE_TEAM_ID?.trim() ?? ""]);
+  for (const [name, value] of named) {
+    if (!value) problems.push(`${name} is missing. It is ${SETTINGS[name]}.`);
+  }
+
+  let text = "";
+  try {
+    text = readFileSync(join(env.API_PRIVATE_KEYS_DIR ?? "", `AuthKey_${keyId}.p8`), "utf8").trim();
+  } catch {}
+  /** @type {import("node:crypto").KeyObject | undefined} */
+  let privateKey;
+  if (!text) {
+    problems.push(`APP_STORE_CONNECT_PRIVATE_KEY is missing. It is ${SETTINGS.APP_STORE_CONNECT_PRIVATE_KEY}.`);
+  } else {
+    try {
+      privateKey = createPrivateKey(text);
+    } catch {}
+    if (privateKey?.asymmetricKeyType !== "ec") {
+      problems.push(
+        "APP_STORE_CONNECT_PRIVATE_KEY is not the text of an App Store Connect key. It is " +
+          `${SETTINGS.APP_STORE_CONNECT_PRIVATE_KEY}.`,
+      );
+    }
+  }
+
+  if (problems.length > 0 || !privateKey) throw new Error(problems.join(" "));
+  return { keyId, issuerId, privateKey };
+}
+
+/**
+ * A token for the App Store Connect API: a JSON Web Token signed with ES256 that lasts 15 minutes (Apple's limit is
+ * 20).
+ * @param {Key} key
+ * @param {number} [now]
+ */
+export function appStoreToken({ keyId, issuerId, privateKey }, now = Date.now()) {
+  const iat = Math.floor(now / 1000);
+  /** @param {object} value */
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const header = part({ alg: "ES256", kid: keyId, typ: "JWT" });
+  const claims = part({ iss: issuerId, iat, exp: iat + 15 * 60, aud: "appstoreconnect-v1" });
+  const signature = sign("sha256", Buffer.from(`${header}.${claims}`), { key: privateKey, dsaEncoding: "ieee-p1363" });
+  return `${header}.${claims}.${signature.toString("base64url")}`;
+}
+
+const HINTS = {
+  401:
+    " Check that the Key ID, the Issuer ID and the .p8 text belong to the same key, and that the key is still " +
+    `active in ${KEYS_PAGE}.`,
+  403: " The key's role does not allow this, or an agreement waits for the account holder in App Store Connect > Business.",
+};
+
+/**
+ * One GET request. Throws with Apple's reasons when the answer is not a success.
+ * @param {Key} key
+ * @param {string} path
+ */
+async function get(key, path) {
+  const response = await fetch(API + path, { headers: { Authorization: `Bearer ${appStoreToken(key)}` } });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    /** @type {{ code?: string, title?: string, detail?: string }[]} */
+    const errors = body.errors ?? [];
+    const reasons = errors.map((error) => `${error.code}: ${error.detail ?? error.title}`).join("; ");
+    const hint = HINTS[/** @type {keyof HINTS} */ (response.status)] ?? "";
+    throw new Error(
+      `App Store Connect answered ${response.status} to GET ${path}: ${reasons || response.statusText}.${hint}`,
+    );
+  }
+  return body;
+}
+
+/**
+ * The app's record for a bundle id, which only a person can create in App Store Connect.
+ * @param {Key} key
+ * @param {string} bundleId
+ * @returns {Promise<Resource>}
+ */
+async function findApp(key, bundleId) {
+  const { data } = await get(
+    key,
+    `/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}&fields[apps]=name,bundleId`,
+  );
+  /** @type {Resource | undefined} */
+  const app = data.find((/** @type {Resource} */ app) => app.attributes?.bundleId === bundleId);
+  if (!app) {
+    throw new Error(
+      `App Store Connect has no app with the bundle ID ${bundleId}. The account holder creates its record by hand: ` +
+        "App Store Connect > Apps > + > New App (mobile/README.md, Put it on your iPhone, says what to type).",
+    );
+  }
+  return app;
+}
+
+/**
+ * What a build's state means for the run: wait, ready to test, or refused with Apple's reasons.
+ * @param {{ upload?: Resource, build?: Resource, beta?: Resource }} state
+ * @returns {{ outcome: "wait" | "ready" | "refused", reason?: string }}
+ */
+export function buildOutcome({ upload, build, beta }) {
+  /** @type {{ code?: string, description?: string }[]} */
+  const errors = upload?.attributes?.state?.errors ?? [];
+  const reasons = errors.map((error) => `${error.code}: ${error.description}`).join("; ");
+  if (upload?.attributes?.state?.state === "FAILED") {
+    return { outcome: "refused", reason: reasons || "Apple refused the upload and gave no reason" };
+  }
+  const processing = build?.attributes?.processingState;
+  if (processing === "FAILED" || processing === "INVALID") {
+    return {
+      outcome: "refused",
+      reason: reasons || `Apple marked the build ${processing}; its email to the account holder says why`,
+    };
+  }
+  if (processing !== "VALID") return { outcome: "wait" };
+  const internal = beta?.attributes?.internalBuildState;
+  if (internal === "READY_FOR_BETA_TESTING" || internal === "IN_BETA_TESTING") return { outcome: "ready" };
+  if (internal === "MISSING_EXPORT_COMPLIANCE") {
+    return {
+      outcome: "refused",
+      reason:
+        "App Store Connect asks for the build's export compliance answer, which ITSAppUsesNonExemptEncryption in " +
+        "Info.plist should have given",
+    };
+  }
+  if (internal === "PROCESSING_EXCEPTION" || internal === "EXPIRED") {
+    return { outcome: "refused", reason: `TestFlight marked the build ${internal}` };
+  }
+  return { outcome: "wait" };
+}
+
+/**
+ * Asks for the build and its upload until Apple has processed it, then writes the job summary.
+ * @param {Key} key
+ * @param {string} appId
+ * @param {string} version
+ * @param {string} buildNumber
+ */
+async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
+  const started = Date.now();
+  const query = (/** @type {Record<string, string>} */ params) => new URLSearchParams(params).toString();
+  const buildsPath =
+    "/v1/builds?" +
+    query({
+      "filter[app]": appId,
+      "filter[version]": buildNumber,
+      "filter[preReleaseVersion.version]": version,
+      include: "buildBetaDetail",
+      "fields[builds]": "version,processingState,buildAudienceType,uploadedDate,expirationDate,buildBetaDetail",
+      "fields[buildBetaDetails]": "internalBuildState",
+    });
+  const uploadsPath =
+    `/v1/apps/${appId}/buildUploads?` +
+    query({
+      "filter[cfBundleVersion]": buildNumber,
+      "filter[cfBundleShortVersionString]": version,
+      "filter[platform]": "IOS",
+    });
+
+  let last = "";
+  /** @type {{ upload?: Resource, build?: Resource, beta?: Resource }} */
+  let state = {};
+  let result = buildOutcome(state);
+  while (Date.now() - started < minutes * 60_000) {
+    const builds = await get(key, buildsPath);
+    // The upload's own record holds Apple's reasons when it refuses a build. Not every account may read it.
+    const uploads = await get(key, uploadsPath).catch((error) => {
+      console.log(`Could not read the upload's record (${error.message})`);
+      return { data: [] };
+    });
+    state = {
+      upload: uploads.data[0],
+      build: builds.data[0],
+      beta: (builds.included ?? []).find((/** @type {Resource} */ item) => item.type === "buildBetaDetails"),
+    };
+    result = buildOutcome(state);
+    const now = [
+      `upload ${state.upload?.attributes?.state?.state ?? "not listed yet"}`,
+      `processing ${state.build?.attributes?.processingState ?? "not listed yet"}`,
+      `internal testing ${state.beta?.attributes?.internalBuildState ?? "not listed yet"}`,
+    ].join(", ");
+    if (now !== last) console.log(`${Math.round((Date.now() - started) / 1000)} s: ${now}`);
+    last = now;
+    if (result.outcome !== "wait") break;
+    await new Promise((resolve) => setTimeout(resolve, 30_000));
+  }
+
+  const waited = Math.round((Date.now() - started) / 60_000);
+  const lines = [
+    "## TestFlight",
+    "",
+    "| | |",
+    "| --- | --- |",
+    `| Version | ${version} |`,
+    `| Build | ${buildNumber} |`,
+    `| Processing state | ${state.build?.attributes?.processingState ?? "not listed"} |`,
+    `| Internal testing | ${state.beta?.attributes?.internalBuildState ?? "not listed"} |`,
+    `| Audience | ${state.build?.attributes?.buildAudienceType ?? "not listed"} |`,
+    `| Ready to test | ${result.outcome === "ready" ? "yes" : "no"} |`,
+    `| Waited for Apple | ${waited} min |`,
+    "",
+    `[The app's TestFlight page](https://appstoreconnect.apple.com/apps/${appId}/testflight/ios)`,
+  ];
+  if (result.reason) lines.push("", `Apple's answer: ${result.reason}`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
+  console.log(lines.join("\n"));
+
+  if (result.outcome === "refused")
+    throw new Error(`Apple refused build ${version} (${buildNumber}): ${result.reason}`);
+  if (result.outcome === "wait") {
+    throw new Error(
+      `Apple had not finished build ${version} (${buildNumber}) after ${minutes} minutes. The upload went through: ` +
+        "TestFlight shows the build once Apple is done, and a new run uploads another build.",
+    );
+  }
+}
+
+/** @param {string[]} args */
+async function main([command, ...args]) {
+  const key = readKey(process.env, { teamId: command === "app" });
+  if (command === "app" && args.length === 1) {
+    const app = await findApp(key, args[0]);
+    console.log(`App Store Connect has "${app.attributes?.name}" (${args[0]}), app ${app.id}`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `app=${app.id}\n`);
+  } else if (command === "wait" && args.length === 3) {
+    const [appId, version, buildNumber] = args;
+    await waitForBuild(key, appId, version, buildNumber);
+  } else {
+    throw new Error("Usage: app-store-connect.mjs app <bundle id> | wait <app id> <version> <build number>");
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main(process.argv.slice(2)).catch((error) => {
+    console.log(`::error::${error.message}`);
+    process.exit(1);
+  });
+}

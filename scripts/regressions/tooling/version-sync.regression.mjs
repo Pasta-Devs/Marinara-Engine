@@ -1,5 +1,5 @@
 // `pnpm version:sync` and `pnpm version:check` (scripts/versioning.mjs) on a copy of the version files: the phone apps'
-// version and build number (#11270), and the Termux APK's lines as before.
+// version and build number (#11270), the Windows installer's version resource, and the Termux APK's lines as before.
 // regression-layout: source-path the version-bearing files are what the sync writes, so the cases run it on copies.
 import assert from "node:assert/strict";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -11,6 +11,7 @@ import { runNamedCases } from "../fixtures/named-cases.ts";
 const TERMUX = "android/app/build.gradle";
 const ANDROID = "mobile/android/app/build.gradle";
 const XCODE = "mobile/ios/App/App.xcodeproj/project.pbxproj";
+const NSI = "win/installer/installer.nsi";
 const FILES = [
   "package.json",
   "packages/client/package.json",
@@ -18,7 +19,7 @@ const FILES = [
   "packages/shared/package.json",
   "packages/client/public/manifest.json",
   "packages/shared/src/constants/defaults.ts",
-  "win/installer/installer.nsi",
+  NSI,
   "win/installer/install.bat",
   TERMUX,
   ANDROID,
@@ -145,6 +146,19 @@ await runNamedCases([
         const drifts = [
           [ANDROID, (content) => content.replace("versionCode 77", "versionCode 1")],
           [TERMUX, (content) => content.replace(/versionName "[^"]+"/, 'versionName "0.0.1"')],
+          [NSI, (content) => content.replace(/!define APP_VERSION "[^"]+"/, '!define APP_VERSION "0.0.1"')],
+          // The version resource's four numbers, as three or as another version.
+          [
+            NSI,
+            (content) =>
+              content.replace(/!define APP_VERSION_NUMBERS "(\d+\.\d+\.\d+)\.0"/, '!define APP_VERSION_NUMBERS "$1"'),
+          ],
+          [
+            NSI,
+            (content) =>
+              content.replace(/!define APP_VERSION_NUMBERS "[^"]+"/, '!define APP_VERSION_NUMBERS "0.0.1.0"'),
+          ],
+          [NSI, (content) => content.replace(/!define RELEASE_TAG "[^"]+"/, '!define RELEASE_TAG "v0.0.1"')],
         ];
         for (let nth = 0; nth < 4; nth += 1) {
           drifts.push([XCODE, (content) => driftNth(content, "MARKETING_VERSION", nth, "0.0.0")]);
@@ -222,10 +236,8 @@ await runNamedCases([
             await read(root, "packages/shared/src/constants/defaults.ts"),
             new RegExp(`APP_VERSION = "${escapeRegExp(version)}";`),
           );
-          assert.match(
-            await read(root, "win/installer/installer.nsi"),
-            new RegExp(`APP_VERSION "${escapeRegExp(version)}"`),
-          );
+          assert.match(await read(root, NSI), new RegExp(`APP_VERSION "${escapeRegExp(version)}"`));
+          assert.match(await read(root, NSI), new RegExp(`APP_VERSION_NUMBERS "${escapeRegExp(cut)}\\.0"`));
           assert.match(
             await read(root, "win/installer/install.bat"),
             new RegExp(`\\^\\|\\s+v${escapeRegExp(version)}\\s+\\^\\|`),
@@ -279,6 +291,8 @@ await runNamedCases([
           await setVersion(root, version);
           await syncVersionFiles({ root });
           assert.equal((await read(root, XCODE)).match(/MARKETING_VERSION = [^;]*;/g)?.length, 4);
+          const numbers = [...version.split("."), "0", "0", "0"].slice(0, 4).join(".");
+          assert.match(await read(root, NSI), new RegExp(`APP_VERSION_NUMBERS "${escapeRegExp(numbers)}"`));
           assert.doesNotMatch(await read(root, XCODE), new RegExp(`MARKETING_VERSION = (?!${escapeRegExp(version)};)`));
         });
       }

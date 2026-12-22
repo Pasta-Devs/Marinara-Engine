@@ -115,7 +115,19 @@ async function windows() {
   const kept = join(appData, "Marinara Engine", "data", "install-smoke.txt");
   mkdirSync(dirname(kept), { recursive: true });
   writeFileSync(kept, "The uninstaller leaves the data folder alone.\n");
-  run(installer("windows", "exe"), ["/S"]);
+  const setup = installer("windows", "exe");
+  // SignPath signs the installer only when its version resource names the product and the Engine's version
+  // (signpath-artifact-configuration.xml).
+  const details = JSON.parse(
+    powershell(
+      `(Get-Item -LiteralPath '${setup.replaceAll("'", "''")}').VersionInfo | ` +
+        "Select-Object ProductName, ProductVersion, FileVersion, CompanyName, FileDescription, LegalCopyright | ConvertTo-Json",
+    ),
+  );
+  console.log(`[install] The installer's version resource: ${JSON.stringify(details)}`);
+  assert.equal(details.ProductName, "Marinara Engine", "the installer's product name");
+  assert.equal(details.ProductVersion, version, "the installer's product version is the Engine's");
+  run(setup, ["/S"]);
 
   const startMenuEntry = join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Marinara Engine.lnk");
   assert.ok(existsSync(startMenuEntry), `the Start menu entry is at ${startMenuEntry}`);

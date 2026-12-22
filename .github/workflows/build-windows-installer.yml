@@ -1,30 +1,71 @@
 name: Build Windows Installer
 
+# Compiles win/installer/installer.nsi and attaches Marinara-Engine-Installer-<version>.exe to the release.
+# Signing through SignPath (CONTRIBUTING.md § Signing the Windows installers):
+# - A tag push signs the installer with the release-signing policy when the repository variable
+#   SIGNPATH_RELEASE_SIGNING is true. Otherwise it attaches the unsigned installer, as before.
+# - A manual run chooses with "signing". none: builds the release tag given in "tag" (or the tag the run starts from)
+#   and attaches the unsigned installer; it fails instead while SIGNPATH_RELEASE_SIGNING is true. test: builds the branch or tag the run starts from, signs it with SignPath's
+#   test certificate and only uploads it to the run. release: builds the tag the run starts from (Use workflow from,
+#   Tags), signs it once someone approves it in SignPath, and attaches it to that tag's release.
+# A run that asked for a signed installer never attaches an unsigned one: it fails instead.
 on:
   push:
     tags: ["v*"]
+  # A release that publish-github-release.yml creates starts no run here (it uses the workflow's token); this catches a
+  # release published by hand.
   release:
     types: [published]
   workflow_dispatch:
     inputs:
+      signing:
+        description: "none: attach the unsigned installer to the tag below. test: sign with SignPath's test certificate and attach nothing. release: sign the tag this run starts from and attach it (waits for an approval in SignPath)."
+        type: choice
+        options: [none, test, release]
+        default: none
       tag:
-        description: "Existing vX.Y.Z release tag to attach installer to"
-        required: true
+        description: "With signing none: the existing vX.Y.Z release tag to attach the installer to. Leave it empty with test or release."
+        required: false
         type: string
 
+permissions: {}
+
 jobs:
+  signing-setup:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.signing != 'none') || (github.event_name == 'push' && vars.SIGNPATH_RELEASE_SIGNING == 'true') }}
+    uses: ./.github/workflows/sign-windows-installer-setup.yml
+    with:
+      policy: ${{ github.event_name == 'push' && 'release' || inputs.signing }}
+    secrets:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
   build-windows-installer:
+    needs: signing-setup
+    # Runs when signing-setup passed or was skipped (no signing). With release signing on, a release published by hand
+    # gets its installer from the run its tag push started.
+    if: ${{ !cancelled() && needs.signing-setup.result != 'failure' && !(github.event_name == 'release' && vars.SIGNPATH_RELEASE_SIGNING == 'true') }}
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write
+      contents: read
+
+    env:
+      # none, test or release.
+      POLICY: ${{ needs.signing-setup.outputs.policy || 'none' }}
+
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      name: ${{ steps.build.outputs.name }}
+      tag: ${{ steps.release_tag.outputs.tag }}
+      version: ${{ steps.build.outputs.version }}
 
     steps:
+      # A signed installer is built from the commit the run started on, which SignPath's origin verification records.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref }}
+          ref: ${{ needs.signing-setup.outputs.policy && github.sha || (github.event.release.tag_name || github.event.inputs.tag || github.ref) }}
           persist-credentials: false
 
       - name: Install NSIS
@@ -36,8 +77,23 @@ jobs:
         id: release_tag
         shell: bash
         env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          RELEASE_SIGNING: ${{ vars.SIGNPATH_RELEASE_SIGNING }}
           RELEASE_TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
         run: |
+          if [ "$POLICY" != none ] && [ -n "$INPUT_TAG" ]; then
+            echo "::error::Leave tag empty with ${POLICY} signing: the run builds the branch or tag it starts from (Use workflow from)." >&2
+            exit 1
+          fi
+          # Only a manual run gets here unsigned while release signing is on: it would replace a signed installer.
+          if [ "$POLICY" = none ] && [ "$RELEASE_SIGNING" = true ]; then
+            echo "::error::Release signing is on (the repository variable SIGNPATH_RELEASE_SIGNING), so attaching an unsigned installer could replace a signed one. Run with signing release from the release tag, or turn release signing off first." >&2
+            exit 1
+          fi
+          if [ "$POLICY" = test ]; then
+            echo "Test signing attaches nothing to a release."
+            exit 0
+          fi
           node scripts/check-release-tag.mjs "$RELEASE_TAG"
           echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
 
@@ -56,18 +112,57 @@ jobs:
           fi
           echo "installer=win/installer/${installer}" >> "$GITHUB_OUTPUT"
           echo "name=Marinara-Engine-Installer-${version}.exe" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
           ls -lh "$installer"
 
+      # With signing, the unsigned installer is only SignPath's input: kept for a day, under a name that says so.
       - name: Upload artifact
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.build.outputs.name }}
+          name: ${{ env.POLICY == 'none' && steps.build.outputs.name || format('{0}-unsigned', steps.build.outputs.name) }}
           path: ${{ steps.build.outputs.installer }}
+          retention-days: ${{ env.POLICY != 'none' && 1 || 0 }}
+
+  sign:
+    needs: [signing-setup, build-windows-installer]
+    uses: ./.github/workflows/sign-windows-installer.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      policy: ${{ needs.signing-setup.outputs.policy }}
+      artifact-id: ${{ needs.build-windows-installer.outputs.artifact-id }}
+      artifact-configuration: windows-installer
+      version: ${{ needs.build-windows-installer.outputs.version }}
+      signed-artifact-name: ${{ needs.build-windows-installer.outputs.name }}-signed-${{ needs.signing-setup.outputs.policy }}
+    secrets:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  attach:
+    name: Attach installer to release
+    needs: [signing-setup, build-windows-installer, sign]
+    # The unsigned installer when the run asked for no signing, the checked one after release signing, and nothing
+    # after test signing or a failure.
+    if: ${{ !cancelled() && needs.build-windows-installer.result == 'success' && ((needs.signing-setup.result == 'skipped' && needs.sign.result == 'skipped') || (needs.signing-setup.outputs.policy == 'release' && needs.sign.result == 'success')) }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download the installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.sign.result == 'success' && format('{0}-signed-release', needs.build-windows-installer.outputs.name) || needs.build-windows-installer.outputs.name }}
+          path: ${{ runner.temp }}/installer
 
       - name: Attach installer to release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release_tag.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build-windows-installer.outputs.tag }}
+          INSTALLER: ${{ runner.temp }}/installer/${{ needs.build-windows-installer.outputs.name }}
         run: |
           for i in {1..60}; do
             if gh release view "$TAG" >/dev/null 2>&1; then
@@ -75,4 +170,4 @@ jobs:
             fi
             sleep 10
           done
-          gh release upload "$TAG" "${{ steps.build.outputs.installer }}" --clobber
+          gh release upload "$TAG" "$INSTALLER" --clobber

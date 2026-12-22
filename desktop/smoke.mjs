@@ -47,6 +47,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
+import { photo } from "./test-pictures.mjs";
 
 const desktop = import.meta.dirname;
 const packagedAt = process.argv.indexOf("--packaged");
@@ -446,6 +447,109 @@ async function runServerExtension() {
 }
 
 /**
+ * Pictures of ordinary size, made with the checkout's sharp on this Node (test-pictures.mjs), a few MB each. Returns
+ * them with that sharp, which reads back what the server sends.
+ */
+async function testPictures() {
+  const sharp = createRequire(join(desktop, "../packages/server/package.json"))("sharp");
+  return {
+    sharp,
+    avatars: {
+      "smoke-avatar.png": await photo(sharp, 1024, 1024, 1, 30).png().toBuffer(),
+      "smoke-avatar.jpg": await photo(sharp, 1200, 1600, 2, 80).jpeg({ quality: 95 }).toBuffer(),
+    },
+    backgrounds: {
+      "smoke-background.jpg": await photo(sharp, 2560, 1440, 3, 60).jpeg({ quality: 95 }).toBuffer(),
+      "smoke-background.png": await photo(sharp, 1920, 1080, 4, 30).png().toBuffer(),
+      "smoke-background.webp": await photo(sharp, 2560, 1440, 5, 60).webp({ quality: 92 }).toBuffer(),
+      "smoke-background.avif": await photo(sharp, 1280, 720, 6, 30).avif({ quality: 60 }).toBuffer(),
+    },
+  };
+}
+
+/**
+ * The server's image work, as the client's page asks for it, on pictures of ordinary size: the previews the page's
+ * tiles and lists ask for (?w=320 and ?w=1024, which sharp makes as WebP) of two avatars and four backgrounds, all
+ * asked at once as a page of tiles does, and a character exported as a PNG card, which converts its JPEG avatar.
+ * Each preview must be a WebP of the size asked for, the card's picture the avatar's size, and the server must still
+ * answer. On Linux, Electron's GLib and the one in sharp's native libvips clashed here and the server crashed (#11346).
+ */
+async function serverMakesPictures() {
+  const { sharp, avatars, backgrounds } = await testPictures();
+  /** @type {{ name: string, url: string, bytes: Buffer }[]} */
+  const sources = [];
+  for (const [name, bytes] of Object.entries(avatars)) {
+    const character = await api("/characters", "POST", { data: { name: `Smoke ${name}` } });
+    const mime = name.endsWith(".png") ? "image/png" : "image/jpeg";
+    const updated = await api(`/characters/${character.id}/avatar`, "POST", {
+      avatar: `data:${mime};base64,${bytes.toString("base64")}`,
+    });
+    sources.push({ name, url: updated.avatarPath, bytes });
+    if (mime === "image/jpeg")
+      sources.push({ name: `${name} as a PNG card`, url: `/api/characters/${character.id}/export-png`, bytes });
+  }
+  for (const [name, bytes] of Object.entries(backgrounds)) {
+    const form = new FormData();
+    form.append("file", new Blob([bytes]), name);
+    const response = await fetch(`${origin}/api/backgrounds/upload`, {
+      method: "POST",
+      headers: { "x-marinara-csrf": "1" },
+      body: form,
+    });
+    assert.ok(response.ok, `uploading ${name} answered ${response.status}: ${await response.clone().text()}`);
+    sources.push({ name, url: /** @type {{ url: string }} */ (await response.json()).url, bytes });
+  }
+  const asked = sources.flatMap((source) =>
+    source.url.includes("export-png")
+      ? [{ ...source, width: 0 }]
+      : [320, 1024].map((width) => ({ ...source, url: `${source.url}?w=${width}`, width })),
+  );
+  const startedAt = Date.now();
+  const answers = await Promise.all(
+    asked.map(async (item) => {
+      const response = await fetch(`${origin}${item.url}`).catch((/** @type {unknown} */ error) => error);
+      if (!(response instanceof Response)) {
+        // The app says why its server stopped, then quits.
+        await Promise.race([exited, sleep(10_000)]);
+        const stopped = /Marinara Engine's server stopped[^.]*/u.exec(output)?.[0] ?? "the server did not answer";
+        assert.fail(`${item.url} got no answer (${response}): ${stopped}`);
+      }
+      assert.equal(response.status, 200, `${item.url} answered ${response.status}`);
+      return {
+        ...item,
+        type: response.headers.get("content-type") ?? "",
+        body: Buffer.from(await response.arrayBuffer()),
+      };
+    }),
+  );
+  const tookMs = Date.now() - startedAt;
+  for (const answer of answers) {
+    const original = await sharp(answer.bytes).metadata();
+    const made = await sharp(answer.body).metadata();
+    if (answer.width === 0) {
+      assert.equal(made.format, "png", `${answer.name} is a PNG`);
+      assert.deepEqual(
+        [made.width, made.height],
+        [original.width, original.height],
+        `${answer.name} has the avatar's size, not a blank picture`,
+      );
+      continue;
+    }
+    assert.match(answer.type, /^image\/webp/u, `${answer.url} is a preview, not the original (${answer.type})`);
+    assert.equal(made.format, "webp", `${answer.url} is a WebP`);
+    const expected = Math.min(answer.width, Math.max(original.width ?? 0, original.height ?? 0));
+    assert.equal(Math.max(made.width ?? 0, made.height ?? 0), expected, `${answer.url} fits ${answer.width} px`);
+  }
+  assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the server still answers after its image work");
+  console.log(
+    `[smoke] The server made ${answers.length - 1} previews of ${Object.keys(avatars).length} avatars and ` +
+      `${Object.keys(backgrounds).length} backgrounds (PNG, JPEG, WebP, AVIF; ` +
+      `${(Object.values({ ...avatars, ...backgrounds }).reduce((sum, bytes) => sum + bytes.length, 0) / 2 ** 20).toFixed(1)} MiB), ` +
+      `asked at once, and converted a JPEG avatar into a PNG card, in ${tookMs} ms.`,
+  );
+}
+
+/**
  * Turns on TLS with relative paths in the packaged app's .env and restarts. The server must read the files from the
  * .env's folder, and the window must trust the same certificate (desktop/main.mjs), or the page never renders. The
  * certificate comes from openssl; without it the step is skipped.
@@ -545,6 +649,7 @@ try {
   assert.equal(health.status, 200);
   assert.equal(/** @type {{ status?: string }} */ (await health.json()).status, "ok");
   console.log(`[smoke] The window rendered the client from ${origin} and /api/health answered ok.`);
+  if (packaged) await serverMakesPictures();
   assert.equal(
     await trayItem("keep-running", { click: false }),
     process.platform !== "linux",
