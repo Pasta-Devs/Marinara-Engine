@@ -32,23 +32,27 @@ const computer = {
 };
 
 /**
- * The same three files built for a phone: through the switch, with the stand-ins and the globals. Storage is a later
- * slice, so the platform modules without a web version (files, the key file) stay Node's: the bundle imports them from
- * their files. So do the runtime settings, read from this process, because the phone's version takes POSIX paths only
- * and this test's data folder is a Windows path on Windows. web-core-host-facts.regression.ts covers the phone's
- * settings.
+ * The same three files built for a phone: through the switch, with the stand-ins and the globals. The key file has no
+ * web version yet, so it stays Node's: the bundle imports it from its file. So do the runtime settings, read from this
+ * process, because the phone's version takes POSIX paths only and this test's data folder is a Windows path on
+ * Windows, and with them the plain file modules (files, atomic writes), which run on the phone's files with a data
+ * folder the phone names. web-core-host-facts.regression.ts covers the phone's settings, and
+ * web-core-device-files.regression.ts the phone's files.
  */
 async function buildForPhone(): Promise<typeof computer> {
   const root = nodeUrl.fileURLToPath(new URL("../../../", import.meta.url));
   const computerSettings = {
     name: "computer-settings",
     setup(build: {
-      onResolve: (options: object, run: (args: { path: string; resolveDir: string }) => object) => void;
+      onResolve: (options: object, run: (args: { path: string; resolveDir: string }) => object | undefined) => void;
     }) {
-      build.onResolve({ filter: /(?:^|\/)runtime-config\.js$/ }, (args) => ({
-        path: nodeUrl.pathToFileURL(resolve(args.resolveDir, args.path).replace(/\.js$/u, ".ts")).href,
-        external: true,
-      }));
+      const computers = ["config/runtime-config.ts", "platform/files.ts", "platform/atomic-write.ts"].map((file) =>
+        resolve(root, "packages/server/src", file),
+      );
+      build.onResolve({ filter: /(?:^|\/)(?:runtime-config|files|atomic-write)\.js$/ }, (args) => {
+        const file = resolve(args.resolveDir, args.path).replace(/\.js$/u, ".ts");
+        return computers.includes(file) ? { path: nodeUrl.pathToFileURL(file).href, external: true } : undefined;
+      });
     },
   };
   const entry = [

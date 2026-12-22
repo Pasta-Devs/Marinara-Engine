@@ -65,16 +65,20 @@ export const Buffer = PackageBuffer as unknown as typeof globalThis.Buffer;
 // process: what the core reads of it. env is empty until the host fills it, before it starts the core.
 // platform is "android" on every phone, iPhones included: each branch on it outside platform/ reads "android" as a
 // phone with little memory whose local providers sit on the user's network (config/runtime-config.ts), and Node has
-// no name for iOS. Phones are arm64, there is no process id or Node version, and the working folder is "/".
+// no name for iOS. Phones are arm64, there is no process id or Node version, and the working folder is "/". A web view
+// has no process events (the table store's beforeExit save among them): once, on and off listen to nothing, and the
+// app flushes the store when the phone pauses it.
 const started = performance.now();
 export const process: Pick<
   NodeJS.Process,
-  "arch" | "cwd" | "emitWarning" | "env" | "once" | "pid" | "platform" | "uptime" | "version"
+  "arch" | "cwd" | "emitWarning" | "env" | "off" | "on" | "once" | "pid" | "platform" | "uptime" | "version"
 > = {
   arch: "arm64",
   cwd: () => "/",
   emitWarning: () => undefined,
   env: {},
+  off: () => process as NodeJS.Process,
+  on: () => process as NodeJS.Process,
   once: () => process as NodeJS.Process,
   pid: 1,
   platform: "android",
