@@ -427,10 +427,13 @@ async function pageRendered(run, origin) {
     if (!window) return "no window there";
     return window.webContents.executeJavaScript(${JSON.stringify(check)}).then((shown) => (shown ? "shown" : "not rendered"), String);
   })(require("electron"))`;
+  const deadline = Date.now() + 120_000;
+  const left = () => Math.max(0, deadline - Date.now());
   let state = "not asked";
-  for (const deadline = Date.now() + 120_000; Date.now() < deadline; await sleep(500)) {
-    state = await Promise.race([run.evaluate(expression, true), sleep(10_000, "no answer within 10 seconds")]);
+  while (left() > 0) {
+    state = await Promise.race([run.evaluate(expression, true), sleep(Math.min(10_000, left()), "no answer in time")]);
     if (state === "shown") return;
+    await sleep(Math.min(500, left()));
   }
   assert.fail(`the window did not render the Engine's page from ${origin} (${state})`);
 }
