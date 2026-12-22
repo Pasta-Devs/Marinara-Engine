@@ -54,7 +54,11 @@ export function provideShippedFiles(files: ShippedFiles): void {
     if (seen.has(file.path)) throw new TypeError(`shipped.json lists ${file.path} twice`);
     seen.add(file.path);
   }
-  handedOver = { manifest: { builtAt: manifest.builtAt, files: [...manifest.files] }, read: files.read };
+  // read is called on the app's object, which it may need.
+  handedOver = {
+    manifest: { builtAt: manifest.builtAt, files: [...manifest.files] },
+    read: (path) => files.read(path),
+  };
 }
 
 /**

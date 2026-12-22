@@ -228,6 +228,7 @@ type Change =
 type Stamp = { mtimeMs: number; ino?: number };
 
 type Held = { holds: number; reads: number };
+type ShippedHeld = Held & { bytes?: Uint8Array; error?: FsError };
 type Scope = { prefix: string; paths: Set<string> };
 
 type State = {
@@ -262,7 +263,7 @@ type State = {
   /** The files the Engine ships with, or null when the app handed none over. */
   shipped: ShippedTree | null;
   /** Shipped files kept readable, by absolute path, with their bytes once read or the error their read gave. */
-  shippedHeld: Map<string, Held & { bytes?: Uint8Array; error?: FsError }>;
+  shippedHeld: Map<string, ShippedHeld>;
 };
 
 let state: State | null = null;
@@ -879,20 +880,28 @@ function unholdShipped(current: State, absolute: string) {
   if (held.bytes) countReadable(current, -held.bytes.byteLength);
 }
 
-/** Reads a held shipped file's bytes from the app's files, unless they are there. A failed read is kept as its error. */
+/**
+ * Reads a held shipped file's bytes from the app's files, unless they are there. A failed read is kept as its error
+ * until a read of the file works, as in the data folder; bytes another read brought meanwhile stand.
+ */
 async function fetchShipped(current: State, absolute: string) {
   const held = current.shippedHeld.get(absolute);
   if (!held || held.bytes || current.shipped!.entries.get(absolute)!.folder) return;
   try {
     const bytes = await current.shipped!.read(absolute);
-    // Released meanwhile, or read for another lease.
-    if (current.shippedHeld.get(absolute) !== held || held.bytes) return;
-    held.bytes = bytes;
-    delete held.error;
-    countReadable(current, bytes.byteLength);
+    // Unless released meanwhile.
+    if (current.shippedHeld.get(absolute) === held) keepShipped(current, held, bytes);
   } catch (failure) {
-    if (current.shippedHeld.get(absolute) === held) held.error = backendError(failure, "open", absolute);
+    if (current.shippedHeld.get(absolute) === held && !held.bytes) held.error = backendError(failure, "open", absolute);
   }
+}
+
+/** A read of a held shipped file worked: its bytes stay readable while it is held, and no read error is left. */
+function keepShipped(current: State, held: ShippedHeld, bytes: Uint8Array) {
+  delete held.error;
+  if (held.bytes) return;
+  held.bytes = bytes;
+  countReadable(current, bytes.byteLength);
 }
 
 /** Fetches a held file's bytes after the calls queued before, unless they are known by then or it is no file. */
@@ -1021,13 +1030,20 @@ export async function readAsync(path: string): Promise<Uint8Array> {
   if (info.folder) throw fsError("EISDIR", "read");
   const place = placeOf(path);
   if ("shipped" in place) {
-    // Shipped files never change, so their reads take no turn in the queue.
-    const held = current.shippedHeld.get(place.shipped)?.bytes;
-    if (held) return held;
-    if (info.size === 0) return new Uint8Array(0);
-    return current.shipped!.read(place.shipped).catch((error: unknown) => {
+    // Shipped files never change, so their reads take no turn in the queue. A file whose last read failed is read.
+    const held = current.shippedHeld.get(place.shipped);
+    if (held?.bytes) return held.bytes;
+    if (info.size === 0 && !held?.error) return new Uint8Array(0);
+    let bytes: Uint8Array;
+    try {
+      bytes = await current.shipped!.read(place.shipped);
+    } catch (error) {
       throw backendError(error, "read", path);
-    });
+    }
+    // Held (its lease's read failed, or a lease came meanwhile): the bytes serve its synchronous reads too.
+    const now = current.shippedHeld.get(place.shipped);
+    if (now) keepShipped(current, now, bytes);
+    return bytes;
   }
   const { relative } = place as { relative: string };
   const contents = info.contents;

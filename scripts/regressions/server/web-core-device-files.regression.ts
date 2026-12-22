@@ -767,6 +767,51 @@ async function main() {
             );
             return true;
           });
+          // A read the app's files failed is a synchronous read's answer until a read of the file works, whichever read
+          // that is, as in the data folder; bytes one read brought stand when another fails after it.
+          const asked: Array<{ resolve: (bytes: Uint8Array) => void; reject: (error: Error) => void }> = [];
+          const flaky = await startPhone();
+          flaky.shipped.provideShippedFiles({
+            manifest,
+            read: () => new Promise<Uint8Array>((resolve, reject) => asked.push({ resolve, reject })),
+          });
+          await flaky.deviceFiles.openDeviceFiles(new MemoryBackend(), PHONE_DATA);
+          const readme = "/shipped-test/readme.txt";
+          const readmeBytes = () => new TextEncoder().encode("shipped text\n");
+          const appFailed = () => Object.assign(new Error("The app's files could not be read"), { code: "EIO" });
+          const leasing = [flaky.deviceFiles.makeReadable([readme]), flaky.deviceFiles.makeReadable([readme])];
+          await tick();
+          asked.shift()!.resolve(readmeBytes());
+          await tick();
+          asked.shift()!.reject(appFailed());
+          const leases = await Promise.all(leasing);
+          assert.equal(flaky.fs.readFileSync(readme, "utf8"), "shipped text\n");
+          for (const held of leases) held.release();
+          const failing = flaky.deviceFiles.makeReadable([readme]);
+          await tick();
+          asked.shift()!.reject(appFailed());
+          const failed = await failing;
+          assert.throws(() => flaky.fs.readFileSync(readme), { code: "EIO" });
+          const readAgain = flaky.fsp.readFile(readme, "utf8");
+          await tick();
+          asked.shift()!.resolve(readmeBytes());
+          assert.equal(await readAgain, "shipped text\n");
+          assert.equal(flaky.fs.readFileSync(readme, "utf8"), "shipped text\n");
+          failed.release();
+          assert.deepEqual([asked.length, flaky.deviceFiles.deviceFileStats().readableBytes], [0, 0]);
+          // The app's read is called on the object the app handed over.
+          const owned = await startPhone();
+          owned.shipped.provideShippedFiles(
+            new (class {
+              manifest = manifest;
+              folder = nodeShipped;
+              async read(path: string) {
+                return new Uint8Array(readFileSync(join(this.folder, path.slice("shipped-test/".length))));
+              }
+            })(),
+          );
+          await owned.deviceFiles.openDeviceFiles(new MemoryBackend(), PHONE_DATA);
+          assert.equal(await owned.fsp.readFile(readme, "utf8"), "shipped text\n");
           // A data folder over or inside the shipped files is refused, and so is a list the layer cannot answer for.
           const overlapping = await startPhone();
           overlapping.shipped.provideShippedFiles(appFiles);
