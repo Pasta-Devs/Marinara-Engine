@@ -96,10 +96,13 @@ async function within<T>(sequence: () => T | Promise<T>, seconds: number): Promi
   }
 }
 
-/** Waits until `condition` holds or `seconds` have passed; the comparison after it shows what never came. */
-async function waitFor(condition: () => boolean, seconds = 5) {
+/** Waits until `condition` holds, and fails naming `what` if it still does not after `seconds`. */
+async function waitFor(condition: () => boolean, what: string, seconds = 5) {
   const deadline = Date.now() + seconds * 1000;
-  while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
+  while (!condition()) {
+    if (Date.now() >= deadline) throw new Error(`${what} did not happen within ${seconds} s`);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
 }
 
 /** Runs `sequence` on Node's modules and on the phone build's, and checks that a caller sees the same. */
@@ -773,12 +776,15 @@ await runNamedCases([
             // Nobody reads, so the stream works until its readable side is full and then waits for a reader. Node's
             // zlib works on its thread pool, which can be busy, so this waits for the full side, not for a set time.
             const full = () => zstream.readableLength >= zstream.readableHighWaterMark;
-            if (when !== "at once") await waitFor(full);
+            if (when !== "at once") await waitFor(full, `${kind}: the readable side filling up`);
             log.push(`waiting for a reader ${full()}`);
             zstream.destroy();
             // Node calls back a write destroyed under it once its thread pool has done the work, after 'close'.
             const ended = () => log.some((line) => line.startsWith("end "));
-            await waitFor(() => log.includes(`${kind} close`) && (when !== "at once" || ended()));
+            await waitFor(
+              () => log.includes(`${kind} close`) && (when !== "at once" || ended()),
+              `${kind} ${when}: 'close'${when === "at once" ? " and the end() callback" : ""}`,
+            );
             await new Promise((resolve) => setTimeout(resolve, 20));
             results[`${kind} ${when}`] = log;
           }
@@ -846,11 +852,19 @@ await runNamedCases([
           outcome,
           // Past the limit by at most what one step of the inflate makes, and far from the bomb's 256 MiB.
           stoppedNearTheLimit: counted.bytes > limit && counted.bytes < limit + 2 * 1024 * 1024,
-          readLittleOfTheBomb: read.bytes < bomb.length / 8,
+          // Node reads 64 KiB of the bomb's 255 KiB before the limiter stops it.
+          readLittleOfTheBomb: read.bytes < bomb.length / 2,
           destroyed: [inflate.destroyed, stop.destroyed, writable.destroyed],
         };
       });
-      assert.equal((facts.outcome as Any).rejected.code, "TOO_LARGE");
+      // Both must stop the bomb, not only agree with each other.
+      const { outcome, ...stopped } = facts;
+      assert.equal((outcome as Any).rejected.code, "TOO_LARGE");
+      assert.deepEqual(stopped, {
+        stoppedNearTheLimit: true,
+        readLittleOfTheBomb: true,
+        destroyed: [true, true, true],
+      });
     },
   },
   {
@@ -1118,14 +1132,13 @@ await runNamedCases([
         );
         await nextTurn();
         assert.deepEqual(ended.sort(), ["computer", "phone"]);
-        // A reader that goes away closes the phone's stream, and its source with it.
+        // A reader that cancels the body closes the phone's stream, and its source with it. A client that leaves by
+        // aborting its request is covered in scripts/regressions/server/host-router.regression.ts.
         ended.length = 0;
-        const abort = new AbortController();
-        const response = await router.handle(new Request("http://localhost/export.json", { signal: abort.signal }));
+        const response = await router.handle(new Request("http://localhost/export.json"));
         const reader = response.body!.getReader();
         await reader.read();
         await reader.cancel();
-        abort.abort();
         for (let turn = 0; turn < 20 && ended.length === 0; turn += 1) await nextTurn();
         assert.deepEqual(ended, ["phone"]);
       } finally {
