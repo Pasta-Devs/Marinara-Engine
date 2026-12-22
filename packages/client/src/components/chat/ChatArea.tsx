@@ -132,6 +132,7 @@ import { audioManager } from "../../lib/game-audio";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
   findTTSCharacterIdBySpeakerName,
+  localSpeechSettings,
   isTTSSpeakerAmbiguous,
   getTTSPersonaVoice,
   resolveTTSMessagePersona,
@@ -3977,7 +3978,8 @@ const LocalChatArea = memo(function LocalChatArea({
           );
         if (waitForTurn) {
           const queued = parts.map(({ message }) => message);
-          await prepareTTSBeforeTurn(waitForTurn, playbackLines(), 3, async (line) => {
+          const ahead = localSpeechSettings(cfg)?.linesAhead ?? 0;
+          await prepareTTSBeforeTurn(waitForTurn, playbackLines(), ahead, async (line) => {
             if ((line.narrator && cfg.narratorSourceIdentity) || (await readingCancelled(queued))) return false;
             await ttsService.prepareAudio(line.text, { ...line, signal, abortCacheGenerationOnAbort: true });
             return true;
@@ -4056,8 +4058,7 @@ const LocalChatArea = memo(function LocalChatArea({
         cfg?.enabled &&
         cfg.autoplayRP &&
         cfg.progressivePlayback &&
-        cfg.local &&
-        cfg.source === "openai",
+        localSpeechSettings(cfg),
       );
       const controller = userMessage || overlap ? new AbortController() : null;
       tailPersonaRef.current = userMessage ? controller : null;
