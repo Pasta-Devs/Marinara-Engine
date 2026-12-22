@@ -91,8 +91,8 @@ export function normalizeTTSCharacterBaseName(value?: string | null): string {
 }
 
 /** A chat card as a speaker name may name it: its name, or the Conversation display name the bubbles and group
- *  speaker prefixes use. */
-type TTSSpeakerCard = { name: string; convoDisplayName?: string };
+ *  speaker prefixes use, or one of its explicit aliases. */
+type TTSSpeakerCard = { name: string; convoDisplayName?: string; nameAliases?: readonly string[] | null };
 
 /** The chat card a speaker name names, and whether it fitted more than one, so no single card can be meant. */
 function matchTTSSpeaker(
@@ -132,8 +132,20 @@ function matchTTSSpeaker(
   const baseMatches = entries.filter(([, character]) => normalizeTTSCharacterBaseName(character.name) === speakerBase);
   if (baseMatches.length > 0) return pick(baseMatches);
 
-  // "Junpei" is the chat card "Junpei Iori", so it never borrows another card's voice by that name (#8638).
   if (isTTSNarratorSpeaker(speakerBase)) return { id: null, ambiguous: false };
+  // Match a whole alias before short forms. Count cards, so duplicate aliases on one card are harmless.
+  const aliasMatches = entries.filter(
+    ([id, { nameAliases }]) =>
+      id !== persona?.id &&
+      Array.isArray(nameAliases) &&
+      nameAliases.some((alias) => {
+        if (typeof alias !== "string") return false;
+        const key = normalizeTTSCharacterName(alias);
+        return key === normalizedSpeaker || key === speakerBase;
+      }),
+  );
+  if (aliasMatches.length > 0) return pick(aliasMatches);
+  // "Junpei" is the chat card "Junpei Iori", so it never borrows another card's voice by that name (#8638).
   return pick(entries.filter(([, character]) => isShortFormOfCharacterName(speakerBase, character.name)));
 }
 
@@ -374,7 +386,7 @@ export function resolveTTSVoiceForSpeaker(
   const npcChosenVoice = getTTSNpcChosenVoice(config, npcHint?.ttsVoice);
   if (npcChosenVoice) return npcChosenVoice;
 
-  if (config.voiceMode === "per-character") {
+  if (config.voiceMode === "per-character" && !ambiguousInChat) {
     const assignments = Array.isArray(config.voiceAssignments) ? config.voiceAssignments : [];
     // A character's own row wins over another card that only shares its name.
     const ownVoice = characterId ? getCharacterVoiceAssignment(assignments, characterId) : "";
@@ -399,7 +411,7 @@ export function resolveTTSVoiceForSpeaker(
 
     // A speaker no chat card claims may be a voiced card called by part of its name, such as an NPC
     // card "Junpei Iori" named "Junpei" (#8638). Cards that would give it different voices use none.
-    if (!characterId && !ambiguousInChat && normalizedSpeakerBase && !isTTSNarratorSpeaker(normalizedSpeakerBase)) {
+    if (!characterId && normalizedSpeakerBase && !isTTSNarratorSpeaker(normalizedSpeakerBase)) {
       const shortFormVoices = new Set(
         assignments
           .filter((entry) => entry.voice && isShortFormOfCharacterName(normalizedSpeakerBase, entry.characterName))

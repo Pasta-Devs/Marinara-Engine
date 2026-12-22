@@ -1003,6 +1003,58 @@ assert.equal(
   "default-voice",
   "a speaker found as a card of its own keeps that card's voice, not another card's",
 );
+const aliasChat = [
+  ["magik", { name: "Magik", nameAliases: ["Illyana", "ILLYANA", "Dark Child", "Narrator", "You"] }],
+  ["other", { name: "Illyana Smith" }],
+] as const;
+const aliasConfig = ttsConfigSchema.parse({
+  source: "openai",
+  voice: "default-voice",
+  voiceMode: "per-character",
+  voiceAssignments: [
+    { characterId: "outside", characterName: "Illyana", voice: "unrelated" },
+    { characterId: "magik", characterName: "Magik", voice: "magik-voice" },
+  ],
+});
+const aliasId = (name?: string | null) => findTTSCharacterIdBySpeakerName(name, aliasChat);
+assert.equal(aliasId("Illyana"), "magik");
+assert.equal(aliasId("**Illyana:** [quiet]"), "magik");
+assert.equal(aliasId(" dark_child "), "magik");
+assert.equal(aliasId("Dark"), null);
+assert.equal(aliasId("Narrator"), null);
+assert.equal(findTTSCharacterIdBySpeakerName("You", aliasChat, { id: "p", name: "Ash" }), "p");
+assert.equal(findTTSCharacterIdBySpeakerName("Illyana", [...aliasChat, ["exact", { name: "Illyana" }]]), "exact");
+assert.equal(
+  findTTSCharacterIdBySpeakerName("Illyana", [
+    ...aliasChat,
+    ["display", { name: "Yana", convoDisplayName: "Illyana" }],
+  ]),
+  "display",
+);
+const sharedAlias = [...aliasChat, ["second", { name: "Other", nameAliases: ["illyana"] }]] as const;
+assert.equal(isTTSSpeakerAmbiguous("Illyana", sharedAlias), true);
+for (const cards of [aliasChat, sharedAlias]) {
+  const checks = [
+    (name?: string | null) => findTTSCharacterIdBySpeakerName(name, cards),
+    undefined,
+    (name?: string | null) => isTTSSpeakerAmbiguous(name, cards),
+  ] as const;
+  for (const requests of [
+    buildTTSVoiceRequests('<speaker="Illyana">"Hello."</speaker>', aliasConfig, null, null, ...checks),
+    buildExtractedRoleplayTTSVoiceRequests(
+      [{ kind: "dialogue", speaker: "Illyana", text: '"Hello."' }],
+      aliasConfig,
+      null,
+      null,
+      ...checks,
+    ),
+  ]) {
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0]?.speaker, "Illyana");
+    assert.equal(requests[0]?.voice, cards === aliasChat ? "magik-voice" : "default-voice");
+  }
+}
+
 // A chat card claims its own short name first, so it never speaks with another card's voice.
 const unvoicedJunpeiChat = [...aigisOnlyChat, ["iori-chat-id", { name: "Junpei Iori" }]] as const;
 assert.equal(findTTSCharacterIdBySpeakerName("Junpei", unvoicedJunpeiChat), "iori-chat-id");
