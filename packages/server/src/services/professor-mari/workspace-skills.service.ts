@@ -135,7 +135,7 @@ export class ProfessorMariWorkspaceSkillsService {
     const safeId = assertSafeSkillId(id);
     const records = await this.readRecords();
     const index = records.findIndex((record) => record.id === safeId);
-    if (index < 0) throw new Error("Skill not found");
+    if (index < 0) throw Object.assign(new Error("Skill not found"), { statusCode: 404 });
     const current = records[index]!;
 
     const previousContent = await readSkillFile(current.id);
@@ -167,7 +167,7 @@ export class ProfessorMariWorkspaceSkillsService {
     const safeId = assertSafeSkillId(id);
     const records = await this.readRecords();
     const record = records.find((entry) => entry.id === safeId);
-    if (!record) throw new Error("Skill not found");
+    if (!record) throw Object.assign(new Error("Skill not found"), { statusCode: 404 });
     await removeSkillFolder(record.id);
     await this.writeRecords(records.filter((entry) => entry.id !== record.id));
   }
@@ -269,7 +269,9 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private assertContent(content: string) {
-    if (!skillInstructions(content)) throw new Error("Skill instructions are required.");
+    if (!skillInstructions(content)) {
+      throw Object.assign(new Error("Skill instructions are required."), { statusCode: 400 });
+    }
     if (content.length > MAX_SKILL_CONTENT_LENGTH) {
       throw new Error(`Skill content must be ${MAX_SKILL_CONTENT_LENGTH} characters or fewer.`);
     }

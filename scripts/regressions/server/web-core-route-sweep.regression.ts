@@ -684,7 +684,7 @@ const BODIES: Record<string, () => unknown> = {
   "POST /api/knowledge-sources/pages/prepare": () => ({ ids: [seeded.knowledgeId] }),
   "PUT /api/prompts/:id/groups/reorder": () => ({ groupIds: [] }),
   "PUT /api/prompts/:id/sections/reorder": () => ({ sectionIds: [] }),
-  "PUT /api/prompts/:id/variables/reorder": () => ({ variableIds: [] }),
+  "PUT /api/prompts/:presetId/variables/reorder": () => ({ variableIds: [] }),
   "POST /api/chats/:chatId/messages/:messageId/swipes": () => ({ content: "Hello again." }),
   "PUT /api/professor-mari/workspace/skills/:id": () => ({ content: "Be briefer." }),
   "POST /api/backgrounds/weather-art/remake": () => [
@@ -702,6 +702,54 @@ const BODIES: Record<string, () => unknown> = {
   "PATCH /api/sprites/:characterId/:expression": () => ({ label: "Glad" }),
   "POST /api/decision/thinking": () => ({ slot: "primary", thinking: "allowed" }),
   "PUT /api/game-assets/file-content/*": () => ({ content: "Seeded notes, changed\n" }),
+};
+
+/**
+ * Requests that lack what their route needs, or name a skill that is not there, with the answer each gets. They
+ * answered 500, on a computer too, which reads as the Engine failing. `undefined` sends no body.
+ */
+const INCOMPLETE = (): Array<[call: string, body: unknown, status: number, error: string]> => {
+  const preset = `/api/prompts/${seeded.presetId}`;
+  const cards = "GET /api/bot-browser";
+  const skills = "/api/professor-mari/workspace/skills";
+  return [
+    ...["variable", "group", "section"].flatMap((kind) =>
+      [undefined, {}, { [`${kind}Ids`]: "not-a-list" }].map((body): [string, unknown, number, string] => [
+        `PUT ${preset}/${kind}s/reorder`,
+        body,
+        400,
+        `${kind}Ids array is required`,
+      ]),
+    ),
+    [`POST /api/prompts/export-bulk`, undefined, 400, "ids array is required"],
+    [`POST ${preset}/image`, undefined, 400, "No image data provided"],
+    [`POST ${preset}/image`, { image: 5 }, 400, "No image data provided"],
+    [`POST ${preset}/preview`, undefined, 404, "Chat not found"],
+    [`${cards}/pygmalion/character`, undefined, 400, "Missing character id"],
+    [`${cards}/pygmalion/avatar/`, undefined, 400, "Missing asset path"],
+    [`${cards}/wyvern/search-users`, undefined, 400, "Missing query"],
+    [`${cards}/wyvern/character/`, undefined, 400, "Missing character id"],
+    [`${cards}/wyvern/characters/user/`, undefined, 400, "Missing user id"],
+    [`${cards}/wyvern/avatar/`, undefined, 400, "Missing image path"],
+    [`${cards}/wyvern/avatar/http:%2F%2F`, undefined, 400, "Invalid avatar URL"],
+    [`${cards}/wyvern/avatar/http:%2F%2Fimagedelivery.net%2Fa`, undefined, 400, "Invalid avatar URL"],
+    [`${cards}/datacat/character/`, undefined, 400, "Missing character id"],
+    [`${cards}/datacat/download/`, undefined, 400, "Missing character id"],
+    [`${cards}/datacat/creator/`, undefined, 400, "Missing creator id"],
+    [`${cards}/datacat/creator//characters`, undefined, 400, "Missing creator id"],
+    [`${cards}/datacat/avatar/`, undefined, 400, "Missing avatar path"],
+    [`${cards}/janny/character/`, undefined, 400, "Missing character ID"],
+    [`${cards}/janny/avatar/`, undefined, 400, "Missing avatar path"],
+    [`${cards}/chub/character/`, undefined, 400, "Missing character path"],
+    [`${cards}/chub/download/`, undefined, 400, "Missing character path"],
+    [`${cards}/chub/avatar/`, undefined, 400, "Missing avatar path"],
+    [`PUT ${skills}/no-such-skill`, { enabled: true }, 404, "Skill not found"],
+    [`DELETE ${skills}/no-such-skill`, undefined, 404, "Skill not found"],
+    [`PUT ${skills}/Not%20an%20id`, { enabled: true }, 400, "Invalid skill id"],
+    [`DELETE ${skills}/Not%20an%20id`, undefined, 400, "Invalid skill id"],
+    [`POST ${skills}`, { content: "  " }, 400, "Skill instructions are required."],
+    [`PUT ${skills}/${seeded.mariSkillId}`, { content: "" }, 400, "Skill instructions are required."],
+  ];
 };
 
 /** The order of the routes that change data: deletes after the rest, and the ones that clear everything last. */
@@ -1014,6 +1062,30 @@ try {
         assert.equal(JSON.parse(answer.text).characterCopiesRemoved, 1, answer.text);
       },
     }),
+    {
+      name: "a request that lacks its input is told what was wrong, not answered 500",
+      run: async () => {
+        const wrong: string[] = [];
+        for (const [call, body, status, error] of INCOMPLETE()) {
+          const [method, path] = call.split(" ") as [string, string];
+          const answer = await ask(method, path, body);
+          if (answer.status !== status || answer.text !== JSON.stringify({ error }))
+            wrong.push(`${call} ${JSON.stringify(body)}: ${answer.status} ${answer.text.slice(0, 200)}`);
+        }
+        assert.deepEqual(wrong, []);
+        // An empty list of variables is an order with nothing to move: it succeeds and moves none.
+        const variables = `/api/prompts/${seeded.presetId}/variables`;
+        for (const variableName of ["TONE", "PACE"]) {
+          const options = [{ id: variableName, label: "Slow", value: "slow" }];
+          const added = await ask("POST", variables, { variableName, question: "Which?", options });
+          assert.equal(added.status, 200, added.text);
+        }
+        const before = await ask("GET", variables);
+        const empty = await ask("PUT", `${variables}/reorder`, { variableIds: [] });
+        assert.deepEqual([empty.status, JSON.parse(empty.text)], [200, { success: true }]);
+        assert.deepEqual(await ask("GET", variables), before);
+      },
+    },
     {
       name: "every route answers without a read refused",
       run: async () => {

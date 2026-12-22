@@ -3,6 +3,7 @@ import { logger } from "../lib/logger.js";
 import { fetchBotBrowserJson } from "../services/bot-browser/fetch-json.js";
 import { resolveValidatedImage, safeFetch } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { parseUrl } from "../utils/parse-url.js";
 
 const WYVERN_API_BASE = "https://api.wyvern.chat";
 const WYVERN_IMAGE_BASE = "https://imagedelivery.net";
@@ -46,9 +47,9 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     return data;
   });
 
-  app.get<{ Params: { id: string } }>("/wyvern/character/:id", async (req) => {
+  app.get<{ Params: { id: string } }>("/wyvern/character/:id", async (req, reply) => {
     const { id } = req.params;
-    if (!id) throw new Error("Missing character id");
+    if (!id) return reply.status(400).send({ error: "Missing character id" });
     const data = await fetchBotBrowserJson(`${WYVERN_API_BASE}/characters/${id}`, {
       allowedHosts: ["api.wyvern.chat"],
       maxResponseBytes: 8 * 1024 * 1024,
@@ -60,9 +61,9 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
   // Search creators on Wyvern
   app.get<{
     Querystring: { q: string; page?: string; limit?: string };
-  }>("/wyvern/search-users", async (req) => {
+  }>("/wyvern/search-users", async (req, reply) => {
     const { q, page = "1", limit = "10" } = req.query;
-    if (!q) throw new Error("Missing query");
+    if (!q) return reply.status(400).send({ error: "Missing query" });
     const params = new URLSearchParams({ q, page, limit });
     const data = await fetchBotBrowserJson(`${WYVERN_API_BASE}/exploreSearch/users?${params}`, {
       allowedHosts: ["api.wyvern.chat"],
@@ -72,9 +73,9 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
   });
 
   // Get characters by creator
-  app.get<{ Params: { uid: string } }>("/wyvern/characters/user/:uid", async (req) => {
+  app.get<{ Params: { uid: string } }>("/wyvern/characters/user/:uid", async (req, reply) => {
     const { uid } = req.params;
-    if (!uid) throw new Error("Missing user id");
+    if (!uid) return reply.status(400).send({ error: "Missing user id" });
     const data = await fetchBotBrowserJson(`${WYVERN_API_BASE}/characters/user/${uid}`, {
       allowedHosts: ["api.wyvern.chat"],
       headers: { Accept: "application/json" },
@@ -85,7 +86,7 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
   // Proxy Wyvern avatar images
   app.get<{ Params: { "*": string } }>("/wyvern/avatar/*", async (req, reply) => {
     const imgPath = (req.params as Record<string, string>)["*"];
-    if (!imgPath) throw new Error("Missing image path");
+    if (!imgPath) return reply.status(400).send({ error: "Missing image path" });
 
     // imgPath could be a full imagedelivery.net URL or a partial path
     let url: string;
@@ -98,7 +99,8 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
       url = `${WYVERN_IMAGE_BASE}/${imgPath}`;
     }
 
-    const parsedUrl = new URL(url);
+    const parsedUrl = parseUrl(url);
+    if (parsedUrl?.protocol !== "https:") return reply.status(400).send({ error: "Invalid avatar URL" });
     if (parsedUrl.hostname !== "imagedelivery.net" && !parsedUrl.hostname.endsWith(".imagedelivery.net")) {
       return reply.status(400).send({ error: "Invalid avatar host" });
     }

@@ -223,7 +223,7 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
     };
   }>("/pygmalion/character", async (req, reply) => {
     const { id, versionId } = req.query;
-    if (!id) throw new Error("Missing character id");
+    if (!id) return reply.status(400).send({ error: "Missing character id" });
 
     const message: Record<string, unknown> = { characterMetaId: id };
     if (versionId) message.characterVersionId = versionId;
@@ -246,7 +246,7 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
   // Relative paths live on assets.pygmalion.chat; absolute URLs must stay on Pygmalion's own domain.
   app.get<{ Params: { "*": string } }>("/pygmalion/avatar/*", async (req, reply) => {
     const assetPath = (req.params as Record<string, string>)["*"];
-    if (!assetPath) throw new Error("Missing asset path");
+    if (!assetPath) return reply.status(400).send({ error: "Missing asset path" });
 
     const url = parseUrl(assetPath.startsWith("http") ? assetPath : `${PYGMALION_ASSETS_BASE}/${assetPath}`);
     if (!url || url.protocol !== "https:" || !isPygmalionHost(url.hostname)) {

@@ -381,7 +381,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
   // Fetch full character details by scraping JannyAI page
   app.get<{ Params: { id: string } }>("/janny/character/:id", async (req, reply) => {
     const charId = req.params.id;
-    if (!charId) throw new Error("Missing character ID");
+    if (!charId) return reply.status(400).send({ error: "Missing character ID" });
 
     const slug = (req.query as Record<string, string>)?.slug || "character";
     const pageUrl = `${JANNY_SITE_BASE}/characters/${charId}_${slug}`;
@@ -522,7 +522,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
   // Proxy JannyAI avatar images
   app.get<{ Params: { "*": string } }>("/janny/avatar/*", async (req, reply) => {
     const avatarPath = (req.params as Record<string, string>)["*"];
-    if (!avatarPath) throw new Error("Missing avatar path");
+    if (!avatarPath) return reply.status(400).send({ error: "Missing avatar path" });
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
