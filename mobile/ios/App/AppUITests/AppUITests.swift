@@ -131,7 +131,9 @@ final class IPhoneTests: QCTestCase {
             try js("location.href = '/api/chats'; return true")
             try waitFor("the Engine's answer", timeout: 30) { try apiAnswered() }
             XCTAssertFalse(dialogUser.exists, "no dialog")
-            XCTAssertEqual(try logged("Signed in with a remembered password"), 1)
+            XCTAssertEqual(try logged("Asked for a sign-in"), 0)
+            // WebKit offers the remembered password itself, so the app's own fallback may not be asked.
+            print("[mobile-qc] the app signed in with the remembered password itself: \(try logged("remembered password"))")
         }
 
         try step("the Engine's own login page with the keyboard, and its session survives a relaunch") {
@@ -237,7 +239,9 @@ final class IPhoneTests: QCTestCase {
             throws
         {
             let before = try reached().count
-            app.webViews.buttons[button].tap()
+            let target = app.webViews.buttons[button]
+            try waitFor("the page's \(button) button", timeout: 30) { target.isHittable }
+            target.tap()
             var file: [String: Any] = [:]
             try waitFor("the file in the save dialog", timeout: 60) {
                 let now = try state()
@@ -275,6 +279,8 @@ final class IPhoneTests: QCTestCase {
                 try waitFor("the dialog cancelled", timeout: 30) { try logged("Cancelled saving \(name)") == 1 }
             }
             try waitFor("the dialog to close", timeout: 15) { try state()["presented"] as? String == "" }
+            // The dialog's own view goes a moment after it says it closed; a tap before then is lost.
+            pause(2)
         }
 
         try step("a 2.5 MiB blob the page saves through a link with a download name reaches the save dialog") {
