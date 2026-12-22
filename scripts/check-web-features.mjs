@@ -23,11 +23,12 @@
 //   node scripts/check-web-features.mjs [--ios <version>] [--webview <version>] [--list]
 // --list prints every feature with every place that uses it.
 // ponytail: what the type checker cannot see is missed: a member read on an `any` value, a name looked up by a key the
-// code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread, and a member the
-// library does not declare under any name, read from a value rather than from a global's name. A feature the code
-// tests for before it uses it still counts. Packages are judged once, by a search of their code, and only their names
-// are checked. Upgrade path: boot the bundle in the oldest engines a chosen floor names (see the pull request that
-// added this script).
+// code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread, a member the
+// library does not declare under any name, read from a value rather than from a global's name, and an option written
+// into an object with no declared type that reaches the web API through a variable or a spread. A feature the code
+// tests for before it uses it still counts, and so does regex text in a string that never becomes a RegExp. Packages
+// are judged once, by a search of their code, and only their names are checked. Upgrade path: boot the bundle in the
+// oldest engines a chosen floor names (see the pull request that added this script).
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -314,8 +315,7 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
       const value = symbol?.valueDeclaration;
       const declaration = value && libraryOf(value) ? value : symbol?.declarations?.find((node) => libraryOf(node));
       if (!declaration) {
-        if (!symbol && receiverExpression && ts.isPropertyAccessExpression(nameNode.parent))
-          recordUndeclared(nameNode.parent);
+        if (!symbol && receiverExpression) recordUndeclared(receiverExpression, nameNode);
         return;
       }
       // The bundle's own global of that name takes its place.
@@ -345,33 +345,40 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
     };
     // A member that TypeScript's library does not declare, read from a built-in's global or from a value of a built-in's
     // type: ReadableStream.from, which Chrome lacks, so the library leaves it out. Without Node's types it is the code's
-    // own guess at the web, and it counts like any other.
-    const recordUndeclared = (access) => {
-      const receiver = checker.getSymbolAtLocation(access.expression);
+    // own guess at the web, and it counts like any other. `name` is the member's name or its written key.
+    const recordUndeclared = (expression, name) => {
+      const receiver = checker.getSymbolAtLocation(expression);
       const global = receiver?.valueDeclaration;
       if (global && ts.isVariableDeclaration(global) && libraryOf(global)) {
-        if (!ts.isIdentifier(access.expression) || !supplied.includes(access.expression.text))
-          record(`${namespaceOf(global)}${receiver.name}.${access.name.text}`, access.name);
+        if (!ts.isIdentifier(expression) || !supplied.includes(expression.text))
+          record(`${namespaceOf(global)}${receiver.name}.${name.text}`, name);
         return;
       }
-      const owner = qualifiedName(checker.getNonNullableType(checker.getTypeAtLocation(access.expression)).getSymbol());
-      if (owner && globalInterfaces.has(owner)) record(`${owner}.prototype.${access.name.text}`, access.name);
+      const owner = qualifiedName(checker.getNonNullableType(checker.getTypeAtLocation(expression)).getSymbol());
+      if (owner && globalInterfaces.has(owner)) record(`${owner}.prototype.${name.text}`, name);
     };
-    // Iterating a web object asks for its iterator: for await over a ReadableStream needs ReadableStream's.
+    // Iterating a web object asks for its iterator: for await over a ReadableStream needs ReadableStream's, and so
+    // does iterating a ReadableStream | Uint8Array[], whose union has no symbol of its own.
     const recordIteration = (expression, asynchronous) => {
       const type = checker.getNonNullableType(checker.getTypeAtLocation(expression));
-      const owner = type.getSymbol();
-      // An iterator a call returned (headers.entries()) is that call's, which counts already.
-      if (!owner?.declarations?.some((node) => libraryOf(node) === "lib.dom.d.ts") || owner.name.endsWith("Iterator"))
-        return;
+      const fromWeb = (node) => libraryOf(node) === "lib.dom.d.ts";
       const wanted = asynchronous ? ["__@asyncIterator", "__@iterator"] : ["__@iterator"];
-      for (const prefix of wanted) {
-        const iterator = type.getProperties().find((property) => String(property.escapedName).startsWith(prefix));
-        if (iterator?.declarations?.some((node) => libraryOf(node) === "lib.dom.d.ts")) {
-          const key = prefix === "__@asyncIterator" ? "Symbol.asyncIterator" : "Symbol.iterator";
-          return record(`${owner.name}.prototype[${key}]`, expression);
-        }
+      const found = new Set();
+      for (const member of type.isUnion() ? type.types : [type]) {
+        const owner = member.getSymbol();
+        // An iterator a call returned (headers.entries()) is that call's, which counts already.
+        if (!owner?.declarations?.some(fromWeb) || owner.name.endsWith("Iterator")) continue;
+        const prefix = wanted.find((start) =>
+          member
+            .getProperties()
+            .find((property) => String(property.escapedName).startsWith(start))
+            ?.declarations?.some(fromWeb),
+        );
+        if (!prefix) continue;
+        const key = prefix === "__@asyncIterator" ? "Symbol.asyncIterator" : "Symbol.iterator";
+        found.add(`${owner.name}.prototype[${key}]`);
       }
+      for (const feature of found) record(feature, expression);
     };
 
     const visit = (node) => {
@@ -383,15 +390,21 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
         return;
       // The switch writes import.meta.url.
       if (ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
-      // A name the library declares nowhere is asked about only when read from a global's own name.
+      // A name the library declares nowhere is asked about only when read, by a dot or a written key, from a global's
+      // own name.
+      const key = ts.isPropertyAccessExpression(node)
+        ? node.name
+        : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
+          ? node.argumentExpression
+          : null;
       if (
-        ts.isPropertyAccessExpression(node) &&
-        !candidates.has(node.name.text) &&
+        key &&
+        !candidates.has(key.text) &&
         ts.isIdentifier(node.expression) &&
         globalInterfaces.has(node.expression.text) &&
-        !checker.getSymbolAtLocation(node.name)
+        !checker.getSymbolAtLocation(key)
       ) {
-        recordUndeclared(node);
+        recordUndeclared(node.expression, key);
       }
 
       if (ts.isIdentifier(node) && candidates.has(node.text)) {
@@ -498,16 +511,23 @@ export function checkTable(uses, table, packages) {
       );
     }
   }
+  // A version that is not one would compare as NaN, and a floor would drop what it names.
+  const checkVersions = (what, entry) => {
+    for (const engine of ["ios", "webview"]) {
+      if (entry?.[engine] !== null && !VERSION.test(String(entry?.[engine]))) {
+        problems.push(`${TABLE_FILE}: ${what} needs "${engine}": the first version that has it, or null for none.`);
+      }
+    }
+  };
   for (const [feature, entry] of Object.entries(features)) {
     if (!used.has(feature))
       problems.push(`${TABLE_FILE}: no file the phone build loads uses ${feature} any more; remove its entry.`);
-    for (const engine of ["ios", "webview"]) {
-      if (entry?.[engine] !== null && !VERSION.test(String(entry?.[engine]))) {
-        problems.push(`${TABLE_FILE}: ${feature} needs "${engine}": the first version that has it, or null for none.`);
-      }
-    }
+    checkVersions(feature, entry);
   }
   const listed = table.packages ?? {};
+  for (const [name, entry] of Object.entries(listed)) {
+    for (const [feature, needs] of Object.entries(entry?.needs ?? {})) checkVersions(`${name}'s ${feature}`, needs);
+  }
   for (const [name, version] of packages) {
     if (!Object.hasOwn(listed, name)) {
       problems.push(

@@ -25,9 +25,9 @@ const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..",
 const SERVER = "packages/server/src/";
 const FILES = {
   "core-entry.ts": [
-    'import { drain, join, lastEven, pause, ping, sentences, wrap } from "./uses-features.js";',
+    'import { drain, drainEither, join, lastEven, pause, ping, sentences, wrap, wrapByKey } from "./uses-features.js";',
     'import { Own } from "./own.js";',
-    "export const run = () => [lastEven([1, 2, 3]), join, sentences, drain, ping, pause, wrap, new Own().any(), Own.parse('x')];",
+    "export const run = () => [lastEven([1, 2, 3]), join, sentences, drain, drainEither, ping, pause, wrap, wrapByKey, new Own().any(), Own.parse('x')];",
   ],
   "uses-features.ts": [
     "export const lastEven = (values: number[]) => values.findLast((value) => value % 2 === 0);",
@@ -42,6 +42,12 @@ const FILES = {
     "export const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);",
     // TypeScript's library leaves ReadableStream.from out, as Chrome lacks it.
     "export const wrap = (chunks: AsyncIterable<Uint8Array>) => ReadableStream.from(chunks);",
+    // A union has no symbol of its own, but iterating it may still use the stream's iterator.
+    "export async function drainEither(stream: ReadableStream<Uint8Array> | Uint8Array[]) {",
+    "  for await (const chunk of stream) void chunk;",
+    "}",
+    // The same member as ReadableStream.from, read by a written key.
+    'export const wrapByKey = (chunks: AsyncIterable<Uint8Array>) => ReadableStream["from"](chunks);',
   ],
   // The Engine's own any() and parse(), named like AbortSignal.any and URL.parse.
   "own.ts": ["export class Own {", "  any() { return 1; }", "  static parse(text: string) { return text; }", "}"],
@@ -96,8 +102,11 @@ try {
             `${at("uses-features.ts")}:8 Atomics`,
             `${at("uses-features.ts")}:8 Atomics.wait`,
             `${at("uses-features.ts")}:9 ReadableStream`,
+            `${at("uses-features.ts")}:13 ReadableStream`,
             `${at("uses-features.ts")}:9 ReadableStream.from`,
+            `${at("uses-features.ts")}:13 ReadableStream.from`,
             `${at("uses-features.ts")}:5 ReadableStream.prototype[Symbol.asyncIterator]`,
+            `${at("uses-features.ts")}:11 ReadableStream.prototype[Symbol.asyncIterator]`,
             `${at("uses-features.ts")}:3 RegExp lookbehind assertion (literal)`,
             `${at("uses-features.ts")}:8 SharedArrayBuffer`,
           ],
@@ -127,6 +136,17 @@ try {
         assert.deepEqual(extra, [
           `${TABLE_FILE}: no file the phone build loads uses URL.parse any more; remove its entry.`,
           `${TABLE_FILE}: the phone bundle no longer holds zod; remove its entry.`,
+        ]);
+      },
+    },
+    {
+      name: "a package's needs take a version or null, as a feature's do, so a floor cannot drop one",
+      run: () => {
+        const held = new Map([["pdf-parse", "2.4.5"]]);
+        const needs = (ios) => ({ "pdf-parse": { needs: { "pdf.js legacy build": { ios, webview: "110" } } } });
+        assert.deepEqual(checkTable(uses, tableOf(FOUND, needs("16.4")), held), []);
+        assert.deepEqual(checkTable(uses, tableOf(FOUND, needs("16.x")), held), [
+          `${TABLE_FILE}: pdf-parse's pdf.js legacy build needs "ios": the first version that has it, or null for none.`,
         ]);
       },
     },
