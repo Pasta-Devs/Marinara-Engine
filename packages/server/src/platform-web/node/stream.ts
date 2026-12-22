@@ -651,8 +651,9 @@ function pipeInto(source: Readable, destination: Writable) {
 
 /**
  * Node's async iterator of a readable: what read() gives, until the side ends; a stream destroyed with an error throws
- * it, one destroyed without throws ERR_STREAM_PREMATURE_CLOSE. Leaving the loop early destroys the stream, with
- * AbortError when it has not finished.
+ * it, one destroyed without throws ERR_STREAM_PREMATURE_CLOSE. The stream is destroyed once the loop ends, with
+ * AbortError when it has not finished: a Transform whose writable side is still open too, as from Node 24.23
+ * (nodejs/node#65986; 24.19 to 24.22 left it open).
  */
 async function* iterate(stream: Readable): AsyncGenerator<any, undefined, undefined> {
   let callback: () => void = nop;
@@ -663,10 +664,9 @@ async function* iterate(stream: Readable): AsyncGenerator<any, undefined, undefi
       callback = nop;
     }
   };
-  const onReadable = () => next();
-  listen(stream, "readable", onReadable);
+  listen(stream, "readable", () => next());
   let error: Error | null | undefined;
-  const cleanup = eos(stream, { writable: false }, (reason) => {
+  eos(stream, { writable: false }, (reason) => {
     error = reason ? (error ?? reason) : null;
     callback();
     callback = nop;
@@ -683,13 +683,7 @@ async function* iterate(stream: Readable): AsyncGenerator<any, undefined, undefi
     error = error ?? (thrown as Error);
     throw error;
   } finally {
-    // A Transform whose writable side is still open stays open when its readable side ended, as Node's Duplex does.
-    const halfOpen = error === null && isWritableNow(stream);
-    if (!halfOpen) destroyer(stream, null);
-    else {
-      unlisten(stream, "readable", onReadable);
-      cleanup();
-    }
+    destroyer(stream, null);
   }
 }
 
@@ -1593,6 +1587,14 @@ function checkPipeline(streams: unknown[]) {
       `pipeline() with ${typeof stream === "function" ? "a function" : "this value"} as ${what}`,
       "it takes a readable stream or an iterable first, then the phone build's Transform and Writable streams",
     );
+  }
+  // As Node's pipeline: a stream is not piped into one that has closed or been destroyed, which would never drain. An
+  // iterable source is not checked, on Node either.
+  for (let at = 0; at < last; at += 1) {
+    const next = coreOf(streams[at + 1] as object);
+    if (isStream(streams[at]) && (next.closed || next.destroyed)) {
+      throw nodeError(Error, "ERR_STREAM_UNABLE_TO_PIPE", "Cannot pipe to a closed or destroyed stream");
+    }
   }
 }
 

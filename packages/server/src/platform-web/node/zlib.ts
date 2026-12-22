@@ -5,6 +5,9 @@
 // What either side deflates, the other inflates; the deflated bytes are not Node's byte for byte. A damaged stream fails
 // with Node's code (Z_DATA_ERROR) and fflate's words for it, one cut short with Z_BUF_ERROR, and bytes after the end of
 // the data are ignored, as Node ignores them. Options and the other formats (gzip, zlib, Brotli) throw by name.
+// fflate does not check a stored block's length against its complement, so a stored block whose two lengths disagree
+// inflates by the first where Node fails with Z_DATA_ERROR. The profile archive, the one caller that inflates with this
+// module, checks the size and CRC-32 of what comes out.
 // ponytail: fflate inflates a whole slice in one go, so one step of an inflate makes at most 1,032 times
 // INFLATE_SLICE_BYTES (1 MiB) before the stream can stop; Node stops every 16 KiB. Upgrade path: a decoder with an
 // output limit per call. Streamed deflate and inflate of text run at about a third of Node's speed on a Mac (see the
@@ -14,6 +17,7 @@ import type * as NodeZlib from "node:zlib";
 import { Deflate, Inflate } from "fflate";
 import { finishCrc32, updateCrc32State } from "../../utils/crc32.js";
 import { invalidArgType, outOfRange } from "../out-of-range.js";
+import { inflateEnded } from "../inflate-end.js";
 import type { StandsInFor } from "../shape.js";
 import { inflateRawSync as inflateBounded } from "../zlib.js";
 import { Buffer, queueMicrotask as nextTick } from "./globals.js";
@@ -45,20 +49,6 @@ function asZlibError(error: unknown): unknown {
 }
 
 const bytesOf = (data: NodeJS.ArrayBufferView) => new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-
-/**
- * Whether an inflate has read the end of the data: the end of its last block. Before that, the end of the input is a
- * stream cut short, even where a block ends; after it, more input is ignored, as Node ignores it, and never reaches
- * fflate, which would keep all of it and copy it again at every step.
- * ponytail: fflate's API does not say where the data ended, so this reads fflate 0.8's private state: `s.f` is set once
- * the last block has begun, and `s.l` holds the codes of a Huffman block still being read. Should a later fflate keep
- * them elsewhere, this stays false and every streamed inflate fails with Z_BUF_ERROR at its end, which the regression
- * shows at once. Upgrade path: a decoder that reports where the data ended.
- */
-function dataEnded(engine: Inflate): boolean {
-  const state = (engine as unknown as { s?: { f?: number; l?: unknown } }).s;
-  return Boolean(state?.f) && !state?.l;
-}
 
 /** Node's zlib.crc32: the CRC-32 of `data` (a string is read as UTF-8), continuing from the finished CRC `value`. */
 export function crc32(data: string | NodeJS.ArrayBufferView, value = 0): number {
@@ -140,11 +130,10 @@ class RawDeflateStream extends Transform {
     else super._read(size);
   }
 
+  /** A step waiting for a reader is dropped, and its write never calls back, as on Node, whose zlib drops it too. */
   _destroy(error: Error | null, callback: (error?: Error | null) => void): void {
-    const resume = this.#resume;
     this.#resume = null;
     this.#output = [];
-    resume?.();
     callback(error);
   }
 
@@ -154,8 +143,10 @@ class RawDeflateStream extends Transform {
     const step = () => {
       try {
         for (;;) {
-          if (this.destroyed) return;
-          if (this.#inflating && dataEnded(this.#engine as Inflate)) at = input.length;
+          // As Node's zlib: a write the stream was destroyed under calls back, and the stream fails what follows it.
+          // Node's calls back from its thread pool, after the stream's 'close'; a microtask later does the same here.
+          if (this.destroyed) return nextTick(() => callback());
+          if (this.#inflating && inflateEnded(this.#engine as Inflate)) at = input.length;
           // fflate takes the end of the input at the end of a block for the end of the data; Node, as a stream cut short.
           else if (this.#inflating && final) throw endOfData();
           else {

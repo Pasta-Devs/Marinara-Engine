@@ -104,6 +104,11 @@ async function both<T>(sequence: (kit: Kit) => T | Promise<T>, seconds = 30): Pr
   return onNode;
 }
 
+const [NODE_MAJOR, NODE_MINOR] = process.versions.node.split(".").map(Number) as [number, number];
+// Node before 24.22 answered a few cases differently (a constructor name that is not a string, nodejs/node#65607; an
+// empty iterable piped into a destroyed stream). On it those few are left out, and everything else is still compared.
+const NODE_BEFORE_24_22 = NODE_MAJOR === 24 && NODE_MINOR < 22;
+
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
 /** An error as a caller tells it apart. */
@@ -382,6 +387,35 @@ await runNamedCases([
     },
   },
   {
+    name: "iterating a Transform to its end destroys it, its writable side open or not",
+    run: async () => {
+      const iterated = async ({ stream }: Kit) => {
+        const { log, watch } = eventLog();
+        const transform = new stream.Transform({ transform: (chunk, _encoding, callback) => callback(null, chunk) });
+        watch("transform", transform);
+        transform.push("a");
+        transform.push(null);
+        const got: string[] = [];
+        for await (const chunk of transform) got.push(String(chunk));
+        await nextTurn();
+        const { destroyed, writable, errored } = transform;
+        return { got, log, destroyed, writable, errored: described(errored) };
+      };
+      // Node 24.19 to 24.22 left such a Transform open (nodejs/node#64275); 24.23 destroys it again (#65986), as the
+      // stand-in does. On those versions the stand-in is held to what 24.23 gives.
+      if (NODE_MAJOR !== 24 || NODE_MINOR < 19 || NODE_MINOR >= 23) await both(iterated);
+      else {
+        assert.deepEqual(await iterated(phone), {
+          got: ["a"],
+          log: ["transform error ABORT_ERR", "transform close"],
+          destroyed: true,
+          writable: false,
+          errored: { name: "AbortError", code: "ABORT_ERR", message: "The operation was aborted" },
+        });
+      }
+    },
+  },
+  {
     name: "Readable.from runs its destroy option before it closes the iterator, and a once listener runs once",
     run: async () => {
       await both(async ({ stream }) => {
@@ -487,7 +521,7 @@ await runNamedCases([
     },
   },
   {
-    name: "pipeline resolves once, after every stream finished and closed",
+    name: "pipeline resolves once, after every stream finished and closed, and into a closed destination as on Node",
     run: async () => {
       await both(async (kit) => {
         const { log, watch } = eventLog();
@@ -507,13 +541,26 @@ await runNamedCases([
         });
         const fromStream = collector(kit);
         await kit.promises.pipeline(kit.stream.Readable.from(["x", "y"], { objectMode: false }), fromStream.writable);
-        // An empty source into a destination that has already finished and closed has nothing to wait for.
-        const intoFinished: unknown[] = [];
-        for (const empty of [() => [], () => (async function* () {})()]) {
-          const done = collector(kit).writable;
-          done.end();
-          await new Promise((resolve) => done.once("close", resolve));
-          intoFinished.push(await settledSoon(kit.promises.pipeline(empty(), done)));
+        // Into a destination that has already closed: an empty iterable has nothing to wait for, and a stream source is
+        // refused at once and left as it was.
+        const intoClosed: unknown[] = [];
+        const sources: Record<string, () => Any> = {
+          "an empty array": () => [],
+          "an empty async generator": () => (async function* () {})(),
+          "an empty stream": () => kit.stream.Readable.from([]),
+          "a stream": () => kit.stream.Readable.from(["x"], { objectMode: false }),
+        };
+        for (const finished of [true, false]) {
+          for (const [label, make] of Object.entries(sources)) {
+            const from = make();
+            if (!finished && NODE_BEFORE_24_22 && !(from instanceof kit.stream.Readable)) continue;
+            const closed = collector(kit).writable;
+            if (finished) closed.end();
+            else closed.destroy();
+            await new Promise((resolve) => closed.once("close", resolve));
+            const outcome = await settledSoon(kit.promises.pipeline(from, closed));
+            intoClosed.push({ label, finished, outcome, sourceDestroyed: from.destroyed });
+          }
         }
         return {
           log,
@@ -521,7 +568,7 @@ await runNamedCases([
           written: chunks.map(String),
           fromStream: fromStream.chunks.map(String),
           closed: [upper.closed, writable.closed],
-          intoFinished,
+          intoClosed,
         };
       });
     },
@@ -677,15 +724,50 @@ await runNamedCases([
     },
   },
   {
-    name: "bytes after the end of the data are passed over, not kept",
+    name: "bytes after the end of the data are passed over, not kept, streamed or not",
     run: async () => {
-      // 16 MiB after a short stream: Node passes over them in milliseconds. Kept and copied again at every 1 KiB step,
-      // 8 MiB of them took 4 s on a Mac, and the time grows with the square of their size.
-      const bytes = Buffer.concat([nodeZlib.deflateRawSync(TEXT), Buffer.alloc(16 * 1024 * 1024)]);
+      // 64 MiB after a short stream: Node passes over them in milliseconds. Kept and copied again at every push, 8 MiB
+      // of them took 4 s streamed on a Mac, 64 MiB 21 s in inflateRawSync, and the time grows with their size squared.
+      const bytes = Buffer.concat([nodeZlib.deflateRawSync(TEXT), Buffer.alloc(64 * 1024 * 1024)]);
       await both(async (kit) => {
-        const started = performance.now();
+        let started = performance.now();
         const chunks = await through(kit, kit.zlib.createInflateRaw(), bytes, 64 * 1024);
-        return { inflated: digest(Buffer.concat(chunks)) === digest(TEXT), quick: performance.now() - started < 4000 };
+        const streamed = {
+          inflated: digest(Buffer.concat(chunks)) === digest(TEXT),
+          quick: performance.now() - started < 4000,
+        };
+        started = performance.now();
+        const whole = kit.zlib.inflateRawSync(bytes);
+        return {
+          streamed,
+          whole: { inflated: digest(whole) === digest(TEXT), quick: performance.now() - started < 4000 },
+        };
+      });
+    },
+  },
+  {
+    name: "a zlib stream destroyed under a write calls back as Node's does",
+    run: async () => {
+      const random = randomBytes(1024 * 1024);
+      const inputs = { createDeflateRaw: random, createInflateRaw: nodeZlib.deflateRawSync(random) };
+      await both(async ({ zlib }) => {
+        const results: Record<string, unknown> = {};
+        for (const [kind, bytes] of Object.entries(inputs) as Array<[keyof typeof inputs, Buffer]>) {
+          for (const when of ["at once", "once its reader is full"]) {
+            const { log, watch } = eventLog();
+            const zstream = zlib[kind]();
+            watch(kind, zstream);
+            zstream.write(bytes, (error) => log.push(`write ${(error as Any)?.code ?? "done"}`));
+            zstream.end(((error?: Any) => log.push(`end ${error?.code ?? "done"}`)) as () => void);
+            // Nobody reads, so the stream works until its readable side is full and then waits for a reader.
+            if (when !== "at once") await new Promise((resolve) => setTimeout(resolve, 50));
+            log.push(`waiting for a reader ${zstream.readableLength > 0}`);
+            zstream.destroy();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            results[`${kind} ${when}`] = log;
+          }
+        }
+        return results;
       });
     },
   },
@@ -849,9 +931,10 @@ await runNamedCases([
             1234,
             12.5,
             -0,
-            { constructor: { name: Symbol("not a name") } },
             Object.create(null),
-            { constructor: { name: "" } },
+            ...(NODE_BEFORE_24_22
+              ? []
+              : [{ constructor: { name: Symbol("not a name") } }, { constructor: { name: "" } }]),
           ].map((value) => outcome(() => new StringDecoder("utf8").write(value as Any))),
         };
       });
