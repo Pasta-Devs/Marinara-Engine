@@ -17,6 +17,9 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
+    // Without a limit of its own, an action that never gets to act takes the whole test's time, and the report says only
+    // that the time ran out. With one it fails with its locator and what it was waiting for.
+    actionTimeout: 30_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -25,7 +28,8 @@ export default defineConfig({
     {
       name: "webkit",
       // With a trace recording, WebKit ends the core page's process in most runs during the long streamed reply (tens
-      // of thousands of WebSocket messages); with none, it never did. The pages' own records still go to test-results.
+      // of thousands of WebSocket messages); with none, it never did. device-core.bed.ts traces the interface's page
+      // alone, which has no WebSocket.
       use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 800 }, trace: "off" },
     },
   ],

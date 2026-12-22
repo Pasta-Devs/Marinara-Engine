@@ -265,10 +265,15 @@ function attach(testInfo: TestInfo) {
   ]);
 }
 
-test.beforeAll(async ({ browser }) => {
+/** Whether the config records no trace of its own here (WebKit), so the bed traces the interface's page. */
+const tracesInterface = (testInfo: TestInfo) => testInfo.project.use.trace === "off";
+
+test.beforeAll(async ({ browser }, testInfo) => {
   bed = await startBed();
   coreContext = await browser.newContext();
   uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // Snapshots of the page around each action, and no pictures, which made a failed test's trace 26 MB instead of 4.
+  if (tracesInterface(testInfo)) await uiContext.tracing.start({ snapshots: true });
   core = await coreContext.newPage();
   ui = await uiContext.newPage();
   watch(core, "core", () => bed.coreUrl);
@@ -291,8 +296,17 @@ test.afterAll(async ({}, testInfo) => {
   await bed?.close();
 });
 
+test.beforeEach(async ({}, testInfo) => {
+  if (tracesInterface(testInfo)) await uiContext.tracing.startChunk({ title: testInfo.title });
+});
+
 test.afterEach(async ({}, testInfo) => {
   await attach(testInfo);
+  // Only a failed test's trace is kept, as retain-on-failure keeps it in Chromium.
+  if (tracesInterface(testInfo)) {
+    const failed = testInfo.status !== testInfo.expectedStatus;
+    await uiContext.tracing.stopChunk(failed ? { path: testInfo.outputPath("interface-trace.zip") } : {});
+  }
 });
 
 test("the core starts on empty files, and the interface draws Home with nothing on either page but what is known", async () => {
