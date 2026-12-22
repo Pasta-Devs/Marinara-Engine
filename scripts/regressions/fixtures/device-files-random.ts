@@ -2,7 +2,8 @@
 // calls on a handful of names, synchronous and asynchronous, with files made readable and let go, made up as it runs
 // on Node's own fs in a folder, each asynchronous call awaited before the next. It then runs on the phone's stand-ins
 // over the in-memory backend twice, its asynchronous calls overlapping: once as made, where every call must answer
-// as on Node and the files must be Node's after every call; and once with the backend refusing calls at random, where
+// as on Node and the files must be Node's after every call; and once with the backend refusing calls at random, some of
+// them after it made their change, as when only the last sync of a folder fails, where
 // after every flush the names, sizes and readable bytes the layer shows must be what the backend holds. A failure
 // names its seed; DEVICE_FILES_SEEDS=from-to (or one number) runs other seeds.
 //
@@ -290,6 +291,14 @@ async function onPhone(options: PhoneRunOptions) {
         return refused;
       }
     : null;
+  backend.refuseAfter = refusals
+    ? (what) => {
+        if (!what.includes(` ${prefix}/`) || what.startsWith("read")) return false;
+        const refused = refusals() < 0.1;
+        if (refused) refusedCalls += 1;
+        return refused;
+      }
+    : null;
   const leases: Array<{ release(): void; paths: string[] }> = [];
   const outcomes: Outcome[] = steps.map((step) =>
     "path" in step || "from" in step ? "pending" : { value: "undefined" },
@@ -384,6 +393,7 @@ async function onPhone(options: PhoneRunOptions) {
     }
   }
   backend.refuse = null;
+  backend.refuseAfter = null;
   // Every file reads what the backend holds, through a lease and asynchronously, and a read error does not outlast a
   // read that worked.
   const files = Object.entries(storedTree(backend, prefix)).flatMap(([path, size]) =>
@@ -461,6 +471,7 @@ export async function runRandomSequences(options: {
       backend.calls.length = 0;
     } catch (error) {
       backend.refuse = null;
+      backend.refuseAfter = null;
       const calls = steps.map((step, index) => `  ${index}: ${JSON.stringify(step)}`).join("\n");
       throw new Error(`random sequence ${seed} failed ${run} (DEVICE_FILES_SEEDS=${seed} runs it alone):\n${calls}`, {
         cause: error,

@@ -15,7 +15,9 @@
 // - a flushed write survives the app being dropped, a refused write reaches the store's flush as a full disk does on
 //   Node, and synchronous changes reach the backend in order, the host's wait ending when they have;
 // - a refused mkdir, rm, rename or write leaves the names and the readable bytes as a failed call leaves Node's disk,
-//   and start-up's message index holds one shard at a time however fast the storage answers.
+//   and start-up's message index holds one shard at a time however fast the storage answers;
+// - a change the storage made and still refused is shown as made, no exclusive create replaces what it left, and a burst
+//   of refusals costs work in line with its length.
 // It also measures what the layer holds: the file list per 1,000 files, and a chat's bytes around its load.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -1556,6 +1558,275 @@ async function main() {
           await again;
           assert.equal(fs.readFileSync(at("log.txt"), "utf8"), "start;a;b;");
           one.release();
+        },
+      },
+      // #11270: the cases #11326 and #11334 left open.
+      {
+        name: "#11270: a burst the storage refuses costs work in line with its length, all of it or every second change",
+        run: async () => {
+          const { backend, phone, fs, flush, at } = await refusingPhone();
+          backend.answerAtOnce = true;
+          /** The reads and changes of a Map while `run` runs: the layer's work, the same on a slow machine as on a fast one. */
+          const workOf = async (run: () => Promise<void>) => {
+            const { get, set } = Map.prototype;
+            let work = 0;
+            Map.prototype.get = function (key) {
+              work += 1;
+              return get.call(this, key);
+            };
+            Map.prototype.set = function (key, value) {
+              work += 1;
+              return set.call(this, key, value);
+            };
+            try {
+              await run();
+            } finally {
+              Map.prototype.get = get;
+              Map.prototype.set = set;
+            }
+            return work;
+          };
+          for (let index = 0; index < 800; index += 1) backend.files.set(`there-${index}`, new Uint8Array(1));
+          const bursts: Record<string, [changes: number, run: (name: string, index: number) => void]> = {
+            writes: [1, (name) => fs.writeFileSync(at(name), "x")],
+            "saves through a temporary name": [2, (name) => phone.atomicWrite.writeFileAtomicSync(at(name), "x")],
+            folders: [1, (name) => fs.mkdirSync(at(name))],
+            "copies of one file": [1, (name) => fs.copyFileSync(at("source.json"), at(name))],
+          };
+          fs.writeFileSync(at("source.json"), "{}");
+          await flush();
+          for (const [what, [changes, run]] of Object.entries(bursts)) {
+            for (const every of [1, 2]) {
+              const work: number[] = [];
+              for (const count of [100, 800]) {
+                let calls = 0;
+                backend.refuse = (call) => !/^(read|list)/u.test(call) && (calls += 1) % every === 0;
+                work.push(
+                  await workOf(async () => {
+                    for (let index = 0; index < count; index += 1) run(`${what}-${every}-${count}-${index}`, index);
+                    const failure = await flush().then(
+                      () => null,
+                      (error: AggregateError) => error,
+                    );
+                    // Every refusal is still reported.
+                    if (every === 1) assert.equal(failure?.errors.length, count * changes);
+                    else assert.ok(failure!.errors.length >= count / 2);
+                  }),
+                );
+                backend.refuse = null;
+              }
+              console.log(
+                `${what}, ${every === 1 ? "each" : "every second change"} refused: ${work[0]} Map calls for 100, ${work[1]} for 800`,
+              );
+              // Eight times the changes: about eight times the work. A walk of what waits at each refusal made it 60.
+              assert.ok(work[1]! < work[0]! * 12, `${what}: ${work[0]} Map calls for 100, ${work[1]} for 800`);
+            }
+          }
+          await flush();
+          assert.deepEqual(
+            fs.readdirSync(at("")).filter((name: string) => !name.startsWith("there-")),
+            [...backend.files.keys(), ...backend.folders]
+              .filter((path) => !path.startsWith("there-") && path !== phone.deviceFiles.TEMPORARY_FOLDER)
+              .sort(),
+          );
+        },
+      },
+      {
+        name: "#11270: no caller has its answer before what an earlier refusal left is shown, and none waits for the whole queue",
+        run: async () => {
+          const { backend, fs, fsp, at } = await refusingPhone();
+          await fsp.writeFile(at("kept.json"), "kept");
+          let sent = 0;
+          backend.refuse = (call) => {
+            sent += 1;
+            return call === "write kept.json";
+          };
+          // A refused write nobody waits for, then changes that are answered while the queue is still long.
+          fs.writeFileSync(at("kept.json"), "refused, and longer");
+          const shown: number[] = [];
+          const answers = Array.from({ length: 40 }, (_, index) =>
+            fsp.writeFile(at(`other-${index}.json`), "x").then(() => shown.push(fs.statSync(at("kept.json")).size)),
+          );
+          const [first] = answers;
+          await first;
+          assert.ok(sent < 30, `the first answer came after ${sent} of 41 changes`);
+          await Promise.all(answers);
+          assert.deepEqual(new Set(shown), new Set([4]), "each caller sees the file as the storage holds it");
+        },
+      },
+      {
+        name: "#11270: a file a waiting rename moves is read from that file, not from another with the same contents",
+        run: async () => {
+          for (const damaged of ["backup.json", "primary.json"]) {
+            const { backend, phone, fs, fsp, flush, at } = await refusingPhone();
+            await fsp.writeFile(at("primary.json"), "rows");
+            await fsp.copyFile(at("primary.json"), at("backup.json"));
+            await fsp.writeFile(at("restored.json"), "old");
+            // The storage lost one of the two copies. Both are moved while the read of the second's new name waits.
+            const lost = [damaged, damaged === "backup.json" ? "restored.json" : "aside.json"];
+            backend.refuse = (call) => lost.some((name) => call === `read ${name}`);
+            const leasing = phone.deviceFiles.makeReadable([at("restored.json")]);
+            fs.renameSync(at("primary.json"), at("aside.json"));
+            fs.renameSync(at("backup.json"), at("restored.json"));
+            const lease = await leasing;
+            const read = () => fs.readFileSync(at("restored.json"), "utf8");
+            for (const when of ["before the renames are sent", "after them"]) {
+              if (damaged === "backup.json") assert.throws(read, { code: "EIO" }, `the lost file says so ${when}`);
+              else assert.equal(read(), "rows", `the sound file is read ${when}`);
+              await flush();
+            }
+            lease.release();
+          }
+        },
+      },
+      {
+        name: "#11270: a new lease reads a file again whose last read failed, though its copy gave the same bytes",
+        run: async () => {
+          const { backend, phone, fs, fsp, at } = await refusingPhone();
+          await fsp.writeFile(at("primary.json"), "rows");
+          await fsp.copyFile(at("primary.json"), at("primary.json.bak"));
+          const both = [at("primary.json"), at("primary.json.bak")];
+          backend.refuse = (call) => call === "read primary.json";
+          const first = await phone.deviceFiles.makeReadable(both);
+          assert.throws(() => fs.readFileSync(at("primary.json")), { code: "EIO" });
+          assert.equal(fs.readFileSync(at("primary.json.bak"), "utf8"), "rows");
+          // Another request waits for the same files while the first still holds them. A copy never stands in for a file
+          // the storage still cannot read.
+          const second = await phone.deviceFiles.makeReadable(both);
+          assert.throws(() => fs.readFileSync(at("primary.json")), { code: "EIO" });
+          // Then the storage answers again.
+          backend.refuse = null;
+          const third = await phone.deviceFiles.makeReadable(both);
+          assert.equal(fs.readFileSync(at("primary.json"), "utf8"), "rows");
+          first.release();
+          second.release();
+          third.release();
+          assert.equal(phone.deviceFiles.deviceFileStats().readableBytes, 0);
+        },
+      },
+      {
+        name: "#11270: an exclusive create never replaces a file a refused change kept at its name or moved there",
+        run: async () => {
+          const { constants } = nodeFs;
+          const creates: Record<string, (phone: Phone, path: string) => void> = {
+            write: ({ fs }, path) => fs.writeFileSync(path, "replaced", { flag: "wx" }),
+            copy: ({ fs }, path) => fs.copyFileSync(`${PHONE_DATA}/source.json`, path, constants.COPYFILE_EXCL),
+          };
+          for (const [what, create] of Object.entries(creates)) {
+            const { backend, phone, fs, fsp, flush, at, stored } = await refusingPhone();
+            const refusedWith = async (...codes: string[]) => {
+              const failure = (await flush().then(
+                () => assert.fail("the flush reports the refusals"),
+                (error: unknown) => error,
+              )) as AggregateError;
+              const given = failure.errors.map(
+                (error: { code: string; syscall: string }) => `${error.syscall} ${error.code}`,
+              );
+              const syscall = what === "write" ? "write" : "copyfile";
+              assert.deepEqual(given, [...codes, `${syscall} EEXIST`], what);
+            };
+            await fsp.writeFile(at("source.json"), "source");
+            // A refused remove keeps the file.
+            await fsp.writeFile(at("kept.json"), "a person's chat");
+            backend.refuse = (call) => call === "remove kept.json";
+            fs.rmSync(at("kept.json"));
+            create(phone, at("kept.json"));
+            await refusedWith("rm EIO");
+            assert.equal(stored("kept.json"), "a person's chat");
+            backend.refuse = null;
+            // A rename whose last sync failed is made: the file is at its new name when the create gets there.
+            backend.refuseAfter = (call) => call.startsWith("rename ");
+            await fsp.writeFile(at("one.json"), "a moved chat");
+            fs.renameSync(at("one.json"), at("two.json"));
+            create(phone, at("three.json"));
+            await assert.rejects(flush(), { code: "EIO", syscall: "rename" });
+            assert.throws(() => create(phone, at("two.json")), { code: "EEXIST" });
+            // The same with the storage failing to say what the rename left, for as long as it does not.
+            await fsp.writeFile(at("four.json"), "another moved chat");
+            let silent = true;
+            backend.refuse = (call) => silent && /^(readPart|list)/u.test(call);
+            fs.renameSync(at("four.json"), at("five.json"));
+            await assert.rejects(flush(), { code: "EIO", syscall: "rename" });
+            create(phone, at("five.json"));
+            await assert.rejects(flush(), { code: "EEXIST" });
+            silent = false;
+            create(phone, at("five.json"));
+            await assert.rejects(flush(), { code: "EEXIST" });
+            assert.deepEqual([stored("two.json"), stored("five.json")], ["a moved chat", "another moved chat"], what);
+            create(phone, at("six.json"));
+            await flush();
+            assert.equal(stored("six.json"), what === "write" ? "replaced" : "source");
+          }
+        },
+      },
+      {
+        name: "#11270: a change the storage made and still refused is shown as made, with the bytes the storage holds",
+        run: async () => {
+          const { backend, phone, fs, fsp, flush, at, stored } = await refusingPhone();
+          const files = [
+            "moved/in.json",
+            "written.json",
+            "new.json",
+            "same.json",
+            "copied.json",
+            "log.txt",
+            "replaced.json",
+          ];
+          await fsp.mkdir(at("folder"));
+          await fsp.writeFile(at("folder/in.json"), "inside");
+          for (const [name, text] of [
+            ["written.json", "old"],
+            ["same.json", "old"],
+            ["copied.json", "old"],
+            ["log.txt", "start;"],
+            ["replaced.json", "old"],
+            ["source.json", "the source"],
+            ["gone.json", "gone"],
+          ]) {
+            await fsp.writeFile(at(name!), text!);
+          }
+          const lease = await phone.deviceFiles.makeReadable(files.map(at));
+          const calls: Array<[string, () => Promise<unknown>]> = [
+            ["rename", () => fsp.rename(at("folder"), at("moved"))],
+            ["rename", () => fsp.rename(at("source.json"), at("replaced.json"))],
+            ["write", () => fsp.writeFile(at("written.json"), "newer")],
+            ["write", () => fsp.writeFile(at("new.json"), "new")],
+            ["write", () => fsp.writeFile(at("same.json"), "new")],
+            ["copyfile", () => fsp.copyFile(at("replaced.json"), at("copied.json"))],
+            ["write", () => fsp.appendFile(at("log.txt"), "added;")],
+            ["rm", () => fsp.rm(at("gone.json"))],
+            ["mkdir", () => fsp.mkdir(at("made"))],
+          ];
+          for (const [syscall, call] of calls) {
+            backend.refuseAfter = (what) => !/^(read|list)/u.test(what);
+            await assert.rejects(call(), { code: "EIO", syscall });
+            backend.refuseAfter = null;
+            const names = (folder: string): string[] =>
+              fs.readdirSync(at(folder), { withFileTypes: true }).flatMap((entry) => {
+                const path = folder ? `${folder}/${entry.name}` : entry.name;
+                return entry.isDirectory() ? [path, ...names(path)] : [`${path} ${fs.statSync(at(path)).size}`];
+              });
+            const held = [...backend.files].map(([path, bytes]) => `${path} ${bytes.byteLength}`);
+            const folders = [...backend.folders].filter((path) => path !== phone.deviceFiles.TEMPORARY_FOLDER);
+            assert.deepEqual(names("").sort(), [...held, ...folders].sort(), `the names after a ${syscall}`);
+            for (const file of files) {
+              if (stored(file) !== null) assert.equal(fs.readFileSync(at(file), "utf8"), stored(file), file);
+            }
+          }
+          assert.deepEqual(files.map(stored), [
+            "inside",
+            "newer",
+            "new",
+            "new",
+            "the source",
+            "start;added;",
+            "the source",
+          ]);
+          // The next append goes after what the refused one left.
+          await fsp.appendFile(at("log.txt"), "more;");
+          assert.equal(stored("log.txt"), "start;added;more;");
+          lease.release();
+          await flush();
         },
       },
       {

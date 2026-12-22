@@ -11,7 +11,8 @@
  * done and on disk, except writePart and setSize, which are on disk once a later sync of the file resolves. A failed
  * call rejects with an Error whose `code` is Node's (ENOENT, EEXIST, EISDIR, ENOTDIR, ENOTEMPTY, ENOSPC, EACCES,
  * EINVAL, EIO). Positions, lengths and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER; anything else, or a
- * part write ending past it, is refused with EINVAL before the path is looked at.
+ * part write ending past it, is refused with EINVAL before the path is looked at. A refused write, copy, remove, rename
+ * or makeFolder changed nothing, or, when only the sync of a folder after it failed, was made whole.
  * @typedef {object} DeviceFileBackend
  * @property {() => Promise<Iterable<DeviceFileEntry>>} list every file and folder, the data folder itself left out
  * @property {(path: string) => Promise<Uint8Array>} read
@@ -27,7 +28,7 @@
  *   name in its folder; the file exists
  * @property {(path: string) => Promise<void>} remove a file, or a folder with everything in it
  * @property {(from: string, to: string) => Promise<void>} rename replaces a file at `to` with a file, an empty folder
- *   with a folder
+ *   with a folder; refused, it leaves both names as they were or the whole move done, never both names or neither
  * @property {(from: string, to: string) => Promise<void>} copy makes or replaces the file `to`, all or nothing, with
  *   the bytes never in the page (if only the sync of `to`'s folder fails, it rejects with `to` holding the copy, as
  *   write does); a folder at either end is refused

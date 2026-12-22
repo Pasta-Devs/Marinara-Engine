@@ -98,7 +98,7 @@ async function waitFor(what, test, timeoutMs = 90_000) {
 /**
  * The page at `origin` in the app's web views through Chrome DevTools, on a local port of its own. `hosts` are the
  * calls the page may make to this script (window.qcHost(name)), such as breaking the app's writes for a case.
- * @param {Record<string, () => void>} hosts @param {string} origin @param {number} port
+ * @param {Record<string, (folder: string) => void>} hosts @param {string} origin @param {number} port
  */
 async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
   const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
@@ -152,10 +152,10 @@ async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
       host.heard += 1;
       if (!host.open) return;
       host.ran += 1;
-      const { id, name } = JSON.parse(message.params.payload);
+      const { id, name, folder } = JSON.parse(message.params.payload);
       let failure = null;
       try {
-        hosts[name]();
+        hosts[name](folder);
       } catch (error) {
         failure = error instanceof Error ? error.message : String(error);
       }
@@ -197,12 +197,21 @@ async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
 
 /**
  * Calls to this script that the cases make from the page: writes and copies fail while files/engine/writing is
- * read-only, and part writes while the data folder and everything in it is.
+ * read-only, and part writes while the data folder and everything in it is. The sync of a folder of the data folder fails
+ * while the app may change it and not open it: the change is made, and then the call is refused.
  */
 const hosts = {
   breakWrites: () => asApp(`chmod 500 ${WRITING} && chmod -R u-w ${DATA}`),
   restoreWrites: () => asApp(`chmod -R u+w ${DATA} && chmod 700 ${WRITING}`),
+  breakFolderSync: (/** @type {string} */ folder) => asApp(`chmod 300 ${inData(folder)}`),
+  // What a folder's refused remove took out of the data folder waits in files/engine/writing for the next start.
+  restoreFolderSync: (/** @type {string} */ folder) => asApp(`chmod 700 ${inData(folder)} && rm -rf ${WRITING}/*`),
 };
+/** A folder the cases made, as a shell command names it. @param {string} folder */
+function inData(folder) {
+  assert.match(folder, /^[a-z0-9-]+(?:\/[a-z0-9-]+)+$/);
+  return `${DATA}/${folder}`;
+}
 
 /** Starts the core's check page and loads the two modules into it, as window.qcFiles and window.qcCases. */
 async function launch() {
@@ -223,9 +232,9 @@ async function launch() {
     window.qcCases = await load(${JSON.stringify(CASES_SOURCE)});
     const waiting = new Map();
     let next = 0;
-    window.qcHost = (name) => new Promise((resolve, reject) => {
+    window.qcHost = (name, folder) => new Promise((resolve, reject) => {
       waiting.set(++next, { resolve, reject });
-      window.qcHostCall(JSON.stringify({ id: next, name }));
+      window.qcHostCall(JSON.stringify({ id: next, name, folder }));
     });
     window.qcHostAnswer = (id, failure) => {
       const call = waiting.get(id);
@@ -465,6 +474,10 @@ async function cases(name, root) {
     const result = await window.qcCases.runCases(window.${name}, {
       root: ${JSON.stringify(root)},
       breakWrites: async () => { await window.qcHost("breakWrites"); return () => window.qcHost("restoreWrites"); },
+      breakFolderSync: async (folder) => {
+        await window.qcHost("breakFolderSync", folder);
+        return () => window.qcHost("restoreFolderSync", folder);
+      },
       log: (line) => lines.push(line),
     });
     return { ...result, lines };
