@@ -84,6 +84,8 @@ const {
   HOST: _host,
   DATA_DIR: _dataDir,
   MARINARA_ENV_FILE: _envFile,
+  FILE_STORAGE_DIR: _storageDir,
+  MARINARA_FILE_STORAGE_DIR: _storageDirAlias,
   SSL_CERT: _sslCert,
   SSL_KEY: _sslKey,
   ENCRYPTION_KEY: _key,
@@ -201,10 +203,15 @@ async function seed(old) {
   const exited = once(server, "close");
   try {
     await Promise.race([answers(origin), exited.then(() => assert.fail(`the old server stopped:\n${output}`))]);
+    return { server, exited, output: () => output, made: await fill(origin) };
   } catch (error) {
     server.kill("SIGKILL");
     throw error;
   }
+}
+
+/** Fills an old install through its server's API: what allThere reads back. @param {string} origin */
+async function fill(origin) {
   const character = await api(origin, "/characters", "POST", { data: { name: "Smoke Alice", first_mes: "Hello." } });
   await api(origin, `/characters/${character.id}/avatar`, "POST", {
     avatar: `data:image/png;base64,${icon.toString("base64")}`,
@@ -230,16 +237,11 @@ async function seed(old) {
     model: "smoke-model",
   });
   return {
-    server,
-    exited,
-    output: () => output,
-    made: {
-      character: /** @type {string} */ (character.id),
-      persona: /** @type {string} */ (persona.id),
-      chat: /** @type {string} */ (chat.id),
-      connection: /** @type {string} */ (connection.id),
-      apiKey,
-    },
+    character: /** @type {string} */ (character.id),
+    persona: /** @type {string} */ (persona.id),
+    chat: /** @type {string} */ (chat.id),
+    connection: /** @type {string} */ (connection.id),
+    apiKey,
   };
 }
 
@@ -314,9 +316,13 @@ function nothingCopied(data) {
  * Runs the app until it exits by itself: a refused --take-over-from.
  * @param {string} profile
  * @param {string[]} args
+ * @param {Record<string, string>} [extra] more environment
  */
-async function runToExit(profile, args) {
-  const child = spawn(packaged, ["--hidden", `--user-data-dir=${profile}`, ...args], { cwd: scratch, env });
+async function runToExit(profile, args, extra = {}) {
+  const child = spawn(packaged, ["--hidden", `--user-data-dir=${profile}`, ...args], {
+    cwd: scratch,
+    env: { ...env, ...extra },
+  });
   let output = "";
   for (const stream of [child.stdout, child.stderr]) stream?.on("data", (chunk) => (output += chunk));
   const code = await Promise.race([once(child, "close").then(([status]) => status), sleep(60_000, "still running")]);
@@ -752,15 +758,21 @@ try {
    * @param {string} name
    * @param {string} folder what the app is asked to copy
    * @param {RegExp} message
-   * @param {{ compare?: string, leaveOut?: (path: string) => boolean, profile?: string }} [options]
+   * @param {object} [options]
+   * @param {string} [options.compare] the folder that must not change, `folder` by default
+   * @param {(path: string) => boolean} [options.leaveOut]
+   * @param {string} [options.profile]
+   * @param {Record<string, string>} [options.env] more environment for the app
+   * @param {string} [options.ownEnv] lines added to the app's .env
    */
   const refused = async (name, folder, message, options = {}) => {
     const compare = options.compare ?? folder;
     const { profile, data } = options.profile
       ? { profile: options.profile, data: join(options.profile, "data") }
       : await profileFor(name);
+    if (options.ownEnv) appendFileSync(join(data, ".env"), options.ownEnv);
     const before = contents(compare, options.leaveOut);
-    const { code, output } = await runToExit(profile, [`--take-over-from=${folder}`]);
+    const { code, output } = await runToExit(profile, [`--take-over-from=${folder}`], options.env);
     assert.equal(code, 2, `${name} is refused with exit code 2:\n${output}`);
     assert.match(output, message);
     nothingCopied(data);
@@ -768,6 +780,13 @@ try {
     console.log(`[takeover] Refused (${name}): ${output.match(message)?.[0]}`);
   };
   await refused("no data", join(scratch, "empty"), /There is no Marinara Engine data in/u);
+
+  // A store that FILE_STORAGE_DIR puts outside the data folder: the server would never open a copy in it.
+  const notHere = /--take-over-from works only in the installed app/u;
+  const store = join(scratch, "store-elsewhere");
+  await refused("FILE_STORAGE_DIR in the environment", a.checkout, notHere, { env: { FILE_STORAGE_DIR: store } });
+  await refused("FILE_STORAGE_DIR in the app's .env", a.checkout, notHere, { ownEnv: `FILE_STORAGE_DIR=${store}\n` });
+  assert.equal(existsSync(store), false, "nothing was copied into the store FILE_STORAGE_DIR names");
 
   const newer = join(scratch, "old-newer-data");
   copyInstall(a.dataDir, newer);

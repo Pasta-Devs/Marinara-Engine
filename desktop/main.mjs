@@ -39,6 +39,7 @@ import {
 } from "node:fs";
 import { createServer, isIP } from "node:net";
 import { dirname, join, resolve } from "node:path";
+import { parseEnv } from "node:util";
 import { readLauncherEnvValue } from "../scripts/read-launcher-env.mjs";
 import {
   chooseServerHeapMb,
@@ -153,6 +154,9 @@ const text = {
   noRoom: (/** @type {string} */ needed, /** @type {string} */ free) =>
     `The copy needs ${needed} of free space on the disk that holds the app's data, and that disk has ${free}. ` +
     "Make room, then try again.",
+  roomUnknown: (/** @type {string} */ detail) =>
+    `Marinara Engine could not read how much free space the disk that holds the app's data has, so it copies ` +
+    `nothing: ${detail}`,
   chooseAnother: "Choose another folder",
   back: "Back",
   foundQuestion: "Copy this data into the app?",
@@ -190,8 +194,8 @@ const text = {
     `These settings still use files in the old install: ${names}. Keep those files, or move them and change the ` +
     `settings in ${file}, before you delete it.`,
   takeOverNotHere:
-    "--take-over-from works only in the installed app, and only when no DATA_DIR or MARINARA_ENV_FILE is set " +
-    "where it starts.",
+    "--take-over-from works only in the installed app, and only when its data stays in its own folder: no DATA_DIR " +
+    "or MARINARA_ENV_FILE where it starts, and no FILE_STORAGE_DIR there or in its .env.",
   takeOverHasData: (/** @type {string} */ folder) => `The app already has data in ${folder}, so it copies nothing.`,
   takeOverNoFolder: "--take-over-from needs a folder: --take-over-from=<folder>",
   ok: "OK",
@@ -773,6 +777,7 @@ const count = (/** @type {number} */ value) => value.toLocaleString("en");
 async function settleFirstRun() {
   if (!choosesOwnData || !dataDir) return takeOverFrom === null || refuse(text.takeOverNotHere);
   if (holdsEngineData(dataDir)) return takeOverFrom === null || refuse(text.takeOverHasData(dataDir));
+  if (storeElsewhere()) return takeOverFrom === null || refuse(text.takeOverNotHere);
   if (removeLeftoverCopy(dataDir)) {
     process.stdout.write(`  [first run] Removed an unfinished copy from ${copyFolderOf(dataDir)}.\n`);
   }
@@ -796,6 +801,21 @@ async function settleFirstRun() {
     }
     if (await chooseAndCopy(dataDir)) return true;
   }
+}
+
+/**
+ * Whether FILE_STORAGE_DIR, in the environment or the app's .env, gives the server a store outside the data folder
+ * (getFileStorageDir in packages/server/src/config/runtime-config.ts): a copy into the data folder would go unused.
+ */
+function storeElsewhere() {
+  /** @type {Record<string, string>} */
+  let own = {};
+  try {
+    own = /** @type {Record<string, string>} */ (parseEnv(readFileSync(envFile, "utf8")));
+  } catch {
+    // No .env yet.
+  }
+  return ["FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR"].some((key) => (process.env[key] ?? own[key])?.trim());
 }
 
 /** Says why the app cannot go on without a dialog (--take-over-from), then quits with this code. */
@@ -908,6 +928,8 @@ function refusalText(refusal) {
       return refusal.address ? text.answering(refusal.address) : text.runningWithData(refusal.folder);
     case "no-room":
       return text.noRoom(size(refusal.needed), size(refusal.free));
+    case "room-unknown":
+      return text.roomUnknown(refusal.detail);
   }
 }
 

@@ -4,13 +4,15 @@
 // the old install. It reads the old data folder and its .env, copies into a folder beside the app's data folder, checks
 // every file as it goes, and one rename puts the whole copy in place. A copy that fails, is cancelled or is cut off by a
 // crash or a power loss leaves that folder behind, never a half copy in the app's data folder, and the next first-run
-// check removes it. This file has no Electron imports: main.mjs asks the questions, shows the progress and has the
-// words, and maps each refusal's reason to them.
+// check removes it. The app's own data folder (its log and settings) is set aside until the copy is in place. This file
+// has no Electron imports: main.mjs asks the questions, shows the progress and has the words, and maps each refusal's
+// reason to them.
 import { createHash } from "node:crypto";
 import {
   closeSync,
   existsSync,
   fsyncSync,
+  mkdirSync,
   openSync,
   readdirSync,
   readFileSync,
@@ -51,7 +53,8 @@ import { parseEnv } from "node:util";
  *   | { reason: "newer-format", found: number, known: number }
  *   | { reason: "overlap", folder: string }
  *   | { reason: "running", folder: string, address: string | null }
- *   | { reason: "no-room", needed: number, free: number }} Refusal
+ *   | { reason: "no-room", needed: number, free: number }
+ *   | { reason: "room-unknown", detail: string }} Refusal
  *
  * @typedef {{ old: OldInstall, plan: CopyPlan, keyFound: boolean }} Prepared
  * @typedef {{ brought: string[], leftOut: string[], stillInOld: string[] }} SettingsBrought
@@ -97,13 +100,29 @@ export function holdsEngineData(dataDir) {
 
 /** The folder beside the app's data folder that a copy goes into until it is whole and checked. @param {string} dataDir */
 export const copyFolderOf = (dataDir) => `${dataDir}.incoming`;
+/**
+ * Where putCopyInPlace keeps the app's data folder, its log and settings only, until the copy is in place.
+ * @param {string} dataDir
+ */
+const previousFolderOf = (dataDir) => `${dataDir}.previous`;
 
 /**
  * Removes what an earlier copy left beside the app's data folder (a crash, a power loss or the app killed while it
- * copied). Returns whether there was something.
+ * copied), and puts back the app's settings that putCopyInPlace had set aside when one stopped it between its two
+ * renames. Returns whether there was a copy.
  * @param {string} dataDir
  */
 export function removeLeftoverCopy(dataDir) {
+  const previous = previousFolderOf(dataDir);
+  if (existsSync(previous) && !holdsEngineData(previous)) {
+    mkdirSync(dataDir, { recursive: true });
+    for (const name of [".env", ".env.timeouts.json"]) {
+      const from = join(previous, name);
+      if (existsSync(from) && !existsSync(join(dataDir, name))) renameSync(from, join(dataDir, name));
+    }
+    // What is left is that start's log: the app has begun a new one in the data folder.
+    rmSync(previous, { recursive: true, force: true, maxRetries: 10 });
+  }
   const folder = copyFolderOf(dataDir);
   if (!existsSync(folder)) return false;
   rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
@@ -337,9 +356,10 @@ function answersAsEngine(address, certificate) {
 /**
  * Everything the copy takes, by walking the old data folder without following a link. Left out: the store's writer
  * lease, the package runtime copies and the packages' links to the server's node_modules (runtime state, which the
- * server makes again), a .env and its saved timeouts at
- * the folder's top (the settings come from the old install's own .env, by the rule in settingsFor), links, and
- * sockets, pipes and devices. A store outside the data folder (FILE_STORAGE_DIR) becomes the copy's storage folder.
+ * server makes again), the names the app keeps for itself at the folder's top (a .env and its saved timeouts, whose
+ * settings come from the old install's own .env by the rule in settingsFor, and logs, where the app's own log goes),
+ * links, and sockets, pipes and devices. A store outside the data folder (FILE_STORAGE_DIR) becomes the copy's
+ * storage folder.
  * @param {OldInstall} old
  * @returns {Promise<CopyPlan>}
  */
@@ -349,7 +369,7 @@ export async function planCopy(old) {
   const storageInside = resolve(old.storageDir) === resolve(old.dataDir, "storage");
   const runtime = ["capability-runtime-snapshots", "storage/.writer-lease"];
   await walk(old.dataDir, "", plan, (to, from) =>
-    [".env", ".env.timeouts.json", ...runtime].includes(to)
+    APP_OWN.has(to) || runtime.includes(to)
       ? true
       : !storageInside && (to === "storage" || isInside(from, resolve(old.storageDir))),
   );
@@ -422,7 +442,7 @@ export async function prepare(picked, { appDataDir, appRoot }) {
   // it opens it, in the copy.
   if (found > known) return { refusal: { reason: "newer-format", found, known } };
   for (const folder of [old.dataDir, old.storageDir]) {
-    if (overlap(folder, appDataDir) || overlap(folder, copyFolderOf(appDataDir))) {
+    if ([appDataDir, copyFolderOf(appDataDir), previousFolderOf(appDataDir)].some((app) => overlap(folder, app))) {
       return { refusal: { reason: "overlap", folder } };
     }
   }
@@ -435,7 +455,12 @@ export async function prepare(picked, { appDataDir, appRoot }) {
   } catch (error) {
     return { refusal: { reason: "unreadable", detail: String(/** @type {Error} */ (error).message ?? error) } };
   }
-  const free = await freeSpace(dirname(appDataDir));
+  let free;
+  try {
+    free = await freeSpace(dirname(appDataDir));
+  } catch (error) {
+    return { refusal: { reason: "room-unknown", detail: String(/** @type {Error} */ (error).message ?? error) } };
+  }
   const needed = roomNeeded(plan.bytes);
   if (free < needed) return { refusal: { reason: "no-room", needed, free } };
   const keyFound =
@@ -471,8 +496,9 @@ export async function copyOldInstall({ old, plan }, { appDataDir, signal, onProg
     let ownEnv = "";
     try {
       ownEnv = readFileSync(join(appDataDir, ".env"), "utf8");
-    } catch {
-      // The app has no .env yet.
+    } catch (error) {
+      // The app has no .env yet. Any other failure stops the copy: the app's .env is replaced by the merged one.
+      if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") throw error;
     }
     const { text, ...brought } = settingsFor(old, appDataDir, ownEnv);
     if (text) await writeFile(join(staging, ".env"), text, { mode: 0o600 });
@@ -493,6 +519,8 @@ export async function copyOldInstall({ old, plan }, { appDataDir, signal, onProg
     // A last look before the copy goes in place: an Engine started during the copy may have written after its files
     // were copied.
     if (await oldEngineRunning(old)) throw new TakeOverError("started");
+    // A cancel during the syncs or that last look still counts: the copy goes in place only when nothing cancelled it.
+    signal.throwIfAborted();
     return brought;
   } catch (error) {
     await rm(staging, { recursive: true, force: true, maxRetries: 10 }).catch(() => undefined);
@@ -615,25 +643,19 @@ const FROM_ROOT = new Set([
   "MULTIPLAYER_SSL_KEY",
   "IMPORT_ALLOWED_ROOTS",
 ]);
+/** Programs, which a name without a folder finds on PATH. */
+const PROGRAMS = new Set(["FFMPEG_PATH", "FFMPEG_COMMAND", "BACKGROUNDREMOVER_COMMAND", "BACKGROUNDREMOVER_PYTHON"]);
 /** Programs and files the server or its helpers open from its working folder, a checkout's packages/server. */
-const FROM_SERVER = new Set([
-  "FFMPEG_PATH",
-  "FFMPEG_COMMAND",
-  "BACKGROUNDREMOVER_COMMAND",
-  "BACKGROUNDREMOVER_PYTHON",
-  "U2NET_PATH",
-  "U2NETP_PATH",
-  "MARINARA_ANDROID_SECRET_FILE",
-]);
+const FROM_SERVER = new Set([...PROGRAMS, "U2NET_PATH", "U2NETP_PATH", "MARINARA_ANDROID_SECRET_FILE"]);
 
 /**
  * The app's .env after the takeover. Its own lines, if it has a .env already, stay first and win. Then every setting of
  * the old .env, except where the data and the .env are and NODE_ENV, which the app sets itself. A setting that names a
  * path is brought as an absolute path to the same file: a relative one is resolved from where the old install read it,
  * and one inside the old data folder names the same file in the copy. A program named without a folder is looked up on
- * PATH and stays as it is. The settings that still name a file in the old install are listed, so the person keeps
- * those files when they delete it. HOST, PORT and TLS come as they were: the app takes the old address, and the old
- * install and the app cannot both run on it.
+ * PATH and stays as it is; a file named without one is in the old server's folder. The settings that still name a file
+ * in the old install are listed, so the person keeps those files when they delete it. HOST, PORT and TLS come as they
+ * were: the app takes the old address, and the old install and the app cannot both run on it.
  * @param {OldInstall} old
  * @param {string} appDataDir
  * @param {string} ownEnv the app's .env, or ""
@@ -664,7 +686,7 @@ export function settingsFor(old, appDataDir, ownEnv) {
       brought = parts
         .map((part) => {
           const path = part.trim();
-          if (!path || (FROM_SERVER.has(key) && !/[\\/]/u.test(path))) return path;
+          if (!path || (PROGRAMS.has(key) && !/[\\/]/u.test(path))) return path;
           const absolute = resolve(FROM_ROOT.has(key) ? old.rootBase : old.serverBase, path);
           const inCopy = sameFileInCopy(absolute);
           if (inCopy === absolute && old.root && isInside(absolute, resolve(old.root))) result.stillInOld.push(key);
@@ -704,21 +726,42 @@ function envLine(key, value) {
 
 /**
  * Puts a copy that copyOldInstall finished in place, with one rename. The app's data folder may be there already with
- * its own log and settings only (checked again here): the .env was merged into the copy, the log moves into it, and
- * the rest goes. Synchronous, so nothing else runs between the steps; main.mjs closes its log file first. On Windows a
- * scanner can hold a file a moment, so a rename is tried again for up to two seconds.
+ * its own log and settings only (checked again here): it is set aside first, and comes back when the rename fails.
+ * Once the copy is in place, the app's log moves into it (the copy has no logs of its own, see planCopy) and the rest
+ * of the set-aside folder goes: its .env was merged into the copy, its saved timeouts copied. A crash between the two
+ * renames leaves the set-aside folder, and the next first run puts its settings back (removeLeftoverCopy).
+ * Synchronous, so nothing else runs between the steps; main.mjs closes its log file first. On Windows a scanner can
+ * hold a file a moment, so a rename is tried again for up to two seconds.
  * @param {string} appDataDir
  */
 export function putCopyInPlace(appDataDir) {
   const staging = copyFolderOf(appDataDir);
-  if (existsSync(appDataDir)) {
+  const previous = previousFolderOf(appDataDir);
+  const setAside = existsSync(appDataDir);
+  if (setAside) {
     if (holdsEngineData(appDataDir)) throw new TakeOverError("app-has-data", appDataDir);
-    const logs = join(appDataDir, "logs");
-    if (existsSync(logs) && !existsSync(join(staging, "logs"))) renameTrying(logs, join(staging, "logs"));
-    rmSync(appDataDir, { recursive: true, force: true, maxRetries: 10 });
+    renameTrying(appDataDir, previous);
   }
-  renameTrying(staging, appDataDir);
-  // The rename itself reaches the disk (macOS and Linux; Windows cannot sync a folder).
+  try {
+    renameTrying(staging, appDataDir);
+  } catch (error) {
+    try {
+      if (setAside) renameTrying(previous, appDataDir);
+    } catch {
+      // The next first run puts the settings back.
+    }
+    throw error;
+  }
+  if (setAside) {
+    try {
+      const logs = join(previous, "logs");
+      if (existsSync(logs)) renameTrying(logs, join(appDataDir, "logs"));
+      rmSync(previous, { recursive: true, force: true, maxRetries: 10 });
+    } catch {
+      // The copy is in place; what could not move stays beside it.
+    }
+  }
+  // The renames reach the disk (macOS and Linux; Windows cannot sync a folder).
   if (process.platform !== "win32") {
     try {
       const folder = openSync(dirname(appDataDir), "r");
