@@ -173,7 +173,7 @@ try {
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
-      files: ["main.mjs"],
+      files: ["main.mjs", "take-over.mjs"],
       extraResources: [
         { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
         {
@@ -185,6 +185,8 @@ try {
         { from: join(root, "packages/client/dist"), to: "packages/client/dist" },
         { from: join(root, "scripts/server-supervisor.mjs"), to: "scripts/server-supervisor.mjs" },
         { from: join(root, "scripts/read-launcher-env.mjs"), to: "scripts/read-launcher-env.mjs" },
+        // The storage format this build reads: the first run refuses to copy data in a newer one (take-over.mjs).
+        { from: join(root, "storage-format.json"), to: "storage-format.json" },
         // The guides the in-app documentation and Professor Mari read; the README's screenshots stay out, as in Docker.
         { from: join(root, "README.md"), to: "README.md" },
         { from: join(root, "docs"), to: "docs", filter: ["**/*", "!screenshots/**"] },

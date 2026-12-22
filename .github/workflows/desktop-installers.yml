@@ -3,8 +3,8 @@ name: Desktop Installers
 # The Electron desktop app's installers (desktop/package.mjs --installers), unsigned, for testing: an NSIS installer
 # on Windows x64, a dmg and a zip on macOS arm64 and x64, an AppImage and a deb on Linux x64. Each job builds the
 # Engine, packages the app with its installers, reports their sizes in the job summary, uploads them as one artifact
-# and installs them the way a person does (desktop/install-smoke.mjs), then runs the packaged smoke test on the
-# installed app. Nothing is published.
+# and installs them the way a person does (desktop/install-smoke.mjs), then runs the packaged smoke test and the
+# first-run smoke test on the installed app. Nothing is published.
 # Runs on a manual run (the branch under "Use workflow from") and on pull requests that change the packaging, the
 # install smoke test or this workflow; the jobs are slow, so other desktop changes run only the Desktop Shell workflow.
 on:
@@ -107,8 +107,8 @@ jobs:
 
       # On Linux without the sysctl step below, as on a stock Ubuntu 24.04: the deb is installed and smoke-tested, and
       # the AppImage is started to see whether its window keeps Chromium's sandbox.
-      - name: Install the app and run the smoke test on it
-        timeout-minutes: 20
+      - name: Install the app and run the smoke tests on it
+        timeout-minutes: 30
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"
