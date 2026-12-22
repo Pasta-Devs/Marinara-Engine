@@ -133,10 +133,23 @@ writeFileSync(
   "utf8",
 );
 
+// The phone's logger writes through the console (pino's browser build), whose methods it keeps when it is made, so
+// they are replaced before the build loads. While a case's phone work runs, every warning and error is kept here
+// instead of printed.
+let logged: string[] | null = null;
+for (const level of ["warn", "error"] as const) {
+  const print = console[level].bind(console);
+  console[level] = (...args: unknown[]) => {
+    if (!logged) return print(...args);
+    logged.push(`${level}: ${args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" ")}`);
+  };
+}
+
 const phone = await buildForPhone(
   { DATA_DIR: dataDir, LOG_LEVEL: "warn", NODE_ENV: "production", MULTIPLAYER_ENABLED: "true" },
   {
     router: "host-router/index.ts",
+    log: "lib/logger.ts",
     errors: "middleware/error-handler.ts",
     routes: "routes/index.ts",
     health: "routes/health.routes.ts",
@@ -153,17 +166,6 @@ const phone = await buildForPhone(
     extensionRuntime: "services/extensions/personal-server-extension-runtime.ts",
   },
 );
-
-// The phone's logger writes through the console (pino's browser build). While a case's phone work runs, every
-// warning and error is kept here instead of printed.
-let logged: string[] | null = null;
-for (const level of ["warn", "error"] as const) {
-  const print = console[level].bind(console);
-  console[level] = (...args: unknown[]) => {
-    if (!logged) return print(...args);
-    logged.push(`${level}: ${args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" ")}`);
-  };
-}
 
 /** Runs `work` and fails if the phone logged a warning or an error meanwhile. */
 async function quietly(work: () => Promise<void>) {
@@ -219,6 +221,17 @@ const invite = (() => {
 
 try {
   await runNamedCases([
+    {
+      name: "a warning or an error the phone logs fails the quiet check",
+      run: async () => {
+        for (const level of ["warn", "error"] as const) {
+          await assert.rejects(
+            quietly(async () => phone.log.logger[level]("A line the check must catch")),
+            /nothing is logged/u,
+          );
+        }
+      },
+    },
     {
       name: "/api/health answers with what a phone knows and leaves out the memory it cannot read",
       run: () =>

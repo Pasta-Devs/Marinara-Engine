@@ -209,9 +209,9 @@ assert.match(
   "settings restart: stamp, then deadline, then close",
 );
 
-const appSource = flatten(readSource("packages/server/src/app.ts"));
+const healthSource = flatten(readSource("packages/server/src/routes/health.routes.ts"));
 assert.match(
-  appSource,
+  healthSource,
   /previousSession: getPreviousSessionStatus\(\), uncleanExitCount: getUncleanExitHistory\(\)\.length,/u,
 );
 
