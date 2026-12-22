@@ -11,7 +11,7 @@ import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";
+import { fileInfoSync, linkInfoSync, readTextFile } from "../../platform/files.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
@@ -44,19 +44,38 @@ async function writeKept(store: Kept): Promise<void> {
   written = Math.max(written, upTo);
 }
 
-function load(space: string): Kept {
-  if (kept?.space === space) return kept;
+// Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and this would take that refusal for no vectors, embed every picture again and
+// write over the file.
+async function readKept(space: string): Promise<Kept> {
   try {
     if (linkInfoSync(VECTORS_FILE)?.isFile) {
-      const parsed = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
+      const parsed = JSON.parse(await readTextFile(VECTORS_FILE)) as Partial<Kept>;
       if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
-        return (kept = { space, vectors: parsed.vectors });
+        return { space, vectors: parsed.vectors };
       }
     }
   } catch {
     // Missing or unreadable: made again.
   }
-  return (kept = { space, vectors: {} });
+  return { space, vectors: {} };
+}
+
+/**
+ * The vectors of `space`, read from the file once. `prepare` changes them before an edit asked for after this call
+ * does: right away when they are in memory, or as they are read. The read waits for the file's turn, so an edit asked
+ * for meanwhile is applied to what it read (editKeptVectors).
+ */
+async function load(space: string, prepare?: (store: Kept) => void): Promise<Kept> {
+  if (kept?.space === space) {
+    prepare?.(kept);
+    return kept;
+  }
+  return inFileTurn(async () => {
+    const store = kept?.space === space ? kept : (kept = await readKept(space));
+    prepare?.(store);
+    return store;
+  });
 }
 
 /**
@@ -66,12 +85,15 @@ function load(space: string): Kept {
 function editKeptVectors(edit: (vectors: Kept["vectors"]) => boolean): Promise<void> {
   // In memory right away, so a reading pass that starts meanwhile sees it; pending until written, so a failed write
   // is tried again with the next warm.
+  const edited = kept;
   if (kept && edit(kept.vectors)) changes += 1;
   return inFileTurn(async () => {
+    // Vectors loaded since this edit was asked for were read before its turn: they get it now.
+    if (kept && kept !== edited && edit(kept.vectors)) changes += 1;
     let onDisk: Partial<Kept> | null = null;
     try {
       if (linkInfoSync(VECTORS_FILE)?.isFile) {
-        onDisk = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
+        onDisk = JSON.parse(await readTextFile(VECTORS_FILE)) as Partial<Kept>;
       }
     } catch {
       onDisk = null;
@@ -130,13 +152,16 @@ function backgroundFile(filename: string): { path: string; stamp: string } | nul
 function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: string[]): void {
   if (warming) return;
   warming = (async () => {
-    const store = load(space);
-    for (const filename of Object.keys(store.vectors)) {
-      if (!filenames.includes(filename)) {
-        delete store.vectors[filename];
-        changes += 1;
+    // Vectors of pictures gone from the library are dropped as the vectors are loaded, before a rename asked for
+    // after this call moves one to a name this list doesn't have.
+    const store = await load(space, (loaded) => {
+      for (const filename of Object.keys(loaded.vectors)) {
+        if (!filenames.includes(filename)) {
+          delete loaded.vectors[filename];
+          changes += 1;
+        }
       }
-    }
+    });
     // Pictures that failed before go after the rest, once their wait is over.
     pictures: for (const pass of ["fresh", "due"] as const) {
       // Due pictures go oldest attempt first, so one that fails again cannot keep the others from their retry.
@@ -203,7 +228,7 @@ export async function rankLibraryBackgroundsByPicture(
   // readBackgroundLibrary already leaves weather and time of day versions out.
   const filenames = library.map((item) => item.filename);
   warm(source, space, filenames);
-  const store = load(space);
+  const store = await load(space);
   // Only vectors of the picture as it is now, copied before the wait with their stamps: a replaced picture waits for
   // its new vector, and one removed meanwhile cannot break the ranking.
   const embedded: Array<{ filename: string; stamp: string; vector: number[] }> = [];

@@ -8,7 +8,7 @@ import {
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { pathExists, readFileBytesSync } from "../../platform/files.js";
+import { pathExists, readFileBytes } from "../../platform/files.js";
 import { extname } from "../../utils/posix-path.js";
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 
@@ -114,18 +114,18 @@ export function buildSpriteExpressionChoices(expressions: string[]): string[] {
  * `linkedFolderIds`: every folder their wardrobe links (#10095). `heldBack` lists the sprites in those the chat
  * doesn't wear, so a plain roll passes over them (see `heldBackSpriteFolderIds`).
  */
-export function listCharacterSprites(
+export async function listCharacterSprites(
   characterId: string,
   options: { link?: WardrobeSpriteLink | null; linkedFolderIds?: readonly string[] | null } = {},
-): {
+): Promise<{
   expressions: string[];
   fullBody: string[];
   automaticFullBody: string[];
   expressionAliases: Record<string, string>;
   fullBodyAliases: Record<string, string>;
   heldBack: string[];
-} | null {
-  const catalog = listSpriteCatalog(characterId);
+} | null> {
+  const catalog = await listSpriteCatalog(characterId);
   const files = narrowSpritesToFolder(catalog, options.link);
   const heldFolders = heldBackSpriteFolderIds(catalog.folders, options.linkedFolderIds, options.link);
   const heldBack = files
@@ -174,17 +174,17 @@ function isSafeSpriteOwnerId(characterId: string): boolean {
  * Read the best full-body sprite to use as an image-generation character reference.
  * Prefers full_neutral, then full_idle/default, then any available full-body sprite.
  */
-export function readPreferredFullBodySpriteBase64(
+export async function readPreferredFullBodySpriteBase64(
   characterId: string | null | undefined,
-): FullBodySpriteReference | null {
+): Promise<FullBodySpriteReference | null> {
   if (!characterId || !isSafeSpriteOwnerId(characterId)) return null;
 
   const dir = dataPath(DATA_DIR, "sprites", characterId);
   if (!pathExists(dir)) return null;
 
   try {
-    const fullBodyFiles = listSpriteCatalog(characterId)
-      .sprites.filter((sprite) => SPRITE_REFERENCE_EXTS.has(extname(sprite.filename).toLowerCase()))
+    const fullBodyFiles = (await listSpriteCatalog(characterId)).sprites
+      .filter((sprite) => SPRITE_REFERENCE_EXTS.has(extname(sprite.filename).toLowerCase()))
       .filter((entry) => entry.expression.toLowerCase().startsWith("full_"));
 
     if (fullBodyFiles.length === 0) return null;
@@ -199,7 +199,7 @@ export function readPreferredFullBodySpriteBase64(
 
     return {
       ...preferred,
-      base64: bytesToBase64(readFileBytesSync(dataPath(DATA_DIR, "sprites", characterId, preferred.filename))),
+      base64: bytesToBase64(await readFileBytes(dataPath(DATA_DIR, "sprites", characterId, preferred.filename))),
     };
   } catch {
     return null;
@@ -209,10 +209,12 @@ export function readPreferredFullBodySpriteBase64(
 /**
  * List sprites for multiple characters, returning a map of name → sprite info.
  */
-export function listPartySprites(characters: Array<{ id: string; name: string }>): CharacterSpriteInfo[] {
+export async function listPartySprites(
+  characters: Array<{ id: string; name: string }>,
+): Promise<CharacterSpriteInfo[]> {
   const result: CharacterSpriteInfo[] = [];
   for (const char of characters) {
-    const sprites = listCharacterSprites(char.id);
+    const sprites = await listCharacterSprites(char.id);
     if (sprites) {
       result.push({
         name: char.name,

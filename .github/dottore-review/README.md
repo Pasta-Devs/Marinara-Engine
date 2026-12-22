@@ -393,9 +393,12 @@ read tools whose reply runs into `max_tokens` is sent again at the next lower ef
 `low`, because its thinking grew with the changed code one call had to cover more than it fell with effort (#10876):
 in place of that resend, or after a cap at `low` or with no effort set, the packet's files are cut in two by changed
 lines, in path order, and two finders review one part each at `low` (or with no effort), at once, with the same
-bundle in view; the log names the parts. A packet with one changed file is sent whole at `low` as before. Each resend
-or part gets a box of its own and starts only before the role's deadline; a part due to start after it sends nothing
-and fails the review with the part named. A reply capped at `low`, with no effort set, or once the deadline has passed
+bundle in view; the log names the parts. A reply takes about as long to think to the cap at any effort, 8 to 10
+minutes for Sonnet 5.5. If a resend as slow as the capped reply would end after the finder's deadline, the parts are
+sent at once in place of the resend, and the log says it was skipped for lack of time. A packet with one changed file
+is sent whole at `low` as before. Each resend or part gets a box of its own and starts only before the role's
+deadline, even when the capped reply ran past its own box; a part due to start after the deadline sends nothing and
+fails the review with the part named. A reply capped at `low`, with no effort set, or once the deadline has passed
 fails the review, and the error names the effort of the last reply and, for a finder part, the part. A reply that stops
 at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the same effort after
 the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,

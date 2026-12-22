@@ -106,7 +106,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!ownerParams.safeParse(req.params).success || !body.success)
       return reply.code(400).send({ error: "Invalid sprite folder" });
     return withSpriteCatalogLock(req.params.characterId, async () => {
-      const catalog = readSpriteCatalog(req.params.characterId);
+      const catalog = await readSpriteCatalog(req.params.characterId);
       if (
         catalog.folders.some(
           (folder) =>
@@ -127,7 +127,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!ownerParams.safeParse(req.params).success || !body.success)
       return reply.code(400).send({ error: "Invalid sprite folder order" });
     return withSpriteCatalogLock(req.params.characterId, async () => {
-      const catalog = readSpriteCatalog(req.params.characterId);
+      const catalog = await readSpriteCatalog(req.params.characterId);
       const folders = catalog.folders.filter((folder) => folder.category === body.data.category);
       const ids = new Set(body.data.orderedIds);
       if (
@@ -157,7 +157,7 @@ export async function spritesRoutes(app: FastifyInstance) {
       if (!ownerParams.safeParse(req.params).success || !body.success)
         return reply.code(400).send({ error: "Invalid sprite folder" });
       return withSpriteCatalogLock(req.params.characterId, async () => {
-        const catalog = readSpriteCatalog(req.params.characterId);
+        const catalog = await readSpriteCatalog(req.params.characterId);
         const folder = catalog.folders.find((entry) => entry.id === req.params.folderId);
         if (!folder) return reply.code(404).send({ error: "Sprite folder not found" });
         if (
@@ -182,7 +182,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     async (req, reply) => {
       if (!ownerParams.safeParse(req.params).success) return reply.code(400).send({ error: "Invalid sprite owner" });
       return withSpriteCatalogLock(req.params.characterId, async () => {
-        const catalog = readSpriteCatalog(req.params.characterId);
+        const catalog = await readSpriteCatalog(req.params.characterId);
         if (!catalog.folders.some((folder) => folder.id === req.params.folderId))
           return reply.code(404).send({ error: "Sprite folder not found" });
         catalog.folders = catalog.folders.filter((folder) => folder.id !== req.params.folderId);
@@ -200,8 +200,8 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!ownerParams.safeParse(req.params).success || !body.success)
       return reply.code(400).send({ error: "Invalid sprite move" });
     return withSpriteCatalogLock(req.params.characterId, async () => {
-      const catalog = readSpriteCatalog(req.params.characterId);
-      const sprites = listSpriteInfos(req.params.characterId);
+      const catalog = await readSpriteCatalog(req.params.characterId);
+      const sprites = await listSpriteInfos(req.params.characterId);
       if (body.data.folderId && !catalog.folders.some((folder) => folder.id === body.data.folderId))
         return reply.code(404).send({ error: "Sprite folder not found" });
       if (body.data.expressions.some((expression) => !sprites.some((sprite) => sprite.expression === expression)))
@@ -251,7 +251,7 @@ export async function spritesRoutes(app: FastifyInstance) {
    */
   app.post<{ Params: { characterId: string } }>("/:characterId/export", async (req, reply) => {
     try {
-      const { folderName, archive } = exportSprites(
+      const { folderName, archive } = await exportSprites(
         req.params.characterId,
         req.body as { expressions?: unknown; folderName?: unknown },
       );
@@ -304,7 +304,7 @@ export async function spritesRoutes(app: FastifyInstance) {
       palette?: string[];
       alphaThreshold?: number;
     };
-    const resolved = resolveReferenceImageBase64(body.imageBase64);
+    const resolved = await resolveReferenceImageBase64(body.imageBase64);
     if (!resolved) {
       return reply.status(400).send({ error: "imageBase64 is required (data URL or raw base64)" });
     }

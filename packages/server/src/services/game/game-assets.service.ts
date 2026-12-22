@@ -284,7 +284,7 @@ export function createGameAssets(db: DB) {
         const originalIllustration = input.illustration as SceneIllustrationRequest;
         const illustrationReviewKey =
           originalIllustration.slug || originalIllustration.reason || originalIllustration.prompt.slice(0, 80);
-        const appearanceContextAssets = collectIllustrationCharacterAssets({
+        const appearanceContextAssets = await collectIllustrationCharacterAssets({
           illustration: originalIllustration,
           characterNames: originalIllustration.characters ?? [],
           trackedNpcs: [],
@@ -331,7 +331,7 @@ export function createGameAssets(db: DB) {
           chatId: input.chatId,
           projection: ownerSpatialProjection?.ownerMode === "game" ? ownerSpatialProjection : null,
         });
-        const characterIllustrationAssets = collectIllustrationCharacterAssets({
+        const characterIllustrationAssets = await collectIllustrationCharacterAssets({
           illustration,
           characterNames: illustration.characters ?? [],
           trackedNpcs: [],
@@ -404,18 +404,18 @@ export function createGameAssets(db: DB) {
       const currentNpcs = (meta.gameNpcs as GameNpc[]) ?? [];
       const existingNpcAvatarByName = new Map<string, string>();
       for (const currentNpc of currentNpcs) {
-        addExistingNpcAvatar(existingNpcAvatarByName, currentNpc.name, currentNpc.avatarUrl);
+        await addExistingNpcAvatar(existingNpcAvatarByName, currentNpc.name, currentNpc.avatarUrl);
       }
 
       const latestState = await createGameStateStorage(db).getLatest(input.chatId);
       const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(latestState?.presentCharacters) ?? [];
       for (const presentCharacter of presentCharacters) {
-        addExistingNpcAvatar(existingNpcAvatarByName, presentCharacter.name, presentCharacter.avatarPath);
+        await addExistingNpcAvatar(existingNpcAvatarByName, presentCharacter.name, presentCharacter.avatarPath);
       }
 
       for (const npc of input.npcsNeedingAvatars) {
         const generatedAvatarUrl = buildNpcAvatarUrl(input.chatId, npc.name);
-        addExistingNpcAvatar(existingNpcAvatarByName, npc.name, generatedAvatarUrl);
+        await addExistingNpcAvatar(existingNpcAvatarByName, npc.name, generatedAvatarUrl);
       }
 
       const charAvatarByName = await loadGameAvatarLookup(meta, parseChatCharacterIds(chat.characterIds));
@@ -763,7 +763,7 @@ export function createGameAssets(db: DB) {
           const originalIllustration = input.illustration as SceneIllustrationRequest;
           const illustrationReviewKey =
             originalIllustration.slug || originalIllustration.reason || originalIllustration.prompt.slice(0, 80);
-          const appearanceContextAssets = collectIllustrationCharacterAssets({
+          const appearanceContextAssets = await collectIllustrationCharacterAssets({
             illustration: originalIllustration,
             characterNames: originalIllustration.characters ?? [],
             trackedNpcs: [],
@@ -815,7 +815,7 @@ export function createGameAssets(db: DB) {
             chatId: input.chatId,
             projection: ownerSpatialProjection?.ownerMode === "game" ? ownerSpatialProjection : null,
           });
-          const characterIllustrationAssets = collectIllustrationCharacterAssets({
+          const characterIllustrationAssets = await collectIllustrationCharacterAssets({
             illustration,
             characterNames: illustration.characters ?? [],
             trackedNpcs: [],
@@ -945,18 +945,18 @@ export function createGameAssets(db: DB) {
         const currentNpcs = (latestMeta.gameNpcs as GameNpc[]) ?? [];
         const existingNpcAvatarByName = new Map<string, string>();
         for (const currentNpc of currentNpcs) {
-          addExistingNpcAvatar(existingNpcAvatarByName, currentNpc.name, currentNpc.avatarUrl);
+          await addExistingNpcAvatar(existingNpcAvatarByName, currentNpc.name, currentNpc.avatarUrl);
         }
 
         const latestState = await createGameStateStorage(db).getLatest(input.chatId);
         const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(latestState?.presentCharacters) ?? [];
         for (const presentCharacter of presentCharacters) {
-          addExistingNpcAvatar(existingNpcAvatarByName, presentCharacter.name, presentCharacter.avatarPath);
+          await addExistingNpcAvatar(existingNpcAvatarByName, presentCharacter.name, presentCharacter.avatarPath);
         }
 
         for (const npc of input.npcsNeedingAvatars) {
           const generatedAvatarUrl = buildNpcAvatarUrl(input.chatId, npc.name);
-          addExistingNpcAvatar(existingNpcAvatarByName, npc.name, generatedAvatarUrl);
+          await addExistingNpcAvatar(existingNpcAvatarByName, npc.name, generatedAvatarUrl);
         }
 
         const charAvatarByName = await loadGameAvatarLookup(

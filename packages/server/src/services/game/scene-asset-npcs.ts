@@ -176,15 +176,19 @@ export function resolveNpcPortraitAppearance(
   return parts.join(" ");
 }
 
-function hasReadableAvatar(avatarUrl: string | null | undefined): avatarUrl is string {
-  return !!avatarUrl && !!readAvatarBase64(avatarUrl);
+async function hasReadableAvatar(avatarUrl: string | null | undefined): Promise<boolean> {
+  return !!avatarUrl && !!(await readAvatarBase64(avatarUrl));
 }
 
-export function addExistingNpcAvatar(avatarByName: Map<string, string>, name: unknown, avatarUrl: unknown): void {
+export async function addExistingNpcAvatar(
+  avatarByName: Map<string, string>,
+  name: unknown,
+  avatarUrl: unknown,
+): Promise<void> {
   if (typeof name !== "string" || typeof avatarUrl !== "string") return;
   const normalizedName = normalizeJournalMatch(name);
   const normalizedAvatarUrl = avatarUrl.trim();
-  if (!normalizedName || !normalizedAvatarUrl || !hasReadableAvatar(normalizedAvatarUrl)) return;
+  if (!normalizedName || !normalizedAvatarUrl || !(await hasReadableAvatar(normalizedAvatarUrl))) return;
   avatarByName.set(normalizedName, normalizedAvatarUrl);
 }
 

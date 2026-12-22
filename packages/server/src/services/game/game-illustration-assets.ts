@@ -365,7 +365,10 @@ export async function addPersonaIllustrationAssets(
     useCharacterSheetAsReference: persona.useCharacterSheetAsReference === true,
     personaGallery,
     // Preserve storyboard's existing full-body-sprite priority when no sheet is selected.
-    loaders: { avatar: () => undefined, sprite: () => readPreferredFullBodySpriteBase64(persona.id)?.base64 },
+    loaders: {
+      avatar: () => undefined,
+      sprite: async () => (await readPreferredFullBodySpriteBase64(persona.id))?.base64,
+    },
   });
   if (preferredReference) {
     addNameLookupEntry(maps.charReferenceByName, name, preferredReference.base64);
@@ -524,7 +527,7 @@ export async function buildStoryboardCharacterContext(args: {
   return { ...maps, allowedCharacterNames: cappedAllowedCharacterNames, personaName, trackedNpcs };
 }
 
-export function collectIllustrationCharacterAssets(opts: {
+export async function collectIllustrationCharacterAssets(opts: {
   illustration: SceneIllustrationRequest;
   characterNames: string[];
   trackedNpcs: Array<Record<string, unknown>>;
@@ -537,7 +540,7 @@ export function collectIllustrationCharacterAssets(opts: {
   includeReferenceImages?: boolean;
   includeCharacterDescriptions?: boolean;
   maxReferenceImages?: number;
-}): IllustrationCharacterAssets {
+}): Promise<IllustrationCharacterAssets> {
   const npcAvatarByName = new Map<string, string>();
   const npcDescriptionByName = new Map<string, string>();
   // The player's own look for an NPC (#10908) comes before any other text for their name, as a card's Image
@@ -615,7 +618,7 @@ export function collectIllustrationCharacterAssets(opts: {
       } else {
         const avatarPath =
           findCharAvatarFuzzy(name, opts.charAvatarByName) ?? findCharAvatarFuzzy(name, npcAvatarByName);
-        const base64 = avatarPath && !seen.has(avatarPath) ? readAvatarBase64(avatarPath) : undefined;
+        const base64 = avatarPath && !seen.has(avatarPath) ? await readAvatarBase64(avatarPath) : undefined;
         if (avatarPath && base64 && references.length < maxReferenceImages) {
           seen.add(avatarPath);
           references.push(base64);

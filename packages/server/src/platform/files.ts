@@ -1,19 +1,16 @@
 // Plain file work for logic that needs a file or folder but nothing more (#10605): whether it exists, its text or
 // bytes, its first bytes, text added to its end, the entries in a folder, its size and time, whether it is a link,
 // free disk space, making a folder, copying, linking, renaming and removing a file or folder. Each function wraps one
-// Node call (readFileHeadSync opens, reads and closes) and keeps its behaviour, so a call that threw before still
+// Node call (readFileHead opens, reads and closes) and keeps its behaviour, so a call that threw before still
 // throws. Writes that need a temporary name and a rename, owner-only modes or link checks keep their own module in this
 // folder.
 import {
-  closeSync,
   constants,
   existsSync,
   lstatSync,
   mkdirSync,
-  openSync,
   readdirSync,
   readFileSync,
-  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -133,24 +130,20 @@ export function openFileForReading(path: string) {
   return open(path, "r");
 }
 
-export function readFileBytesSync(path: string): Uint8Array {
-  return readFileSync(path);
+export function readFileBytes(path: string): Promise<Uint8Array> {
+  return readFile(path);
 }
 
 /** The file's first `length` bytes, read without the rest; zero bytes stand in past the end of a shorter file. */
-export function readFileHeadSync(path: string, length: number): Buffer {
+export async function readFileHead(path: string, length: number): Promise<Buffer> {
   const header = Buffer.alloc(length);
-  const fd = openSync(path, "r");
+  const handle = await open(path, "r");
   try {
-    readSync(fd, header, 0, header.length, 0);
+    await handle.read(header, 0, header.length, 0);
   } finally {
-    closeSync(fd);
+    await handle.close();
   }
   return header;
-}
-
-export function readFileBytes(path: string): Promise<Uint8Array> {
-  return readFile(path);
 }
 
 /** The names in a folder, without the folder's path. */

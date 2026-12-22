@@ -86,16 +86,20 @@ try {
     const response = await app.inject({ method: "GET", url: `/api/characters/${linkedOwner}/${suffix}` });
     assert.equal(response.statusCode, 500, "export must refuse a linked owner directory");
   }
+  const spriteExport = await app.inject({ method: "POST", url: `/api/sprites/${linkedOwner}/export`, payload: {} });
+  assert.equal(spriteExport.statusCode, 500, "a sprite export must refuse a linked owner directory, not answer empty");
   const { listCharacterSprites, listPartySprites } =
     await import("../../../packages/server/src/services/game/sprite.service.js");
   const { listSpriteCatalog } = await import("../../../packages/server/src/services/sprites/sprite-catalog.js");
-  assert.equal(listCharacterSprites("../outside"), null);
+  assert.equal(await listCharacterSprites("../outside"), null);
   assert.deepEqual((await app.inject({ method: "GET", url: `/api/sprites/${linkedOwner}` })).json(), []);
   assert.deepEqual(
-    listPartySprites([
-      { id: linkedOwner, name: "Unavailable" },
-      { id: "valid-character", name: "Available" },
-    ]).map((owner) => owner.name),
+    (
+      await listPartySprites([
+        { id: linkedOwner, name: "Unavailable" },
+        { id: "valid-character", name: "Available" },
+      ])
+    ).map((owner) => owner.name),
     ["Available"],
   );
   const { logger } = await import("../../../packages/server/src/lib/logger.js");
@@ -107,12 +111,12 @@ try {
   }) as typeof logger.warn;
   try {
     resetRateLimitedLogs();
-    assert.equal(listSpriteCatalog("valid-character").sprites.length, 1);
-    assert.equal(listSpriteCatalog("valid-character").sprites.length, 1);
+    assert.equal((await listSpriteCatalog("valid-character")).sprites.length, 1);
+    assert.equal((await listSpriteCatalog("valid-character")).sprites.length, 1);
     const another = join(process.env.DATA_DIR, "sprites", "another");
     mkdirSync(another);
     writeFileSync(join(another, "catalog.json"), "{broken");
-    listSpriteCatalog("another");
+    await listSpriteCatalog("another");
     assert.equal(warnings.length, 2, "each damaged owner logs once per window");
   } finally {
     logger.warn = originalWarn;
@@ -129,7 +133,7 @@ try {
   syncBuiltinESMExports();
   try {
     assert.deepEqual(
-      listSpriteCatalog("valid-character").sprites.map((sprite) => sprite.expression),
+      (await listSpriteCatalog("valid-character")).sprites.map((sprite) => sprite.expression),
       ["survivor"],
       "a disappearing file must not abort the other files",
     );
