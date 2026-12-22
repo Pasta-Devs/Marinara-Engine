@@ -137,20 +137,20 @@ export async function prepareMove(picked, { dataDir, storageDir, programFolder, 
   if (placeIn(programFolder, to) !== null) {
     return { refusal: { reason: "in-program", folder: to, program: programFolder } };
   }
+  const beside = dirname(to);
   /** @type {string[] | null} */
   let names = null;
+  // The copy is made beside the new place and renamed onto it, which the top of a drive does not allow.
+  let top = beside === to;
   try {
     names = await readdir(to);
+    top ||= (await stat(to)).dev !== (await stat(beside)).dev || cannotMakeFolderIn(beside) !== null;
   } catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") {
+    if (names || /** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") {
       return { refusal: { reason: "unreadable", folder: to, detail: messageOf(error) } };
     }
   }
-  const beside = dirname(to);
   if (names) {
-    // The copy is made beside the new place and renamed onto it, which the top of a drive does not allow.
-    const top =
-      beside === to || (await stat(to)).dev !== (await stat(beside)).dev || cannotMakeFolderIn(beside) !== null;
     if (names.length > 0 || top) {
       const detail = cannotMakeFolderIn(to);
       if (detail) return { refusal: { reason: "unwritable", folder: to, detail } };

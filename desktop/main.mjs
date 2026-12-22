@@ -1607,8 +1607,10 @@ async function settleOldFolder(old, inUse) {
     delete settings.oldDataDir;
     saveSettings();
   };
-  // Gone already, or in use again: there is nothing to ask about, and nothing the app may remove.
-  if (!existsSync(old) || overlap(old, inUse)) return forget();
+  // Gone already, or the folder or the store in use is in it: there is nothing the app may remove. Looked at again
+  // after the answer, which can take a while.
+  const nothingToRemove = () => !existsSync(old) || overlap(old, inUse) || placeIn(old, storeOf(inUse)) !== null;
+  if (nothingToRemove()) return forget();
   let answer = removeOldData;
   if (!quiet) {
     const found = await measure(old);
@@ -1636,6 +1638,7 @@ async function settleOldFolder(old, inUse) {
     forget();
     return tell("info", text.oldKept, text.oldKeptDetail(old));
   }
+  if (nothingToRemove()) return forget();
   const store = storeOf(old);
   if (placeIn(old, store) !== null && holdsLease({ storageDir: store })) {
     return tell("warning", text.oldInUse, text.oldInUseDetail(old));
@@ -1731,7 +1734,13 @@ async function moveWithoutDialogs(/** @type {string} */ folder) {
   if ("refusal" in place) return refuse(`${text.cannotMove}. ${placeRefusalText(place.refusal)}`);
   if ("offer" in place) return refuse(`${text.cannotMove}. ${offerText(place)}`);
   process.stdout.write(`  [data folder] ${moveLines(from, place.to, place.size).join("\n  [data folder] ")}\n`);
-  const plan = await planMove(from, storeOf(from));
+  /** @type {import("./take-over.mjs").CopyPlan} */
+  let plan;
+  try {
+    plan = await planMove(from, storeOf(from));
+  } catch (error) {
+    return refuse(`${text.notMoved}. ${text.copyError(String(/** @type {Error} */ (error)?.message ?? error))}`, 1);
+  }
   move = { from, to: place.to, placed: false };
   const outcome = await copyToNewPlace(move, plan, tenthsToStdout(plan, "data folder"));
   if (outcome === "done") return true;
