@@ -180,6 +180,7 @@ const text = {
   fileChanged: (/** @type {string} */ file) =>
     `${file} changed while it was being copied, so Marinara Engine may be running. Close it, then try again.`,
   fileDiffers: (/** @type {string} */ file) => `The copy of ${file} does not match the original.`,
+  copyError: (/** @type {string} */ detail) => `Marinara Engine could not copy a file: ${detail}.`,
   startedDuringCopy: "Marinara Engine started while the data was being copied. Close it, then try again.",
   copied: "Your data is in the app",
   copiedDetail: (/** @type {string} */ from) =>
@@ -1019,7 +1020,8 @@ async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
     } catch {
       // The next start removes it.
     }
-    if (!(error instanceof TakeOverError)) return String(/** @type {Error} */ (error)?.message ?? error);
+    if (!(error instanceof TakeOverError))
+      return text.copyError(String(/** @type {Error} */ (error)?.message ?? error));
     if (error.reason === "changed") return text.fileChanged(error.path);
     if (error.reason === "different") return text.fileDiffers(error.path);
     if (error.reason === "started") return text.startedDuringCopy;

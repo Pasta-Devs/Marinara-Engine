@@ -432,7 +432,7 @@ async function allThere(origin, made) {
 
 /**
  * The stub that answers the dialogs in the app's own process, in order, and records what they showed. It keeps every
- * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel as soon as that window has its page.
+ * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel once 20 files are copied.
  */
 const stub = join(scratch, "dialog-stub.cjs");
 writeFileSync(
@@ -468,10 +468,14 @@ app.on("browser-window-created", (_event, window) => {
   window.webContents.once("did-finish-load", () => {
     if (cancelled || !window.webContents.getURL().startsWith("data:")) return;
     cancelled = true;
-    let copied = 0;
-    try { copied = files(data() + ".incoming"); } catch {}
-    record({ cancelledAt: copied });
-    void window.webContents.executeJavaScript("document.getElementById('cancel').click()");
+    const timer = setInterval(() => {
+      let copied = 0;
+      try { copied = files(data() + ".incoming"); } catch {}
+      if (copied < 20) return;
+      clearInterval(timer);
+      record({ cancelledAt: copied });
+      void window.webContents.executeJavaScript("document.getElementById('cancel').click()");
+    }, 5);
   });
 });
 `,
@@ -625,7 +629,7 @@ try {
       "Copy this data into the app?",
       "Your data is in the app",
     ]);
-    assert.match(messages[5], /^cancelled at \d+ files$/u);
+    assert.ok(shown[5].cancelledAt >= 20, `the copy was cancelled part-way: ${messages[5]}`);
     assert.match(shown[2].detail, /There is no Marinara Engine data in/u);
     assert.equal(shown[3].defaultPath, empty, "the picker opens where the person was");
     assert.match(shown[4].detail, /Links are left out, because the app never follows one: outside-f/u);
@@ -702,7 +706,7 @@ try {
     unchanged(beforeData, contents(b.dataDir), "--take-over-from (the data folder DATA_DIR names)");
     console.log(
       "[takeover] --take-over-from brought ENCRYPTION_KEY and the data a relative DATA_DIR named; a DATA_DIR line in " +
-        `the app's .env moved nothing at a reload or a new start. The log: ${/\[env\] The desktop app[^\n]*/u.exec(again.output())?.[0]}`,
+        `the app's .env moved nothing at a reload or a new start. The log: ${/\[env\] The desktop app[^"\n]*/u.exec(again.output())?.[0]}`,
     );
   }
 
@@ -859,7 +863,12 @@ try {
 } catch (error) {
   process.exitCode = 1;
   console.error(error);
-  if (running) console.error(`[takeover] The app's output:\n${running.output()}`);
+  if (running) {
+    // An app whose server stopped says why and quits: give it a moment, so its output ends with that.
+    running.socket.close();
+    const code = await Promise.race([running.closed, sleep(5_000, "still running")]);
+    console.error(`[takeover] The app's output (exit: ${code}):\n${running.output()}`);
+  }
 } finally {
   if (running && running.child.exitCode === null) {
     running.socket.close();
