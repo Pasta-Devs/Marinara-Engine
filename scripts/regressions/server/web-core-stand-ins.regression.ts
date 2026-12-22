@@ -24,7 +24,12 @@ const path = await import(`${SERVER_SRC}platform-web/node/path.js`);
 const url = await import(`${SERVER_SRC}platform-web/node/url.js`);
 const util = await import(`${SERVER_SRC}platform-web/node/util.js`);
 const globals = await import(`${SERVER_SRC}platform-web/node/globals.js`);
-const { Buffer: WebBuffer, process: webProcess, setImmediate: webSetImmediate } = globals;
+const {
+  Buffer: WebBuffer,
+  process: webProcess,
+  setImmediate: webSetImmediate,
+  clearImmediate: webClearImmediate,
+} = globals;
 const computer = {
   crypto: await import(`${SERVER_SRC}utils/crypto.js`),
   sha256: await import(`${SERVER_SRC}utils/sha256.js`),
@@ -802,6 +807,78 @@ try {
         });
         assert.deepEqual(order, ["caller", "callback"]);
         assert.deepEqual(args, [1, "two"]);
+      },
+    },
+    {
+      name: "setImmediate runs as Node's: in order, one a task after the task's microtasks, cleared, and starving no timer",
+      run: async () => {
+        type Set = (callback: () => void) => unknown;
+        type Clear = (immediate: unknown) => void;
+        /** The same script on Node's immediates and on the stand-in's. */
+        const immediateFacts = async (set: Set, clear: Clear) => {
+          const order: string[] = [];
+          await new Promise<void>((resolve) => {
+            set(() => {
+              order.push("a");
+              queueMicrotask(() => order.push("a's microtask"));
+              set(() => {
+                order.push("e, set by a");
+                resolve();
+              });
+              clear(cleared);
+            });
+            set(() => order.push("b"));
+            const cleared = set(() => order.push("c, cleared by a"));
+            clear(set(() => order.push("d, cleared at once")));
+            for (const nothing of [undefined, null, {}, 1]) clear(nothing);
+            queueMicrotask(() => order.push("the setting task's microtask"));
+          });
+          // A timer due 20 ms into a chain of 10,000 immediates, each of which sets the next and works 50 µs. Node hands
+          // a port up to 1,000 messages a turn, 50 ms of them, as a WebKit worker hands every message waiting before
+          // a timer: the timer runs on time only if the immediates wait for it.
+          let ran = 0;
+          let timerAt = -1;
+          let late = Infinity;
+          const began = performance.now();
+          const due = began + 20;
+          const timer = setTimeout(() => {
+            timerAt = ran;
+            late = performance.now() - due;
+          }, 20);
+          await new Promise<void>((resolve) => {
+            const step = () => {
+              ran += 1;
+              const until = performance.now() + 0.05;
+              while (performance.now() < until);
+              if (ran < 10_000) set(step);
+              else resolve();
+            };
+            set(step);
+          });
+          const chainMs = performance.now() - began;
+          clearTimeout(timer);
+          return { order, timerFired: timerAt > 0 && timerAt < 10_000, timerAt, late, chainMs };
+        };
+        const onNode = await immediateFacts(setImmediate, clearImmediate as Clear);
+        const onPhone = await immediateFacts(webSetImmediate as Set, webClearImmediate as Clear);
+        for (const [side, facts] of [
+          ["Node", onNode],
+          ["the phone's", onPhone],
+        ] as const) {
+          console.log(
+            `${side} immediates: a timer due 20 ms into the chain ran ${facts.late.toFixed(1)} ms late, after ` +
+              `${facts.timerAt} of 10,000; the chain took ${Math.round(facts.chainMs)} ms`,
+          );
+        }
+        assert.deepEqual(onPhone.order, onNode.order);
+        assert.deepEqual(onPhone.order, ["the setting task's microtask", "a", "a's microtask", "b", "e, set by a"]);
+        assert.equal(onPhone.timerFired, true, "the timer ran during the chain, not after it");
+        assert.ok(
+          onPhone.late < 20,
+          `and on time: ${onPhone.late.toFixed(1)} ms late (Node's ${onNode.late.toFixed(1)})`,
+        );
+        // A timeout of 0 waits 1 ms on Node and 4 ms in a browser once nested: 10 s or 40 s for the chain.
+        assert.ok(onPhone.chainMs < 3000, `the chain took ${Math.round(onPhone.chainMs)} ms, with no pause per step`);
       },
     },
     {

@@ -9,7 +9,8 @@
 // - a character's avatar goes up, and comes back or fails for the reason KNOWN names;
 // - the core's page reloaded on the same files finds the chat, and the interface carries on without a reload;
 // - hiding the core's page writes what was pending into the files at once;
-// - an answer the interface reads slowly waits at the core, and a 20 MiB upload and download arrive whole;
+// - a long streamed reply arrives whole; while the interface reads one slowly, the page holds no more than a piece and
+//   one read of it; and a 20 MiB upload and download arrive whole;
 // - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
 // - a reply paced at 100 ms reaches the relay piece by piece, each as it comes;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
@@ -705,7 +706,7 @@ async function flood(chatId: string, slow: boolean, word = FLOOD) {
   return { call, read };
 }
 
-test("a long streamed reply passes through whole, and one the interface reads slowly waits at the core", async () => {
+test("a long streamed reply passes through whole, and the page holds little of one the interface reads slowly", async () => {
   step = "stream";
   const chatId = await makeChat("Flood");
   // The core sends the text on as small token events, so its answer is several times the provider's.
@@ -747,11 +748,12 @@ test("a long streamed reply passes through whole, and one the interface reads sl
     coreQueuedBytes: after.bytes - relayed - (held.heldBytes - before.heldBytes),
     openExchanges: held.open,
   };
-  // While the interface did not read, the relay had taken only what its connection to the interface took, and the
-  // page held at most one read of the core's answer: the rest waited in the core. Then it all came.
+  // While the interface did not read, the page held at most a piece and one read of the core's answer, and sent only
+  // the pieces the relay asked for (the relay breaks the answer off on any other): the rest was the core's to hold.
+  // How much the relay took meanwhile is the interface's connection's to say, not the page's. Now that the pieces are
+  // joined it takes what its buffers hold: about 3.4 MB of this answer in Chromium on a Mac, and the whole answer in
+  // WebKit, whose fetch reads a body whether or not the page does. Then it all came.
   expect(after.bytes).toBeGreaterThan(least);
-  expect(relayed).toBeLessThan(after.bytes / 2);
-  expect(held.open).toBeGreaterThanOrEqual(1);
   expect(held.peakHeldBytes - before.heldBytes).toBeLessThanOrEqual(MiB);
   expect(exchange.ended).toBe("end");
   expect(unknownProblems(["stream"])).toEqual([]);
@@ -772,13 +774,14 @@ test("a reply paced at 100 ms reaches the relay piece by piece, each as the prov
     const arrived = exchange.pieces.find(([at]) => at >= sent)?.[0];
     return arrived === undefined ? Infinity : arrived - sent;
   });
-  expect(Math.max(...delays)).toBeLessThan(PACED_PAUSE_MS / 2);
   numbers.pacedReply = {
     pieces: PACED_PIECES,
     apartMs: PACED_PAUSE_MS,
     firstPieceMs: Number((exchange.pieces[0]![0] - exchange.startedAt).toFixed(1)),
     delayMs: { ...summary(delays), each: delays.map((delay) => Number(delay.toFixed(1))) },
+    relayPieces: exchange.pieces.length,
   };
+  expect(Math.max(...delays)).toBeLessThan(PACED_PAUSE_MS / 2);
   expect(unknownProblems(["paced"])).toEqual([]);
 });
 

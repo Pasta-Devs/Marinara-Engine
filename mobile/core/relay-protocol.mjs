@@ -43,14 +43,17 @@
 //   page -> relay  {t:"head", id, status, statusText, headers, body}
 //     `headers` as pairs, a repeated name as separate pairs, Set-Cookie included; `body` whether pieces follow.
 //   relay -> page  {t:"pull", id, n}           send n more pieces of the answer's body
-//   page -> relay  a piece, at most 64 KiB, and only as many as the relay asked for; then {t:"end", id} after the last
+//   page -> relay  a piece, at most 64 KiB, and only as many as the relay asked for; then {t:"end", id} after the
+//                  last, which needs no pull
 // A request that arrives before the core is ready waits for it. When the core failed to start, every waiting and later
 // request is answered 503 with {"error": "...", "code": "ERR_CORE_NOT_STARTED"}, the reason in the error, as the
-// Engine's client shows an error. The page reads the next piece of the core's answer only when the relay has asked for
-// one, so an answer the interface reads slowly waits in the core, and the page holds at most what one read of the
-// core's answer gave beyond the piece it sends. (In the core it waits in the router's queue, which a route that writes
-// without waiting for "drain", as the generate route does, can still fill; that is the route's to fix.) The relay asks for a few pieces at first (the test bed's relay asks
-// for 16) and for one more each time the interface has taken one. The request's body moves the same way: the page
+// Engine's client shows an error. The page reads the core's answer only when the relay has asked for a piece, so an
+// answer the interface reads slowly waits in the core. A piece carries what the core has already written, joined, up to
+// 64 KiB, so a stream of small writes travels in few messages; a write the page had to wait for leaves at once, on its
+// own. The page holds at most a piece and what one read of the core's answer gave beyond it. (In the core it waits in
+// the router's queue, which a route that writes without waiting for "drain", as the generate route does, can still
+// fill; that is the route's to fix.) The relay asks for a few pieces at first (the test bed's relay asks for 16) and
+// for one more each time the interface has taken one. The request's body moves the same way: the page
 // asks for 4 pieces at a time, as the core reads them.
 //
 // Ending an exchange
@@ -116,7 +119,11 @@ const BODY_WINDOW = 4;
  * @property {boolean} headSent
  * @property {number} credits pieces of the answer the relay asked for and has not been sent
  * @property {ReadableStreamDefaultReader<Uint8Array> | null} reader the answer's body
- * @property {Uint8Array | null} held what the last read gave beyond the pieces sent
+ * @property {Uint8Array[]} held what the reads of the answer gave and no piece has carried yet
+ * @property {number} heldBytes their bytes
+ * @property {Promise<ReadableStreamReadResult<Uint8Array>> | null} reading a read of the answer that had not answered
+ *   when the pump sent what it held
+ * @property {boolean} ended the answer's body has no more
  * @property {boolean} pumping
  * @property {((piece: Uint8Array) => void) | null} bodyPiece the request's body, while it arrives
  * @property {(() => void) | null} bodyEnd
@@ -124,6 +131,35 @@ const BODY_WINDOW = 4;
  */
 
 const encoder = new TextEncoder();
+
+/** The current task's end, while one is asked for. @type {Promise<null> | null} */
+let taskOver = null;
+/** @type {{ port1: MessagePort & { ref?(): void, unref?(): void }, port2: MessagePort } | null} */
+let taskChannel = null;
+/** @type {(() => void) | null} */
+let endTask = null;
+/**
+ * Resolves in a later task, after every microtask of this one, with null: a read of the core's answer that answers
+ * before it found its bytes already written. One message on a channel of its own for each task that asks. (On Node,
+ * in the checks, the channel keeps the process alive only while a message is on its way.)
+ * @returns {Promise<null>}
+ */
+function laterTask() {
+  if (taskOver) return taskOver;
+  if (!taskChannel) {
+    taskChannel = new MessageChannel();
+    taskChannel.port1.onmessage = () => {
+      const ended = endTask;
+      taskOver = endTask = null;
+      taskChannel?.port1.unref?.();
+      ended?.();
+    };
+  }
+  taskOver = new Promise((resolve) => (endTask = () => resolve(null)));
+  taskChannel.port1.ref?.();
+  taskChannel.port2.postMessage(null);
+  return taskOver;
+}
 
 /**
  * Serves the core over `port`. Requests wait for `core`, which resolves with the started core or rejects with why it
@@ -194,8 +230,9 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     if (exchange.done) return;
     exchange.done = true;
     exchanges.delete(exchange.id);
-    if (exchange.held) hold(-exchange.held.byteLength);
-    exchange.held = null;
+    hold(-exchange.heldBytes);
+    exchange.held = [];
+    exchange.heldBytes = 0;
     if (why === undefined) return;
     exchange.bodyFail?.(Object.assign(new Error(messageOf(why)), { code: "ECONNRESET" }));
     exchange.leave.abort(why);
@@ -208,29 +245,101 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     finish(exchange, error);
   };
 
-  /** Sends pieces of the answer while the relay has asked for them. @param {Exchange} exchange */
+  /** @param {Exchange} exchange @param {Uint8Array} bytes */
+  const keep = (exchange, bytes) => {
+    if (bytes.byteLength === 0) return;
+    exchange.held.push(bytes);
+    exchange.heldBytes += bytes.byteLength;
+    hold(bytes.byteLength);
+  };
+  /** The next piece to send: what is held, joined, up to ANSWER_PIECE bytes. @param {Exchange} exchange */
+  const take = (exchange) => {
+    const size = Math.min(exchange.heldBytes, ANSWER_PIECE);
+    const first = /** @type {Uint8Array} */ (exchange.held[0]);
+    let piece;
+    if (first.byteLength >= size) {
+      piece = first.subarray(0, size);
+      if (first.byteLength > size) exchange.held[0] = first.subarray(size);
+      else exchange.held.shift();
+    } else {
+      piece = new Uint8Array(size);
+      for (let at = 0; at < size;) {
+        const next = /** @type {Uint8Array} */ (exchange.held[0]);
+        const part = next.subarray(0, size - at);
+        piece.set(part, at);
+        at += part.byteLength;
+        if (part.byteLength < next.byteLength) exchange.held[0] = next.subarray(part.byteLength);
+        else exchange.held.shift();
+      }
+    }
+    exchange.heldBytes -= size;
+    hold(-size);
+    return piece;
+  };
+  /**
+   * The core's next read of the answer, and whether it waited for it: a read that answered within the task that asked
+   * found it already written, one that waited is new.
+   * @param {Exchange} exchange
+   */
+  const read = async (exchange) => {
+    const reading = exchange.reading;
+    exchange.reading = null;
+    if (reading) return { ...(await reading), waited: true };
+    let waited = false;
+    void laterTask().then(() => (waited = true));
+    const result = await /** @type {ReadableStreamDefaultReader<Uint8Array>} */ (exchange.reader).read();
+    return { ...result, waited };
+  };
+  /**
+   * Joins to what is held what the core has already written: reads that answer before this task ends, up to a piece's
+   * worth. A read still waiting then is kept for the next piece; nothing waits for more.
+   * @param {Exchange} exchange
+   */
+  const gather = async (exchange) => {
+    const over = laterTask();
+    while (exchange.heldBytes < ANSWER_PIECE && !exchange.ended && !exchange.done) {
+      const reading =
+        exchange.reading ?? /** @type {ReadableStreamDefaultReader<Uint8Array>} */ (exchange.reader).read();
+      exchange.reading = null;
+      const next = await Promise.race([reading, over]);
+      if (next === null) {
+        exchange.reading = reading;
+        return;
+      }
+      if (exchange.done) return;
+      if (next.done) exchange.ended = true;
+      else keep(exchange, next.value);
+    }
+  };
+  /**
+   * Sends pieces of the answer while the relay has asked for them. A piece carries what the core has already written,
+   * joined, up to 64 KiB, so a stream of small writes travels in few messages; a read that had to wait, as the first
+   * token of a reply does, leaves at once on its own. The end goes as soon as the last piece has.
+   * @param {Exchange} exchange
+   */
   const pump = async (exchange) => {
     if (exchange.pumping || !exchange.reader) return;
     exchange.pumping = true;
     try {
-      while (exchange.credits > 0 && !exchange.done) {
-        if (!exchange.held) {
-          const { done, value } = await exchange.reader.read();
-          if (exchange.done) return;
-          if (done) {
-            send({ t: "end", id: exchange.id });
-            finish(exchange);
-            return;
-          }
-          if (value.byteLength === 0) continue;
-          exchange.held = value;
-          hold(value.byteLength);
+      while (!exchange.done) {
+        if (exchange.ended && exchange.heldBytes === 0) {
+          send({ t: "end", id: exchange.id });
+          finish(exchange);
+          return;
         }
-        const piece = exchange.held.subarray(0, ANSWER_PIECE);
-        exchange.held = exchange.held.byteLength > ANSWER_PIECE ? exchange.held.subarray(ANSWER_PIECE) : null;
-        hold(-piece.byteLength);
+        if (exchange.credits <= 0) return;
+        let alone = false;
+        if (exchange.heldBytes === 0) {
+          const { done, value, waited } = await read(exchange);
+          if (exchange.done) return;
+          if (done) exchange.ended = true;
+          else keep(exchange, value);
+          alone = waited;
+        }
+        if (!alone) await gather(exchange);
+        if (exchange.done || exchange.heldBytes === 0) continue;
         exchange.credits -= 1;
-        sendPiece(exchange.id, piece);
+        sendPiece(exchange.id, take(exchange));
       }
     } catch (error) {
       fail(exchange, error);
@@ -358,7 +467,10 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
       headSent: false,
       credits: 0,
       reader: null,
-      held: null,
+      held: [],
+      heldBytes: 0,
+      reading: null,
+      ended: false,
       pumping: false,
       bodyPiece: null,
       bodyEnd: null,

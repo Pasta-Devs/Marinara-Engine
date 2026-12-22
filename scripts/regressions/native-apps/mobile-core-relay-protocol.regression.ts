@@ -17,6 +17,8 @@
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
 // - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
 // - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included;
+// - what the core has already written goes out joined, at most 64 KiB a piece, one piece a credit and in order, and a
+//   write the page waited for leaves at once, on its own, within the task that wrote it;
 // - the page and the core's worker (core-hop.mjs), in a worker thread here: the relay's pieces, the files' bytes and the
 //   HTTP's bodies cross both ways transferred, each sender's buffer left detached, and errors keep their code;
 // - a worker that does not load, fails to start the core or dies later: the page reports failed with why, ends what
@@ -768,6 +770,86 @@ await runNamedCases([
         assert.ok(folder.startsWith("/"), `DATA_DIR ${JSON.stringify(value)} opens an absolute folder`);
         assert.equal(posix.resolve(folder), coreReads(value), `DATA_DIR ${JSON.stringify(value)}`);
       }
+    },
+  },
+  {
+    name: "what the core already wrote goes out joined: at most 64 KiB a piece, one a credit, in order",
+    run: async () => {
+      // 2,000 writes of 100 bytes and one of 150 KiB, all written before the relay asks for any.
+      const writes = Array.from({ length: 2001 }, (_, index) => bytesOf(index === 1000 ? 150 * 1024 : 100, index));
+      const { relay } = await readyPage(async () => ({
+        status: 200,
+        statusText: "OK",
+        headers: [],
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const bytes of writes) controller.enqueue(bytes);
+            controller.close();
+          },
+        }),
+      }));
+      relay.send({ t: "request", id: 1, method: "GET", path: "/api/stream", headers: [], body: false });
+      await relay.take((message) => message.id === 1 && message.t === "head", "the head");
+      await pause(20);
+      assert.deepEqual(relay.of(1).length, 1, "nothing but the head before the relay asks");
+      relay.send({ t: "pull", id: 1, n: 3 });
+      await pause(30);
+      const first = relay.of(1).filter((message) => message.t === "binary");
+      assert.equal(first.length, 3, "three pieces for three credits");
+      assert.ok(
+        first.every((piece) => piece.bytes.byteLength === 64 * 1024),
+        "each a full 64 KiB, joined from what was written",
+      );
+      relay.send({ t: "pull", id: 1, n: 100 });
+      await relay.take((message) => message.id === 1 && message.t === "end", "the end");
+      const all = relay.of(1).filter((message) => message.t === "binary");
+      const total = writes.reduce((sum, write) => sum + write.byteLength, 0);
+      assert.ok(
+        all.every((piece) => piece.bytes.byteLength <= 64 * 1024),
+        "no piece over 64 KiB",
+      );
+      assert.equal(all.length, Math.ceil(total / (64 * 1024)), "every piece but the last is full");
+      assert.deepEqual(Buffer.concat(all.map((piece) => piece.bytes)), Buffer.concat(writes), "whole and in order");
+    },
+  },
+  {
+    name: "a write the page waited for leaves at once, on its own, and the writes after it in the same task join",
+    run: async () => {
+      let controller!: ReadableStreamDefaultController<Uint8Array>;
+      const { relay } = await readyPage(async () => ({
+        status: 200,
+        statusText: "OK",
+        headers: [],
+        body: new ReadableStream<Uint8Array>({
+          start(started) {
+            controller = started;
+          },
+        }),
+      }));
+      relay.send({ t: "request", id: 2, method: "GET", path: "/api/generate", headers: [], body: false });
+      await relay.take((message) => message.id === 2 && message.t === "head", "the head");
+      relay.send({ t: "pull", id: 2, n: 16 });
+      await pause(20);
+      const pieces = () => relay.of(2).filter((message) => message.t === "binary");
+      /**
+       * Writes in a task of its own, and counts the pieces sent within that task: after a thousand microtasks, by when
+       * the page has done all it does without waiting for another task.
+       */
+      const writeInATask = (...words: string[]) =>
+        new Promise<number>((resolve) =>
+          setTimeout(async () => {
+            for (const word of words) controller.enqueue(new TextEncoder().encode(word));
+            for (let turn = 0; turn < 1000; turn += 1) await null;
+            resolve(pieces().length);
+          }, 5),
+        );
+      assert.equal(await writeInATask("first token"), 1, "the first token left within the task that wrote it");
+      assert.equal(await writeInATask("b", "c", "d"), 2, "the next write left at once too");
+      await pause(20);
+      const words = pieces().map((piece) => new TextDecoder().decode(piece.bytes));
+      assert.deepEqual(words, ["first token", "b", "cd"], "the writes after it in the same task went joined");
+      controller.close();
+      await relay.take((message) => message.id === 2 && message.t === "end", "the end");
     },
   },
   {
