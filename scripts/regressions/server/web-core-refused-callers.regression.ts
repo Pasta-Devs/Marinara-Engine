@@ -2,15 +2,17 @@
 // call a platform module whose web version refuses are built through the phone build's switch, as the phone builds
 // them, and run on the host router: a refused action answers 501 with its reason, /api/health answers without the
 // memory it cannot read, a refused write keeps nothing in memory, and nothing in the saved data is switched off or
-// rolled back because the device lacks a feature. None of it logs a warning or an error. The platform modules without
-// a web version (files, storage) stay Node's, so the data folder is a real temporary folder.
+// rolled back because the device lacks a feature. None of it logs a warning or an error. The phone's files
+// (platform-web/device-files.ts) run on an in-memory backend that starts with this test's data folder; the platform
+// modules without a web version stay Node's and use that folder on disk.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
+import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
 // The phone's paths are POSIX paths (platform-web/node/path.ts), which cannot name a Windows data folder.
@@ -20,9 +22,10 @@ if (sep !== "/") {
 }
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "web-core-refused-callers-"));
+// Its real path: the phone's files hold no links, so both sides must name the folder the same way.
+const dir = realpathSync(mkdtempSync(join(tmpdir(), "web-core-refused-callers-")));
 const dataDir = join(dir, "data");
-// The Node modules the bundle loads (files, storage) read this process's settings: keep them in the same folder.
+// The Node modules the bundle loads read this process's settings, and the phone gets the same folder.
 process.env.DATA_DIR = dataDir;
 process.env.LOG_LEVEL = "silent";
 
@@ -50,14 +53,23 @@ function handOver(settings: Record<string, string>): Plugin {
 }
 
 /**
- * `files` (paths under packages/server/src) built for a phone, with `settings` handed over first. The platform
- * modules without a web version stay Node's: the bundle imports them from their files. The bundle is written to a
- * file, so a module that finds its own folder from import.meta.url gets a file URL.
+ * `files` (paths under packages/server/src) built for a phone, with `settings` handed over first. As the app starts:
+ * the settings, the logger and the phone's files load with the bundle, and `loadCore()` loads `core` once the files
+ * are open. The platform modules without a web version stay Node's: the bundle imports them from their files. The
+ * bundle is written to a file, so a module that finds its own folder from import.meta.url gets a file URL.
  */
-async function buildForPhone(settings: Record<string, string>, files: Record<string, string>) {
+async function buildForPhone(
+  settings: Record<string, string>,
+  files: Record<string, string>,
+  core: Record<string, string>,
+) {
+  const source = (file: string) => JSON.stringify(`./packages/server/src/${file}`);
   const entry = [
     'import "host-hand-over";',
-    ...Object.entries(files).map(([name, file]) => `export * as ${name} from "./packages/server/src/${file}";`),
+    ...Object.entries(files).map(([name, file]) => `export * as ${name} from ${source(file)};`),
+    "export const loadCore = async () => ({",
+    ...Object.entries(core).map(([name, file]) => `  ${name}: await import(${source(file)}),`),
+    "});",
   ];
   const { result } = await bundleWithSwitch(
     {
@@ -132,6 +144,9 @@ writeFileSync(
   }),
   "utf8",
 );
+// The game assets folder, which the phone's start-up fills (app.ts) and platform/game-asset-folder.ts, still Node's,
+// reads on this disk.
+mkdirSync(join(dataDir, "game-assets"));
 
 // The phone's logger writes through the console (pino's browser build), whose methods it keeps when it is made, so
 // they are replaced before the build loads. While a case's phone work runs, every warning and error is kept here
@@ -145,11 +160,18 @@ for (const level of ["warn", "error"] as const) {
   };
 }
 
-const phone = await buildForPhone(
-  { DATA_DIR: dataDir, LOG_LEVEL: "warn", NODE_ENV: "production", MULTIPLAYER_ENABLED: "true" },
+// The notices route's background fetch is switched off: the test hands the phone no HTTP and reaches no network.
+const shell = await buildForPhone(
+  {
+    DATA_DIR: dataDir,
+    LOG_LEVEL: "warn",
+    NODE_ENV: "production",
+    MULTIPLAYER_ENABLED: "true",
+    MARINARA_NOTICES_ENABLED: "false",
+  },
+  { log: "lib/logger.ts", deviceFiles: "platform-web/device-files.ts" },
   {
     router: "host-router/index.ts",
-    log: "lib/logger.ts",
     errors: "middleware/error-handler.ts",
     routes: "routes/index.ts",
     health: "routes/health.routes.ts",
@@ -166,6 +188,8 @@ const phone = await buildForPhone(
     extensionRuntime: "services/extensions/personal-server-extension-runtime.ts",
   },
 );
+await shell.deviceFiles.openDeviceFiles(MemoryBackend.fromFolder(dataDir), dataDir);
+const phone = { ...shell, ...(await shell.loadCore()) };
 
 /** Runs `work` and fails if the phone logged a warning or an error meanwhile. */
 async function quietly(work: () => Promise<void>) {
