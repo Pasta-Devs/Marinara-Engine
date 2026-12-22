@@ -384,12 +384,21 @@ function keepLog(file) {
 /** Where the server's log is, for a message that tells a person to read it. */
 const logLocation = () => (logFile ? `Its log is in ${logFile}.` : "Its log is in the terminal that started the app.");
 
+/**
+ * app.exit on the next turn. Called soon after the app is ready, as a refused first run or a failed start do, app.exit
+ * sometimes crashes on Windows with 0xC0000005 instead of exiting (electron/electron#55011); from a timer it does not.
+ */
+function exitSoon(/** @type {number} */ code) {
+  quitting = true;
+  setTimeout(() => app.exit(code), 0);
+}
+
 /** Explains why the app cannot go on, then quits. The smoke test (--hidden) gets the text without a dialog. */
 function fail(/** @type {string} */ message) {
   quitting = true;
   process.stderr.write(`\n  [ERROR] ${message}\n\n`);
   if (!hidden) dialog.showErrorBox("Marinara Engine could not start", message);
-  app.exit(1);
+  exitSoon(1);
 }
 
 /** Pages the window does not show (other sites, new windows) open in the system browser. */
@@ -782,8 +791,7 @@ async function settleFirstRun() {
     });
     if (response === 1) return true;
     if (response !== 0) {
-      quitting = true;
-      app.exit(0);
+      exitSoon(0);
       return false;
     }
     if (await chooseAndCopy(dataDir)) return true;
@@ -792,9 +800,8 @@ async function settleFirstRun() {
 
 /** Says why the app cannot go on without a dialog (--take-over-from), then quits with this code. */
 function refuse(/** @type {string} */ message, code = 2) {
-  quitting = true;
   process.stderr.write(`\n  [ERROR] ${message}\n\n`);
-  app.exit(code);
+  exitSoon(code);
   return false;
 }
 

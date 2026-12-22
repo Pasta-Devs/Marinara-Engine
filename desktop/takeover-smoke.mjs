@@ -46,7 +46,7 @@ import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -133,8 +133,8 @@ async function request(url, init) {
 }
 
 /** Waits until a server answers its health check. @param {string} origin */
-async function answers(origin) {
-  for (const until = Date.now() + 120_000; Date.now() < until;) {
+async function answers(origin, timeout = 120_000) {
+  for (const until = Date.now() + timeout; Date.now() < until;) {
     const status = await fetch(`${origin}/api/health`).then(
       (response) => response.status,
       () => 0,
@@ -322,6 +322,7 @@ async function runToExit(profile, args) {
  */
 async function launch(profile, args, options = {}) {
   dialogRecord = options.env?.SMOKE_RECORD ?? "";
+  appLog = join(profile, "data", "logs", "server.log");
   const child = spawn(packaged, ["--inspect-brk=0", ...args, `--user-data-dir=${profile}`], {
     cwd: scratch,
     env: { ...env, ...options.env },
@@ -384,9 +385,9 @@ async function launch(profile, args, options = {}) {
  * @param {Awaited<ReturnType<typeof launch>>} run
  * @param {string} origin
  */
-async function serverAnswers(run, origin) {
+async function serverAnswers(run, origin, timeout = 120_000) {
   await Promise.race([
-    answers(origin),
+    answers(origin, timeout),
     run.closed.then((code) => assert.fail(`the app exited (${code}) before its server answered:\n${run.output()}`)),
   ]);
 }
@@ -433,13 +434,14 @@ async function allThere(origin, made) {
 
 /**
  * The stub that answers the dialogs in the app's own process, in order, and records what they showed. It keeps every
- * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel once 20 files are copied.
+ * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
+ * reads that from the progress the app sends the window, so it adds no work while the app copies.
  */
 const stub = join(scratch, "dialog-stub.cjs");
 writeFileSync(
   stub,
   `const { app, BrowserWindow, dialog } = require("electron");
-const { appendFileSync, existsSync, readdirSync } = require("node:fs");
+const { appendFileSync, existsSync } = require("node:fs");
 const { join } = require("node:path");
 const answers = JSON.parse(process.env.SMOKE_ANSWERS || "[]");
 const record = (entry) => appendFileSync(process.env.SMOKE_RECORD, JSON.stringify(entry) + "\\n");
@@ -459,25 +461,20 @@ dialog.showOpenDialog = async (...args) => {
   return { canceled: !answer, filePaths: answer ? [answer] : [] };
 };
 dialog.showErrorBox = (message, detail) => record({ message, detail });
-const files = (folder) =>
-  readdirSync(folder, { withFileTypes: true }).reduce(
-    (total, entry) => total + (entry.isDirectory() ? files(join(folder, entry.name)) : 1),
-    0,
-  );
 let cancelled = !process.env.SMOKE_CANCEL;
 app.on("browser-window-created", (_event, window) => {
-  window.webContents.once("did-finish-load", () => {
-    if (cancelled || !window.webContents.getURL().startsWith("data:")) return;
-    cancelled = true;
-    const timer = setInterval(() => {
-      let copied = 0;
-      try { copied = files(data() + ".incoming"); } catch {}
-      if (copied < 20) return;
-      clearInterval(timer);
+  const contents = window.webContents;
+  const send = contents.executeJavaScript.bind(contents);
+  contents.executeJavaScript = (code, ...rest) => {
+    const shown = /\\((\\d[\\d,]*) of [\\d,]+ files\\)/u.exec(code);
+    const copied = shown ? Number(shown[1].replaceAll(",", "")) : 0;
+    if (!cancelled && copied >= 20) {
+      cancelled = true;
       record({ cancelledAt: copied });
-      void window.webContents.executeJavaScript("document.getElementById('cancel').click()");
-    }, 5);
-  });
+      void send("document.getElementById('cancel').click()");
+    }
+    return send(code, ...rest);
+  };
 });
 `,
 );
@@ -521,6 +518,8 @@ const seedServers = [];
 let running = null;
 /** Where the last app started through the dialogs records them. */
 let dialogRecord = "";
+/** The last app's log, which keeps what it printed even when it ended before its output arrived. */
+let appLog = "";
 
 try {
   // ── The old installs ──
@@ -610,12 +609,27 @@ try {
     const empty = join(scratch, "empty");
     mkdirSync(empty);
     const before = contents(f);
+    /** @type {Map<string, { bytes: number, files: number }>} */
+    const folders = new Map();
+    for (const [name, value] of before) {
+      const [folder] = relative(fData, join(f, name)).split(sep);
+      const bytes = Number(value.split(" ")[0]);
+      if (folder === ".." || !Number.isFinite(bytes)) continue;
+      const sum = folders.get(folder) ?? { bytes: 0, files: 0 };
+      folders.set(folder, { bytes: sum.bytes + bytes, files: sum.files + 1 });
+    }
+    const largest = [...folders].sort(([, one], [, other]) => other.bytes - one.bytes).slice(0, 4);
+    console.log(
+      `[takeover] The dialogs copy ${[...folders.values()].reduce((total, { files }) => total + files, 0)} files; ` +
+        `the largest: ${largest.map(([folder, { bytes, files }]) => `${folder} (${files} files, ${(bytes / 2 ** 20).toFixed(1)} MiB)`).join(", ")}.`,
+    );
     const run = (running = await launchWithDialogs(
       profile,
       ["Bring my data", empty, "Choose another folder", f, "Copy", "Bring my data", f, "Copy", "OK"],
       { SMOKE_CANCEL: "1" },
     ));
-    await serverAnswers(run, origin);
+    // Two copies of a few hundred MB, the second whole: Windows runners take minutes over them.
+    await serverAnswers(run, origin, 360_000);
     // The notice comes once the server is ready.
     for (let waited = 0; run.shown().length < 10 && waited < 30_000; waited += 100) await sleep(100);
     const shown = run.shown();
@@ -876,6 +890,11 @@ try {
     const code = await Promise.race([running.closed, sleep(5_000, "still running")]);
     console.error(`[takeover] The app's output (exit: ${code}):\n${running.output()}`);
     if (existsSync(dialogRecord)) console.error(`[takeover] Its dialogs:\n${readFileSync(dialogRecord, "utf8")}`);
+    if (existsSync(appLog)) {
+      const lines = readFileSync(appLog, "utf8").split("\n");
+      const kept = lines.filter((line) => !line.startsWith('{"level":30')).slice(-40);
+      console.error(`[takeover] The end of its log (${lines.length} lines, requests left out):\n${kept.join("\n")}`);
+    }
   }
 } finally {
   if (running && running.child.exitCode === null) {
