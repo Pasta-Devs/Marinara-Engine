@@ -409,6 +409,16 @@ async function openCheckedConnection(
   return { url: parsed, connection: transport.open(parsed, addresses, original) };
 }
 
+/** The host answered, but the response failed a content or size check. */
+export class OutboundResponseError extends Error {
+  constructor(
+    readonly responseStatus: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 async function readCappedResponse(
   response: Response,
   maxBytes: number,
@@ -434,7 +444,7 @@ async function readCappedResponse(
       if (nextTotal > maxBytes) {
         if (!truncate) {
           await reader.cancel().catch(() => undefined);
-          throw new Error(`Outbound response exceeded ${maxBytes} bytes`);
+          throw new OutboundResponseError(response.status, `Outbound response exceeded ${maxBytes} bytes`);
         }
         const room = maxBytes - total;
         if (room > 0) chunks.push(value.subarray(0, room));
@@ -450,9 +460,15 @@ async function readCappedResponse(
     await connection.close().catch(() => undefined);
   }
   const rawBody = Buffer.concat(chunks);
-  const normalized = decoders
-    ? normalizeCompressedBody(decoders, rawBody, response.headers, maxBytes)
-    : { body: rawBody, headers: response.headers };
+  let normalized;
+  try {
+    normalized = decoders
+      ? normalizeCompressedBody(decoders, rawBody, response.headers, maxBytes)
+      : { body: rawBody, headers: response.headers };
+  } catch (error) {
+    if (error instanceof Error) throw new OutboundResponseError(response.status, error.message);
+    throw error;
+  }
   return new Response(normalized.body, {
     status: response.status,
     statusText: response.statusText,
@@ -723,7 +739,10 @@ export async function guardedFetch(
       if (!isAllowedResponseContentType(contentType, allowedContentTypes, allowMissingContentType)) {
         await connection.close().catch(() => undefined);
         await response.body?.cancel().catch(() => undefined);
-        throw new Error(`Outbound response content type is not allowed: ${contentType?.toLowerCase() || "(missing)"}`);
+        throw new OutboundResponseError(
+          response.status,
+          `Outbound response content type is not allowed: ${contentType?.toLowerCase() || "(missing)"}`,
+        );
       }
     }
 

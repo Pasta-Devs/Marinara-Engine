@@ -10,7 +10,8 @@ import { runNamedCases } from "./fixtures/named-cases.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-capability-install-refusal-"));
 process.env.DATA_DIR = dataDir;
 process.env.NODE_ENV = "production";
-delete process.env.MARINARA_AGENT_CATALOG_URL;
+const source = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main";
+process.env.MARINARA_AGENT_CATALOG_URL = `${source}/catalog/v2/catalog.json`;
 process.env.LOG_LEVEL = "silent";
 
 const serverRequire = createRequire(new URL("../../packages/server/package.json", import.meta.url));
@@ -148,6 +149,32 @@ try {
       },
     },
     {
+      name: "response checks keep bad catalog bodies distinct from an unavailable host",
+      run: async () => {
+        const { guardedFetch } = await import("../../packages/server/src/utils/outbound-http.js");
+        const read = (response: Response) =>
+          originalCatalog(
+            (url, options) =>
+              guardedFetch(
+                {
+                  resolve: async () => [{ address: "8.8.8.8", family: 4 }],
+                  sendsUnresolvedNames: () => false,
+                  open: () => ({ send: async () => response, reachedAddress: () => undefined, close: async () => {} }),
+                  decoders: {},
+                },
+                url,
+                options,
+              ),
+            null,
+            false,
+          );
+        const html = (status: number) => new Response("html", { status, headers: { "content-type": "text/html" } });
+        for (const status of [200, 404]) await assert.rejects(read(html(status)), /content type is not allowed/u);
+        await assert.rejects(read(new Response("x".repeat(2 * 1024 * 1024 + 1))), /response exceeded/u);
+        for (const status of [429, 502]) await assert.rejects(read(html(status)), unreachable);
+      },
+    },
+    {
       name: "missing, malformed and off-source catalogs keep their own failures",
       run: async () => {
         await assert.rejects(originalCatalog(fetchStatus(404), null, false), /Catalog request failed with HTTP 404/u);
@@ -168,7 +195,9 @@ try {
     {
       name: "a successful read after an outage still serves the current catalog",
       run: async () => {
-        const published = { ...catalog, packages: [] };
+        const current = entry("current", {});
+        current.artifact.url = `${source}/artifacts/current-1.0.1.zip`;
+        const published = { ...catalog, packages: [{ ...current, category: "misc" }] };
         capabilityPackageManager.catalog = () => originalCatalog(async () => Response.json(published), null, false);
         const result = await app.inject({ url });
         assert.equal(result.statusCode, 200, result.body);
