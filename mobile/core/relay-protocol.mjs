@@ -34,8 +34,9 @@
 //   relay -> page  {t:"request", id, method, path, headers, body}
 //     `path` is the path and query as the interface sent it ("/api/chats?limit=20"); `headers` every header as
 //     received, [name, value] pairs, a repeated name as separate pairs, Cookie included (hop-by-hop headers may be left
-//     out); `body` whether a body follows. Send Content-Length when the length is known: a body larger than the page
-//     takes is then refused before any of it travels.
+//     out); spaces and tabs at either end of a value are dropped, as Node's HTTP parser drops them; `body` whether a
+//     body follows. Send Content-Length when the length is known: a body larger than the page takes is then refused
+//     before any of it travels.
 //   page -> relay  {t:"pull", id, n}           send n more pieces of the request's body
 //   relay -> page  a piece, at most 1 MiB, and only as many as the page asked for; then {t:"end", id} after the last
 //   page -> relay  {t:"head", id, status, statusText, headers, body}

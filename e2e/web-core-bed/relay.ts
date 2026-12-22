@@ -125,6 +125,8 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     const own = await whenPage();
     // A page that said hello and closed in the same read has gone by the time this resumes.
     if (!own || own !== page) throw new Error("No core page is open");
+    // A page of another version reads nothing after its hello.
+    if (own.mismatch) throw new Error(own.mismatch);
     const id = nextId();
     return new Promise((resolve, reject) => {
       own.answers.set(id, {
@@ -141,6 +143,8 @@ export function createRelay({ holdMs = 30_000 } = {}) {
   /** One request of the interface, to the core's page and back. */
   async function forward(request: IncomingMessage, response: ServerResponse) {
     const own = await whenPage();
+    // The interface left while the relay waited for a page: there is no one to answer, and its close has passed.
+    if (response.destroyed) return;
     if (!own || own !== page) return sendJson(response, 503, { error: "The Engine's core page is not open" });
     if (own.mismatch) return sendJson(response, 502, { error: own.mismatch });
     const id = nextId();

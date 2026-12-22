@@ -194,13 +194,21 @@ const FIRST_ONLY = new Set([
 
 /**
  * Headers given as [name, value] pairs, as the phone's relay carries them (core-entry.ts handleRelayed()), in the shape
- * Incoming holds them, as Node's HTTP server reads the same lines: Set-Cookie always a list, a repeated Cookie joined
- * with "; ", the first kept of the names in FIRST_ONLY, and others joined with ", ". Throws a TypeError for a name or
- * value Node does not allow.
+ * Incoming holds them, as Node's HTTP server reads the same lines: spaces and tabs at either end of a value dropped,
+ * Set-Cookie always a list, a repeated Cookie joined with "; ", the first kept of the names in FIRST_ONLY, and others
+ * joined with ", ". Throws a TypeError for a name or value Node does not allow.
  */
 export function headersFromPairs(pairs: ReadonlyArray<readonly [string, string]>): Record<string, string | string[]> {
   const headers: Record<string, string | string[]> = {};
-  for (const [given, value] of pairs) {
+  for (const [given, line] of pairs) {
+    // Only spaces and tabs, so a CR, LF or NUL at an end is still refused. A loop rather than /[ \t]+$/, which takes
+    // a second on 50,000 spaces inside a value.
+    const raw = String(line);
+    let start = 0;
+    let end = raw.length;
+    while (start < end && (raw[start] === " " || raw[start] === "\t")) start += 1;
+    while (end > start && (raw[end - 1] === " " || raw[end - 1] === "\t")) end -= 1;
+    const value = raw.slice(start, end);
     validateHeader(given, value);
     const name = given.toLowerCase();
     // A name a plain object already has (constructor) is read as its own only; __proto__ is dropped, as on Node.

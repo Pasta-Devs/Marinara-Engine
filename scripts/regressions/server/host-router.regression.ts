@@ -1363,6 +1363,18 @@ const cases = [
           [name, "first"],
           [name, "second"],
         ]),
+        // Spaces and tabs at either end of a value, as a raw field line carries them; Node's parser drops them.
+        [
+          ["X-Ends", "  spaced  "],
+          ["X-Tabs", "\t\ttabbed\t"],
+          ["X-Inside", " \t a \t b \t "],
+          ["X-Blank", " \t "],
+          ["Cookie", " k=1 "],
+          ["Cookie", "\tj=2\t"],
+          ["Set-Cookie", "  s=1\t"],
+          ["User-Agent", "\t first "],
+          ["User-Agent", " second"],
+        ],
       ];
       const server = http.createServer((_request, response) => response.end());
       await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -1385,11 +1397,13 @@ const cases = [
       } finally {
         await new Promise((resolve) => server.close(resolve));
       }
-      // What Node refuses in a header, a CR or LF at either end of a value included.
+      // What Node refuses in a header, a CR, LF or NUL at either end of a value included, behind spaces and tabs too.
       for (const bad of [
         ["bad name", "x"],
         ["x-test", "\r\nvalue\r\n"],
+        ["x-test", " \t\r\nvalue\r\n\t "],
         ["x-test", "a\u0000b"],
+        ["x-test", " a\u0000\t"],
       ]) {
         assert.throws(() => headersFromPairs([bad as [string, string]]), TypeError, JSON.stringify(bad));
       }
