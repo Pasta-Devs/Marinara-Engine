@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -46,9 +47,11 @@ import org.json.JSONObject;
  * reason() say whether the core is starting, ready or failed, or closed once no page will come again.
  *
  * <p>Saving. The core writes a change to the files 750 ms after it, unless asked sooner, so a change could die with the
- * page's process in that time. Each time a request that can change something (any method but GET, HEAD and OPTIONS)
- * has ended, this class asks the page to flush, one flush at a time: a crash of the page loses at most what changed in
- * the few milliseconds a write takes.
+ * page's process in that time. So when the page has sent the whole answer to a request that can change something (any
+ * method but GET, HEAD and OPTIONS), this class asks the page to flush, and the answer's body ends for the caller only
+ * once that flush has: an answer the caller has whole is on disk. Flushes go one at a time, and the next one covers
+ * every answer that ended meanwhile. When the flush fails or the page goes first, the exchange fails, as one in flight
+ * does. A changing request that fails or is cancelled is flushed too, with nothing waiting for it.
  *
  * <p>Memory. A request's body is read from its InputStream only when the page asks for pieces (the page asks for 4 of
  * at most 1 MiB at a time), so at most those 4 pieces are on their way. Of an answer this class asks the page for
@@ -124,6 +127,8 @@ final class CoreRelay {
     /** Whether a flush this class asked after a change is in flight, and whether another change ended since. UI thread. */
     private boolean flushing;
     private boolean changedSince;
+    /** Changing exchanges whose answer has ended and that wait for the next flush to end for the caller. UI thread. */
+    private final List<Exchange> unsaved = new ArrayList<>();
     /** How long the last of those flushes took, in ms; -1 when it failed. */
     volatile double changeFlushMs = -1;
 
@@ -190,25 +195,36 @@ final class CoreRelay {
         });
     }
 
-    /** A request that can change something has ended: ask the page to write it now, one flush at a time. */
+    /**
+     * A request that can change something has ended: ask the page to write it now, one flush at a time. The exchanges
+     * waiting in `unsaved` end for their callers once the flush that covers them has. UI thread.
+     */
     private void changed() {
-        main.post(() -> {
-            if (flushing) {
-                changedSince = true;
-                return;
-            }
-            flushing = true;
-            changedSince = false;
-            long started = System.nanoTime();
-            flush()
-                .whenComplete((error, failure) ->
-                    main.post(() -> {
-                        changeFlushMs = failure != null ? -1 : (System.nanoTime() - started) / 1e6;
-                        flushing = false;
-                        if (changedSince && !closed) changed();
-                    })
-                );
-        });
+        if (flushing) {
+            changedSince = true;
+            return;
+        }
+        flushing = true;
+        changedSince = false;
+        List<Exchange> covered = new ArrayList<>(unsaved);
+        unsaved.clear();
+        long started = System.nanoTime();
+        flush()
+            .whenComplete((error, failure) ->
+                main.post(() -> {
+                    changeFlushMs = failure != null || error != null ? -1 : (System.nanoTime() - started) / 1e6;
+                    flushing = false;
+                    IOException why = null;
+                    if (failure != null) {
+                        Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
+                        why = cause instanceof IOException ? (IOException) cause : new IOException(cause);
+                    } else if (error != null) {
+                        why = new IOException("The Engine's core could not write the change: " + error);
+                    }
+                    for (Exchange exchange : covered) exchange.saved(why);
+                    if ((changedSince || !unsaved.isEmpty()) && !closed) changed();
+                })
+            );
     }
 
     /** The bytes of bodies this class holds now: answers' pieces not taken, request pieces on their way. */
@@ -448,7 +464,9 @@ final class CoreRelay {
         private JavaScriptReplyProxy page;
         private volatile Head head;
         private volatile boolean done;
-        private boolean ended;
+        /** The page sent the whole answer, and, for a change, the flush after it has written it. */
+        private volatile boolean ended;
+        private volatile boolean saved;
         private IOException failure;
         /** Answer pieces asked for and not received. UI thread. */
         private int owed;
@@ -462,6 +480,7 @@ final class CoreRelay {
             this.headers = headers == null ? Collections.emptyList() : headers;
             this.upload = upload;
             this.changes = !method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS");
+            this.saved = !changes;
         }
 
         /**
@@ -497,7 +516,10 @@ final class CoreRelay {
         /** Ends the exchange with `why` on this side and tells the page, which ends the core's request. */
         private void leave(IOException why) {
             if (done) return;
+            // After the page's end nothing more goes to it for this id; a change waiting for its flush just fails here.
+            boolean answered = ended;
             fail(why);
+            if (answered) return;
             main.post(() -> {
                 if (page != null && page == CoreRelay.this.page) {
                     try {
@@ -525,13 +547,11 @@ final class CoreRelay {
             boolean hasBody = data.optBoolean("body");
             synchronized (this) {
                 head = new Head(data.optInt("status", 502), data.optString("statusText", ""), pairs, hasBody);
-                if (!hasBody) {
-                    ended = true;
-                    finish();
-                }
+                if (!hasBody) ended = true;
             }
             headed.countDown();
             if (hasBody) pull(ANSWER_WINDOW);
+            else whole();
         }
 
         private void answerPiece(byte[] bytes, int offset) {
@@ -555,6 +575,30 @@ final class CoreRelay {
                 ended = true;
                 notifyAll();
             }
+            whole();
+        }
+
+        /** The page sent the whole answer: it ends for the caller now, or, for a change, once the next flush has. */
+        private void whole() {
+            if (!changes || page == null) {
+                finish();
+                return;
+            }
+            settled.set(true);
+            unsaved.add(this);
+            changed();
+        }
+
+        /** The flush that covers this change has ended; `why` is null when it wrote it. UI thread. */
+        private void saved(IOException why) {
+            if (why != null) {
+                fail(why);
+                return;
+            }
+            synchronized (this) {
+                saved = true;
+                notifyAll();
+            }
             finish();
         }
 
@@ -575,7 +619,7 @@ final class CoreRelay {
         /** Ends the exchange with an error on this side; leave() also tells the page. */
         private void fail(IOException error) {
             synchronized (this) {
-                if (failure == null && !(ended && pieces.isEmpty())) failure = error;
+                if (failure == null && !(ended && saved && pieces.isEmpty())) failure = error;
                 if (!done) dropPieces();
                 done = true;
                 notifyAll();
@@ -592,9 +636,9 @@ final class CoreRelay {
             settle();
         }
 
-        /** Once the exchange has ended, whichever way: a change is written now. */
+        /** Once the exchange has failed or ended: a change is written now (whole() asks for its own flush). */
         private void settle() {
-            if (changes && page != null && settled.compareAndSet(false, true)) changed();
+            if (changes && page != null && settled.compareAndSet(false, true)) main.post(CoreRelay.this::changed);
         }
 
         private void dropPieces() {
@@ -697,7 +741,7 @@ final class CoreRelay {
                 int pullNow = 0;
                 int count;
                 synchronized (Exchange.this) {
-                    while (pieces.isEmpty() && !ended && failure == null) {
+                    while (pieces.isEmpty() && !(ended && saved) && failure == null) {
                         try {
                             Exchange.this.wait();
                         } catch (InterruptedException e) {

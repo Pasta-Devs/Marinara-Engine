@@ -82,7 +82,32 @@ const soft = (ok, what) => {
     note(`FAILED: ${what}`);
   }
 };
-const saveReport = () => writeFileSync(join(out, "core.json"), `${JSON.stringify(report, null, 2)}\n`);
+/** What the core's page wrote to its console, and its uncaught errors, from DevTools: core-console.txt. */
+/** @type {string[]} */
+const coreConsole = [];
+const saveReport = () => {
+  writeFileSync(join(out, "core.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(join(out, "core-console.txt"), `${coreConsole.join("\n")}\n`);
+};
+/** What the relay, the page and the stand-in provider say now, for a check that went wrong. @param {string} what */
+async function diagnose(what) {
+  const found = {
+    what,
+    stats: await driver({ cmd: "stats" }).catch((/** @type {Error} */ error) => error.message),
+    state: await state().catch((/** @type {Error} */ error) => error.message),
+    providerCalls: provider.calls.slice(-5).map((call) => ({
+      prompt: call.prompt.slice(0, 40),
+      startedAt: call.startedAt,
+      sent: call.sent.length,
+      closedAt: call.closedAt,
+      finished: call.finished,
+    })),
+  };
+  if (found.state && typeof found.state === "object") delete found.state.events;
+  note(`what the app says now: ${JSON.stringify(found)}`);
+  (report.diagnostics ??= []).push(found);
+  saveReport();
+}
 /** @param {Uint8Array | string} bytes */
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 /** @param {number} value */
@@ -122,14 +147,19 @@ async function waitFor(what, test, timeoutMs = 90_000, everyMs = 250) {
  * @param {Record<string, unknown>} command @param {Buffer} [body]
  * @returns {Promise<Buffer>}
  */
-function driverRaw(command, body) {
+function driverRaw(command, body, timeoutMs = 120_000) {
   return new Promise((resolve, reject) => {
     const socket = connect(DRIVER_PORT, "127.0.0.1");
     /** @type {Buffer[]} */
     const parts = [];
+    // A request that never ends must not hold the run: the driver cancels it when its connection closes.
+    const timer = setTimeout(() => {
+      reject(new Error(`The driver's ${command.cmd} ${command.path ?? ""} did not end in ${timeoutMs} ms`));
+      socket.destroy();
+    }, timeoutMs);
     socket.on("data", (part) => parts.push(part));
-    socket.on("error", reject);
-    socket.on("close", () => resolve(Buffer.concat(parts)));
+    socket.on("error", (error) => (clearTimeout(timer), reject(error)));
+    socket.on("close", () => (clearTimeout(timer), resolve(Buffer.concat(parts))));
     socket.write(`${JSON.stringify(command)}\n`);
     if (body) socket.write(body);
   });
@@ -137,7 +167,7 @@ function driverRaw(command, body) {
 
 /** A command that answers one line of JSON. @param {Record<string, unknown>} command @returns {Promise<any>} */
 async function driver(command) {
-  const answer = (await driverRaw(command)).toString("utf8").trim();
+  const answer = (await driverRaw(command, undefined, 30_000)).toString("utf8").trim();
   if (!answer) throw new Error(`The driver gave no answer to ${command.cmd}`);
   return JSON.parse(answer);
 }
@@ -145,16 +175,18 @@ async function driver(command) {
 /**
  * A request through the app's relay. Answers the head, the body (unless `discard`) and the driver's trailer.
  * @param {{ method?: string, path: string, headers?: Array<[string, string]>, body?: Buffer | null, discard?: boolean,
- *   readSize?: number, readDelayMs?: number, cancelAfterReads?: number, statsEveryBytes?: number }} ask
+ *   readSize?: number, readDelayMs?: number, cancelAfterReads?: number, statsEveryBytes?: number,
+ *   timeoutMs?: number }} ask
  * @returns {Promise<{ head: any, body: Buffer, trailer: any, broke: any }>}
  */
 async function request(ask) {
-  const { body = null, ...rest } = ask;
+  const { body = null, timeoutMs = 120_000, ...rest } = ask;
   const headers = [...(ask.headers ?? [])];
   if (body) headers.push(["content-length", String(body.length)]);
   const raw = await driverRaw(
     { cmd: "request", method: "GET", ...rest, headers, length: body ? body.length : -1 },
     body ?? undefined,
+    timeoutMs,
   );
   let at = 0;
   const line = () => {
@@ -323,6 +355,18 @@ async function openPage(origin, port, notId) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
+  if (origin.startsWith(CORE_ORIGIN)) {
+    listeners.push((message) => {
+      const at = new Date().toISOString();
+      if (message.method === "Runtime.consoleAPICalled") {
+        const args = message.params.args.map((/** @type {any} */ arg) => arg.value ?? arg.description ?? "");
+        coreConsole.push(`${at} ${message.params.type} ${args.join(" ")}`.slice(0, 2_000));
+      } else if (message.method === "Runtime.exceptionThrown") {
+        const details = message.params.exceptionDetails;
+        coreConsole.push(`${at} uncaught ${details?.exception?.description ?? details?.text}`.slice(0, 2_000));
+      }
+    });
+  }
   await send("Runtime.enable");
   return {
     id: target.id,
@@ -957,7 +1001,8 @@ async function changeHomeKill(how, kill) {
   const kept = read.status === 200 && read.json?.name === marker;
   const onDisk = adb("shell", `run-as ${PACKAGE} sh -c 'grep -rl "${marker}" files/engine/data | head -3'`);
   note(
-    `${how}: the change's own flush took ${changeFlushMs} ms, the pause's ${paused.lastFlushMs} ms; after the kill, ` +
+    `${how}: the change's answer took ${round(made.trailer.ms)} ms, ${round(changeFlushMs)} ms of it its flush; ` +
+      `the pause's flush ${paused.lastFlushMs} ms; after the kill, ` +
       `ready ${now.readyAt - now.processStartedAt} ms after the process started (${Date.now() - asked} ms from am start); ` +
       `the change is ${kept ? "there" : "LOST"}; in ${onDisk.split("\n")[0]}`,
   );
@@ -965,6 +1010,7 @@ async function changeHomeKill(how, kill) {
   app = await openPage(APP_ORIGIN, APP_DEVTOOLS_PORT);
   core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
   return {
+    changeAnswerMs: round(made.trailer.ms),
     changeFlushMs: round(changeFlushMs),
     pauseFlushMs: paused.lastFlushMs,
     coldStartToReadyMs: now.readyAt - now.processStartedAt,
@@ -1055,7 +1101,13 @@ say("base64 text in place of ArrayBuffers on every channel");
   core.close();
   core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
   assert.equal((await api("GET", "/api/health")).status, 200);
-  report.text = { twentyMiB: await twentyMiB("text"), streamedReply: await streamed("text") };
+  report.text = { twentyMiB: await twentyMiB("text") };
+  try {
+    report.text.streamedReply = await streamed("text");
+  } catch (error) {
+    soft(false, `the streamed reply with base64 text: ${error instanceof Error ? error.message : error}`);
+    await diagnose("the streamed reply with base64 text");
+  }
   const back = await deviceNow();
   startApp("--es", "core", "restart");
   await ready(back);
@@ -1273,6 +1325,7 @@ async function slowBig(/** @type {string} */ label, /** @type {number} */ size, 
     readSize: 64 * 1024,
     readDelayMs: delayMs,
     statsEveryBytes: 32 * MIB,
+    timeoutMs: 900_000,
   });
   let done = false;
   void reading.finally(() => (done = true));
@@ -1378,10 +1431,15 @@ const table = [
   ],
   [
     "Streamed piece delay, base64 text, median / worst",
-    `${report.text.streamedReply.median} / ${report.text.streamedReply.worst} ms`,
+    report.text.streamedReply
+      ? `${report.text.streamedReply.median} / ${report.text.streamedReply.worst} ms`
+      : "failed",
   ],
   ["Cancel to the provider seeing the end", `${report.cancel.ms} ms`],
-  ["Flush after a change", `${report.amKill.changeFlushMs} ms`],
+  [
+    "A change's answer (POST /api/lorebooks), of it the flush",
+    `${report.amKill.changeAnswerMs} ms, ${report.amKill.changeFlushMs} ms`,
+  ],
   ["Flush on pause", `${report.amKill.pauseFlushMs} ms`],
   [
     "Page after Home",
