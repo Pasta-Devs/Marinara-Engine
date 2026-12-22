@@ -72,7 +72,7 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // 10 s alone on a Mac, so about 30 s on CI by first-boot's ratio.
   ['scripts/regressions/server/web-core-route-sweep.regression.ts', 90_000],
   // The phone bundle built, Node and the phone each started about a dozen times, a profile imported five ways on each,
-  // and a 200 MiB profile exported and imported on the phone: about 45 s alone on a Mac and 66 s beside two others.
+  // and a 200 MiB profile exported and imported on the phone: about 45 s alone on a Mac and 82 s on CI.
   ['scripts/regressions/server/web-core-profile-import.regression.ts', 240_000],
 ]);
 

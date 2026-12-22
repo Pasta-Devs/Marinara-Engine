@@ -34,6 +34,7 @@ import {
 import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { constants as osConstants, tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
@@ -509,14 +510,26 @@ function assertSameDataFolders(node: Tree, phone: Tree, backend: MemoryBackend, 
   }
 }
 
-/** No staging folder in the phone's data folder or Node's, and both temporary folders empty. */
-function assertNothingLeftOver(backend: MemoryBackend) {
-  const staging = (paths: Iterable<string>) => [...paths].filter((path) => path.startsWith(".profile-import-"));
-  assert.deepEqual(staging([...backend.files.keys(), ...backend.folders]), [], "no staging folder on the phone");
-  assert.deepEqual(staging(readdirSync(nodeData)), [], "no staging folder on Node");
-  const temporary = [...backend.files.keys(), ...backend.folders].filter((path) => path.startsWith(`${TEMPORARY}/`));
-  assert.deepEqual(temporary, [], "the phone's temporary folder is empty");
-  assert.deepEqual(readdirSync(nodeTemporary), [], "Node's temporary folder is empty");
+/**
+ * No staging folder in the phone's data folder or Node's, and both temporary folders empty. The import route removes
+ * the uploaded file once the import has finished, after its streamed reply has ended, so this waits up to 10 s for that.
+ */
+async function assertNothingLeftOver(backend: MemoryBackend) {
+  const onPhone = () => [...backend.files.keys(), ...backend.folders];
+  const leftOver = () => ({
+    phoneStaging: onPhone().filter((path) => path.startsWith(".profile-import-")),
+    nodeStaging: readdirSync(nodeData).filter((name) => name.startsWith(".profile-import-")),
+    phoneTemporary: onPhone().filter((path) => path.startsWith(`${TEMPORARY}/`)),
+    nodeTemporary: readdirSync(nodeTemporary),
+  });
+  for (let waited = 0; waited < 10_000 && Object.values(leftOver()).some((paths) => paths.length > 0); waited += 50) {
+    await delay(50);
+  }
+  assert.deepEqual(
+    leftOver(),
+    { phoneStaging: [], nodeStaging: [], phoneTemporary: [], nodeTemporary: [] },
+    "no staging folder, and both temporary folders empty",
+  );
 }
 
 /** The core's answers for what the import brings, by route: JSON as parsed, a file as its sha256. */
@@ -627,7 +640,7 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
   assert.deepEqual(phoneChanges, nothing, "the phone's data folder is as it was");
   assert.deepEqual(nodeAnswerAfter.json, nodeAnswerBefore.json);
   assert.deepEqual(phoneAnswerAfter.json, phoneAnswerBefore.json);
-  assertNothingLeftOver(backend);
+  await assertNothingLeftOver(backend);
 }
 
 /** How many files Node's profile holds: an import of it moves each into place. */
@@ -972,7 +985,7 @@ try {
         assert.deepEqual(changes(named(phoneBefore), named(phoneAfter)), changes(named(nodeBefore), named(nodeAfter)));
         assertSameDataFolders(nodeAfter, phoneAfter, phoneBackend, "after the import");
         assert.deepEqual(phoneAnswers, nodeAnswers, "the core's answers for what the import brought");
-        assertNothingLeftOver(phoneBackend);
+        await assertNothingLeftOver(phoneBackend);
 
         // What it brought back: the rows changed since the export, the old folder's file at the package's copy, and
         // Quartermaster's copy record, kept as one this install did not make (prepareImportedAdoptions).
@@ -1074,7 +1087,7 @@ try {
           changes(named(nodeImported), named(nodeAfter)),
         );
         assertSameDataFolders(nodeAfter, phoneAfter, backend, "after Undo");
-        assertNothingLeftOver(backend);
+        await assertNothingLeftOver(backend);
       },
     },
     {
@@ -1143,7 +1156,7 @@ try {
         const carried = (tree: Tree) =>
           [...tree.files].filter(([path]) => PROFILE_ASSET_DIRS.some((folder) => path.startsWith(`${folder}/`))).sort();
         assert.deepEqual(carried(nodeTree), carried(phoneTree), "the folders a profile carries hold the same files");
-        assertNothingLeftOver(backend);
+        await assertNothingLeftOver(backend);
       },
     },
     {
@@ -1376,7 +1389,7 @@ try {
           await stopPhone();
         }
         assert.equal(sha(backend.files.get(LARGE)!), bigSha, "the imported file is the one exported");
-        assertNothingLeftOver(backend);
+        await assertNothingLeftOver(backend);
         backend.files.clear();
       },
     },
