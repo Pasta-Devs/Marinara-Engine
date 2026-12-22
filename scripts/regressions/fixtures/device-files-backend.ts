@@ -3,8 +3,8 @@
 // answerAtOnce. It refuses what the contract refuses with the code the Android app's storage answers, which
 // web-core-device-files-contract.regression.ts checks with the contract's cases (mobile/scripts/device-files-cases.mjs).
 // The backend records what it was asked and how many calls ran at once, and can refuse writes, part writes and copies
-// as a full quota does (a part write after writing half its part) or any call as failing storage does. fromFolder and toFolder move a data folder between a computer's disk and the
-// backend, so each build can open what the other wrote.
+// as a full quota does (a part write after writing half its part) or any call as failing storage does. fromFolder and
+// toFolder move a data folder between a computer's disk and the backend, so each build can open what the other wrote.
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DeviceFileBackend, DeviceFileEntry } from "../../../packages/server/src/platform-web/device-files.ts";
@@ -119,8 +119,9 @@ export class MemoryBackend implements DeviceFileBackend {
 
   /**
    * A refused part write writes the first half of its part, then fails, as a disk that fills up part-way does.
-   * ponytail: each part write copies the whole file, which is fine for the regressions' files; give a file a buffer
-   * that grows if a regression writes a large file in many parts.
+   * A file part writes grow is a view of a buffer the backend owns and grows by doubling, so a large file written in
+   * many parts costs no copy per part. Part writes change that buffer in place: copy a file got from `files` to keep
+   * its bytes.
    */
   writePart(path: string, position: number, bytes: Uint8Array): Promise<void> {
     return this.call(`writePart ${path}`, () => {
@@ -130,16 +131,27 @@ export class MemoryBackend implements DeviceFileBackend {
       const part = refused ? bytes.subarray(0, bytes.byteLength >> 1) : bytes;
       const old = this.files.get(path) ?? new Uint8Array(0);
       // As pwrite: an empty part changes no size.
-      const next = new Uint8Array(
-        part.byteLength ? Math.max(old.byteLength, position + part.byteLength) : old.byteLength,
-      );
-      next.set(old);
+      const size = part.byteLength ? Math.max(old.byteLength, position + part.byteLength) : old.byteLength;
+      let owned = this.owned.get(old);
+      if (!owned || owned.byteLength < size) {
+        // A file's first part write gives it a buffer of its size; one that grows again doubles, so a file written in
+        // many parts is copied a few times in all. Bytes past a file's size in its buffer stay zero: only part writes
+        // write there, and they grow the size.
+        const grown = new Uint8Array(owned ? Math.max(size, Math.min(size * 2, size + 256 * 1024 * 1024)) : size);
+        grown.set(old);
+        owned = grown;
+      }
+      const next = owned.subarray(0, size);
+      this.owned.set(next, owned);
       if (part.byteLength) next.set(part, position);
       this.files.set(path, next);
       this.times.set(path, Date.now());
       if (refused) throw quotaUsedUp();
     });
   }
+
+  /** The buffer each file part writes grew is a view of. Only these are changed in place. */
+  private readonly owned = new WeakMap<Uint8Array, Uint8Array>();
 
   setSize(path: string, size: number): Promise<void> {
     return this.call(`setSize ${path}`, () => {

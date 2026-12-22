@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import fsPromises from "node:fs/promises";
-import { createRequire, syncBuiltinESMExports } from "node:module";
+import { createRequire, registerHooks, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock } from "node:test";
@@ -22,6 +22,7 @@ import { runNamedCases } from "../fixtures/named-cases.js";
 
 // #10605: a package's server half keeps its files through api.files and answers routes on standard Request and
 // Response, instead of reaching for node:fs on DATA_DIR and Fastify.
+// regression-layout: source-path the phone case swaps one module's URL for its web version's, as the phone build does.
 process.env.ADMIN_SECRET = "package-web-route-secret";
 process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
 const scratch = mkdtempSync(join(tmpdir(), "marinara-package-files-"));
@@ -68,6 +69,52 @@ function installed(id: string, options: { legacyDataFolders?: string[]; permissi
 
 function filesFor(dataDir: string, pkg: Installed, others: Installed[] = []) {
   return createCapabilityPackageFiles(pkg, dataDir, async () => [pkg, ...others]);
+}
+
+/** Installs a package whose server entry is `source` in the Engine's data folder, the only installed package. */
+function installRuntimePackage(id: string, source: string, description: string) {
+  const manifest = {
+    schemaVersion: 1,
+    id,
+    name: id,
+    version: "1.0.0",
+    description,
+    engine: { min: "2.3.0", maxExclusive: "3.0.0" },
+    kind: ["agent"],
+    entrypoints: { server: "server.mjs" },
+    permissions: ["routes"],
+    restartRequired: false,
+    files: [
+      {
+        path: "server.mjs",
+        bytes: Buffer.byteLength(source),
+        sha256: createHash("sha256").update(source).digest("hex"),
+      },
+    ],
+  };
+  const engineDir = join(scratch, "engine");
+  const version = join(engineDir, "capability-packages", "versions", id, "1.0.0");
+  mkdirSync(version, { recursive: true });
+  writeFileSync(join(version, "server.mjs"), source);
+  writeFileSync(join(version, "manifest.json"), JSON.stringify(manifest));
+  writeFileSync(
+    join(engineDir, "capability-packages", "installed.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      packages: [
+        {
+          id,
+          version: "1.0.0",
+          manifest,
+          installedAt: new Date().toISOString(),
+          status: "active",
+          readiness: "ready",
+          error: null,
+          legacy: false,
+        },
+      ],
+    }),
+  );
 }
 
 const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : null);
@@ -207,6 +254,76 @@ try {
             assert.equal(await replaced.text(), "abc");
           },
         );
+      },
+    },
+    {
+      name: "serve's body reads the file as it is taken, and a cancel or a failed read ends it and closes the file",
+      async run() {
+        const dataDir = newDataDir();
+        const files = filesFor(dataDir, installed("big-pack"));
+        const bytes = new Uint8Array(1024 * 1024).map((_, index) => index % 251);
+        await files.write("big.bin", bytes);
+        const request = new Request("http://localhost/api/big-pack/big.bin");
+        // The handle serve opens, and the stream it reads the file through.
+        const served = async (onOpen: (handle: fsPromises.FileHandle) => void = () => undefined) => {
+          let handle: fsPromises.FileHandle | undefined;
+          let stream: { bytesRead: number } | undefined;
+          let response: Response | undefined;
+          await withFsReplaced(
+            "open",
+            async (original, ...args) => {
+              const opened = (await Reflect.apply(original, fsPromises, args)) as fsPromises.FileHandle;
+              const createReadStream = opened.createReadStream.bind(opened);
+              opened.createReadStream = (options) => (stream = createReadStream(options));
+              onOpen(opened);
+              return (handle = opened);
+            },
+            async () => {
+              response = await files.serve("big.bin", request);
+            },
+          );
+          return { handle: handle!, stream: () => stream!, reader: response!.body!.getReader() };
+        };
+        const closed = async (handle: fsPromises.FileHandle) => {
+          if (handle.fd === -1) return;
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          await Promise.race([
+            new Promise((resolve) => handle.once("close", resolve)),
+            new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("the file stays open")), 5_000))),
+          ]).finally(() => clearTimeout(timer));
+        };
+
+        const whole = await served();
+        const read: Uint8Array[] = [];
+        for (let next = await whole.reader.read(); !next.done; next = await whole.reader.read()) read.push(next.value);
+        assert.deepEqual(Buffer.concat(read), Buffer.from(bytes), "every byte, in order");
+        await closed(whole.handle);
+
+        const cancelled = await served();
+        const first = await cancelled.reader.read();
+        assert.equal(first.value?.byteLength, 64 * 1024, "one piece of the file");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        // The file stream keeps one piece ready, as on its own; the body asks for no more until it is read.
+        assert.ok(cancelled.stream().bytesRead <= 128 * 1024, `read ${cancelled.stream().bytesRead} bytes ahead`);
+        await cancelled.reader.cancel();
+        await closed(cancelled.handle);
+        assert.equal(cancelled.handle.fd, -1, "a cancel closes the file");
+
+        const failure = new Error("the disk went away");
+        let reads = 0;
+        const failed = await served((handle) => {
+          const readOnce = handle.read.bind(handle) as (...args: unknown[]) => Promise<unknown>;
+          handle.read = ((...args: unknown[]) => {
+            reads += 1;
+            return reads === 1 ? readOnce(...args) : Promise.reject(failure);
+          }) as typeof handle.read;
+        });
+        assert.equal((await failed.reader.read()).value?.byteLength, 64 * 1024);
+        await assert.rejects(async () => {
+          for (let next = await failed.reader.read(); !next.done; next = await failed.reader.read());
+        }, failure);
+        await closed(failed.handle);
+        assert.equal(failed.handle.fd, -1, "a failed read closes the file");
       },
     },
     {
@@ -1110,48 +1227,7 @@ try {
   });
 }
 `;
-        const manifest = {
-          schemaVersion: 1,
-          id,
-          name: id,
-          version: "1.0.0",
-          description: "Retained activation context proof",
-          engine: { min: "2.3.0", maxExclusive: "3.0.0" },
-          kind: ["agent"],
-          entrypoints: { server: "server.mjs" },
-          permissions: ["routes"],
-          restartRequired: false,
-          files: [
-            {
-              path: "server.mjs",
-              bytes: Buffer.byteLength(source),
-              sha256: createHash("sha256").update(source).digest("hex"),
-            },
-          ],
-        };
-        const engineDir = join(scratch, "engine");
-        const version = join(engineDir, "capability-packages", "versions", id, "1.0.0");
-        mkdirSync(version, { recursive: true });
-        writeFileSync(join(version, "server.mjs"), source);
-        writeFileSync(join(version, "manifest.json"), JSON.stringify(manifest));
-        writeFileSync(
-          join(engineDir, "capability-packages", "installed.json"),
-          JSON.stringify({
-            schemaVersion: 1,
-            packages: [
-              {
-                id,
-                version: "1.0.0",
-                manifest,
-                installedAt: new Date().toISOString(),
-                status: "active",
-                readiness: "ready",
-                error: null,
-                legacy: false,
-              },
-            ],
-          }),
-        );
+        installRuntimePackage(id, source, "Retained activation context proof");
         const app = Fastify();
         try {
           await capabilityModuleRuntime.activatePackage(app, id);
@@ -1191,6 +1267,69 @@ try {
           assert.equal((await hello()).statusCode, 404, "the route stays off");
         } finally {
           await capabilityModuleRuntime.stop();
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "on a phone a package's server code never runs, so no web route is made and no Request reaches it",
+      async run() {
+        // toWebRequest gives a web route its Request with duplex: "half", which no web view lists (#11270). The phone
+        // build swaps platform/capability-runtime-snapshots.ts for its web version, which refuses (#11319); a second copy
+        // of the package runtime is loaded here with that swap, beside the computer's.
+        const id = "echo-route";
+        const source = `export async function activate(context) {
+  globalThis.__echoRouteActivations = (globalThis.__echoRouteActivations ?? 0) + 1;
+  await context.api.registerRoutes(
+    [{ method: "POST", path: "/echo", handler: async (request) => new Response(await request.arrayBuffer()) }],
+    { prefix: "/api/${id}" },
+  );
+}
+`;
+        installRuntimePackage(id, source, "A web route that reads its Request's body");
+        const activations = () => (globalThis as { __echoRouteActivations?: number }).__echoRouteActivations ?? 0;
+        const echo = (app: ReturnType<typeof Fastify>) =>
+          app.inject({
+            method: "POST",
+            url: `/api/${id}/echo`,
+            headers: { "x-admin-secret": "package-web-route-secret", "content-type": "application/octet-stream" },
+            payload: Buffer.from("bytes from the client"),
+          });
+        const computer = Fastify();
+        try {
+          await capabilityModuleRuntime.activatePackage(computer, id);
+          await computer.ready();
+          const answer = await echo(computer);
+          assert.equal(answer.body, "bytes from the client", "on a computer the route reads the streamed body");
+          assert.equal(activations(), 1);
+        } finally {
+          await capabilityModuleRuntime.stop();
+          await computer.close();
+        }
+        const PHONE = "?phone";
+        registerHooks({
+          resolve(specifier, context, nextResolve) {
+            const resolved = nextResolve(specifier, context);
+            const snapshots = "/packages/server/src/platform/capability-runtime-snapshots.ts";
+            return context.parentURL?.endsWith(PHONE) && resolved.url.endsWith(snapshots)
+              ? { ...resolved, url: resolved.url.replace(snapshots, snapshots.replace("/platform/", "/platform-web/")) }
+              : resolved;
+          },
+        });
+        const phone: typeof capabilityModuleRuntime = (
+          await import(
+            `../../../packages/server/src/services/capability-packages/capability-module-runtime.service.ts${PHONE}`
+          )
+        ).capabilityModuleRuntime;
+        assert.notEqual(phone, capabilityModuleRuntime, "a second copy of the runtime");
+        const app = Fastify();
+        try {
+          await assert.rejects(phone.activatePackage(app, id), { code: "ERR_NOT_AVAILABLE_ON_DEVICE" });
+          await app.ready();
+          assert.equal((await echo(app)).statusCode, 404, "no route is made");
+          assert.equal(activations(), 1, "the package's activate() never ran on the phone");
+        } finally {
+          await phone.stop();
           await app.close();
         }
       },

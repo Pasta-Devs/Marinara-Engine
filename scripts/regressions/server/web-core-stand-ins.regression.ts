@@ -804,6 +804,61 @@ try {
         assert.deepEqual(args, [1, "two"]);
       },
     },
+    {
+      name: "the globals define Symbol.dispose where the web view has none, and an abort listener is removed by it",
+      run: async () => {
+        // Node's own Symbol.dispose cannot be deleted, so the phone build's abort listener is built through the switch
+        // and run against a Symbol without one, as in iOS before 27.3 and Android WebView before 125.
+        const realSymbol = Symbol;
+        const withoutDispose = function Symbol(description?: string | number) {
+          return realSymbol(description);
+        } as unknown as { dispose?: symbol };
+        for (const key of Reflect.ownKeys(realSymbol)) {
+          if (["dispose", "asyncDispose", "length", "name", "prototype"].includes(key as string)) continue;
+          Object.defineProperty(withoutDispose, key, Object.getOwnPropertyDescriptor(realSymbol, key)!);
+        }
+        const root = nodeUrl.fileURLToPath(new URL("../../../", import.meta.url));
+        const { result } = await bundleWithSwitch(
+          {
+            stdin: {
+              contents: 'export { addAbortListener } from "./packages/server/src/platform/abort-listener.ts";',
+              resolveDir: root,
+              sourcefile: "phone.ts",
+              loader: "ts",
+            },
+            bundle: true,
+            write: false,
+            format: "esm",
+            platform: "browser",
+            logLevel: "silent",
+          },
+          { root, mode: "build" },
+        );
+        (globalThis as { __symbolWithoutDispose?: unknown }).__symbolWithoutDispose = withoutDispose;
+        const text = `const Symbol = globalThis.__symbolWithoutDispose;\n${result.outputFiles[0]!.text}`;
+        try {
+          assert.equal(withoutDispose.dispose, undefined);
+          const { addAbortListener } = (await import(
+            `data:text/javascript;base64,${Buffer.from(text).toString("base64")}`
+          )) as typeof import("../../../packages/server/src/platform/abort-listener.ts");
+          const dispose = withoutDispose.dispose;
+          assert.equal(typeof dispose, "symbol", "loading the bundle defined it");
+          assert.notEqual(dispose, realSymbol.dispose);
+          const controller = new AbortController();
+          const calls = { removed: 0, kept: 0 };
+          const removed = addAbortListener(controller.signal, () => (calls.removed += 1));
+          addAbortListener(controller.signal, () => (calls.kept += 1));
+          assert.deepEqual(Object.getOwnPropertySymbols(removed), [dispose]);
+          // As generative-audio.service.ts and capability-mari-actions.service.ts call it.
+          (removed as unknown as Record<symbol, () => void>)[dispose!]!();
+          controller.abort();
+          await new Promise((resolve) => setImmediate(resolve));
+          assert.deepEqual(calls, { removed: 0, kept: 1 });
+        } finally {
+          delete (globalThis as { __symbolWithoutDispose?: unknown }).__symbolWithoutDispose;
+        }
+      },
+    },
   ]);
 } finally {
   await store.remove();

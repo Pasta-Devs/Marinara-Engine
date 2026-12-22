@@ -18,10 +18,13 @@
 // Each feature must be in scripts/web-core-features.json with the first iOS and the first Android WebView that have it,
 // from MDN's browser compatibility data, and a feature no file uses any more must leave it. The table also names the
 // packages the bundle holds, with what a search of their code found them to need: a package that enters or leaves the
-// bundle fails the check until its entry changes. The check chooses no floor; given one, it prints what that floor
-// lacks, with the places:
+// bundle fails the check until its entry changes. The table's "floor" is the oldest iOS and Android WebView the phone
+// build runs on, which the maintainer chose (#11270). A feature or a package's need that the floor lacks fails the
+// check, with every place, unless its entry's "covered" says how the phone build copes without it: a stand-in in
+// platform-web/node/globals.ts, or the test that shows the place works without it. Given other versions, the check
+// prints what they lack, with the places:
 //   node scripts/check-web-features.mjs [--ios <version>] [--webview <version>] [--list]
-// --list prints every feature with every place that uses it.
+// --list prints every feature with every place that uses it, and how the phone build covers it.
 // ponytail: what the type checker cannot see is missed: a member read on an `any` value, a name looked up by a key the
 // code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread, a member the
 // library does not declare under any name, read from a value rather than from a global's name, and an option written
@@ -558,6 +561,58 @@ export function compareVersions(a, b) {
 }
 
 const ENGINES = { ios: "iOS", webview: "Android WebView" };
+const STAND_INS_FILE = "packages/server/src/platform-web/node/globals.ts";
+/** The floor as words: "iOS 17.4 and Android WebView 124". */
+const floorText = (floor) => `${ENGINES.ios} ${floor.ios} and ${ENGINES.webview} ${floor.webview}`;
+const isCovered = (entry) => typeof entry?.covered === "string" && entry.covered.trim() !== "";
+/** Which versions first have a feature, as a sentence. */
+function firstHave(entry) {
+  const named = Object.keys(ENGINES).filter((engine) => entry[engine] !== null);
+  if (named.length === 0) return "Neither iOS nor Android WebView has it yet.";
+  const missing = Object.keys(ENGINES).find((engine) => entry[engine] === null);
+  const first = named.map((engine) => `${ENGINES[engine]} ${entry[engine]}`).join(" and ");
+  return `It first comes in ${first}${missing ? `; no ${ENGINES[missing]} has it yet` : ""}.`;
+}
+
+/**
+ * What the table's floor (its oldest iOS and Android WebView) lacks and the phone build does not cover: readable
+ * messages, one for each feature the code uses with every place, and one for each need of a bundled package. None when
+ * the floor has all of it, or an entry's "covered" says how the phone build copes without it.
+ */
+export function checkFloor(uses, table) {
+  const floor = table.floor ?? {};
+  const unread = Object.keys(ENGINES).filter((engine) => !VERSION.test(String(floor[engine])));
+  if (unread.length > 0) {
+    return unread.map(
+      (engine) => `${TABLE_FILE}: "floor" needs "${engine}": the oldest version the phone build runs on.`,
+    );
+  }
+  const above = (entry) =>
+    Object.keys(ENGINES).some((engine) => entry[engine] === null || compareVersions(entry[engine], floor[engine]) > 0);
+  const used = byFeature(uses);
+  const problems = [];
+  for (const [feature, entry] of Object.entries(table.features ?? {})) {
+    if (!above(entry) || isCovered(entry)) continue;
+    const found = used.get(feature) ?? [];
+    problems.push(
+      `${feature} is above the phone build's floor, ${floorText(floor)} ("floor" in ${TABLE_FILE}). ` +
+        `${firstHave(entry)} ${counted(found.length, "place")}: ${places(found, Infinity)}. Rewrite each place ` +
+        `with what the floor has. If only the phone build needs it, cover it there instead, with a stand-in in ` +
+        `${STAND_INS_FILE}, and say how in the entry's "covered".`,
+    );
+  }
+  for (const [name, entry] of Object.entries(table.packages ?? {})) {
+    for (const [feature, needs] of Object.entries(entry?.needs ?? {})) {
+      if (!above(needs) || isCovered(needs)) continue;
+      problems.push(
+        `${TABLE_FILE}: the bundled package ${name} needs ${feature}, which is above the phone build's floor, ` +
+          `${floorText(floor)}. ${firstHave(needs)} Use another version or build of the package, or say how the ` +
+          `phone build copes in that need's "covered".`,
+      );
+    }
+  }
+  return problems;
+}
 
 /**
  * What an engine at `version` lacks of the table's features: the features the code uses with their places, then
@@ -568,7 +623,13 @@ export function lacking(table, uses, engine, version) {
   const used = byFeature(uses);
   const features = Object.entries(table.features ?? {})
     .filter(([, entry]) => lacks(entry[engine]))
-    .map(([feature, entry]) => ({ feature, needs: entry[engine], note: entry.note, uses: used.get(feature) ?? [] }));
+    .map(([feature, entry]) => ({
+      feature,
+      needs: entry[engine],
+      note: entry.note,
+      covered: entry.covered,
+      uses: used.get(feature) ?? [],
+    }));
   const packages = Object.entries(table.packages ?? {}).flatMap(([name, entry]) =>
     Object.entries(entry.needs ?? {})
       .filter(([, needs]) => lacks(needs[engine]))
@@ -587,7 +648,7 @@ export function formatLacking(engine, version, { features, packages }) {
   ];
   for (const entry of features) {
     const needs = entry.needs === null ? "no version yet" : `${ENGINES[engine]} ${entry.needs}`;
-    const note = entry.note ? ` Note: ${entry.note}.` : "";
+    const note = (entry.note ? ` Note: ${entry.note}.` : "") + (entry.covered ? ` Covered: ${entry.covered}.` : "");
     lines.push(
       `  ${entry.feature} (${needs}): ${counted(entry.uses.length, "place")}: ${places(entry.uses, 5)}.${note}`,
     );
@@ -634,7 +695,8 @@ async function main(args) {
     for (const [feature, found] of byFeature(uses)) {
       const entry = table.features?.[feature];
       const needs = entry ? ` (iOS ${entry.ios ?? "none"}, WebView ${entry.webview ?? "none"})` : "";
-      console.log(`${feature}${needs}: ${counted(found.length, "place")}: ${places(found, Infinity)}`);
+      const covered = isCovered(entry) ? ` Covered: ${entry.covered}.` : "";
+      console.log(`${feature}${needs}: ${counted(found.length, "place")}: ${places(found, Infinity)}.${covered}`);
     }
   }
   if (problems.length > 0) {
@@ -643,11 +705,19 @@ async function main(args) {
     return;
   }
   for (const report of reports) console.log(report);
+  const aboveFloor = checkFloor(uses, table);
+  if (aboveFloor.length > 0) {
+    console.error(aboveFloor.join("\n"));
+    process.exitCode = 1;
+    return;
+  }
   const fileCount = new Set(uses.map((use) => use.file)).size;
+  const covered = Object.values(table.features).filter(isCovered).length;
   console.log(
     `Web features OK: the ${files.length} first-party files the phone build loads use ` +
       `${counted(byFeature(uses).size, "web feature")} in ${counted(uses.length, "place")} in ` +
-      `${counted(fileCount, "file")}, and the bundle holds ${counted(packages.size, "package")}, all in ${TABLE_FILE} ` +
+      `${counted(fileCount, "file")}, and the bundle holds ${counted(packages.size, "package")}, all in ${TABLE_FILE}; ` +
+      `the floor, ${floorText(table.floor)}, has them, but for ${counted(covered, "feature")} the phone build covers ` +
       `(${seconds} s).`,
   );
 }

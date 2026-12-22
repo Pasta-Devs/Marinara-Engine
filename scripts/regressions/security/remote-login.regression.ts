@@ -51,6 +51,7 @@ const { BASIC_AUTH_FAILURE_LIMIT, PAIRING_CODE_TTL_MS, basicAuthHook, loginRoute
 const { csrfProtectionHook } = await import("../../../packages/server/src/middleware/csrf-protection.js");
 const { hostValidationHook } = await import("../../../packages/server/src/middleware/host-validation.js");
 const { ipAllowlistHook } = await import("../../../packages/server/src/middleware/ip-allowlist.js");
+const { hasAdminBrowserGrant } = await import("../../../packages/server/src/middleware/privileged-gate.js");
 const { rateLimitHook } = await import("../../../packages/server/src/middleware/rate-limit.js");
 const { accessStatusRoutes } = await import("../../../packages/server/src/routes/access-status.routes.js");
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
@@ -676,6 +677,111 @@ try {
     true,
     "a request from a different origin cannot use the grant",
   );
+  // Without Sec-Fetch-Site, the grant reads two addresses: the request's own origin, from its protocol and Host, and
+  // the Origin or Referer it came with. The gate parsed both with URL.parse, which the phone build's oldest web views
+  // lack (#11270). Every Host and source below, valid, invalid, empty, relative and odd but valid, on plain HTTP and
+  // behind a local HTTPS proxy, gets the decision URL.parse gave.
+  const gateApp = Fastify();
+  gateApp.get("/api/grant", async (request) => ({
+    grant: hasAdminBrowserGrant(request),
+    host: request.headers.host ?? null,
+    source: request.headers.origin ?? request.headers.referer ?? null,
+  }));
+  try {
+    await gateApp.ready();
+    const HOSTS = [
+      "chat.example.com",
+      "chat.example.com:7860",
+      "Chat.Example.COM.",
+      "[::1]:7860",
+      "[0:0::1]",
+      "user:pw@chat.example.com",
+      "chat.example.com/path?q#h",
+      "/chat.example.com",
+      "bad host",
+      "[::1",
+      "chat.example.com:99999",
+      "",
+    ];
+    const SOURCES = [
+      "http://chat.example.com",
+      "https://chat.example.com",
+      "http://chat.example.com:7860/page?q#h",
+      "http://Chat.Example.COM.",
+      "http://[::1]:7860",
+      "http://[0:0::1]/",
+      "http://user:pw@chat.example.com/",
+      "blob:http://chat.example.com/0f",
+      "ws://chat.example.com",
+      "file:///etc/passwd",
+      "null",
+      "not a url",
+      "http://",
+      "/page",
+      "//chat.example.com",
+      " http://chat.example.com ",
+      "",
+    ];
+    const VIA = [
+      { protocol: "http", remoteAddress: "203.0.113.71", headers: {} },
+      {
+        protocol: "https",
+        remoteAddress: "127.0.0.1",
+        headers: { "x-forwarded-for": "203.0.113.71", "x-forwarded-proto": "https" },
+      },
+    ];
+    // What the gate decided with URL.parse, from the headers as the server read them (firstHeader trims them).
+    const parsedBefore = (protocol: string, host: string | null, source: string | null) => {
+      const from = source?.trim();
+      if (!from) return true;
+      const own = host?.trim();
+      const expected = own && URL.parse(`${protocol}://${own}`);
+      return Boolean(expected) && URL.parse(from)?.origin === (expected as URL).origin;
+    };
+    const decisions: string[] = [];
+    for (const via of VIA) {
+      for (const host of HOSTS) {
+        for (const header of ["origin", "referer"]) {
+          for (const source of SOURCES) {
+            const response = await gateApp.inject({
+              url: "/api/grant",
+              remoteAddress: via.remoteAddress,
+              headers: { ...adminBrowser, ...via.headers, host, [header]: source },
+            });
+            const seen = response.json() as { grant: boolean; host: string | null; source: string | null };
+            const label = `${via.protocol} Host ${JSON.stringify(host)} ${header} ${JSON.stringify(source)}`;
+            assert.equal(seen.grant, parsedBefore(via.protocol, seen.host, seen.source), label);
+            if (seen.grant) decisions.push(label);
+          }
+        }
+      }
+    }
+    // Pinned too, so a change to the reading shows here even if the line above changed with it: of the 768 requests
+    // with a source, these 48 are granted (the 48 without one always are).
+    const granted = (protocol: string, host: string, source: string) =>
+      ["origin", "referer"].map(
+        (header) => `${protocol} Host ${JSON.stringify(host)} ${header} ${JSON.stringify(source)}`,
+      );
+    const sameSite = ["http://chat.example.com", "http://user:pw@chat.example.com/", "blob:http://chat.example.com/0f"];
+    assert.deepEqual(
+      decisions.filter((label) => !label.endsWith(' ""')).sort(),
+      [
+        // A Host with a username, a path or a leading slash still names chat.example.com's origin.
+        ...["chat.example.com", "user:pw@chat.example.com", "chat.example.com/path?q#h", "/chat.example.com"].flatMap(
+          (host) => [
+            ...[...sameSite, " http://chat.example.com "].flatMap((source) => granted("http", host, source)),
+            ...granted("https", host, "https://chat.example.com"),
+          ],
+        ),
+        ...granted("http", "chat.example.com:7860", "http://chat.example.com:7860/page?q#h"),
+        ...granted("http", "Chat.Example.COM.", "http://Chat.Example.COM."),
+        ...granted("http", "[::1]:7860", "http://[::1]:7860"),
+        ...granted("http", "[0:0::1]", "http://[0:0::1]/"),
+      ].sort(),
+    );
+  } finally {
+    await gateApp.close();
+  }
   const cleared = await browserGrantCall("DELETE", adminBrowser);
   assert.match(String(cleared.headers["set-cookie"]), /marinara_admin_access=;.*Max-Age=0/u);
   const rotated = await adminSecretCall("POST", "203.0.113.70", { ...fromBrowser, "x-admin-secret": typed });

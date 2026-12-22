@@ -5,8 +5,9 @@ name: Mobile App
 # runner. Then the Engine's files in the app's own folder: the contract's cases through the app's channel, timings, who
 # can reach the files, and a write cut short by stopping the app. Then the client: connect to an Engine started on the
 # runner, relaunch straight into it, sign in through the app's own dialog, save files from a stand-in site into
-# Downloads, then change server and see the Engine's Home. Runs when the app or this workflow changes; the manual run
-# picks the branch under "Use workflow from".
+# Downloads, then change server and see the Engine's Home. The iPhone and iPad app gets the same client checks on iOS
+# simulators (ios-simulator, see mobile/README.md). Runs when the app or this workflow changes; the manual run picks the
+# branch under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -143,7 +144,8 @@ jobs:
       - name: Start the Engine with a login
         run: |
           password="$(openssl rand -hex 16)"
-          echo "::add-mask::$password"
+          # The UI test's log shows what it types cut short, so its beginnings are masked too.
+          for n in $(seq 8 32); do echo "::add-mask::${password:0:$n}"; done
           echo "QC_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "QC_REMOTE=http://$(hostname -I | awk '{print $1}'):7860" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/marinara-data"
@@ -212,5 +214,197 @@ jobs:
         with:
           name: mobile-app-emulator
           path: ${{ runner.temp }}/mobile-qc/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then its UI tests
+  # (mobile/ios/App/AppUITests/) on an iPhone and an iPad simulator against an Engine on this runner and the stand-in
+  # sites of mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  ios:
+    name: ios-simulator
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      CAP_TELEMETRY_DISABLED: "1"
+      PROJECT: mobile/ios/App/App.xcodeproj
+      QC_OUT: ${{ github.workspace }}/mobile-qc
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install the app's packages
+        run: pnpm --dir mobile install --frozen-lockfile
+
+      - name: Check the app
+        run: pnpm --dir mobile check
+
+      - name: Copy the connect screen into the iOS project
+        run: pnpm --dir mobile build:ios
+
+      - name: Find the simulators
+        run: |
+          xcodebuild -version
+          udid() {
+            xcrun simctl list devices available -j | node -e '
+              const devices = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+              const [name, runtime] = process.argv.slice(1);
+              const key = Object.keys(devices).find((key) => key.endsWith(runtime));
+              const device = (devices[key] ?? []).find((device) => device.name === name);
+              if (!device) { console.error(`No ${name} on ${runtime}:`, Object.keys(devices)); process.exit(1); }
+              console.log(device.udid);' "$1" iOS-27-2
+          }
+          iphone=$(udid 'iPhone 17')
+          ipad=$(udid 'iPad Air 11-inch (M4)')
+          echo "IPHONE=$iphone" >> "$GITHUB_ENV"
+          echo "IPAD=$ipad" >> "$GITHUB_ENV"
+
+      # Signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: the
+      # simulator's keychain, where the app remembers a password, refuses an app with signing off.
+      - name: Build the app and its UI tests for the simulator
+        run: |
+          xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
+            -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
+
+      # The release build, with signing off, is the one uploaded. The test driver (App/DebugDriver.swift) must be in
+      # the debug build and nowhere in the release build.
+      - name: Build for release and check it leaves the test driver out
+        run: |
+          xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO
+          debug="$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app"
+          release="$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app"
+          for text in MARINARA_DRIVER_PORT _killWebContentProcess "The test driver listens"; do
+            grep -r -q -a "$text" "$debug" || { echo "::error::The debug build lacks '$text', so this check proves nothing"; exit 1; }
+            if grep -r -l -a "$text" "$release"; then echo "::error::The release build holds '$text'"; exit 1; fi
+          done
+          version=$(node -p "require('./package.json').version")
+          shown=$(plutil -extract CFBundleShortVersionString raw "$release/Info.plist")
+          build=$(plutil -extract CFBundleVersion raw "$release/Info.plist")
+          echo "The release build is version $shown ($build)"
+          test "$shown" = "$version" && test "$build" = 1
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # A workflow artifact only, kept for a week. It runs in a simulator, not on a phone.
+      - name: Zip the simulator build
+        run: |
+          mkdir -p "$RUNNER_TEMP/app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" \
+            "$RUNNER_TEMP/app/marinara-engine-$VERSION-ios-simulator.zip"
+
+      - name: Upload the simulator build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-${{ env.VERSION }}-ios-simulator
+          path: ${{ runner.temp }}/app/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build Marinara Engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # A throwaway login for this run's server. The simulator shares this machine's network: at 127.0.0.1 the Engine
+      # counts it as this computer (no login), and at the runner's network address as another device (the login).
+      - name: Start the Engine with a login and the stand-in sites
+        id: engine
+        run: |
+          password="$(openssl rand -hex 16)"
+          # The UI test's log shows what it types cut short, so its beginnings are masked too.
+          for n in $(seq 8 32); do echo "::add-mask::${password:0:$n}"; done
+          echo "QC_PASSWORD=$password" >> "$GITHUB_ENV"
+          address="$(ipconfig getifaddr en0 || ipconfig getifaddr en1)"
+          test -n "$address"
+          echo "QC_REMOTE=http://$address:7860" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/marinara-data" "$QC_OUT"
+          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT=7860 HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
+            BASIC_AUTH_USER=mobileqc BASIC_AUTH_PASS="$password" \
+            nohup pnpm start >"$RUNNER_TEMP/server.log" 2>&1 &
+          nohup node mobile/scripts/ios-sites.mjs "$RUNNER_TEMP/sites" >"$RUNNER_TEMP/sites.log" 2>&1 &
+          for _ in $(seq 90); do
+            curl -fs -o /dev/null http://127.0.0.1:7860/api/health && curl -fs -o /dev/null http://127.0.0.1:7861/ && exit 0
+            sleep 2
+          done
+          tail -50 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log"; exit 1
+
+      - name: Boot the iPhone simulator
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$IPHONE"
+          xcrun simctl bootstatus "$IPHONE" -b
+          xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
+
+      - name: Connect, sign in, save files and check the boundary on the iPhone
+        timeout-minutes: 35
+        env:
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+          TEST_RUNNER_ENGINE_USER: mobileqc
+        run: |
+          TEST_RUNNER_ENGINE_REMOTE="$QC_REMOTE" TEST_RUNNER_ENGINE_PASSWORD="$QC_PASSWORD" \
+            xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPHONE" \
+            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPhoneTests \
+            -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
+
+      # Runs after a failed iPhone step too, so that one run shows both. Booting the iPad takes about eight minutes.
+      - name: Connect and see Home on the iPad
+        if: ${{ !cancelled() && steps.engine.outcome == 'success' }}
+        timeout-minutes: 25
+        env:
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+        run: |
+          xcrun simctl shutdown "$IPHONE" || true
+          xcrun simctl boot "$IPAD"
+          xcrun simctl bootstatus "$IPAD" -b
+          xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPAD" \
+            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPadTests \
+            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+
+      - name: Collect the screenshots and logs
+        if: always()
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$QC_OUT"
+          cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
+          for device in iphone ipad; do
+            bundle="$RUNNER_TEMP/$device.xcresult"
+            [ -d "$bundle" ] || continue
+            xcrun xcresulttool export attachments --path "$bundle" --output-path "$QC_OUT/$device" || continue
+            # Name each screenshot after its attachment.
+            node -e '
+              const fs = require("fs"), path = require("path");
+              const folder = process.argv[1];
+              for (const test of JSON.parse(fs.readFileSync(path.join(folder, "manifest.json"), "utf8"))) {
+                for (const file of test.attachments ?? []) {
+                  const name = (file.suggestedHumanReadableName ?? file.exportedFileName).replace(/[^\w.-]+/g, "-");
+                  fs.renameSync(path.join(folder, file.exportedFileName), path.join(folder, name));
+                }
+              }' "$QC_OUT/$device" || true
+          done
+          ls -R "$QC_OUT"
+
+      - name: Upload the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-app-ios-simulator
+          path: ${{ env.QC_OUT }}/
           if-no-files-found: ignore
           retention-days: 7

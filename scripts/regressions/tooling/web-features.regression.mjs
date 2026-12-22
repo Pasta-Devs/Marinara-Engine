@@ -1,8 +1,9 @@
 // scripts/check-web-features.mjs (#11270): on a tiny server tree made in a temp folder, the web features the phone
 // bundle's own files use are found with their file and line by the type checker, a feature outside the table fails
 // the check and one inside passes, an Engine method with a built-in's name is not one, a table with problems gets no
-// floor report, the command runs when its path goes through a linked folder and refuses a floor flag without a version,
-// and on the repository the checked-in table is what the scan finds.
+// floor report, a feature above the table's floor fails with every place unless the phone build covers it, the command
+// runs when its path goes through a linked folder and refuses a floor flag without a version, and on the repository
+// the checked-in table is what the scan finds and its floor has every feature or the phone build covers it.
 // regression-layout: source-path the fixture tree uses the server's paths, and the last case bundles and type-checks
 // the real phone build (a build check), which is what the checked-in table must match.
 import assert from "node:assert/strict";
@@ -13,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   byFeature,
+  checkFloor,
   checkTable,
   findWebFeatures,
   floorReports,
@@ -213,6 +215,98 @@ try {
       },
     },
     {
+      name: "a feature above the table's floor fails, naming its first versions, the floor and every place",
+      run: () => {
+        const table = { ...tableOf(FOUND), floor: { ios: "17.4", webview: "116" } };
+        assert.deepEqual(checkFloor(uses, table), [], "the floor has the rest");
+        table.features["ReadableStream.from"] = { mdn: "x", ios: "27", webview: null };
+        table.features["Atomics.wait"] = { mdn: "x", ios: null, webview: null };
+        const problems = checkFloor(uses, table);
+        assert.equal(problems.length, 2, problems.join("\n"));
+        const floor = `iOS 17\\.4 and Android WebView 116 \\("floor" in ${TABLE_FILE.replaceAll(".", "\\.")}\\)`;
+        assert.match(problems[0], new RegExp(`^Atomics\\.wait is above the phone build's floor, ${floor}\\. `, "u"));
+        assert.match(
+          problems[0],
+          /\. Neither iOS nor Android WebView has it yet\. 1 place: [^ ]+uses-features\.ts:8\. /u,
+        );
+        assert.match(
+          problems[1],
+          new RegExp(`^ReadableStream\\.from is above the phone build's floor, ${floor}\\. `, "u"),
+        );
+        assert.match(
+          problems[1],
+          /\. It first comes in iOS 27; no Android WebView has it yet\. 2 places: [^ ]+uses-features\.ts:9, [^ ]+uses-features\.ts:13\. /u,
+        );
+        assert.match(
+          problems[1],
+          /Rewrite each place .*platform-web\/node\/globals\.ts, and say how in the entry's "covered"\.$/u,
+        );
+        const lifted = { ...table, packages: { "pdf-parse": { needs: { "pdf.js": { ios: "18", webview: "110" } } } } };
+        lifted.features = { ...table.features, "Atomics.wait": { ...table.features["Atomics.wait"], covered: "x" } };
+        lifted.features["ReadableStream.from"] = { ...table.features["ReadableStream.from"], covered: "x" };
+        assert.deepEqual(checkFloor(uses, lifted), [
+          `${TABLE_FILE}: the bundled package pdf-parse needs pdf.js, which is above the phone build's floor, iOS 17.4 ` +
+            "and Android WebView 116. It first comes in iOS 18 and Android WebView 110. Use another version or build of " +
+            'the package, or say how the phone build copes in that need\'s "covered".',
+        ]);
+      },
+    },
+    {
+      name: "a feature above the floor that the phone build covers passes, and a report of what a version lacks says how",
+      run: () => {
+        const table = { ...tableOf(FOUND), floor: { ios: "17.4", webview: "116" } };
+        table.features["ReadableStream.from"] = {
+          mdn: "x",
+          ios: "27",
+          webview: null,
+          covered: "a reader loop's stand-in",
+        };
+        assert.deepEqual(checkFloor(uses, table), []);
+        assert.match(
+          formatLacking("webview", "124", lacking(table, uses, "webview", "124")),
+          /ReadableStream\.from \(no version yet\): 2 places: .*\. Covered: a reader loop's stand-in\./u,
+        );
+        table.features["ReadableStream.from"].covered = " ";
+        assert.equal(checkFloor(uses, table).length, 1, "a blank reason covers nothing");
+      },
+    },
+    {
+      name: "the floor is the table's own: another floor gives another answer, and a table without one fails",
+      run: () => {
+        const table = tableOf(FOUND);
+        table.features["AbortSignal.any"] = { mdn: "x", ios: "17.4", webview: "116" };
+        const at = (ios, webview) => checkFloor(uses, { ...table, floor: { ios, webview } });
+        assert.deepEqual(at("17.4", "116"), []);
+        assert.deepEqual(at("26", "140"), []);
+        assert.deepEqual(
+          at("17", "116").map((problem) => problem.split(" is above")[0]),
+          FOUND,
+          "iOS 17 lacks every feature the table gives 17.4",
+        );
+        assert.deepEqual(
+          at("17.4", "115").map((problem) => problem.split(" is above")[0]),
+          FOUND,
+        );
+        assert.deepEqual(checkFloor(uses, table), [
+          `${TABLE_FILE}: "floor" needs "ios": the oldest version the phone build runs on.`,
+          `${TABLE_FILE}: "floor" needs "webview": the oldest version the phone build runs on.`,
+        ]);
+        assert.equal(checkFloor(uses, { ...table, floor: { ios: "17.x", webview: "124" } }).length, 1);
+      },
+    },
+    {
+      name: "a feature the table does not list still fails, under a floor that has every listed one",
+      run: () => {
+        const listed = FOUND.filter((feature) => feature !== "AbortSignal");
+        const table = { ...tableOf(listed), floor: { ios: "27", webview: "140" } };
+        assert.deepEqual(checkFloor(uses, table), []);
+        assert.deepEqual(
+          checkTable(uses, table, packages).map((problem) => problem.split(" is not in ")[0]),
+          [`${at("uses-features.ts")}:2: AbortSignal`],
+        );
+      },
+    },
+    {
       name: "run by a path through a linked folder, the check still runs instead of passing with nothing checked",
       run: () => {
         // The whole repository is linked, so its packages resolve from the linked path too.
@@ -257,6 +351,7 @@ try {
         const found = await findWebFeatures(repositoryRoot);
         const table = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
         assert.deepEqual(checkTable(found.uses, table, found.packages), []);
+        assert.deepEqual(checkFloor(found.uses, table), []);
       },
     },
   ]);

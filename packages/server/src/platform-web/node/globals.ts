@@ -1,12 +1,17 @@
 // The Node globals the server's code reads, for the phone build (#11270). The switch (scripts/web-core-switch.mjs)
 // injects these exports into every bundled file in place of the global of the same name, so no file changes and
-// nothing is added to globalThis. The stand-ins beside this file import them from here for the same reason.
+// nothing is added to globalThis but Symbol.dispose, below. The stand-ins beside this file import them from here for
+// the same reason.
 import { Buffer as PackageBuffer } from "buffer/index.js";
 import { carry } from "../async-frame.js";
 import type { StandsInFor } from "../shape.js";
 import type * as Web from "./globals.js";
 
 export type Shape = StandsInFor<typeof Web, typeof globalThis>;
+
+// Symbol.dispose, which iOS 27.3 and Android WebView 125 first have: platform/abort-listener.ts's result is removed by
+// it. This is the definition TypeScript's notes give for an engine without it; one that has it keeps its own.
+(Symbol as { dispose?: symbol }).dispose ??= Symbol("Symbol.dispose");
 
 // fetch: the core's own, through the app's native HTTP, as Node's global fetch on a computer (see ../host-http.ts).
 // Only the bundled core's files get it; the page's fetch, which the client and the app use, stays the web view's.

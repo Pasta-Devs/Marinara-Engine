@@ -4,6 +4,7 @@
 // checked DNS answer pinned for the connection. Nothing from the user's
 // session (cookies, auth, API keys) is forwarded.
 import { readImageDimensionsFromBuffer } from "../../utils/image-metadata.js";
+import { parseUrl } from "../../utils/parse-url.js";
 import { isAllowedImageBuffer, safeFetch } from "../../utils/security.js";
 
 export const GREETING_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -37,7 +38,7 @@ export function validateGreetingImage(buffer: Buffer) {
 
 export async function downloadGreetingImage(rawUrl: string) {
   if (rawUrl.length > GREETING_IMAGE_MAX_URL_LENGTH) throw new Error("The image link is too long");
-  const url = URL.parse(rawUrl);
+  const url = parseUrl(rawUrl);
   if (!url) throw new Error("The image link is not a valid web address");
   if (url.username || url.password) throw new Error("Image links with a username or password can't be saved");
   let response: Response;

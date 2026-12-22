@@ -192,22 +192,19 @@ export function shippedParts(manifest) {
 
 /**
  * Platform modules the phone bundle leaves out for now, relative to packages/server/src/platform/, with why: each
- * needs file streams, a temporary folder, utimes or a worker thread, which the phone build has no stand-in for yet.
- * Every export of one throws, naming it, when anything uses it, so the core loads and a feature that needs one fails
- * loudly. scripts/probe-web-core.mjs still reports them as lacking a web version.
+ * needs what the phone build cannot give yet, or a module that is left out. Every export of one throws, naming it,
+ * when anything uses it, so the core loads and a feature that needs one fails loudly. scripts/probe-web-core.mjs still
+ * reports them as lacking a web version.
  * ponytail: a list instead of web versions. Its ceiling is that these features fail on a phone; each entry leaves the
- * list when its web version, or the stand-in it needs, lands.
+ * list when its web version, or what it needs, lands.
  */
 export const LEFT_OUT_OF_PHONE_BUILD = {
-  "backup/automatic-backup-write.ts": "a temporary folder from node:os",
-  "backup/backup-route-files.ts": "file streams and a temporary folder",
-  "backup/profile-archive.ts": "file streams and a temporary folder",
-  "backup/safety-copy-files.ts": "a temporary folder from node:os",
-  "backup/stored-zip.ts": "file streams",
-  "card-media-files.ts": "a file write stream",
+  "backup/safety-copy-files.ts": "it reads ENGINE_FOLDER from package-file-store.ts, which is left out",
   "custom-tool-script.ts": "a worker thread",
-  "package-file-store.ts": "a file read stream and utimes",
-  "profile-import-staging.ts": "a file write stream",
+  "package-file-store.ts":
+    "adoptLegacyFolder sets each copied file's times with utimes and publishes a restored one with link(), which " +
+    "the phone's storage cannot do, and fails the adoption when either fails",
+  "profile-import-staging.ts": "prepareImportedAdoptions from package-file-store.ts, which is left out",
 };
 
 /**
