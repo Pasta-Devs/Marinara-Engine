@@ -50,8 +50,8 @@ export type DeviceFileEntry = { path: string; folder: boolean; size: number; mti
  * length, but both sides hold a part in memory at once, so the layer asks for a few MiB at a time (the Android app's
  * channel has carried 20 MiB in one message). A size or a part's end past the largest file storage can hold fails as
  * storage answers it (EIO on Android, whose EFBIG the layer does not read). A part write is not durable on its own
- * because a sync per part cost too much: on the Android emulator, 200 MiB written in 1 MiB parts took 40% longer with
- * a sync after every part than with one at the end (mobile/README.md).
+ * because a sync per part cost too much: on the Android emulator, 200 MiB written in 1 MiB parts took 40% to 51% longer
+ * with a sync after every part than with one at the end (mobile/README.md).
  */
 export interface DeviceFileBackend {
   /** Every file and folder under the data folder, the data folder itself left out. */

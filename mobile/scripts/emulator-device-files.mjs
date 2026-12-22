@@ -778,8 +778,8 @@ if (report.arrayBuffers) {
     say(`  ${kind}: ${means[kind]} ms on average, ${median} ms median (1,000 calls)`);
   }
   const opening = Math.round((means["a 1-byte part write"] - means["hello, which touches no file"]) * 1000);
-  parts["per call"] = { means, openCheckClose: `${opening} µs` };
-  say(`  so opening, checking and closing the file costs about ${opening} µs a call`);
+  parts["per call"] = { means, partWriteOverHello: `${opening} µs` };
+  say(`  a 1-byte part write takes ${opening} µs longer than hello on average: opening, checking and closing the file`);
 }
 const processes = appProcesses();
 say(`  memory by process, PSS in MiB (dumpsys meminfo): ${processes.map((item) => item.name).join(", ")}`);
