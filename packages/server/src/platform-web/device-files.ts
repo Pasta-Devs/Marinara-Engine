@@ -19,10 +19,10 @@
 // again from the confirmed state and the changes still waiting, so nothing is put back by hand. A waiting change that
 // no longer applies then (its file is gone, its folder is missing) shows nothing until storage answers it.
 //
-//   import { openDeviceFiles } from ".../platform-web/device-files.js";
 //   provideHostSettings(settings);
+//   provideHostHttp({ resolve, request });
 //   await openDeviceFiles(backend, "/packages/server/data");
-//   const core = await import(".../core-entry.js");
+//   const core = await startCore();         all four from core-entry.ts
 //
 // What a phone's storage cannot do answers as a file system without it does on Node: every entry is a file or a
 // folder, never a link; modes read as private to the app (0600, 0700) and chmod changes nothing; a hard link is
@@ -30,6 +30,7 @@
 // layer makes is durable when it resolves (it makes no part writes yet).
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { dataPath } from "../platform/data-layout.js";
+import { hostSetting } from "./host-settings.js";
 import { basename, resolve } from "./node/path.js";
 
 /** A file or folder as the backend lists it. `path` is relative to the data folder, with "/" and no leading "/". */
@@ -270,16 +271,22 @@ const parentOf = (relative: string) => (relative.includes("/") ? relative.slice(
  * as the layer is open. Their readers take a failed read as "no file", so a read the layer refused would lose what
  * they hold or drop a login. Each is a few kilobytes: the saved parameter refusals (parameter-refusals-file.ts), the
  * marker of an unfinished data clear (clear-data-files.ts), the background library's folders
- * (background-library-organization-file.ts), and the app login, its browser sessions and the admin secret
- * (config/login-credential.ts, through files.ts).
+ * (background-library-organization-file.ts) and its tags (background-library-meta.ts, which the start-up's background
+ * seed updates), the game assets' folder descriptions (asset-manifest.service.ts), the app login, its browser sessions and the admin secret (config/login-credential.ts, through
+ * files.ts), and the saved encryption key (utils/crypto.ts, through encryption-key-file.ts), without which no saved API
+ * key opens. That one is left out when the host's settings hand over an ENCRYPTION_KEY, which utils/crypto.ts uses
+ * instead: the saved key is never read then.
  */
 const KEPT_READABLE = (root: string) => [
   `${root}/parameter-refusals.json`,
   `${root}/expunge-in-progress.json`,
   dataPath(root, "backgrounds", "organization.json"),
+  dataPath(root, "backgrounds", "meta.json"),
+  dataPath(root, "gameAssets", "meta.json"),
   `${root}/.remote-login.json`,
   `${root}/.remote-sessions.json`,
   `${root}/.admin-secret.json`,
+  ...(hostSetting("ENCRYPTION_KEY")?.trim() ? [] : [`${root}/.encryption-key`]),
 ];
 
 /**
@@ -348,6 +355,11 @@ export async function flushDeviceFiles(): Promise<void> {
   const failures = current.failures.splice(0);
   if (failures.length === 1) throw failures[0];
   if (failures.length > 1) throw new AggregateError(failures, "The phone's storage refused some file changes");
+}
+
+/** The data folder the files were opened at, or null before openDeviceFiles(). */
+export function deviceFilesRoot(): string | null {
+  return state?.root ?? null;
 }
 
 export function deviceFileStats(): DeviceFileStats {

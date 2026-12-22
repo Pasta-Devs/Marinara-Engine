@@ -28,6 +28,17 @@ const stats = (value: NodeFs.Stats | undefined) =>
     type: (value.mode & S_IFMT).toString(8),
     mtimeIsNumber: Number.isFinite(value.mtimeMs),
   };
+/** What the identity checks read from a bigint stat: the same entry gives the same numbers, and each is a bigint. */
+const bigStats = (value: NodeFs.BigIntStats | undefined, again?: NodeFs.BigIntStats) =>
+  value && {
+    isFile: value.isFile(),
+    isDirectory: value.isDirectory(),
+    size: value.isFile() ? Number(value.size) : "folder",
+    bigints: [value.dev, value.ino, value.size, value.mtimeNs, value.ctimeNs, value.birthtimeNs].map((n) => typeof n),
+    ...(again && {
+      sameEntry: [value.dev === again.dev, value.ino === again.ino, value.birthtimeNs === again.birthtimeNs],
+    }),
+  };
 const entries = (value: NodeFs.Dirent[]) =>
   value.map((entry) => `${entry.name} ${entry.isFile() ? "file" : entry.isDirectory() ? "folder" : "other"}`).sort();
 const names = (value: string[]) => [...value].sort();
@@ -90,6 +101,13 @@ export const STEPS: Step[] = [
   {
     name: "lstatSync nothing without throwing",
     run: ({ fs }, at) => fs.lstatSync(at("ops/none"), { throwIfNoEntry: false }) ?? "undefined",
+  },
+  {
+    name: "lstatSync with bigint, twice, as game-asset-folder.ts tells folders apart",
+    run: ({ fs }, at) => [
+      bigStats(fs.lstatSync(at("ops/a"), { bigint: true }), fs.statSync(at("ops/a"), { bigint: true })),
+      fs.lstatSync(at("ops/none"), { bigint: true, throwIfNoEntry: false }) ?? "undefined",
+    ],
   },
   { name: "readdirSync names", run: ({ fs }, at) => names(fs.readdirSync(at("ops/a"))) },
   {
@@ -258,6 +276,17 @@ export const STEPS: Step[] = [
   },
   { name: "lstat", run: async ({ fsp }, at) => stats(await fsp.lstat(at("ops/p.txt"))) },
   { name: "stat nothing", run: ({ fsp }, at) => fsp.stat(at("ops/none")) },
+  {
+    name: "lstat with bigint and a file handle's stat with bigint, as lorebook-image-files.ts checks one file",
+    run: async ({ fsp }, at) => {
+      const handle = await fsp.open(at("ops/p.txt"), "r");
+      try {
+        return bigStats(await fsp.lstat(at("ops/p.txt"), { bigint: true }), await handle.stat({ bigint: true }));
+      } finally {
+        await handle.close();
+      }
+    },
+  },
   {
     name: "rename",
     run: async ({ fsp }, at) => (

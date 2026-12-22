@@ -291,9 +291,8 @@ assert.match(
 
 // 4c. Every managed child process is a named, budgeted shutdown step, not only the main
 // sidecar: the decision and utility sidecars are separate processes with their own stops.
+// Section 5 checks that closing the app runs these steps.
 {
-  const appSource = readFileSync(new URL("../../packages/server/src/app.ts", import.meta.url), "utf8");
-  assert.ok(appSource.includes("...localModels.shutdownSteps(),"), "app.ts runs the local models' shutdown steps");
   const { localModels } = await import("../../packages/server/src/services/sidecar/local-models.js");
   const names = localModels.shutdownSteps().map((step) => step.name);
   for (const name of ["sidecar", "decisionSidecar", "utilitySidecar"]) {
@@ -309,6 +308,7 @@ try {
   const { appSettings } = await import("../../packages/server/src/db/schema/index.js");
   const { capabilityModuleRuntime } =
     await import("../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
+  const { localModels } = await import("../../packages/server/src/services/sidecar/local-models.js");
 
   const app = await buildApp();
   await app.ready();
@@ -321,6 +321,11 @@ try {
   assert.notEqual(getFileStoreStats(), null);
   // Simulate a capability package runtime whose cleanup never returns.
   capabilityModuleRuntime.stop = () => new Promise<void>(() => undefined);
+  // Closing the app runs the local models' shutdown steps beside it (core-startup.ts's stop steps).
+  const stoppedLocalModels: string[] = [];
+  const localModelSteps = localModels.shutdownSteps.bind(localModels);
+  localModels.shutdownSteps = () =>
+    localModelSteps().map((step) => ({ ...step, run: () => (stoppedLocalModels.push(step.name), step.run()) }));
 
   // The per-signal budget (index.ts sets it before close) is what onClose honours.
   const budgetMs = 600;
@@ -339,6 +344,9 @@ try {
   assert.equal(existsSync(lease), false, "the writer lease was released by the store close");
   const rows = await readStoredSetting(join(dataDir, "storage"));
   assert.equal(rows, "saved", "the pending save is on disk");
+  for (const name of ["sidecar", "decisionSidecar", "utilitySidecar"]) {
+    assert.ok(stoppedLocalModels.includes(name), `closing the app stopped ${name}`);
+  }
 } finally {
   rmSync(dataDir, { recursive: true, force: true });
 }

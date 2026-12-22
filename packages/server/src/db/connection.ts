@@ -74,3 +74,11 @@ export async function closeDB() {
 }
 
 export type DB = FileNativeDB;
+
+// Both hosts' start-up decorates the app with the store (openCore() in core-startup.ts), and routes and services read
+// it as `app.db`. Declared beside the store's type, so every type check that reaches one of them knows it.
+declare module "fastify" {
+  interface FastifyInstance {
+    db: DB;
+  }
+}
