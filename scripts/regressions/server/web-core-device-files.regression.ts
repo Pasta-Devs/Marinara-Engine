@@ -41,6 +41,7 @@ import { runInNewContext } from "node:vm";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { filesInFolder, MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { PHONE_DIFFERS, runSteps, STEPS, type Outcome } from "../fixtures/device-files-operations.ts";
+import { runRandomSequences, seedsToRun } from "../fixtures/device-files-random.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
 
@@ -71,6 +72,8 @@ async function main() {
   const { encodeShardKey } = await import("../../../packages/server/src/platform/shard-file-names.ts");
 
   const PHONE_DATA = "/data";
+  /** The random sequences CI runs (seeds 1 to this). */
+  const RANDOM_SEQUENCES = 1500;
 
   // ── The phone bundle ──
 
@@ -170,6 +173,30 @@ async function main() {
   };
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   const lazy = (path: string) => LAZY_UNIT_TABLES.has(path.split("/")[2] ?? "") && path.split("/").length === 4;
+  /** A phone over an empty backend, for refusing the backend's calls one by one. */
+  const refusingPhone = async () => {
+    const backend = new MemoryBackend();
+    const phone = await openPhone(backend);
+    const stored = (path: string) => {
+      const bytes = backend.files.get(path);
+      return bytes ? Buffer.from(bytes).toString("utf8") : null;
+    };
+    /** Refuses each call named, the first time the storage gets to it. */
+    const refuseOnce = (...calls: string[]) => {
+      const left = new Set(calls);
+      backend.refuse = (call) => left.delete(call);
+    };
+    return {
+      backend,
+      phone,
+      fs: phone.fs,
+      fsp: phone.fsp,
+      flush: () => phone.deviceFiles.flushDeviceFiles(),
+      at: (path: string) => (path ? `${PHONE_DATA}/${path}` : PHONE_DATA),
+      stored,
+      refuseOnce,
+    };
+  };
 
   // The Node data every later case starts from.
   const nodeWritten = useNodeFolder();
@@ -313,7 +340,9 @@ async function main() {
           const scenario = await phone.loadScenario();
           backend.takeReads();
           const db = await scenario.openStore();
+          const callsAtStart = backend.calls.length;
           const atStart = backend.takeReads();
+          console.log(`start-up: ${callsAtStart} backend calls, ${atStart.length} of them reads`);
           const files = [...backend.files.keys()];
           // Every file outside a lazy table's folder, and the message shards, which start-up indexes as Node does.
           const expected = files.filter(
@@ -710,6 +739,279 @@ async function main() {
           assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, []);
         },
       },
+      // #11322: the cases the layer's earlier undo of a refused call got wrong. Each refuses a call the storage gets
+      // to after the list has changed, with another call overlapping it.
+      {
+        name: "#11322 1: a rename to a new name and a write there, both refused, leave no file at the new name",
+        run: async () => {
+          const { fs, fsp, flush, at, stored, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("one.json"), "aaa");
+          refuseOnce("rename one.json two.json", "write two.json");
+          fs.renameSync(at("one.json"), at("two.json"));
+          fs.writeFileSync(at("two.json"), "later!");
+          await assert.rejects(flush());
+          assert.deepEqual([fs.existsSync(at("one.json")), fs.existsSync(at("two.json"))], [true, false]);
+          assert.equal(fs.statSync(at("one.json")).size, 3);
+          assert.deepEqual([stored("one.json"), stored("two.json")], ["aaa", null]);
+        },
+      },
+      {
+        name: "#11322 2: an asynchronous read of an empty file the storage failed to read asks the storage again",
+        run: async () => {
+          const { backend, phone, fs, fsp, at } = await refusingPhone();
+          await fsp.writeFile(at("empty.json"), "");
+          backend.refuse = (call) => call === "read empty.json";
+          const lease = await phone.deviceFiles.makeReadable([at("empty.json")]);
+          assert.throws(() => fs.readFileSync(at("empty.json")), { code: "EIO" });
+          await assert.rejects(fsp.readFile(at("empty.json")), { code: "EIO" });
+          backend.refuse = null;
+          assert.equal(await fsp.readFile(at("empty.json"), "utf8"), "");
+          assert.equal(fs.readFileSync(at("empty.json"), "utf8"), "");
+          lease.release();
+        },
+      },
+      {
+        name: "#11322 3: a read that works replaces the error of a read the storage failed",
+        run: async () => {
+          const { phone, fs, fsp, flush, at, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("data.json"), "{}");
+          refuseOnce("read data.json");
+          const lease = await phone.deviceFiles.makeReadable([at("data.json")]);
+          assert.throws(() => fs.readFileSync(at("data.json")), { code: "EIO" });
+          assert.equal(await fsp.readFile(at("data.json"), "utf8"), "{}");
+          assert.equal(fs.readFileSync(at("data.json"), "utf8"), "{}");
+          lease.release();
+          // A copy reads its source too.
+          await fsp.writeFile(at("other.json"), "[]");
+          refuseOnce("read other.json");
+          const other = await phone.deviceFiles.makeReadable([at("other.json")]);
+          assert.throws(() => fs.readFileSync(at("other.json")), { code: "EIO" });
+          await fsp.copyFile(at("other.json"), at("copy.json"));
+          assert.equal(fs.readFileSync(at("other.json"), "utf8"), "[]");
+          other.release();
+          // Also when the storage then refuses to write the copy, its folder never made.
+          await fsp.writeFile(at("third.json"), "3");
+          refuseOnce("read third.json", "makeFolder folder");
+          const third = await phone.deviceFiles.makeReadable([at("third.json")]);
+          assert.throws(() => fs.readFileSync(at("third.json")), { code: "EIO" });
+          fs.mkdirSync(at("folder"));
+          fs.copyFileSync(at("third.json"), at("folder/third.json"));
+          await assert.rejects(flush());
+          assert.equal(fs.readFileSync(at("third.json"), "utf8"), "3");
+          third.release();
+        },
+      },
+      {
+        name: "#11322 4: a refused write and a rename onto a readable name: the file reads as it was once the flush or the rename answers",
+        run: async () => {
+          const { phone, fs, fsp, flush, at, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("old.json"), "old");
+          const lease = await phone.deviceFiles.makeReadable([at("moved.json"), at("held.json")]);
+          refuseOnce("write old.json");
+          fs.writeFileSync(at("old.json"), "never saved");
+          fs.renameSync(at("old.json"), at("moved.json"));
+          await assert.rejects(flush(), { code: "EIO", syscall: "write" });
+          assert.deepEqual([fs.readFileSync(at("moved.json"), "utf8"), fs.statSync(at("moved.json")).size], ["old", 3]);
+          // The same with the rename awaited instead of a flush.
+          await fsp.writeFile(at("again.json"), "again");
+          refuseOnce("write again.json");
+          fs.writeFileSync(at("again.json"), "refused");
+          await fsp.rename(at("again.json"), at("held.json"));
+          assert.equal(fs.readFileSync(at("held.json"), "utf8"), "again");
+          await assert.rejects(flush());
+          lease.release();
+          assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, []);
+        },
+      },
+      {
+        name: "#11322 5: a copy onto a name whose fetch was already queued leaves the name reading the copy",
+        run: async () => {
+          const { phone, fs, fsp, flush, at } = await refusingPhone();
+          await fsp.writeFile(at("target.json"), "before");
+          await fsp.writeFile(at("source.json"), "copied");
+          const leasing = phone.deviceFiles.makeReadable([at("target.json")]);
+          fs.copyFileSync(at("source.json"), at("target.json"));
+          const lease = await leasing;
+          await flush();
+          assert.equal(fs.readFileSync(at("target.json"), "utf8"), "copied");
+          lease.release();
+        },
+      },
+      {
+        name: "#11322 6: of two overlapping appends, a refused one is not stored by the other",
+        run: async () => {
+          const { fsp, at, stored, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("log.txt"), "start;");
+          refuseOnce("write log.txt");
+          const first = fsp.appendFile(at("log.txt"), "a;");
+          const second = fsp.appendFile(at("log.txt"), "b;");
+          await assert.rejects(first, { code: "EIO" });
+          await second;
+          assert.equal(stored("log.txt"), "start;b;");
+          assert.equal(await fsp.readFile(at("log.txt"), "utf8"), "start;b;");
+        },
+      },
+      {
+        name: "#11322: a refused remove of a file, then a folder made at its name, leaves the file listed",
+        run: async () => {
+          const { fs, fsp, flush, at, stored, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("name"), "file");
+          refuseOnce("remove name");
+          fs.rmSync(at("name"));
+          fs.mkdirSync(at("name"));
+          fs.writeFileSync(at("name/inside.json"), "x");
+          await assert.rejects(flush());
+          assert.deepEqual([fs.statSync(at("name")).isFile(), fs.statSync(at("name")).size], [true, 4]);
+          assert.deepEqual([stored("name"), stored("name/inside.json")], ["file", null]);
+        },
+      },
+      {
+        name: "#11322: a refused call, then a refused call on the name it gave, leaves nothing the storage does not have",
+        run: async () => {
+          const { backend, fs, fsp, flush, at } = await refusingPhone();
+          await fsp.writeFile(at("one.json"), "1");
+          await fsp.writeFile(at("two.json"), "2");
+          backend.refuse = (call) => /^(rename|remove|makeFolder) /u.test(call);
+          // A rename, and a rename of what it gave.
+          fs.renameSync(at("one.json"), at("moved.json"));
+          fs.renameSync(at("moved.json"), at("moved again.json"));
+          // A rename, and a remove of what it gave.
+          fs.renameSync(at("two.json"), at("removed.json"));
+          fs.rmSync(at("removed.json"));
+          // A folder made, and removed.
+          fs.mkdirSync(at("folder"));
+          fs.rmSync(at("folder"), { recursive: true });
+          await assert.rejects(flush());
+          backend.refuse = null;
+          assert.deepEqual(fs.readdirSync(at("")), ["one.json", "two.json"]);
+          assert.deepEqual([...backend.files.keys()].sort(), ["one.json", "two.json"]);
+        },
+      },
+      {
+        name: "#11326: a copy of a file whose write or append the storage then refuses copies what the storage holds",
+        run: async () => {
+          const { phone, fs, fsp, flush, at, stored, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("source.json"), "old");
+          refuseOnce("write source.json");
+          fs.writeFileSync(at("source.json"), "refused");
+          fs.copyFileSync(at("source.json"), at("copy.json"));
+          await assert.rejects(flush(), { code: "EIO", syscall: "write" });
+          assert.deepEqual([stored("source.json"), stored("copy.json")], ["old", "old"]);
+          assert.deepEqual(
+            [fs.statSync(at("copy.json")).size, await fsp.readFile(at("copy.json"), "utf8")],
+            [3, "old"],
+          );
+          // An append the storage refuses, copied while the layer shows it.
+          const lease = await phone.deviceFiles.makeReadable([at("source.json"), at("appended.json")]);
+          refuseOnce("write source.json");
+          const appended = fsp.appendFile(at("source.json"), "+added");
+          for (let tick = 0; tick < 3; tick += 1) await null;
+          fs.copyFileSync(at("source.json"), at("appended.json"));
+          await assert.rejects(appended, { code: "EIO" });
+          await flush();
+          assert.deepEqual([stored("source.json"), stored("appended.json")], ["old", "old"]);
+          assert.equal(fs.readFileSync(at("appended.json"), "utf8"), "old");
+          lease.release();
+        },
+      },
+      {
+        name: "#11326: a read the storage fails is the error of the file it read, not of its copy, until a read of that file works",
+        run: async () => {
+          const { phone, fs, fsp, flush, at, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("primary.json"), "rows");
+          fs.copyFileSync(at("primary.json"), at("primary.json.bak"));
+          await flush();
+          refuseOnce("read primary.json");
+          const lease = await phone.deviceFiles.makeReadable([at("primary.json"), at("primary.json.bak")]);
+          assert.equal(fs.readFileSync(at("primary.json.bak"), "utf8"), "rows");
+          assert.throws(() => fs.readFileSync(at("primary.json")), { code: "EIO" });
+          assert.equal(await fsp.readFile(at("primary.json"), "utf8"), "rows");
+          assert.equal(fs.readFileSync(at("primary.json"), "utf8"), "rows");
+          lease.release();
+          // A waiting append's file, whose read the storage fails and then gives: readable before and after it is taken.
+          await fsp.writeFile(at("log.txt"), "start;");
+          refuseOnce("read log.txt");
+          const appended = fsp.appendFile(at("log.txt"), "a;");
+          const leases = await Promise.all([
+            phone.deviceFiles.makeReadable([at("log.txt")]),
+            phone.deviceFiles.makeReadable([at("log.txt")]),
+          ]);
+          assert.equal(fs.readFileSync(at("log.txt"), "utf8"), "start;a;");
+          await appended;
+          assert.equal(fs.readFileSync(at("log.txt"), "utf8"), "start;a;");
+          for (const each of leases) each.release();
+          // Only the append's own read works: the file it writes has no read error.
+          refuseOnce("read log.txt");
+          const again = fsp.appendFile(at("log.txt"), "b;");
+          const one = await phone.deviceFiles.makeReadable([at("log.txt")]);
+          assert.throws(() => fs.readFileSync(at("log.txt")), { code: "EIO" });
+          await again;
+          assert.equal(fs.readFileSync(at("log.txt"), "utf8"), "start;a;b;");
+          one.release();
+        },
+      },
+      {
+        name: "random overlapping calls answer as on Node, and with the storage refusing some, leave the layer showing what the storage holds",
+        run: async () => {
+          const backend = new MemoryBackend();
+          const phone = await openPhone(backend);
+          const withNode = process.platform !== "win32";
+          if (!withNode)
+            console.log("Random calls are compared with Node only on POSIX: Windows answers renames differently.");
+          const started = performance.now();
+          const { sequences, calls, refusedCalls } = await runRandomSequences({
+            phone,
+            backend,
+            node: { fs: nodeFs, fsp: nodeFsPromises },
+            nodeRoot: join(scratch, "random"),
+            phoneRoot: PHONE_DATA,
+            seeds: seedsToRun(RANDOM_SEQUENCES),
+            withNode,
+          });
+          console.log(
+            `random calls: ${sequences} sequences, ${calls} calls each run, ${refusedCalls} refused, ` +
+              `${Math.round(performance.now() - started)} ms`,
+          );
+        },
+      },
+      {
+        name: "a file's bytes leave memory once no lease keeps it readable and the storage has answered, refused or not",
+        run: async () => {
+          setFlagsFromString("--expose_gc");
+          const gc = runInNewContext("gc") as () => void;
+          const bytesInMemory = () => {
+            gc();
+            gc();
+            return process.memoryUsage().arrayBuffers;
+          };
+          const { backend, phone, fs, fsp, flush, at, refuseOnce } = await refusingPhone();
+          const megabytes = (count: number, fill: number) => new Uint8Array(count * 1_000_000).fill(fill);
+          const stored = () => [...backend.files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0);
+          const before = bytesInMemory();
+          fs.writeFileSync(at("kept.bin"), megabytes(4, 0));
+          fs.writeFileSync(at("a.bin"), megabytes(4, 1));
+          await fsp.appendFile(at("a.bin"), megabytes(4, 2));
+          fs.copyFileSync(at("a.bin"), at("b.bin"));
+          fs.renameSync(at("b.bin"), at("c.bin"));
+          const lease = await phone.deviceFiles.makeReadable([at("a.bin"), at("c.bin")]);
+          assert.equal(fs.readFileSync(at("c.bin")).byteLength, 8_000_000);
+          refuseOnce("write a.bin", "rename c.bin d.bin");
+          fs.writeFileSync(at("a.bin"), megabytes(4, 3));
+          fs.renameSync(at("c.bin"), at("d.bin"));
+          await assert.rejects(flush());
+          const read = (path: string) => {
+            const bytes = fs.readFileSync(at(path));
+            return [bytes.byteLength, bytes[0], bytes.at(-1)];
+          };
+          assert.deepEqual(read("a.bin"), [8_000_000, 1, 2]);
+          assert.deepEqual(read("c.bin"), [8_000_000, 1, 2]);
+          lease.release();
+          await flush();
+          const kept = bytesInMemory() - before - stored();
+          console.log(`bytes in memory besides the storage's after leases end: ${kept}`);
+          assert.ok(kept < 2_000_000, `${kept} bytes kept besides what the storage holds`);
+        },
+      },
       {
         name: "a file the storage cannot read throws that error when read, and the store falls back to its .bak as Node does",
         run: async () => {
@@ -827,6 +1129,7 @@ async function main() {
           const held = phone.deviceFiles.deviceFileStats().peakReadableBytes;
           // What start-up keeps readable while it runs, and one shard with its .bak.
           const most = atStart + 2 * Math.max(...shards);
+          console.log(`start-up's message index: ${held} bytes readable at most, of ${most} allowed`);
           assert.ok(shards.length > 12 && shards.reduce((sum, bytes) => sum + bytes, 0) > 3 * most, `${shards}`);
           assert.ok(held <= most, `${held} bytes held at once during start-up, more than ${most}`);
           await db._fileStore.close();

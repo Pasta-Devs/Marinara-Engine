@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      ACCESS_NETWORK_STATE (no dialog): the core's name lookups (HostHttpPlugin) tell "no network" from "no such name",
+      which Android's resolver answers alike.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
       RECORD_AUDIO: asked for only when the Engine's page (over https) asks for the microphone, never at install or at

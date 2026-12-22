@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only. A config replaces the manifest's usesCleartextTraffic, so cleartext stays allowed here as it is in
+  a release build. debug-overrides adds one test authority, whose key was deleted after it signed a single certificate
+  for the made-up name marinara-http-check.test (the emulator check's https server). Android ignores debug-overrides in
+  a build that is not debuggable, and this file is not in a release build at all.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="@raw/http_check_authority" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
