@@ -31,7 +31,7 @@ Only one copy runs at a time. Starting a second one shows the open window, or op
 
 ## Tray, closing the window and hardware acceleration
 
-While the app runs it has a tray icon: in the notification area on Windows, the menu bar on macOS and the status area on Linux. It is the Engine's icon (`packages/client/dist/icon-512.png`), resized when the app starts, with sharper copies for high-density screens. Its menu:
+While the app runs it has a tray icon: in the notification area on Windows, the menu bar on macOS and the status area on Linux. On Windows and Linux it is the app's icon (`icons/icon.png`). On macOS it is the logo alone (`icons/menu-bar.png`), which the system draws dark on a light menu bar and light on a dark one. The app resizes it when it starts, with sharper copies for high-density screens. Its menu:
 
 - **Open Marinara Engine** shows the window, and makes a new one when it was closed.
 - **Open in browser** opens the server's address, the one the window loads, in the system browser.
@@ -75,7 +75,7 @@ This builds the app for the current system as a plain folder with electron-build
 - **Log.** A packaged app has no terminal, so the app and its server also write their output to `logs/server.log` in the data folder. At 10 MiB the app renames it to `server.log.1` and starts a new one, so it keeps two files at most. A log the app cannot open or rename does not stop it: it tries again on the next line. Only the user who runs the app can read the log, because it can hold a one-time login setup code. The error dialogs name the file.
 - **Checkout-only features.** The app sets `MARINARA_PACKAGED_APP=true`, which turns off the server's `sourceCheckout` capability (`packages/server/src/platform/host.ts`): the git updater (Settings shows the "cannot update itself" state that other installs without git show), the build's git reads and the Windows shortcut migration.
 - **Fuses.** `RunAsNode` stays on for the server (see below), and so do `NODE_OPTIONS` (the server's heap size, `NODE_EXTRA_CA_CERTS`) and the `--inspect` switches, which the packaged smoke test needs until the signing work. `OnlyLoadAppFromAsar` is on and `GrantFileProtocolExtraPrivileges` is off. On macOS the app gets a new ad-hoc signature after the fuses change.
-- **Icon.** The app, its window on Linux, the installers and the shortcuts show the Engine's icon, `packages/client/public/icon-512.png`, which electron-builder converts for each system. Windows and macOS take the window's icon from the program. At 512 px the source leaves macOS's largest icon size (1024 px) empty.
+- **Icon.** The app, its window on Linux, the installers and the shortcuts show the square logo. electron-builder makes the Windows and Linux icons from `icons/icon.png` and the macOS icon from `icons/mac.png`, which has the margin and the corners of Apple's template. Windows and macOS take the window's icon from the program. `scripts/art/build-app-icons.mjs` writes these files, and the phone apps' icons, from the artwork in `scripts/art/app-icon/`. After changing the artwork, run `pnpm art:app-icons` and commit what it writes.
 - **Name and description.** On Windows the packaged app uses the installer's app id, `net.marinaraengine.desktop`, as its AppUserModelID, so the window groups with its Start menu entry and taskbar shortcut. The `description` in `desktop/package.json` is the Windows shortcut's tooltip, the deb's description and the Linux menu entry's comment, so it is one plain sentence.
 
 ### Pictures on Linux

@@ -21,6 +21,7 @@ import {
 import { relevantGenerationParameters } from "../../packages/shared/src/constants/generation-parameter-relevance.js";
 import {
   AnthropicProvider,
+  applyAnthropicToolChoice,
   supportsAnthropicThinkingDisable,
 } from "../../packages/server/src/services/llm/providers/anthropic.provider.js";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
@@ -536,6 +537,66 @@ try {
       }
     } finally {
       __setSdkForTesting(null);
+    }
+  });
+
+  await test("rules that name exact Claude models read Bedrock IDs as their plain ID", async () => {
+    const tools = [
+      {
+        type: "function" as const,
+        function: { name: "lookup", description: "Look up", parameters: { type: "object" } },
+      },
+    ];
+    const send = async (model: string) => {
+      await anthropic.chatComplete(
+        [
+          { role: "system", content: "Top" },
+          { role: "user", content: "Hi" },
+          { role: "system", content: "The door opens" },
+        ],
+        { model, stream: false, tools, toolChoice: "required" },
+      );
+      const body = requests.at(-1)!;
+      assert.equal(body.model, model);
+      return { toolChoice: body.tool_choice?.type, historyRole: body.messages[1]?.role ?? "user" };
+    };
+    const bedrockForms = (id: string) =>
+      ["anthropic.", "us.anthropic.", "global.anthropic.", "us-gov.anthropic.", "bedrock/eu.anthropic."].flatMap(
+        (wrapper) => ["", "-v1", "-v1:0"].map((version) => `${wrapper}${id}${version}`),
+      );
+
+    // These six take a system message inside the history. Fable 5.1 and the Mythos models refuse a forced tool choice.
+    for (const [id, toolChoice] of [
+      ["claude-opus-4-8", "any"],
+      ["claude-opus-5", "any"],
+      ["claude-fable-5", "any"],
+      ["claude-fable-5-1", "auto"],
+      ["claude-mythos-5", "auto"],
+      ["claude-mythos-5-1", "auto"],
+    ] as const) {
+      // A Vertex date pin comes off too, as it did before the Bedrock forms were read.
+      for (const model of [id, `${id}@20261001`, ...bedrockForms(id)]) {
+        assert.deepEqual(await send(model), { toolChoice, historyRole: "system" }, model);
+      }
+    }
+    // Another Claude model keeps the forced tool choice and gets the text as the user's.
+    for (const model of bedrockForms("claude-opus-4-7")) {
+      assert.deepEqual(await send(model), { toolChoice: "any", historyRole: "user" }, model);
+    }
+    // So do later versions and look-alike wrappers. The catalog does not know them, so their requests carry no tools
+    // and the tool rule is read on its own.
+    for (const model of [
+      "claude-fable-5-10",
+      "us.anthropic.claude-fable-5-10",
+      "global.anthropic.claude-fable-5-3-v1:0",
+      "us.anthropic.claude-opus-4-80",
+      "us.anthropic.claude-opus-5-7",
+      "us.notanthropic.claude-fable-5-1",
+      "us.anthropic.xclaude-fable-5-1",
+      "us.amazon.claude-fable-5-1-v1:0",
+    ]) {
+      assert.deepEqual(await send(model), { toolChoice: undefined, historyRole: "user" }, model);
+      assert.equal(applyAnthropicToolChoice({}, { model, tools, toolChoice: "required" }), "applied", model);
     }
   });
 } finally {
