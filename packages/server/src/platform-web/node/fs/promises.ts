@@ -8,12 +8,15 @@ import type * as NodeFsPromises from "node:fs/promises";
 import type { Mode, OpenMode, PathLike, RmDirOptions, RmOptions, StatFsOptions, StatOptions, StatsFs } from "node:fs";
 import {
   copyPath,
+  findInfo,
   fsError,
   infoOf,
   makeFolder,
+  makeReadable,
   namesIn,
   notInPhoneBuild,
   readAsync,
+  readSync,
   removePath,
   renamePath,
   settled,
@@ -117,7 +120,11 @@ export function writeFile(
   });
 }
 
-/** Adds to the end of the file, creating it when missing: the layer writes the whole file, read first when needed. */
+/**
+ * Adds to the end of the file, creating it when missing: the layer writes the whole file. The file is readable from
+ * its turn in the queue, and a write keeps a readable file's bytes, so the bytes it adds to hold every change made
+ * before them, another append's too.
+ */
 export function appendFile(
   path: PathLike | NodeFsPromises.FileHandle,
   data: string | Uint8Array,
@@ -126,17 +133,17 @@ export function appendFile(
   return now(async () => {
     if (typeof path === "object" && path !== null && "fd" in path) throw notInPhoneBuild("appendFile to a file handle");
     const absolute = pathOf(path);
-    let before: Uint8Array = new Uint8Array(0);
-    try {
-      before = await readAsync(absolute);
-    } catch (error) {
-      if ((error as { code?: unknown }).code !== "ENOENT") throw error;
-    }
     const added = bytesOf(data, encodingOf(options ?? null));
-    const whole = new Uint8Array(before.byteLength + added.byteLength);
-    whole.set(before, 0);
-    whole.set(added, before.byteLength);
-    await writeBytes(absolute, whole, { syscall: "open" }, false);
+    const lease = await makeReadable([absolute]);
+    try {
+      const before = findInfo(absolute) ? readSync(absolute) : new Uint8Array(0);
+      const whole = new Uint8Array(before.byteLength + added.byteLength);
+      whole.set(before, 0);
+      whole.set(added, before.byteLength);
+      await writeBytes(absolute, whole, { syscall: "open" }, false);
+    } finally {
+      lease.release();
+    }
   });
 }
 

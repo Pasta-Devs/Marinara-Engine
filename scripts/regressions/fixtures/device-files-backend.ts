@@ -123,7 +123,8 @@ export class MemoryBackend implements DeviceFileBackend {
   makeFolder(path: string): Promise<void> {
     return this.call(`makeFolder ${path}`, () => {
       this.folderMustExist(path);
-      if (this.files.has(path) || this.folders.has(path)) throw named("InvalidModificationError", `${path} exists`);
+      if (this.folders.has(path)) return;
+      if (this.files.has(path)) throw named("TypeMismatchError", `${path} is a file`);
       this.folders.add(path);
       this.times.set(path, Date.now());
     });
