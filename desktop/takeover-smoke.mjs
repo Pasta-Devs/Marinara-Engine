@@ -1437,6 +1437,16 @@ try {
     } else assert.equal(existsSync(data), false);
     await allThere(origin, seededA.made);
     await quit(asks);
+
+    // The lease folder without its file: an Engine that has just begun to take the store.
+    rmSync(join(lease, "owner.json"));
+    const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"]));
+    await serverAnswers(unread, origin);
+    for (let waited = 0; unread.shown().length < 2 && waited < 60_000; waited += 100) await sleep(100);
+    assert.equal(unread.shown()[1].message, "The old folder was not removed");
+    assert.deepEqual(oldFolders(), [open], "a lease nobody can read keeps the folder too");
+    assert.ok(existsSync(join(open, "storage", "manifest.json")));
+    await quit(unread);
     running = null;
     console.log("[move] Questions left open came back at the next start, and what could not be removed was named.");
   }

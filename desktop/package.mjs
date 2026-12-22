@@ -170,15 +170,19 @@ try {
       productName: "Marinara Engine",
       extraMetadata: { version },
       directories: { output: out },
-      // electron-builder makes each system's icon from it: an icns needs at least 512 px, an ico 256 px.
-      icon: join(root, "packages/client/public/icon-512.png"),
       // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
       // and in CI on a tag it would look for a release to publish to.
       publish: null,
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
-      files: ["main.mjs", "move-data.mjs", "take-over.mjs"],
+      // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
+      files: [
+        "main.mjs",
+        "move-data.mjs",
+        "take-over.mjs",
+        process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
+      ],
       extraResources: [
         { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
         {
@@ -214,13 +218,23 @@ try {
         // Silicon needs to run the binary at all.
         resetAdHocDarwinSignature: process.platform === "darwin",
       },
-      mac: { identity: null, target: ["dmg", "zip"], artifactName: artifactName("macos") },
-      win: { target: "nsis", artifactName: artifactName("windows") },
+      // The icons come from 1024 px files that scripts/art/build-app-icons.mjs writes: an icns from mac.png, which has
+      // the margin macOS icons have, and an ico from icon.png.
+      mac: {
+        identity: null,
+        target: ["dmg", "zip"],
+        artifactName: artifactName("macos"),
+        icon: join(desktop, "icons/mac.png"),
+      },
+      win: { target: "nsis", artifactName: artifactName("windows"), icon: join(desktop, "icons/icon.png") },
       // One click for the current user: no administrator prompt and no questions. The uninstaller removes the program
       // and keeps the data folder (%APPDATA%\Marinara Engine).
       nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false },
       linux: {
         executableName: "marinara-engine",
+        // The folder, not icon.png in it: from a folder with an icon.png electron-builder makes the sizes from 16 to 512
+        // px. It would install a single file as it is, at 1024 px, a size Linux's hicolor icon theme does not list.
+        icon: join(desktop, "icons"),
         // The deb installs an AppArmor profile that lets Chromium's sandbox start on Ubuntu 24.04. An AppImage cannot
         // install one, so there its launcher turns the sandbox off (desktop/README.md).
         target: ["AppImage", "deb"],

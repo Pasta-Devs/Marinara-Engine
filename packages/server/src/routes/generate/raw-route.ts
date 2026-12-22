@@ -39,7 +39,7 @@ import { visionCaptionSettings } from "../../services/generation/job-fallback.js
 import { readFeatureModelConnections } from "../../services/storage/feature-model-connections.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { debugJson, logDebugOverride, logger } from "../../lib/logger.js";
-import { sendSseEvent, startSseKeepalive, startSseReply } from "./sse.js";
+import { sendSseEvent, startSseKeepalive, startSseReply, waitForOutputRoom } from "./sse.js";
 import { createReplyFallbackNotifier } from "./fallback-notification.js";
 import {
   createLocalSidecarGenerationConnection,
@@ -381,7 +381,8 @@ export async function registerRawRoute(app: FastifyInstance) {
       let full = "";
       const sendTokenTextChunked = async (text: string) => {
         for (let i = 0; i < text.length; i += STREAM_CHUNK) {
-          sendSseEvent(reply, { type: "token", data: text.slice(i, i + STREAM_CHUNK) });
+          const room = sendSseEvent(reply, { type: "token", data: text.slice(i, i + STREAM_CHUNK) });
+          if (!room) await waitForOutputRoom(reply, abortController.signal);
           chunksSinceYield += 1;
           if (chunksSinceYield % STREAM_CHUNK_YIELD_EVERY === 0) await yieldToEventLoop();
         }

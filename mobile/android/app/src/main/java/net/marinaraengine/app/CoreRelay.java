@@ -1,0 +1,814 @@
+package net.marinaraengine.app;
+
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import android.webkit.WebView;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebMessageCompat;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * The app's half of the protocol between a relay and the Engine core's page (#11270). The whole contract is the comment
+ * at the top of mobile/core/relay-protocol.mjs; this class follows it and changes nothing in it.
+ *
+ * <p>The page reaches it through a web message listener, marinaraCoreRelay, that CoreView adds to the core's own web
+ * view for the core's origin alone, and this class answers that origin's main frame and nothing else. The page speaks
+ * first: its hello names its version, and the page whose hello came last is the one this class works with. A page that
+ * goes away (a reload, its renderer ending, the activity ending) fails every exchange it had, and a version that differs
+ * from this class's is refused with both versions named.
+ *
+ * <p>What the rest of the app gets: request() sends one HTTP request to the core and returns its Exchange, whose head
+ * comes with awaitHead() and whose body is an InputStream read piece by piece; cancel() leaves it. flush() completes
+ * once the page says its pending saves are written, stats() reports what the page and this class hold, and state() and
+ * reason() say whether the core is starting, ready or failed, or closed once no page will come again.
+ *
+ * <p>Saving. The core writes a change to the files 750 ms after it, unless asked sooner, so a change could die with the
+ * page's process in that time. So when the page has sent the whole answer to a request that can change something (any
+ * method but GET, HEAD and OPTIONS), this class asks the page to flush, and the answer's body ends for the caller only
+ * once that flush has: an answer the caller has whole is on disk. Flushes go one at a time, and the next one covers
+ * every answer that ended meanwhile. When the flush fails or the page goes first, the exchange fails, as one in flight
+ * does. A changing request that fails or is cancelled is flushed too, with nothing waiting for it.
+ *
+ * <p>Memory. A request's body is read from its InputStream only when the page asks for pieces (the page asks for 4 of
+ * at most 1 MiB at a time), so at most those 4 pieces are on their way. Of an answer this class asks the page for
+ * ANSWER_WINDOW pieces of at most 64 KiB at first and for more only as the caller takes them, so it never holds more
+ * than ANSWER_WINDOW pieces of one answer (1 MiB). stats() reports the bytes it holds now and the most since the last
+ * stats().
+ *
+ * <p>Threads. The web view hands messages over on the UI thread, and every message to the page goes out on it too, as
+ * the reply proxy requires. request(), awaitHead(), the body's reads, cancel(), flush() and stats() may be called from
+ * any thread; awaitHead() and the body's reads block, so not on the UI thread. A request's body is read on a thread of
+ * this class's own.
+ */
+final class CoreRelay {
+
+    /** The listener's object in the core's page. */
+    static final String CHANNEL = "marinaraCoreRelay";
+    /** The protocol's version this class speaks (PROTOCOL_VERSION in relay-protocol.mjs). */
+    static final int VERSION = 1;
+    /** Pieces of an answer asked for ahead of the caller: the most this class holds of one answer. */
+    static final int ANSWER_WINDOW = 16;
+    /** The most bytes of an answer in one piece (the protocol's). */
+    static final int ANSWER_PIECE = 64 * 1024;
+    /** The most bytes of a request's body in one piece (the protocol's). */
+    static final int BODY_PIECE = 1024 * 1024;
+    /** Answer pieces the caller takes before this class asks the page for that many more. */
+    private static final int PULL_BATCH = 4;
+    /** How long a request waits for a core page that says hello before it fails. */
+    private static final long HOLD_MS = 30_000;
+
+    /** The core's state as the page last said it, with its reason. */
+    interface StateListener {
+        /** On the UI thread. */
+        void onState(String state, String reason);
+    }
+
+    /** An answer's status line and headers. */
+    static final class Head {
+
+        final int status;
+        final String statusText;
+        /** As the page sent them: a repeated name as separate pairs, Set-Cookie included. */
+        final List<String[]> headers;
+        final boolean body;
+
+        Head(int status, String statusText, List<String[]> headers, boolean body) {
+            this.status = status;
+            this.statusText = statusText;
+            this.headers = headers;
+            this.body = body;
+        }
+    }
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    /** Reads request bodies, one thread for each body being read. */
+    private final ExecutorService uploads = Executors.newCachedThreadPool();
+    private final String origin;
+    private final boolean text;
+    private final StateListener listener;
+    private final Map<Integer, Exchange> exchanges = new ConcurrentHashMap<>();
+    /** Flushes and stats asked of the page and not answered yet, by id. */
+    private final Map<Integer, CompletableFuture<JSONObject>> asked = new ConcurrentHashMap<>();
+    private final AtomicInteger lastId = new AtomicInteger();
+    private final AtomicLong held = new AtomicLong();
+    private final AtomicLong peakHeld = new AtomicLong();
+
+    /** The page that said hello last and is still there; UI thread. */
+    private JavaScriptReplyProxy page;
+    /** Why the page cannot be worked with: its version differs. UI thread. */
+    private String mismatch;
+    private volatile String state = "starting";
+    private volatile String reason;
+    private volatile boolean closed;
+    /** Whether a flush this class asked after a change is in flight, and whether another change ended since. UI thread. */
+    private boolean flushing;
+    private boolean changedSince;
+    /** Changing exchanges whose answer has ended and that wait for the next flush to end for the caller. UI thread. */
+    private final List<Exchange> unsaved = new ArrayList<>();
+    /** How long the last of those flushes took, in ms; -1 when it failed. */
+    volatile double changeFlushMs = -1;
+
+    /**
+     * @param origin the core page's origin, the one origin answered
+     * @param text   pieces as base64 text, as for a web view without WEB_MESSAGE_ARRAY_BUFFER
+     */
+    CoreRelay(String origin, boolean text, StateListener listener) {
+        this.origin = origin;
+        this.text = text;
+        this.listener = listener;
+    }
+
+    /** starting, ready or failed, as the page last said, or closed once no page will come again (close()). */
+    String state() {
+        return state;
+    }
+
+    /** Why the core failed or closed, or null. */
+    String reason() {
+        return reason;
+    }
+
+    // What the rest of the app calls
+
+    /**
+     * Sends a request to the core. The request waits for a core page when there is none, up to 30 seconds.
+     *
+     * @param path    the path and query, such as /api/chats?limit=20
+     * @param headers name and value pairs as received; spaces and tabs at either end of a value are dropped here
+     * @param body    the request's body, read only as the page asks for it; null when there is none. Send
+     *                Content-Length when the length is known, so the page can refuse a body larger than it takes
+     *                before any of it travels.
+     */
+    Exchange request(String method, String path, List<String[]> headers, InputStream body) {
+        Exchange exchange = new Exchange(nextId(), method, path, headers, body);
+        exchanges.put(exchange.id, exchange);
+        main.post(() -> send(exchange));
+        return exchange;
+    }
+
+    /**
+     * Asks the page to write every pending save. Completes with null once it has, with the storage's error when it
+     * refused one, or exceptionally when there is no page or it went away first.
+     */
+    CompletableFuture<String> flush() {
+        return ask("flush").thenApply(answer -> answer.isNull("error") ? null : answer.optString("error"));
+    }
+
+    /**
+     * What the page holds (open, heldBytes, peakHeldBytes) and what this class holds (relayOpen, relayHeldBytes,
+     * relayPeakHeldBytes, the most since the last stats()).
+     */
+    CompletableFuture<JSONObject> stats() {
+        return ask("stats").thenApply(answer -> {
+            try {
+                answer.put("relayOpen", exchanges.size());
+                answer.put("relayHeldBytes", held.get());
+                answer.put("relayPeakHeldBytes", peakHeld.getAndSet(held.get()));
+            } catch (JSONException ignored) {
+                // Numbers always go into JSON.
+            }
+            return answer;
+        });
+    }
+
+    /**
+     * A request that can change something has ended: ask the page to write it now, one flush at a time. The exchanges
+     * waiting in `unsaved` end for their callers once the flush that covers them has. UI thread.
+     */
+    private void changed() {
+        if (flushing) {
+            changedSince = true;
+            return;
+        }
+        flushing = true;
+        changedSince = false;
+        List<Exchange> covered = new ArrayList<>(unsaved);
+        unsaved.clear();
+        long started = System.nanoTime();
+        flush()
+            .whenComplete((error, failure) ->
+                main.post(() -> {
+                    changeFlushMs = failure != null || error != null ? -1 : (System.nanoTime() - started) / 1e6;
+                    flushing = false;
+                    IOException why = null;
+                    if (failure != null) {
+                        Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
+                        why = cause instanceof IOException ? (IOException) cause : new IOException(cause);
+                    } else if (error != null) {
+                        why = new IOException("The Engine's core could not write the change: " + error);
+                    }
+                    for (Exchange exchange : covered) exchange.saved(why);
+                    if ((changedSince || !unsaved.isEmpty()) && !closed) changed();
+                })
+            );
+    }
+
+    /** The bytes of bodies this class holds now: answers' pieces not taken, request pieces on their way. */
+    long heldBytes() {
+        return held.get();
+    }
+
+    // The web view's side
+
+    /** The web view's listener, on the UI thread. */
+    void onMessage(WebView view, WebMessageCompat message, Uri source, boolean isMainFrame, JavaScriptReplyProxy reply) {
+        // The web view gives the object to the core's origin alone; a frame of that origin is not answered.
+        if (closed || !isMainFrame || !HostPlugin.sameOrigin(source, origin)) return;
+        if (message.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) {
+            if (reply != page || mismatch != null) return;
+            byte[] frame = message.getArrayBuffer();
+            if (frame.length < 4) return;
+            Exchange exchange = exchanges.get(ByteBuffer.wrap(frame, 0, 4).order(ByteOrder.LITTLE_ENDIAN).getInt());
+            if (exchange != null && exchange.page == page) exchange.answerPiece(frame, 4);
+            return;
+        }
+        JSONObject data;
+        try {
+            data = new JSONObject(message.getData());
+        } catch (JSONException | RuntimeException e) {
+            return;
+        }
+        String type = data.optString("t");
+        if (type.equals("hello")) {
+            hello(reply, data.opt("version"));
+            return;
+        }
+        if (reply != page || mismatch != null) return;
+        switch (type) {
+            case "state":
+                setState(data.optString("state", "starting"), data.isNull("reason") ? null : data.optString("reason"));
+                return;
+            case "flushed":
+            case "stats": {
+                // A flush the page made on its own (hidden, unloaded) has no id.
+                if (data.has("id")) {
+                    CompletableFuture<JSONObject> waiting = asked.remove(data.optInt("id"));
+                    if (waiting != null) waiting.complete(data);
+                }
+                return;
+            }
+            default:
+                break;
+        }
+        Exchange exchange = exchanges.get(data.optInt("id", -1));
+        if (exchange == null || exchange.page != page) return;
+        switch (type) {
+            case "pull":
+                exchange.bodyPull(data.optInt("n", 0));
+                break;
+            case "head":
+                exchange.head(data);
+                break;
+            case "piece": {
+                byte[] bytes;
+                try {
+                    bytes = Base64.decode(data.optString("data"), Base64.DEFAULT);
+                } catch (IllegalArgumentException e) {
+                    exchange.broken("The Engine's core page sent a piece that is not base64");
+                    return;
+                }
+                exchange.answerPiece(bytes, 0);
+                break;
+            }
+            case "end":
+                exchange.end();
+                break;
+            case "error":
+                exchange.fail(new IOException(data.optString("message", "The Engine's core failed")));
+                break;
+            default:
+                break;
+        }
+    }
+
+    /**
+     * No page will come again (its renderer ended, or the core stopped): every exchange fails, and so does every flush
+     * or stats asked and every request sent later. UI thread.
+     */
+    void close(String why) {
+        if (!closed) setState("closed", why);
+        closed = true;
+        dropPage(why);
+        for (Exchange exchange : new ArrayList<>(exchanges.values())) exchange.fail(new IOException(why));
+        uploads.shutdownNow();
+    }
+
+    private void hello(JavaScriptReplyProxy reply, Object version) {
+        // A page says hello once, when it loads: whatever was sent to the page before it is gone with that page.
+        if (page != null) dropPage("The Engine's core page loaded again");
+        page = reply;
+        try {
+            JSONObject answer = new JSONObject().put("t", "hello").put("version", VERSION);
+            if (text) answer.put("text", true);
+            reply.postMessage(answer.toString());
+        } catch (JSONException ignored) {
+            // Numbers and booleans always go into JSON.
+        }
+        if (!Integer.valueOf(VERSION).equals(version)) {
+            mismatch =
+                "The Engine's core page speaks version " +
+                version +
+                " of the relay protocol and the app speaks " +
+                VERSION +
+                ": the app and its core page come from different builds";
+            setState("failed", mismatch);
+            for (Exchange exchange : new ArrayList<>(exchanges.values())) exchange.fail(new IOException(mismatch));
+            return;
+        }
+        mismatch = null;
+        // Requests that waited for a page go to this one.
+        for (Exchange exchange : new ArrayList<>(exchanges.values())) send(exchange);
+    }
+
+    private void dropPage(String why) {
+        page = null;
+        mismatch = null;
+        for (Exchange exchange : new ArrayList<>(exchanges.values())) {
+            if (exchange.page != null) exchange.fail(new IOException(why));
+        }
+        for (CompletableFuture<JSONObject> waiting : asked.values()) waiting.completeExceptionally(new IOException(why));
+        asked.clear();
+    }
+
+    private void setState(String newState, String newReason) {
+        state = newState;
+        reason = newReason;
+        if (listener != null) listener.onState(newState, newReason);
+    }
+
+    /** Sends a request to the page, or keeps it until a page says hello. UI thread. */
+    private void send(Exchange exchange) {
+        if (exchange.done || exchange.page != null) return;
+        if (closed) {
+            exchange.fail(new IOException("The Engine's core has stopped"));
+            return;
+        }
+        if (mismatch != null) {
+            exchange.fail(new IOException(mismatch));
+            return;
+        }
+        if (page == null) {
+            main.postDelayed(
+                () -> {
+                    if (exchange.page == null) exchange.fail(new IOException("No Engine core page answered"));
+                },
+                HOLD_MS
+            );
+            return;
+        }
+        exchange.page = page;
+        try {
+            JSONArray headers = new JSONArray();
+            for (String[] pair : exchange.headers) headers.put(new JSONArray().put(pair[0]).put(trim(pair[1])));
+            post(
+                new JSONObject()
+                    .put("t", "request")
+                    .put("id", exchange.id)
+                    .put("method", exchange.method)
+                    .put("path", exchange.path)
+                    .put("headers", headers)
+                    .put("body", exchange.upload != null)
+            );
+        } catch (JSONException e) {
+            exchange.fail(new IOException("A header is not text"));
+        }
+    }
+
+    private CompletableFuture<JSONObject> ask(String type) {
+        CompletableFuture<JSONObject> answer = new CompletableFuture<>();
+        int id = nextId();
+        main.post(() -> {
+            if (page == null || mismatch != null) {
+                answer.completeExceptionally(new IOException(mismatch != null ? mismatch : "No Engine core page is open"));
+                return;
+            }
+            asked.put(id, answer);
+            try {
+                post(new JSONObject().put("t", type).put("id", id));
+            } catch (JSONException ignored) {
+                // A string and a number always go into JSON.
+            }
+        });
+        return answer;
+    }
+
+    /** An id from 1 to 2^31 - 1 that no exchange in flight has. */
+    private int nextId() {
+        for (;;) {
+            int id = lastId.updateAndGet(last -> last >= Integer.MAX_VALUE ? 1 : last + 1);
+            if (!exchanges.containsKey(id) && !asked.containsKey(id)) return id;
+        }
+    }
+
+    /** UI thread. */
+    private void post(JSONObject message) {
+        if (page != null) page.postMessage(message.toString());
+    }
+
+    private void hold(long bytes) {
+        long now = held.addAndGet(bytes);
+        peakHeld.accumulateAndGet(now, Math::max);
+    }
+
+    /** A header value as Node's HTTP parser reads it: without spaces and tabs at either end. */
+    private static String trim(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end && (value.charAt(start) == ' ' || value.charAt(start) == '\t')) start++;
+        while (end > start && (value.charAt(end - 1) == ' ' || value.charAt(end - 1) == '\t')) end--;
+        return value.substring(start, end);
+    }
+
+    /** One request, from its message to the end of its answer. */
+    final class Exchange {
+
+        final int id;
+        private final String method;
+        private final String path;
+        private final List<String[]> headers;
+        private final InputStream upload;
+        private final CountDownLatch headed = new CountDownLatch(1);
+        /** The answer's pieces the caller has not taken: [bytes, offset]. Guarded by this. */
+        private final ArrayDeque<Object[]> pieces = new ArrayDeque<>();
+        private final AtomicInteger bodyCredits = new AtomicInteger();
+        private final AtomicInteger pumping = new AtomicInteger();
+        /** Whether the request can change something, and whether its end was counted. */
+        private final boolean changes;
+        private final AtomicBoolean settled = new AtomicBoolean();
+        private final InputStream body = new Body();
+        /** The page the request went to, or null while it waits for one. UI thread. */
+        private JavaScriptReplyProxy page;
+        private volatile Head head;
+        private volatile boolean done;
+        /** The page sent the whole answer, and, for a change, the flush after it has written it. */
+        private volatile boolean ended;
+        private volatile boolean saved;
+        private IOException failure;
+        /** Answer pieces asked for and not received. UI thread. */
+        private int owed;
+        /** Answer pieces taken since the last pull. Guarded by this. */
+        private int taken;
+
+        private Exchange(int id, String method, String path, List<String[]> headers, InputStream upload) {
+            this.id = id;
+            this.method = method;
+            this.path = path;
+            this.headers = headers == null ? Collections.emptyList() : headers;
+            this.upload = upload;
+            this.changes = !method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS");
+            this.saved = !changes;
+        }
+
+        /**
+         * The answer's head, once the page sent it. Throws when the exchange failed first (the page's error, its page
+         * gone, a version that differs, a cancel); a relay answers 502 with its message. Blocks.
+         */
+        Head awaitHead() throws IOException {
+            try {
+                headed.await();
+            } catch (InterruptedException e) {
+                cancel();
+                throw new InterruptedIOException("Stopped waiting for the core's answer");
+            }
+            synchronized (this) {
+                if (head == null) throw failure;
+                return head;
+            }
+        }
+
+        /**
+         * The answer's body, read piece by piece; each piece taken lets the page send another. A read throws when the
+         * answer breaks off, as a dropped connection does. Closing it before its end cancels the exchange.
+         */
+        InputStream body() {
+            return body;
+        }
+
+        /** The interface left: the core sees its client go. Any thread. */
+        void cancel() {
+            leave(new IOException("Cancelled"));
+        }
+
+        /** Ends the exchange with `why` on this side and tells the page, which ends the core's request. */
+        private void leave(IOException why) {
+            if (done) return;
+            // After the page's end nothing more goes to it for this id; a change waiting for its flush just fails here.
+            boolean answered = ended;
+            fail(why);
+            if (answered) return;
+            main.post(() -> {
+                if (page != null && page == CoreRelay.this.page) {
+                    try {
+                        post(new JSONObject().put("t", "cancel").put("id", id));
+                    } catch (JSONException ignored) {
+                        // A string and a number always go into JSON.
+                    }
+                }
+            });
+        }
+
+        // From the page, on the UI thread
+
+        private void head(JSONObject data) {
+            if (head != null || done) {
+                broken("The Engine's core page sent a second head for one request");
+                return;
+            }
+            List<String[]> pairs = new ArrayList<>();
+            JSONArray list = data.optJSONArray("headers");
+            for (int i = 0; list != null && i < list.length(); i++) {
+                JSONArray pair = list.optJSONArray(i);
+                if (pair != null && pair.length() == 2) pairs.add(new String[] { pair.optString(0), pair.optString(1) });
+            }
+            boolean hasBody = data.optBoolean("body");
+            synchronized (this) {
+                head = new Head(data.optInt("status", 502), data.optString("statusText", ""), pairs, hasBody);
+                if (!hasBody) ended = true;
+            }
+            headed.countDown();
+            if (hasBody) pull(ANSWER_WINDOW);
+            else whole();
+        }
+
+        private void answerPiece(byte[] bytes, int offset) {
+            int size = bytes.length - offset;
+            if (head == null || !head.body || owed <= 0 || size > ANSWER_PIECE) {
+                broken("The Engine's core page sent a piece of " + size + " bytes the relay did not ask for");
+                return;
+            }
+            owed -= 1;
+            synchronized (this) {
+                if (done) return;
+                pieces.add(new Object[] { bytes, offset });
+                hold(size);
+                notifyAll();
+            }
+        }
+
+        private void end() {
+            synchronized (this) {
+                if (head == null) return;
+                ended = true;
+                notifyAll();
+            }
+            whole();
+        }
+
+        /** The page sent the whole answer: it ends for the caller now, or, for a change, once the next flush has. */
+        private void whole() {
+            if (!changes || page == null) {
+                finish();
+                return;
+            }
+            settled.set(true);
+            unsaved.add(this);
+            changed();
+        }
+
+        /** The flush that covers this change has ended; `why` is null when it wrote it. UI thread. */
+        private void saved(IOException why) {
+            if (why != null) {
+                fail(why);
+                return;
+            }
+            synchronized (this) {
+                saved = true;
+                notifyAll();
+            }
+            finish();
+        }
+
+        /** The page asked for n more pieces of the request's body. */
+        private void bodyPull(int n) {
+            if (upload == null || n <= 0 || done) return;
+            bodyCredits.addAndGet(n);
+            if (pumping.getAndIncrement() == 0) uploads.execute(this::pump);
+        }
+
+        /** The page broke the protocol: the exchange ends with an error on both sides. */
+        private void broken(String why) {
+            leave(new IOException(why));
+        }
+
+        // Both sides
+
+        /** Ends the exchange with an error on this side; leave() also tells the page. */
+        private void fail(IOException error) {
+            synchronized (this) {
+                if (failure == null && !(ended && saved && pieces.isEmpty())) failure = error;
+                if (!done) dropPieces();
+                done = true;
+                notifyAll();
+            }
+            headed.countDown();
+            exchanges.remove(id, this);
+            settle();
+        }
+
+        /** The answer is whole (or there is none): nothing more is sent or asked for this id. */
+        private void finish() {
+            done = true;
+            exchanges.remove(id, this);
+            settle();
+        }
+
+        /** Once the exchange has failed or ended: a change is written now (whole() asks for its own flush). */
+        private void settle() {
+            if (changes && page != null && settled.compareAndSet(false, true)) main.post(CoreRelay.this::changed);
+        }
+
+        private void dropPieces() {
+            for (Object[] piece : pieces) hold(-(((byte[]) piece[0]).length - (int) piece[1]));
+            pieces.clear();
+        }
+
+        /** UI thread. */
+        private void pull(int n) {
+            if (done && !ended) return;
+            owed += n;
+            try {
+                post(new JSONObject().put("t", "pull").put("id", id).put("n", n));
+            } catch (JSONException ignored) {
+                // Numbers always go into JSON.
+            }
+        }
+
+        /** Sends the request's body while the page has asked for pieces, on an upload thread. */
+        private void pump() {
+            byte[] buffer = null;
+            do {
+                while (bodyCredits.get() > 0 && !done) {
+                    if (buffer == null) buffer = new byte[BODY_PIECE];
+                    int read;
+                    try {
+                        // One piece: what the first read gives, and what has already arrived after it.
+                        read = upload.read(buffer, 0, BODY_PIECE);
+                        while (read > 0 && read < BODY_PIECE && upload.available() > 0) {
+                            int more = upload.read(buffer, read, BODY_PIECE - read);
+                            if (more < 0) break;
+                            read += more;
+                        }
+                    } catch (IOException e) {
+                        // The interface's upload broke off.
+                        cancel();
+                        return;
+                    }
+                    if (done) return;
+                    if (read < 0) {
+                        main.post(() -> {
+                            if (!done && page == CoreRelay.this.page) {
+                                try {
+                                    post(new JSONObject().put("t", "end").put("id", id));
+                                } catch (JSONException ignored) {
+                                    // Numbers always go into JSON.
+                                }
+                            }
+                        });
+                        return;
+                    }
+                    if (read == 0) continue;
+                    bodyCredits.decrementAndGet();
+                    postPiece(buffer, read);
+                }
+            } while (pumping.decrementAndGet() > 0);
+        }
+
+        /** One piece of the request's body, as an ArrayBuffer that starts with the id, or as base64 text. */
+        private void postPiece(byte[] buffer, int length) {
+            Object message;
+            if (text) {
+                try {
+                    message = new JSONObject()
+                        .put("t", "piece")
+                        .put("id", id)
+                        .put("data", Base64.encodeToString(buffer, 0, length, Base64.NO_WRAP))
+                        .toString();
+                } catch (JSONException e) {
+                    return;
+                }
+            } else {
+                byte[] frame = new byte[4 + length];
+                ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN).putInt(id);
+                System.arraycopy(buffer, 0, frame, 4, length);
+                message = frame;
+            }
+            int size = length;
+            hold(size);
+            main.post(() -> {
+                hold(-size);
+                if (done || page != CoreRelay.this.page || page == null) return;
+                if (message instanceof byte[]) page.postMessage((byte[]) message);
+                else page.postMessage((String) message);
+            });
+        }
+
+        /** The answer's body for the caller. */
+        private final class Body extends InputStream {
+
+            @Override
+            public int read() throws IOException {
+                byte[] one = new byte[1];
+                return read(one, 0, 1) < 0 ? -1 : one[0] & 0xff;
+            }
+
+            @Override
+            public int read(byte[] into, int offset, int length) throws IOException {
+                if (length == 0) return 0;
+                int pullNow = 0;
+                int count;
+                synchronized (Exchange.this) {
+                    while (pieces.isEmpty() && !(ended && saved) && failure == null) {
+                        try {
+                            Exchange.this.wait();
+                        } catch (InterruptedException e) {
+                            cancel();
+                            throw new InterruptedIOException("Stopped reading the core's answer");
+                        }
+                    }
+                    if (pieces.isEmpty()) {
+                        if (failure != null) throw failure;
+                        return -1;
+                    }
+                    Object[] piece = pieces.peek();
+                    byte[] bytes = (byte[]) piece[0];
+                    int at = (int) piece[1];
+                    count = Math.min(length, bytes.length - at);
+                    System.arraycopy(bytes, at, into, offset, count);
+                    hold(-count);
+                    if (at + count < bytes.length) piece[1] = at + count;
+                    else {
+                        pieces.poll();
+                        if (!ended && ++taken >= PULL_BATCH) {
+                            pullNow = taken;
+                            taken = 0;
+                        }
+                    }
+                }
+                if (pullNow > 0) {
+                    int n = pullNow;
+                    main.post(() -> {
+                        if (!done && page == CoreRelay.this.page && page != null) pull(n);
+                    });
+                }
+                return count;
+            }
+
+            @Override
+            public int available() {
+                synchronized (Exchange.this) {
+                    Object[] piece = pieces.peek();
+                    return piece == null ? 0 : ((byte[]) piece[0]).length - (int) piece[1];
+                }
+            }
+
+            @Override
+            public void close() {
+                synchronized (Exchange.this) {
+                    if (ended) {
+                        // The whole answer came: what was not read is dropped, and the page has nothing to cancel.
+                        dropPieces();
+                        return;
+                    }
+                }
+                cancel();
+            }
+        }
+    }
+
+    /** Waits for a future on a thread that may block; for callers that want a plain answer. */
+    static <T> T await(CompletableFuture<T> future, long ms) throws IOException {
+        try {
+            return future.get(ms, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            throw new InterruptedIOException("Stopped waiting");
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof IOException ? (IOException) e.getCause() : new IOException(e.getCause());
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IOException("No answer in " + ms + " ms");
+        }
+    }
+}

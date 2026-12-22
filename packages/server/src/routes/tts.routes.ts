@@ -6,6 +6,7 @@ import {
   ttsVoiceModeInputSchema,
   setCharacterVoiceAssignment,
   normalizeMusicEnemyTier,
+  isNanoGptBaseUrl,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -26,7 +27,6 @@ import {
 } from "../services/audio/tts-settings.js";
 import { speakSchema, speakText } from "../services/audio/tts-speech.js";
 import { extractRoleplaySpeakers, roleplaySpeakerExtractorSchema } from "../services/audio/tts-speaker-extractor.js";
-import { isNanoGptBaseUrl } from "../utils/nano-gpt-host.js";
 
 const gameAudioSchema = z.object({
   kind: z.enum(["sfx", "music"]),
@@ -105,18 +105,25 @@ export async function ttsRoutes(app: FastifyInstance) {
 
   /**
    * GET /api/tts/voices
-   * Fetches available voices from the configured provider.
+   * Fetches available voices from the configured provider. `model` asks for the voices of a model the connection does
+   * not hold yet, so an editor can tell them before it saves; only the connection it names answers then.
    */
   app.get("/voices", async (req, reply) => {
-    const { connectionId } = (req.query ?? {}) as { connectionId?: string };
+    const { connectionId, model } = (req.query ?? {}) as { connectionId?: string; model?: unknown };
+    const askedModel = typeof model === "string" ? model.trim() : "";
     // Without an explicit connection this endpoint serves the TTS settings
     // card — resolving the default audio connection here would show the card
     // voices for a source it is not configuring.
-    const cfg = await resolveAudioConfig(storage, connections, connectionId || LEGACY_TTS_CONFIG_SENTINEL);
+    const cfg = await resolveAudioConfig(
+      storage,
+      connections,
+      connectionId || LEGACY_TTS_CONFIG_SENTINEL,
+      !!askedModel,
+    );
     if (cfg.connectionUnavailable) return reply.status(409).send({ error: TTS_CONNECTION_UNAVAILABLE });
 
     try {
-      return await fetchProviderVoices(cfg);
+      return await fetchProviderVoices(askedModel ? { ...cfg, model: askedModel } : cfg);
     } catch (error) {
       logger.warn(error, "TTS voice discovery failed for source %s", cfg.source);
       // NanoGPT speaks through the "openai" source, but OpenAI's voices are not its models' voices (#11356).

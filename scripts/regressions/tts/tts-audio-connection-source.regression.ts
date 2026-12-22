@@ -492,12 +492,14 @@ try {
     supported_parameters: { voices },
   });
   let audioList = Response.json({}, { status: 500 });
+  let xaiList: Array<{ id: string }> = [];
   const lookupMock = mock.method(dns, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
   const fetchMock = mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer key-n");
     if (url.startsWith("https://nano-gpt.com/api/v1/models")) return Response.json({ data: [{ id: "deepseek-chat" }] });
     if (url === "https://nano-gpt.com/api/v1/audio-models?type=tts") return audioList.clone();
+    if (url === "https://api.x.ai/v1/models") return Response.json({ data: xaiList });
     // NanoGPT has no /audio/voices.
     return Response.json({}, { status: 404 });
   });
@@ -543,9 +545,32 @@ try {
       ["tts-1", "Elevenlabs-V3"],
       ownList.body,
     );
+    // The editor asks for the voices of a model the Model does not hold yet, and only the Model it names may answer.
+    const otherModel = await getRoute(`${voicesPath}&model=tts-1`);
+    assert.deepEqual(otherModel.json().voices, ["alloy"], otherModel.body);
+    assert.equal((await connections.getById(nanoGpt.id))!.model, "Elevenlabs-V3", "asking saves nothing");
+    assert.equal((await getRoute("/api/tts/voices?connectionId=gone&model=tts-1")).statusCode, 409);
     const unlisted = await createNanoGptVoice("voice-design");
     const noVoices = await getRoute(`/api/tts/voices?connectionId=${unlisted.id}`);
     assert.deepEqual([noVoices.statusCode, noVoices.json().voices], [200, []], noVoices.body);
+
+    // ── #11370: none of xAI's lists names its speech model, so the account's list adds it, once. ──
+    const xaiModels = async (...ids: string[]) => {
+      xaiList = ids.map((id) => ({ id }));
+      const result = await discoverConnectionModels({
+        ...nanoGpt,
+        provider: "xai",
+        baseUrl: "https://api.x.ai/v1",
+        apiKey: "key-n",
+      } as Parameters<typeof discoverConnectionModels>[0]);
+      assert.ok("models" in result, JSON.stringify(result));
+      return result.models.map((model) => [model.id, (model as { outputModalities?: string[] }).outputModalities]);
+    };
+    assert.deepEqual(await xaiModels("grok-4.7"), [
+      ["grok-4.7", undefined],
+      ["grok-tts", ["audio"]],
+    ]);
+    assert.equal((await xaiModels("grok-4.7", "grok-tts")).length, 2, "a list that names it is left as it is");
   } finally {
     fetchMock.mock.restore();
     lookupMock.mock.restore();

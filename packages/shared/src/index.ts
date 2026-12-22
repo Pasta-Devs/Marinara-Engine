@@ -365,6 +365,7 @@ export * from "./constants/request-timeouts.js";
 
 export * from "./utils/game-narration-text.js";
 export * from "./utils/message-marks.js";
+export * from "./utils/nano-gpt-host.js";
 
 export * from "./utils/game-tag-parser.js";
 export * from "./utils/asset-tag-resolver.js";

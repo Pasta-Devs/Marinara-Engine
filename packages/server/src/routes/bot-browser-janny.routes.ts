@@ -3,6 +3,7 @@ import { logger } from "../lib/logger.js";
 import { fetchJannyCharacterCard } from "../services/bot-browser/janny-character-card.js";
 import { safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { refuseRepeatedParameters } from "../utils/repeated-parameters.js";
 import { fetchAvatarImage } from "./bot-browser.routes.js";
 
 const JANNY_SEARCH_URL = "https://search.jannyai.com/multi-search";
@@ -270,7 +271,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
       max_tokens?: string;
       tagIds?: string;
     };
-  }>("/janny/search", async (req) => {
+  }>("/janny/search", { preValidation: refuseRepeatedParameters }, async (req) => {
     const {
       q = "",
       page = "1",

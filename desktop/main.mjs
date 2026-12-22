@@ -86,6 +86,8 @@ import {
 const root = join(import.meta.dirname, "..");
 const serverEntry = join(root, "packages/server/dist/index.js");
 const clientEntry = join(root, "packages/client/dist/index.html");
+/** The desktop app's own icons, which scripts/art/build-app-icons.mjs writes. */
+const icons = join(import.meta.dirname, "icons");
 const devTools = process.argv.includes("--devtools");
 const hidden = process.argv.includes("--hidden");
 /** A flag's value, as --name=<value> or --name <value>, or null without the flag. @param {string} name */
@@ -639,8 +641,7 @@ function createWindow() {
     title: "Marinara Engine",
     backgroundColor: "#121114",
     autoHideMenuBar: true,
-    // Windows takes the window's icon from the program and macOS from the app bundle; Linux needs it on the window.
-    ...(process.platform === "linux" ? { icon: join(root, "packages/client/dist/icon-512.png") } : {}),
+    ...windowIcon(),
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools },
   });
@@ -676,12 +677,22 @@ function createWindow() {
   void window.loadURL(windowOrigin);
 }
 
-/** The Engine's icon at the tray's size, from its 512 px file, with sharper copies for high-density screens. */
+/** Windows takes a window's icon from the program and macOS from the app bundle; Linux needs it on the window. */
+function windowIcon() {
+  if (process.platform !== "linux") return {};
+  return { icon: nativeImage.createFromPath(join(icons, "icon.png")).resize({ width: 512, quality: "best" }) };
+}
+
+/**
+ * The tray's icon at its size, with sharper copies for high-density screens: the app's icon on Windows and Linux. On
+ * macOS the logo alone as a template image, which the system draws in the menu bar's own colour, dark or light.
+ */
 function trayIcon() {
-  const source = nativeImage.createFromPath(join(root, "packages/client/dist/icon-512.png"));
+  const macos = process.platform === "darwin";
+  const source = nativeImage.createFromPath(join(icons, macos ? "menu-bar.png" : "icon.png"));
   // In points: macOS's menu bar icons are about 18 high and Windows's notification area icons 16. Linux sends the
   // largest copy and the panel scales it.
-  const size = process.platform === "darwin" ? 18 : process.platform === "win32" ? 16 : 24;
+  const size = macos ? 18 : process.platform === "win32" ? 16 : 24;
   const icon = nativeImage.createEmpty();
   for (const scaleFactor of [1, 1.25, 1.5, 2]) {
     const pixels = Math.round(size * scaleFactor);
@@ -690,6 +701,7 @@ function trayIcon() {
       buffer: source.resize({ width: pixels, height: pixels, quality: "best" }).toPNG(),
     });
   }
+  icon.setTemplateImage(macos);
   return icon;
 }
 
@@ -1237,7 +1249,7 @@ async function copyWithProgress({ title, note, plan, tag }, copy) {
     title,
     backgroundColor: "#121114",
     show: false,
-    ...(process.platform === "linux" ? { icon: join(root, "packages/client/dist/icon-512.png") } : {}),
+    ...windowIcon(),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false },
   });
   progress.removeMenu();
