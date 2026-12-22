@@ -1,6 +1,11 @@
 {
-  "about": "The web features the phone build's own code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. scripts/check-web-features.mjs keeps it equal to what the code uses. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another.",
+  "about": "The web features the phone build's own code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what the floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another.",
   "read": "2026-12-22, from @mdn/browser-compat-data 8.1.14 (its data of 2026-12-17)",
+  "floor": {
+    "ios": "17.4",
+    "webview": "124",
+    "chosen": "by the maintainer on 2026-12-22 (#11270): the oldest iOS and Android System WebView the on-device core runs on; below it the app keeps to client mode"
+  },
   "features": {
     "AbortController": { "mdn": "api.AbortController", "ios": "12.2", "webview": "66" },
     "AbortController.prototype.abort": { "mdn": "api.AbortController.abort", "ios": "12.2", "webview": "66" },
@@ -41,7 +46,8 @@
       "mdn": "javascript.builtins.Atomics.wait",
       "ios": null,
       "webview": null,
-      "note": "MDN gives iOS 15.2 and WebView 89, but a page's main thread, where the core runs, may not wait (the call throws), and it waits only on a SharedArrayBuffer; platform/atomic-write.ts calls it only between the retries of a failed synchronous rename"
+      "note": "MDN gives iOS 15.2 and WebView 89, but a page's main thread, where the core runs, may not wait (the call throws), and it waits only on a SharedArrayBuffer; platform/atomic-write.ts calls it only between the retries of a failed synchronous rename",
+      "covered": "platform/atomic-write.ts retries at once where SharedArrayBuffer is missing or Atomics.wait throws; scripts/regressions/server/shared-route-helpers.regression.ts runs both"
     },
     "Blob": { "mdn": "api.Blob", "ios": "6", "webview": "4.4" },
     "Blob.prototype.size": { "mdn": "api.Blob.size", "ios": "6", "webview": "4.4" },
@@ -174,17 +180,10 @@
     },
     "Performance.prototype.now": { "mdn": "api.Performance.now", "ios": "9", "webview": "4.4" },
     "ReadableStream": { "mdn": "api.ReadableStream", "ios": "10.3", "webview": "43" },
-    "ReadableStream.from": { "mdn": "api.ReadableStream.from_static", "ios": "27", "webview": null },
     "ReadableStream.prototype.cancel": { "mdn": "api.ReadableStream.cancel", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.getReader": { "mdn": "api.ReadableStream.getReader", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.locked": { "mdn": "api.ReadableStream.locked", "ios": "10.3", "webview": "52" },
     "ReadableStream.prototype.pipeThrough": { "mdn": "api.ReadableStream.pipeThrough", "ios": "10.3", "webview": "59" },
-    "ReadableStream.prototype[Symbol.asyncIterator]": {
-      "mdn": "api.ReadableStream.@@asyncIterator",
-      "ios": "27",
-      "webview": "124",
-      "note": "Safari has no async iteration of a ReadableStream before iOS 27"
-    },
     "ReadableStreamDefaultController.prototype.close": {
       "mdn": "api.ReadableStreamDefaultController.close",
       "ios": "10",
@@ -275,13 +274,14 @@
       "mdn": "javascript.builtins.SharedArrayBuffer",
       "ios": null,
       "webview": null,
-      "note": "MDN gives iOS 15.2 in a cross-origin isolated page only (COOP and COEP headers, which mobile/ does not make the app's pages) and no Android WebView"
+      "note": "MDN gives iOS 15.2 in a cross-origin isolated page only (COOP and COEP headers, which mobile/ does not make the app's pages) and no Android WebView",
+      "covered": "platform/atomic-write.ts tests for it and retries at once without it; scripts/regressions/server/shared-route-helpers.regression.ts runs that with it taken away"
     },
     "Symbol.dispose": {
       "mdn": "javascript.builtins.Symbol.dispose",
       "ios": "27.3",
       "webview": "125",
-      "note": "where it is undefined, platform-web/abort-listener.ts and its two callers name the same property, \"undefined\", so these places still work"
+      "covered": "platform-web/node/globals.ts defines it where the web view has none; scripts/regressions/server/web-core-stand-ins.regression.ts removes an abort listener by it with the web view's taken away"
     },
     "TextDecodeOptions.stream": { "mdn": "api.TextDecoder.decode", "ios": "10.3", "webview": "38" },
     "TextDecoder": { "mdn": "api.TextDecoder", "ios": "10.3", "webview": "38" },
@@ -304,7 +304,6 @@
     "Transformer.transform": { "mdn": "api.TransformStream.TransformStream", "ios": "14.5", "webview": "67" },
     "URL": { "mdn": "api.URL", "ios": "7", "webview": "4.4" },
     "URL.canParse": { "mdn": "api.URL.canParse_static", "ios": "17", "webview": "120" },
-    "URL.parse": { "mdn": "api.URL.parse_static", "ios": "18", "webview": "126" },
     "URL.prototype.hash": { "mdn": "api.URL.hash", "ios": "7", "webview": "4.4.3" },
     "URL.prototype.host": { "mdn": "api.URL.host", "ios": "7", "webview": "4.4.3" },
     "URL.prototype.hostname": { "mdn": "api.URL.hostname", "ios": "10", "webview": "4.4.3" },

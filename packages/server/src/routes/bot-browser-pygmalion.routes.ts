@@ -3,6 +3,7 @@ import { logger } from "../lib/logger.js";
 import { BotBrowserUpstreamError, fetchBotBrowserJson } from "../services/bot-browser/fetch-json.js";
 import { resolveValidatedImage, safeFetch } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { parseUrl } from "../utils/parse-url.js";
 
 const PYGMALION_API_HOSTS = ["server.pygmalion.chat"];
 const PYGMALION_API_BASE = "https://server.pygmalion.chat/galatea.v1.PublicCharacterService";
@@ -247,7 +248,7 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
     const assetPath = (req.params as Record<string, string>)["*"];
     if (!assetPath) throw new Error("Missing asset path");
 
-    const url = URL.parse(assetPath.startsWith("http") ? assetPath : `${PYGMALION_ASSETS_BASE}/${assetPath}`);
+    const url = parseUrl(assetPath.startsWith("http") ? assetPath : `${PYGMALION_ASSETS_BASE}/${assetPath}`);
     if (!url || url.protocol !== "https:" || !isPygmalionHost(url.hostname)) {
       return reply.status(400).send({ error: "Avatar must come from Pygmalion" });
     }

@@ -87,14 +87,43 @@ try {
   assert.equal(existsSync(from), false);
   calls = 0;
   writeFileSync(from, "moved again");
+  const waitStarted = performance.now();
   renameWithRetrySync(from, to, (source, destination) => {
     calls += 1;
     if (calls < 3) throw busy("EBUSY");
     renameSync(source, destination);
   });
+  assert.ok(performance.now() - waitStarted >= 55, "on a computer it waits 20 and 40 ms between the tries");
   assert.equal(calls, 3);
   assert.equal(await readFile(to, "utf8"), "moved again");
   assert.equal(existsSync(from), false);
+  await rm(to);
+  // A web view (#11270): Android's has no SharedArrayBuffer, and an iPhone's page may not wait on its main thread
+  // (Atomics.wait throws there). The phone build then tries again at once.
+  const sharedArrayBuffer = Object.getOwnPropertyDescriptor(globalThis, "SharedArrayBuffer")!;
+  const atomicsWait = Atomics.wait;
+  for (const webView of ["no SharedArrayBuffer", "a thread that may not wait"]) {
+    if (webView === "no SharedArrayBuffer") Reflect.deleteProperty(globalThis, "SharedArrayBuffer");
+    else
+      Atomics.wait = () => {
+        throw new TypeError("Atomics.wait cannot be called in this context");
+      };
+    try {
+      calls = 0;
+      writeFileSync(from, webView);
+      renameWithRetrySync(from, to, (source, destination) => {
+        calls += 1;
+        if (calls < 3) throw busy("EPERM");
+        renameSync(source, destination);
+      });
+      assert.equal(calls, 3, webView);
+      assert.equal(await readFile(to, "utf8"), webView);
+      assert.equal(existsSync(from), false, webView);
+    } finally {
+      Object.defineProperty(globalThis, "SharedArrayBuffer", sharedArrayBuffer);
+      Atomics.wait = atomicsWait;
+    }
+  }
   await rm(to);
   calls = 0;
   await assert.rejects(
