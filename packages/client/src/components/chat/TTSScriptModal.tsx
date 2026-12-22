@@ -238,22 +238,36 @@ export function TTSScriptModal({
     scriptLoading || extracting || savingScript || clearingTakes || regeneratingAll || regeneratingLineIndex !== null;
   const missingScript = usesSpeakerExtractor && !scriptLoading && savedSegments === null;
 
-  // Reading the message can extract its script meanwhile. Pick that one up; this never asks the extractor itself.
+  /** Playback started and left no script behind, so the plain lines are what you hear. */
+  const [playingWithoutScript, setPlayingWithoutScript] = useState(false);
+
+  // Reading the message can extract its script, also when it is then stopped, blocked or fails. Pick that one up;
+  // this never asks the extractor itself.
   useEffect(() => {
-    if (!open || !missingScript || !isMessagePlaying || ttsState !== "playing" || !speakersCacheKey) return;
+    if (!open || !missingScript || ttsState === "loading" || !speakersCacheKey) return;
     let cancelled = false;
     void readCachedRoleplayTTSSegments(speakersCacheKey).then((segments) => {
-      if (cancelled || !segments) return;
+      if (cancelled) return;
+      if (!segments) {
+        setPlayingWithoutScript(true);
+        return;
+      }
       setSavedSegments(segments);
       setLines(toScriptLines(segments));
       setDrafts({});
     });
     return () => {
       cancelled = true;
+      setPlayingWithoutScript(false);
     };
-  }, [isMessagePlaying, missingScript, open, speakersCacheKey, ttsState]);
+  }, [missingScript, open, speakersCacheKey, ttsState]);
 
   const globalActionDisabled = scriptLoading || extracting || savingScript || clearingTakes || regeneratingAll;
+
+  // A line being played is known by its position, which a changed script moves.
+  const stopLinePlayback = useCallback(() => {
+    if (ttsService.getActiveId()?.startsWith(lineActivePrefix)) ttsService.stop();
+  }, [lineActivePrefix]);
 
   /** Save the script as `nextLines`, taking the text of `draftIds` from their open edits. */
   const saveLines = useCallback(
@@ -297,6 +311,7 @@ export function TTSScriptModal({
         savedLines.push(line);
       }
 
+      stopLinePlayback();
       const opId = (saveOpIdRef.current += 1);
       setSavingScript(true);
       try {
@@ -346,7 +361,7 @@ export function TTSScriptModal({
         }
       }
     },
-    [buildBaseRequestsWithOrigins, draftLocked, drafts, localizeUi, savedSegments, speakersCacheKey],
+    [buildBaseRequestsWithOrigins, draftLocked, drafts, localizeUi, savedSegments, speakersCacheKey, stopLinePlayback],
   );
 
   const confirmDiscard = useCallback(
@@ -372,6 +387,7 @@ export function TTSScriptModal({
     if (!extractorInfo || draftLocked) return null;
     const targetKey = extractorInfo.speakersCacheKey;
     const previousBaseRequests = savedSegments ? buildBaseRequestsWithOrigins(savedSegments).requests : [];
+    stopLinePlayback();
     const opId = (extractOpIdRef.current += 1);
     setExtracting(true);
     try {
@@ -405,7 +421,7 @@ export function TTSScriptModal({
         setExtracting(false);
       }
     }
-  }, [buildBaseRequestsWithOrigins, draftLocked, extractorInfo, localizeUi, savedSegments]);
+  }, [buildBaseRequestsWithOrigins, draftLocked, extractorInfo, localizeUi, savedSegments, stopLinePlayback]);
 
   const handleReExtract = useCallback(async () => {
     if (await confirmDiscard()) await handleExtractScript();
@@ -431,6 +447,11 @@ export function TTSScriptModal({
   const updateDraft = useCallback((id: string, patch: Partial<LineDraft>) => {
     setDrafts((current) => (current[id] ? { ...current, [id]: { ...current[id], ...patch } } : current));
   }, []);
+
+  const editButtonId = (id: string) => `${speakerDatalistId}-edit-${id}`;
+  // Closing an edit removes the focused field; the line's Edit button is where it was opened from.
+  const focusEditButton = (id: string) =>
+    requestAnimationFrame(() => document.getElementById(editButtonId(id))?.focus({ preventScroll: true }));
 
   const handleCancelEdit = useCallback((line: ScriptLine) => {
     setDrafts(({ [line.id]: _closed, ...rest }) => rest);
@@ -529,8 +550,9 @@ export function TTSScriptModal({
       ttsService.stop();
       return;
     }
+    const targetKey = activeSpeakersCacheKeyRef.current;
     const baseLines = await ensureSavedBaseRequests();
-    if (!baseLines) return;
+    if (!baseLines || activeSpeakersCacheKeyRef.current !== targetKey) return;
     if (usesSpeakerExtractor && savedSegments === null) {
       await onPlayMessage(undefined);
       return;
@@ -541,6 +563,7 @@ export function TTSScriptModal({
 
   const handleNewTakeAllLines = useCallback(async () => {
     if (globalActionDisabled) return;
+    const targetKey = activeSpeakersCacheKeyRef.current;
     let baseLines: readonly CachedTTSVoiceRequest[] | null;
     if (usesSpeakerExtractor && extractorInfo && savedSegments === null) {
       const extracted = await handleExtractScript();
@@ -549,7 +572,8 @@ export function TTSScriptModal({
     } else {
       baseLines = await ensureSavedBaseRequests();
     }
-    if (!baseLines || baseLines.length === 0) return;
+    // Closing the window while the script was extracted or saved: nothing starts to speak afterwards.
+    if (!baseLines || baseLines.length === 0 || activeSpeakersCacheKeyRef.current !== targetKey) return;
 
     const batchAllocations = allocateNextLineTakes(baseLines.map((baseReq) => baseReq.cacheKey));
     const allocated = baseLines.map((baseReq, index) => ({
@@ -622,9 +646,10 @@ export function TTSScriptModal({
     }
   }, [activeBaseRequests, baseVoiceRequests, globalActionDisabled, isAnyMessagePlaybackActive, localizeUi, messageId]);
 
+  // An unsaved line counts: both actions save open edits first.
+  const hasPlayableLines = activeBaseRequests.length > 0 || missingScript || changedDraftIds.length > 0;
   const canPlayMessage =
-    isMessagePlaying ||
-    (!globalActionDisabled && !(ttsBusy && !isMessagePlaying) && (activeBaseRequests.length > 0 || missingScript));
+    isMessagePlaying || (!globalActionDisabled && !(ttsBusy && !isMessagePlaying) && hasPlayableLines);
 
   const footer = (
     <>
@@ -648,7 +673,7 @@ export function TTSScriptModal({
       <button
         type="button"
         onClick={() => void handleNewTakeAllLines()}
-        disabled={globalActionDisabled || ttsBusy || (activeBaseRequests.length === 0 && !missingScript)}
+        disabled={globalActionDisabled || ttsBusy || !hasPlayableLines}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-2 text-[0.8125rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
       >
         {regeneratingAll ? <Spinner size="sm" /> : <RefreshCw size="0.8125rem" className="shrink-0" />}
@@ -808,7 +833,7 @@ export function TTSScriptModal({
       className={cn(cardClass, "border-[var(--primary)]/60")}
       onSubmit={(event) => {
         event.preventDefault();
-        void saveLines(lines, [line.id], true);
+        void saveLines(lines, [line.id], true).then((saved) => saved && focusEditButton(line.id));
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -867,7 +892,15 @@ export function TTSScriptModal({
         className={cn(FIELD, "w-full resize-y rounded-lg px-2.5 py-2 leading-relaxed")}
       />
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => handleCancelEdit(line)} disabled={draftLocked} className={SMALL_BUTTON}>
+        <button
+          type="button"
+          onClick={() => {
+            handleCancelEdit(line);
+            focusEditButton(line.id);
+          }}
+          disabled={draftLocked}
+          className={SMALL_BUTTON}
+        >
           {localizeUi("ui.chat.ttsscriptmodal.cancelEdit")}
         </button>
         <button
@@ -875,7 +908,6 @@ export function TTSScriptModal({
           disabled={draftLocked}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-1 text-[0.75rem] font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
         >
-          {savingScript && <Spinner size="sm" />}
           {localizeUi("ui.chat.ttsscriptmodal.saveLine")}
         </button>
       </div>
@@ -890,12 +922,18 @@ export function TTSScriptModal({
     const lineClips = clipsByLine.get(line.originIndex!) ?? [];
     const speaker = segment.kind === "dialogue" ? segment.speaker : "";
     return (
-      <div key={line.id} className={cardClass}>
+      <div
+        key={line.id}
+        role="group"
+        aria-label={localizeUi("ui.chat.ttsscriptmodal.lineNumber", { number: position + 1 })}
+        className={cardClass}
+      >
         {renderHeader(
           position + 1,
           speaker,
           <button
             type="button"
+            id={editButtonId(line.id)}
             onClick={() => setDrafts((current) => ({ ...current, [line.id]: toDraft(segment) }))}
             disabled={draftLocked}
             aria-label={localizeUi("ui.chat.ttsscriptmodal.editLineLabel", { number: position + 1 })}
@@ -975,11 +1013,11 @@ export function TTSScriptModal({
             {missingScript && extractorInfo && (
               <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--muted)]/20 p-4">
                 <p role="status" className="text-[0.8125rem] leading-relaxed text-[var(--muted-foreground)]">
-                  {isMessagePlaying && ttsState === "loading"
-                    ? localizeUi("ui.chat.ttsscriptmodal.preparingMessage")
-                    : isMessagePlaying
+                  {!isMessagePlaying
+                    ? localizeUi("ui.chat.ttsscriptmodal.emptyScriptHint")
+                    : playingWithoutScript
                       ? localizeUi("ui.chat.ttsscriptmodal.readingWithoutScript")
-                      : localizeUi("ui.chat.ttsscriptmodal.emptyScriptHint")}
+                      : localizeUi("ui.chat.ttsscriptmodal.preparingMessage")}
                 </p>
                 <button
                   type="button"
@@ -1018,7 +1056,12 @@ export function TTSScriptModal({
               </>
             ) : (
               clips.map((clip) => (
-                <div key={clip.index} className={cardClass}>
+                <div
+                  key={clip.index}
+                  role="group"
+                  aria-label={localizeUi("ui.chat.ttsscriptmodal.lineNumber", { number: clip.index + 1 })}
+                  className={cardClass}
+                >
                   {renderHeader(clip.index + 1, clip.baseReq.speaker ?? "")}
                   {!clip.baseReq.characterId && renderVoicePicker(clip.baseReq.speaker ?? "")}
                   {renderText(clip.baseReq.text)}

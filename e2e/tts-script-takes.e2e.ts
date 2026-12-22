@@ -120,6 +120,7 @@ test("The voice script shows each line once, with its clips, takes and own edit"
     }
     await script.getByRole("button", { name: "Save", exact: true }).click();
     await expect(card("[quietly] That was not our stop.")).toHaveCount(1);
+    await expect(script.getByRole("button", { name: "Edit line 2" })).toBeFocused();
     await expect(card("conductor smiling")).toContainText("Take 2 / 2");
 
     // Removing the long narration renumbers the lines; the take still follows its own line.
@@ -154,6 +155,20 @@ test("The voice script shows each line once, with its clips, takes and own edit"
     await openScript();
     await expect(card("Hold the doors!")).toHaveCount(1);
     expect(extractions).toBe(1);
+
+    // With nothing left to read, a typed line can still be played: Play message saves it first.
+    for (let left = 4; left > 0; left -= 1) {
+      await script.getByRole("button", { name: "Edit line 1" }).click();
+      await script.getByRole("button", { name: "Remove line" }).click();
+      await expect(script.getByRole("button", { name: /^Edit line/ })).toHaveCount(left - 1);
+    }
+    const play = script.getByRole("button", { name: "Play message" });
+    await expect(play).toBeDisabled();
+    await script.getByRole("button", { name: "Add line" }).click();
+    await script.getByLabel("Line 1 speaker").fill("Suzu");
+    await script.getByLabel("Line 1 text").fill("Is anyone there?");
+    await play.click();
+    await expect(card("Is anyone there?").getByRole("button", { name: "Edit line 1" })).toBeVisible();
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
     await request.delete(`/api/characters/${character.id}`);

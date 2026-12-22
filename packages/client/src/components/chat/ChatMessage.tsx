@@ -129,6 +129,7 @@ import {
   useId,
   useLayoutEffect,
   useCallback,
+  useContext,
   cloneElement,
   type ReactNode,
 } from "react";
@@ -5925,6 +5926,12 @@ function MessageAudioMenu({
   const { t: localizeUi } = useUiTranslation();
   const { open, setOpen, buttonRef, close } = useMessageActionMenu();
   const contentRef = useRef<HTMLDivElement>(null);
+  // Set when this menu is a row of More, which then closes along with it.
+  const moreRow = useContext(MessageActionRowContext);
+  const closeAll = () => {
+    close();
+    moreRow?.onActivate();
+  };
   const label = localizeUi("ui.chat.chatmessage.voiceControls");
 
   useEffect(() => {
@@ -5961,7 +5968,7 @@ function MessageAudioMenu({
       >
         <div ref={contentRef} className="flex flex-row flex-wrap items-center gap-1">
           <MessageActionRowContext.Provider value={null}>
-            {typeof children === "function" ? children(() => close()) : children}
+            {typeof children === "function" ? children(closeAll) : children}
           </MessageActionRowContext.Provider>
         </div>
       </Popover>
