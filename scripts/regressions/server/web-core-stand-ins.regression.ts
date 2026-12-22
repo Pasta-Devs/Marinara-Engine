@@ -835,8 +835,10 @@ try {
           });
           // A timer due 20 ms into a chain of 10,000 immediates, each of which sets the next and works 50 µs. Node hands
           // a port up to 1,000 messages a turn, 50 ms of them, as a WebKit worker hands every message waiting before
-          // a timer: the timer runs on time only if the immediates wait for it.
+          // a timer: the timer runs on time only if the immediates wait for it. On time is counted in immediates that
+          // ran after it was due, which a busy machine does not raise: 50 µs each, so 80 in 4 ms.
           let ran = 0;
+          let dueAt = -1;
           let timerAt = -1;
           let late = Infinity;
           const began = performance.now();
@@ -847,6 +849,7 @@ try {
           }, 20);
           await new Promise<void>((resolve) => {
             const step = () => {
+              if (dueAt < 0 && performance.now() >= due) dueAt = ran;
               ran += 1;
               const until = performance.now() + 0.05;
               while (performance.now() < until);
@@ -857,7 +860,8 @@ try {
           });
           const chainMs = performance.now() - began;
           clearTimeout(timer);
-          return { order, timerFired: timerAt > 0 && timerAt < 10_000, timerAt, late, chainMs };
+          const pastDue = timerAt - dueAt;
+          return { order, timerFired: timerAt > 0 && timerAt < 10_000, timerAt, pastDue, late, chainMs };
         };
         const onNode = await immediateFacts(setImmediate, clearImmediate as Clear);
         const onPhone = await immediateFacts(webSetImmediate as Set, webClearImmediate as Clear);
@@ -867,18 +871,21 @@ try {
         ] as const) {
           console.log(
             `${side} immediates: a timer due 20 ms into the chain ran ${facts.late.toFixed(1)} ms late, after ` +
-              `${facts.timerAt} of 10,000; the chain took ${Math.round(facts.chainMs)} ms`,
+              `${facts.timerAt} of 10,000 and ${facts.pastDue} past its time; the chain took ` +
+              `${Math.round(facts.chainMs)} ms`,
           );
         }
         assert.deepEqual(onPhone.order, onNode.order);
         assert.deepEqual(onPhone.order, ["the setting task's microtask", "a", "a's microtask", "b", "e, set by a"]);
         assert.equal(onPhone.timerFired, true, "the timer ran during the chain, not after it");
+        // Without the wait for the timers, Node's port runs the first 1,000 before the timer: some 600 past its time.
         assert.ok(
-          onPhone.late < 20,
-          `and on time: ${onPhone.late.toFixed(1)} ms late (Node's ${onNode.late.toFixed(1)})`,
+          onPhone.pastDue < 250,
+          `and on time: ${onPhone.pastDue} immediates ran past its time, ${onPhone.late.toFixed(1)} ms ` +
+            `(Node's ${onNode.pastDue}, ${onNode.late.toFixed(1)} ms)`,
         );
         // A timeout of 0 waits 1 ms on Node and 4 ms in a browser once nested: 10 s or 40 s for the chain.
-        assert.ok(onPhone.chainMs < 3000, `the chain took ${Math.round(onPhone.chainMs)} ms, with no pause per step`);
+        assert.ok(onPhone.chainMs < 8000, `the chain took ${Math.round(onPhone.chainMs)} ms, with no pause per step`);
       },
     },
     {

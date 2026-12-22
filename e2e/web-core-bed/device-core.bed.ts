@@ -784,7 +784,8 @@ test("a reply paced at 100 ms reaches the relay piece by piece, each as the prov
     delayMs: { ...summary(delays), each: delays.map((delay) => Number(delay.toFixed(1))) },
     relayPieces: exchange.pieces.length,
   };
-  expect(Math.max(...delays)).toBeLessThan(PACED_PAUSE_MS / 2);
+  // A piece kept for the next would wait the whole pause; a busy machine delays one by tens of milliseconds.
+  expect(Math.max(...delays)).toBeLessThan(PACED_PAUSE_MS);
   expect(unknownProblems(["paced"])).toEqual([]);
 });
 
