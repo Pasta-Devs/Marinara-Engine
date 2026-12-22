@@ -27,8 +27,10 @@ import android.webkit.WebViewClient;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,6 +38,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The Engine's core in a web view of its own (#11270): the core's page (mobile/core/) from the app's assets, with the
@@ -47,6 +51,9 @@ import java.util.Set;
  * no real site can ever have (RFC 6761), and not https://localhost, where Capacitor serves the connect screen from
  * assets/public/. shouldInterceptRequest answers every GET of that origin from assets/core/ and refuses every other
  * request with 403, and the settings block network loads besides, so nothing the page loads comes from the network.
+ * The core runs in a module worker of the page (core-worker.mjs), whose requests come here too. A worker takes the
+ * content security policy its script is served with, not the page's, so core-worker.mjs is served with the page's
+ * policy as its header, and the worker starts no core without it.
  * The page cannot leave: every navigation is refused, and the page's own content security policy allows its own
  * scripts and nothing else. Its one way out is the app's HTTP.
  *
@@ -76,6 +83,10 @@ final class CoreView {
     /** How long destroy() waits for the page's saves before it releases the web view. */
     static final long FLUSH_MS = 5_000;
     private static final String ASSETS = "core/";
+    /** The core's worker, which goes out with the page's policy as its header. */
+    private static final String WORKER = "core-worker.mjs";
+    /** The policy in index.html's meta element, as the test bed reads it (e2e/web-core-bed/bed.ts). */
+    private static final Pattern POLICY = Pattern.compile("http-equiv=\"Content-Security-Policy\"\\s+content=\"([^\"]+)\"");
     private static final Map<String, String> TYPES = new HashMap<>();
 
     static {
@@ -132,6 +143,8 @@ final class CoreView {
     private final DeviceFilesPlugin files;
     private final HostHttpPlugin http;
     private final boolean debuggable;
+    /** index.html's content security policy, or null when it sets none (then the worker refuses to start the core). */
+    private final String policy;
     private WebView webView;
     private boolean destroyed;
     /** When the last pause's flush began, and how long it took (-1 while it runs, -2 when it failed). */
@@ -180,6 +193,7 @@ final class CoreView {
         relay = new CoreRelay(ORIGIN, !buffers, listener);
         files = new DeviceFilesPlugin(context);
         http = new HostHttpPlugin(context);
+        policy = pagePolicy(context);
         webView = make(above);
         webView.loadUrl(ORIGIN + "/" + page);
     }
@@ -351,6 +365,7 @@ final class CoreView {
             Map<String, String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
+            if (WORKER.equals(path) && policy != null) headers.put("Content-Security-Policy", policy);
             boolean textual = type.startsWith("text/") || type.equals("application/json");
             return new WebResourceResponse(type, textual ? "utf-8" : null, 200, "OK", headers, in);
         }
@@ -360,6 +375,19 @@ final class CoreView {
             Log.w(TAG, "The core page's renderer ended" + (detail.didCrash() ? " (it crashed)" : ""));
             // The owner calls rendererGone() on the core it holds, whichever web view hears this first.
             return owner.rendererGone(view);
+        }
+    }
+
+    /** The content security policy index.html sets in its meta element, or null when it sets none or cannot be read. */
+    static String pagePolicy(Context context) {
+        try (InputStream in = context.getAssets().open(ASSETS + PAGE)) {
+            ByteArrayOutputStream page = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int read; (read = in.read(buffer)) != -1;) page.write(buffer, 0, read);
+            Matcher found = POLICY.matcher(new String(page.toByteArray(), StandardCharsets.UTF_8));
+            return found.find() ? found.group(1) : null;
+        } catch (IOException e) {
+            return null;
         }
     }
 

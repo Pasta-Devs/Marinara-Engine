@@ -3,7 +3,7 @@
 // folder the core's own web view serves (CoreView.java) and Capacitor's origin does not (it serves assets/public/).
 // `pnpm --dir mobile build` and `pnpm --dir mobile apk` run it after `cap sync`. It runs the repository's own build of
 // the phone bundle (scripts/build-web-core.mjs, which needs the root's `pnpm install` and `pnpm build:shared`) into
-// core/web-core/, and copies the page beside it: index.html, its modules, the app's half of the HTTP at the same
+// core/web-core/, and copies the page beside it: index.html, its modules and the core's worker, the app's half of the HTTP at the same
 // connect/host-http.mjs, and the Android embedder (core/android-embedder.mjs) as embedder.mjs. This project imports
 // nothing from the root's workspace: it only runs the root's script.
 import { execFileSync } from "node:child_process";
@@ -19,6 +19,9 @@ const out = join(here, "android/app/src/main/assets/core");
 const PAGE = {
   "index.html": "core/index.html",
   "core-page.mjs": "core/core-page.mjs",
+  "core-worker.mjs": "core/core-worker.mjs",
+  "core-hop.mjs": "core/core-hop.mjs",
+  "strings.mjs": "core/strings.mjs",
   "relay-protocol.mjs": "core/relay-protocol.mjs",
   "device-files.mjs": "core/device-files.mjs",
   "connect/host-http.mjs": "connect/host-http.mjs",
