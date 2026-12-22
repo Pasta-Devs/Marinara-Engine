@@ -255,10 +255,10 @@ export const isCopyFolder = (path) => /\.incoming-[0-9a-f]{12}$/u.test(path);
  * @param {string} storeInUse
  */
 export function mayBeOpen(store, storeInUse) {
-  const owner = leaseOwner(store);
-  if (!owner) return false;
-  const here = leaseOwner(storeInUse)?.hostId;
-  return !here || owner.hostId !== here || holdsLease({ storageDir: store });
+  // The server makes this folder before the file in it, and removes both when it stops.
+  if (!existsSync(join(store, ".writer-lease"))) return false;
+  const host = leaseOwner(store)?.hostId;
+  return !host || host !== leaseOwner(storeInUse)?.hostId || holdsLease({ storageDir: store });
 }
 
 /**
