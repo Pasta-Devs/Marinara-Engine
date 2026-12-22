@@ -65,12 +65,12 @@ export function pattern(size) {
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /**
- * A number from the address's query, or the fallback when it is missing or out of bounds.
+ * A whole number from the address's query, or the fallback when it is missing, fractional or out of bounds.
  * @param {URL} url @param {string} name @param {number} fallback @param {number} limit
  */
 function numberOf(url, name, fallback, limit) {
   const value = Number(url.searchParams.get(name) ?? fallback);
-  return value >= 0 && value <= limit ? value : fallback;
+  return Number.isInteger(value) && value >= 0 && value <= limit ? value : fallback;
 }
 
 /** Starts both servers on every address of this machine. */
@@ -152,13 +152,21 @@ export async function startCheckServer() {
           bodyMs: lastPartAt - receivedAt,
         });
       case "/stream": {
-        // Pieces apart in time, each with the time it left: "<index> <ms since 1970>\n".
+        // Pieces apart in time, each with the time it left: "<index> <ms since 1970>\n". With split, each record goes
+        // in two writes that many ms apart, the index first, so it reaches the client in two pieces.
         const count = numberOf(url, "n", 20, 1000);
         const gap = numberOf(url, "gap", 100, 10_000);
+        const split = numberOf(url, "split", 0, 10_000);
         response.writeHead(200, { "content-type": "text/plain" });
         for (let index = 0; index < count && !closed(); index += 1) {
           if (index > 0) await new Promise((resolve) => setTimeout(resolve, gap));
-          response.write(`${index} ${Date.now()}\n`);
+          if (split > 0) {
+            response.write(String(index));
+            await new Promise((resolve) => setTimeout(resolve, split));
+            response.write(` ${Date.now()}\n`);
+          } else {
+            response.write(`${index} ${Date.now()}\n`);
+          }
         }
         return response.end();
       }

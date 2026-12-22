@@ -25,17 +25,6 @@ const ADB = process.env.ADB ?? "adb";
 /** The emulator's name for this machine. */
 const HOST = "10.0.2.2";
 const MIB = 1 << 20;
-/** Codes the contract lists for a request that gets no answer. */
-const NO_ANSWER_CODES = [
-  "ECONNREFUSED",
-  "ECONNRESET",
-  "ENETUNREACH",
-  "EHOSTUNREACH",
-  "UND_ERR_CONNECT_TIMEOUT",
-  "ENOTFOUND",
-  "EAI_AGAIN",
-  "UND_ERR_SOCKET",
-];
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -462,17 +451,21 @@ step("headers reach the server as sent, plus only what HTTP itself needs");
 
 // 2. A streamed reply. Checked after the bodies: in its first minute the emulator is still busy after its boot, which
 // delays the first pieces by hundreds of milliseconds.
-/** @param {"binary" | "text"} mode */
-async function checkStream(mode) {
+/** @param {"binary" | "text"} mode @param {number} [split] ms between the two halves of each record, or 0 */
+async function checkStream(mode, split = 0) {
   const { rtt, offset } = await clockOffset();
-  const result = await pageFetch({ mode, url: `${origin}/stream?n=20&gap=100` });
+  const result = await pageFetch({ mode, url: `${origin}/stream?n=20&gap=100&split=${split}` });
   assert.equal(result.status, 200, JSON.stringify(result));
   /** When each of the server's pieces left it and reached the page, on this machine's clock. @type {number[]} */
   const arrived = [];
   /** @type {number[]} */
   const left = [];
+  // A read may end inside a record: the record arrives with the piece that ends its line.
+  let rest = "";
   for (const { at, text } of result.arrivals) {
-    for (const line of text.split("\n").filter(Boolean)) {
+    const lines = (rest + text).split("\n");
+    rest = lines.pop() ?? "";
+    for (const line of lines.filter(Boolean)) {
       const [index = -1, sentAt = 0] = line.split(" ").map(Number);
       arrived[index] = at - offset;
       left[index] = sentAt;
@@ -483,9 +476,12 @@ async function checkStream(mode) {
   const spread = Math.round((arrived[19] ?? 0) - (arrived[0] ?? 0));
   const sorted = [...delays].sort((a, b) => a - b);
   note(
-    `${mode}: ${result.pieces} reads; first to last piece ${spread} ms apart; delay from the server to the page per ` +
-      `piece (ms, clock offset known to ±${Math.ceil(rtt / 2)} ms): ${delays.join(" ")}; median ${sorted[10]}, max ${sorted[19]}`,
+    `${mode}${split ? `, each record in two writes ${split} ms apart` : ""}: ${result.pieces} reads; first to last ` +
+      `piece ${spread} ms apart; delay from the server to the page per piece (ms, clock offset known to ` +
+      `±${Math.ceil(rtt / 2)} ms): ${delays.join(" ")}; median ${sorted[10]}, max ${sorted[19]}`,
   );
+  assert.equal(rest, "", "the reply ended with a whole record");
+  if (split) assert.ok(result.pieces > 20, `some records arrived in two pieces (${result.pieces} reads)`);
   assert.ok(result.pieces >= 15, `the pieces came apart, not together (${result.pieces} reads)`);
   assert.ok(spread >= 1000, `the pieces arrived spread out over ${spread} ms, not together`);
   assert.ok(sorted[10] < 250, `a piece reached the page soon after it left the server (median ${sorted[10]} ms)`);
@@ -518,10 +514,17 @@ await checkBodies("binary", [1, MIB, 20 * MIB]);
   const headOnly = await pageFetch({ url: `${origin}/echo`, method: "HEAD" });
   assert.equal(headOnly.status, 200, JSON.stringify(headOnly));
   assert.equal(headOnly.hasBody, false, "a HEAD answer has no body");
+  for (const code of [204, 205, 304]) {
+    const empty = await pageFetch({ url: `${origin}/status?code=${code}` });
+    assert.equal(empty.status, code, JSON.stringify(empty));
+    assert.equal(empty.hasBody, false, `a ${code} answer has no body`);
+  }
 }
 
 step("a streamed reply: 20 pieces 100 ms apart reach the page as they leave the server");
 await checkStream("binary");
+step("a record the server writes in two halves reaches the page in two pieces, and is read whole");
+await checkStream("binary", 20);
 
 // 4. gzip
 step("gzip: decoded when the core sent no Accept-Encoding, as sent when it did");
@@ -762,9 +765,12 @@ step("no read time limit of the app's own: a reply that pauses 30 seconds still 
 // 13. The app's own connect time limit
 step("an address that never answers fails at the app's connect time limit");
 {
+  // 192.0.2.1 (TEST-NET-1) gets no answer on the runner's network, so only the app's 10-second limit ends the wait.
+  // On a network that refuses it at once, this case fails, because the limit cannot be checked there.
   const result = await pageFetch({ url: "http://blackhole.marinara-check.test/", connectTo: "192.0.2.1" }, 60_000);
   note(`${result.error?.code} after ${result.ms} ms: "${result.error?.message}"`);
-  assert.ok(NO_ANSWER_CODES.includes(result.error?.code), JSON.stringify(result));
+  assert.equal(result.error?.code, "UND_ERR_CONNECT_TIMEOUT", JSON.stringify(result));
+  assert.ok(result.ms >= 9_500 && result.ms < 15_000, `the app gave up at its 10-second limit (${result.ms} ms)`);
 }
 
 // 14. resolve
@@ -779,20 +785,20 @@ step("resolve: a real name answers addresses; a name that does not exist answers
     `example.com: ${real.addresses.map((/** @type {{ address: string }} */ entry) => entry.address).join(", ")}; a made-up name: []`,
   );
 
-  // With no network the resolver cannot answer at all.
+  // With no network the resolver cannot answer at all. Android itself says whether the emulator still has a network
+  // (its default network's id, or "none"), so a lookup that wrongly answers [] offline cannot pass as "still online".
+  const defaultNetwork = () => /Active default network: (\S+)/.exec(adb("shell", "dumpsys", "connectivity"))?.[1];
+  assert.match(String(defaultNetwork()), /^\d+$/, "Android reports the emulator's default network");
   adb("shell", "cmd", "connectivity", "airplane-mode", "enable");
   try {
-    const offline = await waitFor(
-      "a lookup with no network",
-      async () => {
-        const answer = await page.run(`httpCheck.resolve("example.org")`);
-        return answer.error ? answer : null;
-      },
-      30_000,
-    ).catch(() => null);
+    const offline = await waitFor("Android to report no network", () => defaultNetwork() === "none", 30_000).then(
+      () => true,
+      () => false,
+    );
     if (offline) {
-      note(`in airplane mode: ${offline.error.code} ("${offline.error.message}")`);
-      assert.equal(offline.error.code, "EAI_AGAIN");
+      const answer = await page.run(`httpCheck.resolve("example.org")`);
+      note(`in airplane mode: ${answer.error?.code} ("${answer.error?.message}")`);
+      assert.equal(answer.error?.code, "EAI_AGAIN", JSON.stringify(answer));
       const request = await pageFetch({ url: `http://offline.marinara-check.test:${server.port}/echo` });
       note(`a request with no connectTo in airplane mode: ${request.error?.code}`);
       assert.equal(request.error?.code, "EAI_AGAIN");

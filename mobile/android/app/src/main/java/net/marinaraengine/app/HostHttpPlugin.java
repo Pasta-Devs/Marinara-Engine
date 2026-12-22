@@ -341,7 +341,8 @@ public class HostHttpPlugin extends Plugin {
                 int status = answer.code();
                 // The contract answers a final status, 200 to 599; OkHttp passes any three digits, 101 included.
                 if (status < 200 || status > 599) throw new ProtocolException("The server answered with status " + status);
-                boolean hasBody = !exchange.method.equals("HEAD") && status != 204 && status != 304;
+                // The statuses that carry no content, as fetch's Response has them (the core's NULL_BODY_STATUSES).
+                boolean hasBody = !exchange.method.equals("HEAD") && status != 204 && status != 205 && status != 304;
                 JSONObject head = json("head")
                     .put("id", exchange.id)
                     .put("status", status)
