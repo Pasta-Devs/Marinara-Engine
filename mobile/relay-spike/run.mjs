@@ -2152,7 +2152,17 @@ async function client(relay) {
   };
   /** Requests sent and not yet finished, by DevTools id: what was still on its way at Home. */
   const pending = new Map();
-  const settle = (/** @type {any} */ params) => pending.delete(params.requestId);
+  /** The first API requests on the device's clock: sent, answered (head) and finished, to set beside the core's. */
+  const timeline = new Map();
+  /** @param {any} params @param {"head" | "end"} key */
+  const mark = (params, key) => {
+    const entry = timeline.get(params.requestId);
+    if (entry && !entry[key]) entry[key] = Math.round(entry.sent + (params.timestamp - entry.mono) * 1000);
+  };
+  const settle = (/** @type {any} */ params) => {
+    pending.delete(params.requestId);
+    mark(params, "end");
+  };
   const watch = (/** @type {Session} */ session) => {
     session.on("Network.requestWillBeSent", (params) => {
       if (params.request.url.startsWith("data:") || params.request.url.startsWith("blob:")) return;
@@ -2167,9 +2177,18 @@ async function client(relay) {
         type: params.type,
         at: Date.now(),
       });
+      if (url.pathname.startsWith("/api/") && timeline.size < 60) {
+        timeline.set(params.requestId, {
+          method: params.request.method,
+          path: (url.pathname + url.search).slice(0, 60),
+          sent: Math.round(params.wallTime * 1000),
+          mono: params.timestamp,
+        });
+      }
     });
     session.on("Network.loadingFinished", settle);
     session.on("Network.responseReceived", (params) => {
+      mark(params, "head");
       const status = String(params.response.status);
       network.statuses[status] = (network.statuses[status] ?? 0) + 1;
       if (params.response.status >= 400 && network.failed.length < 40)
@@ -2265,7 +2284,13 @@ async function client(relay) {
         "relay.state.requests.filter((r) => r.body).map((r) => ({ method: r.method, path: r.path.slice(0, 80), bodyLength: r.bodyLength, headMs: r.headAt ? Math.round(r.headAt - r.at) : null }))",
       )
       .catch((/** @type {unknown} */ error) => String(error));
+    store.coreTimeline = await core
+      .run(
+        "relay.state.requests.filter((r) => r.path.startsWith('/api/')).slice(0, 60).map((r) => ({ method: r.method, path: r.path.slice(0, 60), relayAt: Math.round(r.relayAt), at: Math.round(r.at), headAt: Math.round(r.headAt), endAt: Math.round(r.endAt) }))",
+      )
+      .catch((/** @type {unknown} */ error) => String(error));
   }
+  store.pageTimeline = [...timeline.values()].map(({ mono, ...entry }) => entry);
   await kase(store, "memoryAtHome", async () => processes(), 30_000);
   // The Engine's Home keeps the emulator's software renderer busy, and the emulator tends to stop about a minute
   // after Home draws. A light page on the same origin (the client's manifest) sends the persona's requests instead.
