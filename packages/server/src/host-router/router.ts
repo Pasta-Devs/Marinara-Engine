@@ -170,6 +170,34 @@ function basic404(request: HostRequest, reply: HostReply) {
   reply.code(404).send({ message: `Route ${method}:${url} not found`, error: "Not Found", statusCode: 404 });
 }
 
+/**
+ * A web Request as handle() gives it to dispatch(): a direct local request, from 127.0.0.1 to 127.0.0.1. `stopWait`
+ * ends the wait for the body's first chunk: the request's own signal, or one that also covers it.
+ */
+export async function incomingFrom(request: Request, stopWait: AbortSignal = request.signal): Promise<Incoming> {
+  const url = new URL(request.url);
+  const { stream, empty } = await peekBody(request.body, stopWait);
+  const headers: Record<string, string | string[]> = {};
+  request.headers.forEach((value, name) => {
+    headers[name] = value;
+  });
+  headers.host ??= url.host;
+  // A body of unknown length arrives chunked over HTTP, and an empty one with Content-Length 0.
+  if (request.body && headers["content-length"] === undefined) {
+    if (empty) headers["content-length"] = "0";
+    else headers["transfer-encoding"] ??= "chunked";
+  }
+  return {
+    method: request.method.toUpperCase(),
+    url,
+    headers,
+    body: stream,
+    signal: request.signal,
+    remoteAddress: "127.0.0.1",
+    localAddress: "127.0.0.1",
+  };
+}
+
 let requestCounter = 0;
 const fastifyRequestId = () => `req-${(requestCounter = (requestCounter + 1) & 0x7fffffff).toString(36)}`;
 
@@ -220,27 +248,7 @@ export class HostRouter {
    * connection, and the returned promise rejects if no answer had started.
    */
   async handle(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-    const { stream, empty } = await peekBody(request.body, request.signal);
-    const headers: Record<string, string | string[]> = {};
-    request.headers.forEach((value, name) => {
-      headers[name] = value;
-    });
-    headers.host ??= url.host;
-    // A body of unknown length arrives chunked over HTTP, and an empty one with Content-Length 0.
-    if (request.body && headers["content-length"] === undefined) {
-      if (empty) headers["content-length"] = "0";
-      else headers["transfer-encoding"] ??= "chunked";
-    }
-    return this.dispatch({
-      method: request.method.toUpperCase(),
-      url,
-      headers,
-      body: stream,
-      signal: request.signal,
-      remoteAddress: "127.0.0.1",
-      localAddress: "127.0.0.1",
-    });
+    return this.dispatch(await incomingFrom(request));
   }
 
   /** Fastify's inject(), with the fields the Engine's callers send and read. */

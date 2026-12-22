@@ -146,6 +146,17 @@ try {
   assert.equal(stamped.pid, process.pid);
   assert.equal(stamped.exitKind, "restart");
   assert.equal(classifyPreviousSession(stamped, "boot-x", "now", deadPid).status, "ended");
+
+  // Support Diagnostics reads the record through the health route.
+  const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+  const { registerHealthRoute } = await import("../../../packages/server/src/routes/health.routes.js");
+  const healthApp = Fastify();
+  registerHealthRoute(healthApp);
+  const health = (await healthApp.inject({ method: "GET", url: "/api/health" })).json();
+  await healthApp.close();
+  assert.deepEqual(health.previousSession, getPreviousSessionStatus());
+  assert.ok(health.uncleanExitCount > 0);
+  assert.equal(health.uncleanExitCount, getUncleanExitHistory().length);
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;
@@ -207,12 +218,6 @@ assert.match(
   flatten(readSource("packages/server/src/index.ts")),
   /noteSessionExitKind\("restart"\);.*?armShutdownDeadline\(app, signal,.*?await app\.close\(\);/u,
   "settings restart: stamp, then deadline, then close",
-);
-
-const healthSource = flatten(readSource("packages/server/src/routes/health.routes.ts"));
-assert.match(
-  healthSource,
-  /previousSession: getPreviousSessionStatus\(\), uncleanExitCount: getUncleanExitHistory\(\)\.length,/u,
 );
 
 const clientFormat = flatten(readSource("packages/client/src/lib/support-diagnostics.ts"));

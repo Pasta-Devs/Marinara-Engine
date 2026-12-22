@@ -57,6 +57,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // The phone bundle, the store's work on Node and on the phone, and 1,500 random call sequences run twice each: about
   // 15 s alone, 22 to 27 s on CI before the random sequences, which add about 5 s there.
   ['scripts/regressions/server/web-core-device-files.regression.ts', 90_000],
+  // The phone bundle built and started four times, streamed replies, and two answers held past close()'s 4 s deadline:
+  // about 23 s alone and 65 s on CI, where 90 s left too little room.
+  ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

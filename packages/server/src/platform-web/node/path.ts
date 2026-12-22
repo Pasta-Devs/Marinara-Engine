@@ -111,6 +111,21 @@ export function parse(path: string): NodePath.ParsedPath {
   return parsed;
 }
 
+/** Every path on the phone is a POSIX one, so posix is this module's own functions. */
+export const posix = {
+  sep,
+  delimiter,
+  basename,
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  normalize,
+  parse,
+  relative,
+  resolve,
+} as unknown as typeof NodePath.posix;
+
 export const win32: typeof NodePath.win32 = new Proxy({} as typeof NodePath.win32, {
   get(_target, name) {
     throw new Error(
