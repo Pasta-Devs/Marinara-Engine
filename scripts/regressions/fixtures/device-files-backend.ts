@@ -104,6 +104,12 @@ export class MemoryBackend implements DeviceFileBackend {
         return;
       }
       if (!this.folders.has(from)) throw named("NotFoundError", `${from} is not there`);
+      // As rename(2) does, which the Android app's storage calls: a folder replaces only an empty folder.
+      if (this.files.has(to)) throw named("TypeMismatchError", `${to} is a file`);
+      const inside = (path: string) => path.startsWith(`${to}/`);
+      if ([...this.folders].some(inside) || [...this.files.keys()].some(inside)) {
+        throw named("InvalidModificationError", `${to} is not empty`);
+      }
       const moved = (path: string) => to + path.slice(from.length);
       for (const folder of [...this.folders]) {
         if (folder === from || folder.startsWith(`${from}/`)) {
