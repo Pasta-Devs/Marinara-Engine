@@ -145,6 +145,8 @@ import {
   isCurrentGroupTTSReply,
   isTTSUserMessageReady,
   nextTTSAutoplayReadingId,
+  prepareTTSBeforeTurn,
+  queueTTSReading,
   shouldAutoplayGeneratedTTS,
   TTS_AUTOPLAY_MESSAGE_READY_EVENT,
   TTS_AUTOPLAY_VOICE_EVENT,
@@ -3779,14 +3781,16 @@ const LocalChatArea = memo(function LocalChatArea({
   const ttsGenerationRef = useRef<TTSGenerationSnapshot | null>(null);
   const startedTTSAutoplayRevisionsRef = useRef(new Set<string>());
   const ttsAutoplayTailRef = useRef<Promise<void>>(Promise.resolve());
+  const tailPersonaRef = useRef<AbortController | null>(null);
   const ttsAutoplayEpochRef = useRef(0);
-  const personaTTSControllersRef = useRef(new Set<AbortController>());
+  const ttsAutoplayControllersRef = useRef(new Set<AbortController>());
   useEffect(() => {
-    const controllers = personaTTSControllersRef.current;
+    const controllers = ttsAutoplayControllersRef.current;
     return () => {
       ttsAutoplayEpochRef.current += 1;
       for (const controller of controllers) controller.abort();
       controllers.clear();
+      tailPersonaRef.current = null;
       ttsAutoplayTailRef.current = Promise.resolve();
     };
   }, [activeChatId, chatMode, ttsConfig]);
@@ -3807,8 +3811,10 @@ const LocalChatArea = memo(function LocalChatArea({
       generationAtStart: TTSGenerationSnapshot | null,
       queuedController: AbortController | undefined,
       earlierMessages: readonly TTSAutoplayMessage[] = [],
-      signal?: AbortSignal,
+      playbackController?: AbortController,
+      waitForTurn?: Promise<void>,
     ) => {
+      const signal = playbackController?.signal;
       if (signal?.aborted || useChatStore.getState().activeChatId !== targetChatId) return;
 
       const cfg = ttsConfigRef.current;
@@ -3841,7 +3847,8 @@ const LocalChatArea = memo(function LocalChatArea({
             detail: { chatId: targetChatId, messageId: lastMsg.id, readingId, pending },
           }),
         );
-      announceVoice(true);
+      let announced = !waitForTurn;
+      if (announced) announceVoice(true);
       try {
         const visualNovel =
           mode === "roleplay" &&
@@ -3919,6 +3926,19 @@ const LocalChatArea = memo(function LocalChatArea({
               getHiddenMessageIds(queryClient, targetChatId),
             );
           }
+          if (waitForTurn) {
+            const hidden = getHiddenMessageIds(queryClient, targetChatId);
+            const cached = queryClient.getQueryData<InfiniteData<MessageWithSwipes[]>>(chatKeys.messages(targetChatId));
+            if (
+              queued.some((part) => {
+                const current = cached?.pages.flat().find((item) => item.id === part.id);
+                return (
+                  hidden.has(part.id) || (current && getTTSAutoplayRevision(current) !== getTTSAutoplayRevision(part))
+                );
+              })
+            )
+              return true;
+          }
           const currentGeneration = ttsGenerationRef.current;
           const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
           return (
@@ -3938,38 +3958,48 @@ const LocalChatArea = memo(function LocalChatArea({
         );
         if (chunks.length === 0) return;
 
-        await ttsService.speakSequence(
+        const playbackLines = () =>
           parts.flatMap(({ message, requests }) =>
             applyActiveTTSTakes(withTTSVoiceRequestCacheKeys(requests, cfg, message.id)),
-          ),
-          lastMsg.id,
-          {
-            chatId: targetChatId,
-            signal,
-            progressive: cfg.progressivePlayback,
-            volume: ttsLineVolume / 100,
-            onChunkStart: (_request, index) => {
-              const chunk = chunks[index];
-              if (chunk) notifyRoleplayTTSParagraph(targetChatId, chunk.messageId, chunk.requests, chunk.index);
-            },
-            soundCues: () => {
-              let firstIndex = 0;
-              return parts.flatMap(({ message, requests, text }) => {
-                const cues = roleplayTTSSoundCues({
-                  message,
-                  text,
-                  requests,
-                  firstIndex,
-                  play: (path) => audioManager.playSfx(path),
-                });
-                firstIndex += requests.length;
-                return cues;
-              });
-            },
+          );
+        if (waitForTurn) {
+          const queued = parts.map(({ message }) => message);
+          await prepareTTSBeforeTurn(waitForTurn, playbackLines(), 3, async (line) => {
+            if ((line.narrator && cfg.narratorSourceIdentity) || (await readingCancelled(queued))) return false;
+            await ttsService.prepareAudio(line.text, { ...line, signal, abortCacheGenerationOnAbort: true });
+            return true;
+          });
+          if (await readingCancelled(queued)) return;
+          announced = true;
+          announceVoice(true);
+        }
+        await ttsService.speakSequence(playbackLines(), lastMsg.id, {
+          chatId: targetChatId,
+          signal,
+          onInterrupted: () => playbackController?.abort(),
+          progressive: cfg.progressivePlayback,
+          volume: ttsLineVolume / 100,
+          onChunkStart: (_request, index) => {
+            const chunk = chunks[index];
+            if (chunk) notifyRoleplayTTSParagraph(targetChatId, chunk.messageId, chunk.requests, chunk.index);
           },
-        );
+          soundCues: () => {
+            let firstIndex = 0;
+            return parts.flatMap(({ message, requests, text }) => {
+              const cues = roleplayTTSSoundCues({
+                message,
+                text,
+                requests,
+                firstIndex,
+                play: (path) => audioManager.playSfx(path),
+              });
+              firstIndex += requests.length;
+              return cues;
+            });
+          },
+        });
       } finally {
-        announceVoice(false);
+        if (announced) announceVoice(false);
       }
     },
     [
@@ -4005,7 +4035,21 @@ const LocalChatArea = memo(function LocalChatArea({
             !getTTSPersonaVoice(cfg, resolveTTSMessagePersona(message, personaInfo))))
       )
         return Promise.resolve();
-      const controller = userMessage ? new AbortController() : null;
+      const parent = tailPersonaRef.current;
+      const overlap = Boolean(
+        parent &&
+        !userMessage &&
+        mode === "roleplay" &&
+        cfg?.enabled &&
+        cfg.autoplayRP &&
+        cfg.progressivePlayback &&
+        cfg.local &&
+        cfg.source === "openai",
+      );
+      const controller = userMessage || overlap ? new AbortController() : null;
+      tailPersonaRef.current = userMessage ? controller : null;
+      const cancelReply = () => controller?.abort();
+      if (overlap) parent?.signal.addEventListener("abort", cancelReply, { once: true });
       // Auto-play reads this reply, so it holds the reply's sound cues to play each at its place (#10011).
       const releaseSounds =
         !userMessage && mode === "roleplay" && cfg?.enabled && cfg.autoplayRP
@@ -4016,7 +4060,9 @@ const LocalChatArea = memo(function LocalChatArea({
       const finish = () => {
         if (!controller || finished) return;
         finished = true;
-        personaTTSControllersRef.current.delete(controller);
+        ttsAutoplayControllersRef.current.delete(controller);
+        if (tailPersonaRef.current === controller) tailPersonaRef.current = null;
+        if (!userMessage) return;
         window.dispatchEvent(
           new CustomEvent<TTSAutoplayVoiceDetail>(TTS_AUTOPLAY_VOICE_EVENT, {
             detail: { chatId, messageId: message.id, readingId, pending: false },
@@ -4024,15 +4070,16 @@ const LocalChatArea = memo(function LocalChatArea({
         );
       };
       if (controller) {
-        personaTTSControllersRef.current.add(controller);
+        ttsAutoplayControllersRef.current.add(controller);
         controller.signal.addEventListener("abort", finish, { once: true });
-        window.dispatchEvent(
-          new CustomEvent<TTSAutoplayVoiceDetail>(TTS_AUTOPLAY_VOICE_EVENT, {
-            detail: { chatId, messageId: message.id, readingId, pending: true },
-          }),
-        );
+        if (userMessage)
+          window.dispatchEvent(
+            new CustomEvent<TTSAutoplayVoiceDetail>(TTS_AUTOPLAY_VOICE_EVENT, {
+              detail: { chatId, messageId: message.id, readingId, pending: true },
+            }),
+          );
       }
-      const queued = ttsAutoplayTailRef.current.then(async () => {
+      const queued = queueTTSReading(ttsAutoplayTailRef.current, overlap, async (waitForTurn) => {
         try {
           if (epoch !== ttsAutoplayEpochRef.current || controller?.signal.aborted) return;
           await runTTSAutoplayMessage(
@@ -4041,9 +4088,11 @@ const LocalChatArea = memo(function LocalChatArea({
             generation,
             queuedController,
             earlierMessages,
-            controller?.signal,
+            controller ?? undefined,
+            waitForTurn,
           );
         } finally {
+          parent?.signal.removeEventListener("abort", cancelReply);
           finish();
           releaseSounds?.();
         }

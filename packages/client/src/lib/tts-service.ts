@@ -62,6 +62,8 @@ export interface TTSSpeakSequenceOptions extends Pick<
   /** An active call may start a line while its tab is hidden. Browser policy still applies. */
   allowBackgroundPlayback?: boolean;
   progressive?: boolean;
+  /** Cancel any dependent preparation if this sequence is stopped or replaced. */
+  onInterrupted?: () => void;
   /** Called once a chunk's audio blob has been synthesized or read from cache (with its index in `requests`). */
   onChunkReady?: (request: TTSSpeakRequest, index: number) => void;
   onChunkStart?: (request: TTSSpeakRequest, index: number) => void;
@@ -678,6 +680,7 @@ class TTSService {
     const abortController = new AbortController();
     this.abortController = abortController;
 
+    if (options.onInterrupted) abortController.signal.addEventListener("abort", options.onInterrupted, { once: true });
     const abortFromCaller = () => abortController.abort();
     const detachAbortSignal = () => options.signal?.removeEventListener("abort", abortFromCaller);
     if (options.signal?.aborted) {
