@@ -16,6 +16,7 @@
 //   carries the build's commit;
 // - a character, a chat and a message are made and read back, and a reply streams piece by piece as the provider sends
 //   it, and is saved;
+// - a chat export streams a ZIP from the ZIP writer (platform/zip-stream.ts) on the phone's stand-ins, and Node opens it;
 // - every request is this device's own: a privileged route answers as for a local request on a computer, whatever
 //   forwarding headers or host the Request carries;
 // - a feature that is off on a phone answers 501 with its reason;
@@ -62,6 +63,7 @@ import {
   shippedParts,
   writeShippedFiles,
 } from "../../build-web-core.mjs";
+import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
@@ -733,6 +735,35 @@ try {
       name: "a reply streams piece by piece as the provider sends it, and is saved",
       run: async () => {
         made.reply = await streamReply(first!.core);
+      },
+    },
+    {
+      name: "a chat export streams a ZIP that Node opens, from platform/zip-stream.ts on the stand-ins",
+      run: async () => {
+        const response = await first!.core.handle(
+          new Request("http://localhost/api/chats/export/bulk", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ chatIds: [made.chatId], format: "jsonl" }),
+          }),
+        );
+        const archive = Buffer.from(await response.arrayBuffer());
+        assert.equal(response.status, 200, archive.toString("utf8", 0, 600));
+        assert.equal(response.headers.get("content-type"), "application/zip");
+        const entries = openZipArchive(archive).getEntries();
+        const text = (name: string) =>
+          entries
+            .find((entry) => entry.entryName === name)!
+            .read(1024 * 1024)
+            .toString();
+        const manifest = JSON.parse(text("manifest.json"));
+        assert.deepEqual(
+          manifest.chats.map((chat: Any) => [chat.id, chat.file, chat.messageCount]),
+          [[made.chatId, entries[0]!.entryName, 2]],
+        );
+        const transcript = text(entries[0]!.entryName);
+        for (const content of ["Hi Ada", made.reply!])
+          assert.ok(transcript.includes(JSON.stringify(content)), transcript);
       },
     },
     {
