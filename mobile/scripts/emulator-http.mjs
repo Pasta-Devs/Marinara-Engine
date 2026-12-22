@@ -407,6 +407,12 @@ await page.run(`(${pageHelpers.toString()})(), true`);
 assert.equal(await page.run("httpCheck.load()"), true);
 /** @param {Record<string, unknown>} ask @param {number} [timeoutMs] @returns {Promise<any>} */
 const pageFetch = (ask, timeoutMs) => page.run(`httpCheck.fetch(${JSON.stringify(ask)})`, timeoutMs);
+// Just after boot the emulator can have no route yet (ENETUNREACH in one CI run): wait until the page reaches the server.
+await waitFor(
+  "the emulator's network",
+  async () => (await pageFetch({ url: `${origin}/echo` })).status === 200,
+  90_000,
+);
 
 /** The page's clock minus this machine's, from the DevTools round trip that took least time. */
 async function clockOffset() {
