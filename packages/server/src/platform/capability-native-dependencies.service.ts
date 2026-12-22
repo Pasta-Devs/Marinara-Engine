@@ -3,6 +3,10 @@ import { lstat, mkdir, readFile, realpath, symlink, unlink } from "node:fs/promi
 import { dirname, join } from "node:path";
 import { logger } from "../lib/logger.js";
 import { CLAUDE_CODE_DOWNLOADS, downloadedClaudeCodeFolder } from "./claude-code-cli.js";
+import { CapabilityHostDependencyError } from "../services/capability-packages/capability-host-dependency-error.js";
+
+// The phone build's version of this module re-exports the same class (#11270).
+export { CapabilityHostDependencyError };
 
 /**
  * Bundled SDK code resolves native helpers from the package entrypoint, outside pnpm's dependency tree. An install
@@ -74,14 +78,6 @@ export async function linkCapabilityPackageDependencies(packageRoot: string, ser
     if (!linked || linked !== (await realpath(serverNodeModules).catch(() => null))) {
       logger.warn(error, "Could not link package runtime dependencies");
     }
-  }
-}
-
-/** An Engine dependency/setup failure, which changing package versions cannot repair. */
-export class CapabilityHostDependencyError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "CapabilityHostDependencyError";
   }
 }
 

@@ -2,9 +2,10 @@
 // modules whose features need a computer. Each is loaded here in Node, as plain TypeScript. A question gets the answer
 // a computer without the feature gives, an action refuses with the shared error and its code, and a stop or clean-up
 // returns without touching the data folder. Importing them starts no timer and leaves nothing open. The constants and
-// helpers a web version repeats are compared with the platform module's own.
+// helpers a web version repeats are compared with the platform module's own, and the ones it shares with it through a
+// Node-free file must be the very same values.
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -34,20 +35,33 @@ await import(`${SERVER_SRC}platform-web/host-path.js`);
 const MODULES = [
   "archive",
   "background-remover",
+  "capability-native-dependencies.service",
+  "capability-runtime-snapshots",
   "claude-code-cli",
+  "claude-code-download",
   "codex-auth-file",
+  "compress-json",
   "env-file-watcher",
   "ffmpeg-gif",
   "grok-cli",
   "import-folders",
   "local-music-folder",
+  "mari-db-files",
+  "mari-transform-sandbox",
   "open-folder-in-file-manager",
+  "personal-extension-sandbox",
   "process",
   "runtime-memory",
   "server-restart",
   "session-postmortem",
+  "shutdown-deadline",
   "taskbar-shortcut-migration",
   "update-checkout",
+  "workspace-change-files",
+  "workspace-paths",
+  "workspace-shell-sandbox",
+  "multiplayer/peer-client",
+  "multiplayer/peer-server",
   ...[
     "builtin-embedding.service",
     "builtin-tts.service",
@@ -112,14 +126,23 @@ const sentinels = {
   grokPrompt: join(store.dir, "grok-prompt.txt"),
   music: join(store.dir, "music", "song.mp3"),
   claudeCode: join(store.dir, "claude-code", "claude-agent-sdk-darwin-arm64-1.0.0", "package.json"),
+  mariDbHistory: join(store.dir, "storage", "journal", "mari-db-history.jsonl"),
+  mariPendingReview: join(store.dir, "storage", "journal", "pending", "review1.json"),
+  runtimeSnapshot: join(dataPath(store.dir, "capabilityRuntimeSnapshots"), "pkg-1.0.0-copy", "server.mjs"),
+  workspaceFile: join(store.dir, "workspace", "notes.txt"),
 };
 for (const file of Object.values(sentinels)) {
   mkdirSync(join(file, ".."), { recursive: true });
   writeFileSync(file, "{}", "utf8");
 }
+// Each file's size too, so a version that emptied a file it should have left alone is caught.
 const listStore = () =>
   readdirSync(store.dir, { recursive: true, withFileTypes: true })
-    .map((entry) => relative(store.dir, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .map((entry) => {
+      const path = join(entry.parentPath, entry.name);
+      const name = relative(store.dir, path).split(sep).join("/");
+      return entry.isFile() ? `${name} (${statSync(path).size} bytes)` : name;
+    })
     .sort();
 const storeBefore = listStore();
 
@@ -161,6 +184,8 @@ const quiet =
     assert.equal(await value(...args), undefined);
 /** A value used as it is, checked against the platform module in the cases at the end. */
 const repeated: Check = () => {};
+/** The platform module's own value, both builds loading it from one Node-free file: checked in the cases at the end. */
+const same: Check = () => {};
 /** The same function as the Node-free core file's, which the platform module re-exports too. */
 const from =
   (helpers: string): Check =>
@@ -193,6 +218,26 @@ const MODEL = { id: "decision-model", label: "Decision", artifacts: [], runtime:
 const unknownSession = { status: "unknown", reason: "this device keeps no session heartbeat" };
 const noGpu = { vendor: null, devices: [], pending: false, error: "no_nvidia_gpu" };
 const refusalOf = (feature: string) => `${feature} is not available on this device.`;
+/** A request or reply that fails the check when anything of it is read. */
+const untouchable = (label: string) =>
+  new Proxy({}, { get: (_target, key) => assert.fail(`${label}.${String(key)} was read`) }) as any;
+// A Claude Code build the computer's version would find downloaded in the sentinel folder.
+const CLAUDE_CODE_BUILD = {
+  name: "@anthropic-ai/claude-agent-sdk-darwin-arm64",
+  version: "1.0.0",
+  integrity: "sha512-AAAA",
+  program: "package.json",
+  sizeBytes: null,
+};
+const SERVER_NODE_MODULES = join(ROOT, "packages", "server", "node_modules");
+// What a sandboxed command's snapshot holds when nothing was found, for the calls that take one.
+const EMPTY_SNAPSHOT = {
+  files: new Map(),
+  storeLinks: [],
+  absentRootSecrets: [],
+  unscannable: [],
+  entryCapExceeded: false,
+};
 
 const CHECKS: Record<string, Record<string, Check>> = {
   archive: {
@@ -216,11 +261,28 @@ const CHECKS: Record<string, Record<string, Check>> = {
       await refuses(() => value(Buffer.alloc(4), { required: true }));
     },
   },
+  "capability-native-dependencies.service": {
+    CapabilityHostDependencyError: same,
+    linkCapabilityNativeDependencies: acts(dataPath(store.dir, "capabilityRuntimeSnapshots")),
+    linkCapabilityPackageDependencies: quiet(dataPath(store.dir, "capabilityPackages"), SERVER_NODE_MODULES),
+    linkCapabilitySnapshotDependencies: acts(join(sentinels.runtimeSnapshot, ".."), SERVER_NODE_MODULES),
+  },
+  "capability-runtime-snapshots": {
+    // The computer's version removes the copy left in the sentinel folder.
+    sweepCapabilityRuntimeSnapshots: asks({ removed: 0, bytes: 0 }, dataPath(store.dir, "capabilityRuntimeSnapshots")),
+    linkCapabilityRuntimeDependencies: quiet(),
+    createVerifiedRuntimeSnapshot: acts(
+      { id: "pkg", version: "1.0.0", manifest: { entrypoints: {} } },
+      { entrypoint: "server.mjs", files: new Map([["server.mjs", new Uint8Array(1)]]) },
+    ),
+    importRuntimeEntrypoint: acts(sentinels.runtimeSnapshot),
+  },
   "claude-code-cli": {
     CLAUDE_CODE_DOWNLOADS: repeated,
     // The Agent SDK is installed here, and node answers --version.
     readAgentSdkPackageFile: acts("package.json"),
     readCommandVersionOutput: acts(process.execPath),
+    runClaudeCodeCommand: acts(process.execPath, ["--version"]),
     claudeCodeProgramName: acts(),
     claudeCodePlatformPackages: acts(),
     bundledClaudeCodeExecutable: asks(null),
@@ -231,10 +293,32 @@ const CHECKS: Record<string, Record<string, Check>> = {
       join(sentinels.claudeCode, "..", ".."),
     ),
   },
+  "claude-code-download": {
+    claudeCodeBuild: asks(refusalOf("Claude Code")),
+    downloadedClaudeCode: asks(null, CLAUDE_CODE_BUILD, join(sentinels.claudeCode, "..", "..")),
+    downloadClaudeCodeBuild: acts(CLAUDE_CODE_BUILD, {
+      root: join(store.dir, "claude-code-downloads"),
+      request: async () => assert.fail("a phone never downloads Claude Code"),
+    }),
+  },
   "codex-auth-file": {
     getCodexAuthFilePath: acts(),
     readCodexAuthFileText: acts(sentinels.localModelSettings),
     writeCodexAuthFile: acts(join(store.dir, "codex", "auth.json"), "{}"),
+  },
+  "compress-json": {
+    // The route's own value, without a look at the request or the reply.
+    prepareJsonResponse: async (value) => {
+      const body = { chats: [{ id: "a", name: "x".repeat(8_192) }] };
+      assert.equal(await value(untouchable("request"), untouchable("reply"), body), body);
+    },
+    compressJsonHook: (value) => {
+      const calls: unknown[][] = [];
+      const payload = JSON.stringify({ text: "x".repeat(8_192) });
+      const done = (...args: unknown[]) => calls.push(args);
+      assert.equal(value(untouchable("request"), untouchable("reply"), payload, done), undefined);
+      assert.deepEqual(calls, [[null, payload]]);
+    },
   },
   "env-file-watcher": {
     startEnvWatcher: (value) => {
@@ -270,7 +354,51 @@ const CHECKS: Record<string, Record<string, Check>> = {
     pickMusicFolder: acts(),
     openUnchangedMusicFile: asks(null, sentinels.music, async (path: string) => path),
   },
+  "mari-db-files": {
+    // The repository has git, a package.json with a version and a file to read; the data folder has a history and a
+    // pending review, which the computer's version would read, empty, rename or remove.
+    runProcess: acts(process.execPath, ["--version"], { cwd: ROOT, timeoutMs: 1_000 }),
+    runGit: acts(["--version"], ROOT),
+    readPackageVersion: asks(null, ROOT),
+    mariCodeCwd: acts(),
+    mariCommandCwd: acts(),
+    resolveMariCommandPath: acts(ROOT, "package.json"),
+    readMariCommandFile: acts(ROOT, "package.json"),
+    mariDbJournalDir: acts(),
+    mariDbStorageFolderName: acts(),
+    mariDbHistoryExists: asks(false),
+    readMariDbHistory: acts(),
+    clearMariDbHistory: quiet(),
+    appendMariDbHistory: acts("{}\n"),
+    writeMariDbJournal: acts("operation.jsonl", "{}\n"),
+    pendingSidecarPath: acts("review1"),
+    writePendingSidecarFile: acts(join(sentinels.mariPendingReview, "..", "review2.json"), "{}"),
+    safeRm: quiet(sentinels.mariPendingReview),
+    retirePendingSidecar: asks(null, "review1"),
+    reactivatePendingSidecarFile: acts(`${sentinels.mariPendingReview}.done`, "review1"),
+    listPendingSidecarFiles: asks(null),
+    pendingSidecarFilePath: acts("review1.json"),
+    pendingSidecarFileId: acts("review1.json"),
+    readPendingSidecarFile: acts(sentinels.mariPendingReview),
+  },
+  "mari-transform-sandbox": {
+    runMariTransformSandbox: acts({
+      workspaceRoot: store.dir,
+      scriptPath: join(store.dir, "transform.mjs"),
+      timestamp: new Date().toISOString(),
+      tables: [],
+    }),
+  },
   "open-folder-in-file-manager": { openFolderInFileManager: acts(store.dir) },
+  "personal-extension-sandbox": {
+    // macOS has its sandbox, which the computer's version reports.
+    getPersonalExtensionSandboxStatus: asks({
+      available: false,
+      backend: null,
+      reason: refusalOf("Running an extension's server code"),
+    }),
+    spawnSandboxedPersonalExtension: acts(),
+  },
   process: {
     allocateLoopbackPort: acts(),
     gitOutputSync: acts(["--version"], ROOT),
@@ -300,6 +428,16 @@ const CHECKS: Record<string, Record<string, Check>> = {
     startSessionPostmortem: asks(unknownSession),
     getPreviousSessionStatus: asks(unknownSession),
     getUncleanExitHistory: asks([]),
+  },
+  "shutdown-deadline": {
+    SHUTDOWN_CONNECTION_DEADLINE_MS: same,
+    SHUTDOWN_FORCE_EXIT_DEADLINE_MS: same,
+    // The computer's version leaves a timer that holds the process open, which the check for open handles below finds.
+    armShutdownDeadline: quiet(
+      { server: { closeAllConnections: () => assert.fail("a phone has no connections to sever") } },
+      "regression",
+      { connectionDeadlineMs: 60_000, forceExitDeadlineMs: 60_000, exitCode: 3 },
+    ),
   },
   "taskbar-shortcut-migration": { migrateTaskbarShortcuts: quiet(store.dir) },
   "update-checkout": {
@@ -335,6 +473,90 @@ const CHECKS: Record<string, Record<string, Check>> = {
     runPinnedPnpm: acts(ROOT, ["--version"], 1_000),
     runPinnedBuild: acts(ROOT),
     moveCheckoutToUpdateTarget: acts(ROOT, { branch: "main" }, "main", "a", "b"),
+  },
+  "workspace-change-files": {
+    PUBLIC_NPM_REGISTRY: same,
+    resolveWorkspacePath: repeated,
+    normalizeRelativePath: acts("./a/b"),
+    workspacePathAccessPolicy: acts(ROOT, join(ROOT, ".env")),
+    isProtectedDataPath: acts(store.dir, join(store.dir, "storage")),
+    isMariDataFolderPath: acts(store.dir, join(store.dir, "fonts")),
+    isBuildOutputPath: acts(ROOT, join(ROOT, "packages", "server", "dist", "index.js")),
+    workspaceRelativePath: acts(ROOT, join(ROOT, "package.json")),
+    realWriteTarget: acts(sentinels.workspaceFile),
+    realWorkspacePath: acts(ROOT),
+    readOptionalText: acts(sentinels.workspaceFile),
+    readWorkspaceText: acts(sentinels.workspaceFile),
+    writeWorkspaceText: acts(sentinels.workspaceFile, "changed"),
+    removeWorkspaceFile: acts(sentinels.workspaceFile),
+    writeApprovedFile: acts(sentinels.workspaceFile, "review1", "changed"),
+    runPnpmDependencyInstall: acts({
+      workspaceRoot: join(sentinels.workspaceFile, ".."),
+      target: "root",
+      packageName: "left-pad",
+      version: "1.3.0",
+      integrity: "sha512-AAAA",
+      dev: false,
+    }),
+  },
+  "workspace-paths": {
+    prependPathEntry: acts({ PATH: "/usr/bin" }, "/opt/mari/bin"),
+    // Windows' answer is a message about its cmd shell; every other system's is null.
+    windowsShellCompatibilityIssue: asks(null, "cat notes.txt | grep mari"),
+    isWithin: acts("/data", "/data/fonts"),
+    parseDirectMariArgv: acts("mari db --json-file package.json", ROOT),
+    workspaceMutationTargetForPath: acts(ROOT, "package.json", { readOnly: true }),
+  },
+  "workspace-shell-sandbox": {
+    // macOS has its sandbox, which the computer's version reports.
+    getWorkspaceShellSandboxStatus: asks({
+      available: false,
+      backend: null,
+      reason: refusalOf("Professor Mari's shell"),
+    }),
+    // The computer's version signals the child it is given.
+    killSandboxedProcessTree: quiet(
+      { pid: undefined, kill: () => assert.fail("a phone has no process to stop") },
+      "SIGTERM",
+    ),
+    sanitizeWorkspaceShellEnv: acts({ PATH: "/usr/bin", SECRET: "x" }),
+    workspaceShellRefusal: acts("Professor Mari shell commands are disabled."),
+    packageStoreCacheCarveouts: acts([join(store.dir, "workspace", "node_modules")]),
+    workspacePolicyPaths: acts(ROOT),
+    snapshotSensitiveWorkspaceFiles: acts(join(sentinels.workspaceFile, "..")),
+    restoreReplacedStoreLinks: acts(EMPTY_SNAPSHOT),
+    quarantineNewRootSecrets: acts(EMPTY_SNAPSHOT),
+    detectUnreviewedSensitiveChanges: acts(join(sentinels.workspaceFile, ".."), EMPTY_SNAPSHOT),
+    buildMacosWorkspaceShellProfile: acts(ROOT, {}, store.dir),
+    linuxBubblewrapArgs: acts(ROOT, {}, store.dir, "/bin/bash", ["-c", "true"], false),
+    spawnWorkspaceSandboxedProcess: acts({
+      executable: process.execPath,
+      args: ["--version"],
+      workspaceRoot: join(sentinels.workspaceFile, ".."),
+      env: {},
+    }),
+    spawnWorkspaceSandboxedShell: acts({
+      command: "true",
+      workspaceRoot: join(sentinels.workspaceFile, ".."),
+      env: {},
+    }),
+  },
+  "multiplayer/peer-client": {
+    requestMultiplayerPeer: acts(
+      { version: 1, roomId: "room", origin: "https://127.0.0.1:9", fingerprint: "a".repeat(64) },
+      { version: 1, type: "preview", roomId: "room" },
+    ),
+  },
+  "multiplayer/peer-server": {
+    MULTIPLAYER_PEER_SERVER_LIMITS: same,
+    multiplayerPeerSocketKey: same,
+    startMultiplayerPeerServer: acts({
+      tls: { cert: Buffer.from("cert"), key: Buffer.from("key") },
+      port: 0,
+      host: "127.0.0.1",
+      enabled: () => true,
+      handle: async () => assert.fail("a phone hosts no room"),
+    }),
   },
   "local-models/builtin-embedding.service": {
     BuiltinEmbeddingService: offClass("local-models/builtin-embedding.service", "builtinEmbeddingService"),
@@ -764,8 +986,22 @@ const SAMPLES: Record<string, unknown[][]> = {
   customModelRelativePath: [["owner--repo", "a.gguf"]],
   modelFileName: [["models/custom/a.gguf"], ["models/custom/a.gguf", ".gguf"], ["a"]],
   isAbsoluteModelPath: [["/models/a.gguf"], ["models/a.gguf"]],
+  // Her workspace folder is always absolute, read from the data folder's setting.
+  resolveWorkspacePath: [
+    ["/data"],
+    ["/data", "storage"],
+    ["/data/../etc", "x"],
+    ["/a", "/b", "c"],
+    ["/a/./b/"],
+    ["/a", ".."],
+  ],
 };
-const POSIX_PATH_RULES = new Set(["resolveModelPath", "isSafeRelativeModelPath", "isAbsoluteModelPath"]);
+const POSIX_PATH_RULES = new Set([
+  "resolveModelPath",
+  "isSafeRelativeModelPath",
+  "isAbsoluteModelPath",
+  "resolveWorkspacePath",
+]);
 
 const slashes = (value: unknown) => (typeof value === "string" ? value.split("\\").join("/") : value);
 /** What a call gives: its value, or the message of what it throws, with paths written with "/". */
@@ -831,6 +1067,26 @@ try {
       run: () => {
         assert.deepEqual(listStore(), storeBefore);
         assert.deepEqual(openResources(), resourcesBefore);
+      },
+    },
+    {
+      name: "the shared constants, helpers and classes are the platform modules' own",
+      run: async () => {
+        for (const name of MODULES) {
+          const sameNames = Object.entries(CHECKS[name]!)
+            .filter(([, check]) => check === same)
+            .map(([exported]) => exported);
+          if (sameNames.length === 0) continue;
+          const platform = await import(`${SERVER_SRC}platform/${name}.js`);
+          for (const exported of sameNames) {
+            assert.ok(platform[exported] !== undefined, `${name}.${exported} is missing from the platform module`);
+            assert.equal(
+              web[name]![exported],
+              platform[exported],
+              `${name}.${exported} is not the platform module's own`,
+            );
+          }
+        }
       },
     },
     {

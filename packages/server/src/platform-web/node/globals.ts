@@ -8,6 +8,10 @@ import type * as Web from "./globals.js";
 
 export type Shape = StandsInFor<typeof Web, typeof globalThis>;
 
+// fetch: the core's own, through the app's native HTTP, as Node's global fetch on a computer (see ../host-http.ts).
+// Only the bundled core's files get it; the page's fetch, which the client and the app use, stays the web view's.
+export { hostFetch as fetch } from "../host-http.js";
+
 // Buffer is the buffer package, given what it lacks and the code uses: the base64url encoding; Node's reading of hex,
 // which stops at the first pair that is not hex ("1z" gives no bytes, where the package read 0x01); and Node's UTF-8
 // decoding, one U+FFFD for each broken sequence where the package gave one for each byte of it.

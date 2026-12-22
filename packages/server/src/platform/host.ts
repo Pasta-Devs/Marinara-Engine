@@ -15,9 +15,16 @@ export interface HostCapabilities {
    * folder holds no checkout, every app update replaces it, and it is read-only once signed.
    */
   readonly sourceCheckout: boolean;
+  /**
+   * A program the server starts may open a sign-in page in the browser of the person at this computer, as Claude
+   * Code's sign-in does: the packaged desktop app, whose window and browser are on the server's computer. A checkout
+   * or Docker may run where nobody sits, so its people sign in with a command there instead.
+   */
+  readonly browserSignIn: boolean;
 }
 
 /** Read on every call, as isLiteBuild() is, so a module that reads it at import still does so then. */
 export function getHostCapabilities(): HostCapabilities {
-  return { localModels: !isLiteBuild(), sourceCheckout: !isPackagedDesktopApp() };
+  const packaged = isPackagedDesktopApp();
+  return { localModels: !isLiteBuild(), sourceCheckout: !packaged, browserSignIn: packaged };
 }

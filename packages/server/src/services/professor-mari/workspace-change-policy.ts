@@ -255,6 +255,9 @@ export function isPackageManagerMutationCommand(command: string) {
   return patterns.some((pattern) => pattern.test(normalized));
 }
 
+/** The only registry an approved dependency install resolves and fetches from. */
+export const PUBLIC_NPM_REGISTRY = "https://registry.npmjs.org/";
+
 export function packageNameIsValid(name: string) {
   return /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u.test(name);
 }

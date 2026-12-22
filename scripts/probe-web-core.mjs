@@ -208,9 +208,8 @@ export const PLATFORM_NEEDS = [
     modules: ["http-client.ts", "notices-host-lookup.ts"],
     reason:
       "Provider and web requests through undici, with DNS lookups behind the private-address checks. A phone sends " +
-      "them through its native HTTP, with a streaming plugin (#11270). A page cannot look up DNS, so what the address " +
-      "checks do on a phone is a decision.",
-    unsure: true,
+      "them through the app's native HTTP (platform-web/host-http.ts), on the same address rules " +
+      "(utils/outbound-http.ts): the app resolves names and connects to the checked address.",
   },
   {
     group: "Runtime helpers",
@@ -257,7 +256,7 @@ export const PLATFORM_NEEDS = [
   {
     group: "Command-line providers",
     need: "off",
-    modules: ["claude-code-cli.ts", "codex-auth-file.ts", "grok-cli.ts"],
+    modules: ["claude-code-cli.ts", "claude-code-download.ts", "codex-auth-file.ts", "grok-cli.ts"],
     reason: "Claude Code, the Codex sign-in file and the Grok CLI are programs and files on a computer.",
   },
   {
@@ -374,6 +373,7 @@ export const OFF_ON_PHONE = [
     label: "Command-line providers",
     files: [
       "platform/claude-code-cli.ts",
+      "platform/claude-code-download.ts",
       "platform/codex-auth-file.ts",
       "platform/grok-cli.ts",
       "services/llm/openai-chatgpt-auth.ts",
