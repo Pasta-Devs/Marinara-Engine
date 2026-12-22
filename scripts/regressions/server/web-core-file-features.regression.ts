@@ -46,7 +46,7 @@ const bundleFile = join(scratch, "core-entry.mjs");
 writeFileSync(bundleFile, text, "utf8");
 // The files the Engine ships with, as the phone build writes them beside the bundle, read as the app reads them.
 const appFiles = {
-  manifest: writeShippedFiles({ root, out: scratch }),
+  manifest: await writeShippedFiles({ root, out: scratch }),
   read: async (path: string) => new Uint8Array(await readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
 };
 let copies = 0;
